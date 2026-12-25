@@ -77,8 +77,7 @@
         "svc_29_3_rollback_restores_a_failed_release_not_just_records_evidence",
         "svc_29_4_open_without_claimed_issue_or_pushed_lane_is_refused",
         "svc_41_2_unbound_capability_query_is_refused",
-        "svc_41_3_unreachable_strata_fails_closed_by_default",
-        "svc_31_2_lead_capture_accepts_an_unconsented_lead"
+        "svc_41_3_unreachable_strata_fails_closed_by_default"
       ]
     },
     {

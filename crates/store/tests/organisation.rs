@@ -681,8 +681,11 @@ async fn seed_organisation_is_idempotent_and_the_seeded_anatomy_compiles() {
         .first()
         .map(|(_, counts)| *counts)
         .expect("one tenant");
-    assert_eq!(counts.created, 43, "1 industry + 5 departments + 37 jobs");
-    assert_eq!(counts.releases_published, 16, "the sixteen described jobs");
+    assert_eq!(counts.created, 48, "1 industry + 5 departments + 42 jobs");
+    assert_eq!(
+        counts.releases_published, 21,
+        "the twenty-one described jobs"
+    );
 
     let second = seed_organisation(&db.super_pool, Some("nonagentic"))
         .await
@@ -692,7 +695,7 @@ async fn seed_organisation_is_idempotent_and_the_seeded_anatomy_compiles() {
         .map(|(_, counts)| *counts)
         .expect("one tenant");
     assert_eq!(counts.created, 0, "a second run creates nothing");
-    assert_eq!(counts.skipped, 43);
+    assert_eq!(counts.skipped, 48);
     assert_eq!(counts.releases_published, 0);
 
     let anatomy: serde_json::Value = sqlx::query_scalar(
@@ -773,8 +776,9 @@ async fn seed_organisation_is_idempotent_and_the_seeded_anatomy_compiles() {
     assert_eq!(draft_releases, 0, "a draft row compiles no release");
 }
 
-/// P6.1 — the nine SAFe roles are seeded catalogue rows, not prose: each resolves by key, stays a
-/// draft (no procedure, limits or grants were invented for it), and therefore compiles no release.
+/// P6.1 — the SAFe roles are seeded catalogue rows, not prose: the drafts resolve by key, stay a
+/// draft (no procedure, limits or grants were invented for them), and compile no release.
+/// `system_architect` was promoted to an active described architecture role, so it is excluded.
 #[tokio::test]
 async fn the_safe_roles_are_seeded_as_draft_jobs() {
     let db = support::TestDb::fresh().await;
@@ -791,7 +795,6 @@ async fn the_safe_roles_are_seeded_as_draft_jobs() {
         "product_management",
         "business_owner",
         "epic_owner",
-        "system_architect",
         "lace",
         "scm_coach",
         "scrum_master",

@@ -51,6 +51,9 @@ use crate::spec::{FieldError, sha256_hex};
 /// The action's name, as the broker and the registry spell it.
 pub const DECKS_RENDER: &str = "decks.render";
 
+/// The `produce.deck` action's name (§10.4's deck primitive, #2331; WP-M6 D3 gate).
+pub const PRODUCE_DECK: &str = "produce.deck";
+
 /// The persisted deck action's name, as the broker and the registry spell it.
 pub const GENERATE_DECK: &str = "media.generate_deck";
 
@@ -209,6 +212,29 @@ pub struct DeckRenderOut {
     pub document_id: Option<Uuid>,
 }
 
+/// The canonical approval target a deck render authorises: the format plus the sha256 of the
+/// typed input. The target is computed from the input alone (never from a clock or a random id),
+/// so `approvals.request` stores exactly the target the invocation compares against and an
+/// approval for one deck input can never authorise another.
+pub fn deck_approval_target(input: &DeckRenderIn) -> Result<String, String> {
+    let canonical = serde_json::to_vec(input).map_err(|error| error.to_string())?;
+    Ok(format!(
+        "deck/{}/{}",
+        input.format.as_str(),
+        sha256_hex(&canonical)
+    ))
+}
+
+/// `decks.render`'s approval target function (`approval_target = "target_decks_render"`).
+pub fn target_decks_render(input: &DeckRenderIn) -> Result<String, String> {
+    deck_approval_target(input)
+}
+
+/// `produce.deck`'s approval target function (`approval_target = "target_produce_deck"`).
+pub fn target_produce_deck(input: &DeckRenderIn) -> Result<String, String> {
+    deck_approval_target(input)
+}
+
 /// Render one deck to the requested artefact.
 #[crate::action(
     name = "decks.render",
@@ -219,7 +245,8 @@ pub struct DeckRenderOut {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    approval_target = "target_decks_render"
 )]
 async fn decks_render(
     tx: &mut PgConnection,
@@ -241,14 +268,56 @@ async fn decks_render(
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    approval_target = "target_produce_deck"
 )]
 async fn produce_deck(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
     input: DeckRenderIn,
 ) -> Result<DeckRenderOut, ActionError> {
-    decks_render(tx, ctx, input).await
+    render_deck_async(tx, &ctx, &input, PRODUCE_DECK).await
+}
+
+/// Enforce the tenant approval policy for a deck action before an artefact is returned or
+/// stored (WP-M6 D3).
+///
+/// The action declares an `approval_target`, so `approval_policies.get`/`set` treat it as a
+/// governed action and the tenant's `approval` row decides how it is gated:
+/// * an in-force earned `auto` waiver (`store::approval_policy::waives`) admits the call without
+///   an approval;
+/// * otherwise the call must name an approved approval for this action and the exact
+///   `deck/<format>/<sha256>` target (`require_approval_tx`), and the tenant's `required_decisions`
+///   floor applies — the strict human-only default when no policy row exists.
+///
+/// Validation (the base rule, the deck model and theme resolution) runs before this gate, so a
+/// malformed request keeps its typed 422 refusal rather than becoming an approval refusal; no
+/// output is returned and no document is stored until the gate passes.
+async fn enforce_deck_approval_gate(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    action: &'static str,
+    input: &DeckRenderIn,
+) -> Result<(), ActionError> {
+    let target = deck_approval_target(input).map_err(|detail| {
+        ActionError::invalid_input(vec![FieldError {
+            field: "input".to_owned(),
+            code: "invalid_value".to_owned(),
+            detail,
+        }])
+    })?;
+    let waived = conveyor_store::approval_policy::waives(&mut *tx, ctx.tenant, action)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action, "read approval policy");
+            ActionError::internal()
+        })?;
+    if waived {
+        return Ok(());
+    }
+    crate::control::approvals::require_approval_tx(&mut *tx, ctx, action, &target, ctx.approval_id)
+        .await?;
+    Ok(())
 }
 
 /// What the caller's `theme` input resolved to: nothing supplied, the plain conveyor theme
@@ -266,7 +335,7 @@ async fn render_deck_async(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     input: &DeckRenderIn,
-    action: &str,
+    action: &'static str,
 ) -> Result<DeckRenderOut, ActionError> {
     let base = resolve_base(&input.base)?;
     let choice = resolve_theme(tx, ctx.tenant, action, input.theme.as_ref()).await?;
@@ -277,6 +346,7 @@ async fn render_deck_async(
         ThemeChoice::Theme(theme) => deck.set_theme(Some(theme)),
     }
     let (artefact, pages) = render_artefact(&deck, input.format, &base)?;
+    enforce_deck_approval_gate(&mut *tx, ctx, action, input).await?;
     match input.destination {
         DeckDestination::Inline => {
             if artefact.len() > MAX_INLINE_BYTES {

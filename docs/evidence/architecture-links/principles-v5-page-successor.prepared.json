@@ -1,0 +1,373 @@
+{
+  "schema": "architecture-principles-page-successor-prepared/v1",
+  "issue": 3182,
+  "status": "prepared-live-pending",
+  "live_pending": true,
+  "date": "2026-12-22",
+  "programme": {
+    "tranche": 17,
+    "brief": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md",
+    "adm_phase_plateau": "Preliminary — PSA (PF-1 v5 principles governance)",
+    "unit": "P-U1 follow-on: PF-1 v5 principles output page successor"
+  },
+  "source_reissue": "docs/evidence/architecture-links/principles-v5-reissue.md",
+  "source_reissue_measure": "docs/evidence/architecture-links/principles-v5-reissue.measure.json",
+  "prepared_successor": {
+    "artifact": "docs/architecture/principles/successor-page.v5.json",
+    "body_file": "docs/architecture/principles/successor-page.v5.md",
+    "body_sha256": "035e0e8e5cc5dec8c62c42c5b9e3299992a4abfaece168092dabfe7d32c90421",
+    "body_bytes": 35414,
+    "title": "Architecture principles",
+    "category": "architecture-principles",
+    "unit": "P0",
+    "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+    "entries": 33,
+    "entries_axis": [
+      "AP-01",
+      "AP-02",
+      "AP-03",
+      "AP-04",
+      "AP-05",
+      "AP-06",
+      "AP-07",
+      "AP-08",
+      "AP-09",
+      "AP-10",
+      "AP-11",
+      "AP-12",
+      "AP-13",
+      "AP-14",
+      "AP-15",
+      "AP-16",
+      "AP-17",
+      "AP-18",
+      "AP-19",
+      "AP-20",
+      "AP-21",
+      "AP-22",
+      "AP-23",
+      "AP-24",
+      "AP-25",
+      "AP-26",
+      "AP-27",
+      "AP-28",
+      "AP-29",
+      "AP-30",
+      "AP-31",
+      "AP-32",
+      "AP-33"
+    ],
+    "status": "prepared-live-pending",
+    "published": false,
+    "published_document_id": null,
+    "published_content_hash": null
+  },
+  "v4_history": {
+    "document_id": "01a2757c-9199-7578-9358-31365340f499",
+    "title": "Architecture principles",
+    "category": "architecture-principles",
+    "version": 1,
+    "status": "active",
+    "published_at": "2026-12-14T17:02:55.321417Z",
+    "content_hash": "83fc7282b494333658c7c7d3c0ded1bae26dec68a6b8f32d2322ea2d6c477629",
+    "body_untouched": true,
+    "evidence": "docs/evidence/reauthor/2026-12-14/ready-batch-01/publish.json.evidence.md",
+    "reauth": "docs/evidence/reauthor/2026-12-14/ready-batch-01/reauth.json",
+    "note": "The v4 page document body and id are unchanged; the successor is a new document and never edits v4."
+  },
+  "v5_artefact": {
+    "id": "01a29265-dc42-7a32-9421-fda93f18518e",
+    "status": "approved",
+    "row_version": 2,
+    "artifact_version": 1,
+    "catalogue_version": 5,
+    "entries": 33,
+    "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+    "snapshot": "docs/architecture/principles/catalogue.v5.json",
+    "snapshot_sha256": "fa01db2eb8efc0519da27ffe33fe43989f9bb67c1b88aadeaf1b202885bde238",
+    "document_id_recorded_in_reissue": "01a2757c-9199-7578-9358-31365340f499",
+    "derivation_link_id": "01a29266-239f-7392-a020-3f4e66ee4d76"
+  },
+  "successor_linkage": {
+    "relation": "new-document-successor",
+    "source_document_id": "01a2757c-9199-7578-9358-31365340f499",
+    "source_body_sha256": "83fc7282b494333658c7c7d3c0ded1bae26dec68a6b8f32d2322ea2d6c477629",
+    "principle_artefact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+    "principle_snapshot_sha256": "fa01db2eb8efc0519da27ffe33fe43989f9bb67c1b88aadeaf1b202885bde238",
+    "v4_catalogue_superseded_by": "01a29265-dc42-7a32-9421-fda93f18518e",
+    "v4_catalogue_id": "01a26a20-e88e-71d6-87b4-8aaacace8015",
+    "derivation_link_id": "01a29266-239f-7392-a020-3f4e66ee4d76",
+    "via": "documents.compose + documents.request_publish + approvals.decide + documents.publish",
+    "meta_reauthor_of": {
+      "claim_id": "output:01a2757c-9199-7578-9358-31365340f499",
+      "document_id": "01a2757c-9199-7578-9358-31365340f499",
+      "category": "architecture-principles",
+      "sha256": "035e0e8e5cc5dec8c62c42c5b9e3299992a4abfaece168092dabfe7d32c90421"
+    },
+    "status": "live-pending",
+    "new_document_id": null,
+    "content_hash": null
+  },
+  "live_sequence": [
+    {
+      "step": 1,
+      "action": "documents.compose",
+      "status": "live-pending",
+      "input": {
+        "title": "Architecture principles",
+        "category": "architecture-principles",
+        "unit": "P0",
+        "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+        "body_file": "docs/architecture/principles/successor-page.v5.md",
+        "body_sha256": "035e0e8e5cc5dec8c62c42c5b9e3299992a4abfaece168092dabfe7d32c90421",
+        "publishable": null,
+        "meta": {
+          "reauthor_of": {
+            "claim_id": "output:01a2757c-9199-7578-9358-31365340f499",
+            "document_id": "01a2757c-9199-7578-9358-31365340f499",
+            "category": "architecture-principles",
+            "sha256": "035e0e8e5cc5dec8c62c42c5b9e3299992a4abfaece168092dabfe7d32c90421"
+          },
+          "successor_of": "01a2757c-9199-7578-9358-31365340f499"
+        }
+      },
+      "result_live_pending": {
+        "document_id": null,
+        "version": null,
+        "state": "draft"
+      }
+    },
+    {
+      "step": 2,
+      "action": "documents.request_publish",
+      "status": "live-pending",
+      "input": {
+        "id": "<new-document-id>"
+      },
+      "result_live_pending": {
+        "document_id": null,
+        "state": "in review"
+      }
+    },
+    {
+      "step": 3,
+      "action": "approvals.request",
+      "status": "live-pending",
+      "input": {
+        "action": "documents.publish",
+        "meta": {
+          "target": "document/<new-document-id>"
+        },
+        "reason": "Publish the re-authored PF-1 v5 principles page successor (#3182); v4 page body untouched."
+      },
+      "note": "Approver must differ from requester; use the sanctioned conveyor-gate-approval path when required.",
+      "result_live_pending": {
+        "approval_id": null,
+        "gate": "documents.publish"
+      }
+    },
+    {
+      "step": 4,
+      "action": "approvals.decide",
+      "status": "live-pending",
+      "input": {
+        "approval_id": "<new-approval-id>",
+        "decision": "approved"
+      },
+      "result_live_pending": {
+        "decided_by": null,
+        "decided_at": null
+      }
+    },
+    {
+      "step": 5,
+      "action": "documents.publish",
+      "status": "live-pending",
+      "input": {
+        "id": "<new-document-id>"
+      },
+      "result_live_pending": {
+        "document_id": null,
+        "content_hash": null,
+        "status": "active",
+        "published_version": null,
+        "published_at": null,
+        "published_by": null,
+        "gate": null
+      }
+    },
+    {
+      "step": 6,
+      "action": "documents.get",
+      "status": "live-pending",
+      "input": {
+        "id": "<new-document-id>"
+      },
+      "read_back_live_pending": {
+        "document_id": null,
+        "content_hash": null,
+        "status": "active",
+        "version": null,
+        "published_at": null,
+        "body_sha256": null
+      },
+      "also_read_back": "documents.get 01a2757c-9199-7578-9358-31365340f499 unchanged content_hash 83fc7282b494333658c7c7d3c0ded1bae26dec68a6b8f32d2322ea2d6c477629"
+    },
+    {
+      "step": 7,
+      "action": "verify-claims",
+      "status": "live-pending",
+      "commands": [
+        "python3 -I scripts/verify-claims.py --outputs --live --token-file <token>",
+        "python3 -I scripts/verify-claims.py --actions --live --token-file <token>",
+        "python3 -I scripts/verify-claims.py --build --outputs-file <fresh outputs index>",
+        "python3 -I scripts/verify-claims.py --check"
+      ],
+      "result_live_pending": {
+        "page_claim_id": null,
+        "page_claim_verdict": null,
+        "actions_remeasured": null,
+        "stale_v4_page_claim_remaining": null
+      }
+    },
+    {
+      "step": 8,
+      "action": "fresh verifier receipt",
+      "status": "live-pending",
+      "fields_live_pending": {
+        "successor_document_id": null,
+        "content_hash": null,
+        "verifier": null,
+        "verdict": null,
+        "successor_links": {
+          "source_document_id": "01a2757c-9199-7578-9358-31365340f499",
+          "principle_artefact_id": "01a29265-dc42-7a32-9421-fda93f18518e"
+        }
+      }
+    },
+    {
+      "step": 9,
+      "action": "update v5 re-issue receipt successor fields",
+      "status": "live-pending",
+      "target_files": [
+        "docs/evidence/architecture-links/principles-v5-reissue.md",
+        "docs/evidence/architecture-links/principles-v5-reissue.measure.json"
+      ],
+      "note": "Existing approved facts stay untouched while live-pending; add new successor document id/content hash only after steps 1-8 read back."
+    }
+  ],
+  "verify_claims": {
+    "status": "offline-checked-live-pending",
+    "live_pending": true,
+    "offline_checks": [
+      {
+        "command": "python3 -I scripts/verify-claims.py --check",
+        "exit": 0,
+        "result": "claims: 3631 observations; every verdict has its evidence; 30 source claim(s) await intake (unproven)",
+        "date": "2026-12-22"
+      },
+      {
+        "command": "python3 -I scripts/verify-claims.py --summary --domain documents",
+        "exit": 0,
+        "result": "action claims: 16 PROVEN, 1 UNPROVEN; writes residuals reported PROVEN: 0",
+        "date": "2026-12-22"
+      }
+    ],
+    "page_and_action_claims": {
+      "page_output_claim": {
+        "id": "output:01a2757c-9199-7578-9358-31365340f499",
+        "category": "architecture-principles",
+        "title": "Architecture principles",
+        "verdict": "PROVEN",
+        "verified_by": "verify-claims --outputs",
+        "evidence_recorded_at": "2026-12-15T18:51:35+00:00",
+        "evidence_sha256": "6051e1e6279c0a1c7f79b7790bb424aa9ee8567999210f6f50c57ab95c957df6",
+        "note": "Recorded live observation names the retired v4 page document; re-measurement against the successor document is live-pending."
+      },
+      "category_claim": {
+        "id": "output-category:architecture-principles",
+        "verdict": "PROVEN",
+        "sample": 2,
+        "verified_by": "verify-claims --outputs --recategorize",
+        "note": "Category sample was measured before the successor page exists; re-measure after publish (the v4 page remains an archive candidate)."
+      },
+      "documents_actions": {
+        "count": 17,
+        "proven": 16,
+        "unproven": [
+          {
+            "id": "action:documents.revision_get",
+            "verdict": "UNPROVEN",
+            "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no such revision in this tenant)"
+          }
+        ],
+        "note": "The documents workflow actions used by the successor sequence (documents.compose, documents.request_publish, documents.publish, documents.get) are recorded PROVEN in the ledger; re-measurement --actions --live is live-pending."
+      }
+    },
+    "stale_claims_found": [
+      {
+        "id": "output:01a2757c-9199-7578-9358-31365340f499",
+        "verdict": "PROVEN",
+        "reason": "Published page claim still names the retired v4 page body (sha256 83fc7282...); live re-measurement against the successor document is pending."
+      },
+      {
+        "id": "output-category:architecture-principles",
+        "verdict": "PROVEN",
+        "reason": "Sample of 2 architecture-principles outputs was measured before the v5 page successor existed; re-measure after publish."
+      }
+    ],
+    "stale_v4_series_claim_in_page": false,
+    "stale_v4_series_claim_in_ledger": false,
+    "requires_live_environment": [
+      "documents.publish under an approving decision (a new successor document; not run offline, no live write performed)",
+      "verify-claims --outputs --live and --actions --live against the deployed tenant with a bearer/operator transport",
+      "fresh verifier receipt after the live read-back of the new document id and content hash"
+    ]
+  },
+  "receipt": {
+    "schema": "architecture-principles-page-successor-verifier-receipt/v1",
+    "issue": 3182,
+    "status": "live-pending",
+    "live_pending": true,
+    "fresh_verifier": {
+      "status": "live-pending",
+      "verdict": null,
+      "verifier": null,
+      "verified_at": null
+    },
+    "successor_document": {
+      "document_id": null,
+      "content_hash": null,
+      "title": "Architecture principles",
+      "category": "architecture-principles",
+      "unit": "P0",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "status_live_pending": "active",
+      "version": null,
+      "published_at": null,
+      "prepared_body_sha256": "035e0e8e5cc5dec8c62c42c5b9e3299992a4abfaece168092dabfe7d32c90421",
+      "prepared_body_file": "docs/architecture/principles/successor-page.v5.md"
+    },
+    "successor_links": {
+      "source_document_id": "01a2757c-9199-7578-9358-31365340f499",
+      "source_body_sha256": "83fc7282b494333658c7c7d3c0ded1bae26dec68a6b8f32d2322ea2d6c477629",
+      "relation": "new-document-successor",
+      "meta_reauthor_of_document_id": "01a2757c-9199-7578-9358-31365340f499",
+      "principle_artefact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "principle_snapshot_sha256": "fa01db2eb8efc0519da27ffe33fe43989f9bb67c1b88aadeaf1b202885bde238",
+      "derivation_link_id": "01a29266-239f-7392-a020-3f4e66ee4d76",
+      "v4_catalogue_superseded_by": "01a29265-dc42-7a32-9421-fda93f18518e"
+    },
+    "verify_claims_receipt": {
+      "status": "live-pending",
+      "page_claim_id": null,
+      "page_claim_verdict": null,
+      "stale_v4_claim_remediated": null
+    },
+    "v4_history_unchanged": {
+      "document_id": "01a2757c-9199-7578-9358-31365340f499",
+      "content_hash": "83fc7282b494333658c7c7d3c0ded1bae26dec68a6b8f32d2322ea2d6c477629",
+      "receipt_test": "scripts/ci/tests/architecture_reissue_evidence.sh"
+    }
+  }
+}

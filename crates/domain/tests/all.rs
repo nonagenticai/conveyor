@@ -16,6 +16,10 @@ mod eval_isolation;
 mod inference_report;
 #[path = "profile_bpmn.rs"]
 mod profile_bpmn;
+#[path = "profile_uml.rs"]
+mod profile_uml;
+#[path = "profile_viewpoints.rs"]
+mod profile_viewpoints;
 #[path = "prompt_apply_sections.rs"]
 mod prompt_apply_sections;
 #[path = "prompt_layout.rs"]

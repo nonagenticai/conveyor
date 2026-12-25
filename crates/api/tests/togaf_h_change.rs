@@ -50,7 +50,7 @@ async fn approved(
         arch::artifact_extra(f, project, key, kind, artifact_type_id).await,
     )
     .await;
-    arch::approve_artifact(&f.running, &arch::id_of(&created)).await;
+    arch::approve_artifact(f, &arch::id_of(&created)).await;
 }
 
 async fn process_id(pool: &PgPool, tenant: Uuid, key: &str) -> Uuid {
@@ -111,10 +111,10 @@ async fn walk_to_phase_g(f: &arch::Fixture) -> String {
     ] {
         approved(f, &project, key, "preliminary", "psa", kind).await;
     }
-    let (status, out) = arch::advance(&f.running, &project, "preliminary").await;
+    let (status, out) = arch::advance(f, &project, "preliminary").await;
     assert_eq!(status, 200, "advance preliminary: {out}");
 
-    let (status, out) = arch::advance(&f.running, &project, "a").await;
+    let (status, out) = arch::advance(f, &project, "a").await;
     assert_eq!(status, 409, "phase A has no approved set yet: {out}");
     assert_eq!(out["type"], "architecture_artifact_missing", "{out}");
     for (key, kind) in [
@@ -125,7 +125,7 @@ async fn walk_to_phase_g(f: &arch::Fixture) -> String {
     ] {
         approved(f, &project, key, "a", "psa", kind).await;
     }
-    let (status, out) = arch::advance(&f.running, &project, "a").await;
+    let (status, out) = arch::advance(f, &project, "a").await;
     assert_eq!(status, 200, "advance a: {out}");
 
     approved(
@@ -137,15 +137,15 @@ async fn walk_to_phase_g(f: &arch::Fixture) -> String {
         "diagram",
     )
     .await;
-    let (status, out) = arch::advance(&f.running, &project, "b").await;
+    let (status, out) = arch::advance(f, &project, "b").await;
     assert_eq!(status, 200, "advance b: {out}");
 
     approved(f, &project, "data_entity_catalog", "c", "hld", "catalog").await;
-    let (status, out) = arch::advance(&f.running, &project, "c").await;
+    let (status, out) = arch::advance(f, &project, "c").await;
     assert_eq!(status, 200, "advance c: {out}");
 
     approved(f, &project, "technology_standards", "d", "hld", "catalog").await;
-    let (status, out) = arch::advance(&f.running, &project, "d").await;
+    let (status, out) = arch::advance(f, &project, "d").await;
     assert_eq!(status, 200, "advance d: {out}");
 
     // E–H: the standard's mandatory rows join every set, so the phase needs them approved too.
@@ -158,7 +158,7 @@ async fn walk_to_phase_g(f: &arch::Fixture) -> String {
     ] {
         approved(f, &project, key, "e", "hld", kind).await;
     }
-    let (status, out) = arch::advance(&f.running, &project, "e").await;
+    let (status, out) = arch::advance(f, &project, "e").await;
     assert_eq!(status, 200, "advance e: {out}");
 
     for (key, kind) in [
@@ -167,7 +167,7 @@ async fn walk_to_phase_g(f: &arch::Fixture) -> String {
     ] {
         approved(f, &project, key, "f", "hld", kind).await;
     }
-    let (status, out) = arch::advance(&f.running, &project, "f").await;
+    let (status, out) = arch::advance(f, &project, "f").await;
     assert_eq!(status, 200, "advance f: {out}");
 
     // Phase G is a gate for every delivery project: a live delivery contract and its compliance
@@ -194,7 +194,9 @@ async fn walk_to_phase_g(f: &arch::Fixture) -> String {
     ] {
         approved(f, &project, key, "g", "hld", kind).await;
     }
-    let (status, out) = arch::advance(&f.running, &project, "g").await;
+    // The Phase-G gate also requires the project's live Statement of Intent (#3153 P2).
+    arch::live_contract(f, &project, "statement_of_intent", "g").await;
+    let (status, out) = arch::advance(f, &project, "g").await;
     assert_eq!(status, 200, "advance g: {out}");
     project
 }
@@ -285,7 +287,7 @@ async fn an_unrecorded_review_refuses_the_gate() {
     approve_phase_h(&f, &project).await;
 
     // Zero outcomes: the Phase-G review records a level, not a phase-H outcome.
-    let (status, refused) = arch::advance(&f.running, &project, "h").await;
+    let (status, refused) = arch::advance(&f, &project, "h").await;
     assert_eq!(status, 409, "{refused}");
     assert_eq!(
         refused["type"], "architecture_outcome_required",
@@ -311,7 +313,7 @@ async fn an_unrecorded_review_refuses_the_gate() {
     )
     .await;
 
-    let (status, out) = arch::advance(&f.running, &project, "h").await;
+    let (status, out) = arch::advance(&f, &project, "h").await;
     assert_eq!(status, 200, "{out}");
     assert_eq!(out["closed_phase"], "h", "{out}");
     assert!(out["next_phase"].is_null(), "H is the last phase: {out}");
@@ -432,7 +434,7 @@ async fn an_outcome_on_a_non_delivery_contract_does_not_satisfy_h() {
     .await;
     assert_eq!(review["outcome"]["kind"], "kata", "{review}");
 
-    let (status, refused) = arch::advance(&f.running, &project, "h").await;
+    let (status, refused) = arch::advance(&f, &project, "h").await;
     assert_eq!(status, 409, "a non-delivery outcome opened H: {refused}");
     assert_eq!(
         refused["type"], "architecture_outcome_not_on_delivery_contract",

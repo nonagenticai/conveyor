@@ -67,6 +67,7 @@ async fn fixture() -> Fixture {
         None,
     )
     .await;
+    arch::live_contract(&arch, &project.to_string(), "statement_of_intent", "g").await;
     Fixture { arch, project }
 }
 

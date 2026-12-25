@@ -4883,6 +4883,392 @@
           "stage": null
         }
       ]
+    },
+    {
+      "key": "merqi.marketing.target_discovery",
+      "title": "Target discovery and enrichment",
+      "description": "Discover and enrich one target from a target profile: capture the target page as evidence with the existing scraper-backed research action, analyse the captured evidence with the existing site analysis action, then record the typed company/contact cards with their cited evidence sources through discovery.record.",
+      "serves": [],
+      "steps": [
+        {
+          "action": "research.web_capture",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the target page is captured as an active tenant evidence document"
+          ],
+          "outputs": [
+            "document_id",
+            "title",
+            "links",
+            "word_count",
+            "fetched_at",
+            "text_sha256"
+          ],
+          "input_template": {
+            "url": "{{run.inputs.url}}"
+          },
+          "stage": null
+        },
+        {
+          "action": "analyse.site",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the captured evidence document is analysed for the stated intent"
+          ],
+          "outputs": [
+            "url",
+            "findings",
+            "summary"
+          ],
+          "input_template": {
+            "document_id": "{{steps.1.output.document_id}}",
+            "url": "{{run.inputs.url}}",
+            "intent": "{{run.inputs.intent}}"
+          },
+          "stage": null
+        },
+        {
+          "action": "discovery.record",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "every recorded company and contact cites an active tenant evidence document"
+          ],
+          "outputs": [
+            "id",
+            "company_count",
+            "contact_count",
+            "payload"
+          ],
+          "input_template": {
+            "campaign_id": "{{run.inputs.campaign_id}}",
+            "icp_profile_id": "{{run.inputs.icp_profile_id}}",
+            "board_id": "{{run.inputs.board_id}}",
+            "list_id": "{{run.inputs.list_id}}",
+            "owner_id": "{{run.inputs.owner_id}}",
+            "companies": "{{run.inputs.companies}}",
+            "contacts": "{{run.inputs.contacts}}"
+          },
+          "stage": null
+        }
+      ]
+    },
+    {
+      "key": "gtm.loop",
+      "title": "GTM engine loop",
+      "description": "Governed strategy-to-proof loop over existing conveyor actions",
+      "serves": [],
+      "steps": [
+        {
+          "action": "strategy.set_get",
+          "stage": "strategy",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the approved strategy set is read with its claims and brand identity"
+          ],
+          "outputs": [
+            "id",
+            "subject",
+            "title",
+            "document_id",
+            "claims",
+            "brand_identity"
+          ],
+          "input_template": {
+            "strategy_set_id": "{{run.inputs.strategy_set_id}}"
+          }
+        },
+        {
+          "action": "research.web_capture",
+          "stage": "research",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the target page is captured as an active tenant evidence document"
+          ],
+          "outputs": [
+            "document_id",
+            "title",
+            "links",
+            "word_count",
+            "fetched_at",
+            "text_sha256"
+          ],
+          "input_template": {
+            "url": "{{run.inputs.url}}"
+          }
+        },
+        {
+          "action": "produce.brief",
+          "stage": "content_plan",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the brief names a title, an objective and at least one key message"
+          ],
+          "outputs": [
+            "title",
+            "objective",
+            "audience",
+            "key_messages",
+            "tone",
+            "success_criteria"
+          ],
+          "input_template": {
+            "topic": "{{run.inputs.topic}}"
+          }
+        },
+        {
+          "action": "site.plan",
+          "stage": "placement",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the site plan is deterministic and names every page target"
+          ],
+          "outputs": [
+            "site",
+            "plan_sha",
+            "pages"
+          ],
+          "input_template": {
+            "site": "{{run.inputs.site}}",
+            "pages": "{{run.inputs.pages}}"
+          }
+        },
+        {
+          "action": "lead.capture",
+          "stage": "demand",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the inbound lead is captured as a typed lead card with its source"
+          ],
+          "outputs": [
+            "capture_id",
+            "card_id",
+            "address",
+            "source",
+            "deduplicated"
+          ],
+          "input_template": {
+            "address": "{{run.inputs.lead_address}}",
+            "source": "{{run.inputs.source}}"
+          }
+        },
+        {
+          "action": "lead.handover",
+          "stage": "handover",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the qualified, consented lead is handed to a named active owner for manual sales"
+          ],
+          "outputs": [
+            "handover_id",
+            "card_id",
+            "owner_id",
+            "score",
+            "band"
+          ],
+          "input_template": {
+            "card_id": "{{run.inputs.lead_card_id}}",
+            "owner_id": "{{run.inputs.owner_id}}"
+          }
+        },
+        {
+          "action": "analyse.site",
+          "stage": "diagnostics",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the diagnostics report over the captured evidence closes publish to proof"
+          ],
+          "outputs": [
+            "url",
+            "findings",
+            "summary"
+          ],
+          "input_template": {
+            "document_id": "{{steps.2.output.document_id}}",
+            "url": "{{run.inputs.url}}"
+          }
+        }
+      ]
+    },
+    {
+      "key": "sales.m3",
+      "title": "M3 sales procedure",
+      "description": "M3 sales pipeline procedure over the existing sales pipeline actions: demo, pricing, proposal, contract and onboarding.",
+      "serves": [],
+      "steps": [
+        {
+          "action": "opportunity.paid_step",
+          "stage": "demo",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the tenant licence allows the paid demo step before any spend and the usage unit is recorded once against the tenant"
+          ],
+          "outputs": [
+            "step_id",
+            "opportunity_id",
+            "card_id",
+            "stage",
+            "licence_status",
+            "metered",
+            "usage_kind",
+            "usage_subject",
+            "quantity"
+          ],
+          "input_template": {
+            "opportunity_id": "{{run.inputs.opportunity_id}}",
+            "stage": "demo"
+          }
+        },
+        {
+          "action": "pricing.quote_compute",
+          "stage": "pricing",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the pricing quote snapshot is computed from an approved pricing basis with explicit integer totals and a content hash"
+          ],
+          "outputs": [
+            "id",
+            "pricing_basis_id",
+            "opportunity_id",
+            "currency",
+            "subtotal_cents",
+            "discount_cents",
+            "tax_cents",
+            "total_cents",
+            "content_hash"
+          ],
+          "input_template": {
+            "pricing_basis_id": "{{run.inputs.pricing_basis_id}}",
+            "title": "{{run.inputs.quote_title}}",
+            "opportunity_id": "{{run.inputs.opportunity_id}}",
+            "discount_bps": "{{run.inputs.discount_bps}}",
+            "tax_bps": "{{run.inputs.tax_bps}}",
+            "lines": "{{run.inputs.lines}}"
+          }
+        },
+        {
+          "action": "opportunity.step_document",
+          "stage": "proposal",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the proposal is stored as a governed versioned document composed from proposal.default and parked on the sales.proposal approval gate"
+          ],
+          "outputs": [
+            "step_id",
+            "opportunity_id",
+            "card_id",
+            "stage",
+            "document_id",
+            "document_version",
+            "content_hash",
+            "approval_id",
+            "approval_status",
+            "gate",
+            "target"
+          ],
+          "input_template": {
+            "opportunity_id": "{{run.inputs.opportunity_id}}",
+            "stage": "proposal",
+            "title": "{{run.inputs.proposal_title}}",
+            "template_key": "proposal.default",
+            "template_version": "current"
+          }
+        },
+        {
+          "action": "opportunity.step_document",
+          "stage": "contract",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the contract is stored as a governed versioned document composed from contract.default and parked on the sales.contract approval gate"
+          ],
+          "outputs": [
+            "step_id",
+            "opportunity_id",
+            "card_id",
+            "stage",
+            "document_id",
+            "document_version",
+            "content_hash",
+            "approval_id",
+            "approval_status",
+            "gate",
+            "target"
+          ],
+          "input_template": {
+            "opportunity_id": "{{run.inputs.opportunity_id}}",
+            "stage": "contract",
+            "title": "{{run.inputs.contract_title}}",
+            "template_key": "contract.default",
+            "template_version": "current"
+          }
+        },
+        {
+          "action": "opportunity.advance",
+          "stage": "onboarding",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "leaving the onboarding stage advances the opportunity to won and records the onboarding step completed"
+          ],
+          "outputs": [
+            "opportunity_id",
+            "card_id",
+            "from_stage",
+            "stage",
+            "from_version",
+            "version",
+            "step_id",
+            "step_status"
+          ],
+          "input_template": {
+            "opportunity_id": "{{run.inputs.opportunity_id}}",
+            "evidence": "{{run.inputs.evidence}}"
+          }
+        }
+      ]
     }
   ],
   "families": [

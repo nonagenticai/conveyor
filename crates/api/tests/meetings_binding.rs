@@ -38,6 +38,7 @@ async fn board(f: &meetings::Fixture, key: &str) -> Uuid {
             // members; `architecture.board_decide` refuses a body that lacks them.
             "charter": "Approve the delivery contracts",
             "commissioning_authority": "P0 programme board",
+            "decision_limits": { "approval": "contracts" },
             "members": [{"user_id": f.seeded.user_id.to_string(), "role": "chief architect"}],
         }),
         None,
@@ -261,6 +262,7 @@ async fn the_direct_board_decide_path_still_works() {
             "name": "Direct Board",
             "charter": "Approve the delivery contracts",
             "commissioning_authority": "P0 programme board",
+            "decision_limits": { "approval": "contracts" },
             "members": [{"user_id": f.seeded.user_id.to_string(), "role": "chief architect"}],
         }),
         None,

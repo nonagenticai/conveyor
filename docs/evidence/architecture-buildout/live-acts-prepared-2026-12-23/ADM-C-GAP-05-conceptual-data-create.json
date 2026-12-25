@@ -1,0 +1,372 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.artifacts_create",
+  "subject_gap": "ADM-C-GAP-05",
+  "request": {
+    "phase_code": "c",
+    "plateau": "hld",
+    "artifact_kind": "diagram",
+    "title": "Conveyor — Conceptual Data Diagram (Phase C, HLD)",
+    "purpose": "A Phase C conceptual data view over the record DB's conceptual model: the ten conceptual-model sections of docs/design/architecture/data-architecture.md §3 with their bounded contexts, concepts and measured table counts at committed HEAD 3ac1bab42d (284 committed migration files ending 0289_produce_qc_result.sql; migrations 0251–0289 committed and included, with 0262 never committed).",
+    "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type conceptual_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; no count or concept is invented",
+    "stakeholders": [
+      "Architecture Board",
+      "Programme governance seats",
+      "Data owners and stewards"
+    ],
+    "entries": [
+      {
+        "axis_a": "CD-01",
+        "axis_b": "spine",
+        "value": {
+          "category": "conceptual_model_section",
+          "name": "Tenancy and identity",
+          "section": "§3.1",
+          "contexts": [
+            "spine"
+          ],
+          "context_table_counts": {
+            "spine": 46
+          },
+          "concepts": [
+            "tenant",
+            "app_user",
+            "membership",
+            "platform_admin",
+            "invite",
+            "tenant_role_scope",
+            "secret",
+            "host_registry"
+          ],
+          "description": "The scoping root tenant, the global identity app_user, membership, platform_admin, onboarding (invite, tenant_role_scope), secret and host_registry. Measured tables: 46 across spine.",
+          "source": "docs/design/architecture/data-architecture.md §3.1",
+          "measured_source": "docs/design/architecture/data-entities.json"
+        },
+        "position": 0
+      },
+      {
+        "axis_a": "CD-02",
+        "axis_b": "delivery",
+        "value": {
+          "category": "conceptual_model_section",
+          "name": "Programme and delivery",
+          "section": "§3.2",
+          "contexts": [
+            "delivery"
+          ],
+          "context_table_counts": {
+            "delivery": 57
+          },
+          "concepts": [
+            "programme",
+            "programme_tranche",
+            "project",
+            "development_project",
+            "programme_tranche_review",
+            "programme_baseline",
+            "project_baseline",
+            "project_dependency",
+            "project_register_item",
+            "wbs_node",
+            "proof_policy",
+            "proof",
+            "repository",
+            "project_repository",
+            "stakeholder_profile",
+            "project_stakeholder",
+            "lesson"
+          ],
+          "description": "The delivery spine programme → programme_tranche → project → development_project, baselines, registers, WBS nodes, proofs, repositories, stakeholder_profile and lesson. Measured tables: 57 across delivery.",
+          "source": "docs/design/architecture/data-architecture.md §3.2",
+          "measured_source": "docs/design/architecture/data-entities.json"
+        },
+        "position": 1
+      },
+      {
+        "axis_a": "CD-03",
+        "axis_b": "architecture",
+        "value": {
+          "category": "conceptual_model_section",
+          "name": "Architecture",
+          "section": "§3.3",
+          "contexts": [
+            "architecture"
+          ],
+          "context_table_counts": {
+            "architecture": 39
+          },
+          "concepts": [
+            "artifact_type",
+            "adm_profile",
+            "architecture_artifact",
+            "architecture_contract",
+            "architecture_compliance_review",
+            "architecture_waiver",
+            "architecture_maturity",
+            "model",
+            "model_element",
+            "model_relationship",
+            "model_validation_run",
+            "model_view",
+            "view_connection",
+            "view_object",
+            "governed_asset",
+            "revision",
+            "principle_conflict",
+            "quality_evaluation",
+            "governance_body",
+            "trace_link"
+          ],
+          "description": "The ADM record: artifact_type, adm_profile, architecture_artifact with entries and links, architecture_contract, architecture_compliance_review, architecture_waiver, architecture_maturity, models, governed_asset, revision, governance_body and trace_link. Measured tables: 39 across architecture.",
+          "source": "docs/design/architecture/data-architecture.md §3.3",
+          "measured_source": "docs/design/architecture/data-entities.json"
+        },
+        "position": 2
+      },
+      {
+        "axis_a": "CD-04",
+        "axis_b": "work",
+        "value": {
+          "category": "conceptual_model_section",
+          "name": "Work and execution",
+          "section": "§3.4",
+          "contexts": [
+            "work"
+          ],
+          "context_table_counts": {
+            "work": 87
+          },
+          "concepts": [
+            "board",
+            "list",
+            "card",
+            "card_type",
+            "card_ledger",
+            "run",
+            "run_step",
+            "process",
+            "process_step",
+            "workflow",
+            "task",
+            "task_list",
+            "conversation",
+            "conversation_turn"
+          ],
+          "description": "Boards, lists, cards of a card_type, the append-only card_ledger, run → run_step against process → process_step, workflow, task/task_list and conversation/conversation_turn. Measured tables: 86 across work.",
+          "source": "docs/design/architecture/data-architecture.md §3.4",
+          "measured_source": "docs/design/architecture/data-entities.json"
+        },
+        "position": 3
+      },
+      {
+        "axis_a": "CD-05",
+        "axis_b": "spine",
+        "value": {
+          "category": "conceptual_model_section",
+          "name": "Governance and decisions",
+          "section": "§3.5",
+          "contexts": [
+            "spine"
+          ],
+          "context_table_counts": {
+            "spine": 46
+          },
+          "concepts": [
+            "approval",
+            "approval_decision",
+            "approval_policy",
+            "decision",
+            "gate_refusal"
+          ],
+          "description": "approval as the gate, approval_decision as one person's decision, approval_policy, decision as the decision ladder's record and gate_refusal. Measured tables: 46 across spine.",
+          "source": "docs/design/architecture/data-architecture.md §3.5",
+          "measured_source": "docs/design/architecture/data-entities.json"
+        },
+        "position": 4
+      },
+      {
+        "axis_a": "CD-06",
+        "axis_b": "knowledge",
+        "value": {
+          "category": "conceptual_model_section",
+          "name": "Knowledge and procedures",
+          "section": "§3.6",
+          "contexts": [
+            "knowledge"
+          ],
+          "context_table_counts": {
+            "knowledge": 50
+          },
+          "concepts": [
+            "document",
+            "authoring_asset",
+            "authoring_intake",
+            "knowledge_retrieval",
+            "procedure",
+            "process"
+          ],
+          "description": "document as authored content, authoring_asset/authoring_intake, knowledge_retrieval, procedure as the SOP and process as the ordered work a card executes. Measured tables: 50 across knowledge.",
+          "source": "docs/design/architecture/data-architecture.md §3.6",
+          "measured_source": "docs/design/architecture/data-entities.json"
+        },
+        "position": 5
+      },
+      {
+        "axis_a": "CD-07",
+        "axis_b": "benefits",
+        "value": {
+          "category": "conceptual_model_section",
+          "name": "Benefits",
+          "section": "§3.7",
+          "contexts": [
+            "benefits"
+          ],
+          "context_table_counts": {
+            "benefits": 6
+          },
+          "concepts": [
+            "benefit_profile",
+            "benefit_link",
+            "benefit_measurement",
+            "benefit_transition"
+          ],
+          "description": "benefit_profile, benefit_link, benefit_measurement and benefit_transition. Measured tables: 6 across benefits.",
+          "source": "docs/design/architecture/data-architecture.md §3.7",
+          "measured_source": "docs/design/architecture/data-entities.json"
+        },
+        "position": 6
+      },
+      {
+        "axis_a": "CD-08",
+        "axis_b": "inference",
+        "value": {
+          "category": "conceptual_model_section",
+          "name": "Inference and tools",
+          "section": "§3.8",
+          "contexts": [
+            "inference"
+          ],
+          "context_table_counts": {
+            "inference": 28
+          },
+          "concepts": [
+            "tenant_inference_endpoint",
+            "laya_inference_config",
+            "inference_call",
+            "prompt",
+            "tool",
+            "toolkit",
+            "tool_source",
+            "tool_binding",
+            "tool_call",
+            "runner_run",
+            "runner_artefact",
+            "capability"
+          ],
+          "description": "tenant_inference_endpoint and laya_inference_config, inference_call, the prompt registry, the tool estate, runner_run/runner_artefact and capability with its agent, knowledge and relation rows. Measured tables: 28 across inference.",
+          "source": "docs/design/architecture/data-architecture.md §3.8",
+          "measured_source": "docs/design/architecture/data-entities.json"
+        },
+        "position": 7
+      },
+      {
+        "axis_a": "CD-09",
+        "axis_b": "kata, eval, benchmark",
+        "value": {
+          "category": "conceptual_model_section",
+          "name": "Improvement and evaluation",
+          "section": "§3.9",
+          "contexts": [
+            "kata",
+            "eval",
+            "benchmark"
+          ],
+          "context_table_counts": {
+            "kata": 7,
+            "eval": 12,
+            "benchmark": 4
+          },
+          "concepts": [
+            "kata",
+            "eval",
+            "benchmark_*"
+          ],
+          "description": "kata as one improvement cycle with adoption, candidate, get, measurement, propagation and revert rows; eval cases, runs, results, grades, metrics and traces; benchmark suites, cases, instances and runs. Measured tables: 23 across kata, eval, benchmark.",
+          "source": "docs/design/architecture/data-architecture.md §3.9",
+          "measured_source": "docs/design/architecture/data-entities.json"
+        },
+        "position": 8
+      },
+      {
+        "axis_a": "CD-10",
+        "axis_b": "operations, licensing",
+        "value": {
+          "category": "conceptual_model_section",
+          "name": "Operations and licensing",
+          "section": "§3.10",
+          "contexts": [
+            "operations",
+            "licensing"
+          ],
+          "context_table_counts": {
+            "operations": 10,
+            "licensing": 3
+          },
+          "concepts": [
+            "andon_state",
+            "coach_interruption",
+            "coach_remedy",
+            "feedback",
+            "metric_threshold",
+            "metric_reconciliation",
+            "app_licence",
+            "commercial_price"
+          ],
+          "description": "andon_state, coach_interruption, coach_remedy, feedback, metric_threshold, metric_reconciliation, app_licence and commercial_price. Measured tables: 13 across operations, licensing.",
+          "source": "docs/design/architecture/data-architecture.md §3.10",
+          "measured_source": "docs/design/architecture/data-entities.json"
+        },
+        "position": 9
+      }
+    ],
+    "meta": {
+      "viewpoint": "Data"
+    }
+  },
+  "proposed": [
+    {
+      "field": "project_id",
+      "placeholder": "PLACEHOLDER — live project id that owns the artefact (hint: programme architecture practice); resolve via projects.list; not invented"
+    },
+    {
+      "field": "artifact_type_id",
+      "placeholder": "PLACEHOLDER — artifact_type row id for seeded key 'conceptual_data'; resolve via architecture.profile_get; not invented"
+    },
+    {
+      "field": "document_id",
+      "placeholder": "PLACEHOLDER — published document id (documents.publish) for the rendered diagram document; not invented"
+    },
+    {
+      "field": "meta.model_id",
+      "placeholder": "PLACEHOLDER — live model id once models.create has run (see the model publish payloads); not invented"
+    },
+    {
+      "field": "meta.view_id",
+      "placeholder": "PLACEHOLDER — live model_view id for this diagram; not invented"
+    },
+    {
+      "field": "meta.graph_hash",
+      "placeholder": "PLACEHOLDER — published graph content_hash of the model revision; not invented"
+    },
+    {
+      "field": "meta.render_sha256",
+      "placeholder": "PLACEHOLDER — render hash returned by models.render; not invented"
+    }
+  ],
+  "notes": "Prepared architecture.artifacts_create payload from docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_c.artefacts[0]. No live row, no approval and no content_hash is claimed. Live act: resolve the proposed ids (project_id, artifact_type_id; document_id and model/view hashes for a diagram) and call architecture.artifacts_create, then architecture.artifacts_approve by a distinct approver and Architecture Board decision (architecture.board_decide, subject_kind artifact) as prepared in this pack.",
+  "sources": [
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_c.artefacts[0]",
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md"
+  ]
+}

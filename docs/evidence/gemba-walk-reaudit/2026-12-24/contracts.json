@@ -1,0 +1,181 @@
+{
+  "items": [
+    {
+      "approval_id": null,
+      "approved_at": "2026-12-04T06:10:28.618658Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "Intended use": "A second, game-style client of the conveyor at https://game.nonagentic.ai/, at the host root, with every read and write through the existing action registry, so the owner can decide whether it becomes the primary UI while apps/web stays normative until that decision.",
+        "Measures of effectiveness": "The P6 gate in docs/plans/GEMBA-WALK.md \u00a71: every \u00a710.5 destination and every retained V1 route has a walk route and a Playwright spec asserting empty, error, happy and one refusal or write; every action in the frozen census is reachable and schema-rendered; the named write flows round-trip with the correct headers; the parity instrument is green with no expired exemption; the accessibility and performance budgets are met; the owner signs the primacy decision.",
+        "Ownership": "Owner direction 2026-11-26, amended 2026-11-27, recorded in ADR 0021 (accepted 2026-11-26 as a delegated rule decision) and ADR 0024 (accepted 2026-11-27, superseding 0021 decisions 1 and 4 in part); the GEMBA-WALK project owns the delivery and the owner signs the primacy decision."
+      },
+      "enacting_actions": [],
+      "id": "01a23fac-e2f6-7824-bc1a-0cd48861ed68",
+      "kind": "statement_of_intent",
+      "phase_code": "a",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "purpose": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "review_date": null,
+      "scope": null,
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Statement of Intent \u2014 GEMBA-WALK",
+      "version": 2
+    },
+    {
+      "approval_id": null,
+      "approved_at": "2026-12-04T05:52:06.717510Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "Decision": "The owner signs the P6 primacy decision \u2014 whether the walk becomes the primary UI \u2014 only when the parity gate is green: `python3 scripts/build-walk-coverage.py --check --require-verified --gate=P6` exits 0 with no absent census row, every registered route verified by that run's report, every action schema-rendered, an empty drift and no expired exemption, and the accessibility and performance budgets are met. The gate is compared to the frozen census of 56 routes and 640 actions, not a live manifest; the quality-manager certifies the gate run and the evidence pack, and the release-manager proves the deployed identity and the live matrix. Until then `apps/web` is normative; if the owner says no, the walk stays an alternative client and a later review re-asks the question against a fresh gate run.",
+        "Purpose": "The owner directed a second, game-style client of the conveyor at https://game.nonagentic.ai/ with all features and all functionality \u2014 every read and every write through the existing registry \u2014 so the owner can decide whether it becomes the primary UI; ADR 0021 is accepted for the client and ADR 0024 for its own host and its public client `conveyor-game`. `apps/web` remains normative until a measured parity gate and the owner's primacy decision. The request is for the architecture work that builds and measures the walk to that gate without adding a second backend.",
+        "Scope": "The work covers a static client at the game host root served from the same image and service as the API; route parity with every `apps/web` path; the seven wings and destination rooms; the full read and write contract through the existing action registry; schema-driven action sheets; the `WorldView` port with the `bevy_ecs` simulation and the canvas-2D renderer; the frozen-census parity instrument and per-destination Playwright specs; accessibility and performance budgets; the host dispatch, its `/walk` 308 and its refusal of `/mcp` and `/design`; and the public Keycloak client with the live sign-in proof. It deliberately excludes any new table, action, event, port or backend read model; a second decision store; a replacement for `/design/`; native mobile; chat, audio or video; customer care (D48); SSR; a public unauthenticated mode in v1; pixel parity with the mock; and deleting `apps/web` before the gate."
+      },
+      "enacting_actions": [],
+      "id": "01a23f9c-1287-7b8d-96de-30d0d1dec72b",
+      "kind": "request_for_architecture",
+      "phase_code": "a",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "purpose": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "review_date": null,
+      "scope": null,
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Request for Architecture Work \u2014 GEMBA-WALK",
+      "version": 2
+    },
+    {
+      "approval_id": "01a21bfb-2710-7e9c-b872-90ccac7f68ec",
+      "approved_at": "2026-11-27T07:49:35.351692Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "adr": "docs/decisions/0024-gemba-walk-host-and-identity.md",
+        "boundaries": [
+          "no production data write in the live proof",
+          "apps/web remains normative until P6",
+          "the mock stays untracked"
+        ],
+        "change_request": "docs/plans/inception/GEMBA-WALK/08-change-request-001-host-and-identity.md",
+        "commitments": [
+          "G0 delivers the game host at https://game.nonagentic.ai/ at the root, the router-level host boundary, the dedicated public client conveyor-game, the client foundation, the Portfolio read plus create/update, and the live conveyor-e2e sign-in",
+          "S1-S3 deliver their file-disjoint destination wings; S4 delivers the retained V1 surfaces, the slice-gate audit and the P6 parity gate",
+          "no new table, action, event, read route, realm, deployment, image or port is added"
+        ],
+        "evidence_method": {
+          "approval": "a delegated Board decision with the delegation reference; the contract approved by a distinct actor",
+          "client": "node --test, tsc --noEmit, the walk workflow Playwright suite, the deployed OIDC project as conveyor-e2e",
+          "host": "the Rust host matrix through app(): game entry/deep link/asset/404/config, /mcp and /design refused, operator unchanged, the /walk 308 with the query, the hostile-Host redirect guard",
+          "identity": "the realm Job log plus an admin-API read of conveyor-game: redirect URIs, web origins, PKCE, the conveyor audience mapper",
+          "instrument": "python3 scripts/build-walk-coverage.py --check and --self-test; the --gate=P6 fixture failure"
+        },
+        "rollback": "remove the game host from the VirtualService and the cloudflared ingress, drop the CONVEYOR_GAME_* env; the client stays inert; no data migrated",
+        "soaw": "01a21bf7-f6f5-7a41-a88e-12389b89b42d",
+        "version": 1
+      },
+      "enacting_actions": [],
+      "id": "01a21bfb-1241-7db1-9874-eacca12914b4",
+      "kind": "delivery_contract",
+      "phase_code": "f",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "purpose": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "review_date": null,
+      "scope": null,
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Delivery contract \u2014 GEMBA-WALK G0 (game host and identity, 2026-11-27)",
+      "version": 2
+    },
+    {
+      "approval_id": "01a21bf8-0bd5-779e-9a2d-9824bb1e2b41",
+      "approved_at": "2026-11-27T07:46:25.940077Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance": [
+          "the host matrix (entry, deep link, asset 404, per-host config, no /mcp or /design, operator unchanged, 308)",
+          "the admin-API read-back of conveyor-game",
+          "a real conveyor-e2e sign-in landing on the Portfolio read",
+          "the P6 gate and the owner's primacy decision"
+        ],
+        "adr": "docs/decisions/0024-gemba-walk-host-and-identity.md",
+        "assignment": "Design and build the Gemba Walk at https://game.nonagentic.ai/ as a candidate primary UI, with its own public client conveyor-game, under ADR 0021 and ADR 0024.",
+        "change_request": "docs/plans/inception/GEMBA-WALK/08-change-request-001-host-and-identity.md",
+        "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+        "document": "docs/plans/inception/GEMBA-WALK/06-statement-of-architecture-work.md",
+        "scope": {
+          "in": [
+            "the game host at the root, one image and service",
+            "the operator /walk/* 308",
+            "route parity with the 52 apps/web patterns",
+            "the 598 registered actions",
+            "the dedicated public client conveyor-game and its realm-patch Job",
+            "the live conveyor-e2e sign-in proof",
+            "the P6 parity gate"
+          ],
+          "out": [
+            "a new realm, deployment, image, port or backend surface",
+            "primacy before P6",
+            "apps/web retirement"
+          ]
+        },
+        "supersedes_note": "v1 assigned the /walk/ sub-site with the deferred production sign-in; v2 replaces it under CR-WALK-001.",
+        "version": 2
+      },
+      "enacting_actions": [],
+      "id": "01a21bf7-f6f5-7a41-a88e-12389b89b42d",
+      "kind": "statement_of_architecture_work",
+      "phase_code": "a",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "purpose": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "review_date": null,
+      "scope": null,
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": "01a21af7-fb85-7945-bd5e-8dcb6da0113f",
+      "title": "Statement of Architecture Work \u2014 GEMBA-WALK (v2, 2026-11-27)",
+      "version": 2
+    },
+    {
+      "approval_id": "01a21af8-1b53-7d10-afcb-acf3edc8ad6a",
+      "approved_at": "2026-11-27T03:06:56.642341Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_criteria": "1. Every \u00a710.5 destination and retained V1 route has a walk route and a spec asserting empty, error, happy and one refusal or write. 2. Every action in the frozen census is reachable and schema-rendered, and an expired exemption fails. 3. The named write flows round-trip with the standard envelope, If-Match, Idempotency-Key and approval, and a refusal is shown verbatim with no optimistic mutation. 4. Accessibility: keyboard path for every capability, focus return, contrast, 200% zoom and 390px without horizontal scroll. 5. Performance budgets in the spec \u00a79 met with a 5-minute soak, and the renderer protocol recorded for ADR 0023. 6. The owner's primacy decision is recorded; without it apps/web remains the default entry. 7. The closure review records the outcome against this assignment, and a deviation is a change request.",
+        "assignment": "Deliver the Gemba Walk \u2014 a separate, game-style client at /walk/ \u2014 to its P6 parity gate: the same reads, writes, gates and refusals as apps/web, reached through the existing contract, with the parity measured by a frozen census and per-destination specs.",
+        "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+        "documents": {
+          "architecture": "docs/plans/inception/GEMBA-WALK/02-architecture-design.md",
+          "ecs": "docs/design/GEMBA-WALK-ECS.md",
+          "soaw": "docs/plans/inception/GEMBA-WALK/06-statement-of-architecture-work.md"
+        },
+        "responsibilities": "The Architecture Board reviews this set and records one compliance level, and approves this contract when the repository is used; the SRO accepts the benefit and the P6 evidence; the owner makes the primacy decision; the programme architect owns the set and never signs its own contract; the programme manager owns the WBS, baseline, registers and instrument; the BCM owns the benefit and its measurement; the delivery sessions own their files and specs; platform and security own serving, identity and headers.",
+        "scope": "The static sub-site at /walk/ in the existing image and origin; route parity with every apps/web path; the seven wings and their rooms; DOM sheets as the only work surface; the schema-driven action sheet over actions.describe; the WorldView port with a bevy_ecs 0.20.1 simulation in crates/walk-world (ADR 0022) and a measured renderer (ADR 0023); the parity instrument and its census; Playwright specs per destination; the scoped /walk/* serving fallback; accessibility and performance budgets; the P6 primacy runbook. Out: any new table, action, event, port or decision store; a second backend or read model; SSR; native mobile; chat, audio or video; a fixture or embedded snapshot; apps/web retirement before the gate."
+      },
+      "enacting_actions": [],
+      "id": "01a21af7-fb85-7945-bd5e-8dcb6da0113f",
+      "kind": "statement_of_architecture_work",
+      "phase_code": "a",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "purpose": null,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "review_date": null,
+      "scope": null,
+      "status": "superseded",
+      "superseded_by_id": "01a21bf7-f6f5-7a41-a88e-12389b89b42d",
+      "supersedes_id": null,
+      "title": "Statement of Architecture Work \u2014 GEMBA-WALK (2026-11-27)",
+      "version": 3
+    }
+  ]
+}

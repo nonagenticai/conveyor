@@ -413,6 +413,8 @@ async fn models_import_xmi(
         ctx.tenant,
         &NewModel {
             project_id: input.project_id,
+            programme_id: None,
+            portfolio_id: None,
             language: document.language.clone(),
             language_version: document.language_version.clone(),
             title,
@@ -472,6 +474,16 @@ async fn models_import_xmi(
 
     let mut views = 0i64;
     for view in &document.views {
+        let mut view_meta = serde_json::Map::new();
+        if let Some(kind) = &view.diagram_kind {
+            view_meta.insert("diagram_kind".to_owned(), json!(kind));
+        }
+        if let Some(viewpoint) = &view.viewpoint {
+            view_meta.insert("viewpoint".to_owned(), json!(viewpoint));
+        }
+        if let Some(metamodel) = &view.metamodel {
+            view_meta.insert("metamodel".to_owned(), json!(metamodel));
+        }
         let created_view = create_view_tx(
             &mut *tx,
             ctx.tenant,
@@ -479,10 +491,7 @@ async fn models_import_xmi(
                 model_id: model.id,
                 kind: view.kind.clone(),
                 name: view.name.clone(),
-                meta: match &view.diagram_kind {
-                    Some(kind) => json!({"diagram_kind": kind}),
-                    None => json!({}),
-                },
+                meta: serde_json::Value::Object(view_meta),
             },
         )
         .await
@@ -606,6 +615,11 @@ fn render_error(error: conveyor_render::RenderError) -> ActionError {
             field: "xml".to_owned(),
             code: "invalid_document".to_owned(),
             detail,
+        }]),
+        RenderError::XmiLanguage { language } => invalid_fields(vec![FieldError {
+            field: "model_id".to_owned(),
+            code: "wrong_language".to_owned(),
+            detail: format!("XMI is a UML/MDA format; a {language} model is not exported as XMI"),
         }]),
         RenderError::BpmnLanguage { language } => invalid_fields(vec![FieldError {
             field: "model_id".to_owned(),

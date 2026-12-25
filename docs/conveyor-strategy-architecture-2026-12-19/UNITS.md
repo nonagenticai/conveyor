@@ -10,6 +10,8 @@
 
 **How to read.** A skeleton in `00-decisions` is a **unit proposal, not an issue body** (`06 §2`): every story must carry the literal `so that`, Gherkin `@verify` scenarios with routed `Verify:`, INVEST evidence and a per-`@verify` DoD row before `python3 scripts/ci/board.py --contract-body <body>` / `--dor` passes (`06 §2`, `§3`). `CU#` is a prior-report alias with a **different** meaning from `C-U#` (not identity); the "Absorbs / aliases" column is the crosswalk.
 
+**Scope boundary (expected, not a gap).** The 14 units build conveyor's ADM and governance for the enterprise's own architecture records; they do not govern the TOGAF standard's own evolution (The Open Group Architecture Forum, how TOGAF's own artefacts change). The artefacts are there; the framework's governance is missing.
+
 ## 1. The 14 canonical units
 
 | Unit | Scope (one line) | Absorbs / aliases (prior CU#, DU1–6, merged units) | Depends on | Wave | Migration | Source § | Remaining contract gaps (`06 §2` codes where known) |

@@ -151,31 +151,31 @@
     },
     {
       "key": "s10",
-      "kind": "serving",
+      "kind": "realization",
       "source": "tech-playwright",
       "target": "ac-destinations"
     },
     {
       "key": "s11",
-      "kind": "serving",
+      "kind": "realization",
       "source": "tech-coverage",
       "target": "ac-router-shell"
     },
     {
       "key": "s12",
-      "kind": "serving",
+      "kind": "association",
       "source": "tech-coverage",
       "target": "tech-playwright"
     },
     {
       "key": "s13",
-      "kind": "serving",
+      "kind": "association",
       "source": "tech-design-pack",
       "target": "ba-sponsor"
     },
     {
       "key": "s14",
-      "kind": "serving",
+      "kind": "access",
       "source": "tech-postgres",
       "target": "do-postgres"
     },

@@ -1,0 +1,18 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "procedures.publish",
+  "subject_gap": "ADM-G-GAP-05",
+  "request": {},
+  "proposed": [
+    {
+      "field": "procedures",
+      "placeholder": "PLACEHOLDER — PR-ARCH-11..PR-ARCH-14 governed publication via authoring route; see procedures-create-pr-arch-01-14.json and procedures-publish-pr-arch-01-14.json; not invented"
+    }
+  ],
+  "notes": "Reference only: the governance procedures PR-ARCH-11..14 are unpublished drafts; their prepared publication list lives in procedures-publish-pr-arch-01-14.json (and docs/evidence/governance-baseline/procedures-publication-prepared.md). No procedure row is published by this pack (live-pending).",
+  "sources": [
+    "docs/plans/procedures/architecture-and-pm-procedures.md §2",
+    "docs/evidence/governance-baseline/procedures-publication-prepared.md"
+  ]
+}

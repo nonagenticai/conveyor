@@ -128,3 +128,145 @@ extension; Table C artefacts; DB-not-seed refactor and drops; governance integra
 catalogue and graph edges; R-03 refactor issues; R-17 trace meta column; R-02 DP fold; R-04 full
 adoption issue). Live `models.*` publish/render/approval is not performed (model stays an offline
 draft).
+
+## Architecture buildout slice #3119 (2026-12-21)
+
+- **`05-model/OUT-CATALOGUE.md`** (NEW) — DRAFT OUT catalogue authored from the package sources.
+  Confirmed labels: `OUT-04` (O3 every decision auditable), `OUT-05` (O5 conveyor runs itself),
+  `OUT-07` (O8 marketing and sales run on governed runs), `OUT-10` (O11 configuration changes
+  measured). Undefined ids (`OUT-02`, `OUT-03`, `OUT-08`, `OUT-09`; `OUT-01`/`OUT-06`/`OUT-11`+
+  unnamed) stay explicit GAP and are not modelled; the 12 `seed/programme-definition.json`
+  operational outcomes are mapped only where a source states the id.
+- **`05-model/conveyor-target.archimate.json`** — the four OUT elements carry confirmed
+  `meta.catalogue_status`, `meta.operational_outcome` and `meta.label_source`; both `OUT-04` goal
+  edges are added (`out-04 -[realization]-> go-01`, `out-04 -[realization]-> go-04`, GAP-08); the
+  source-grounded edge pass adds 71 `resource -[assignment]-> capability` edges (RES-01…10,
+  RES-14 via `capability-model.md` §4 + `01-prior/02` §3.8) and `dr-02→go-01`, `as-03→go-01` (P0
+  model `d1`, `d2`) and `dr-08→go-11` (`01-principles-authoritative.md` §2b structural tenant-isolation derivation cell).
+  Model: 143 elements, 217 relationships (was 141); views updated (motivation 56, strategy 115
+  connections).
+- **`05-model/check_model.py`** — requires the full confirmed OUT catalogue (four elements with
+  CONFIRMED status/operational outcome/source) and `OUT-CATALOGUE.md`; rejects any undefined
+  `out-*` id as explicit GAP (never modelled).
+- **`05-model/README.md`**, **`05-model/VIEWPOINTS.md`**, **`TRACEABILITY.md`**, **`GLOSSARY.md`** —
+  counts, relationship table, resolved GAP-06/GAP-08 and remaining GAP reasons updated.
+- **`scripts/ci/tests/out_catalogue_edges.sh`** (NEW) — `OUTG.1` OUT catalogue, `OUTG.2` both
+  `OUT-04` goal edges, `OUTG.3` source-grounded edge pass and no-invented-pair checks.
+
+Verification: `bash scripts/ci/tests/out_catalogue_edges.sh OUTG.1|OUTG.2|OUTG.3`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py`.
+
+## Architecture buildout slice #3116 (2026-12-21)
+
+- **`05-model/STRATEGY-ARTEFACTS.md`** (NEW) — DRAFT Table C strategy artefacts authored from
+  the package sources (owner decision 2026-12-19, `DECISION-REGISTER.md` §2b; Table C):
+  `TABC.1` Business Model Canvas by planning horizon (3 canvases `H1…H3` × 9 blocks, slide 55
+  prompts, `key_activities` → `capability` from articles §4; cells stay GAP); `TABC.2`
+  three-horizon planning (slide 54 table) plus SWOT and Balanced Scorecard `[T]` templates
+  (4+4 slots, all GAP; no invented targets); `TABC.3` strategic-workshop sequence (4 inputs,
+  3 workshops × 3 items, BMC spans Workshops 1 and 2, slide 56 notes blank; slide 53 column
+  geometry confirmed from `04-originals/`); `TABC.4` Enterprise Continuum (ABB / SBB /
+  deployed solutions; 3 ArchiMate approaches; `application_function` TC-GAP-07) and industry
+  capability templates (BIAN, Business Architecture Guild references; 5-step method;
+  `C-01…C-22` unchanged). 9 gaps `TC-GAP-01…TC-GAP-09`; reference package content only — no
+  model element or edge, table or migration.
+- **`05-model/check_strategy_artefacts.py`** (NEW) — offline checker (structure, counts,
+  source-sourced wording, no-invented-content GAP rule, profile facts 32 kinds / 11
+  relationships, no legacy principle ids; optional path argument for negative fixtures).
+- **`check_package.py`** — runs `05-model/check_strategy_artefacts.py` as part of the package
+  check.
+- **`05-model/README.md`**, **`05-model/VIEWPOINTS.md`** (new section (g)), **`TRACEABILITY.md`**
+  (new section (i)), **`GLOSSARY.md`** (ID format, terms, do-not-confuse pairs), **`INDEX.md`**
+  (document map) and **`BUSINESS-ARCHITECTURE.md`** §12 — counts, pointers and gaps updated.
+- **`scripts/ci/tests/table_c_artefacts.sh`** (NEW) — `TABC.1`–`TABC.4` harness with negative
+  fixtures.
+
+Verification: `bash scripts/ci/tests/table_c_artefacts.sh TABC.1|TABC.2|TABC.3|TABC.4`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_strategy_artefacts.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py`.
+
+## Architecture buildout slice #3121 (2026-12-21)
+
+- **`05-model/KPI-HEATMAP-VIEW.md`** (NEW) — DRAFT package content authored from the package
+  sources for the three `P-BA-05` follow-ups the owner adopted on 2026-12-19 (`DECISION-REGISTER.md`
+  §2a, §2b; Table B #8/#9; `BUSINESS-ARCHITECTURE.md` §10, §12, §13):
+  - `KPI.1` **architecture KPI/measure set** under `C-07`/`C-19`/`C-20` — deck 1/2 slide 49
+    objective, 8 critical success factors, 7 example indicators `KPI-01…KPI-07` with indicator,
+    frequency, method and target columns (every unsourced value explicit GAP — no target
+    invented), plus 5 grounded measures present today (`BUSINESS-ARCHITECTURE.md` §10).
+  - `KPI.2` **capability heat-map criteria** (articles §4, §5) — fill colour = rolled-up total IT
+    cost (operational run cost + change investment, customer-usage allocation); line width =
+    weighted strategic importance; assessment criteria cost, strategic importance, maturity,
+    efficiency, priority, complexity, adaptability; 9 named required-data items; five-step method
+    cross-referenced to `STRATEGY-ARTEFACTS.md` §4.3.
+  - `KPI.3` **Goal/Objective/Service view** — 12 goals `GO-01…GO-12` linked to the 21 active
+    business services through the stated `business_service -[realization]-> capability` edges
+    (`BUSINESS-ARCHITECTURE.md` §6) and capability `meta.goals` (`00-decisions/02` §3b): 37
+    derived links, `BS-11` deferred and excluded, service metric per goal GAP; no direct
+    service→goal edge invented.
+  - 8 gaps `KPI-GAP-01…KPI-GAP-08`; reference package content only — no model element, edge,
+    view, table, migration or live `models.*` call (both models unchanged: 143/217/4 and
+    162/314/5).
+- **`05-model/check_kpi_heatmap_view.py`** (NEW) — offline checker (structure, counts, source
+  wording, no-invented-target GAP rule, required-data names, the Goal↔Service matrix recomputed
+  from the two models, unchanged model counts, no legacy principle ids; optional path argument
+  for negative fixtures).
+- **`check_package.py`** — runs `05-model/check_kpi_heatmap_view.py` as part of the package check.
+- **`05-model/README.md`**, **`05-model/VIEWPOINTS.md`** (new section (h) Goal/Objective/Service
+  view), **`TRACEABILITY.md`** (new section (j)), **`GLOSSARY.md`** (ID family, terms,
+  do-not-confuse pairs), **`BUSINESS-ARCHITECTURE.md`** §10–§12, **`INDEX.md`** — counts, pointers
+  and gaps updated.
+- **`scripts/ci/tests/arch_kpi_heatmap_view.sh`** (NEW) — `KPI.1`–`KPI.3` harness with negative
+  fixtures.
+
+Verification: `bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1|KPI.2|KPI.3`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_kpi_heatmap_view.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_business_model.py`.
+
+## Architecture buildout slice #3157 (2026-12-21)
+
+- **`05-model/ADM-PHASES.md`** (NEW) — DRAFT ADM phase coverage content authored from the
+  package and repository sources (`ADMC.1`–`ADMC.3`):
+  - `ADMC.1` **Phase D** — technology baseline (18 items) and technology target (12 items) in the
+    profile's four Technology kinds; populated `technology_standards` catalogue artefact
+    (`catalog`, phase `d`, plateau `hld`, 20 entries `TS-01…TS-20`) grounded in `Cargo.toml`,
+    `rust-toolchain.toml`, `Dockerfile`, `compose.yaml`, `migrations/README.md`, ADRs and
+    `crates/domain/src/profile/archimate.rs`; 4 gaps `ADM-D-GAP-01…ADM-D-GAP-04`.
+  - `ADMC.2` **Phase E** — one reconciliation mapping every prior `COA-N1…COA-N6` to canonical
+    `COA-01…COA-07` or explicit GAP (6 explicit GAP, sources cited); populated `gap_analysis`
+    matrix (`G-01…G-12`) and `candidate_solutions` catalogue (`COA-01…COA-07`, realizing
+    capabilities/goals recomputed from the model; four COAs explicit GAP-05); 9 gaps
+    `ADM-E-GAP-01…ADM-E-GAP-09`.
+  - `ADMC.3` **Phase H** — 7 change triggers, change unit `CHG-01` with populated
+    `architecture_change_request` and `architecture_requirement` artefacts, prepared
+    `request_for_architecture` contract (prepared, live-pending; Lean Canvas content GAP); 4 gaps
+    `ADM-H-GAP-01…ADM-H-GAP-04`. **Phase A** — prepared Statement of Architecture Work
+    (prepared, live-pending approval; no approval claimed), populated `stakeholder_map` matrix
+    (8 entries `SH-01…SH-08`, every edge cell explicit GAP — GAP-01) and `requirements_catalog`
+    (22 entries: 14 RQ with type GAP, 8 CON typed `constraint` — GAP-03); 7 gaps
+    `ADM-A-GAP-01…ADM-A-GAP-07`.
+  - 24 gap rows `ADM-D/E/H/A-GAP-*`; prepared package content only — no model element or edge
+    (model unchanged 143 elements / 217 relationships / 4 views; `sh-`/`con-` edge-less), no
+    live row, contract, approval, table or migration.
+- **`05-model/ADM-PHASE-ARTEFACTS.json`** (NEW) — DRAFT machine-readable companion
+  (`schema: adm-phase-artefacts/v1`) for the page.
+- **`05-model/check_adm_phases.py`** (NEW) — offline checker (seeded artefact standard, contract
+  kinds, source resolution, model-edge recomputation, version grounding, unchanged model counts,
+  no-invented-content and prepared/live-pending rules, no legacy principle ids; optional JSON
+  path argument for negative fixtures).
+- **`check_package.py`** — runs `05-model/check_adm_phases.py` as part of the package check.
+- **`ARCHITECTURE-VISION.md`** §8 rows for Phase A, D, E, H and Requirements management updated
+  to the authored status; §2 GAP-01 note updated. **`TRACEABILITY.md`** Resolution (#3157) rows
+  for GAP-01/GAP-03/GAP-05 and new section (k). **`05-model/README.md`**, **`GLOSSARY.md`**,
+  **`INDEX.md`** — pointers, ID family, terms and do-not-confuse pairs updated.
+- **`scripts/ci/tests/adm_phase_coverage.sh`** (NEW) — `ADMC.1`, `ADMC.2`, `ADMC.3` harness with
+  negative fixtures.
+
+Verification: `bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1|ADMC.2|ADMC.3`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_adm_phases.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py`.

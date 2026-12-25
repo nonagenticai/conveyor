@@ -1,0 +1,797 @@
+{
+  "items": [
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "id": "01a227ca-d609-71e2-bcf4-6af8a0532fb3",
+      "kind": "cost",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+        "register": [
+          {
+            "code": "",
+            "id": "01a21bf8-ca68-776a-85f3-a78494434210",
+            "impact": 2,
+            "kind": "issue",
+            "severity": null,
+            "status": "open",
+            "title": "PM change gate unavailable: no active PM job binding and no published proc-pm process"
+          },
+          {
+            "code": "CR-WALK-001",
+            "id": "01a21bf7-d0a1-7a30-a17b-bd0e4809b9df",
+            "impact": 3,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "CR-WALK-001 \u2014 the game host and its own public client"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 8,
+            "id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 8,
+            "status": "open",
+            "time_criticality": 5,
+            "title": "G0 \u2014 the game client at game.nonagentic.ai"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-4fd0-7a63-93cf-1e51974faa95",
+            "job_size": 8,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 2.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W0 \u2014 census and the serverless parity instrument"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-56b1-70f2-9a07-882790325225",
+            "job_size": 5,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 3.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1 \u2014 renderer and contract spike; ADR 0023"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-5de0-7f01-a6b4-20c3321851cc",
+            "job_size": 8,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 4.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1a \u2014 the walk-world ECS core"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-64ef-78aa-b20a-a74ba8636f9f",
+            "job_size": 8,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 5.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1b \u2014 the command path and the wasm boundary"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-6be7-7d54-bb8b-65d43cfeb117",
+            "job_size": 5,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 6.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1c \u2014 replay and determinism"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-7314-7160-883f-0d234d0749f2",
+            "job_size": 5,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 7.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1d \u2014 the FrameView adapter and canvas-2D"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-7a28-72a7-a42e-8d63e1d6c1bb",
+            "job_size": 8,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 8.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W2a \u2014 serving and identity: the host dispatch, the router gate, the azp allowlist and conveyor-game"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-8178-7a3b-9c39-2fe7b43b2de6",
+            "job_size": 13,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 9.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W2b \u2014 the client: auth, API, forms, router, shell, world, Portfolio"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-88ea-73b4-884c-b5990740879f",
+            "job_size": 5,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 10.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W2c \u2014 tests and CI: the walk workflow, the deployed OIDC spec, the Dockerfile/wasm"
+          },
+          {
+            "business_value": 5,
+            "id": "01a21bf7-8fdb-7240-aa6d-38057e030a41",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 11.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 2,
+            "title": "S1 \u2014 Portfolio & plan + Organisation"
+          },
+          {
+            "business_value": 5,
+            "id": "01a21bf7-973b-710c-a6d1-9118ad8137eb",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 12.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 2,
+            "title": "S2 \u2014 Procedures & authoring + Govern & design"
+          },
+          {
+            "business_value": 5,
+            "id": "01a21bf7-9e42-7215-87f6-4ca01c681c84",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 13.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 2,
+            "title": "S3 \u2014 Knowledge, Measure, Operations & Utilities"
+          },
+          {
+            "business_value": 5,
+            "id": "01a21bf7-a565-7651-9e56-a7e97f517338",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 14.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 2,
+            "title": "S4 \u2014 retained V1, slice-gate audit, P6 parity gate"
+          }
+        ]
+      },
+      "taken_at": "2026-11-29T14:52:14.183980Z",
+      "taken_by": "01a21820-3510-7004-8233-05c71b3279e9",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "id": "01a227ca-d1cf-7e9b-8b07-33a6820b6d0d",
+      "kind": "schedule",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+        "register": [
+          {
+            "code": "",
+            "id": "01a21bf8-ca68-776a-85f3-a78494434210",
+            "impact": 2,
+            "kind": "issue",
+            "severity": null,
+            "status": "open",
+            "title": "PM change gate unavailable: no active PM job binding and no published proc-pm process"
+          },
+          {
+            "code": "CR-WALK-001",
+            "id": "01a21bf7-d0a1-7a30-a17b-bd0e4809b9df",
+            "impact": 3,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "CR-WALK-001 \u2014 the game host and its own public client"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 8,
+            "id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 8,
+            "status": "open",
+            "time_criticality": 5,
+            "title": "G0 \u2014 the game client at game.nonagentic.ai"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-4fd0-7a63-93cf-1e51974faa95",
+            "job_size": 8,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 2.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W0 \u2014 census and the serverless parity instrument"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-56b1-70f2-9a07-882790325225",
+            "job_size": 5,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 3.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1 \u2014 renderer and contract spike; ADR 0023"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-5de0-7f01-a6b4-20c3321851cc",
+            "job_size": 8,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 4.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1a \u2014 the walk-world ECS core"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-64ef-78aa-b20a-a74ba8636f9f",
+            "job_size": 8,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 5.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1b \u2014 the command path and the wasm boundary"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-6be7-7d54-bb8b-65d43cfeb117",
+            "job_size": 5,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 6.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1c \u2014 replay and determinism"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-7314-7160-883f-0d234d0749f2",
+            "job_size": 5,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 7.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1d \u2014 the FrameView adapter and canvas-2D"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-7a28-72a7-a42e-8d63e1d6c1bb",
+            "job_size": 8,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 8.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W2a \u2014 serving and identity: the host dispatch, the router gate, the azp allowlist and conveyor-game"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-8178-7a3b-9c39-2fe7b43b2de6",
+            "job_size": 13,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 9.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W2b \u2014 the client: auth, API, forms, router, shell, world, Portfolio"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-88ea-73b4-884c-b5990740879f",
+            "job_size": 5,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 10.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W2c \u2014 tests and CI: the walk workflow, the deployed OIDC spec, the Dockerfile/wasm"
+          },
+          {
+            "business_value": 5,
+            "id": "01a21bf7-8fdb-7240-aa6d-38057e030a41",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 11.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 2,
+            "title": "S1 \u2014 Portfolio & plan + Organisation"
+          },
+          {
+            "business_value": 5,
+            "id": "01a21bf7-973b-710c-a6d1-9118ad8137eb",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 12.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 2,
+            "title": "S2 \u2014 Procedures & authoring + Govern & design"
+          },
+          {
+            "business_value": 5,
+            "id": "01a21bf7-9e42-7215-87f6-4ca01c681c84",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 13.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 2,
+            "title": "S3 \u2014 Knowledge, Measure, Operations & Utilities"
+          },
+          {
+            "business_value": 5,
+            "id": "01a21bf7-a565-7651-9e56-a7e97f517338",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 14.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 2,
+            "title": "S4 \u2014 retained V1, slice-gate audit, P6 parity gate"
+          }
+        ]
+      },
+      "taken_at": "2026-11-29T14:52:13.113417Z",
+      "taken_by": "01a21820-3510-7004-8233-05c71b3279e9",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "id": "01a227ca-b75c-7d35-b283-d29cc845de6d",
+      "kind": "scope",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+        "register": [
+          {
+            "code": "",
+            "id": "01a21bf8-ca68-776a-85f3-a78494434210",
+            "impact": 2,
+            "kind": "issue",
+            "severity": null,
+            "status": "open",
+            "title": "PM change gate unavailable: no active PM job binding and no published proc-pm process"
+          },
+          {
+            "code": "CR-WALK-001",
+            "id": "01a21bf7-d0a1-7a30-a17b-bd0e4809b9df",
+            "impact": 3,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "CR-WALK-001 \u2014 the game host and its own public client"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 8,
+            "id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 8,
+            "status": "open",
+            "time_criticality": 5,
+            "title": "G0 \u2014 the game client at game.nonagentic.ai"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-4fd0-7a63-93cf-1e51974faa95",
+            "job_size": 8,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 2.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W0 \u2014 census and the serverless parity instrument"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-56b1-70f2-9a07-882790325225",
+            "job_size": 5,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 3.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1 \u2014 renderer and contract spike; ADR 0023"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-5de0-7f01-a6b4-20c3321851cc",
+            "job_size": 8,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 4.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1a \u2014 the walk-world ECS core"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-64ef-78aa-b20a-a74ba8636f9f",
+            "job_size": 8,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 5.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1b \u2014 the command path and the wasm boundary"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-6be7-7d54-bb8b-65d43cfeb117",
+            "job_size": 5,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 6.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1c \u2014 replay and determinism"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-7314-7160-883f-0d234d0749f2",
+            "job_size": 5,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 7.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1d \u2014 the FrameView adapter and canvas-2D"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-7a28-72a7-a42e-8d63e1d6c1bb",
+            "job_size": 8,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 8.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W2a \u2014 serving and identity: the host dispatch, the router gate, the azp allowlist and conveyor-game"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-8178-7a3b-9c39-2fe7b43b2de6",
+            "job_size": 13,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 9.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W2b \u2014 the client: auth, API, forms, router, shell, world, Portfolio"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-88ea-73b4-884c-b5990740879f",
+            "job_size": 5,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 10.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W2c \u2014 tests and CI: the walk workflow, the deployed OIDC spec, the Dockerfile/wasm"
+          },
+          {
+            "business_value": 5,
+            "id": "01a21bf7-8fdb-7240-aa6d-38057e030a41",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 11.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 2,
+            "title": "S1 \u2014 Portfolio & plan + Organisation"
+          },
+          {
+            "business_value": 5,
+            "id": "01a21bf7-973b-710c-a6d1-9118ad8137eb",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 12.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 2,
+            "title": "S2 \u2014 Procedures & authoring + Govern & design"
+          },
+          {
+            "business_value": 5,
+            "id": "01a21bf7-9e42-7215-87f6-4ca01c681c84",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 13.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 2,
+            "title": "S3 \u2014 Knowledge, Measure, Operations & Utilities"
+          },
+          {
+            "business_value": 5,
+            "id": "01a21bf7-a565-7651-9e56-a7e97f517338",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 14.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 2,
+            "title": "S4 \u2014 retained V1, slice-gate audit, P6 parity gate"
+          }
+        ]
+      },
+      "taken_at": "2026-11-29T14:52:06.337654Z",
+      "taken_by": "01a21820-3510-7004-8233-05c71b3279e9",
+      "version": 1
+    },
+    {
+      "approved_by": null,
+      "id": "01a21bf7-b7b2-7480-99ea-438e630f4a9c",
+      "kind": "scope",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+        "register": [],
+        "wbs": [
+          {
+            "business_value": 8,
+            "id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 8,
+            "status": "open",
+            "time_criticality": 5,
+            "title": "G0 \u2014 the game client at game.nonagentic.ai"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-4fd0-7a63-93cf-1e51974faa95",
+            "job_size": 8,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 2.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W0 \u2014 census and the serverless parity instrument"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-56b1-70f2-9a07-882790325225",
+            "job_size": 5,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 3.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1 \u2014 renderer and contract spike; ADR 0023"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-5de0-7f01-a6b4-20c3321851cc",
+            "job_size": 8,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 4.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1a \u2014 the walk-world ECS core"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-64ef-78aa-b20a-a74ba8636f9f",
+            "job_size": 8,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 5.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1b \u2014 the command path and the wasm boundary"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-6be7-7d54-bb8b-65d43cfeb117",
+            "job_size": 5,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 6.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1c \u2014 replay and determinism"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-7314-7160-883f-0d234d0749f2",
+            "job_size": 5,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 7.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1d \u2014 the FrameView adapter and canvas-2D"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-7a28-72a7-a42e-8d63e1d6c1bb",
+            "job_size": 8,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 8.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W2a \u2014 serving and identity: the host dispatch, the router gate, the azp allowlist and conveyor-game"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-8178-7a3b-9c39-2fe7b43b2de6",
+            "job_size": 13,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 9.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W2b \u2014 the client: auth, API, forms, router, shell, world, Portfolio"
+          },
+          {
+            "business_value": 8,
+            "id": "01a21bf7-88ea-73b4-884c-b5990740879f",
+            "job_size": 5,
+            "kind": "work_package",
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 10.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W2c \u2014 tests and CI: the walk workflow, the deployed OIDC spec, the Dockerfile/wasm"
+          },
+          {
+            "business_value": 5,
+            "id": "01a21bf7-8fdb-7240-aa6d-38057e030a41",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 11.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 2,
+            "title": "S1 \u2014 Portfolio & plan + Organisation"
+          },
+          {
+            "business_value": 5,
+            "id": "01a21bf7-973b-710c-a6d1-9118ad8137eb",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 12.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 2,
+            "title": "S2 \u2014 Procedures & authoring + Govern & design"
+          },
+          {
+            "business_value": 5,
+            "id": "01a21bf7-9e42-7215-87f6-4ca01c681c84",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 13.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 2,
+            "title": "S3 \u2014 Knowledge, Measure, Operations & Utilities"
+          },
+          {
+            "business_value": 5,
+            "id": "01a21bf7-a565-7651-9e56-a7e97f517338",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 14.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 2,
+            "title": "S4 \u2014 retained V1, slice-gate audit, P6 parity gate"
+          }
+        ]
+      },
+      "taken_at": "2026-11-27T07:45:48.357890Z",
+      "taken_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "version": 1
+    }
+  ]
+}

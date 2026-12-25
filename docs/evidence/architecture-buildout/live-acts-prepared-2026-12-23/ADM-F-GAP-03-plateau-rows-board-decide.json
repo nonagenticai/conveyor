@@ -1,0 +1,39 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.board_decide",
+  "subject_gap": "ADM-F-GAP-03",
+  "request": {
+    "evidence": [
+      {
+        "source": "docs/plans/architecture/plateau-plan.md §5.2",
+        "open_questions": [
+          "Q5",
+          "Q8"
+        ]
+      }
+    ]
+  },
+  "proposed": [
+    {
+      "field": "body_id",
+      "placeholder": "PLACEHOLDER — Architecture Board governance_body id; not invented"
+    },
+    {
+      "field": "decision",
+      "placeholder": "PLACEHOLDER — approved or rejected by the Board; not decided in this pack"
+    },
+    {
+      "field": "subject_kind",
+      "placeholder": "PLACEHOLDER — subject_kind for the Board decision (board, artifact or model); not fixed in the package"
+    },
+    {
+      "field": "subject_id",
+      "placeholder": "PLACEHOLDER — subject id for the decision; not invented"
+    }
+  ],
+  "notes": "Prepared Board decision payload for the plateau-plan Q5/Q8 answers and any plateau artefact rows; no decision is claimed (live-pending).",
+  "sources": [
+    "docs/plans/architecture/plateau-plan.md §5.2"
+  ]
+}

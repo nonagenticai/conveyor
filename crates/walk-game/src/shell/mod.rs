@@ -16,6 +16,7 @@ pub(crate) mod journal;
 pub mod lab;
 pub(crate) mod lift_panel;
 pub(crate) mod map;
+pub(crate) mod messages;
 pub mod palette;
 mod radar;
 pub(crate) mod role;
@@ -67,6 +68,7 @@ impl Plugin for ShellPlugin {
             .init_resource::<lab::LabState>()
             .init_resource::<inbox::InboxPanel>()
             .init_resource::<journal::JournalPanelState>()
+            .init_resource::<messages::MessagesPanelState>()
             .init_resource::<role::RolePanelState>()
             .init_resource::<ViewpointReady>()
             .init_resource::<andon::AndonPanelState>()
@@ -102,6 +104,7 @@ impl Plugin for ShellPlugin {
                     map::sync,
                     andon::sync,
                     journal::sync,
+                    messages::sync,
                     role::sync,
                 ),
             );

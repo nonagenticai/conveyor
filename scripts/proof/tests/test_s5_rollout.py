@@ -93,8 +93,8 @@ class PlanAndClassificationTests(unittest.TestCase):
         self.assertEqual(
             classification["counts"],
             {
-                "contradicted": 1,
-                "extraction-wall": 53,
+                "contradicted": 0,
+                "extraction-wall": 174,
                 "proved": 2,
                 "spec-mismatch": 1,
                 "traced": 0,
@@ -102,7 +102,7 @@ class PlanAndClassificationTests(unittest.TestCase):
                 "unimplemented": 0,
             },
         )
-        for token in ("proved 2", "extraction-wall 53", "contradicted 1", "spec-mismatch 1", "traced 0"):
+        for token in ("proved 2", "extraction-wall 174", "contradicted 0", "spec-mismatch 1", "traced 0"):
             self.assertIn(token, text, f"the plan must state the measured {token!r} count")
 
         # No traced certificate is claimed: the only committed certificates are refined ones.

@@ -472,7 +472,7 @@ pub struct MediaGenerateOut {
     kind = "internal",
     scopes = ["studio:write"],
     idempotent = true,
-    timeout_ms = 1_200_000,
+    timeout_ms = 1_500_000,
     effect = "spend",
     confirm = "none",
     tenancy = "tenant"

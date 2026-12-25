@@ -1767,6 +1767,46 @@ def self_test() -> None:
     )
 
 
+def parse_committed_document(actual: str, suffix: str) -> dict:
+    """Parse a committed coverage file: JSON directly, or the `coverage.js` wrapper.
+
+    `coverage.js` is `window.CONVEYOR_COVERAGE = <json>;`; stripping that prefix and trailing
+    semicolon gives the real committed document, so `--check` reports the committed status
+    instead of `committed=None` (STUD.1, conveyor#3344).
+    """
+    text = actual.strip()
+    if suffix == ".js":
+        prefix = "window.CONVEYOR_COVERAGE = "
+        if text.startswith(prefix):
+            text = text[len(prefix):].strip()
+        elif text:
+            return {}
+    if text.endswith(";"):
+        text = text[:-1].rstrip()
+    try:
+        document = json.loads(text)
+    except json.JSONDecodeError:
+        return {}
+    return document if isinstance(document, dict) else {}
+
+
+def stale_project_lines(document: dict, committed: dict) -> list[str]:
+    """The first stale project line per status/module difference, naming the real committed row."""
+    for row in document.get("projects", []):
+        old = next(
+            (p for p in committed.get("projects", []) if p.get("key") == row.get("key")),
+            None,
+        )
+        if old is None or old.get("status") != row.get("status"):
+            old_status = old.get("status") if old is not None else None
+            old_module = old.get("module") if old is not None else None
+            return [
+                f"  {row['key']}: committed={old_status} measured={row['status']} "
+                f"(committed_module={old_module}, measured_module={row.get('module')})"
+            ]
+    return []
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", default=pathlib.Path(__file__).resolve().parents[1])
@@ -1802,33 +1842,9 @@ def main() -> None:
                 continue
             failures += 1
             print(f"coverage: {path.relative_to(root)} is STALE", file=sys.stderr)
-            committed = {}
-            try:
-                if path.suffix == ".json":
-                    committed = json.loads(actual)
-                elif path.suffix == ".js":
-                    # `coverage.js` is the JSON document wrapped for the browser; stripping the
-                    # assignment prefix and the trailing `;` is what lets the stale diff name
-                    # the real committed status instead of `committed=None`.
-                    body = actual.strip()
-                    prefix = "window.CONVEYOR_COVERAGE = "
-                    if body.startswith(prefix):
-                        body = body[len(prefix) :]
-                    body = body.rstrip().rstrip(";").rstrip()
-                    committed = json.loads(body)
-            except json.JSONDecodeError:
-                pass
-            for row in document["projects"]:
-                old = next(
-                    (p for p in committed.get("projects", []) if p["key"] == row["key"]),
-                    None,
-                )
-                if old is None or old.get("status") != row["status"]:
-                    print(
-                        f"  {row['key']}: committed={old and old.get('status')} measured={row['status']}",
-                        file=sys.stderr,
-                    )
-                    break
+            committed = parse_committed_document(actual, path.suffix)
+            for line in stale_project_lines(document, committed):
+                print(line, file=sys.stderr)
             print(
                 "  regenerate with `python3 scripts/build-coverage.py`",
                 file=sys.stderr,

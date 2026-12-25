@@ -75,11 +75,11 @@ Feature: Portfolio and in-flight read
 
 | @verify | Verify |
 |---|---|
-| `svc-01.1` | `cargo test -p conveyor-actions --test portfolio` |
-| `svc-01.2` | `cargo test -p conveyor-actions --test portfolio` |
-| `svc-01.3` | `cargo test -p conveyor-actions --test portfolio` |
-| `svc-01.4` | `cargo test -p conveyor-actions --test portfolio` |
-| `svc-01.5` | `cargo test -p conveyor-store --test portfolio` |
+| `svc-01.1` | `cargo test -p conveyor-actions --test integration portfolio` |
+| `svc-01.2` | `cargo test -p conveyor-actions --test integration portfolio` |
+| `svc-01.3` | `cargo test -p conveyor-actions --test integration portfolio` |
+| `svc-01.4` | `cargo test -p conveyor-actions --test integration portfolio` |
+| `svc-01.5` | `cargo test -p conveyor-store --test integration portfolio` |
 
 ## INVEST
 
@@ -96,10 +96,10 @@ Feature: Portfolio and in-flight read
 
 | @verify | Evidence | Verify passed at PR head |
 |---|---|---|
-| `svc-01.1` | one portfolio row and one event | `cargo test -p conveyor-actions --test portfolio` |
-| `svc-01.2` | 409 and row count unchanged | `cargo test -p conveyor-actions --test portfolio` |
-| `svc-01.3` | 409 and version unchanged | `cargo test -p conveyor-actions --test portfolio` |
-| `svc-01.4` | response names two programmes and one solo project | `cargo test -p conveyor-actions --test portfolio` |
-| `svc-01.5` | cross-tenant refusal, no row | `cargo test -p conveyor-store --test portfolio` |
+| `svc-01.1` | one portfolio row and one event | `cargo test -p conveyor-actions --test integration portfolio` |
+| `svc-01.2` | 409 and row count unchanged | `cargo test -p conveyor-actions --test integration portfolio` |
+| `svc-01.3` | 409 and version unchanged | `cargo test -p conveyor-actions --test integration portfolio` |
+| `svc-01.4` | response names two programmes and one solo project | `cargo test -p conveyor-actions --test integration portfolio` |
+| `svc-01.5` | cross-tenant refusal, no row | `cargo test -p conveyor-store --test integration portfolio` |
 
 Invariant proved: **INV-SVC-3** (tenant scope) and **INV-SVC-1** (no copied fact).

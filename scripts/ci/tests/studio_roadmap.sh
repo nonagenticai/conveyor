@@ -240,8 +240,14 @@ assert definition["projects"]["M3"].get("deferred") is True, definition["project
 m3 = project["M3"]
 assert m3.get("deferred") is True and m3.get("deferred_to_tranche") == 15, m3
 
-# Coverage and seed name the same projects (every seed project is represented).
-assert set(project) == set(rows), sorted(set(project) ^ set(rows))
+# Every seed project is represented; extra coverage rows are the live snapshot's projects
+# that never entered the frozen seed (build-coverage.py programme_projects marks them
+# live_only with evidence; build-programme-progress.py reports the same snapshot-only keys).
+assert set(rows) <= set(project), sorted(set(rows) - set(project))
+for key in sorted(set(project) - set(rows)):
+    row = project[key]
+    assert row.get("live_only") is True, (key, row.get("live_only"))
+    assert row.get("evidence"), (key, row.get("evidence"))
 
 # The 12 seed rows carrying meta.roadmap carry it into the coverage record, and the wave set
 # includes every roadmap wave.

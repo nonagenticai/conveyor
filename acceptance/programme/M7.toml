@@ -32,7 +32,7 @@ print("brief carries its Gherkin scenarios and Verify lines: docs/plans/merqi/M0
 id = "M7.1"
 kind = "command"
 severity = "P0"
-description = "a retired w2v service has measured capability parity: docs/plans/merqi/M7/retirement-parity.md (to create)"
+description = "a retired w2v service has measured capability parity: docs/plans/merqi/M7/retirement-parity.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M7/retirement-parity.md")
@@ -46,7 +46,7 @@ print("acceptance target present: docs/plans/merqi/M7/retirement-parity.md")
 id = "M7.2"
 kind = "command"
 severity = "P0"
-description = "the old sales, marketing, growth and Twenty applications are untouched: docs/plans/merqi/M7/untouched-evidence.md (to create)"
+description = "the old sales, marketing, growth and Twenty applications are untouched: docs/plans/merqi/M7/untouched-evidence.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M7/untouched-evidence.md")
@@ -60,7 +60,7 @@ print("acceptance target present: docs/plans/merqi/M7/untouched-evidence.md")
 id = "M7.3"
 kind = "command"
 severity = "P0"
-description = "a retired service has a release receipt and a live probe: docs/plans/merqi/M7/release-receipt.md (to create)"
+description = "a retired service has a release receipt and a live probe: docs/plans/merqi/M7/release-receipt.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M7/release-receipt.md")

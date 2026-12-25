@@ -355,3 +355,471 @@ async fn governance_rows_roundtrip_and_coverage_names_an_ungoverned_table() {
 
     running.shutdown().await;
 }
+
+/// `data.crosswalk_set` (C2 H2-D2 write): creates a pending pinned reference, upserts
+/// idempotently on `(tenant, entity, record_id, system)`, updates in place, and records a human
+/// approval plus deterministic merge; a second tenant's crosswalk stays isolated.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn crosswalk_set_upserts_pinned_references_and_human_approves_a_merge() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let create = json!({
+        "entity": "document",
+        "record_id": "doc-a",
+        "system": "strata",
+        "external_id": "pack:doc:a@1",
+        "source": "document.content_hash",
+        "match_rule": "content_hash",
+    });
+    let (status, body) = running
+        .invoke(
+            "data.crosswalk_set",
+            "dev:alice",
+            create.clone(),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "data.crosswalk_set create: {body}");
+    let row = output(&body);
+    assert_eq!(row["entity"], "document", "{row}");
+    assert_eq!(row["record_id"], "doc-a", "{row}");
+    assert_eq!(row["system"], "strata", "{row}");
+    assert_eq!(row["external_id"], "pack:doc:a@1", "{row}");
+    assert_eq!(row["approval_state"], "pending", "{row}");
+    assert!(row["approved_by"].is_null(), "{row}");
+    assert!(row["approved_at"].is_null(), "{row}");
+    assert!(row["merged_into"].is_null(), "{row}");
+
+    // Idempotent upsert on (tenant, entity, record_id, system): re-running the same input
+    // leaves one entry with the same values.
+    let (status, body) = running
+        .invoke("data.crosswalk_set", "dev:alice", create, None, None, None)
+        .await;
+    assert_eq!(status, 200, "data.crosswalk_set idempotent: {body}");
+    assert_eq!(output(&body)["external_id"], "pack:doc:a@1");
+    let (status, body) = running
+        .invoke(
+            "data.crosswalk_get",
+            "dev:alice",
+            json!({"entity": "document"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "data.crosswalk_get: {body}");
+    let entries = output(&body)["entries"].as_array().expect("entries");
+    assert_eq!(
+        entries.len(),
+        1,
+        "the upsert keeps one entry per (entity, record, system): {entries:?}"
+    );
+    assert_eq!(entries[0]["approval_state"], "pending", "{entries:?}");
+
+    // Update the pinned reference in place (same key).
+    let (status, body) = running
+        .invoke(
+            "data.crosswalk_set",
+            "dev:alice",
+            json!({
+                "entity": "document",
+                "record_id": "doc-a",
+                "system": "strata",
+                "external_id": "pack:doc:a@2",
+                "source": "document.external_ref",
+                "match_rule": "pinned_reference",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "data.crosswalk_set update: {body}");
+    assert_eq!(output(&body)["external_id"], "pack:doc:a@2");
+    assert_eq!(output(&body)["match_rule"], "pinned_reference");
+
+    // Human approval and a deterministic merge of the same entry.
+    let (status, body) = running
+        .invoke(
+            "data.crosswalk_set",
+            "dev:alice",
+            json!({
+                "entity": "document",
+                "record_id": "doc-a",
+                "system": "strata",
+                "external_id": "pack:doc:a@2",
+                "source": "document.external_ref",
+                "match_rule": "pinned_reference",
+                "approval_state": "approved",
+                "approved_by": "alice",
+                "approved_at": "2026-12-23T00:00:00Z",
+                "merged_into": "doc-root",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "data.crosswalk_set approve+merge: {body}");
+    let row = output(&body);
+    assert_eq!(row["approval_state"], "approved", "{row}");
+    assert_eq!(row["approved_by"], "alice", "{row}");
+    assert!(row["approved_at"].is_string(), "{row}");
+    assert_eq!(row["merged_into"], "doc-root", "{row}");
+
+    // Tenant isolation: dev-b sees none of dev-a's crosswalk, and its own write is separate.
+    let _bob = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    let (status, body) = running
+        .invoke(
+            "data.crosswalk_get",
+            "dev:bob",
+            json!({"entity": "document"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "dev:bob crosswalk_get: {body}");
+    assert_eq!(
+        output(&body)["entries"].as_array().expect("entries").len(),
+        0,
+        "{body}"
+    );
+    let (status, body) = running
+        .invoke(
+            "data.crosswalk_set",
+            "dev:bob",
+            json!({
+                "entity": "document",
+                "record_id": "doc-a",
+                "system": "strata",
+                "external_id": "pack:doc:b@1",
+                "source": "document.external_ref",
+                "match_rule": "pinned_reference",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "dev:bob crosswalk_set: {body}");
+    let (status, body) = running
+        .invoke(
+            "data.crosswalk_get",
+            "dev:bob",
+            json!({"entity": "document"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "dev:bob crosswalk_get after write: {body}");
+    let bob_entries = output(&body)["entries"].as_array().expect("entries");
+    assert_eq!(bob_entries.len(), 1, "{bob_entries:?}");
+    assert_eq!(
+        bob_entries[0]["external_id"], "pack:doc:b@1",
+        "{bob_entries:?}"
+    );
+    let (status, body) = running
+        .invoke(
+            "data.crosswalk_get",
+            "dev:alice",
+            json!({"entity": "document", "system": "strata"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 200,
+        "dev:alice crosswalk_get after bob write: {body}"
+    );
+    let alice_entries = output(&body)["entries"].as_array().expect("entries");
+    assert_eq!(alice_entries.len(), 1, "{alice_entries:?}");
+    assert_eq!(
+        alice_entries[0]["external_id"], "pack:doc:a@2",
+        "{alice_entries:?}"
+    );
+    assert_eq!(
+        alice_entries[0]["approval_state"], "approved",
+        "{alice_entries:?}"
+    );
+
+    running.shutdown().await;
+}
+
+/// `data.crosswalk_set` refusals: a copied payload, unknown entity/system/match-rule, a create
+/// that self-approves or carries approval fields, an approval without an approver, a merge
+/// without approval or into itself, and a machine principal trying to approve.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn crosswalk_set_refuses_copied_payload_unknown_vocabulary_and_self_approval() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    // Seed one pending proposal to update against.
+    let (status, body) = running
+        .invoke(
+            "data.crosswalk_set",
+            "dev:alice",
+            json!({
+                "entity": "document",
+                "record_id": "doc-a",
+                "system": "github",
+                "external_id": "nonagenticai/conveyor#2784",
+                "source": "development_project.issue_ref",
+                "match_rule": "repo_issue_ref",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "seed crosswalk proposal: {body}");
+
+    // Copied payload: the closed input schema refuses an undeclared member 422 unknown_field.
+    let (status, body) = running
+        .invoke(
+            "data.crosswalk_set",
+            "dev:alice",
+            json!({
+                "entity": "document",
+                "record_id": "doc-a",
+                "system": "github",
+                "external_id": "nonagenticai/conveyor#2784",
+                "source": "development_project.issue_ref",
+                "match_rule": "repo_issue_ref",
+                "payload": {"id": "copied external row"},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "copied payload is refused: {body}");
+    assert!(body.to_string().contains("unknown_field"), "{body}");
+    assert!(body.to_string().contains("payload"), "{body}");
+
+    // Unknown entity, unknown system and a match rule not declared for the system are named.
+    for (case, needle) in [
+        (
+            json!({
+                "entity": "no_such_entity", "record_id": "r", "system": "strata",
+                "external_id": "x", "source": "s", "match_rule": "content_hash",
+            }),
+            "no_such_entity",
+        ),
+        (
+            json!({
+                "entity": "document", "record_id": "r", "system": "salesforce",
+                "external_id": "x", "source": "s", "match_rule": "content_hash",
+            }),
+            "salesforce",
+        ),
+        (
+            json!({
+                "entity": "document", "record_id": "r", "system": "strata",
+                "external_id": "x", "source": "s", "match_rule": "namespace_job_name",
+            }),
+            "namespace_job_name",
+        ),
+    ] {
+        let (status, body) = running
+            .invoke("data.crosswalk_set", "dev:alice", case, None, None, None)
+            .await;
+        assert_eq!(status, 422, "refusal naming {needle}: {body}");
+        assert!(
+            body.to_string().contains(needle),
+            "the refusal names {needle}: {body}"
+        );
+    }
+
+    // A create is pending only: it cannot self-approve, carry approval fields, or merge.
+    let (status, body) = running
+        .invoke(
+            "data.crosswalk_set",
+            "dev:alice",
+            json!({
+                "entity": "document", "record_id": "doc-new", "system": "strata",
+                "external_id": "pack:new@1", "source": "document.external_ref",
+                "match_rule": "pinned_reference",
+                "approval_state": "approved", "approved_by": "alice",
+                "approved_at": "2026-12-23T00:00:00Z",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "a create cannot self-approve: {body}");
+    assert!(body.to_string().contains("pending"), "{body}");
+    let (status, body) = running
+        .invoke(
+            "data.crosswalk_set",
+            "dev:alice",
+            json!({
+                "entity": "document", "record_id": "doc-new", "system": "strata",
+                "external_id": "pack:new@1", "source": "document.external_ref",
+                "match_rule": "pinned_reference", "approved_by": "alice",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "a create cannot set approved_by: {body}");
+    assert!(body.to_string().contains("approved_by"), "{body}");
+    let (status, body) = running
+        .invoke(
+            "data.crosswalk_set",
+            "dev:alice",
+            json!({
+                "entity": "document", "record_id": "doc-new", "system": "strata",
+                "external_id": "pack:new@1", "source": "document.external_ref",
+                "match_rule": "pinned_reference", "merged_into": "doc-root",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "a create cannot merge: {body}");
+    assert!(body.to_string().contains("merged_into"), "{body}");
+
+    // Approval needs an approver and timestamp; a merge needs an approval; an entry cannot
+    // merge into itself; a pending row cannot carry approved_by.
+    let (status, body) = running
+        .invoke(
+            "data.crosswalk_set",
+            "dev:alice",
+            json!({
+                "entity": "document", "record_id": "doc-a", "system": "github",
+                "external_id": "nonagenticai/conveyor#2784",
+                "source": "development_project.issue_ref",
+                "match_rule": "repo_issue_ref", "approval_state": "approved",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 422,
+        "approved without an approver is refused: {body}"
+    );
+    assert!(body.to_string().contains("approved_by"), "{body}");
+    let (status, body) = running
+        .invoke(
+            "data.crosswalk_set",
+            "dev:alice",
+            json!({
+                "entity": "document", "record_id": "doc-a", "system": "github",
+                "external_id": "nonagenticai/conveyor#2784",
+                "source": "development_project.issue_ref",
+                "match_rule": "repo_issue_ref", "approved_by": "alice",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "pending with approved_by is refused: {body}");
+    let (status, body) = running
+        .invoke(
+            "data.crosswalk_set",
+            "dev:alice",
+            json!({
+                "entity": "document", "record_id": "doc-a", "system": "github",
+                "external_id": "nonagenticai/conveyor#2784",
+                "source": "development_project.issue_ref",
+                "match_rule": "repo_issue_ref", "merged_into": "doc-root",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "a merge without approval is refused: {body}");
+    assert!(body.to_string().contains("merged_into"), "{body}");
+    let (status, body) = running
+        .invoke(
+            "data.crosswalk_set",
+            "dev:alice",
+            json!({
+                "entity": "document", "record_id": "doc-a", "system": "github",
+                "external_id": "nonagenticai/conveyor#2784",
+                "source": "development_project.issue_ref",
+                "match_rule": "repo_issue_ref", "approval_state": "approved",
+                "approved_by": "alice", "approved_at": "2026-12-23T00:00:00Z",
+                "merged_into": "doc-a",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "a self-merge is refused: {body}");
+    assert!(body.to_string().contains("merged_into"), "{body}");
+
+    // A machine principal may not approve a crosswalk entry.
+    let agent_refusal = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        conveyor_actions::InvokeRequest {
+            credential_alias: None,
+            action: "data.crosswalk_set".to_owned(),
+            input: json!({
+                "entity": "document", "record_id": "doc-a", "system": "github",
+                "external_id": "nonagenticai/conveyor#2784",
+                "source": "development_project.issue_ref",
+                "match_rule": "repo_issue_ref", "approval_state": "approved",
+                "approved_by": "alice", "approved_at": "2026-12-23T00:00:00Z",
+            }),
+            precondition: None,
+            idempotency_key: None,
+            approval_id: None,
+            actor_id: seeded.user_id,
+            actor_kind: "agent".to_owned(),
+            role: conveyor_auth::Role::Admin,
+            policy: Default::default(),
+            authority: conveyor_actions::Authority::Internal,
+            request_id: Some("rid-crosswalk-agent".to_owned()),
+            trace_id: Some("trace-crosswalk-agent".to_owned()),
+            depth: 0,
+            app_key: "conveyor-test".to_owned(),
+            usage: None::<conveyor_actions::UsageContext>,
+        },
+    )
+    .await
+    .expect_err("a machine principal cannot approve a crosswalk entry");
+    assert_eq!(agent_refusal.status, 403, "{agent_refusal:?}");
+    assert_eq!(
+        agent_refusal.code, "crosswalk_human_approval_required",
+        "{agent_refusal:?}"
+    );
+
+    // The refusals wrote nothing: the seeded entry is still the one pending row.
+    let (status, body) = running
+        .invoke(
+            "data.crosswalk_get",
+            "dev:alice",
+            json!({"entity": "document"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "data.crosswalk_get after refusals: {body}");
+    let entries = output(&body)["entries"].as_array().expect("entries");
+    assert_eq!(entries.len(), 1, "{entries:?}");
+    assert_eq!(entries[0]["record_id"], "doc-a", "{entries:?}");
+    assert_eq!(entries[0]["approval_state"], "pending", "{entries:?}");
+    assert!(entries[0]["merged_into"].is_null(), "{entries:?}");
+
+    running.shutdown().await;
+}

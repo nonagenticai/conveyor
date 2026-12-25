@@ -1,0 +1,154 @@
+{
+  "pack": "c1-baseline-model decision pack",
+  "issue": 3342,
+  "issue_url": "https://github.com/nonagenticai/conveyor/issues/3342",
+  "status": "decision-pack-only; owner decision required; no edit applied",
+  "measured_at": "2026-12-22",
+  "measured_head": "e7dcfc43d1b8ca15ae94c095b53197fa5d7f5568",
+  "branch": "lane/architecture-buildout",
+  "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/architecture-buildout",
+  "issue_state": "OPEN",
+  "issue_labels": ["unit", "status:needs-human", "T9", "C1"],
+  "contradiction": {
+    "manifest": {
+      "file": "acceptance/programme/C1.toml",
+      "check_id": "C1-baseline-model",
+      "lines": "30-45",
+      "severity": "P0",
+      "description_line": 33,
+      "requires": [
+        "any action in docs/design/data/actions.json starts with 'improvements.'",
+        "literal 'improvement_baseline' appears in migrations/*.sql"
+      ],
+      "measured_exit": 1,
+      "measured_stderr": "AssertionError: C1-D1 acceptance unmet: no improvements.* baseline action in the registry; no improvement_baseline row in the migrations"
+    },
+    "plan": {
+      "file": "docs/plans/maturity/C1-measurement-and-improvement.md",
+      "section_6_data_model_lines": "124-140",
+      "proposed_paragraph_lines": "133-140",
+      "proposed_text": "Proposed (not built; the name is the plan's). improvement_baseline ... C1-D1 must first prove the live schema cannot express it by composition; if it can, C1 adds no row.",
+      "section_7_actions_lines": "142-151",
+      "proposed_actions_lines": "148-151",
+      "proposed_actions_text": "Proposed names (planned; no handler claimed). improvements.baseline_upsert, improvements.baseline_get, improvements.baseline_list — only if C1-D1 proves the proposed row is needed.",
+      "deliverable_line": "92-97 (C1-D1 Standing process-performance baseline)",
+      "baseline_element_line": "60"
+    },
+    "receipt": {
+      "file": "docs/evidence/rework/C1.json",
+      "lines": "27-35,139",
+      "verdict": "red",
+      "failure": "C1-baseline-model (P0): exit 1: AssertionError: C1-D1 acceptance unmet: no improvements.* baseline action in the registry; no improvement_baseline row in the migrations"
+    }
+  },
+  "measured": {
+    "actions_json": {
+      "file": "docs/design/data/actions.json",
+      "total_actions": 1204,
+      "improvements_prefix_count": 0,
+      "improv_substring_count": 0,
+      "family_counts": {
+        "eval_runs.": 7,
+        "eval_climbs.": 6,
+        "evals.": 6,
+        "benchmark_runs.": 7,
+        "kata.": 14,
+        "metrics.": 10
+      },
+      "samples": {
+        "eval_runs": ["eval_runs.cancel", "eval_runs.export", "eval_runs.get", "eval_runs.list", "eval_runs.regrade", "eval_runs.report", "eval_runs.start"],
+        "benchmark_runs": ["benchmark_runs.cancel", "benchmark_runs.compare", "benchmark_runs.get", "benchmark_runs.list", "benchmark_runs.promote", "benchmark_runs.start", "benchmark_runs.trend"],
+        "kata": ["kata.adopt", "kata.analyse", "kata.close", "kata.get", "kata.hypothesise", "kata.list", "kata.measure", "kata.observe", "kata.open", "kata.propagate", "kata.propose", "kata.standardise", "kata.stretch", "kata.sustain"],
+        "metrics": ["metrics.flow", "metrics.job", "metrics.maturity", "metrics.predictability", "metrics.programme", "metrics.reconcile", "metrics.reconciliation", "metrics.threshold_get", "metrics.threshold_update", "metrics.usage"]
+      },
+      "baselines_actions": ["baselines.get", "baselines.list", "baselines.take"],
+      "baselines_note": "plan-spine project/programme baseline actions (crates/actions/src/spine/mod.rs:2090,2210,2234; migrations/0044_plan_spine.sql:70,203), unrelated to process-performance baseline"
+    },
+    "migrations": {
+      "file_count": 240,
+      "highest_numbered": "0283_waiver_review_calendar_tenant_fk.sql",
+      "next_free_number": "0245",
+      "improvement_baseline_matches": 0,
+      "improvements_prefix_matches": 0
+    },
+    "decisions": {
+      "dir": "docs/decisions/",
+      "highest_numbered": "0040-conversation-surface-decision-record.md",
+      "next_free_number": "0041"
+    },
+    "existing_baseline_instruments": [
+      {
+        "name": "benchmark",
+        "tables": ["benchmark_suite", "benchmark_instance", "benchmark_run", "benchmark_case"],
+        "migration": "migrations/0025_s17_benchmark.sql",
+        "baseline_evidence": [
+          "benchmark_suite.baseline_run_id (line 35), set by benchmark_runs.promote",
+          "benchmark_run.arm IN ('gold','empty','baseline','conveyor') (lines 71-72) and subject_kind IN ('suite','capability_agent','procedure') (lines 73-74)",
+          "subject coverage gap: only 'procedure' overlaps C1's six subjects"
+        ],
+        "actions": "benchmark_runs.promote (and 6 others)"
+      },
+      {
+        "name": "eval",
+        "tables": ["eval", "eval_version", "eval_case", "eval_metric", "eval_run", "eval_case_result", "eval_climb"],
+        "migration": "migrations/0026_s19_eval.sql",
+        "baseline_evidence": [
+          "eval_run.variant CHECK variant = 'baseline' OR variant ~ '^v[0-9]+$' (line 160)",
+          "eval_run.noise_floor numeric (line 172)",
+          "eval_version.split_sha256 and split_locked_at pair (lines 85-94)",
+          "eval.subject_kind IN ('completions','copilot','procedure','external','agent_run') (lines 57-58)"
+        ],
+        "actions": "eval_runs.* (7), evals.* (6), eval_climbs.* (6)"
+      },
+      {
+        "name": "kata",
+        "tables": ["kata", "kata_get", "kata_measurement", "kata_adoption", "kata_revert", "kata_candidate", "kata_propagation"],
+        "migrations": ["migrations/0066_kata.sql", "migrations/0067_kata_gate.sql", "migrations/0094_kata_union.sql", "migrations/0116_kata_contract_instrument.sql"],
+        "baseline_evidence": [
+          "kata.instrument_version_id + prediction atomic pre-registration (0066)",
+          "kata.target_surface IN ('procedure','prompt','knowledge','tool','job_config','code') (0066)",
+          "kata_measurement.split CHECK = 'test' (0066), instrument_version_id (eval_version FK), baseline_run_id FK -> eval_run(id) (line 119)",
+          "instrument_kind eval|benchmark|contract (0116_kata_contract_instrument.sql)"
+        ],
+        "actions": "kata.* (14)"
+      },
+      {
+        "name": "metrics",
+        "tables": ["metric_threshold", "metric_reconciliation"],
+        "migration": "migrations/0059_metrics.sql",
+        "baseline_evidence": [
+          "metric_threshold versioned per (tenant, level, version) (lines 13-25)",
+          "no stored metric (D37); metrics computed at read time"
+        ],
+        "actions": "metrics.* (10)"
+      }
+    ],
+    "composition_gap": "No single existing row names the process-performance baseline of a configuration subject across all six subjects (roles, jobs, processes, procedures, prompts, tools) with instrument version, held-out split digest, noise band, pinned configuration refs and metric_threshold version. benchmark_run.subject_kind and eval.subject_kind cover procedure (and capability_agent) but not roles/jobs/processes/prompts/tools; kata target_surface covers procedure, prompt, knowledge, tool, job_config and code (migrations/0066_kata.sql:26-28) but instrument_version_id FKs eval_version. Plan §6:138-139 requires C1-D1 to prove composition cannot express it before adding a row."
+  },
+  "verify_project_mechanics": {
+    "file": "scripts/verify-project.py",
+    "command_check_execution": "run_command(): shell=True, cwd=ROOT, env VERIFY_PROJECT/VERIFY_SNAPSHOT/VERIFY_ROOT, timeout 300s (lines 1537-1561)",
+    "check_dispatch": "command/probe checks run and record exit/stdout/stderr; P0/P1 failure makes verdict red (lines 1814-1856)",
+    "evidence_write": "writes evidence_dir/<KEY>.json, default docs/evidence/rework/<KEY>.json (lines 1668-1669, 1927-1928)",
+    "cli_project": "main() at line 3102; --project <KEY> argument at line 3104; --kind argument at lines 3119-3129",
+    "note": "verify-project.py was NOT run because it writes docs/evidence/rework/C1.json; the two C1 manifest command strings were run directly read-only instead."
+  },
+  "commands_run_readonly": [
+    "gh issue view 3342 --json title,body,labels,state,url",
+    "gh issue view 3342 --comments",
+    "python3 parse docs/design/data/actions.json: count actions, improvements.*, eval_runs.*, benchmark_runs.*, kata.*, metrics.*, baselines.*",
+    "python3 run C1-plan and C1-baseline-model command strings from acceptance/programme/C1.toml (exit 0 and exit 1 measured)",
+    "grep -rn 'improvement_baseline\\|improvements\\.' migrations/ (0 matches)",
+    "ls migrations/*.sql | sort | tail (max 0244); gap check; file count 240",
+    "ls docs/decisions/ | sort | tail (max 0040)",
+    "grep schema definitions in migrations/0025,0026,0059,0066,0094,0116 and docs/plans/inception/C1/*.md",
+    "grep improvements handlers in crates/ scripts/ (0 matches)",
+    "gh pr list --state all --search 3342 (no open PR for this unit; merged PR 2913 unrelated)"
+  ],
+  "harness": {
+    "path": "scripts/ci/tests/c1_baseline_model_decision.sh",
+    "state": "not written; authored after owner picks Option A or B"
+  },
+  "owner_question": "Does C1-D1 get built (improvement_baseline table migration 0245 + improvements.* actions) or is C1-baseline-model re-pinned to existing instruments (eval_runs / benchmark_runs / kata baselines)?",
+  "recommendation": "Option B — re-pin C1-baseline-model to existing instruments and record decision 0042 that C1-D1 is not built; any future improvement_baseline row still needs the plan §6 composition proof in its own unit. Counter-argument recorded: existing instruments do not cover all six configuration subjects in one row."
+}

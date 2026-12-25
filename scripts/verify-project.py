@@ -1166,6 +1166,374 @@ CHECKS: dict[str, Callable[[Snapshot, str, dict[str, Any]], tuple[bool, str]]] =
 }
 
 
+# ── CI-evidence pins in acceptance manifests (issue #3336) ────────────────────────────────
+#
+# A manifest check whose tests or web e2e cannot run locally may consult a recorded CI
+# evidence pin by manifest key. The pin lives at
+# docs/evidence/rework/<KEY>/ci-evidence.json and reuses the gate-evidence/v1 schema and its
+# validation (scripts/ci/gate_evidence.py): schema, filters, exit 0, tests_passed,
+# test_files/source_files sha256 digests and output_digest. The pin additionally records the
+# CI run id and head sha (gate-evidence/v1's `commit`) and, when present, its recorded output
+# (stdout/stderr) is cross-checked against output_digest.
+
+CI_EVIDENCE_PIN_SUBDIR = Path("docs") / "evidence" / "rework"
+PIN_MARKER = "CI-EVIDENCE-PIN: "
+_SHA1_RE = re.compile(r"^[0-9a-f]{40}$")
+_SAFE_KEY_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+
+def ci_evidence_pin_path(key: str, root: Path | None = None) -> Path:
+    """Default CI-evidence pin location for one acceptance manifest key."""
+    base = Path(root) if root is not None else ROOT
+    return base / CI_EVIDENCE_PIN_SUBDIR / key / "ci-evidence.json"
+
+
+def parse_ci_evidence_pin_outputs(stdout: str) -> list[dict[str, Any]]:
+    """Every pin summary printed by successful `--ci-evidence-pin` invocations."""
+    payloads: list[dict[str, Any]] = []
+    for line in str(stdout or "").splitlines():
+        if not line.startswith(PIN_MARKER):
+            continue
+        try:
+            payload = json.loads(line[len(PIN_MARKER) :])
+        except json.JSONDecodeError:
+            continue
+        if isinstance(payload, dict):
+            payloads.append(payload)
+    return payloads
+
+
+def parse_ci_evidence_pin_output(stdout: str) -> dict[str, Any] | None:
+    """The last pin summary printed by a successful `--ci-evidence-pin` invocation."""
+    payloads = parse_ci_evidence_pin_outputs(stdout)
+    return payloads[-1] if payloads else None
+
+
+def ci_evidence_pin_summary(
+    pin: dict[str, Any], pin_path: Path, root: Path
+) -> dict[str, Any]:
+    head = pin.get("commit")
+    if not (isinstance(head, str) and head.strip()):
+        head = pin.get("head_sha")
+    return {
+        "path": gate_evidence.display_path(pin_path, root),
+        "schema": pin.get("schema"),
+        "project": pin.get("project"),
+        "check_id": pin.get("check_id"),
+        "run_id": pin.get("run_id"),
+        "commit": head,
+        "ran_at": pin.get("ran_at"),
+        "filters": list(pin.get("filters") or []),
+        "test_files": dict(pin.get("test_files") or {}),
+        "source_files": dict(pin.get("source_files") or {}),
+        "output_digest": pin.get("output_digest"),
+    }
+
+
+def _ci_pin_contained_path(root: Path, relative: str) -> tuple[Path | None, str | None]:
+    """Resolve a pin path inside ``root``; refuse absolute paths and escapes."""
+    if not isinstance(relative, str) or not relative.strip():
+        return None, "path is empty"
+    raw = Path(relative)
+    if raw.is_absolute():
+        return None, f"{relative!r} is absolute; pin paths must be relative to the tree root"
+    root_resolved = root.resolve()
+    try:
+        candidate = (root_resolved / raw).resolve()
+    except OSError as error:
+        return None, f"{relative!r} cannot be resolved under the tree root: {error}"
+    try:
+        candidate.relative_to(root_resolved)
+    except ValueError:
+        return None, f"{relative!r} escapes the tree root {root_resolved}"
+    return candidate, None
+
+
+def _ci_pin_target_problems(
+    required_filters: list[str], recorded_test_files: dict[str, Any], root: Path
+) -> list[str]:
+    """Every named target the check asks for must be bound by the pin's test_files."""
+    problems: list[str] = []
+    root_resolved = root.resolve()
+    for required in required_filters:
+        if not isinstance(required, str) or not required.strip():
+            problems.append(f"a required filter is empty: {required!r}")
+            continue
+        if "::" in required:
+            relative = required.split("::", 1)[0].strip()
+            _, containment = _ci_pin_contained_path(root, relative)
+            if containment:
+                problems.append(
+                    f"the filter target {relative!r} is not a contained tree path: {containment}"
+                )
+            elif relative not in recorded_test_files:
+                problems.append(
+                    f"the CI evidence pin does not record a test_files digest for {relative!r} "
+                    f"(required by filter {required!r})"
+                )
+            continue
+        if required.endswith("/"):
+            directory, containment = _ci_pin_contained_path(root, required)
+            if containment or directory is None:
+                problems.append(
+                    f"the directory target {required!r} is not a contained tree path: "
+                    f"{containment}"
+                )
+                continue
+            current = (
+                sorted(
+                    path.relative_to(root_resolved).as_posix()
+                    for path in directory.rglob("*")
+                    if path.is_file()
+                )
+                if directory.is_dir()
+                else []
+            )
+            if not current:
+                problems.append(f"the target directory {required!r} has no files to bind")
+            for relative in current:
+                if relative not in recorded_test_files:
+                    problems.append(
+                        f"the CI evidence pin does not record a test_files digest for "
+                        f"{relative!r} (required by directory target {required!r})"
+                    )
+            continue
+        _, containment = _ci_pin_contained_path(root, required)
+        if containment:
+            problems.append(
+                f"the filter target {required!r} is not a contained tree path: {containment}"
+            )
+        elif required not in recorded_test_files:
+            problems.append(
+                f"the CI evidence pin does not record a test_files digest for {required!r}"
+            )
+    return problems
+
+
+def _ci_pin_digest_changes(
+    recorded: dict[str, Any], root: Path, label: str
+) -> tuple[dict[str, str], list[str]]:
+    """Current-tree digests for the recorded files, plus a named drift list.
+
+    A missing, absolute or escaping path is never added to ``expected`` (there is no
+    satisfiable sentinel digest), so it always fails validation.
+    """
+    expected: dict[str, str] = {}
+    changes: list[str] = []
+    for relative, recorded_digest in recorded.items():
+        if not isinstance(relative, str) or not relative or not isinstance(recorded_digest, str):
+            changes.append(f"invalid {label} entry {relative!r}: {recorded_digest!r}")
+            continue
+        path, containment = _ci_pin_contained_path(root, relative)
+        if containment or path is None:
+            changes.append(
+                f"{relative} is not a valid tree path: {containment or 'path is empty'}"
+            )
+            continue
+        if not path.is_file():
+            changes.append(f"{relative} is missing from the tree (pin {recorded_digest})")
+            continue
+        current = gate_evidence.sha256_file(path)
+        expected[relative] = current
+        if current != recorded_digest:
+            changes.append(f"{relative} (pin {recorded_digest}, tree {current})")
+    return expected, changes
+
+
+def ci_evidence_pin_problems(
+    pin: dict[str, Any],
+    pin_path: Path,
+    *,
+    root: Path,
+    required_filters: list[str],
+    project_key: str = "",
+    check_id: str = "",
+) -> list[str]:
+    """Validate a recorded CI evidence pin against the current tree using gate_evidence."""
+    problems: list[str] = []
+    if not required_filters:
+        problems.append("no check filter was supplied to consult the pin")
+
+    project = pin.get("project")
+    if project not in (None, "") and project_key and str(project) != project_key:
+        problems.append(
+            f"the CI evidence pin names project {project!r}, not {project_key!r}"
+        )
+    pin_check = pin.get("check_id")
+    if pin_check not in (None, "") and check_id and str(pin_check) != check_id:
+        problems.append(
+            f"the CI evidence pin is for check {pin_check!r}, not {check_id!r}"
+        )
+
+    pin_filters = pin.get("filters")
+    if not isinstance(pin_filters, list) or not pin_filters or not all(
+        isinstance(item, str) and item.strip() for item in pin_filters
+    ):
+        problems.append("the CI evidence pin carries no non-empty filters list")
+        pin_filters = []
+    else:
+        passed = pin.get("tests_passed")
+        passed_list = passed if isinstance(passed, list) else []
+        for required in required_filters:
+            if isinstance(required, str) and required.strip():
+                if required not in pin_filters:
+                    problems.append(
+                        f"the CI evidence pin does not cover the check's filter {required!r}"
+                    )
+                elif required not in passed_list:
+                    problems.append(
+                        f"the CI evidence pin did not record the filter {required!r} as passed"
+                    )
+
+    recorded_test = pin.get("test_files")
+    recorded_source = pin.get("source_files")
+    if not isinstance(recorded_test, dict) or not recorded_test:
+        problems.append("the CI evidence pin records no test file digests (test_files)")
+        recorded_test_dict: dict[str, Any] = {}
+    else:
+        recorded_test_dict = recorded_test
+    if not isinstance(recorded_source, dict) or not recorded_source:
+        problems.append("the CI evidence pin records no tested source file digests (source_files)")
+        recorded_source_dict: dict[str, Any] = {}
+    else:
+        recorded_source_dict = recorded_source
+
+    expected_test, test_changes = _ci_pin_digest_changes(recorded_test_dict, root, "test file")
+    expected_source, source_changes = _ci_pin_digest_changes(
+        recorded_source_dict, root, "source file"
+    )
+    if isinstance(recorded_test, dict):
+        problems.extend(_ci_pin_target_problems(required_filters, recorded_test_dict, root))
+
+    raw = gate_evidence.validation_problems(
+        pin,
+        filters=pin_filters,
+        test_files=expected_test,
+        source_files=expected_source,
+    )
+    for problem in raw:
+        if problem == "a test file has changed since the recorded run":
+            detail = (
+                "; ".join(test_changes)
+                if test_changes
+                else "the recorded digest no longer matches the tree"
+            )
+            problems.append(f"the CI evidence pin is stale: {problem}: {detail}")
+        elif problem == "a tested source file has changed since the recorded run":
+            detail = (
+                "; ".join(source_changes)
+                if source_changes
+                else "the recorded digest no longer matches the tree"
+            )
+            problems.append(f"the CI evidence pin is stale: {problem}: {detail}")
+        elif problem == "the evidence carries no sha256 output digest":
+            problems.append(
+                "the CI evidence pin's output_digest is missing or not a sha256 content hash"
+            )
+        else:
+            problems.append(problem)
+
+    run_id = pin.get("run_id")
+    if (
+        isinstance(run_id, bool)
+        or not isinstance(run_id, (str, int))
+        or not str(run_id).strip()
+    ):
+        problems.append("the CI evidence pin records no CI run id (run_id metadata is required)")
+    commit = pin.get("commit")
+    head = commit if isinstance(commit, str) and commit.strip() else pin.get("head_sha")
+    if not (isinstance(head, str) and _SHA1_RE.fullmatch(head.strip())):
+        problems.append(
+            "the CI evidence pin records no 40-hex head sha (commit/head_sha metadata is required)"
+        )
+    if (
+        isinstance(commit, str)
+        and isinstance(pin.get("head_sha"), str)
+        and commit.strip() != str(pin.get("head_sha")).strip()
+    ):
+        problems.append("the CI evidence pin's commit and head_sha disagree")
+
+    if "stdout" not in pin and "stderr" not in pin:
+        problems.append(
+            "the CI evidence pin records no output content (stdout/stderr) to bind output_digest"
+        )
+    else:
+        output_ok = True
+        for field in ("stdout", "stderr"):
+            if field in pin and pin.get(field) is not None and not isinstance(pin.get(field), str):
+                problems.append(f"the CI evidence pin's recorded {field} is not a string")
+                output_ok = False
+        if output_ok:
+            recorded_output = gate_evidence.output_digest(
+                str(pin.get("stdout") or "") + str(pin.get("stderr") or "")
+            )
+            if str(pin.get("output_digest") or "") != recorded_output:
+                problems.append(
+                    "the CI evidence pin's content/output hash is wrong: output_digest "
+                    f"{pin.get('output_digest')!r} does not match the recorded output "
+                    f"{recorded_output}"
+                )
+    return problems
+
+
+def ci_evidence_pin_cli(
+    key: str, filters: list[str], check_id: str, tree_root: Path | None
+) -> int:
+    """Validate one manifest key's CI evidence pin; 0 pass, 1 invalid/stale, 3 absent."""
+    if not _SAFE_KEY_RE.fullmatch(str(key or "")):
+        print(
+            f"verify-project: invalid manifest key {key!r} for a CI evidence pin",
+            file=sys.stderr,
+        )
+        return 2
+    if not filters:
+        print(
+            "verify-project: --ci-evidence-pin needs at least one --filter <target>",
+            file=sys.stderr,
+        )
+        return 2
+    if tree_root is not None:
+        root = Path(tree_root)
+        root = root if root.is_absolute() else (ROOT / root)
+    else:
+        root = ROOT
+    pin_path = ci_evidence_pin_path(key, root)
+    if not pin_path.is_file():
+        # exit 3: no pin recorded; the manifest branch keeps its honest "no CI evidence pin
+        # is recorded" message and stays red.
+        return 3
+    display = gate_evidence.display_path(pin_path, root)
+    try:
+        pin = json.loads(pin_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        print(f"verify-project: CI evidence pin {display} is unreadable: {error}", file=sys.stderr)
+        return 1
+    if not isinstance(pin, dict):
+        print(f"verify-project: CI evidence pin {display} is not a JSON object", file=sys.stderr)
+        return 1
+    problems = ci_evidence_pin_problems(
+        pin,
+        pin_path,
+        root=root,
+        required_filters=list(filters),
+        project_key=key,
+        check_id=check_id,
+    )
+    if problems:
+        for problem in problems:
+            print(f"verify-project: CI evidence pin {display}: {problem}", file=sys.stderr)
+        return 1
+    summary = ci_evidence_pin_summary(pin, pin_path, root)
+    print(
+        f"verify-project: CI evidence pin {summary['path']} valid — run {summary['run_id']}, "
+        f"head {summary['commit']}, filters {len(summary['filters'])}, "
+        f"test_files {len(summary['test_files'])}, source_files {len(summary['source_files'])}, "
+        f"output_digest {summary['output_digest']}"
+    )
+    print(PIN_MARKER + json.dumps(summary, sort_keys=True))
+    return 0
+
+
 def run_command(command: str, key: str, snapshot: Path) -> tuple[bool, str, int, str, str]:
     env = dict(os.environ)
     env.update(
@@ -1458,6 +1826,16 @@ def run_project(
             record.update(
                 {"command": command, "exit": exit_code, "stdout": stdout, "stderr": stderr}
             )
+            pin_evidence = parse_ci_evidence_pin_outputs(stdout)
+            if pin_evidence and ok:
+                record["ci_evidence_pins"] = pin_evidence
+                if len(pin_evidence) == 1:
+                    record["ci_evidence_pin"] = pin_evidence[0]
+                detail = "exit 0 — pinned CI evidence " + "; ".join(
+                    f"{pinned.get('path')} run {pinned.get('run_id')} "
+                    f"head {pinned.get('commit')} output_digest {pinned.get('output_digest')}"
+                    for pinned in pin_evidence
+                )
             snapshot_manifest = snapshot.manifest if isinstance(snapshot.manifest, dict) else {}
             content = gate_evidence.content_block_for_command(
                 ROOT,
@@ -2732,8 +3110,33 @@ def main(argv: list[str] | None = None) -> int:
         "--kind", choices=("all", "snapshot", "command", "probe"), default="all"
     )
     parser.add_argument("--exclude", default="", help="comma-separated check ids or names to skip")
+    parser.add_argument(
+        "--ci-evidence-pin",
+        metavar="KEY",
+        help="consult the recorded CI evidence pin for manifest KEY "
+        "(docs/evidence/rework/<KEY>/ci-evidence.json)",
+    )
+    parser.add_argument(
+        "--filter",
+        action="append",
+        default=[],
+        dest="pin_filters",
+        help="target filter the CI evidence pin must cover (repeatable)",
+    )
+    parser.add_argument(
+        "--check-id", default="", help="manifest check id recorded in the pin receipt"
+    )
+    parser.add_argument(
+        "--tree-root",
+        type=Path,
+        help="tree whose file digests the pin is checked against (default: repository root)",
+    )
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args(argv)
+    if args.ci_evidence_pin is not None:
+        return ci_evidence_pin_cli(
+            args.ci_evidence_pin, args.pin_filters, args.check_id, args.tree_root
+        )
     if args.self_test:
         return self_test()
     if not args.project and not args.all:

@@ -14,6 +14,11 @@ test("the skip link and the room sheet are a keyboard path with focus return", a
     /ecs|fallback/,
     { timeout: 20_000 },
   );
+  // The destination loads asynchronously and its render calls `focusFirst` unless the user
+  // already moved focus outside #screen. Wait for the destination render root to attach (the
+  // shell appends it after `module.render()` resolves and before `focusFirst` runs) so that
+  // render cannot steal focus back after the skip link moves it.
+  await expect(page.locator("#screen .destination")).toBeVisible();
   // `press` resolves and focuses the live node at action time, like the room button below: the
   // shell rebuilds the skip link and the map while the world settles, and a `focus()` followed by
   // a global key press can address a node that has already been replaced (measured once in a

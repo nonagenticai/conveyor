@@ -102,6 +102,37 @@ async fn fixture() -> Fixture {
     )
     .await
     .expect("record the Phase-G compliance review");
+    // T9 (#3153 P2): the design gate also resolves the project's live Statement of Intent.
+    let soi = conveyor_store::architecture::request_contract_tx(
+        &mut tx,
+        seeded.tenant,
+        &conveyor_store::architecture::NewContract {
+            project_id: project,
+            kind: "statement_of_intent".to_owned(),
+            phase_code: "g".to_owned(),
+            title: "Statement of intent".to_owned(),
+            purpose: "record intended use".to_owned(),
+            scope: "the statement of intent".to_owned(),
+            review_date: "2027-01-15"
+                .parse()
+                .expect("the fixture review date parses"),
+            body: json!({ "enacting_actions": ["architecture.contracts_approve"] }),
+            requested_by: seeded.user_id,
+            supersedes_id: None,
+        },
+    )
+    .await
+    .expect("request the statement of intent");
+    conveyor_store::architecture::approve_contract_tx(
+        &mut tx,
+        seeded.tenant,
+        soi.id,
+        soi.version,
+        seeded.user_id,
+        None,
+    )
+    .await
+    .expect("approve the statement of intent");
     tx.commit().await.expect("commit the contract");
     let binding = seed_pm_job(&pg, seeded.tenant_id).await;
     let running = support::Running::start(&pg).await;

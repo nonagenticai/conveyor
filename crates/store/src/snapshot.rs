@@ -17,9 +17,16 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
+use conveyor_domain::architecture as vocab;
 use conveyor_domain::inference::UsageGroup;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
+
+use crate::architecture::{
+    GateArtifact, GateArtifactEntry, GateArtifactType, GateContract, GateProfile, GateReview,
+    GateWaiver, adopted_profile_rank, earlier_unaccepted_phase, evaluate_phase_gate,
+    phase_node_status_blocks, preliminary_principles_check,
+};
 
 /// The six public files plus the data every file is built from.
 #[derive(Debug)]
@@ -873,8 +880,8 @@ pub async fn snapshot_tx(
              SELECT a.id, a.project_id, a.artifact_type_id, a.phase_code, a.plateau,
                     a.artifact_kind, a.title, a.status, a.artifact_version, a.change_initiative,
                     a.purpose, a.stakeholders, a.scope, a.document_id, a.contract_id, a.meta,
-                    a.version, a.created_at, a.updated_at,
-                    COALESCE((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.position, e.axis_a)
+                    a.version, a.created_at, a.updated_at, a.supersedes_id, a.superseded_by_id,
+                    COALESCE((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.position, e.axis_a, e.axis_b)
                                 FROM architecture_artifact_entry e
                                WHERE e.tenant_id = a.tenant_id AND e.artifact_id = a.id),
                              '[]'::jsonb) AS entries
@@ -926,6 +933,7 @@ pub async fn snapshot_tx(
                     w.reason, w.cost_impact, w.risk_impact, w.reassessment_at,
                     CASE
                       WHEN w.status = 'closed' THEN 'closed'
+                      WHEN w.status = 'expired' THEN 'expired'
                       WHEN w.reassessment_at <= now() THEN 'expired'
                       WHEN w.reassessment_at <= now() + interval '30 days' THEN 'expiring'
                       ELSE 'active'
@@ -970,6 +978,43 @@ pub async fn snapshot_tx(
     )
     .await?;
     // #2983: board decisions are `approval` rows gated on a governance board, with the
+    let mut architecture_phase_nodes = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.project_id, t.position, t.created_at, t.id), '[]'::jsonb) FROM (
+             SELECT id, project_id, position::float8 AS position, title, status, evidence,
+                    lower(meta->>'phase_code') AS phase_code, created_at, updated_at
+               FROM wbs_node
+              WHERE tenant_id = $1 AND kind = 'phase'
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let mut architecture_maturity_plan = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.project_id, t.position, t.created_at, t.id), '[]'::jsonb) FROM (
+             SELECT id, project_id, position::float8 AS position, title, status,
+                    meta->>'assessment_id' AS assessment_id, created_at, updated_at
+               FROM wbs_node
+              WHERE tenant_id = $1 AND kind = 'milestone' AND meta ? 'assessment_id'
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    // PGST (#3338): the published content_hash of each model, so `phase_progress` applies the
+    // same bound-model staleness check `advance_phase_tx` already applies. Internal only; the
+    // rows are not published as a snapshot section.
+    let model_publications = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(jsonb_build_object('model_id', t.id, 'content_hash', t.content_hash)), '[]'::jsonb) FROM (
+             SELECT m.id, r.content_hash
+               FROM model m
+               JOIN revision r ON r.tenant_id = m.tenant_id AND r.id = m.published_revision_id
+              WHERE m.tenant_id = $1 AND r.status = 'published'
+         ) t",
+        tenant_id,
+    )
+    .await?;
+
     // `approval_decision` rows that record them. Explicit columns only; the gate metadata and
     // the decision note pass the snapshot's redaction pass like every other public string.
     let board_decisions = rows(
@@ -1243,6 +1288,48 @@ pub async fn snapshot_tx(
     }
     let bound_reviews = ids_where(&architecture_reviews, "id", |_| true);
     retain_ids(&mut architecture_waivers, "review_id", &bound_reviews);
+    retain_ids(&mut architecture_phase_nodes, "project_id", &bound_projects);
+    retain_ids(
+        &mut architecture_maturity_plan,
+        "project_id",
+        &bound_projects,
+    );
+    // ADMP2.1/2.2 validation surface: the snapshot reports active architecture boards that are
+    // still stubs and approved principles catalogues with no subject-bound board decision. This
+    // gives the two validators a live reader instead of leaving them as helper-only functions.
+    let architecture_board_problems: Vec<Value> =
+        crate::architecture::active_architecture_board_problems_tx(&mut *conn, tenant)
+            .await
+            .map_err(|error| {
+                sqlx::Error::Protocol(format!("architecture board problems: {error}"))
+            })?
+            .into_iter()
+            .map(|(id, key, missing)| {
+                json!({
+                    "id": id.to_string(),
+                    "key": key,
+                    "missing": missing,
+                })
+            })
+            .collect();
+    let visible_artifacts: HashSet<String> = architecture_artifacts
+        .as_array()
+        .map(|rows| {
+            rows.iter()
+                .filter_map(|row| row.get("id").and_then(Value::as_str).map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default();
+    let principles_catalogs_missing_board_decision: Vec<String> =
+        crate::architecture::principles_catalogs_missing_board_decision_tx(&mut *conn, tenant)
+            .await
+            .map_err(|error| {
+                sqlx::Error::Protocol(format!("principles catalogue decisions: {error}"))
+            })?
+            .into_iter()
+            .map(|id| id.to_string())
+            .filter(|id| visible_artifacts.contains(id))
+            .collect();
     // #2983: the compliance rows follow the same programme boundary. An obligation or assessment
     // with no project is programme-level and stays; a control is tenant-level (it carries no
     // project column) and stays; the mapping keeps only links whose two sides both stay; tests,
@@ -1377,9 +1464,14 @@ pub async fn snapshot_tx(
     let predictability_section = predictability(&cadences, &pi_objectives, &teams);
     let phase_progress_section = phase_progress(
         &projects,
+        &adm_profiles,
+        &artifact_standard,
         &architecture_artifacts,
         &architecture_contracts,
         &architecture_reviews,
+        &architecture_waivers,
+        &architecture_phase_nodes,
+        &model_publications,
     );
 
     // The delivery record (SPEC_V2 §10.1, §10.5.9; #782 P1). A unit follows the same portfolio
@@ -1694,6 +1786,11 @@ pub async fn snapshot_tx(
             "skills": architecture_skills,
             "nonfunctional_requirements": nonfunctional_requirements,
             "phase_progress": phase_progress_section,
+            "phase_nodes": architecture_phase_nodes,
+            "maturity_plan": architecture_maturity_plan,
+            "board_problems": architecture_board_problems,
+            "principles_catalogs_missing_board_decision":
+                principles_catalogs_missing_board_decision,
             "iterations": architecture_iterations
         }),
         compliance: json!({
@@ -2518,28 +2615,285 @@ fn delivery_contract_is_later(candidate: &Value, current: &Value) -> bool {
     }
 }
 
-/// `architecture.phase_progress`: one entry per project that declares `meta.adm_phase` (or has a
-/// contract), sorted by project key. Phases `a..h` are always listed; `preliminary` is listed only
-/// when declared. A phase is `evidenced` by the same rows the phase gate reads: an APPROVED
-/// artefact or a LIVE contract (with its compliance review). A draft artefact and a superseded
-/// contract prove nothing; absence is explicit, and `next_required` is the first phase that
-/// still lacks evidence.
+/// Parse a JSON timestamp rendered by `to_jsonb(timestamptz)`.
+fn gate_timestamp(value: Option<&Value>) -> Option<DateTime<Utc>> {
+    let raw = value?.as_str()?;
+    DateTime::parse_from_rfc3339(raw)
+        .ok()
+        .map(|stamp| stamp.with_timezone(&Utc))
+}
+
+/// PGST (#3338): the reason a phase's mandatory approved artefact is stale, matching the
+/// refusal `advance_phase_tx` returns through `assert_bound_models_current_tx`.
+fn stale_bound_artifact_refusal(
+    artifact_ids: &[String],
+    artifacts: &[GateArtifact],
+    published_hashes: &HashMap<String, String>,
+) -> Option<(String, String)> {
+    for artifact_id in artifact_ids {
+        let Some(artifact) = artifacts
+            .iter()
+            .find(|artifact| &artifact.id == artifact_id)
+        else {
+            continue;
+        };
+        let Some(model_raw) = artifact
+            .meta
+            .get("model_id")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|model| !model.is_empty())
+        else {
+            continue;
+        };
+        let graph_hash = artifact
+            .meta
+            .get("graph_hash")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .unwrap_or("");
+        let published = published_hashes.get(&model_raw.to_ascii_lowercase());
+        let current_ok = published.is_some_and(|hash| !graph_hash.is_empty() && hash == graph_hash);
+        if current_ok {
+            continue;
+        }
+        let current = match published {
+            Some(hash) => format!(" (the published content_hash is now {hash})"),
+            None => " (the model has no published revision)".to_owned(),
+        };
+        let detail = format!(
+            "the approved artefact {artifact_id} is bound to model {model_raw} at graph hash \
+             {graph_hash:?}, which is no longer the published revision{current}"
+        );
+        return Some(("architecture_artifact_model_stale".to_owned(), detail));
+    }
+    None
+}
+
+/// `architecture.phase_progress`: one entry per project that declares `meta.adm_phase`, has a
+/// contract or carries phase nodes, sorted by project key. Phases `a..h` are always listed;
+/// `preliminary` is listed when declared (case-insensitively) or when the project carries a
+/// preliminary phase node. A cell is `evidenced` ONLY when the ONE phase-gate rule
+/// (`evaluate_phase_gate`, shared with `advance_phase_tx`) is satisfied AND — when the project
+/// carries phase nodes — the phase's own node (when present) is accepted and no earlier node is
+/// non-accepted (open or cancelled), so no later phase is reported evidenced ahead of its gate.
+/// `next_required` is the first phase the gate would refuse. PGST (#3338): a phase whose
+/// mandatory approved artefact binds a model whose published content_hash has moved past the
+/// artefact's graph_hash is `not-evidenced` with the same `architecture_artifact_model_stale`
+/// code `architecture.phases_advance` returns.
+#[allow(clippy::too_many_arguments)]
 fn phase_progress(
     projects: &Value,
+    profiles: &Value,
+    standard: &Value,
     artifacts: &Value,
     contracts: &Value,
     reviews: &Value,
+    waivers: &Value,
+    phase_nodes: &Value,
+    model_publications: &Value,
 ) -> Value {
-    let mut artifact_phases: HashSet<(String, String)> = HashSet::new();
-    for artifact in artifacts.as_array().map(Vec::as_slice).unwrap_or_default() {
-        if artifact.get("status").and_then(Value::as_str) != Some("approved") {
+    let published_hashes: HashMap<String, String> = model_publications
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|row| {
+            Some((
+                row.get("model_id")?.as_str()?.to_ascii_lowercase(),
+                row.get("content_hash")?.as_str()?.to_owned(),
+            ))
+        })
+        .collect();
+    let standard_rows: Vec<GateArtifactType> = standard
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|row| {
+            Some(GateArtifactType {
+                key: row.get("key")?.as_str()?.to_owned(),
+                phase_code: row.get("phase_code")?.as_str()?.to_owned(),
+                plateau: row.get("plateau")?.as_str()?.to_owned(),
+                mandatory: row
+                    .get("mandatory")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+            })
+        })
+        .collect();
+    let type_keys: HashMap<String, String> = standard
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|row| {
+            Some((
+                row.get("id")?.as_str()?.to_owned(),
+                row.get("key")?.as_str()?.to_owned(),
+            ))
+        })
+        .collect();
+    let artifacts_rows: Vec<GateArtifact> = artifacts
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|row| {
+            Some(GateArtifact {
+                id: row.get("id")?.as_str()?.to_owned(),
+                project_id: row
+                    .get("project_id")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                phase_code: row.get("phase_code")?.as_str()?.to_owned(),
+                status: row
+                    .get("status")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_owned(),
+                type_key: row
+                    .get("artifact_type_id")
+                    .and_then(Value::as_str)
+                    .and_then(|id| type_keys.get(id).cloned()),
+                meta: row.get("meta").cloned().unwrap_or(Value::Null),
+                supersedes_id: row
+                    .get("supersedes_id")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                superseded_by_id: row
+                    .get("superseded_by_id")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                created_at: gate_timestamp(row.get("created_at")),
+                entries: row
+                    .get("entries")
+                    .and_then(Value::as_array)
+                    .map(|rows| {
+                        rows.iter()
+                            .filter_map(|entry| {
+                                Some(GateArtifactEntry {
+                                    axis_a: entry.get("axis_a")?.as_str()?.to_owned(),
+                                    axis_b: entry
+                                        .get("axis_b")
+                                        .and_then(Value::as_str)
+                                        .unwrap_or_default()
+                                        .to_owned(),
+                                    value: entry.get("value").cloned().unwrap_or(Value::Null),
+                                })
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+            })
+        })
+        .collect();
+    let contracts_rows: Vec<GateContract> = contracts
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|row| {
+            Some(GateContract {
+                id: row.get("id")?.as_str()?.to_owned(),
+                project_id: row.get("project_id")?.as_str()?.to_owned(),
+                kind: row.get("kind")?.as_str()?.to_owned(),
+                phase_code: row.get("phase_code")?.as_str()?.to_owned(),
+                status: row.get("status")?.as_str()?.to_owned(),
+                approved_at: gate_timestamp(row.get("approved_at")),
+                created_at: gate_timestamp(row.get("created_at")),
+            })
+        })
+        .collect();
+    let reviews_rows: Vec<GateReview> = reviews
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|row| {
+            Some(GateReview {
+                id: row.get("id")?.as_str()?.to_owned(),
+                project_id: row.get("project_id")?.as_str()?.to_owned(),
+                contract_id: row.get("contract_id")?.as_str()?.to_owned(),
+                level: row.get("level")?.as_str()?.to_owned(),
+                has_outcome: row.get("outcome").is_some_and(|outcome| !outcome.is_null()),
+                reviewed_at: gate_timestamp(row.get("reviewed_at")),
+            })
+        })
+        .collect();
+    let waiver_rows: Vec<GateWaiver> = waivers
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|row| {
+            Some(GateWaiver {
+                review_id: row.get("review_id")?.as_str()?.to_owned(),
+                // The query renders a soon-to-expire unexpired waiver as `expiring`; both
+                // `active` and `expiring` are unexpired, matching advance_phase_tx's
+                // `status = 'active' AND reassessment_at > now()`.
+                active: matches!(
+                    row.get("status").and_then(Value::as_str),
+                    Some("active") | Some("expiring")
+                ),
+            })
+        })
+        .collect();
+    // The same tie-break as `ADOPTED_PROFILE_ORDER` in `architecture.rs`:
+    // adopted_at DESC NULLS LAST, version DESC, id DESC. Multiple adopted profiles are allowed;
+    // callers name one with profile_key, and without a key the newest adopted profile governs.
+    let profile = profiles
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter(|row| row.get("status").and_then(Value::as_str) == Some("adopted"))
+        .max_by(|left, right| {
+            let key = |row: &Value| {
+                adopted_profile_rank(
+                    gate_timestamp(row.get("adopted_at")),
+                    row.get("version").and_then(Value::as_i64).unwrap_or(0),
+                    row.get("id").and_then(Value::as_str).unwrap_or_default(),
+                )
+            };
+            key(left).cmp(&key(right))
+        })
+        .map(|row| GateProfile {
+            artifact_requirements: row
+                .get("artifact_requirements")
+                .cloned()
+                .unwrap_or_else(|| json!({})),
+            contract_kinds: row
+                .get("contract_kinds")
+                .cloned()
+                .unwrap_or_else(|| json!({})),
+        });
+    let mut phase_node_by_key: HashMap<(String, String), &Value> = HashMap::new();
+    let mut projects_with_nodes: HashSet<&str> = HashSet::new();
+    for node in phase_nodes
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+    {
+        let Some(project) = node.get("project_id").and_then(Value::as_str) else {
             continue;
-        }
-        if let (Some(project), Some(phase)) = (
-            artifact.get("project_id").and_then(Value::as_str),
-            artifact.get("phase_code").and_then(Value::as_str),
-        ) {
-            artifact_phases.insert((project.to_owned(), phase.to_owned()));
+        };
+        projects_with_nodes.insert(project);
+        let phase_code = node
+            .get("phase_code")
+            .and_then(Value::as_str)
+            .map(|code| code.trim().to_ascii_lowercase())
+            .filter(|code| vocab::is_phase(code))
+            .or_else(|| {
+                let title = node.get("title").and_then(Value::as_str)?;
+                let lower = title.trim().to_ascii_lowercase();
+                let code = lower.strip_prefix("phase ")?.trim().to_owned();
+                vocab::is_phase(&code).then_some(code)
+            });
+        if let Some(code) = phase_code {
+            phase_node_by_key
+                .entry((project.to_owned(), code))
+                .or_insert(node);
         }
     }
     let mut contract_by_phase: HashMap<(String, String), &Value> = HashMap::new();
@@ -2547,8 +2901,6 @@ fn phase_progress(
     // names (`live_delivery_contract_tx`; the live rows name `f`). Keying the review by the
     // contract's own phase_code left every G/H cell unevidenced (conveyor#1575).
     let mut delivery_contract_by_project: HashMap<&str, &Value> = HashMap::new();
-    // Whether a project is listed at all still reads every contract it has; evidence is the
-    // narrower live-only set below.
     let mut projects_with_contracts: HashSet<&str> = HashSet::new();
     for contract in contracts.as_array().map(Vec::as_slice).unwrap_or_default() {
         let (Some(project), Some(phase)) = (
@@ -2600,20 +2952,102 @@ fn phase_progress(
         let declared_phase = project
             .get("meta")
             .and_then(|meta| meta.get("adm_phase"))
-            .and_then(Value::as_str);
+            .and_then(Value::as_str)
+            .map(|phase| phase.trim().to_ascii_lowercase())
+            .filter(|phase| !phase.is_empty());
         let has_contract = projects_with_contracts.contains(id);
-        if declared_phase.is_none() && !has_contract {
+        let has_nodes = projects_with_nodes.contains(id);
+        if declared_phase.is_none() && !has_contract && !has_nodes {
             continue;
         }
         let mut order: Vec<&str> = Vec::new();
-        if declared_phase == Some("preliminary") {
+        if declared_phase.as_deref() == Some("preliminary")
+            || phase_node_by_key.contains_key(&(id.to_owned(), "preliminary".to_owned()))
+        {
             order.push("preliminary");
         }
         order.extend(["a", "b", "c", "d", "e", "f", "g", "h"]);
+        let node_statuses: Vec<(String, String)> = phase_node_by_key
+            .iter()
+            .filter(|((project, _), _)| project.as_str() == id)
+            .map(|((_, phase), node)| {
+                (
+                    phase.clone(),
+                    node.get("status")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_owned(),
+                )
+            })
+            .collect();
         let mut phases: Vec<Value> = Vec::new();
         let mut next_required = Value::Null;
         for phase in order {
             let phase_key = (id.to_owned(), phase.to_owned());
+            let node = phase_node_by_key.get(&phase_key).copied();
+            let gate_result = evaluate_phase_gate(
+                phase,
+                id,
+                profile.as_ref(),
+                &standard_rows,
+                &artifacts_rows,
+                &contracts_rows,
+                &reviews_rows,
+                &waiver_rows,
+            );
+            // The ONE Preliminary principles rule (shared with advance_phase_tx) runs over the
+            // same artefact rows and entries, so the snapshot cell and the advance agree.
+            let gate_result = if phase == "preliminary" {
+                match preliminary_principles_check(id, &artifacts_rows) {
+                    Ok(()) => gate_result,
+                    Err(refusal) => Err(refusal),
+                }
+            } else {
+                gate_result
+            };
+            let node_present = node.is_some();
+            let node_accepted = node.is_some_and(|node| {
+                node.get("status")
+                    .and_then(Value::as_str)
+                    .is_some_and(|status| !phase_node_status_blocks(status))
+            });
+            let earlier_blocked = earlier_unaccepted_phase(phase, &node_statuses).is_some();
+            // An earlier non-accepted node blocks even when this phase's own node row is
+            // absent (legacy/partial node sets); the zero-node baseline stays unblocked because
+            // earlier_unaccepted_phase is false when no nodes exist.
+            let node_blocks = earlier_blocked || (node_present && !node_accepted);
+            // PGST (#3338): the snapshot cell and `architecture.phases_advance` agree on a
+            // model-bound stale mandatory artefact.
+            let stale_refusal = match &gate_result {
+                Ok(satisfied) => stale_bound_artifact_refusal(
+                    &satisfied.artifact_ids,
+                    &artifacts_rows,
+                    &published_hashes,
+                ),
+                Err(_) => None,
+            };
+            let evidenced = gate_result.is_ok() && stale_refusal.is_none() && !node_blocks;
+            let refusal = match &gate_result {
+                Err(refusal) => Some((refusal.code().to_owned(), refusal.detail())),
+                Ok(_) if stale_refusal.is_some() => stale_refusal,
+                Ok(_) if node_present && !node_accepted => Some((
+                    "architecture_phase_not_accepted".to_owned(),
+                    format!(
+                        "the phase node is {}",
+                        node.and_then(|node| node.get("status"))
+                            .and_then(Value::as_str)
+                            .unwrap_or("not accepted")
+                    ),
+                )),
+                Ok(_) if earlier_blocked => Some((
+                    "architecture_phase_out_of_order".to_owned(),
+                    "an earlier phase node is not accepted".to_owned(),
+                )),
+                Ok(_) => None,
+            };
+            if !evidenced && next_required.is_null() {
+                next_required = Value::String(phase.to_owned());
+            }
             // G and H are gated by the live delivery contract and its review; A–F by the
             // contract the phase itself names.
             let contract = if phase == "g" || phase == "h" {
@@ -2630,22 +3064,19 @@ fn phase_progress(
                         "reviewed_at": review.get("reviewed_at").cloned().unwrap_or(Value::Null),
                     })
                 });
-            // G and H are review-gated: a live contract alone does not evidence them. G closes
-            // on the delivery contract's compliance review; H on the review's typed outcome.
-            // A–F keep their approved-artefact/live-contract evidence (conveyor#1575).
-            let evidenced = if phase == "g" {
-                compliance.is_some()
-            } else if phase == "h" {
-                compliance
-                    .as_ref()
-                    .and_then(|review| review.get("outcome"))
-                    .is_some_and(|outcome| !outcome.is_null())
-            } else {
-                artifact_phases.contains(&phase_key) || contract.is_some() || compliance.is_some()
+            let node_json = node
+                .map(|node| {
+                    json!({
+                        "id": node.get("id").cloned().unwrap_or(Value::Null),
+                        "status": node.get("status").cloned().unwrap_or(Value::Null),
+                        "evidence": node.get("evidence").cloned().unwrap_or(Value::Null),
+                    })
+                })
+                .unwrap_or(Value::Null);
+            let (refusal_code, refusal_detail) = match refusal {
+                Some((code, detail)) => (Value::String(code), Value::String(detail)),
+                None => (Value::Null, Value::Null),
             };
-            if !evidenced && next_required.is_null() {
-                next_required = Value::String(phase.to_owned());
-            }
             phases.push(json!({
                 "phase": phase,
                 "state": if evidenced { "evidenced" } else { "not-evidenced" },
@@ -2657,9 +3088,13 @@ fn phase_progress(
                     }))
                     .unwrap_or(Value::Null),
                 "compliance": compliance.unwrap_or(Value::Null),
+                "node": node_json,
+                "refusal": refusal_code,
+                "refusal_detail": refusal_detail,
             }));
         }
         let declared = declared_phase
+            .as_deref()
             .map(|phase| {
                 json!({
                     "adm_phase": phase,

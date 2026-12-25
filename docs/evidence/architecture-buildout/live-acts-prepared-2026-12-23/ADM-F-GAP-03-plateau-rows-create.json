@@ -1,0 +1,52 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.artifacts_create",
+  "subject_gap": "ADM-F-GAP-03",
+  "request": {
+    "entries": []
+  },
+  "proposed": [
+    {
+      "field": "project_id",
+      "placeholder": "PLACEHOLDER — live project id that owns the plateau artefact row; resolve via projects.list; not invented"
+    },
+    {
+      "field": "artifact_type_id",
+      "placeholder": "PLACEHOLDER — artifact_type row id chosen for the transition plateau artefact after the Board answers plateau-plan Q5/Q8; not invented"
+    },
+    {
+      "field": "phase_code",
+      "placeholder": "PLACEHOLDER — ADM phase code for the plateau row; not fixed in the package; not invented"
+    },
+    {
+      "field": "plateau",
+      "placeholder": "PLACEHOLDER — psa | hld | sd for the plateau row; not fixed in the package; not invented"
+    },
+    {
+      "field": "artifact_kind",
+      "placeholder": "PLACEHOLDER — catalog | matrix | diagram from the chosen seeded type; not invented"
+    },
+    {
+      "field": "title",
+      "placeholder": "PLACEHOLDER — plateau artefact title; not authored in the package; not invented"
+    },
+    {
+      "field": "purpose",
+      "placeholder": "PLACEHOLDER — plateau artefact purpose; not authored in the package; not invented"
+    },
+    {
+      "field": "scope",
+      "placeholder": "PLACEHOLDER — plateau artefact scope (programme/tranche plateau); not authored in the package; not invented"
+    },
+    {
+      "field": "entries",
+      "placeholder": "PLACEHOLDER — plateau roadmap entries; not authored in the package; not invented"
+    }
+  ],
+  "notes": "Prepared architecture.artifacts_create skeleton for the transition plateau typed rows (ADM-F-GAP-03). The plateau roadmap exists as documents only: 7 programme and 17 tranche plateaus, 6 of 75 projects declare a plateau, 69 declare none, no project declares SD (docs/plans/architecture/plateau-plan.md §5.2). The Board must first answer plateau-plan Q5/Q8; no row, type, phase or approval is invented (live-pending).",
+  "sources": [
+    "docs/plans/architecture/plateau-plan.md §5.2",
+    "migrations/0054_architecture.sql"
+  ]
+}

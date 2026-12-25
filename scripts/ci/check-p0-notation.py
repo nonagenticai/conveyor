@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """check-p0-notation — the review's F3 notation findings, asserted over P0's committed models.
 
+The principle keys are the PF-1 v5 entries AP-01…AP-33 (element keys ap-01…ap-33).
+
 The profile check (`scripts/model-artefacts.py --check`) proves kinds, endpoints and viewpoints;
 it does not police layer-skipping serving, parallel edges between one pair, element kinds chosen
 for their layer, row layout, or the pinned motivation edges of the two principle views. Those are
@@ -24,7 +26,7 @@ ARTEFACTS = ROOT / "docs" / "architecture" / "p0" / "artefacts"
 LAYER_RE = re.compile(r'kind:\s*"([a-z_]+)",\s*layer:\s*Some\(Layer::([A-Za-z]+)\)')
 CORE_REALIZING = {"application_component", "system_software", "artifact", "business_service"}
 MOTIVATION_TARGETS = {"goal", "outcome"}
-PRINCIPLE_KEYS = [f"p{i}" for i in range(1, 11)]
+PRINCIPLE_KEYS = [f"ap-{i:02d}" for i in range(1, 34)]
 
 
 def fail(problems: list[str], message: str) -> None:

@@ -105,6 +105,43 @@ export default [
     spec: "e2e/procedures-governance/data-governance.spec.ts",
     load: () => import("../../destinations/data-governance.js"),
   },
+  // session-21 C3 — the M3 sales screen, the M4 marketing screen and the three M8 strategy
+  // rooms (Executive strategy floor S2), all in the governance room.
+  {
+    walk: "/sales",
+    app: "/sales",
+    room: "governance",
+    spec: "e2e/procedures-governance/sales.spec.ts",
+    load: () => import("../../destinations/sales.js"),
+  },
+  {
+    walk: "/marketing",
+    app: "/marketing",
+    room: "governance",
+    spec: "e2e/procedures-governance/marketing.spec.ts",
+    load: () => import("../../destinations/marketing.js"),
+  },
+  {
+    walk: "/strategy/business-model-canvas",
+    app: "/strategy/business-model-canvas",
+    room: "governance",
+    spec: "e2e/procedures-governance/strategy-rooms.spec.ts",
+    load: () => import("../../destinations/strategy-rooms.js"),
+  },
+  {
+    walk: "/strategy/operating-model",
+    app: "/strategy/operating-model",
+    room: "governance",
+    spec: "e2e/procedures-governance/strategy-rooms.spec.ts",
+    load: () => import("../../destinations/strategy-rooms.js"),
+  },
+  {
+    walk: "/strategy/go-to-market",
+    app: "/strategy/go-to-market",
+    room: "governance",
+    spec: "e2e/procedures-governance/strategy-rooms.spec.ts",
+    load: () => import("../../destinations/strategy-rooms.js"),
+  },
   {
     walk: "/design/requirements",
     app: "/design/requirements",

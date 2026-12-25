@@ -1,6 +1,6 @@
 ---
 document: architecture/preliminary/governance-baseline
-version: 1
+version: 2
 status: adopted
 owner: programme-architect
 reviewer: Board
@@ -17,10 +17,32 @@ rationale: the Preliminary-phase architecture governance baseline adopted by the
 architecture governance, the six compliance categories, the waiver/PDCA cycle and the full
 contract chain are adopted in `C-19 Architecture governance and compliance`, `C-02 Enterprise
 architecture design (ADM)` and unit `C-U3`, and architecture governance and risk management are
-integrated in the governance & compliance capability (#2983). No new table and no new action
-family is added; every object below names the existing row, action or receipt it rests on.
+integrated in the governance & compliance capability (#2983). No new action family is added;
+the P3 review calendar (§4) is the one additive table, and every object below names the
+existing row, action or receipt it rests on.
+
+**Revision 2026-12-21 (#3153):** §2 and §7 record the prepared Design Board charter, the four
+drafted governance procedures and the prepared publication evidence as prepared and
+live-pending; no live row, approval or publication is claimed.
+
+**Revision 2026-12-21 (#3153 P2):** §5 and §7 record the contract-to-contract trace link, the
+Phase-G Statement-of-Intent gate (`architecture_soi_missing`) and the SoI Phase-G alignment as
+implemented at the code/static-proof level and live-pending; no live receipt is claimed. The
+prepared live proof is
+[`../../../evidence/governance-baseline/soi-gate-live-proof-prepared.md`](../../../evidence/governance-baseline/soi-gate-live-proof-prepared.md)
+(status pending).
+
+**Revision 2026-12-21 (#3153 P3):** §4 and §7 record the stored waiver/PDCA review calendar
+(`architecture_review_calendar`, migration `0280_waiver_review_calendar.sql`), its
+waiver-lifecycle wiring and dashboard read, and the prepared live waiver evidence as pending;
+no live waiver receipt is claimed.
 
 ## 1. Architecture Board charter
+
+**Scope boundary — the TOGAF standard's own evolution.** The Board and this governance baseline
+govern the enterprise's own architecture records; they do not govern the TOGAF standard's own
+evolution (The Open Group Architecture Forum, how TOGAF's own artefacts change). That absence is
+expected scope, not a gap — the artefacts are there; the framework's governance is missing.
 
 The Board is recorded as a live `governance_body(kind='architecture_board')` row: key
 `conveyor-architecture-board`, id `01a1f2c0-b22a-7e27-a6cc-1a8e48db327e`, status `active`,
@@ -60,9 +82,20 @@ The schema permits `governance_body.kind = 'design_board'` alongside `architectu
 - the Design Board owns solution design and delivery commitments on the `delivery_contract`
   (deck 1 slide 16).
 
-**As built — recorded GAP.** No Design Board `governance_body` row, charter or procedure exists in
-the seed or the live evidence; the kind is permitted and the hand-off above is authored, but the
-row is not created by this delivery (no invented charter text).
+**As built — prepared, live-pending.** No Design Board `governance_body` row is recorded live and
+no seed row is added; the kind is permitted and the hand-off above is adopted, and the charter is
+prepared (never invented) in
+[`design-board-charter.md`](design-board-charter.md): key `conveyor-design-board`, status
+`prepared`/live-pending, with the `architecture.board_open` input (`kind: design_board`), the
+charter and decision limits derived only from this §2 hand-off, and commissioning authority and
+membership left as owner-supplied positions/seats (not named persons). Recording the row and
+convening the body are owner/Board acts through the governed path. The governance procedures for
+compliance review, waiver and PDCA review calendar, phase advance and Board lifecycle are drafted
+as PR-ARCH-11…PR-ARCH-14 in
+[`../../procedures/architecture-and-pm-procedures.md`](../../procedures/architecture-and-pm-procedures.md),
+and their publication route and human review gate are prepared in
+[`../../../evidence/governance-baseline/procedures-publication-prepared.md`](../../../evidence/governance-baseline/procedures-publication-prepared.md)
+(status pending — not published).
 
 ## 3. Six compliance categories mapped to the review level
 
@@ -95,10 +128,12 @@ reviews applied (`docs/evidence/live-contract-reviews/20261204T180500Z/summary.j
 The waiver is `architecture_waiver` (`migrations/0054_architecture.sql:281-306`): accepting owner
 `owner_user_id NOT NULL`, `reason`, `cost_impact`, `risk_impact`, `reassessment_at NOT NULL`,
 `status active|expired|closed`. Actions: `architecture.reviews_waive`, `architecture.waivers_list`,
-`architecture.waivers_renew`, `architecture.waivers_close`. `reviews_waive` refuses the contract
-requester or the review's own reviewer as the accepting owner, requires a standing
-`delegation_ref` on the review, and requires an approved **Architecture Board** decision about
-the review when the risk is high or unknown (`approval_id`).
+`architecture.waivers_renew`, `architecture.waivers_close`. `reviews_waive` refuses the acting contract requester as the
+waiving actor (`409 requester_is_waiver_owner`) and refuses the review's own reviewer (as actor
+or named accepting owner); the accepting owner is distinct from the reviewer and may be the
+contract requester; it requires a standing `delegation_ref` on the review, and requires an
+approved **Architecture Board** decision about the review when the risk is high or unknown
+(`approval_id`).
 
 **The PDCA governance cycle** (owner deck 1 slides 13 and 51):
 
@@ -106,12 +141,33 @@ the review when the risk is high or unknown (`approval_id`).
 |---|---|
 | **Plan** | Identify the deviation from the architecture specification; decide the response: reject the proposed change, mitigate the deviation, or accept it for a defined period through a waiver; schedule the review calendar. |
 | **Do** | Record the compliance review with one level; record the waiver with its accepting asset owner, reason, cost and risk and reassessment date; the asset owner accepts the risks of the deviation (`deck 1 slide 51`). |
-| **Check** | Reassess the waiver at `reassessment_at`; the review calendar (example: six risk reviews a year, `deck 1 slide 51`) drives when each waiver and risk is reviewed. |
-| **Act** | Renew the waiver (`waivers_renew`) or close it (`waivers_close`); escalate to the Board where the decision limit applies; require remediation where the deviation is not accepted. |
+| **Check** | Reassess the waiver at `reassessment_at` and renew it with a new future date when the deviation continues (calendar stage `check`); the review calendar (example: six risk reviews a year, `deck 1 slide 51`) drives when each waiver and risk is reviewed. |
+| **Act** | Close the waiver (`waivers_close`, calendar stage `act`) or renew it when the deviation continues; escalate to the Board where the decision limit applies; require remediation where the deviation is not accepted. |
+
+**Stored review calendar (as built, #3153 P3).** Migration
+`0280_waiver_review_calendar.sql` adds the tenant-scoped `architecture_review_calendar` table
+(ENABLE + FORCE RLS, tenant policy): one row per waiver linkage (`waiver_id`), `next_review_at`,
+`pdca_stage` CHECK `plan | do | check | act`, `cadence`, `owner_user_id`, `reviewer_user_id`,
+`status` (`scheduled | active | completed | cancelled`), `version` and timestamps. The waiver
+lifecycle owns the stage: `architecture.reviews_waive` → `waive_tx` records the row at stage
+`plan` (scheduled) and advances it to `do` (active) as the waiver is recorded, with lifecycle
+events carrying `plan` then `do`; `architecture.waivers_renew` → `renew_waiver_tx` advances it
+to `check` with the new reassessment date; and `architecture.waivers_close` → `close_waiver_tx`
+advances it to `act` as `completed`, so the stored lifecycle exercises `plan` → `do` → `check`
+→ `act`. A tenant-scoped read (`list_review_calendar_tx`) returns the calendar (optional
+project/programme scope), and `governance.dashboard` commitments carry each scheduled, active
+or completed calendar row in the existing `CommitmentOut` shape (kind `waiver_reassessment`,
+subject_kind `review_calendar`, title ending in the PDCA stage; a completed row stays readable
+with status `completed`). The cycle is exercised by the source tests
+(`crates/actions/tests/governance_waiver.rs`) and the static harness
+(`scripts/ci/tests/governance_followup.sh GOVP.3`).
 
 **Recorded GAPs.** No live `architecture_waiver` receipt exists (`docs/evidence/claims.json`
-marks `architecture.waivers_close` and `architecture.waivers_renew` UNPROVEN); no PDCA practice
-text existed before this page; the review-calendar schedule is not a stored row.
+marks `architecture.waivers_close` and `architecture.waivers_renew` UNPROVEN); the live waiver
+cycle proof is prepared and pending in
+[`../../../evidence/governance-baseline/waiver-pdca-live-proof-prepared.md`](../../../evidence/governance-baseline/waiver-pdca-live-proof-prepared.md)
+(status pending; no live receipt — live-pending). No PDCA practice text existed before this
+page; the review-calendar schedule is now a stored row.
 
 ## 5. The contract chain
 
@@ -123,7 +179,7 @@ text existed before this page; the review-calendar schedule is not a stored row.
 |---|---|---|---|---|
 | `statement_of_architecture_work` — Statement of Architecture Work | Phase A | Review in the architecture forum — assignment, scope, responsibilities, acceptance criteria; a live SoAW alone does not open the design gate | `a` | `architecture.contracts_request\|get\|list\|approve\|supersede` |
 | `delivery_contract` — Delivery Contract | After Phase F | Solution design and delivery commitments — the compliance-review subject; opens the design gate | `f` | same |
-| `statement_of_intent` — Statement of Intent | At completion | Usage agreement with the asset owner — intended use and measures of effectiveness | `g` | same |
+| `statement_of_intent` — Statement of Intent | Phase G | Usage agreement with the asset owner — intended use and measures of effectiveness | `g` | same |
 | `request_for_architecture` — Request for Architecture Work | Phase H | Business request with its Lean Canvas, reviewed by the Design Board | `h` | same |
 
 **Chain mechanics (as built).** One live contract per `(tenant, project, kind, phase_code)
@@ -134,10 +190,19 @@ approved contract body is immutable; `architecture.phases_advance` consults
 `h→request_for_architecture`, `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json`).
 All four kinds appear live (`docs/evidence/asset-authoring/programme/20261204T144717Z/`).
 
-**Recorded GAPs.** There is no contract-to-contract edge: the chain is read through the shared
-`project_id`, `supersedes_id` and the artefact's `contract_id`, not a `trace_link`; the Phase-G
-gate enforces the live `delivery_contract` and never checks a `statement_of_intent`; T9 §4.3
-places the SoI "at completion" while the live profile maps it to phase `g`.
+**Contract-chain link and Statement-of-Intent gate (implemented, live-pending).** Contract
+approval (`approve_contract_tx`) writes the four-kind chain as a `trace_link` edge between
+`architecture_contract` ends — the live predecessor to the approved successor, kind `derives`:
+`request_for_architecture` → `statement_of_architecture_work` → `delivery_contract` →
+`statement_of_intent` — tolerating an existing edge so a re-approval never duplicates it. The
+Phase-G gate `assert_phase_g_tx` additionally requires a live `statement_of_intent` contract for
+the project; a missing or unlive SoI refuses with `ArchitectureRule::StatementOfIntentMissing`
+(action error `409 architecture_soi_missing` on `architecture.phases_advance` and
+`pm.route_gate`'s design gate). T9 §4.3 and `docs/SPEC_V2.md` §8.1 align the SoI to Phase G, the
+live profile's `contract_kinds.g = statement_of_intent`. The source tests and the static harness
+(`scripts/ci/tests/governance_followup.sh GOVP.2`) cover the link and the refusal; no live
+receipt of the new gate or link is claimed — the live proof is prepared and pending in
+[`../../../evidence/governance-baseline/soi-gate-live-proof-prepared.md`](../../../evidence/governance-baseline/soi-gate-live-proof-prepared.md).
 
 ## 6. Integration in the governance & compliance capability (#2983)
 
@@ -165,11 +230,23 @@ risk register; no parallel governance or risk store is created.
 
 ## 7. Open gaps
 
-- No Design Board row or charter exists (kind permitted, hand-off authored).
-- No live waiver receipt; `waivers_close` and `waivers_renew` UNPROVEN; the review calendar is
-  not stored.
-- No contract-to-contract chain edge; the Phase-G gate does not check the SoI; T9 §4.3 and the
-  live profile disagree on the SoI's phase.
+- No live Design Board `governance_body` row (kind permitted, hand-off authored); the charter is
+  prepared in [`design-board-charter.md`](design-board-charter.md) (status prepared/live-pending)
+  and recording the row is an owner/Board act.
+- No live waiver receipt; `waivers_close` and `waivers_renew` UNPROVEN. The review calendar is
+  stored (`architecture_review_calendar`, migration `0280_waiver_review_calendar.sql`) and the
+  waiver cycle is exercised locally, but the live proof is pending in
+  [`../../../evidence/governance-baseline/waiver-pdca-live-proof-prepared.md`](../../../evidence/governance-baseline/waiver-pdca-live-proof-prepared.md)
+  (status pending; live-pending; no live receipt).
+- Contract chain link and SoI gate: implemented in code (P2 — chain `trace_link` edge, live
+  `statement_of_intent` required by `assert_phase_g_tx`, T9 §4.3 and SPEC_V2 aligned to Phase G);
+  live proof is pending in
+  [`../../../evidence/governance-baseline/soi-gate-live-proof-prepared.md`](../../../evidence/governance-baseline/soi-gate-live-proof-prepared.md)
+  (status pending; no live receipt).
 - G-07: 100 of 151 live contracts carry no compliance review (PT-2).
-- No procedure in `docs/plans/procedures/architecture-and-pm-procedures.md` covers the compliance
-  review, waiver, phase advance or Board lifecycle (the eight drafts cover other procedures).
+- The governance procedures for compliance review, waiver and PDCA review calendar, phase
+  advance and Board lifecycle are drafted as PR-ARCH-11…PR-ARCH-14 in
+  `docs/plans/procedures/architecture-and-pm-procedures.md` but are not published; the
+  publication evidence is prepared in
+  `docs/evidence/governance-baseline/procedures-publication-prepared.md` (status pending; no
+  `procedure` row exists).

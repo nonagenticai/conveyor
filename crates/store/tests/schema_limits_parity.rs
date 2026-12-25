@@ -90,7 +90,7 @@ async fn sql_bounds_equal_the_rust_constants() {
     assert_eq!(
         column_default(&db.super_pool, "capability_agent", "timeout_secs").await,
         Some("300".to_owned()),
-        "the default timeout stays 300 s even though the ceiling is 1200 s"
+        "the default timeout stays 300 s even though the ceiling is 1500 s"
     );
     assert_eq!(
         column_default(&db.super_pool, "capability_agent", "max_iterations").await,

@@ -87,3 +87,38 @@ Feature: the walk's governance routes are grounded
     Then I expect the page to have a "h1" element
     And I expect no ".problem" element
     And I expect not to see "No walk destination for"
+
+  @route=/sales
+  Scenario: /sales mounts its destination
+    Given I open "{{WALK_ORIGIN}}/sales"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+    And I expect not to see "No walk destination for"
+
+  @route=/marketing
+  Scenario: /marketing mounts its destination
+    Given I open "{{WALK_ORIGIN}}/marketing"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+    And I expect not to see "No walk destination for"
+
+  @route=/strategy/business-model-canvas
+  Scenario: /strategy/business-model-canvas mounts its destination
+    Given I open "{{WALK_ORIGIN}}/strategy/business-model-canvas"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+    And I expect not to see "No walk destination for"
+
+  @route=/strategy/operating-model
+  Scenario: /strategy/operating-model mounts its destination
+    Given I open "{{WALK_ORIGIN}}/strategy/operating-model"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+    And I expect not to see "No walk destination for"
+
+  @route=/strategy/go-to-market
+  Scenario: /strategy/go-to-market mounts its destination
+    Given I open "{{WALK_ORIGIN}}/strategy/go-to-market"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+    And I expect not to see "No walk destination for"

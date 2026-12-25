@@ -200,6 +200,36 @@ pub async fn agent_actor(
     Ok(id)
 }
 
+/// The active capability agents whose own `app_user` principal is `actor_id`.
+///
+/// The deterministic subject (`agent:<tenant>:<key>`) and `u.kind = 'agent'` are the only
+/// trusted link between an authenticated caller's principal and an executor spec; a human or
+/// service row squatting the reserved prefix is not an agent. Empty means the caller is not a
+/// provably active capability agent in this tenant (the caller-facing fail-closed condition).
+pub async fn actor_capability_agents_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    actor_id: Uuid,
+) -> Result<Vec<Uuid>, sqlx::Error> {
+    let rows: Vec<(Uuid,)> = sqlx::query_as(
+        "SELECT a.id
+           FROM capability_agent a
+           JOIN app_user u
+             ON u.oidc_subject = 'agent:' || a.tenant_id::text || ':' || a.key
+            AND u.kind = 'agent'
+          WHERE a.tenant_id = $1
+            AND u.id = $2
+            AND a.status = 'active'
+            AND u.status = 'active'
+          ORDER BY a.id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(actor_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows.into_iter().map(|(id,)| id).collect())
+}
+
 /// The first active member of `tenant` other than `excluded` — the distinct approver §5.4
 /// requires. `None` means the tenant has no second member, and the caller must report that
 /// rather than relaxing the exclusion (ledger v1-w4b-4).

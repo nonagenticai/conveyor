@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONVEYOR-PLATEAU",
+  "sources": [
+    "docs/plans/architecture/plateau-plan.md \u00a71\u2013\u00a73 \u2014 the seven programme plateaus, 17 tranche sub-plateaus, their exit criteria and gaps",
+    "docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md \u00a72b (Table B #7) \u2014 owner decision 2026-12-19: extend the profile with the plateau kind and transition/Implementation & Migration elements; model plateaus in ArchiMate",
+    "docs/conveyor-strategy-architecture-2026-12-19/03-sources/06-framework-application.md Table B #7 \u2014 adopted disposition and follow-up note",
+    "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md \u00a713 \u2014 Phase B positions",
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json \u2014 the target programme architecture the plateaus transition to",
+    "docs/plans/architecture/future-state.md \u00a77 \u2014 the target and its transition",
+    "crates/domain/src/profile/archimate.rs \u2014 the extended conveyor-archimate-3.2-v1 profile (plateau, implementation_event)",
+    "scripts/ci/tests/plateau_profile_extension.sh \u2014 PLAT.2 offline acceptance harness"
+  ],
+  "models": [
+    {
+      "path": "models/plateau_hld.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/application_migration.json"
+  ],
+  "processes": []
+}

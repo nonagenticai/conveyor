@@ -31,6 +31,7 @@
 # @verify=ci-followup.image-cost.1 the Dockerfile web stage caches dependencies before COPY . ., with mutation control
 # @verify=ci-followup.image-cost.2 push-main waits are removed with an ordered latest and image deploy lock, with mutation controls
 # @verify=ci-followup.image-cost.3 hosted classify for push and PR emits the same outputs with no estate-pool wait
+# @verify=ci-flow.image-needed-apps-server a pull_request touching apps/server selects the image build and served-spec smoke
 #
 # Before #2032 both controls ran only inside a local gate a session can skip: no workflow
 # referenced `check-skills.py` or `test-guards.py`. This fixture asserts the workflow carries both
@@ -897,6 +898,7 @@ lock_gate_gaps() {
   classify="$(job_block classify "$wf")"
   grep -qF 'crates/actions/*' <<<"$classify" || out+="image_needed does not cover crates/actions/*; "
   grep -qF 'crates/api/*' <<<"$classify" || out+="image_needed does not cover crates/api/*; "
+  grep -qF 'apps/server/*' <<<"$classify" || out+="image_needed does not cover apps/server/*; "
   grep -qF 'served-spec.lock.json' <<<"$classify" || out+="image_needed does not cover served-spec.lock.json; "
   grep -qF 'docs/design/data/actions.json' <<<"$classify" || out+="image_needed does not cover actions.json; "
   local img; img="$(job_block image "$wf")"
@@ -913,7 +915,7 @@ python3 - "$workflow" "$tmpd/no-lock-gate.yml" <<'PYMUT'
 import sys
 from pathlib import Path
 text = Path(sys.argv[1]).read_text()
-anchor = "Dockerfile|.dockerignore|docker/*|rust-toolchain.toml|Cargo.lock|crates/*/build.rs|crates/api/*|crates/actions/*|docs/design/data/actions.json|served-spec.lock.json) image_needed=true ;;"
+anchor = "Dockerfile|.dockerignore|docker/*|rust-toolchain.toml|Cargo.lock|crates/*/build.rs|crates/api/*|crates/actions/*|apps/server/*|docs/design/data/actions.json|served-spec.lock.json) image_needed=true ;;"
 if anchor not in text:
     raise SystemExit("mutation anchor not found: lock gate image_needed pattern")
 Path(sys.argv[2]).write_text(text.replace(anchor, "Dockerfile|.dockerignore|docker/*|rust-toolchain.toml|Cargo.lock|crates/*/build.rs) image_needed=true ;;", 1))
@@ -1602,7 +1604,9 @@ def extract_step_script(text: str, step_id: str) -> str:
     return "\n".join(out) + "\n"
 
 
-def run_classify_fixture(wftext: str, event: str, name: str) -> tuple[int, dict[str, str], str]:
+def run_classify_fixture(
+    wftext: str, event: str, name: str, changed_path: str = "crates/domain/src/lib.rs"
+) -> tuple[int, dict[str, str], str]:
     work = tmp_root / f"classify-outputs-{name}"
     if work.exists():
         shutil.rmtree(work)
@@ -1623,8 +1627,9 @@ def run_classify_fixture(wftext: str, event: str, name: str) -> tuple[int, dict[
     subprocess.run(["git", "commit", "-qm", "main"], cwd=work, env=env, check=True)
     base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, env=env,
                           capture_output=True, text=True, check=True).stdout.strip()
-    (work / "crates" / "domain" / "src").mkdir(parents=True)
-    (work / "crates" / "domain" / "src" / "lib.rs").write_text("pub fn x() {}\n", encoding="utf-8")
+    changed = work / changed_path
+    changed.parent.mkdir(parents=True, exist_ok=True)
+    changed.write_text("pub fn x() {}\n", encoding="utf-8")
     subprocess.run(["git", "add", "-A"], cwd=work, env=env, check=True)
     subprocess.run(["git", "commit", "-qm", "change"], cwd=work, env=env, check=True)
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, env=env,
@@ -1688,6 +1693,48 @@ else:
     if not mgaps or "arc-medium" not in " ".join(mgaps):
         print("FAIL: ci-followup.image-cost.3 mutation control reverting to arc-medium was not refused by name")
         failures.append("ci-followup.image-cost.3")
+
+# ── ci-flow.image-needed-apps-server: a PR touching apps/server selects the image job ───────
+image_needed_gaps = []
+rc, values, out = run_classify_fixture(
+    wf_text, "pull_request", "pr-apps-server", changed_path="apps/server/src/lib.rs"
+)
+if rc != 0:
+    image_needed_gaps.append(f"apps/server classify fixture exited {rc}: {out[:200]}")
+elif values.get("image_needed") != "true":
+    image_needed_gaps.append(
+        f"a PR changing apps/server/src/lib.rs set image_needed={values.get('image_needed')!r}, want 'true'"
+    )
+rc, values, out = run_classify_fixture(
+    wf_text, "pull_request", "pr-unrelated", changed_path="crates/domain/src/lib.rs"
+)
+if rc != 0:
+    image_needed_gaps.append(f"unrelated classify fixture exited {rc}: {out[:200]}")
+elif values.get("image_needed") != "false":
+    image_needed_gaps.append(
+        f"a PR changing only crates/domain/src/lib.rs set image_needed={values.get('image_needed')!r}, want 'false'"
+    )
+mut_anchor = "crates/actions/*|apps/server/*|docs/design/data/actions.json"
+if mut_anchor not in wf_text:
+    image_needed_gaps.append(
+        "mutation anchor missing: image_needed pattern lacks crates/actions/*|apps/server/*|docs/design/data/actions.json"
+    )
+else:
+    mutant = wf_text.replace(mut_anchor, "crates/actions/*|docs/design/data/actions.json", 1)
+    rc, values, out = run_classify_fixture(
+        mutant, "pull_request", "pr-apps-server-mutant", changed_path="apps/server/src/lib.rs"
+    )
+    if rc != 0:
+        image_needed_gaps.append(f"apps/server mutation fixture exited {rc}: {out[:200]}")
+    elif values.get("image_needed") != "false":
+        image_needed_gaps.append(
+            "the mutation control did not reproduce the blind classifier: image_needed stayed true after removing apps/server/*"
+        )
+report(
+    "ci-flow.image-needed-apps-server",
+    image_needed_gaps,
+    "a PR touching apps/server sets image_needed=true, an unrelated PR sets false, and removing the apps/server arm is refused",
+)
 
 # ── ci-followup.image-cost.1: Dockerfile web stage dependency cache before COPY . . ────────
 def dockerfile_web_gaps(dockerfile: str) -> list[str]:

@@ -1,0 +1,11 @@
+{
+  "gate": "documents.publish",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+  "target": "document/01a2a8a6-afd1-73dc-a449-4c14c70c5d07",
+  "proposed_input": {
+    "id": "01a2a8a6-afd1-73dc-a449-4c14c70c5d07",
+    "publish": true
+  },
+  "description": "Publish the T14 closure-review jeveration reconciliation output 01a2a8a6-afd1-73dc-a449-4c14c70c5d07 recording the 2026-12-24 reconciliation (issue #3610)."
+}

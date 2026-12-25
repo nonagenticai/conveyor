@@ -1,0 +1,24 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONVEYOR-STRATEGY",
+  "artifact_type_key": "functional_decomposition",
+  "authoring_key": "conveyor-strategy-functional_decomposition-v1",
+  "model": "models/business_hld.archimate.json",
+  "view": "view-functional-decomposition",
+  "title": "Conveyor — functional decomposition",
+  "purpose": "Functional decomposition of the Phase B business architecture: business functions and the processes they decompose into (BA1.3, owner-decided 2026-12-19; model offline draft).",
+  "scope": "CONVEYOR-STRATEGY Phase B draft (owner-decided 2026-12-19; not published)",
+  "stakeholders": [
+    "Owner / sponsoring group",
+    "Architecture Board",
+    "programme architect"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Functional Decomposition",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "entries_from_view": true,
+  "links": []
+}

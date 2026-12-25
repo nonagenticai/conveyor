@@ -3756,28 +3756,36 @@ def self_test() -> int:
     # and an unreadable configured source fails closed naming the source.
     tranche_table = {
         "tranches": [
-            {"id": "t0", "number": 0, "state": "closed",
+            {"id": "t0", "number": 0, "programme_id": "programme-main", "state": "closed",
              "authorised_at": "2026-11-17T00:00:00+00:00"},
             # The closed legacy shape (live tranches 0 and 14): authorised_at is null and the
             # snapshot reconciliation carries the explicit authorisation; never fabricate a
             # timestamp to accept it.
-            {"id": "t12", "number": 12, "state": "closed", "authorised_at": None},
-            {"id": "t14", "number": 14, "state": "closed", "authorised_at": None},
-            {"id": "t15", "number": 15, "state": "authorised",
+            {"id": "t12", "number": 12, "programme_id": "programme-main", "state": "closed", "authorised_at": None},
+            {"id": "t14", "number": 14, "programme_id": "programme-main", "state": "closed", "authorised_at": None},
+            {"id": "t15", "number": 15, "programme_id": "programme-main", "state": "authorised",
              "authorised_at": "2026-12-15T10:53:46+00:00"},
-            {"id": "t16", "number": 16, "state": "planned", "authorised_at": None},
-            {"id": "t18", "number": 18, "state": "retired", "authorised_at": None},
-            {"id": "t19", "number": 19, "state": "authorised",
+            {"id": "t16", "number": 16, "programme_id": "programme-main", "state": "planned", "authorised_at": None},
+            # Live tranche 17 shape: the reconciliation still flags review_missing, but the
+            # row's authorisation_review_id names a continue review of the previous tranche
+            # (the store engine rule accepts it).
+            {"id": "t17", "number": 17, "programme_id": "programme-main", "state": "authorised",
+             "authorised_at": "2026-12-21T20:42:25+00:00",
+             "authorisation_review_id": "r16"},
+            {"id": "t18", "number": 18, "programme_id": "programme-main", "state": "retired", "authorised_at": None},
+            {"id": "t19", "number": 19, "programme_id": "programme-main", "state": "authorised",
              "authorised_at": "2026-12-15T10:53:46+00:00"},
         ],
         "tranche_reviews": [
             {"id": "r0", "tranche_id": "t0", "decision": "continue"},
             {"id": "r12", "tranche_id": "t12", "decision": "continue"},
+            {"id": "r16", "tranche_id": "t16", "decision": "continue"},
             {"id": "r19", "tranche_id": "t19", "decision": "continue"},
         ],
         "tranche_reconciliation": [
             {"number": 12, "authorised": True, "flags": []},
             {"number": 15, "flags": ["review_missing"]},
+            {"number": 17, "authorised": True, "flags": ["review_missing"]},
             {"number": 19, "flags": ["review_missing"]},
         ],
     }
@@ -3838,6 +3846,12 @@ def self_test() -> int:
             body_with_tranche("19"),
             {"tranche_table": tranche_table, "tranche_source": "fixture"},
             ["Tranche 19", "review-missing"],
+        ),
+        (
+            "a review-missing flag is resolved by the linked previous-tranche continue review",
+            body_with_tranche("17"),
+            {"tranche_table": tranche_table, "tranche_source": "fixture"},
+            [],
         ),
         (
             "an unreadable tranche source fails closed naming the source",

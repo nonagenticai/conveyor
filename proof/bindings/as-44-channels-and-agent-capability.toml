@@ -1,0 +1,182 @@
+# AS-44 Channels and agent capability — acceptance step bindings for the contract compiler (#2649).
+
+[[step]]
+kind = "given"
+pattern = "a tenant admin in a tenant scope"
+[step.emit]
+kind = "precondition"
+name = "authorised_seat"
+[step.emit.args]
+role = "admin"
+tenancy = "tenant"
+
+[[step]]
+kind = "given"
+pattern = "a channel binding with a sender map and a pending approval"
+[step.emit]
+kind = "precondition"
+name = "channel_binding_sender_map"
+[step.emit.args]
+approval = "pending"
+
+[[step]]
+kind = "given"
+pattern = "the tenant channel policy matrix"
+[step.emit]
+kind = "precondition"
+name = "channel_policy_matrix"
+[step.emit.args]
+tenancy = "tenant"
+
+[[step]]
+kind = "given"
+pattern = "a capability in a tenant scope"
+[step.emit]
+kind = "precondition"
+name = "capability_in_tenant"
+[step.emit.args]
+tenancy = "tenant"
+
+[[step]]
+kind = "when"
+pattern = "channels.kinds is invoked and channels.bind names a secret the tenant does not hold"
+[step.emit]
+kind = "when"
+action = "channels.kinds"
+
+[[step]]
+kind = "when"
+pattern = "the connector callback receives an approve command from the mapped sender"
+[step.emit]
+kind = "when"
+action = "approvals.decide"
+
+[[step]]
+kind = "when"
+pattern = "channels.policy_set is invoked to allow eval_signoffs.decide"
+[step.emit]
+kind = "when"
+action = "channels.policy_set"
+
+[[step]]
+kind = "when"
+pattern = "capability_agents.create is invoked with an over-ceiling field"
+[step.emit]
+kind = "when"
+action = "capability_agents.create"
+
+[[step]]
+kind = "then"
+pattern = "the kinds catalogue lists telegram, webhook, web and mcp with config schemas"
+[step.emit]
+kind = "clause"
+name = "response_contains"
+[step.emit.args]
+kinds = ["telegram", "webhook", "web", "mcp"]
+config_schemas = true
+
+[[step]]
+kind = "then"
+pattern = "the bind is refused with a 422 before a binding exists"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+before = "binding"
+
+[[step]]
+kind = "then"
+pattern = "a bound connector projects its url and identity and channels.test queues one delivery"
+[step.emit]
+kind = "clause"
+name = "connector_bound"
+[step.emit.args]
+projects = ["url", "identity"]
+queued_deliveries = 1
+
+[[step]]
+kind = "then"
+pattern = "one approval decision row is written for the mapped tenant principal with the transport and sender recorded"
+[step.emit]
+kind = "clause"
+name = "approval_recorded"
+[step.emit.args]
+entity = "approval_decision"
+count = 1
+principal = "mapped_tenant_principal"
+records = ["transport", "sender"]
+
+[[step]]
+kind = "then"
+pattern = "an unmapped or revoked sender writes no decision"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "approval_decision"
+count = 0
+reason = "unmapped_or_revoked_sender"
+
+[[step]]
+kind = "then"
+pattern = "a replay of the same update decides once"
+[step.emit]
+kind = "clause"
+name = "idempotent"
+[step.emit.args]
+replay = "same_update"
+decisions = 1
+
+[[step]]
+kind = "then"
+pattern = "the matrix reports it not grantable with denial human sign-off"
+[step.emit]
+kind = "clause"
+name = "policy_matrix_report"
+[step.emit.args]
+action = "eval_signoffs.decide"
+grantable = false
+denial = "human_sign-off"
+
+[[step]]
+kind = "then"
+pattern = "the write is refused with a 422"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+
+[[step]]
+kind = "then"
+pattern = "a member is refused with a 403 reading the matrix"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "403"
+role = "member"
+operation = "read_matrix"
+
+[[step]]
+kind = "then"
+pattern = "the create is refused with a 422 naming the field"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+names = "field"
+
+[[step]]
+kind = "then"
+pattern = "capability_agents.update is a patch behind If-Match, refusing a stale precondition with a 412"
+[step.emit]
+kind = "clause"
+name = "update_if_match"
+[step.emit.args]
+action = "capability_agents.update"
+method = "patch"
+precondition = "If-Match"
+stale_status = "412"

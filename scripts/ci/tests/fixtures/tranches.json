@@ -3,6 +3,7 @@
     {
       "id": "tranche-0",
       "number": 0,
+      "programme_id": "programme-main",
       "name": "Tranche 0",
       "state": "closed",
       "authorised_at": "2026-11-17T00:00:00+00:00",
@@ -12,6 +13,7 @@
     {
       "id": "tranche-1",
       "number": 1,
+      "programme_id": "programme-main",
       "name": "Tranche 1",
       "state": "closed",
       "authorised_at": "2026-11-21T01:11:46+00:00",
@@ -21,6 +23,7 @@
     {
       "id": "tranche-13",
       "number": 13,
+      "programme_id": "programme-main",
       "name": "Tranche 13",
       "state": "closed",
       "authorised_at": "2026-11-30T12:49:24+00:00",
@@ -30,6 +33,7 @@
     {
       "id": "tranche-14",
       "number": 14,
+      "programme_id": "programme-main",
       "name": "Tranche 14",
       "state": "closed",
       "authorised_at": null,
@@ -39,15 +43,17 @@
     {
       "id": "tranche-15",
       "number": 15,
+      "programme_id": "programme-main",
       "name": "Tranche 15",
       "state": "authorised",
       "authorised_at": "2026-12-15T10:53:46+00:00",
       "review_at": null,
-      "authorisation_review_id": "review-14"
+      "authorisation_review_id": null
     },
     {
       "id": "tranche-16",
       "number": 16,
+      "programme_id": "programme-main",
       "name": "Tranche 16",
       "state": "planned",
       "authorised_at": null,
@@ -55,8 +61,19 @@
       "authorisation_review_id": null
     },
     {
+      "id": "tranche-17",
+      "number": 17,
+      "programme_id": "programme-main",
+      "name": "Tranche 17 — Architecture buildout",
+      "state": "authorised",
+      "authorised_at": "2026-12-21T20:42:25+00:00",
+      "review_at": null,
+      "authorisation_review_id": "review-16"
+    },
+    {
       "id": "tranche-18",
       "number": 18,
+      "programme_id": "programme-main",
       "name": "Tranche 18",
       "state": "retired",
       "authorised_at": null,
@@ -66,6 +83,7 @@
     {
       "id": "tranche-21",
       "number": 21,
+      "programme_id": "programme-main",
       "name": "Tranche 21",
       "state": "authorised",
       "authorised": true,
@@ -104,6 +122,13 @@
       "reviewed_by": "user-reviewer"
     },
     {
+      "id": "review-16",
+      "tranche_id": "tranche-16",
+      "decision": "continue",
+      "reviewed_at": "2026-12-21T20:42:25+00:00",
+      "reviewed_by": "user-reviewer"
+    },
+    {
       "id": "review-21",
       "tranche_id": "tranche-21",
       "decision": "continue",
@@ -118,6 +143,7 @@
     {"number": 14, "authorised": true, "flags": [], "review": {"decision": "continue"}},
     {"number": 15, "flags": ["review_missing"]},
     {"number": 16, "flags": ["review_missing"]},
+    {"number": 17, "authorised": true, "declared_state": "authorised", "flags": ["review_missing"], "review": null},
     {"number": 18, "flags": []},
     {"number": 21, "authorised": true, "flags": [], "review": {"decision": "continue"}}
   ]

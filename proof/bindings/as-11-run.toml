@@ -1,0 +1,165 @@
+# AS-11 Run — acceptance step bindings.
+
+[[step]]
+kind = "given"
+pattern = "a card in an active lane and a seeded job binding"
+[step.emit]
+kind = "precondition"
+name = "card_active_lane_seeded_binding"
+[step.emit.args]
+lane = "active"
+job_binding = "seeded"
+
+[[step]]
+kind = "given"
+pattern = "a run that has been started and finished as succeeded"
+[step.emit]
+kind = "precondition"
+name = "run_finished_succeeded"
+[step.emit.args]
+started = true
+state = "succeeded"
+
+[[step]]
+kind = "given"
+pattern = "a run whose run.execute job has been claimed"
+[step.emit]
+kind = "precondition"
+name = "run_job_claimed"
+[step.emit.args]
+kind = "run.execute"
+
+[[step]]
+kind = "given"
+pattern = "a run checkpoint at version 3"
+[step.emit]
+kind = "precondition"
+name = "run_checkpoint_version"
+[step.emit.args]
+version = "3"
+
+[[step]]
+kind = "when"
+pattern = "runs.create is invoked with the job_binding_id and release_hash"
+[step.emit]
+kind = "when"
+action = "runs.create"
+
+[[step]]
+kind = "when"
+pattern = "runs.nudge is invoked for that run"
+[step.emit]
+kind = "when"
+action = "runs.nudge"
+
+[[step]]
+kind = "when"
+pattern = "runs.get is invoked for the run"
+[step.emit]
+kind = "when"
+action = "runs.get"
+
+[[step]]
+kind = "when"
+pattern = "runs.checkpoints_edit is invoked with If-Match 3 and then again with the stale version 3"
+[step.emit]
+kind = "when"
+action = "runs.checkpoints_edit"
+
+[[step]]
+kind = "then"
+pattern = "the run carries executor_kind, job_binding_id and release_hash in runs.get and runs.list"
+[step.emit]
+kind = "clause"
+name = "field_equals"
+[step.emit.args]
+entity = "run"
+fields = ["executor_kind", "job_binding_id", "release_hash"]
+visible_in = ["runs.get", "runs.list"]
+
+[[step]]
+kind = "then"
+pattern = "a later binding edit does not rewrite the stored pin"
+[step.emit]
+kind = "clause"
+name = "row_unchanged"
+[step.emit.args]
+entity = "run"
+fields = ["job_binding_id", "release_hash"]
+after = "binding_edit"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with a 409 run_not_live naming the state"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "run_not_live"
+names = "state"
+
+[[step]]
+kind = "then"
+pattern = "no run_nudge row is written"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "run_nudge"
+count = 0
+
+[[step]]
+kind = "then"
+pattern = "the job field names the job id, kind, status, attempts and lease_until"
+[step.emit]
+kind = "clause"
+name = "field_equals"
+[step.emit.args]
+entity = "run"
+field = "job"
+fields = ["id", "kind", "status", "attempts", "lease_until"]
+
+[[step]]
+kind = "then"
+pattern = "a run with no driving job returns null and still renders the run and steps"
+[step.emit]
+kind = "clause"
+name = "field_equals"
+[step.emit.args]
+entity = "run"
+field = "job"
+value = "null"
+rendered = ["run", "steps"]
+
+[[step]]
+kind = "then"
+pattern = "the first edit lands at version 4"
+[step.emit]
+kind = "clause"
+name = "field_equals"
+[step.emit.args]
+entity = "run_checkpoint"
+field = "version"
+value = "4"
+
+[[step]]
+kind = "then"
+pattern = "the stale edit is refused with a 412 precondition-failed"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "412"
+code = "precondition-failed"
+
+[[step]]
+kind = "then"
+pattern = "runs.restart_plan returns a preview without mutating the run"
+[step.emit]
+kind = "clause"
+name = "preview_only"
+[step.emit.args]
+action = "runs.restart_plan"
+entity = "run"
+mutated = false

@@ -30,8 +30,8 @@
 #   - the preflight reusable-workflow SHA pin against scripts/ci/workflow-pins.json
 #   - the offline fixtures merge_proven.sh, commit_msg_signoff.sh, board.sh, lane_truth.sh, install_hooks.sh,
 #     hook_lib_link.sh, install_hooks_libs.sh, push_check.sh, gate_remediation_wiring.sh,
-#     gate_affected_fixes.sh and the hook suites test-unfinished-push-range.py and
-#     test-foreign-claim.py (each path-gated)
+#     gate_affected_fixes.sh, principles (check-principles.sh) and the hook suites
+#     test-unfinished-push-range.py and test-foreign-claim.py (each path-gated)
 #
 # Prints ok: <check>, FAIL: <check> and SKIP: <check> (missing optional tool, exit 0).
 # Exit 0 = every enabled check passed; 1 = a check ran and failed; 2 = bad usage.
@@ -91,6 +91,11 @@ set -euo pipefail
 echo "ok: fixture stub"
 SH
     done
+    cat >"$tmp/scripts/ci/tests/check-principles.sh" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+echo "ok: fixture stub"
+SH
     mkdir -p "$tmp/.claude/hooks/tests"
     cat >"$tmp/.claude/hooks/tests/test-unfinished-push-range.py" <<'PY'
 print("ok")
@@ -134,7 +139,8 @@ YML
      && has "$out" "ok: python syntax" \
      && has "$out" "ok: fixture merge_proven" \
      && has "$out" "ok: fixture commit_msg_signoff" \
-     && has "$out" "ok: fixture board"; then
+     && has "$out" "ok: fixture board" \
+     && has "$out" "ok: fixture principles"; then
     st_ok "clean fixture passes"
   else
     st_bad "clean fixture passes (rc=$rc)"
@@ -626,6 +632,17 @@ fixture_runs() {
         'CLAUDE.md' \
         '.claude/skills/conveyor-refusals/*' \
         '.claude/hooks/tests/test-foreign-claim.py' ;;
+    principles)
+      # check-principles.py scans docs/**, .claude/skills/**, crates/**, scripts/** and
+      # seed/**, so any change under those trees can affect its verdict.
+      any_changed \
+        'scripts/ci/check-principles.py' \
+        'scripts/ci/tests/check-principles.sh' \
+        'docs/*' \
+        '.claude/skills/*' \
+        'crates/*' \
+        'scripts/*' \
+        'seed/*' ;;
     *)
       return 0 ;;
   esac
@@ -653,6 +670,7 @@ run_job() {
     13) job_fixture gate_affected_fixes scripts/ci/tests/gate_affected_fixes.sh ;;
     14) job_py_fixture unfinished_push_range .claude/hooks/tests/test-unfinished-push-range.py ;;
     15) job_py_fixture foreign_claim .claude/hooks/tests/test-foreign-claim.py ;;
+    16) job_fixture principles scripts/ci/tests/check-principles.sh ;;
   esac
 }
 
@@ -694,6 +712,7 @@ is_run[1]=1
 is_run[2]=1
 is_run[3]=1
 is_run[15]=1
+is_run[16]=1
 
 set_fixture_run() { # idx name
   if fixture_runs "$2"; then
@@ -716,10 +735,11 @@ set_fixture_run 12 gate_remediation_wiring
 set_fixture_run 13 gate_affected_fixes
 set_fixture_run 14 unfinished_push_range
 set_fixture_run 15 foreign_claim
+set_fixture_run 16 principles
 
 # Launch slowest first so the oldest-pid wait does not stall idle slots; output order is fixed
 # by the canonical index below, not by completion order.
-for idx in 8 14 4 11 15 7 9 10 5 6 12 13 0 1 2 3; do
+for idx in 8 14 4 11 15 16 7 9 10 5 6 12 13 0 1 2 3; do
   [ "${is_run[$idx]:-0}" = "1" ] || continue
   while [ "$active" -ge "$MAX_JOBS" ]; do
     wait_one
@@ -737,7 +757,7 @@ done
 # Print in canonical order: shell syntax, python syntax, workflow lint, workflow pin, fixtures.
 fail=0
 idx=0
-while [ "$idx" -le 15 ]; do
+while [ "$idx" -le 16 ]; do
   if [ -f "$TMP_WORK/rc.$idx" ]; then
     rc="$(cat "$TMP_WORK/rc.$idx")"
     if [ "$rc" != "0" ]; then

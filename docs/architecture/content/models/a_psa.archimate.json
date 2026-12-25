@@ -319,7 +319,7 @@
     },
     {
       "key": "a10",
-      "kind": "serving",
+      "kind": "association",
       "source": "svc-delivery",
       "target": "stakeholder-reader"
     },

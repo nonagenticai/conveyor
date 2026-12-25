@@ -187,19 +187,19 @@
     },
     {
       "key": "p-t1",
-      "kind": "triggering",
+      "kind": "assignment",
       "source": "ba-tenant",
       "target": "wp-model"
     },
     {
       "key": "p-s1",
-      "kind": "serving",
+      "kind": "association",
       "source": "wp-model",
       "target": "ba-tenant"
     },
     {
       "key": "p-s2",
-      "kind": "serving",
+      "kind": "realization",
       "source": "del-record",
       "target": "ts-postgres"
     },
@@ -217,7 +217,7 @@
     },
     {
       "key": "p-f1",
-      "kind": "flow",
+      "kind": "assignment",
       "source": "ba-owner",
       "target": "wp-model"
     }

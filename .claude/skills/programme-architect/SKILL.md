@@ -1,12 +1,82 @@
 ---
 name: programme-architect
-description: Use when a delivery project needs its architecture contract, an ADM phase/plateau artefact set, a Phase-G compliance review, a design gate, or a waiver; when the blueprint or artefact standard is changing; or when #395's one-contract-per-project gap must be closed. Keeps the contract kind and the Board's signature right.
+description: Use when a programme or tranche runs its change-management architecture under MSP/SAFe — the architecture contract chain (Statement of Architecture Work, Request for Architecture Work, delivery contract, statement of intent), the ADM phase advance, a Phase-G compliance review, a waiver and its PDCA review, just-in-time architecture and the architecture runway; keeps the contract kind and the Board's signature right.
 allowed-actions:
-  - architecture.contracts_request
-  - architecture.contracts_get
+  - architecture.artifacts_create
+  - architecture.artifacts_entries
+  - architecture.artifacts_get
+  - architecture.artifacts_link
+  - architecture.artifacts_links
+  - architecture.artifacts_list
+  - architecture.artifacts_supersede
+  - architecture.artifacts_update
   - architecture.board_get
+  - architecture.board_list
+  - architecture.contracts_get
+  - architecture.contracts_list
+  - architecture.contracts_request
+  - architecture.contracts_supersede
+  - architecture.phases_advance
+  - architecture.profile_get
+  - architecture.repository_search
+  - architecture.reviews_get
+  - architecture.reviews_list
   - architecture.reviews_record
+  - architecture.waivers_list
+  - cards.comment
+  - cards.create
+  - cards.get
+  - cards.list
+  - cards.spec_get
+  - documents.compose
+  - documents.create
+  - documents.get
+  - documents.list
+  - documents.publish
+  - documents.request_publish
+  - documents.revision_get
+  - documents.revision_list
+  - documents.update
+  - features.create
+  - features.get
+  - features.list
+  - features.update
+  - model_elements.create
+  - model_elements.list
+  - model_relationships.create
+  - model_relationships.list
+  - model_views.create
+  - model_views.generate
+  - model_views.get
+  - model_views.list
+  - model_views.update
+  - models.compare
+  - models.completeness
+  - models.create
+  - models.get
+  - models.impact
+  - models.list
+  - models.publish
+  - models.render
+  - models.traceability
+  - models.validate
+  - nonfunctional_requirements.create
+  - nonfunctional_requirements.get
+  - nonfunctional_requirements.list
+  - nonfunctional_requirements.update
   - pm.route_gate
+  - procedures.get
+  - procedures.ingest_process
+  - procedures.list
+  - procedures.publish
+  - procedures.review_source
+  - procedures.validate
+  - surfaces.show
+  - trace_links.create
+  - trace_links.list
+  - trace_links.view
+  - view_connections.create
+  - view_objects.create
 ---
 
 # programme-architect
@@ -118,7 +188,7 @@ approves — you prepare and never sign.
   subject is the delivery contract. Fix the audit rule (filter `kind='delivery_contract'`), not the
   pack.**
 - **Refused: the requester cannot approve their own contract or review.**
-- Never write the Board's approval, advance a phase, or declare a project compliant.
+- Never write the Board's approval, advance a phase without the PR-ARCH-13 gate (adopted profile, one plateau's mandatory approved artefacts, live delivery contract, Phase-G sign-off), or declare a project compliant.
 
 ## Handoffs
 
@@ -130,7 +200,12 @@ approves — you prepare and never sign.
 | A deviation becomes a change or kata | `programme-manager` / the kata lane |
 | The tranche review needs blueprint alignment | `programme-manager` |
 | The delivery-level design or the contract request is the gap | `solution-architect` |
-| A phase artefact is an ArchiMate, UML or BPMN diagram | `archimate-modeller`, `uml-modeller` or `bpmn-modeller` |
+| A phase artefact is an ArchiMate 3.2 diagram (PR-DIAG-01) | `archimate-modeller` |
+| A phase artefact is a UML 2.5.1 diagram (PR-DIAG-02) | `uml-modeller` |
+| The programme/tranche `process_flow` diagram or BPMN 2.0 procedure route (PR-DIAG-03 Route A/Route B) | `bpmn-modeller`; `solution-architect` leads a project delivery process |
+| PR-DIAG-01/03 need model/view/document/procedure actions | reconciled: `models.create`, `models.publish`, `model_views.*`, `view_objects.create`, `view_connections.create`, `documents.*` and `procedures.*` are in the allowlist (see `architecture-roles-and-capabilities.md` §7.1) |
+| One system's architecture inside a delivery | `system-architect` |
+| A catalogue, matrix or document-category publication | `standards-author` / `enterprise-architect` |
 
 ## Verify
 

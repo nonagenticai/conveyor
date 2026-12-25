@@ -1,0 +1,13 @@
+{
+  "action": "programmes.list",
+  "items_total": 1,
+  "programme": {
+    "id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "name": "conveyor buildout",
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "status": "active",
+    "version": 2
+  },
+  "read_at": "2026-12-22T07:31:35Z",
+  "tenant": "nonagentic"
+}

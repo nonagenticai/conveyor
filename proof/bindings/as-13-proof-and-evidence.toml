@@ -1,0 +1,191 @@
+# AS-13 Proof and evidence — acceptance step bindings.
+
+[[step]]
+kind = "given"
+pattern = "a declared lean4.check invocation whose stub prover answered valid false"
+[step.emit]
+kind = "precondition"
+name = "lean4_check_declared_stub_false"
+[step.emit.args]
+prover = "stub"
+valid = "false"
+
+[[step]]
+kind = "given"
+pattern = "a chartered unit driven through live verify"
+[step.emit]
+kind = "precondition"
+name = "unit_chartered_live_verify"
+
+[[step]]
+kind = "given"
+pattern = "a recorded certificate and a fresh lean4.check invocation on its source"
+[step.emit]
+kind = "precondition"
+name = "recorded_certificate_fresh_check"
+
+[[step]]
+kind = "given"
+pattern = "three proof rows for tenant A and one for tenant B"
+[step.emit]
+kind = "precondition"
+name = "proof_rows_two_tenants"
+[step.emit.args]
+tenant_a = "3"
+tenant_b = "1"
+
+[[step]]
+kind = "when"
+pattern = "proofs.record is invoked with verdict proven and a supplied facts_sha256"
+[step.emit]
+kind = "when"
+action = "proofs.record"
+
+[[step]]
+kind = "when"
+pattern = "proofs.attest is invoked for the unit"
+[step.emit]
+kind = "when"
+action = "proofs.attest"
+
+[[step]]
+kind = "when"
+pattern = "proofs.reverify is invoked naming the certificate and the new invocation"
+[step.emit]
+kind = "when"
+action = "proofs.reverify"
+
+[[step]]
+kind = "when"
+pattern = "proofs.catalogue is invoked with a limit of 2"
+[step.emit]
+kind = "when"
+action = "proofs.catalogue"
+
+[[step]]
+kind = "then"
+pattern = "the stored certificate records verdict unproven and the prover's timing"
+[step.emit]
+kind = "clause"
+name = "field_equals"
+[step.emit.args]
+entity = "proof"
+field = "verdict"
+value = "unproven"
+prover_timing = "recorded"
+
+[[step]]
+kind = "then"
+pattern = "the supplied facts_sha256 is not accepted"
+[step.emit]
+kind = "clause"
+name = "caller_value_ignored"
+[step.emit.args]
+field = "facts_sha256"
+
+[[step]]
+kind = "then"
+pattern = "a source that is not the rendering of the facts is refused with a 422 proof_source_not_rendered"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+code = "proof_source_not_rendered"
+
+[[step]]
+kind = "then"
+pattern = "the derived facts name the issue_ref, lane, pull_number and gates"
+[step.emit]
+kind = "clause"
+name = "field_equals"
+[step.emit.args]
+entity = "proof_facts"
+fields = ["issue_ref", "lane", "pull_number", "gates"]
+derived = true
+
+[[step]]
+kind = "then"
+pattern = "no proof row is written"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "proof"
+count = 0
+
+[[step]]
+kind = "then"
+pattern = "an unchartered development_project_id is refused with a 422 proof_project_not_found"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+code = "proof_project_not_found"
+
+[[step]]
+kind = "then"
+pattern = "the same certificate_sha256 is returned and no second row is written"
+[step.emit]
+kind = "clause"
+name = "field_equals"
+[step.emit.args]
+entity = "proof"
+field = "certificate_sha256"
+value = "same"
+new_rows = 0
+
+[[step]]
+kind = "then"
+pattern = "a tampered stored source is refused with a 422 proof_digest_mismatch"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+code = "proof_digest_mismatch"
+
+[[step]]
+kind = "then"
+pattern = "reusing the original invocation is refused with a 422 proof_reverify_same_invocation"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+code = "proof_reverify_same_invocation"
+
+[[step]]
+kind = "then"
+pattern = "it returns the two newest tenant-A rows with link_grade, link and certificate_sha256"
+[step.emit]
+kind = "clause"
+name = "catalogue_rows"
+[step.emit.args]
+count = 2
+tenant = "A"
+newest = true
+fields = ["link_grade", "link", "certificate_sha256"]
+
+[[step]]
+kind = "then"
+pattern = "tenant B's row is never included"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "proof"
+tenant = "B"
+count = 0
+
+[[step]]
+kind = "then"
+pattern = "a missing extraction index returns no extractions and one named gap EXTRACTION-INDEX"
+[step.emit]
+kind = "clause"
+name = "catalogue_gaps"
+[step.emit.args]
+extractions = 0
+count = 1
+gap = "EXTRACTION-INDEX"

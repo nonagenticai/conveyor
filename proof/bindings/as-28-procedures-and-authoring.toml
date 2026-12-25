@@ -1,0 +1,156 @@
+# AS-28 Procedures and asset authoring acceptance step bindings.
+# Patterns are anchored to the whole trimmed step text.
+
+[[step]]
+kind = "given"
+pattern = "an authorised caller and a judgeable procedure draft"
+[step.emit]
+kind = "precondition"
+name = "authorised_caller_judgeable_procedure"
+[step.emit.args]
+role = "admin"
+tenancy = "tenant"
+draft = "judgeable"
+
+[[step]]
+kind = "given"
+pattern = "a published procedure key with version 1"
+[step.emit]
+kind = "precondition"
+name = "published_procedure_v1"
+[step.emit.args]
+version = 1
+state = "published"
+
+[[step]]
+kind = "given"
+pattern = "an authoring asset in draft"
+[step.emit]
+kind = "precondition"
+name = "authoring_asset_draft"
+[step.emit.args]
+state = "draft"
+
+[[step]]
+kind = "given"
+pattern = "an authoring asset with an open blocking question"
+[step.emit]
+kind = "precondition"
+name = "authoring_asset_open_blocking_question"
+[step.emit.args]
+question = "open"
+blocking = true
+
+[[step]]
+kind = "when"
+pattern = "procedures.create, procedures.update with a matching If-Match, procedures.publish and procedures.retire are invoked"
+[step.emit]
+kind = "when"
+action = "procedures.create"
+
+[[step]]
+kind = "when"
+pattern = "a version 2 draft is created and published"
+[step.emit]
+kind = "when"
+action = "procedures.create"
+
+[[step]]
+kind = "when"
+pattern = "a machine-only approval is offered to authoring.review and authoring.publish is invoked"
+[step.emit]
+kind = "when"
+action = "authoring.review"
+
+[[step]]
+kind = "when"
+pattern = "authoring.review is invoked with an approved review approval"
+[step.emit]
+kind = "when"
+action = "authoring.review"
+
+[[step]]
+kind = "then"
+pattern = "each transition writes its row and appends one event"
+[step.emit]
+kind = "clause"
+name = "row_and_event"
+[step.emit.args]
+entity = "procedure"
+count = 1
+events = 1
+
+[[step]]
+kind = "then"
+pattern = "an update without a matching If-Match is refused with 412"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "412"
+
+[[step]]
+kind = "then"
+pattern = "a second draft of the same key is refused with 409 procedure.draft_exists"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "procedure.draft_exists"
+
+[[step]]
+kind = "then"
+pattern = "publishing version 2 retires version 1"
+[step.emit]
+kind = "clause"
+name = "prior_version_retired"
+[step.emit.args]
+published_version = 2
+retired_version = 1
+
+[[step]]
+kind = "then"
+pattern = "authoring.review refuses the non-human decision"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+action = "authoring.review"
+status = "any"
+reason = "non_human_decision"
+
+[[step]]
+kind = "then"
+pattern = "authoring.publish is refused with 409 asset_not_reviewed and the asset stays draft"
+[step.emit]
+kind = "clause"
+name = "refused_and_unchanged"
+[step.emit.args]
+action = "authoring.publish"
+status = "409"
+code = "asset_not_reviewed"
+entity = "authoring_asset"
+state = "draft"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with 409 authoring_question_open naming the question"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "authoring_question_open"
+names = "question"
+
+[[step]]
+kind = "then"
+pattern = "the asset stays draft and the approval is not consumed"
+[step.emit]
+kind = "clause"
+name = "unchanged_and_unconsumed"
+[step.emit.args]
+entity = "authoring_asset"
+state = "draft"
+approval = "unconsumed"
