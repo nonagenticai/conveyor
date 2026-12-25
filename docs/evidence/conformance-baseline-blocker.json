@@ -12,7 +12,7 @@
     "outputs": 1782
   },
   "recorded_from": {
-    "source": "refs/heads/design-pack-data@d0281e071a0f952bd9614591fa7037cedd72e26e",
+    "source": "pinned bundle d0281e071a0f952bd9614591fa7037cedd72e26e (refs/heads/design-pack-data-pin-3723 for reachability; staging refs/heads/design-pack-data moves to it after #3697 merges)",
     "manifest_git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
     "manifest_generated_at": "2026-12-25T18:25:06.822182+00:00",
     "manifest_sha256": "81ca85c557c95ad5e6aca5474c306fbee12c4af9c593c212f3e10e680dbb026b",

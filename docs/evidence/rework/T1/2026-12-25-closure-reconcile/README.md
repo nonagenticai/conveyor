@@ -75,3 +75,20 @@ retrospective rework and the 2026-12-16 repair/epic acts: `review-repair.md`,
   `01a2ae71-2638-7221-8164-30bdb523b726`, gate approval `01a2ae71-6051-7c58-91a4-3699385695ca`)
   was refused 409 `output_incomplete`; it was never published and is superseded by the
   executed document above.
+
+
+## Publication-time notes
+
+- The published T1 body records the receipt as generated `2026-12-25T18:21:32Z` against the
+  intermediate snapshot generated `2026-12-25T18:17:38Z`, which was the state at publication
+  (document `01a2ae72-ccfa-72aa-8633-388167925614`, published `2026-12-25T18:25:06Z`). The
+  pack's `docs/evidence/rework/T1.json` was subsequently re-probed at the final pinned snapshot
+  (`generated_at` `2026-12-25T18:25:06Z`, `git_sha` `3d38a377cf`, generated `18:33:47Z`); the
+  published body is immutable and is not edited here.
+- The live `documents.publish` decision note recorded at the gate carries the literal
+  placeholder `<compose-id>` as sent in `gate-decide-input.json`; the gate target itself is the
+  correct document `01a2ae72-ccfa-72aa-8633-388167925614` (`gate-request-input.json`,
+  `publish.out`). The saved input is left as sent rather than rewritten.
+- The T10 act pack cited in the published body,
+  `docs/evidence/rework/T10/2026-12-25-closure-review/`, is carried by PR #3697 (open, awaiting
+  code-owner review), which must merge before this PR.
