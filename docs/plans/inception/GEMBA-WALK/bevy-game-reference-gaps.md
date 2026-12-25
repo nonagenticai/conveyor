@@ -2,6 +2,22 @@
 
 Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI changes in this branch. The review follows the controls in [game.html](../../../design/game.html), their behavior in [game.js](../../../design/game.js), and the [Gemba Walk specification](../../../design/GEMBA-WALK-SPEC.md). The mock's IndexedDB records and local mutations illustrate workflows. A production equivalent needs an authenticated tenant and the relevant action grants.
 
+## Staffing contract · 2026-12-25
+
+The `HR staffing` row now has a decision record:
+[Gemba Walk — the staffing contract decision record](../../../design/GEMBA-WALK-STAFFING-CONTRACT.md).
+It records the measured partial state over the existing `positions.*`, `job_catalogue.*`,
+`job_releases.*`, `job_bindings.*`, `jobs.*`, `members.*`, `invites.*` and `research.*` actions
+and the absence of any staffing-case or candidate family, lays out three options (a new
+staffing-case/candidate lifecycle contract; a thin case over the existing position, job-release
+and invite actions; no new contract with the HR desk as an honest gate) each with its reads and
+writes, restates the authority boundary — a player who assumes a role or views an HR desk never
+gains hiring authority by assuming it — and marks the owner decision **pending** with the
+honest-gate default. No code, action, schema or migration changed.
+
+**Still open** The owner decides between the three options; until then the HR desk stays an
+honest gate naming the record.
+
 ## Shared player conversation · 2026-12-24
 
 The HUD now offers a **Messages** button when the tenant grants `messages.list`. It opens a
@@ -551,7 +567,7 @@ The mock's wall selector has ten entries with tabs and scope selection. Bevy has
 | Kanban and coaching | Bevy has a board with card actions and a separate coach queue. The mock co-locates project selection, WIP and flow policy, throughput/blocked summaries and collaboration. Check lane policy and limits against the server contract, then connect these views to the selected board and its coach. |
 | Project workspace | Bevy has project WBS, baseline, register and change actions. The mock's project wall brings these together with a Gantt-style timeline, scenario/evidence rollup, done-without-proof state, closure and scoped organisation. Bevy does not expose that combined delivery/evidence view. |
 | Work-package room and intake | The seeded O1 work-package stations open their package's gallery: the screen shows the user story, acceptance scenarios, INVEST readiness, per-scenario evidence and live record links from the existing reads, and a station without a resolvable package degrades to the projects catalogue. Intake-to-review writes (artifacts, delegation and closure) remain with the card and board screens. | Verify live tenant work-package specs and record links; the local API returns 502. |
-| HR staffing | The mock walks an HR request through research, candidate review and acquisition, then adds a staffed position in the building. Bevy has organisation, role, position, job and agent screens. There is no equivalent staffing-case lifecycle linked to a new in-world desk. Preserve server grants and the separation between player viewpoint and hiring authority. |
+| HR staffing | The mock walks an HR request through research, candidate review and acquisition, then adds a staffed position in the building. Bevy has organisation, role, position, job and agent screens; no staffing-case lifecycle is linked to a new in-world desk. [The staffing contract decision record](../../../design/GEMBA-WALK-STAFFING-CONTRACT.md) states the measured partial state over the existing position, job, binding, member, invite and research actions, the three options with their reads and writes, and the authority boundary (role assumption never grants hiring authority); the owner decision is pending with the honest-gate default — the HR desk stays an honest gate until the owner decides. | Verify the owner decision; the local API returns 502. |
 | Coach, Kata and Andon | The Improve screen follows one Andon case from the cord history through the coach inspection and remedy to the linked Kata's Gets, measurement, adoption and release, stops at a missing or foreign link, and browses the Kata ledger by title and status. | Verify live tenant coach, Kata and cord histories; the local API returns 502. |
 | Council | Bevy's meeting room already has agenda, conversation, attendance, decisions and minutes. Executive and architecture board workstations link to Meetings, Decisions and Approvals through Tools. They still lack a scoped Council experience linking the current agenda, decisions, minutes and records. Connect existing meeting flows to those stations and retain the distinction between participant and chair grants. |
 | Runtime floors | Bevy has a run detail, dispatch/execution, platform and operations reads. The B1–B3 racks route to broad screens. The mock provides a rack-specific chain from work package/run and service queue to pod/namespace/node and physical host/OS/storage, with a manual and probes. A faithful version needs verified resource IDs, safe read-only probes and clear handling for metrics the server cannot provide. |
