@@ -35,7 +35,7 @@ from an older baseline.
 | Benefits | **13 registered benefit profiles** — `B1`, `B2`, `B3`, `B4`, `B5`, `B6`, `B7`, `B8`, `B9`, `B10`, `B11`, `B12`, `B-LOOP` (4 active · 4 draft · 5 realized) · **35 measurements** (23 baseline · 3 interim · 9 post) · **13 transitions** · **13 realisation rows** (5 baselined · 8 realised) | `msp.json`, `programme_health` |
 | Typed dependencies | **203** project dependency rows · **175 typed dependencies** (`needs` edges) · **28** untyped edges · 0 cycles | `msp.json` |
 | Closure debt | **135 closure reviews / 160 open items** (155 carried by issue, 5 historical, 0 by decision) | `docs/evidence/closure-open-items.json` |
-| Claims ledger | **3,813 rows**: 3,121 PROVEN · 689 UNPROVEN · 2 HONEST-EMPTY · 1 MISSING · 0 FALSE | `docs/evidence/claims.json` |
+| Claims ledger | **3,814 rows**: 3,121 PROVEN · 690 UNPROVEN · 2 HONEST-EMPTY · 1 MISSING · 0 FALSE | `docs/evidence/claims.json` |
 | Project status (snapshot) | active 67 · closed 10 · paused 2 · draft 2 · archived 1 | `programme.json` |
 | Work record | 607 runs · 1,791 approvals · 1,038 approval decisions · 689 cards · 775 comments | `work.json` |
 | Governed assets | 315 (121 ADR-kind rows) | `artefacts.json` |
@@ -43,7 +43,7 @@ from an older baseline.
 
 The seed `seed/programme.json` carries 75 project rows; the 2026-12-24 live snapshot publishes all 75 shared rows plus 7 snapshot-only row(s) (82 rows in all), and the live work record records 719 register items, 141 project baselines, 177 WBS nodes, 60 cadences and 67 lessons.
 
-**In short:** 82 live snapshot projects (75 seed rows plus 7 snapshot-only), 18 tranches, 2,220 published outputs, 2,812 standards artefacts (2,428 evidenced / 143 partial / 241 absent), 13 benefit profiles with 35 measurements and 13 transitions, 203 dependency rows (175 typed `needs` edges), 135 closure reviews / 160 open items, and a 3,813-row claims ledger.
+**In short:** 82 live snapshot projects (75 seed rows plus 7 snapshot-only), 18 tranches, 2,220 published outputs, 2,812 standards artefacts (2,428 evidenced / 143 partial / 241 absent), 13 benefit profiles with 35 measurements and 13 transitions, 203 dependency rows (175 typed `needs` edges), 135 closure reviews / 160 open items, and a 3,814-row claims ledger.
 
 ## 2. Definition set map (P0)
 
@@ -394,20 +394,20 @@ Architecture and plateau documents: [`current-state.md`](architecture/current-st
 
 ## 7. Evidence, claims and provenance
 
-**Claims verdict table (`docs/evidence/claims.json`, 3,813 rows).**
+**Claims verdict table (`docs/evidence/claims.json`, 3,814 rows).**
 
 | Verdict | Rows | Share |
 |---|---|---|
-| PROVEN | 3,121 | 81.85% |
-| UNPROVEN | 689 | 18.07% |
+| PROVEN | 3,121 | 81.83% |
+| UNPROVEN | 690 | 18.09% |
 | HONEST-EMPTY | 2 | 0.05% |
 | MISSING | 1 | 0.03% |
 | FALSE | 0 | 0.00% |
-| **Total** | **3,813** | 100.00% |
+| **Total** | **3,814** | 100.00% |
 
 | Kind | Rows | PROVEN | UNPROVEN | HONEST-EMPTY | MISSING | FALSE |
 |---|---|---|---|---|---|---|
-| action | 1,409 | 826 | 580 | 2 | 1 | 0 |
+| action | 1,410 | 826 | 581 | 2 | 1 | 0 |
 | instrument | 3 | 3 | 0 | 0 | 0 | 0 |
 | output | 2,220 | 2,167 | 53 | 0 | 0 | 0 |
 | output-category | 72 | 72 | 0 | 0 | 0 | 0 |
