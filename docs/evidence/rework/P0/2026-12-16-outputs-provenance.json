@@ -4474,6 +4474,7 @@
     "bundle_commit": "691b57a1cfee4ee1a1e35945c4c59365fa56dda9",
     "generated_at": "2026-12-25T11:08:50.595739+00:00",
     "git_sha": "e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee",
-    "source_ref": "refs/heads/design-pack-data"
+    "pushed": false,
+    "source_ref": "staged-local (not yet pushed): refs/heads/design-pack-data"
   }
 }
