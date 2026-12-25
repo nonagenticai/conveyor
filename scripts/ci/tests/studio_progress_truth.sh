@@ -3,7 +3,7 @@
 #
 # Usage: bash scripts/ci/tests/studio_progress_truth.sh <ID>
 #   IDs: STUDIO.COMPLETE.1 | STUDIO.COMPLETE.2 | STUDIO.PROVENANCE.1 |
-#        STUDIO.TIMELINE.1 | STUDIO.CLOSURE.1 | all
+#        STUDIO.TIMELINE.1 | STUDIO.CLOSURE.1 | STUDIO.TRUTH.1 | STUDIO.TRUTH.2 | all
 #
 # Offline static harness with positive and negative fixtures. Each scenario exits 0 and prints
 # one `ok: <ID> ...` line on pass, 1 on failure. No network, no browser, no database.

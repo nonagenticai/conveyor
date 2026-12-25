@@ -340,8 +340,9 @@ def case_complete_1(mod) -> str:
         "receipt-only project is never done (no work package rule needs accepted in-tree evidence)",
     )
     check(receipt_only["projects_done"] == 0, "receipt-only completes 0 projects")
-    # Explicit no-WP rule: an accepted in-tree deliverable with no open WBS/card/run is done;
-    # external (/tmp) evidence or an open card/run blocks it.
+    # Explicit no-WP rule: an accepted in-tree deliverable with non-empty evidence and no open
+    # WBS/card/run is done; empty or missing evidence, external (/tmp) evidence or an open
+    # card/run blocks it.
     no_wp_work = {
         "boards": [
             {"id": "b4", "project_id": "proj-p4"},
@@ -364,13 +365,15 @@ def case_complete_1(mod) -> str:
             "generated_at": "",
             "path": f"{key}.json",
         }
-        for key in ("P4", "P5", "P6")
+        for key in ("P4", "P5", "P6", "P7", "P8")
     }
     no_wp = mod.compute_completion(
         [
             {"id": "proj-p4", "key": "P4"},
             {"id": "proj-p5", "key": "P5"},
             {"id": "proj-p6", "key": "P6"},
+            {"id": "proj-p7", "key": "P7"},
+            {"id": "proj-p8", "key": "P8"},
         ],
         {
             "wbs_nodes": [
@@ -395,6 +398,19 @@ def case_complete_1(mod) -> str:
                     "project_id": "proj-p6",
                     "evidence": ["docs/evidence/rework/P6.json"],
                 },
+                {
+                    "id": "d7",
+                    "kind": "deliverable",
+                    "status": "accepted",
+                    "project_id": "proj-p7",
+                    "evidence": [],
+                },
+                {
+                    "id": "d8",
+                    "kind": "deliverable",
+                    "status": "accepted",
+                    "project_id": "proj-p8",
+                },
             ]
         },
         no_wp_work,
@@ -406,6 +422,16 @@ def case_complete_1(mod) -> str:
     check(no_wp["projects"]["P4"]["done"] is True, "accepted in-tree no-WP project is done")
     check(no_wp["projects"]["P5"]["done"] is False, "/tmp evidence blocks a no-WP project")
     check(no_wp["projects"]["P6"]["done"] is False, "an open card blocks a no-WP project")
+    check(
+        no_wp["projects"]["P7"]["done"] is False,
+        "empty deliverable evidence blocks a no-WP project",
+    )
+    check(
+        no_wp["projects"]["P8"]["done"] is False,
+        "missing deliverable evidence blocks a no-WP project",
+    )
+    check(no_wp["projects_done"] == 1 and no_wp["projects_done_keys"] == ["P4"],
+          f"only P4 is done (empty/missing/external evidence excluded): {no_wp['projects_done_keys']}")
     js = run_node_counts(
         {
             "projects": projects + [{"id": "proj-p3", "key": "P3"}],
@@ -427,7 +453,7 @@ def case_complete_1(mod) -> str:
     )
     return (
         "completion: 1 of 1 WP proven, 1 verified pinned run, receipt at sha; "
-        "no-evidence/stale/receipt-only/legacy-unpinned/external-evidence fixtures not-done; "
+        "no-evidence/stale/receipt-only/legacy-unpinned/external/empty/missing-evidence fixtures not-done; "
         "JS and Python counts agree"
     )
 
@@ -464,10 +490,27 @@ def live_payload_case(mod) -> str:
         completion["projects_done"] == 0 and completion["projects_done_keys"] == [],
         f"live snapshot sha has no receipt-pinned done project: {completion['projects_done_keys']}",
     )
-    lines = "\n".join(mod.completion_section_lines(completion, ledger, baseline_sha))
+    lines = "\n".join(
+        mod.completion_section_lines(
+            completion,
+            ledger,
+            baseline_sha,
+            snapshot["git_sha"],
+            "2026-12-07T13:44:11.252110+00:00",
+        )
+    )
     check("**0 of 54**" in lines, "page states 0 of 54 work packages proven")
     check("**1 of 83 fully done**" in lines, "page states 1 of 83 fully done")
     check("(T15)" in lines, "page names T15 as the fully done project")
+    check(
+        completion["green_receipts_at_snapshot"] == 0
+        and "Baseline record pin" in lines
+        and "stale pin" in lines
+        and baseline_sha in lines
+        and snapshot["git_sha"] in lines
+        and "green receipts at this snapshot sha: 0" in lines,
+        f"page names the stale baseline pin against the snapshot and its 0 green receipts: {lines}",
+    )
     check(
         mod.provenance_commit_count(outputs) == len(outputs) == 2225,
         "all 2225 outputs carry provenance.commit",
@@ -481,12 +524,16 @@ def live_payload_case(mod) -> str:
         }
     )
     check(
+        completion["verified_scenario_runs"] == 10,
+        f"live snapshot has exactly 10 verified scenario runs: {completion['verified_scenario_runs']}",
+    )
+    check(
         js["evidence"]["work_packages_total"] == completion["work_packages_total"] == 54
         and js["evidence"]["work_packages_proven"] == completion["work_packages_proven"] == 0
         and js["evidence"]["scenarios_total"] == completion["scenarios_total"] == 18
         and js["evidence"]["scenarios_verified"] == completion["scenarios_verified"] == 2
-        and js["evidence"]["verified_scenario_runs"] == completion["verified_scenario_runs"]
-        and js["truth"]["verifiedScenarioRuns"] == completion["verified_scenario_runs"],
+        and js["evidence"]["verified_scenario_runs"] == completion["verified_scenario_runs"] == 10
+        and js["truth"]["verifiedScenarioRuns"] == completion["verified_scenario_runs"] == 10,
         f"JS and Python agree on live counts: js={js} python={ {k: completion[k] for k in ('work_packages_total','work_packages_proven','scenarios_total','scenarios_verified','verified_scenario_runs')} }",
     )
     check(
@@ -495,41 +542,67 @@ def live_payload_case(mod) -> str:
         and js["truth"]["scenariosDodVerified"] == 0,  # audit ledger: 18 scenario DoD rows all false
         f"studio truth summary agrees on live counts: {js['truth']}",
     )
-    # The tracked accepted-baseline snapshot (when the design pack is installed): the real
-    # projects_done must be 1 (T15), never the six receipt-only projects.
+    return (
+        "live 2026-12-25 payload: 0 of 54 work packages proven, ledger 1 of 83 fully done (T15), "
+        "2225/2225 outputs carry provenance.commit, 10 verified scenario runs, JS=Python counts"
+    )
+
+
+def accepted_baseline_snapshot_case(mod) -> str:
+    """Run the real accepted-baseline snapshot fixture from installed docs/design/data.
+
+    Independent of /tmp: the design pack installs docs/design/data, so CI and a local checkout
+    both exercise the real snapshot when it is present. When it is absent (or is a different
+    snapshot), the skip is stated truthfully instead of claiming the check passed.
+    """
     import os
 
     snapshot_dir = Path(
         os.environ.get("STUDIO_PROGRESS_SNAPSHOT_DIR") or (ROOT / "docs" / "design" / "data")
     )
-    if (snapshot_dir / "manifest.json").is_file() and (snapshot_dir / "work.json").is_file():
-        manifest = json.loads((snapshot_dir / "manifest.json").read_text(encoding="utf-8"))
-        if str(manifest.get("git_sha") or "").startswith("e4cf308a0d"):
-            base_programme = json.loads((snapshot_dir / "programme.json").read_text(encoding="utf-8"))
-            base_msp = json.loads((snapshot_dir / "msp.json").read_text(encoding="utf-8"))
-            base_work = json.loads((snapshot_dir / "work.json").read_text(encoding="utf-8"))
-            base_completion = mod.compute_completion(
-                base_programme.get("projects") or [],
-                base_msp,
-                base_work,
-                outputs,
-                receipts,
-                manifest["git_sha"],
-                baseline_sha,
-            )
-            check(
-                base_completion["projects_done"] == 1
-                and base_completion["projects_done_keys"] == ["T15"],
-                f"accepted-baseline snapshot projects_done is 1 (T15): {base_completion['projects_done_keys']}",
-            )
-            check(
-                base_completion["work_packages_proven"] == 0,
-                f"accepted-baseline snapshot proves 0 WPs: {base_completion['work_packages_proven']}",
-            )
+    required = [
+        snapshot_dir / "manifest.json",
+        snapshot_dir / "programme.json",
+        snapshot_dir / "msp.json",
+        snapshot_dir / "work.json",
+    ]
+    if not all(path.is_file() for path in required):
+        return (
+            "accepted-baseline snapshot check SKIPPED (no installed docs/design/data snapshot "
+            f"at {snapshot_dir})"
+        )
+    manifest = json.loads((snapshot_dir / "manifest.json").read_text(encoding="utf-8"))
+    actual_sha = str(manifest.get("git_sha") or "")
+    if not actual_sha.startswith("e4cf308a0d"):
+        return (
+            "accepted-baseline snapshot check SKIPPED (installed snapshot is "
+            f"{actual_sha[:12] or 'unknown'}, not accepted baseline e4cf308a0d)"
+        )
+    receipts = mod.load_receipts(ROOT / "docs" / "evidence" / "rework")
+    base_programme = json.loads((snapshot_dir / "programme.json").read_text(encoding="utf-8"))
+    base_msp = json.loads((snapshot_dir / "msp.json").read_text(encoding="utf-8"))
+    base_work = json.loads((snapshot_dir / "work.json").read_text(encoding="utf-8"))
+    base_completion = mod.compute_completion(
+        base_programme.get("projects") or [],
+        base_msp,
+        base_work,
+        [],
+        receipts,
+        actual_sha,
+        actual_sha,
+    )
+    check(
+        base_completion["projects_done"] == 1
+        and base_completion["projects_done_keys"] == ["T15"],
+        f"accepted-baseline snapshot projects_done is 1 (T15): {base_completion['projects_done_keys']}",
+    )
+    check(
+        base_completion["work_packages_proven"] == 0,
+        f"accepted-baseline snapshot proves 0 WPs: {base_completion['work_packages_proven']}",
+    )
     return (
-        "live 2026-12-25 payload: 0 of 54 work packages proven, ledger 1 of 83 fully done (T15), "
-        "2225/2225 outputs carry provenance.commit, JS=Python verified runs; "
-        "accepted-baseline snapshot projects_done=1 (T15)"
+        f"accepted-baseline snapshot {actual_sha[:10]} ({base_completion['projects_total']} "
+        "projects): 1 done (T15), 0 WPs proven"
     )
 
 
@@ -616,14 +689,15 @@ def case_complete_2(mod) -> str:
         f"baseline fixture: 6 receipt-green projects reduce to T15 only: {baseline['projects_done_keys']}",
     )
     detail = "faithful accepted-baseline fixture: 1 of 83 done (T15 only), 6 receipt-only projects excluded"
+    snapshot_detail = accepted_baseline_snapshot_case(mod)
     if (
         not os.environ.get("STUDIO_PROGRESS_FIXTURE")
         and (AUDIT / "live" / "snapshot.js").is_file()
         and (AUDIT / "live" / "outputs.js").is_file()
         and (AUDIT / "final-ledger.json").is_file()
     ):
-        return detail + "; " + live_payload_case(mod)
-    return detail + "; " + tracked_fixture_case(mod)
+        return detail + "; " + snapshot_detail + "; " + live_payload_case(mod)
+    return detail + "; " + snapshot_detail + "; " + tracked_fixture_case(mod)
 
 
 def case_provenance_1(mod) -> str:
@@ -899,8 +973,8 @@ const path = require("path");
 global.window = {};
 require(path.resolve(process.argv[1]));
 const D = global.window.CONVEYOR_DELIVERY;
-if (!D || typeof D.programmeTruth !== "function") {
-  console.error("FAIL: CONVEYOR_DELIVERY.programmeTruth missing");
+if (!D || typeof D.programmeTruth !== "function" || typeof D.programmeTruthSummaryHtml !== "function") {
+  console.error("FAIL: CONVEYOR_DELIVERY programmeTruth / programmeTruthSummaryHtml missing");
   process.exit(1);
 }
 const payload = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
@@ -963,6 +1037,47 @@ if (mode === "summary") {
     fail("SCEN row " + JSON.stringify(scen));
   }
   console.log("ok");
+} else if (mode === "mismatch") {
+  if (truth.ledgerMatches !== false) fail("mismatch not flagged: ledgerMatches=" + truth.ledgerMatches);
+  if (truth.classes.HONEST_EMPTY !== payload.expected_honest_empty)
+    fail("HONEST_EMPTY changed under stale snapshot: " + truth.classes.HONEST_EMPTY + " != " + payload.expected_honest_empty);
+  if (truth.summary.fullyDone !== 1) fail("fullyDone " + truth.summary.fullyDone);
+  if (truth.summary.projectsTotal !== payload.projects.length)
+    fail("projectsTotal " + truth.summary.projectsTotal);
+  if (truth.ledgerProjectsTotal !== payload.ledger.summary.projects_total)
+    fail("ledgerProjectsTotal " + truth.ledgerProjectsTotal);
+  const html = D.programmeTruthSummaryHtml(truth, payload.snapshot_sha);
+  if (!html.includes('data-truth-ledger-mismatch="true"')) fail("render missing mismatch flag: " + html);
+  if (!html.includes("HISTORICAL")) fail("render missing HISTORICAL: " + html);
+  if (!html.includes("Class totals are the ledger's own historical counts; evidence counts are current."))
+    fail("render missing historical class-basis note: " + html);
+  if (!html.includes('data-truth-class-chip="HONEST_EMPTY" data-truth-class-basis="historical"'))
+    fail("render missing historical HONEST_EMPTY chip: " + html);
+  if (!html.includes(String(payload.expected_honest_empty) + " honest empty"))
+    fail("render missing unchanged HONEST_EMPTY count: " + html);
+  if (html.includes("1 of 2 fully done (audit ledger") || html.includes("1 of 5 fully done (audit ledger"))
+    fail("stale render claims a current fully-done count: " + html);
+  if (!html.includes(`current snapshot ${payload.snapshot_sha} has ${payload.projects.length} projects`))
+    fail("render missing current snapshot project count: " + html);
+  // The same ledger at the matching snapshot renders without the historical flag.
+  const matchedLedger = Object.assign({}, payload.ledger, { snapshot_git_sha: payload.snapshot_sha });
+  const matchedTruth = D.programmeTruth(
+    payload.projects,
+    payload.msp,
+    payload.work,
+    matchedLedger,
+    payload.snapshot_sha,
+  );
+  if (!matchedTruth.ledgerMatches) fail("matched ledger not matched");
+  if (matchedTruth.classes.HONEST_EMPTY !== payload.expected_honest_empty)
+    fail("matched HONEST_EMPTY " + matchedTruth.classes.HONEST_EMPTY);
+  const matchedHtml = D.programmeTruthSummaryHtml(matchedTruth, payload.snapshot_sha);
+  if (!matchedHtml.includes('data-truth-ledger-mismatch="false"'))
+    fail("matched render flags mismatch: " + matchedHtml);
+  if (matchedHtml.includes("HISTORICAL")) fail("matched render says HISTORICAL: " + matchedHtml);
+  if (!matchedHtml.includes('data-truth-class-chip="HONEST_EMPTY" data-truth-class-basis="current"'))
+    fail("matched render missing current class basis: " + matchedHtml);
+  console.log("ok");
 } else {
   fail("unknown mode " + mode);
 }
@@ -997,14 +1112,21 @@ def run_node_truth(payload: dict, mode: str) -> None:
 
 def case_truth_1(mod) -> str:
     v2 = (ROOT / "docs" / "design" / "v2.js").read_text(encoding="utf-8")
+    delivery = (ROOT / "docs" / "design" / "delivery.js").read_text(encoding="utf-8")
     studio = (ROOT / "docs" / "design" / "studio.html").read_text(encoding="utf-8")
     ledger_js = ROOT / "docs" / "design" / "programme-truth.js"
     check(ledger_js.is_file(), "docs/design/programme-truth.js projection exists")
     check(
         "Programme truth — what is done and what is still todo" in v2
-        and "data-truth-summary" in v2
-        and "data-truth-project" in v2,
+        and "data-truth-project" in v2
+        and "programmeTruthSummaryHtml" in v2,
         "v2.js renders the programme-truth summary and per-project table",
+    )
+    check(
+        "data-truth-summary" in delivery
+        and "data-truth-ledger-mismatch" in delivery
+        and "data-truth-class-basis" in delivery,
+        "delivery.js renders the shared truth summary with mismatch and class-basis markers",
     )
     check(
         'src="programme-truth.js"' in studio
@@ -1129,14 +1251,42 @@ def case_truth_1(mod) -> str:
         }
         run_node_truth(payload, "summary")
         detail = "tracked fixture: 1/83 fully done, 0/54 WP proven, 71/83 without WP, class counts"
-    # A mismatched snapshot keeps current evidence counts and flags the ledger as historical.
-    check(
-        "class counts are historical; evidence counts below are current" in v2,
-        "v2.js flags a ledger whose snapshot differs from the current snapshot",
+    # Runtime mismatch fixture: a ledger of 5 projects (HONEST_EMPTY 3) over a current snapshot
+    # of 2 projects must render HISTORICAL with the ledger's own class totals, never a current
+    # "1 of 2 fully done" and never 3 -> 2 for HONEST_EMPTY.
+    mismatch_projects = [
+        {"id": "px1", "key": "X1", "name": "Project X1"},
+        {"id": "px2", "key": "X2", "name": "Project X2"},
+    ]
+    mismatch_ledger = {
+        "schema": "programme-truth/v1",
+        "snapshot_git_sha": "sha-ledger-old",
+        "snapshot_generated_at": "2026-12-25T00:00:00Z",
+        "classes": {"FULLY_DONE": 1, "CLAIMED_DONE_UNPROVEN": 1, "HONEST_EMPTY": 3},
+        "summary": {"projects_total": 5},
+        "projects": [
+            {"key": "X1", "class": "FULLY_DONE"},
+            {"key": "X2", "class": "CLAIMED_DONE_UNPROVEN"},
+            {"key": "T15", "class": "HONEST_EMPTY"},
+            {"key": "A1", "class": "HONEST_EMPTY"},
+            {"key": "M1", "class": "HONEST_EMPTY"},
+        ],
+    }
+    run_node_truth(
+        {
+            "projects": mismatch_projects,
+            "msp": {"wbs_nodes": []},
+            "work": {"cards": [], "boards": [], "runs": []},
+            "ledger": mismatch_ledger,
+            "snapshot_sha": "sha-live",
+            "expected_honest_empty": 3,
+        },
+        "mismatch",
     )
     return (
         detail
-        + "; no-work-package projects read incomplete; a mismatched ledger is flagged historical"
+        + "; no-work-package projects read incomplete; mismatched ledger renders HISTORICAL with "
+        "mismatch flag and unchanged HONEST_EMPTY=3 (runtime render)"
     )
 
 

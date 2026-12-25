@@ -4149,11 +4149,35 @@ window.CONVEYOR_DELIVERY = (function () {
         incompleteReasons: reasons,
       };
     });
-    const classCounts = {};
+    const rowClassCounts = {};
     rows.forEach((row) => {
-      if (row.auditClass) classCounts[row.auditClass] = (classCounts[row.auditClass] || 0) + 1;
+      if (row.auditClass) rowClassCounts[row.auditClass] = (rowClassCounts[row.auditClass] || 0) + 1;
     });
-    const fullyDoneKeys = rows.filter((row) => row.auditClass === "FULLY_DONE").map((row) => row.key);
+    const ledgerProjects = list(ledgerDoc && ledgerDoc.projects).filter((row) => row && row.key);
+    const ledgerClassCounts = {};
+    if (ledgerDoc && ledgerDoc.classes && typeof ledgerDoc.classes === "object") {
+      Object.keys(ledgerDoc.classes).forEach((key) => {
+        ledgerClassCounts[key] = Number(ledgerDoc.classes[key] || 0);
+      });
+    } else {
+      ledgerProjects.forEach((row) => {
+        const cls = String(row.class || "");
+        if (cls) ledgerClassCounts[cls] = (ledgerClassCounts[cls] || 0) + 1;
+      });
+    }
+    // Class counts come from the ledger's own rows when a ledger is loaded, so a stale ledger
+    // does not silently change a class total (e.g. HONEST_EMPTY 3 -> 2) against a smaller or
+    // larger current snapshot. Evidence counts stay current-snapshot scoped.
+    const classes = ledgerDoc ? ledgerClassCounts : rowClassCounts;
+    const ledgerProjectsTotal = ledgerDoc
+      ? Number((ledgerDoc.summary && ledgerDoc.summary.projects_total) || ledgerProjects.length)
+      : null;
+    const fullyDoneKeys = (ledgerDoc ? ledgerProjects : rows)
+      .filter((row) => String(row.class || "") === "FULLY_DONE" || row.auditClass === "FULLY_DONE")
+      .map((row) => String(row.key || ""));
+    const fullyDoneCount = ledgerDoc
+      ? Number(classes.FULLY_DONE || 0)
+      : rows.filter((row) => row.auditClass === "FULLY_DONE").length;
     const sum = (key) => rows.reduce((total, row) => total + Number(row[key] || 0), 0);
     const withWp = rows.filter((row) => !row.noWorkPackages).length;
     return {
@@ -4162,12 +4186,14 @@ window.CONVEYOR_DELIVERY = (function () {
       ledgerSnapshotSha: ledgerDoc ? String(ledgerDoc.snapshot_git_sha || "") : "",
       ledgerSnapshotAt: ledgerDoc ? String(ledgerDoc.snapshot_generated_at || "") : "",
       ledgerSource: ledgerDoc ? String(ledgerDoc.source || "") : "",
-      classes: classCounts,
+      ledgerProjectsTotal,
+      ledgerClasses: ledgerClassCounts,
+      classes,
       fullyDoneKeys,
       summary: {
         projectsTotal: rows.length,
-        fullyDone: rows.filter((row) => row.auditClass === "FULLY_DONE").length,
-        fullyDoneLabel: ledgerDoc ? `${rows.filter((row) => row.auditClass === "FULLY_DONE").length}` : "not loaded",
+        fullyDone: fullyDoneCount,
+        fullyDoneLabel: ledgerDoc ? `${fullyDoneCount}` : "not loaded",
         evidenceComplete: rows.filter((row) => row.evidenceComplete).length,
         projectsWithWorkPackages: withWp,
         projectsWithoutWorkPackages: rows.length - withWp,
@@ -4186,11 +4212,90 @@ window.CONVEYOR_DELIVERY = (function () {
     };
   }
 
+  // Pure renderer for the programme-truth summary block, shared by the Portfolio dashboard and
+  // the Programme → Progress tab. A ledger that does not match the current snapshot is rendered
+  // as HISTORICAL with its own class totals and a machine-readable mismatch flag.
+  function programmeTruthSummaryHtml(truth, currentSha) {
+    if (!truth) return "";
+    const escText = (value) =>
+      String(value == null ? "" : value).replace(/[&<>"]/g, (c) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+      })[c]);
+    const num = (value) => Number(value || 0).toLocaleString("en-US");
+    const ts = truth.summary;
+    const loaded = Boolean(truth.ledgerLoaded);
+    const matches = Boolean(truth.ledgerMatches);
+    const currentProjects = ts.projectsTotal;
+    const ledgerProjects = Number(truth.ledgerProjectsTotal || currentProjects);
+    const ledgerShort = String(truth.ledgerSnapshotSha || "").slice(0, 8);
+    const currentShort = String(currentSha || "").slice(0, 8);
+    const doneKeys = list(truth.fullyDoneKeys).length ? ` (${truth.fullyDoneKeys.join(", ")})` : "";
+    const fullyDoneText = loaded
+      ? matches
+        ? `${num(ts.fullyDone)} of ${num(ledgerProjects)} fully done (audit ledger${doneKeys})`
+        : `HISTORICAL audit ledger (snapshot ${escText(ledgerShort)}, ${num(ledgerProjects)} projects): ${num(ts.fullyDone)} fully done${escText(doneKeys)}; current snapshot ${escText(currentShort)} has ${num(currentProjects)} projects`
+      : "fully done not measured (audit ledger not loaded)";
+    const classOrder = [
+      ["FULLY_DONE", "fully done"],
+      ["CLAIMED_DONE_UNPROVEN", "claimed done — unproven"],
+      ["IN_FLIGHT", "in flight"],
+      ["BLOCKED", "blocked"],
+      ["NOT_STARTED", "not started"],
+      ["ABANDONED_SUPERSEDED", "superseded"],
+      ["HONEST_EMPTY", "honest empty / no deliverable row"],
+    ];
+    const classChips = classOrder
+      .filter(([key]) => truth.classes && truth.classes[key] != null)
+      .map(
+        ([key, label]) =>
+          `<span data-truth-class-chip="${escText(key)}" data-truth-class-basis="${
+            matches ? "current" : "historical"
+          }">${escText(`${num(truth.classes[key])} ${label}`)}</span>`,
+      )
+      .join(" · ");
+    const ledgerLine = !loaded
+      ? "No audit ledger projection is loaded; ledger class labels are not shown."
+      : matches
+        ? `Audit ledger 2026-12-25 (snapshot ${escText(ledgerShort)}) matches this snapshot.`
+        : `Audit ledger HISTORICAL — ledger snapshot ${escText(ledgerShort)} (${num(ledgerProjects)} projects) does not match current snapshot ${escText(currentShort)} (${num(currentProjects)} projects). Class totals are the ledger's own historical counts; evidence counts are current.`;
+    return `<div data-truth-summary data-truth-ledger-loaded="${loaded}" data-truth-ledger-mismatch="${
+      loaded && !matches ? "true" : "false"
+    }"><p><strong>Programme truth: ${escText(fullyDoneText)} · ${num(
+      ts.workPackagesProven,
+    )} of ${num(ts.workPackagesTotal)} work packages proven · ${num(
+      ts.projectsWithoutWorkPackages,
+    )} of ${num(currentProjects)} projects have no work package</strong></p><p class="muted" data-truth-classes>${
+      classChips || "no audit ledger classes"
+    }</p><p class="muted" data-truth-wp>Work packages: ${num(ts.workPackagesProven)} proven / ${num(
+      ts.workPackagesTotal,
+    )} total · ${num(ts.workPackagesAccepted)} accepted · ${num(
+      ts.workPackagesDodVerified,
+    )} DoD-verified · ${num(ts.workPackagesScenarioVerified)} scenario-verified · ${num(
+      ts.specsAuthored,
+    )} specs authored</p><p class="muted" data-truth-coverage>Projects: ${num(
+      ts.projectsWithWorkPackages,
+    )} with at least one work package · ${num(
+      ts.projectsWithoutWorkPackages,
+    )} without (no work package) · ${num(
+      ts.evidenceComplete,
+    )} evidence-complete under the work-package rule</p><p class="muted" data-truth-scenarios>Scenarios: ${num(
+      ts.scenariosDodVerified,
+    )} of ${num(ts.scenariosTotal)} DoD-verified · ${num(
+      ts.scenariosRunVerified,
+    )} scenario keys carry succeeded-run evidence (${num(
+      ts.verifiedScenarioRuns,
+    )} runs)</p><p class="muted" data-truth-ledger>${escText(ledgerLine)}</p></div>`;
+  }
+
   return {
     activityIndex,
     assessmentPanel,
     evidenceCompletion,
     programmeTruth,
+    programmeTruthSummaryHtml,
     recordCoverage,
     manifestCoverage,
     stateOfBuild,

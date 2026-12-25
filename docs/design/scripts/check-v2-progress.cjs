@@ -46,6 +46,11 @@ const outputsCount = outputsData.outputs.length;
 const archInstanceCount = artefacts.documents.filter((d) => d.category === "architecture-artifact-instance").length;
 const snapRaw = fs.readFileSync(path.join(dataDir, "snapshot.js"), "utf8");
 const snapshotData = JSON.parse(snapRaw.slice(snapRaw.indexOf("{"), snapRaw.lastIndexOf("}") + 1));
+const truthLedgerRaw = fs.readFileSync(path.join(__dirname, "../programme-truth.js"), "utf8");
+const truthLedger = JSON.parse(
+  truthLedgerRaw.slice(truthLedgerRaw.indexOf("{"), truthLedgerRaw.lastIndexOf("}") + 1),
+);
+const truthLedgerMatches = truthLedger.snapshot_git_sha === snapshotData.git_sha;
 const provenance = snapshotData.programme_health.provenance;
 const trancheStates = mspData.tranches.reduce((acc, t) => {
   acc[t.state] = (acc[t.state] || 0) + 1;
@@ -438,6 +443,58 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
     await waitForText(page, "Documentation links");
     const progressText = await content(page);
     check(progressText.includes("Programme status"), "the Progress tab renders its status panel");
+    // #3735: the Progress tab programme-truth summary renders at runtime and discloses a stale
+    // ledger (installed docs/design/data snapshot vs pinned audit ledger) as HISTORICAL.
+    const progressTruth = await page.evaluate(() => {
+      const host = document.querySelector('#main [data-progress="programme-truth"]');
+      const summary = host?.querySelector("[data-truth-summary]");
+      return {
+        hosts: document.querySelectorAll('#main [data-progress="programme-truth"]').length,
+        hasSummary: Boolean(summary),
+        loaded: summary?.getAttribute("data-truth-ledger-loaded") || "",
+        mismatch: summary?.getAttribute("data-truth-ledger-mismatch") || "",
+        text: host?.innerText || "",
+        chips: [...(host?.querySelectorAll("[data-truth-class-chip]") || [])].map((node) => ({
+          key: node.getAttribute("data-truth-class-chip"),
+          basis: node.getAttribute("data-truth-class-basis"),
+          text: node.textContent.trim(),
+        })),
+      };
+    });
+    check(
+      progressTruth.hosts === 1 && progressTruth.hasSummary && progressTruth.loaded === "true",
+      "Progress renders the programme-truth summary from the audit ledger: " + JSON.stringify(progressTruth),
+    );
+    check(
+      progressTruth.mismatch === String(!truthLedgerMatches) &&
+        progressTruth.text.includes("0 of 54 work packages proven") &&
+        (truthLedgerMatches || progressTruth.text.includes("HISTORICAL")),
+      "Progress discloses the ledger/snapshot match state at runtime: " +
+        JSON.stringify({
+          matches: truthLedgerMatches,
+          mismatch: progressTruth.mismatch,
+          text: progressTruth.text.slice(0, 500),
+        }),
+    );
+    if (!truthLedgerMatches) {
+      const honestChip = progressTruth.chips.find((chip) => chip.key === "HONEST_EMPTY");
+      check(
+        progressTruth.text.includes(
+          `current snapshot ${snapshotData.git_sha.slice(0, 8)} has ${programme.projects.length} projects`,
+        ) &&
+          Boolean(honestChip) &&
+          honestChip.basis === "historical" &&
+          honestChip.text.includes("3 honest empty") &&
+          !progressTruth.text.includes("fully done (audit ledger"),
+        "Progress stale-ledger summary is HISTORICAL, keeps HONEST_EMPTY=3 and names the current project count: " +
+          JSON.stringify({ chip: honestChip, text: progressTruth.text.slice(0, 500) }),
+      );
+    } else {
+      check(
+        progressTruth.text.includes("fully done (audit ledger"),
+        "Progress matched-ledger summary reads the audit ledger's fully-done count",
+      );
+    }
     for (const token of [
       `${programme.projects.length} live`,
       `${seedTotal} seed`,

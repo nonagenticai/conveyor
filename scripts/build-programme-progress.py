@@ -212,6 +212,7 @@ def compute_completion(
             "verified_runs": 0,
             "verified_scenario_keys": 0,
             "accepted_nodes": 0,
+            "accepted_nodes_evidenced_in_tree": 0,
             "open_wbs_nodes": 0,
             "accepted_evidence_external": 0,
             "open_cards": 0,
@@ -226,17 +227,30 @@ def compute_completion(
         for p in project_rows
     }
 
-    def evidence_is_external(evidence) -> bool:
-        entries = evidence if isinstance(evidence, list) else [evidence]
+    def evidence_paths(evidence) -> list[str]:
+        entries = (
+            evidence
+            if isinstance(evidence, list)
+            else ([evidence] if evidence is not None else [])
+        )
+        paths: list[str] = []
         for entry in entries:
             if isinstance(entry, dict):
                 entry = entry.get("path") or entry.get("file") or ""
             if not isinstance(entry, str):
                 continue
             text = entry.strip()
-            if text.startswith(("/", "~")) or "/tmp/" in text:
-                return True
-        return False
+            if text:
+                paths.append(text)
+        return paths
+
+    def path_is_external(text: str) -> bool:
+        return text.startswith(("/", "~")) or "/tmp/" in text
+
+    def path_is_in_tree(text: str) -> bool:
+        if not text or path_is_external(text):
+            return False
+        return "/" in text or bool(re.search(r"\.[A-Za-z0-9]{1,8}$", text))
 
     for node in msp.get("wbs_nodes") or []:
         if not isinstance(node, dict):
@@ -247,8 +261,11 @@ def compute_completion(
         accepted = str(node.get("status") or "") == "accepted"
         if accepted:
             per[pkey]["accepted_nodes"] += 1
-            if evidence_is_external(node.get("evidence")):
+            paths = evidence_paths(node.get("evidence"))
+            if any(path_is_external(path) for path in paths):
                 per[pkey]["accepted_evidence_external"] += 1
+            if any(path_is_in_tree(path) for path in paths):
+                per[pkey]["accepted_nodes_evidenced_in_tree"] += 1
         else:
             per[pkey]["open_wbs_nodes"] += 1
         if node.get("kind") != "work_package":
@@ -335,11 +352,13 @@ def compute_completion(
             )
         else:
             # Explicit no-work-package rule: green receipt at the snapshot sha, at least one
-            # accepted WBS node whose evidence paths are in-tree, no open WBS node, and no open
-            # card or run in the project's boards. A receipt alone is never done.
+            # accepted WBS node and EVERY accepted node carrying a non-empty in-tree evidence
+            # path (empty/missing evidence never counts), no open WBS node, and no open card or
+            # run in the project's boards. A receipt alone is never done.
             record["done"] = bool(
                 record["green_receipt"]
                 and record["accepted_nodes"] >= 1
+                and record["accepted_nodes_evidenced_in_tree"] == record["accepted_nodes"]
                 and record["open_wbs_nodes"] == 0
                 and record["accepted_evidence_external"] == 0
                 and record["open_cards"] == 0
@@ -519,6 +538,8 @@ def completion_section_lines(
     completion: dict,
     audit_ledger: list | None = None,
     baseline_sha: str = "",
+    snapshot_sha: str = "",
+    baseline_accepted_at: str = "",
 ) -> list[str]:
     """Render the evidence-based completion table the dossier and the harness read."""
     lines = [
@@ -546,12 +567,29 @@ def completion_section_lines(
     ]
     if baseline_sha:
         baseline_keys = ", ".join(completion["baseline_receipt_projects"]) or "none"
-        lines.append(
-            f"| Accepted baseline reconciliation | {fmt(completion['green_receipts_at_baseline'])} "
-            f"green receipt(s) at accepted baseline `{baseline_sha[:10]}` ({baseline_keys}); "
-            "receipts at another sha are stale for completion | "
-            "`docs/evidence/conformance-baseline.json`, `docs/evidence/rework/*.json` |"
-        )
+        snapshot_keys = ", ".join(
+            sorted(
+                key
+                for key, row in completion["projects"].items()
+                if row["green_receipt"]
+            )
+        ) or "none"
+        if snapshot_sha and baseline_sha != snapshot_sha:
+            accepted_note = f" accepted {baseline_accepted_at[:10]}" if baseline_accepted_at else ""
+            lines.append(
+                f"| Baseline record pin | The conformance-baseline record{accepted_note} pins "
+                f"`{baseline_sha}`, which is NOT this snapshot `{snapshot_sha}` — stale pin; "
+                f"green receipts at this snapshot sha: "
+                f"{fmt(completion['green_receipts_at_snapshot'])} ({snapshot_keys}) | "
+                "`docs/evidence/conformance-baseline.json`, `docs/evidence/rework/*.json` |"
+            )
+        else:
+            lines.append(
+                f"| Accepted baseline snapshot | matches this snapshot `{snapshot_sha or baseline_sha}`; "
+                f"{fmt(completion['green_receipts_at_snapshot'])} green receipt(s) at this sha "
+                f"({snapshot_keys}; baseline-pin receipts {baseline_keys}) | "
+                "`docs/evidence/conformance-baseline.json`, `docs/evidence/rework/*.json` |"
+            )
     if isinstance(audit_ledger, list) and audit_ledger:
         rows = [row for row in audit_ledger if isinstance(row, dict)]
         classes = Counter(str(row.get("class") or "") for row in rows)
@@ -580,8 +618,10 @@ def completion_section_lines(
         "snapshot `git_sha`. A project with work packages is done only with a green receipt at "
         "the snapshot sha, at least one accepted proven work package, every work package "
         "proven and every scenario verified. A project with no work package is done only with "
-        "a green receipt at the snapshot sha, at least one accepted WBS node whose evidence is "
-        "in-tree, no open WBS node and no open card or run — a receipt alone is never done. "
+        "a green receipt at the snapshot sha, at least one accepted WBS node and every accepted "
+        "node carrying a non-empty in-tree evidence path (empty/missing or external evidence "
+        "never counts), no open WBS node and no open card or run — a receipt alone is never "
+        "done. "
         "The older studio headline counted only card-linked work packages with an empty DoD "
         "evidence list, so it read 0/36 by construction.",
         "",
@@ -789,6 +829,7 @@ def main() -> int:
         or (baseline_doc.get("snapshot") or {}).get("git_sha")
         or ""
     )
+    baseline_accepted_at = str(baseline_doc.get("accepted_at") or "")
     receipts = load_receipts(args.receipts_dir.resolve())
     completion = compute_completion(
         projects, msp, work, outputs, receipts, git_sha, baseline_sha
@@ -986,7 +1027,9 @@ def main() -> int:
         f"{fmt(completion['green_receipts_at_snapshot'])} green receipt(s) at the snapshot sha."
     )
     add("")
-    for completion_line in completion_section_lines(completion, audit_ledger, baseline_sha):
+    for completion_line in completion_section_lines(
+        completion, audit_ledger, baseline_sha, git_sha, baseline_accepted_at
+    ):
         add(completion_line)
 
     # 2. Definition set map ----------------------------------------------------------------
