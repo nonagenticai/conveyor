@@ -91,6 +91,9 @@ pub fn runner_job_kinds() -> impl Iterator<Item = &'static str> {
         .chain(conveyor_actions::media::EXECUTOR_ONLY_KINDS.iter())
         .copied()
         .chain(std::iter::once(conveyor_actions::verify::VERIFY_COMMAND))
+        .chain(std::iter::once(
+            conveyor_actions::content::build_verify::KIND,
+        ))
 }
 
 /// The runner kinds this build ships, whatever the deployment maps.

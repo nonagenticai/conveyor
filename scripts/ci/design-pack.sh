@@ -633,6 +633,9 @@ DATA=(
   # session 29 (2026-12-24): wire the orphan CONTENT harnesses (WP2 8 scenarios, WP4 10).
   "bash scripts/ci/tests/content_wp2.sh"
   "bash scripts/ci/tests/content_wp4.sh"
+  # session 31 (2026-12-25): CONTENT WP3 (5 scenarios) and WP5 (7 scenarios).
+  "bash scripts/ci/tests/content_wp3.sh"
+  "bash scripts/ci/tests/content_wp5.sh"
   "bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.4"
   "bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.5"
   "bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.6"

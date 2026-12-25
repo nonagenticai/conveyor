@@ -2,7 +2,7 @@
 
 The process model (SPEC D6/D20/D22/D28/D29/D30) makes a **process** the executor: an ordered list
 of steps, each judged against its **SOP** (the `procedure` table). This directory is ONE catalogue:
-the 292 per-type processes (73 card types × four list stages) and the 55 named processes (`cap.*`,
+the 296 per-type processes (74 card types × four list stages) and the 55 named processes (`cap.*`,
 `ask_fr`, `kata.open`, `swebench-fix`) that describe a software-development lifecycle.
 
 ⛔ **There is NO universal tenant seed.** A tenant may run accounting, marketing, software
@@ -61,21 +61,21 @@ explicit `--tenant`.
 |---|---|
 | `types/<card_type>.yaml` | one card type: its SOPs, four list processes, and its process agent |
 | `named.yaml` | the 51 `cap.<family>.<fn>` + `ask_fr` + `kata.open` processes |
-| `manifest.yaml` | the generated index: 292 entries, `key → {type file, list}` |
+| `manifest.yaml` | the generated index: 296 entries, `key → {type file, list}` |
 | `maps.yaml` | the three `process_map` phase DAGs (`it`, `kata`, `py2rust`); applied by `apply_all` after `named.yaml` |
-| `workflows/<name>.yaml` | The reusable tool sequences, published as `workflow` rows a process `call` step resolves (process-first, workflow-second). `catalogue.yaml` ships three: `flow.card-brief`, `flow.card-note`, `flow.document-revise` — each a two-node `{schema: 1, nodes, edges}` document whose templates address `run.inputs.*`. **Scope:** the 348 old n8n flows are not being ported (owner audit 2026-11-10); a sequence earns a row here only when more than one process needs it as one step. The loader skips a key already published, so a tenant's later `workflows.*` edit survives a re-install (`v1-s13-1`); `--reconcile-process-catalogue` publishes a new version when a workflow's seed definition differs. |
+| `workflows/<name>.yaml` | The reusable tool sequences, published as `workflow` rows a process `call` step resolves (process-first, workflow-second). `catalogue.yaml` ships four: `flow.card-brief`, `flow.card-note`, `flow.document-revise` and `content.publication` (CONTENT WP5, 2026-12-25) — the first three are two-node `{schema: 1, nodes, edges}` documents whose templates address `run.inputs.*`. **Scope:** the 348 old n8n flows are not being ported (owner audit 2026-11-10); a sequence earns a row here only when more than one process needs it as one step. The loader skips a key already published, so a tenant's later `workflows.*` edit survives a re-install (`v1-s13-1`); `--reconcile-process-catalogue` publishes a new version when a workflow's seed definition differs. |
 
 
 ## Coverage: which catalogue types have processes, and which do not
 
-The 292 type processes are the **n8n matrix** — 73 card types × four list stages. `seed/catalogue.json`
-declares 87 card-type codes; the five `wf_*` codes (`wf_andon_scope`, `wf_change`, `wf_observe`,
+The 296 type processes are the **n8n matrix** — 74 card types × four list stages. `seed/catalogue.json`
+declares 88 card-type codes; the five `wf_*` codes (`wf_andon_scope`, `wf_change`, `wf_observe`,
 `wf_probe`, `wf_root_cause`, all placed in the `kata` project type) and the other card types outside
 the matrix are **not in that matrix** and therefore have no type file. That is a boundary, not a
 missing import: a card of such a type has no published process, and `process_runs.start` by key is
 the only way one runs. `phase_coverage_check` is the inverse — a type file authored for the flows
 the ledger targets, with no `catalogue.json` entry — and `the_manifest_matches_the_type_files_exactly`
-asserts exactly the 73 × 4 = 292 the matrix defines.
+asserts exactly the 74 × 4 = 296 the matrix defines.
 
 ## `maps.yaml`
 
@@ -194,10 +194,10 @@ The 52 `cap.<family>.<fn>` processes (five functions — `consult`, `create`, `i
 version: 1
 processes:
   - {key: development_bug_fix.READY, file: types/development_bug_fix.yaml, list: ready}
-  # … 292 entries
+  # … 296 entries
 ```
 A test in `crates/store/tests/process_seed.rs` asserts the manifest matches the type files
-exactly (292 entries, four per file) and that every `process:` target in
+exactly (296 entries, four per file) and that every `process:` target in
 `parity/n8n-dispositions.tsv` resolves to a seeded key (the ledger test in
 `crates/actions/tests/n8n_migration.rs`).
 
@@ -221,7 +221,7 @@ catalogue.
 Tests and CI do not depend on embedded install counts. They assert invariants over database rows:
 every published process has steps, every agent step resolves an active agent, a published SOP and
 a capability, every agent names a served model alias, and reported counts match database rows.
-The manifest structure tests still assert the generated index shape (292 type entries, four per
+The manifest structure tests still assert the generated index shape (296 type entries, four per
 type file) and compare it against the registered test tenant's rows.
 
 The test tenant is **DB-registered**: `fixtures/conveyor-test.json` is a runtime fixture document

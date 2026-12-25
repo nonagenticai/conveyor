@@ -33,3 +33,4 @@ pub mod public_links;
 pub mod qa;
 pub mod video_inputs;
 pub mod website_adapter;
+pub mod workbench;
