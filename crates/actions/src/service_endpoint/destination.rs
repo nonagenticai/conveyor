@@ -419,6 +419,8 @@ mod tests {
         );
     }
 
+    /// @verify=TSF3.2.1 — every destination-policy vector matches and every emitted reason code
+    /// is a key of the policy's `reason_codes`.
     #[test]
     fn every_destination_policy_vector_matches() {
         let document = policy_document();

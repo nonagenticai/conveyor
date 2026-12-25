@@ -115,6 +115,77 @@ fn contract_v2_files_are_pinned() {
     assert_eq!(policy["vectors"].as_array().expect("vectors").len(), 32);
 }
 
+/// @verify=TSF3.2.1 — every contract destination-policy vector produces its expected verdict and
+/// reason code, and every reason code emitted is a key of the policy's `reason_codes`.
+#[test]
+fn destination_policy_vectors_and_reason_codes_are_closed() {
+    use conveyor_actions::service_endpoint::destination::{
+        evaluate, policy_document, redirect_refusal,
+    };
+    use std::net::IpAddr;
+
+    let document = policy_document();
+    let codes = document["reason_codes"]
+        .as_object()
+        .expect("the policy carries reason_codes");
+    let parse_ips = |value: Option<&Value>| -> Vec<IpAddr> {
+        value
+            .and_then(Value::as_array)
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(|raw| raw.parse::<IpAddr>().expect("a policy address"))
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let vectors = document["vectors"]
+        .as_array()
+        .expect("the policy carries vectors");
+    assert!(!vectors.is_empty());
+    for vector in vectors {
+        let id = vector["id"].as_str().expect("vector id");
+        let expected = vector["expected"].as_str().expect("vector expected");
+        let reason = vector["reason_code"].as_str().expect("vector reason_code");
+        assert!(
+            codes.contains_key(reason),
+            "{id}: unknown reason {reason:?}"
+        );
+        if let Some(status) = vector.get("response_status").and_then(Value::as_u64) {
+            let refusal = redirect_refusal(status as u16)
+                .unwrap_or_else(|| panic!("{id}: a {status} answer is refused"));
+            assert_eq!(refusal.reason_code, reason, "{id}");
+            assert!(codes.contains_key(refusal.reason_code), "{id}");
+            continue;
+        }
+        let url = vector["url"].as_str().expect("vector url");
+        let initial = parse_ips(vector.get("resolved_addresses_initial"));
+        let connect = vector
+            .get("resolved_addresses_connect")
+            .map(|_| parse_ips(vector.get("resolved_addresses_connect")));
+        let result = evaluate(url, &initial, connect.as_deref());
+        match expected {
+            "allow" => {
+                let got = result.unwrap_or_else(|error| panic!("{id}: must allow: {error:?}"));
+                assert!(codes.contains_key(got), "{id}: emitted {got:?}");
+                assert_eq!(got, reason, "{id}: allowed for the wrong reason");
+            }
+            "refuse" => {
+                let refused = result
+                    .err()
+                    .unwrap_or_else(|| panic!("{id}: {url} must be refused as {reason}"));
+                assert!(codes.contains_key(refused.reason_code), "{id}");
+                assert_eq!(
+                    refused.reason_code, reason,
+                    "{id}: refused for the wrong reason: {refused:?}"
+                );
+            }
+            other => panic!("{id}: unknown expected verdict {other}"),
+        }
+    }
+}
+
 /// @verify=TSF3.2.2 — a query string on the base destination survives the format-path join, with
 /// prefix dedupe preserved.
 #[test]
@@ -208,6 +279,54 @@ async fn strata_deployment_url_requires_https() {
     assert_eq!(accepted.token, "tenant-rag-token");
 
     drop(env);
+}
+
+/// @verify=TSF3.4.1 — the admin REST PUT handler refuses an unknown body member as an RFC 9457
+/// `application/problem+json` `invalid_field` problem naming the member.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn admin_rest_put_unknown_field_is_invalid_field_problem() {
+    use axum::body::to_bytes;
+    use axum::extract::{Path, State};
+    use axum::http::StatusCode;
+    use axum::response::IntoResponse;
+    use conveyor_api::routes::tenant_services::{PortalAdmin, put_service};
+    use conveyor_auth::PortalAdminPrincipal;
+
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let Err(error) = put_service(
+        State(running.state.clone()),
+        PortalAdmin(PortalAdminPrincipal {
+            actor_ref: "sha256:test-operator".to_owned(),
+            sa_azp: "portal-bff-provisioner".to_owned(),
+        }),
+        Path((alice.tenant_id, "llm_medium".to_owned())),
+        Ok(Json(json!({"bogus": true}))),
+    )
+    .await
+    else {
+        panic!("an unknown PUT body member is refused");
+    };
+    let response = error.into_response();
+    assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(
+        response
+            .headers()
+            .get(axum::http::header::CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok()),
+        Some("application/problem+json")
+    );
+    let bytes = to_bytes(response.into_body(), 64 * 1024)
+        .await
+        .expect("read the problem body");
+    let body: Value = serde_json::from_slice(&bytes).expect("the problem body is JSON");
+    assert_eq!(body["type"], "invalid_field", "{body}");
+    assert_eq!(body["errors"][0]["field"], "bogus", "{body}");
+    assert_eq!(body["errors"][0]["code"], "invalid_field", "{body}");
+
+    running.shutdown().await;
 }
 
 /// @verify=TSF3.3.1 — a token-only strata PUT clears a previously stored `destination_url`, so
