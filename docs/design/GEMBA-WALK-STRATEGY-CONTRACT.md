@@ -19,30 +19,35 @@ baseline, the server now carries a complete strategy and GTM action surface:
 
 | Family | Actions | Source |
 |---|---|---|
-| Strategic artefact records over governed documents | `strategy.artefact_set`, `strategy.artefact_get`, `strategy.artefact_list` | `crates/actions/src/strategy.rs:3040,3273,3314`; `crates/store/src/strategy_artefact.rs:18-26`; `migrations/0259_icp_gtm_campaign_management.sql:219-244` |
+| Strategic artefact records over governed documents | `strategy.artefact_set`, `strategy.artefact_get`, `strategy.artefact_list` | `crates/actions/src/strategy.rs:3040,3273,3314`; `crates/store/src/strategy_artefact.rs:18-26`; `migrations/0259_icp_gtm_campaign_management.sql:219-256` (`strategy_artefact_tenant_set_category_key` unique key at `:254-255`) |
 | Strategy sets, claims, brand identity, ICP, personas, segments | `strategy.set_create`, `strategy.set_get`, `strategy.set_list`, `strategy.claim_add`, `strategy.claim_use`, `strategy.brand_identity_set`, `strategy.icp_set`, `strategy.icp_get`, `strategy.icp_list`, `strategy.icp_match`, `strategy.persona_set`, `strategy.segment_set` | `crates/actions/src/strategy.rs:838,992,1036,1115,1206,1240,2388,2477,2549,2879,2612,2692` |
 | GTM engine: plans, cadences, loop runs, steps, campaigns, diagnostics measurements | 18 `gtm.*` actions (`gtm.plan_create/get/list`, `gtm.cadence_set/get/list`, `gtm.run_start/get/list`, `gtm.run_step_get/list/step/complete/fail`, `gtm.campaign_create`, `gtm.measurement_record/get/list`) | `crates/actions/src/gtm.rs:974-2319` |
 | Strategic output-standard templates | seven categories seeded 2026-12-22: `business-model-canvas`, `target-operating-model`, `go-to-market`, `three-horizon-planning`, `enterprise-continuum`, `swot-balanced-scorecard`, `strategic-workshop-sequence` — templates only, `mandatory: true`, `due: false`, no live rows, no approvals | `seed/output-standard.json:299,6507`; [the 2026-12-22 seed note](../evidence/architecture-buildout/arch-strategic-artefact-categories-2026-12-22/README.md) |
 | Approval gates | `strategy.claim.approve` and `strategy.brand_identity.approve` are decided through `approvals.request` / `approvals.decide`; the governed document's publish refuses while any claim or the identity is unapproved | `crates/actions/src/strategy.rs` module doc |
-| Primary UI | the Leptos strategy rooms read `strategy.set_list/get`, `strategy.artefact_list/get`, `strategy.icp_list/get/match`, `models.list`, and `campaign.list` on go-to-market | `apps/web/src/screens/strategy.rs:6-17,499-537` |
+| Primary UI | the Leptos strategy rooms read `strategy.set_list/get`, `strategy.artefact_list/get`, `strategy.icp_list/get/match`, `models.list`, and `campaign.list` on go-to-market | `apps/web/src/screens/strategy.rs:6-19,499-546` |
 | Action registry | 15 `strategy.*` and 18 `gtm.*` names in the 1413-name registry | `docs/design/data/actions.json` |
 
 Each strategic artefact is **one governed document**: `strategy_artefact` stores the record
-(one row per strategy set and category), the `title`, `structure` JSON and the cited approved
-claims, and links the authored content to the existing governed `document` row (`document_id`,
-`document_version`, `body`). `documents.*` keeps revisions, publication and the publish gate
-(`crates/actions/src/strategy.rs:2054-2122`).
+(one row per strategy set and category, unique key `strategy_artefact_tenant_set_category_key`
+at `migrations/0259_icp_gtm_campaign_management.sql:254-255`), the `title`, `structure` JSON
+and the cited approved claims, and links the authored content to the existing governed
+`document` row (`document_id`, `document_version`, `body`; the artefact In/Out structs are
+`crates/actions/src/strategy.rs:2054-2122`). `documents.*` keeps revisions and publication; the
+publish gate `require_publishable_tx` (`crates/actions/src/strategy.rs:1652`; module doc
+`crates/actions/src/strategy.rs:11-16`) runs in `documents.publish` and
+`documents.update(publishable=true)` and refuses while any cited claim or the brand identity
+lacks a current person approval.
 
 ### 1.2 What is absent at the baseline
 
 | Gap | Measured evidence |
 |---|---|
-| Game strategy rooms read none of the strategy contract | `crates/walk-game/data/screens.json:5583-5711`: `/strategy/business-model-canvas`, `/strategy/operating-model` and `/strategy/go-to-market` read only `models.list` (plus `campaign.list` on go-to-market); no `strategy.set_list`, `strategy.set_get`, `strategy.artefact_list`, `strategy.artefact_get` or `strategy.icp_*` read exists |
+| Game strategy rooms read none of the strategy contract | `crates/walk-game/data/screens.json:5583,5617,5651` (the three entries, notes at `:5614,5648,5711`): `/strategy/business-model-canvas`, `/strategy/operating-model` and `/strategy/go-to-market` read only `models.list` (plus `campaign.list` on go-to-market); no `strategy.set_list`, `strategy.set_get`, `strategy.artefact_list`, `strategy.artefact_get` or `strategy.icp_*` read exists |
 | Stale room notes | `screens.json:5614,5648,5711` say "no strategy set list read exists at HEAD", which is false: `strategy.set_list` is `crates/actions/src/strategy.rs:1036` and the web rooms call it |
 | S2 stations bypass the strategy rooms | `crates/walk-game/src/building/workstations.rs:6-8` maps `bmc` → `/design/models`, `om` → `/build/process-map`, `gtm` → `/plan`; `related` (`:101`) offers `/plan`, `/portfolio`, `/meetings` |
 | Spec text predates the routes | `docs/design/GEMBA-WALK-SPEC.md` §4.1 table says the three Strategic 2 rooms have "no route yet (the strategy slices are pending; honest gate)"; §14 says do not invent strategy reads |
 | No game decision record | no `docs/design/GEMBA-WALK-STRATEGY-CONTRACT.md` and no decision on whether the game's Strategy wall uses documents, architecture artefacts or tenant templates |
-| Standard GAPs still open | TC-GAP-01 canvas cells, TC-GAP-02 canvas-block → ArchiMate mapping, TC-GAP-03 SWOT content, TC-GAP-04 Balanced Scorecard measures, TC-GAP-05 workshop notes, TC-GAP-06 deployed solutions, TC-GAP-09 live `architecture_artifact` / model publication of these artefacts ([the 2026-12-22 seed note](../evidence/architecture-buildout/arch-strategic-artefact-categories-2026-12-22/README.md) §2) |
+| Standard GAPs still open | TC-GAP-01 canvas cells, TC-GAP-02 canvas-block → ArchiMate mapping, TC-GAP-03 SWOT content, TC-GAP-04 Balanced Scorecard measures, TC-GAP-05 workshop notes, TC-GAP-06 deployed solutions, TC-GAP-08 BIAN / Business Architecture Guild template content and mapping, TC-GAP-09 live `architecture_artifact` / model publication of these artefacts; only TC-GAP-07 is closed (2026-12-22) ([the 2026-12-22 seed note](../evidence/architecture-buildout/arch-strategic-artefact-categories-2026-12-22/README.md) §2) |
 
 ## 2. Options
 
