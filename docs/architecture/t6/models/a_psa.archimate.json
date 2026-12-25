@@ -37,13 +37,13 @@
     {"key": "r-07", "kind": "serving", "source": "ac-probe", "target": "ba-release"},
     {"key": "r-08", "kind": "serving", "source": "ac-approval", "target": "ba-sponsor"},
     {"key": "r-09", "kind": "realization", "source": "ac-project", "target": "bs-chain"},
-    {"key": "r-10", "kind": "access", "source": "ac-project", "target": "node-postgres"},
-    {"key": "r-11", "kind": "access", "source": "ac-approval", "target": "node-postgres"},
-    {"key": "r-12", "kind": "access", "source": "ac-ci", "target": "node-vcs"},
-    {"key": "r-13", "kind": "access", "source": "ac-merge", "target": "node-vcs"},
-    {"key": "r-14", "kind": "access", "source": "ac-deploy", "target": "node-cluster"},
-    {"key": "r-15", "kind": "access", "source": "ac-probe", "target": "node-cluster"},
-    {"key": "r-16", "kind": "access", "source": "ac-rollback", "target": "node-postgres"}
+    {"key": "r-10", "kind": "association", "source": "ac-project", "target": "node-postgres"},
+    {"key": "r-11", "kind": "association", "source": "ac-approval", "target": "node-postgres"},
+    {"key": "r-12", "kind": "association", "source": "ac-ci", "target": "node-vcs"},
+    {"key": "r-13", "kind": "association", "source": "ac-merge", "target": "node-vcs"},
+    {"key": "r-14", "kind": "association", "source": "ac-deploy", "target": "node-cluster"},
+    {"key": "r-15", "kind": "association", "source": "ac-probe", "target": "node-cluster"},
+    {"key": "r-16", "kind": "association", "source": "ac-rollback", "target": "node-postgres"}
   ],
   "views": [
     {

@@ -1,0 +1,42 @@
+{
+  "action": "tranches.list",
+  "input": {
+    "include_retired": true,
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac"
+  },
+  "items_total": 18,
+  "read_at": "2026-12-22T07:31:35Z",
+  "tenant": "nonagentic",
+  "tranches_16_17": [
+    {
+      "authorisation_review_id": null,
+      "authorised_at": null,
+      "baseline_ref": null,
+      "entry_criteria": "the tranche-15 review decides continue",
+      "exit_criteria": "M7 retires the old applications and the remaining w2v services, the drop register is signed, and live probes pass",
+      "id": "01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6",
+      "name": "Tranche 16",
+      "number": 16,
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "retired_reason": "",
+      "review_at": "2026-12-21T20:42:25.957917Z",
+      "state": "closed",
+      "version": 3
+    },
+    {
+      "authorisation_review_id": "01a29a57-6339-7860-bf80-284235ea0fd9",
+      "authorised_at": "2026-12-21T20:42:25.957917Z",
+      "baseline_ref": null,
+      "entry_criteria": "the owner-authorised architecture buildout follows the 2026-12-19 architecture decisions (#3100) and the TOGAF architecture capability precedence; the 29 architecture units are opened and wave 1 (#3146\u2013#3149) is in flight",
+      "exit_criteria": "every project milestone is met with published evidence: Preliminary foundations complete, PF-1 v5 and citation truth published, capability catalogue and data truth live, Motivation/Strategy model core bound and traced, Phase B business layer and strategy artefacts authored, and the live ADM gate enforced; the review records continue, pause or stop",
+      "id": "01a29281-cf55-7e8a-82bb-903f1b6a28e5",
+      "name": "Tranche 17 \u2014 Architecture buildout",
+      "number": 17,
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "retired_reason": "",
+      "review_at": null,
+      "state": "authorised",
+      "version": 2
+    }
+  ]
+}

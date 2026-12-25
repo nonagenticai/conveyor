@@ -1,0 +1,177 @@
+# AS-02 Programme, tranche and cadence — acceptance step bindings.
+# The given "an authorised programme manager in a tenant scope" is the shared pattern in
+# proof/bindings/as-01-portfolio.toml and is reused, not duplicated.
+
+[[step]]
+kind = "given"
+pattern = "a planned tranche in a programme"
+[step.emit]
+kind = "precondition"
+name = "tranche_planned"
+[step.emit.args]
+state = "planned"
+
+[[step]]
+kind = "given"
+pattern = "a programme at version 1"
+[step.emit]
+kind = "precondition"
+name = "programme_version"
+[step.emit.args]
+version = "1"
+
+[[step]]
+kind = "given"
+pattern = "a cadence with an accepted, evidenced deliverable"
+[step.emit]
+kind = "precondition"
+name = "cadence_evidenced_deliverable"
+[step.emit.args]
+accepted = true
+evidenced = true
+
+[[step]]
+kind = "when"
+pattern = "programmes.stream_create and programmes.project_assign are invoked"
+[step.emit]
+kind = "when"
+action = "programmes.stream_create"
+
+[[step]]
+kind = "when"
+pattern = "tranches.retire is invoked while the tranche is under review"
+[step.emit]
+kind = "when"
+action = "tranches.retire"
+
+[[step]]
+kind = "when"
+pattern = "programme_config.set is invoked with an If-Match, then again with a stale version or a malformed document"
+[step.emit]
+kind = "when"
+action = "programme_config.set"
+
+[[step]]
+kind = "when"
+pattern = "cadences.demo is invoked twice and cadences.retro is invoked with findings"
+[step.emit]
+kind = "when"
+action = "cadences.demo"
+
+[[step]]
+kind = "then"
+pattern = "a duplicate stream code is refused with a 409"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+
+[[step]]
+kind = "then"
+pattern = "a stream from another programme is refused with a 422 naming programme_id"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+code = "stream_programme_mismatch"
+names = "programme_id"
+
+[[step]]
+kind = "then"
+pattern = "programmes.stream_matrix reports every stream × tranche cell and the unassigned projects"
+[step.emit]
+kind = "clause"
+name = "response_contains"
+[step.emit.args]
+action = "programmes.stream_matrix"
+cells = "every_stream_tranche"
+unassigned = "included"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with a 409 tranche_under_review and the state is unchanged"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "tranche_under_review"
+state = "unchanged"
+
+[[step]]
+kind = "then"
+pattern = "once the review ends the same call sets state retired with its reason and leaves the plan view"
+[step.emit]
+kind = "clause"
+name = "field_equals"
+[step.emit.args]
+entity = "tranche"
+field = "state"
+value = "retired"
+reason = "recorded"
+plan_view = "excluded"
+
+[[step]]
+kind = "then"
+pattern = "the write advances the version once and a stale If-Match is refused with a 412"
+[step.emit]
+kind = "clause"
+name = "field_equals"
+[step.emit.args]
+entity = "programme_config"
+field = "version"
+value = "2"
+stale_status = "412"
+
+[[step]]
+kind = "then"
+pattern = "a malformed document is refused with a 422 shared_config_invalid"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+code = "shared_config_invalid"
+
+[[step]]
+kind = "then"
+pattern = "programme_config.get returns the document to its own tenant only"
+[step.emit]
+kind = "clause"
+name = "tenant_scoped"
+[step.emit.args]
+action = "programme_config.get"
+entity = "programme_config"
+visibility = "own_tenant_only"
+
+[[step]]
+kind = "then"
+pattern = "the repeat demo returns the same approval_id and exactly one approval row exists"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "approval_decision"
+count = 1
+approval_id = "same"
+
+[[step]]
+kind = "then"
+pattern = "an evidenceless deliverable or finding is refused with a 422"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+
+[[step]]
+kind = "then"
+pattern = "cadences.refine rescores WSJF and records the prior score"
+[step.emit]
+kind = "clause"
+name = "rescored"
+[step.emit.args]
+metric = "wsjf"
+prior_score = "recorded"

@@ -628,15 +628,37 @@ def check_generated(root: Path, warnings: list[str] | None = None) -> list[str]:
     return errors
 
 
+def acceptance_pin(root: Path, key: str) -> str | None:
+    """The acceptance manifest's pinned target status for `<KEY>-project`, when it has one.
+
+    Same rule as `scripts/audit-programme-conformance.py::acceptance_status`: a manifest that pins
+    `active` holds the project open by decision (for example S05 until its gate properties
+    execute, T18/T14 by their acceptance, and a reopened project whose acceptance pins `active`),
+    so the frozen seed's historical `closed` status is not drift against the live row.
+    """
+    path = root / "acceptance/programme" / f"{key}.toml"
+    if not path.is_file():
+        return None
+    text = path.read_text(encoding="utf-8")
+    match = re.search(
+        r'\[\[check\]\]\s*id\s*=\s*"' + re.escape(key) + r'-project".*?status\s*=\s*"(\w+)"',
+        text,
+        re.S,
+    )
+    return match.group(1) if match else None
+
+
 def seed_live_statuses(
-    seed: object, live: object
+    seed: object, live: object, root: Path | None = None
 ) -> tuple[dict[str, str], list[str], list[str]]:
     """Compare the seed and live project statuses; the live snapshot is authoritative.
 
     Returns `(merged, errors, warnings)`. `merged` carries every key in either file with the live
     status when the key is in the live snapshot and the seed status otherwise (so a live-only
     project is included and a reopened project reads its live status). A status disagreement for
-    a project carried by both files is an error (T3's `seed_live_drift`, FRESH.5); membership
+    a project carried by both files is an error (T3's `seed_live_drift`, FRESH.5) unless the
+    project's acceptance manifest pins the live status (`acceptance_pin`), in which case the
+    project is open by decision and the seed's historical status is not drift; membership
     drift — a key in only one file — is a warning naming the key.
     """
 
@@ -665,6 +687,8 @@ def seed_live_statuses(
             continue
         merged[key] = current
         if seeded != current:
+            if root is not None and acceptance_pin(root, key) == current:
+                continue
             errors.append(f"seed_live_drift: {key} (seed '{seeded}', live '{current}')")
     return merged, errors, warnings
 
@@ -680,7 +704,7 @@ def check_seeds(root: Path, warnings: list[str] | None = None) -> list[str]:
     warnings = warnings if warnings is not None else []
     seed = _read_json(root / "seed/programme.json")
     live = _read_json(root / "docs/design/data/programme.json")
-    _, errors, drift_warnings = seed_live_statuses(seed, live)
+    _, errors, drift_warnings = seed_live_statuses(seed, live, root)
     warnings.extend(drift_warnings)
     return errors
 

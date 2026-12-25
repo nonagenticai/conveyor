@@ -99,7 +99,7 @@ new_map = {
     "wbs_node": "wbs_node",
     "approval": "approval",
 }
-expected_map = {**legacy_map, **new_map}
+expected_map = {**legacy_map, **new_map, "architecture_contract": "architecture_contract"}
 
 
 def parse_end_types(text):

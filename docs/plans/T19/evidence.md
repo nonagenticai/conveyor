@@ -42,7 +42,7 @@ run at the branch head (the PR's CI is the merge gate).
 | D4 | majority records each seat and keeps dissent | `meetings_decision.rs::majority_records_each_seat_and_keeps_dissent` | pass |
 | D4 | a meeting never lowers dual control | `meetings_decision.rs::a_meeting_never_lowers_dual_control` | pass |
 | D4 | a tie defers; observers never count | `meetings_decision.rs::a_tie_defers_and_observers_do_not_count` | pass |
-| D4 | P4 excludes the judged seat | `meetings_decision.rs::the_conflict_rule_excludes_the_judged_seat` | pass |
+| D4 | AP-03 excludes the judged seat | `meetings_decision.rs::the_conflict_rule_excludes_the_judged_seat` | pass |
 | D4 | a unanimous reject resolves rejected | `meetings_decision.rs::a_unanimous_reject_resolves_rejected` | pass |
 | D5 | a commitment needs owner and date | `meetings_outcomes.rs::a_commitment_needs_owner_and_date` | pass |
 | D5 | an action becomes a card | `meetings_outcomes.rs::an_action_becomes_a_card` | pass |

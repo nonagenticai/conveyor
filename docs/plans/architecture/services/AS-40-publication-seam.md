@@ -67,10 +67,10 @@ Feature: Publication seam
 
 | @verify | Verify |
 |---|---|
-| `svc-40.1` | `cargo test -p conveyor-api --test publish_action` |
-| `svc-40.2` | `cargo test -p conveyor-api --test publish_action` |
-| `svc-40.3` | to create at `crates/api/tests/publish_action.rs::a_harness_failure_is_reported_not_half_published` |
-| `svc-40.4` | `cargo test -p conveyor-api --test publish_action` |
+| `svc-40.1` | `cargo test -p conveyor-actions --test integration w1::w1_publish_is_gated_and_versioned` |
+| `svc-40.2` | `cargo test -p conveyor-actions --test integration w1::w1_publish_is_gated_and_versioned` |
+| `svc-40.3` | `cargo test -p conveyor-api --test integration publish_action::a_harness_failure_is_reported_not_half_published` |
+| `svc-40.4` | `cargo test -p conveyor-actions --test integration w1::w1_publish_is_gated_and_versioned` |
 
 ## INVEST
 
@@ -81,16 +81,16 @@ Feature: Publication seam
 | **Valuable** | realises C-15; W1 (unit #2457) has no service-level BDD today |
 | **Estimable** | `publish.start` and `publish.status` are in `actions.json`; `crates/api/tests/publish_action.rs` exists |
 | **Small** | one action family, one issue, one PR |
-| **Testable** | four scenarios; three existing commands and one `to create` |
+| **Testable** | four scenarios: svc-40.1/2/4 have named tests in `crates/actions/tests/w1.rs` (`w1::w1_publish_is_gated_and_versioned`) and svc-40.3 in `crates/api/tests/publish_action.rs` (`publish_action::a_harness_failure_is_reported_not_half_published`), both modules of their crate's `integration` test target |
 
 ## Definition of done
 
 | @verify | Evidence | Verify passed at PR head |
 |---|---|---|
-| `svc-40.1` | a new version served | `cargo test -p conveyor-api --test publish_action` |
-| `svc-40.2` | 409, no publish | `cargo test -p conveyor-api --test publish_action` |
-| `svc-40.3` | failure reported, no served partial revision | to create at `crates/api/tests/publish_action.rs::a_harness_failure_is_reported_not_half_published` |
-| `svc-40.4` | new version served, prior retrievable | `cargo test -p conveyor-api --test publish_action` |
+| `svc-40.1` | a new version served | `cargo test -p conveyor-actions --test integration w1::w1_publish_is_gated_and_versioned` |
+| `svc-40.2` | 409, no publish | `cargo test -p conveyor-actions --test integration w1::w1_publish_is_gated_and_versioned` |
+| `svc-40.3` | failure reported, no served partial revision | `cargo test -p conveyor-api --test integration publish_action::a_harness_failure_is_reported_not_half_published` |
+| `svc-40.4` | new version served, prior retrievable | `cargo test -p conveyor-actions --test integration w1::w1_publish_is_gated_and_versioned` |
 
 Invariant proved: **INV-SVC-6** (evidence behind the publish) and **INV-SVC-1** (versions by
 pinned reference).

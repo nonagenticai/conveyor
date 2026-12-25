@@ -29,7 +29,7 @@
     {"key": "r-06", "kind": "realization", "source": "ac-worker", "target": "bs-execdoc"},
     {"key": "r-07", "kind": "realization", "source": "ac-approval", "target": "bs-execdoc"},
     {"key": "r-08", "kind": "realization", "source": "ac-revision", "target": "bs-execdoc"},
-    {"key": "r-09", "kind": "access", "source": "ac-store", "target": "node-postgres"},
+    {"key": "r-09", "kind": "association", "source": "ac-store", "target": "node-postgres"},
     {"key": "r-10", "kind": "serving", "source": "ac-surface", "target": "ba-author"},
     {"key": "r-11", "kind": "serving", "source": "ac-approval", "target": "ba-approver"}
   ],

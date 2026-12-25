@@ -347,8 +347,15 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
           row15: row("15")?.innerText || "",
           row15Tone: row("15")?.querySelector('[data-progress="tranche-state"] .badge')?.className || "",
           row16: row("16")?.innerText || "",
+          row16Tone: row("16")?.querySelector('[data-progress="tranche-state"] .badge')?.className || "",
+          row17: row("17")?.innerText || "",
+          row17Tone: row("17")?.querySelector('[data-progress="tranche-state"] .badge')?.className || "",
           detailState: detailState?.textContent || "",
           detailTone: detailState?.querySelector(".badge")?.className || "",
+          detailText: document.querySelector("#main dl.kv")?.innerText || "",
+          detailFlags: [...document.querySelectorAll("#main dl.kv [data-progress='tranche-flag']")].map(
+            (el) => el.getAttribute("data-flag") || "",
+          ),
           heading: document.querySelector("#main h2:last-of-type")?.textContent || "",
           review: document.querySelector('[data-progress="tranche-reconciliation-review"]')?.textContent || "",
         };
@@ -368,23 +375,44 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
     await waitForText(page, "Review · tranche 15");
     tr = await trancheState();
     check(/authorised/.test(tr.row15) && /\bgreen\b/.test(tr.row15Tone) && !/amber/.test(tr.row15Tone), "an authorised tranche state is not a warning colour");
-    const t15Text = await content(page);
     check(
-      t15Text.includes("2026-12-15T10:53:46") && t15Text.includes("review_missing"),
-      "tranche 15 shows its authorised_at and its review_missing flag",
+      tr.detailText.includes("2026-12-15T10:53:46") && tr.detailFlags.includes("review_missing"),
+      "tranche 15 shows its authorised_at and its review_missing flag in the detail",
     );
     check(
-      (await page.locator('[data-progress="tranche-flag"][data-flag="review_missing"]').count()) >= 1 &&
+      (await page.locator('#main dl.kv [data-progress="tranche-flag"][data-flag="review_missing"]').count()) >= 1 &&
         /amber/.test(
           await page
-            .locator('[data-progress="tranche-flag"][data-flag="review_missing"] .badge')
+            .locator('#main dl.kv [data-progress="tranche-flag"][data-flag="review_missing"] .badge')
             .first()
             .getAttribute("class") || "",
         ),
       "the review_missing flag is visibly marked as a warning",
     );
+    await page.locator('[data-progress="tranche-row"][data-tranche="16"] [data-v2="msp-tranche"]').click();
+    await waitForText(page, "Review · tranche 16");
+    tr = await trancheState();
+    check(
+      /closed/.test(tr.row16) &&
+        /\bgreen\b/.test(tr.row16Tone) &&
+        !/amber/.test(tr.row16Tone) &&
+        /closed/.test(tr.detailState),
+      "tranche 16 is closed after its continue review",
+    );
+    check(
+      tr.detailFlags.length === 0 && /continue/.test(tr.review),
+      "tranche 16 carries no review_missing flag and records the continue review",
+    );
     await page.locator('[data-progress="tranche-row"][data-tranche="17"] [data-v2="msp-tranche"]').click();
     await waitForText(page, "Review · tranche 17");
+    tr = await trancheState();
+    check(
+      /authorised/.test(tr.row17) &&
+        /\bgreen\b/.test(tr.row17Tone) &&
+        !/amber/.test(tr.row17Tone) &&
+        tr.detailFlags.includes("review_missing"),
+      "tranche 17 shows its review_missing flag rather than a false green",
+    );
     const t17Text = await content(page);
     check(t17Text.includes("review_missing"), "tranche 17 shows its review_missing flag rather than a false green");
     check(
@@ -402,7 +430,9 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
       `${programme.projects.length} live`,
       `${seedTotal} seed`,
       `${mspData.tranches.length} tranches`,
-      ...Object.entries(trancheStates).map(([state, n]) => `${n} ${state}`),
+      ...Object.entries(trancheStates)
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([state, n]) => `${n} ${state}`),
       "review_missing",
       FMT(outputsCount),
       "architecture-artifact-instance",

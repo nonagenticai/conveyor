@@ -1,0 +1,148 @@
+# AS-32 Blog acceptance step bindings.
+# Patterns are anchored to the whole trimmed step text.
+
+[[step]]
+kind = "given"
+pattern = "a commissioned blog register row with no active claim signal"
+[step.emit]
+kind = "precondition"
+name = "commissioned_blog_row_no_claim"
+[step.emit.args]
+claim_signal = "none"
+
+[[step]]
+kind = "given"
+pattern = "an authored draft with all seven beats and a claim contract"
+[step.emit]
+kind = "precondition"
+name = "authored_draft_seven_beats_claim_contract"
+[step.emit.args]
+beats = 7
+contract = "claim"
+
+[[step]]
+kind = "given"
+pattern = "a certified dossier and a publish plan within the artefact set"
+[step.emit]
+kind = "precondition"
+name = "certified_dossier_publish_plan"
+
+[[step]]
+kind = "given"
+pattern = "a blog pull request that is not merged"
+[step.emit]
+kind = "precondition"
+name = "blog_pr_unmerged"
+[step.emit.args]
+merged = false
+
+[[step]]
+kind = "when"
+pattern = "blog.start is invoked for that row and slug"
+[step.emit]
+kind = "when"
+action = "blog.start"
+
+[[step]]
+kind = "when"
+pattern = "blog.render is invoked"
+[step.emit]
+kind = "when"
+action = "blog.render"
+
+[[step]]
+kind = "when"
+pattern = "blog.publish is invoked with a repository credential"
+[step.emit]
+kind = "when"
+action = "blog.publish"
+
+[[step]]
+kind = "when"
+pattern = "blog.verify_retrieval is invoked for it"
+[step.emit]
+kind = "when"
+action = "blog.verify_retrieval"
+
+[[step]]
+kind = "then"
+pattern = "one project, card, brief document and run are written"
+[step.emit]
+kind = "clause"
+name = "rows_written"
+[step.emit.args]
+entities = ["project", "card", "brief_document", "run"]
+count_each = 1
+
+[[step]]
+kind = "then"
+pattern = "a replay returns the same ids with outcome replayed"
+[step.emit]
+kind = "clause"
+name = "idempotent_replay"
+[step.emit.args]
+same_ids = true
+outcome = "replayed"
+
+[[step]]
+kind = "then"
+pattern = "one text/html article document is stored with one section per beat in fixed order"
+[step.emit]
+kind = "clause"
+name = "article_document_stored"
+[step.emit.args]
+count = 1
+media_type = "text/html"
+sections = 7
+order = "fixed"
+
+[[step]]
+kind = "then"
+pattern = "an unregistered citation is refused with citation_unregistered"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "any"
+code = "citation_unregistered"
+
+[[step]]
+kind = "then"
+pattern = "exactly one branch, one commit and one pull request are opened"
+[step.emit]
+kind = "clause"
+name = "one_of_each"
+[step.emit.args]
+entities = ["branch", "commit", "pull_request"]
+count = 1
+
+[[step]]
+kind = "then"
+pattern = "no merge call is made and the commit is signed off by the transport identity"
+[step.emit]
+kind = "clause"
+name = "no_merge_and_dco"
+[step.emit.args]
+merge_calls = 0
+signoff = "transport_identity"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with a 409 pr_not_merged"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "pr_not_merged"
+
+[[step]]
+kind = "then"
+pattern = "a still-running resync reports unverified, never a pass"
+[step.emit]
+kind = "clause"
+name = "outcome"
+[step.emit.args]
+name = "unverified"
+resync = "running"
+pass = false

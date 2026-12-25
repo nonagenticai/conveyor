@@ -1473,12 +1473,12 @@ class WriteProofs(unittest.TestCase):
             # Re-measured 2026-12-21 after merging #3177: the GitHub channel's write action
             # development_projects.sync_github adds one write claim: 623 writes, 45 destructive,
             # 28 spend, one send.
-            # Re-measured at the 2026-12-23 merge of main's #3542/#3530/#3543 (667 writes,
-            # 45 destructive, 32 spend, two send) with this lane's #3382 effect classes
-            # (blog.publish is the publish class; prompt_recipes.discard destructive;
-            # prompt_recipes.update write): 666 writes, one publish, 46 destructive, 32 spend,
-            # two send.
-            {"write": 666, "publish": 1, "destructive": 46, "spend": 32, "send": 2},
+            # Re-measured 2026-12-24 on the merge of main's #3471 (prompt parts, #3382 effect
+            # classes: blog.publish publish, prompt_recipes.discard destructive,
+            # prompt_recipes.update write) with the architecture buildout lane (WP-2 #3154
+            # architecture.assessments_remove destructive, #3530/#3361): 666 writes, one
+            # publish, 47 destructive, 32 spend, two send.
+            {"write": 666, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1610,13 +1610,14 @@ class WriteProofs(unittest.TestCase):
         # Re-measured after merging CONTENT WP4/WP2 and the T6 development gate-set with the
         # agent-platform adoption lane (#3353-#3356) and this lane's #3382 classifications
         # (decks.slide_preview bound, blog.publish publish class, benefits.realization_plan and
-        # development_projects.deploy/live_verify bound to their executed tests):
-        # 602 bindings and 146 residuals reproduce.
+        # development_projects.deploy/live_verify bound to their executed tests) and the
+        # architecture buildout lane's 62 unmeasured declared write-class actions carried as
+        # owned residuals: 602 bindings and 209 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("602 bindings and 146 residuals reproduce", generated.stdout)
+        self.assertIn("602 bindings and 209 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
@@ -2982,8 +2983,9 @@ class ReadProof(unittest.TestCase):
             if row["kind"] == "action" and str(row["subject"]).startswith("architecture.")
         ]
         # #2353 recorded 42 rows; #2983 adds architecture.waivers_close and waivers_renew,
-        # so the served architecture set is 44 rows, each classed.
-        self.assertEqual(len(rows), 44, "the architecture action set changed without a re-record")
+        # so the served architecture set is 44 rows, each classed; 2026-12-22 the architecture
+        # buildout lane's WP-2 (#3154) adds architecture.assessments_remove -> 45 rows.
+        self.assertEqual(len(rows), 45, "the architecture action set changed without a re-record")
         for row in rows:
             self.assertNotIn("schema gate only", row.get("reason") or "", row["id"])
             self.assertIn(

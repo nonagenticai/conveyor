@@ -3,9 +3,9 @@
 
 Usage: python3 05-model/check_business_model.py [model.json]
 
-Checks the business-family catalogues, C-11/BS-11 exclusion, the profile's 6 Business kinds and
-11 relationship kinds, endpoint kinds per relationship direction, SameLayer rule, meta.source on
-every relationship, the Strategy reference slice, and view/connection consistency.
+Checks the business-family catalogues, C-11/BS-11 exclusion, the 61-kind profile's Business kinds,
+the 11 relationship kinds, endpoint kinds per relationship direction, the ArchiMate 3.2 registry
+matrix, meta.source on every relationship, the Strategy reference slice, and view/connection consistency.
 Profile + reference legality only; not render, hash, publish, DB or certification.
 """
 from __future__ import annotations
@@ -18,25 +18,31 @@ DEFAULT = HERE.parents[2] / "docs/architecture/conveyor-strategy/models/business
 PROFILE_RS = HERE.parents[2] / "crates/domain/src/profile/archimate.rs"
 
 KINDS = {
- "business_actor":"Business","business_role":"Business","business_process":"Business",
- "business_function":"Business","business_service":"Business","business_object":"Business",
- "application_component":"Application","application_service":"Application",
- "application_interface":"Application","data_object":"Application",
- "node":"Technology","system_software":"Technology","technology_service":"Technology",
- "artifact":"Technology","resource":"Strategy","capability":"Strategy",
- "course_of_action":"Strategy","value_stream":"Strategy","stakeholder":"Motivation",
- "driver":"Motivation","assessment":"Motivation","goal":"Motivation","outcome":"Motivation",
- "requirement":"Motivation","principle":"Motivation","work_package":"Implementation",
- "deliverable":"Implementation","gap":"Implementation","grouping":"Composite","location":"Composite",
+ "resource": "Strategy", "capability": "Strategy", "value_stream": "Strategy", "course_of_action": "Strategy",
+ "business_actor": "Business", "business_role": "Business", "business_collaboration": "Business", "business_interface": "Business",
+ "business_process": "Business", "business_function": "Business", "business_interaction": "Business", "business_event": "Business",
+ "business_service": "Business", "business_object": "Business", "contract": "Business", "representation": "Business",
+ "product": "Business", "application_component": "Application", "application_collaboration": "Application", "application_interface": "Application",
+ "application_function": "Application", "application_interaction": "Application", "application_process": "Application", "application_event": "Application",
+ "application_service": "Application", "data_object": "Application", "node": "Technology", "device": "Technology",
+ "system_software": "Technology", "technology_collaboration": "Technology", "technology_interface": "Technology", "path": "Technology",
+ "communication_network": "Technology", "technology_function": "Technology", "technology_process": "Technology", "technology_interaction": "Technology",
+ "technology_event": "Technology", "technology_service": "Technology", "artifact": "Technology", "equipment": "Physical",
+ "facility": "Physical", "distribution_network": "Physical", "material": "Physical", "stakeholder": "Motivation",
+ "driver": "Motivation", "assessment": "Motivation", "goal": "Motivation", "outcome": "Motivation",
+ "principle": "Motivation", "requirement": "Motivation", "constraint": "Motivation", "meaning": "Motivation",
+ "value": "Motivation", "work_package": "Implementation", "deliverable": "Implementation", "implementation_event": "Implementation",
+ "plateau": "Implementation", "gap": "Implementation", "location": "Composite", "grouping": "Composite",
+ "junction": "Composite",
 }
 RELS = {
- "composition":"SameLayer","aggregation":"SameLayer","assignment":"Any","realization":"Any",
- "serving":"Any","access":"Any","influence":"Any","triggering":"Any","flow":"Any",
- "specialization":"SameLayer","association":"SameLayer",
+ "composition": "Matrix", "aggregation": "Matrix", "assignment": "Matrix", "realization": "Matrix",
+ "serving": "Matrix", "access": "Matrix", "influence": "Matrix", "triggering": "Matrix",
+ "flow": "Matrix", "specialization": "Matrix", "association": "Matrix",
 }
 FAMILIES = {
  "ba": ("business_actor", 1, 11, set(), "business actors"),
- "br": ("business_role", 1, 38, set(), "business roles"),
+ "br": ("business_role", 1, 40, set(), "business roles (BR-01..BR-40 required minimum)"),
  "bf": ("business_function", 1, 14, set(), "business functions"),
  "bp": ("business_process", 1, 19, set(), "business processes"),
  "bs": ("business_service", 1, 22, {11}, "business services (BS-11 deferred/excluded)"),
@@ -62,9 +68,41 @@ ALLOWED_PAIRS = {
 }
 
 
+def _load_matrix():
+    try:
+        text = PROFILE_RS.read_text(encoding="utf-8")
+        tb = text.split("pub static MATRIX_TARGETS", 1)[1].split("];", 1)[0]
+        mb = text.split("pub static RELATIONSHIP_MATRIX", 1)[1].split("];", 1)[0]
+    except (OSError, IndexError):
+        return [], {}
+    targets = re.findall(r'"([a-z_]+)"', tb)
+    rows = {
+        (s, r): int(mask, 16)
+        for s, r, mask in re.findall(
+            r'\("([a-z_]+)",\s*"([a-z_]+)",\s*(0x[0-9a-fA-F]+)\)', mb
+        )
+    }
+    return targets, rows
+
+
+MATRIX_TARGETS, RELATIONSHIP_MATRIX = _load_matrix()
+
+
+def matrix_legal(kind: str, source_kind: str, target_kind: str) -> bool:
+    if not MATRIX_TARGETS:
+        return False
+    if target_kind not in MATRIX_TARGETS:
+        return False
+    bit = MATRIX_TARGETS.index(target_kind)
+    mask = RELATIONSHIP_MATRIX.get((source_kind, kind))
+    return mask is not None and bool((mask >> bit) & 1)
+
+
 def main() -> int:
     path = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else DEFAULT
     errors: list[str] = []
+    if not MATRIX_TARGETS or not RELATIONSHIP_MATRIX:
+        errors.append("the ArchiMate 3.2 relationship matrix was not parsed from the profile source")
     try:
         model = json.loads(path.read_text())
     except Exception as exc:
@@ -78,7 +116,7 @@ def main() -> int:
         if k in els: errors.append(f"duplicate element key {k}")
         els[k] = e
         if e.get("kind") not in KINDS:
-            errors.append(f"{k}: kind {e.get('kind')!r} out of 30-kind profile")
+            errors.append(f"{k}: kind {e.get('kind')!r} out of 61-kind profile")
         meta = e.get("meta") or {}
         if meta.get("key") != k:
             errors.append(f"{k}: meta.key != key")
@@ -92,7 +130,7 @@ def main() -> int:
             kind, lo, hi, excluded, desc = FAMILIES[fam]
             if n in excluded:
                 errors.append(f"{k} (Sales) is deferred and must be absent")
-            elif not (lo <= n <= hi):
+            elif n < lo:
                 errors.append(f"{k}: out of bounds for {desc}")
             if e.get("kind") != kind:
                 errors.append(f"{k}: expected kind {kind}, got {e.get('kind')!r}")
@@ -102,6 +140,10 @@ def main() -> int:
         missing = sorted(expected - fam_seen[fam])
         if missing:
             errors.append(f"missing {desc}: " + ", ".join(f"{fam}-{n:02d}" for n in missing))
+    if len(els) < 164:
+        errors.append(f"expected at least 164 elements, got {len(els)}")
+    if len(model.get("relationships", [])) < 318:
+        errors.append(f"expected at least 318 relationships, got {len(model.get('relationships', []))}")
     if "c-11" in els:
         errors.append("c-11 (C-11 Sales, deferred) must be absent")
     if "st-14" not in els:
@@ -130,15 +172,15 @@ def main() -> int:
             errors.append(f"duplicate edge {kind} {s} -> {t}")
         triples.add((kind, s, t))
         sk, tk = els[s]["kind"], els[t]["kind"]
-        if RELS[kind] == "SameLayer" and KINDS[sk] != KINDS[tk]:
-            errors.append(f"{rk}: SameLayer violation {kind} {s}({sk}) -> {t}({tk})")
+        if RELS[kind] == "Matrix" and not matrix_legal(kind, sk, tk):
+            errors.append(f"{rk}: illegal {kind} under the ArchiMate 3.2 matrix {s}({sk}) -> {t}({tk})")
         if (kind, sk, tk) not in ALLOWED_PAIRS:
             errors.append(f"{rk}: disallowed endpoint kinds {kind} {sk} -> {tk} ({s} -> {t})")
         if kind == "realization" and t == "st-14":
             errors.append(f"{rk}: active process realizes deferred stage ST-14")
     views = model.get("views", [])
-    if not (3 <= len(views) <= 5):
-        errors.append(f"expected 3-5 views, got {len(views)}")
+    if len(views) < 5:
+        errors.append(f"expected at least 5 views, got {len(views)}")
     for v in views:
         vk = v.get("key"); placed = set(); poss = set()
         if v.get("kind") != "archimate_view":
@@ -175,7 +217,7 @@ def main() -> int:
     print("families: " + ", ".join(f"{f.upper()}={len(fam_seen[f])}" for f in FAMILIES) + f", C={len(caps)}")
     print(f"relationships: {len(model['relationships'])} (kinds: " + ", ".join(f"{k}={v}" for k, v in sorted(Counter(r['kind'] for r in model['relationships']).items())) + ")")
     print("views: " + ", ".join(f"{v['key']}={len(v['objects'])}/{len(v['connections'])}" for v in views))
-    print("C-11/BS-11 absent; ST-14 not realized by an active process; SameLayer and endpoint directions satisfied")
+    print("C-11/BS-11 absent; ST-14 not realized by an active process; matrix legality and endpoint directions satisfied")
     print("Scope: profile + reference legality only; not render, hash, publish, DB or certification")
     return 0
 

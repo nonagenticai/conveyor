@@ -46,8 +46,8 @@
     {"key": "r-13", "kind": "composition", "source": "ac-domain", "target": "ac-policy"},
     {"key": "r-14", "kind": "serving", "source": "ac-maymove", "target": "ba-teams"},
     {"key": "r-15", "kind": "serving", "source": "ac-domain", "target": "ba-reviewer"},
-    {"key": "r-16", "kind": "access", "source": "ac-domain", "target": "node-postgres"},
-    {"key": "r-17", "kind": "access", "source": "ac-policy", "target": "node-postgres"},
+    {"key": "r-16", "kind": "association", "source": "ac-domain", "target": "node-postgres"},
+    {"key": "r-17", "kind": "association", "source": "ac-policy", "target": "node-postgres"},
     {"key": "r-18", "kind": "flow", "source": "ac-maymove", "target": "ac-card"},
     {"key": "r-19", "kind": "flow", "source": "ac-card", "target": "ac-run"},
     {"key": "r-20", "kind": "triggering", "source": "ac-approval", "target": "ac-run"}

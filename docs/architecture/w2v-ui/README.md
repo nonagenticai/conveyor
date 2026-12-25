@@ -7,17 +7,15 @@ The typed design for making the w2v content capabilities operable from both conv
 - **#1824** — the Bevy game client (`crates/walk-game`): a `studio` destination that runs the
   granted content actions through `invoke_action` and reads a job's artefacts.
 
-## Draft, not published
+## Bound, not published
 
-`manifest.json` declares the model with `artefacts: []` and `processes: []`. The adopted artefact
-standard has no component or sequence diagram type key at this phase, so no type is invented and
-the model is not bound to an artefact row:
+`manifest.json` declares the model and binds its five views to the seeded standard rows:
+`component_diagram` for `view-w2v-ui-components` and `sequence_diagram` for the four sequence
+views (migration 0286; `seed_standard_tx` carries both at C/HLD, non-mandatory). The bindings are
+offline source-of-record drafts — live apply and approval remain programme-architect's act:
 
     python3 -I scripts/model-artefacts.py --check --project W2V-UI
-    FAIL: w2v-ui-surfaces.uml.json: no artefact binds this model
-
-That exit 1 is the recorded draft state. Binding the model to an approved type key is
-programme-architect's live-record act; this unit prepares the evidence and does not sign it.
+    check W2V-UI: ok
 
 ## What is modelled
 
@@ -29,10 +27,13 @@ programme-architect's live-record act; this unit prepares the evidence and does 
   artefact, render it (or the typed refusal).
 - `view-walk-destination-sequence` — a Bevy destination run: open the destination, invoke, follow
   the job, read the artefact.
+- `view-captions-job-sequence` — the Leptos captions pane run (`media.captions`).
+- `view-annotations-sequence` — the Leptos annotations panel run (create, list on a video result).
 
 ## Checks
 
-    bash scripts/ci/tests/w2v_ui_artefacts.sh
+    python3 -I scripts/model-artefacts.py --check --project W2V-UI
+    bash scripts/ci/tests/arch_standard_diagram_types.sh STDTPL.2
 
-runs the sources check, the manifest/model shape assertions, the recorded draft refusal, and the
-two consuming-unit names.
+runs the offline binding check for the three bound UML projects (STUDIO, W2V-GAP and W2V-UI)
+and the tampered-fixture refusal.

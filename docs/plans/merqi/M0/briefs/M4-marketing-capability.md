@@ -88,10 +88,10 @@ Feature: pull-based marketing runs on conveyor's governed primitives
     And no new walk room is required
 ```
 
-Verify: `docs/plans/merqi/M4/architecture-design.md` (to create) — M4.1
-Verify: `docs/plans/merqi/M4/acceptance/campaign-run.md` (to create) — M4.2
-Verify: `docs/plans/merqi/M4/acceptance/handover.md` (to create) — M4.3
-Verify: `docs/plans/merqi/M4/acceptance/destinations.md` (to create) — M4.4
+Verify: `docs/plans/merqi/M4/architecture-design.md` — M4.1
+Verify: `docs/plans/merqi/M4/acceptance/campaign-run.md` — M4.2
+Verify: `docs/plans/merqi/M4/acceptance/handover.md` — M4.3
+Verify: `docs/plans/merqi/M4/acceptance/destinations.md` — M4.4
 
 ## Capabilities
 

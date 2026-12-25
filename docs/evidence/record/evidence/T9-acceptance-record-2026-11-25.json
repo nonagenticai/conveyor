@@ -269,6 +269,188 @@
       "phase_code": "c",
       "plateau": "hld",
       "mandatory": false
+    },
+    {
+      "key": "business_footprint",
+      "artifact_kind": "diagram",
+      "phase_code": "b",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "functional_decomposition",
+      "artifact_kind": "diagram",
+      "phase_code": "b",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "value_stream_stages",
+      "artifact_kind": "diagram",
+      "phase_code": "b",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "technology_portfolio",
+      "artifact_kind": "catalog",
+      "phase_code": "d",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "application_technology_matrix",
+      "artifact_kind": "matrix",
+      "phase_code": "d",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "system_technology_matrix",
+      "artifact_kind": "matrix",
+      "phase_code": "d",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "platform_decomposition",
+      "artifact_kind": "diagram",
+      "phase_code": "d",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "processing",
+      "artifact_kind": "diagram",
+      "phase_code": "d",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "environments_locations",
+      "artifact_kind": "diagram",
+      "phase_code": "d",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "component_diagram",
+      "artifact_kind": "diagram",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "package_diagram",
+      "artifact_kind": "diagram",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "organization",
+      "artifact_kind": "diagram",
+      "phase_code": "b",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "business_process_cooperation",
+      "artifact_kind": "diagram",
+      "phase_code": "b",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "product",
+      "artifact_kind": "diagram",
+      "phase_code": "b",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "application_cooperation",
+      "artifact_kind": "diagram",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "application_structure",
+      "artifact_kind": "diagram",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "application_usage",
+      "artifact_kind": "diagram",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "service_realization",
+      "artifact_kind": "diagram",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "physical",
+      "artifact_kind": "diagram",
+      "phase_code": "d",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "requirements_realization",
+      "artifact_kind": "diagram",
+      "phase_code": "a",
+      "plateau": "psa",
+      "mandatory": false
+    },
+    {
+      "key": "strategy",
+      "artifact_kind": "diagram",
+      "phase_code": "a",
+      "plateau": "psa",
+      "mandatory": false
+    },
+    {
+      "key": "outcome_realization",
+      "artifact_kind": "diagram",
+      "phase_code": "a",
+      "plateau": "psa",
+      "mandatory": false
+    },
+    {
+      "key": "resource",
+      "artifact_kind": "diagram",
+      "phase_code": "a",
+      "plateau": "psa",
+      "mandatory": false
+    },
+    {
+      "key": "layered",
+      "artifact_kind": "diagram",
+      "phase_code": "preliminary",
+      "plateau": "psa",
+      "mandatory": false
+    },
+    {
+      "key": "terminology_register",
+      "artifact_kind": "catalog",
+      "phase_code": "preliminary",
+      "plateau": "psa",
+      "mandatory": false
+    },
+    {
+      "key": "project_plan",
+      "artifact_kind": "catalog",
+      "phase_code": "preliminary",
+      "plateau": "psa",
+      "mandatory": false
     }
   ]
 }

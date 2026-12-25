@@ -1,0 +1,35 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.board_decide",
+  "subject_gap": "ADM-P-GAP-06",
+  "request": {
+    "subject_kind": "adm_profile",
+    "evidence": [
+      {
+        "live_adopted_profile": "01a1f2c1-14c1-74c5-a078-eef117c4f82c",
+        "key": "conveyor-software-delivery",
+        "version": 3
+      }
+    ]
+  },
+  "proposed": [
+    {
+      "field": "body_id",
+      "placeholder": "PLACEHOLDER — Architecture Board governance_body id; not invented"
+    },
+    {
+      "field": "subject_id",
+      "placeholder": "PLACEHOLDER — id of the draft/current adm_profile row being adopted (look up with architecture.profile_get); not invented"
+    },
+    {
+      "field": "decision",
+      "placeholder": "PLACEHOLDER — approved or rejected by the Board; not decided in this pack"
+    }
+  ],
+  "notes": "Prepared Board decision for the tailored adm_profile version covering phases e, f, g, h; architecture.profile_tailor adopt_with_decision_id needs this approved architecture-board decision about the profile. No decision is claimed (live-pending).",
+  "sources": [
+    "docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get",
+    "docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1"
+  ]
+}

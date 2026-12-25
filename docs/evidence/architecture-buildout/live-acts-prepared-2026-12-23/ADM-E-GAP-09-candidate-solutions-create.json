@@ -1,0 +1,197 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.artifacts_create",
+  "subject_gap": "ADM-E-GAP-09",
+  "request": {
+    "phase_code": "e",
+    "plateau": "hld",
+    "artifact_kind": "catalog",
+    "title": "Conveyor — Candidate Solutions Catalog (Phase E, HLD)",
+    "purpose": "The Phase E candidate solutions catalogue: the seven canonical courses of action COA-01…COA-07 of the current programme, with their realizing capabilities and goals recomputed from the DRAFT model and their recorded status; four have no realization edge and stay explicit GAP (TRACEABILITY.md GAP-05).",
+    "scope": "Phase E (Opportunities and Solutions), plateau HLD; canonical courses of action COA-01…COA-07 (01-prior/02 §3.11); prepared package content, not a live architecture_artifact",
+    "stakeholders": [
+      "Architecture Board",
+      "Programme governance seats",
+      "Delivery teams and agent sessions"
+    ],
+    "entries": [
+      {
+        "axis_a": "COA-01",
+        "axis_b": "",
+        "value": {
+          "name": "COA-01 Strategy-first closure (M8 strategy + brand set)",
+          "definition": "Author/approve conveyor's strategy + brand set as governed, evidence-cited documents; first subject conveyor, then commonpractice.",
+          "status": "BUILT (PR #2849 merged; receipt pending)",
+          "evidence": "V2-ROADMAP rulings 30–35, L72, L102; M8/strategy-capability.md; 0200; strategy.*",
+          "realizing_capabilities": [
+            "C-01"
+          ],
+          "goals_realized": [
+            "GO-04",
+            "GO-08"
+          ],
+          "realization_gap": "",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+          "realization_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json (capability -[realization]-> course_of_action and course_of_action -[realization]-> goal edges, 2026-12-22)"
+        },
+        "position": 0
+      },
+      {
+        "axis_a": "COA-02",
+        "axis_b": "",
+        "value": {
+          "name": "COA-02 Pull demand generation (Wave D)",
+          "definition": "Discovery, reconnaissance, content plan, placement, landing/lead capture, newsletter/email, qualification/handover, diagnostics.",
+          "status": "CLAIMED (not delivered)",
+          "evidence": "V2-ROADMAP L114–122, L138–146; M4-marketing-capability.md; M2 paused ADR 0037",
+          "realizing_capabilities": [
+            "C-10",
+            "C-12",
+            "C-13",
+            "C-14",
+            "C-15"
+          ],
+          "goals_realized": [
+            "GO-08"
+          ],
+          "realization_gap": "",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+          "realization_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json (capability -[realization]-> course_of_action and course_of_action -[realization]-> goal edges, 2026-12-22)"
+        },
+        "position": 1
+      },
+      {
+        "axis_a": "COA-03",
+        "axis_b": "",
+        "value": {
+          "name": "COA-03 Content & web publishing (Wave B)",
+          "definition": "Land W1 page-spec/publish seam, blog pipeline, w2v flows, conveyor's own pages/article/deck/still assets.",
+          "status": "CLAIMED/BUILT partial (receipts pending; web-presence gaps 2026-12-13)",
+          "evidence": "V2-ROADMAP L105–113; docs/plans/web-presence.md; W1 active",
+          "realizing_capabilities": [
+            "C-12",
+            "C-13",
+            "C-14",
+            "C-15"
+          ],
+          "goals_realized": [
+            "GO-08",
+            "GO-10"
+          ],
+          "realization_gap": "",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md",
+          "realization_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json (capability -[realization]-> course_of_action and course_of_action -[realization]-> goal edges, 2026-12-22)"
+        },
+        "position": 2
+      },
+      {
+        "axis_a": "COA-04",
+        "axis_b": "",
+        "value": {
+          "name": "COA-04 Organisation & governance spine continuation",
+          "definition": "T20 org charts/RACI, T3 PM job, T5 kata, C2 data governance and maturity roadmap H0–H3.",
+          "status": "CLAIMED/BUILT partial",
+          "evidence": "seed active rows; D87 L2464; programme-architecture.md §6",
+          "realizing_capabilities": [
+            "C-01",
+            "C-06",
+            "C-07",
+            "C-22"
+          ],
+          "goals_realized": [
+            "GO-01",
+            "GO-02",
+            "GO-05",
+            "GO-06",
+            "GO-09",
+            "GO-12"
+          ],
+          "realization_gap": "",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md",
+          "realization_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json (capability -[realization]-> course_of_action and course_of_action -[realization]-> goal edges, 2026-12-22)"
+        },
+        "position": 3
+      },
+      {
+        "axis_a": "COA-05",
+        "axis_b": "",
+        "value": {
+          "name": "COA-05 Retire legacy w2v services; keep old marketing/sales/growth/Twenty input-only",
+          "definition": "M7 cutover/decommission with parity evidence; old apps untouched (D4).",
+          "status": "CLAIMED",
+          "evidence": "M7-cutover-decommission.md; D4; V2-ROADMAP Wave E; M7 seed draft",
+          "realizing_capabilities": [
+            "C-09"
+          ],
+          "goals_realized": [
+            "GO-03",
+            "GO-05"
+          ],
+          "realization_gap": "",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md",
+          "realization_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json (capability -[realization]-> course_of_action and course_of_action -[realization]-> goal edges, 2026-12-22)"
+        },
+        "position": 4
+      },
+      {
+        "axis_a": "COA-06",
+        "axis_b": "",
+        "value": {
+          "name": "COA-06 Run the CMMI-5 measurement loop standing",
+          "definition": "Baseline per configuration subject, causal analysis, versioned change, adoption decision.",
+          "status": "CLAIMED (C1 closed/pending receipt)",
+          "evidence": "§0.5; D86 L2463; B11; C1; C1-measurement-and-improvement.md",
+          "realizing_capabilities": [
+            "C-07"
+          ],
+          "goals_realized": [
+            "GO-06"
+          ],
+          "realization_gap": "",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+          "realization_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json (capability -[realization]-> course_of_action and course_of_action -[realization]-> goal edges, 2026-12-22)"
+        },
+        "position": 5
+      },
+      {
+        "axis_a": "COA-07",
+        "axis_b": "",
+        "value": {
+          "name": "COA-07 Governed tool estate and single MCP boundary",
+          "definition": "Every service a toolkit; zero-call retirement; agent platform via /mcp only.",
+          "status": "BUILT/ongoing",
+          "evidence": "§11; B2/B12; T13–T15 closed; A1 closed",
+          "realizing_capabilities": [
+            "C-08",
+            "C-17"
+          ],
+          "goals_realized": [
+            "GO-07",
+            "GO-11",
+            "GO-12"
+          ],
+          "realization_gap": "",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md",
+          "realization_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json (capability -[realization]-> course_of_action and course_of_action -[realization]-> goal edges, 2026-12-22)"
+        },
+        "position": 6
+      }
+    ]
+  },
+  "proposed": [
+    {
+      "field": "project_id",
+      "placeholder": "PLACEHOLDER — live project id that owns the artefact (hint: programme architecture practice); resolve via projects.list; not invented"
+    },
+    {
+      "field": "artifact_type_id",
+      "placeholder": "PLACEHOLDER — artifact_type row id for seeded key 'candidate_solutions'; resolve via architecture.profile_get; not invented"
+    }
+  ],
+  "notes": "Prepared architecture.artifacts_create payload from docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_e.artefacts[1]. No live row, no approval and no content_hash is claimed. Live act: resolve the proposed ids (project_id, artifact_type_id; document_id and model/view hashes for a diagram) and call architecture.artifacts_create, then architecture.artifacts_approve by a distinct approver and Architecture Board decision (architecture.board_decide, subject_kind artifact) as prepared in this pack.",
+  "sources": [
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_e.artefacts[1]",
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md"
+  ]
+}

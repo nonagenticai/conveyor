@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "status": "seeded",
+  "source": "docs/plans/merqi/M4/architecture-design.md (M4.1); docs/plans/merqi/M0/briefs/M4-marketing-capability.md; crates/actions/src/integrations/research_evidence.rs; crates/actions/src/analysis/actions.rs; crates/actions/src/discovery.rs; seed/content-produce-procedures.json",
+  "note": "Seeded database-resident procedure definition for the M4.1 target discovery/enrichment procedure. The same definition is committed as the `merqi.marketing.target_discovery` row in `seed/content-produce-procedures.json` procedures; the look-up-first content-procedure seed installs it per tenant as a published SOP and matching published process (idempotent; no new migration required). Every step calls an existing registered action; no second scraper, queue, client or store is introduced.",
+  "procedure": {
+    "key": "merqi.marketing.target_discovery",
+    "title": "Target discovery and enrichment",
+    "kind": "procedure",
+    "description": "Discover and enrich one target from a target profile: capture the target page as evidence with the existing scraper-backed research action, analyse the captured evidence with the existing site analysis action, then record the typed company/contact cards with their cited evidence sources through discovery.record.",
+    "steps": [
+      {
+        "position": 1,
+        "action": "research.web_capture",
+        "input_template": {
+          "url": "{{run.inputs.url}}"
+        },
+        "outputs": [
+          "document_id",
+          "title",
+          "links",
+          "word_count",
+          "fetched_at",
+          "text_sha256"
+        ],
+        "evidence_binding": "the returned document_id is the active tenant evidence document (category = 'evidence') cited by every discovered card"
+      },
+      {
+        "position": 2,
+        "action": "analyse.site",
+        "input_template": {
+          "document_id": "{{steps.1.output.document_id}}",
+          "url": "{{run.inputs.url}}",
+          "intent": "{{run.inputs.intent}}"
+        },
+        "outputs": [
+          "url",
+          "findings",
+          "summary"
+        ],
+        "evidence_binding": "the analysis report informs the structured companies/contacts the caller supplies in run.inputs; the evidence cited remains the captured document"
+      },
+      {
+        "position": 3,
+        "action": "discovery.record",
+        "input_template": {
+          "campaign_id": "{{run.inputs.campaign_id}}",
+          "icp_profile_id": "{{run.inputs.icp_profile_id}}",
+          "board_id": "{{run.inputs.board_id}}",
+          "list_id": "{{run.inputs.list_id}}",
+          "owner_id": "{{run.inputs.owner_id}}",
+          "companies": "{{run.inputs.companies}}",
+          "contacts": "{{run.inputs.contacts}}"
+        },
+        "outputs": [
+          "id",
+          "company_count",
+          "contact_count",
+          "payload"
+        ],
+        "evidence_binding": "every companies[i].sources and contacts[i].sources entry must name an active tenant evidence document and one of the closed kinds web_capture | research_evidence | site_analysis | consent_record"
+      }
+    ]
+  },
+  "related_actions": [
+    {
+      "action": "webscraper.scrape_url",
+      "role": "existing scraper-backed read action; usable directly when the procedure captures raw HTML without the research evidence document wrapper"
+    },
+    {
+      "action": "webscraper.scrape_bulk",
+      "role": "existing bulk scraper-backed read action for a target set"
+    },
+    {
+      "action": "research.web_capture",
+      "role": "preferred capture step: stores the fetched page as an active tenant evidence document"
+    },
+    {
+      "action": "analyse.site",
+      "role": "existing site analysis action over the captured evidence document"
+    },
+    {
+      "action": "company.create",
+      "role": "existing manual typed company card action; discovery.record reuses the same sales_pipeline store path and adds sources/trace links"
+    },
+    {
+      "action": "contact.create",
+      "role": "existing manual typed contact card action; discovery.record reuses the same sales_pipeline store path and adds sources/trace links"
+    },
+    {
+      "action": "lead.capture",
+      "role": "existing inbound lead capture boundary; discovery records company/contact cards and does not claim recorded outreach consent"
+    }
+  ],
+  "rules": {
+    "no_bought_lists": true,
+    "evidence_required": true,
+    "closed_source_kinds": [
+      "web_capture",
+      "research_evidence",
+      "site_analysis",
+      "consent_record"
+    ],
+    "consent": "explicit_consent requires a cited consent_record source; public_business_contact and not_recorded record consent_to_contact false, and sequence.enroll/handover enforce recorded lead consent independently",
+    "evidence_document_checks": [
+      "exists in the caller's tenant",
+      "status = 'active'",
+      "category = 'evidence'",
+      "carries a content_hash or body"
+    ],
+    "reserved_attributes": "attributes keys starting with discovery_ and the keys sources, consent_basis, consent_to_contact are refused",
+    "trace_links": "campaign -> card and card -> evidence document trace links are written in the same transaction",
+    "external_calls": "only the existing registered actions research.web_capture (scraper-backed) and analyse.site (read) make external calls; discovery.record performs database writes only",
+    "seed_wiring": "seed/content-produce-procedures.json procedures row merqi.marketing.target_discovery, in the same shape as the other content procedures; the look-up-first content-procedure seed creates a published SOP and matching published process per tenant and needs no migration"
+  }
+}

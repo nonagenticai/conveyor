@@ -1707,11 +1707,11 @@ const base = pathToFileURL(path.resolve(__dirname, "../studio.html")).href;
             `Scope's ribbon reports ${summary.screens.actions_invoked} actions invoked from the record`,
           );
           check(
-            ribbonText.includes("scope reviewed 2026-12-13"),
+            ribbonText.includes("scope reviewed 2026-12-22"),
             "Scope's ribbon labels the authored date as scope reviewed",
           );
           check(
-            !scopeText.includes("coverage record loaded — 2026-12-13"),
+            !scopeText.includes("coverage record loaded — 2026-12-22"),
             "Scope does not present the authored date as the record's date",
           );
           check(

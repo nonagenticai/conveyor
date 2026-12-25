@@ -18,6 +18,8 @@
 //! - a maturity assessment covers all nine dimensions, a skills assessment all seven
 //!   categories, each exactly once.
 
+use crate::artifact_type_extent::validate_chart_extent;
+use crate::trace_link::{NewTraceLink, TraceLinkStoreError, insert_trace_link_if_absent_tx};
 use chrono::{DateTime, NaiveDate, Utc};
 use conveyor_domain::TenantId;
 use conveyor_domain::architecture as vocab;
@@ -59,13 +61,13 @@ pub enum ArchitectureRule {
     /// An approved artefact cannot be edited; supersede it instead.
     #[error("an approved artefact is immutable; supersede it with a new version")]
     ApprovedImmutable,
-    /// An artefact cannot be approved without the content its kind requires.
-    #[error("the {kind} artefact is incomplete: {missing} is required before approval")]
+    /// An artefact cannot be approved without the metadata and content its kind requires.
+    #[error("the {kind} artefact is incomplete: missing {missing}")]
     ArtifactIncomplete {
         /// `catalog`, `matrix`, `diagram` or `principles_catalog`.
         kind: String,
-        /// The missing field.
-        missing: &'static str,
+        /// The missing field(s).
+        missing: String,
     },
     /// A phase is missing a mandatory approved artefact.
     #[error("the phase is missing the mandatory approved artefact {0:?}")]
@@ -76,6 +78,9 @@ pub enum ArchitectureRule {
     /// The project has no live governing contract at its design gate.
     #[error("the delivery project has no live architecture contract")]
     DesignContractMissing,
+    /// The project has no live Statement of Intent at its Phase-G gate.
+    #[error("the delivery project has no live statement_of_intent contract for Phase G")]
+    StatementOfIntentMissing,
     /// The phase is not the next one.
     #[error("phase {requested:?} cannot follow {current:?}")]
     PhaseOutOfOrder {
@@ -115,6 +120,28 @@ pub enum ArchitectureRule {
     /// A score is outside 0–5.
     #[error("the score {0} is outside 0–5")]
     ScoreOutOfRange(i32),
+    /// A skills assessment names no `job_key`; the position must be a `job_catalogue` row.
+    #[error("the skills assessment needs a job_key naming a job_catalogue position")]
+    SkillJobKeyRequired,
+    /// The `job_key` is not a `job_catalogue` position in this tenant.
+    #[error("the job_key {0:?} is not a job_catalogue position in this tenant")]
+    SkillJobKeyUnknown(String),
+    /// The recorded role does not match the catalogued position.
+    #[error("the role {role:?} does not match the job_catalogue position {job_key:?} ({title:?})")]
+    SkillRoleMismatch {
+        /// The role the caller recorded.
+        role: String,
+        /// The catalogue job key it named.
+        job_key: String,
+        /// The catalogue job's title.
+        title: String,
+    },
+    /// A duplicate maturity group is removed only against an identical retained group.
+    #[error(
+        "the maturity group is not a duplicate: it must carry all nine dimensions and share its \
+         stage and every score with another group in this tenant"
+    )]
+    AssessmentNotDuplicate,
     /// A waiver has no owner or no reassessment date.
     #[error("a waiver needs an accepting owner and a reassessment date")]
     WaiverNeedsOwnerAndDate,
@@ -132,12 +159,24 @@ pub enum ArchitectureRule {
     /// Adoption cites no approved architecture-board decision about this profile.
     #[error("adoption needs an approved architecture-board decision that names this profile")]
     BoardDecisionRequired,
+    /// An approved principles catalogue needs an approved architecture-board decision naming it.
+    #[error("approval needs an approved architecture-board decision that names this artefact")]
+    ArtifactBoardDecisionRequired,
+    /// A phase advance needs an approved `architecture.phases_advance` gate for this project
+    /// and phase.
+    #[error(
+        "a phase advance needs an approved approval at gate architecture.phases_advance for this project and phase"
+    )]
+    PhaseAdvanceApprovalRequired,
     /// Phase G's live delivery contract has no compliance review.
     #[error("Phase G needs a compliance review of the live delivery contract")]
     ComplianceReviewMissing,
     /// An artefact cannot be approved without its standard type.
     #[error("an artefact is approved only when it names its standard type")]
     ArtifactTypeRequired,
+    /// A diagram's chart extent is invalid or attached to a non-diagram artifact type.
+    #[error("{0}")]
+    ChartExtentInvalid(String),
     /// A model-backed artefact names a model with no published revision in this tenant.
     #[error("the artefact's model {model} has no published revision in this tenant")]
     ArtifactModelUnpublished {
@@ -249,6 +288,18 @@ pub enum ArchitectureRule {
         "an active governance body's charter, members or decision limits are not editable through governance.bodies_update"
     )]
     ActiveBodyEditRefused,
+    /// A Preliminary principles catalogue contradicts the PF-1 v5 snapshot.
+    #[error("the principles catalogue contradicts the PF-1 v5 snapshot: {detail}")]
+    PrinciplesCatalogMismatch {
+        /// The named defect (keys, count or snapshot hash).
+        detail: String,
+    },
+    /// A Preliminary phase advance is missing the principle derivation or realization evidence.
+    #[error("the Preliminary principles evidence is missing {missing}")]
+    PrinciplesEvidenceMissing {
+        /// The missing mandatory evidence keys.
+        missing: String,
+    },
 }
 
 /// An artefact row.
@@ -359,6 +410,9 @@ pub struct ArtifactTypeRecord {
     pub mandatory: bool,
     /// Display order.
     pub position: i32,
+    /// TOGAF chart core/extension extent of a diagram; `None` for non-diagrams and for
+    /// diagrams the committed TOGAF chart does not classify.
+    pub chart_extent: Option<String>,
 }
 
 /// The tenant's tailored ADM.
@@ -510,6 +564,9 @@ pub struct WaiverRecord {
     pub version: i64,
 }
 
+/// The seeded runtime role that owns the maturity and skills assessments (#3154 P2).
+pub const ASSESSMENT_OWNER_ROLE: &str = "architect";
+
 /// One maturity dimension's score.
 #[derive(Clone, Debug, sqlx::FromRow)]
 pub struct MaturityRecord {
@@ -527,6 +584,8 @@ pub struct MaturityRecord {
     pub assessed_at: DateTime<Utc>,
     /// Evidence.
     pub evidence: Value,
+    /// The seeded runtime role that owns the assessment.
+    pub owner_role: String,
 }
 
 /// One skills category's proficiency.
@@ -548,6 +607,8 @@ pub struct SkillRecord {
     pub assessed_at: DateTime<Utc>,
     /// Evidence.
     pub evidence: Value,
+    /// The seeded runtime role that owns the assessment.
+    pub owner_role: String,
 }
 
 /// What a phase advance returns.
@@ -571,7 +632,8 @@ const ARTIFACT_COLUMNS: &str = "id, project_id, artifact_type_id, phase_code, pl
     supersedes_id, superseded_by_id, meta, version, created_at, updated_at";
 const ENTRY_COLUMNS: &str = "id, artifact_id, axis_a, axis_b, value, position, version";
 const LINK_COLUMNS: &str = "id, from_artifact_id, to_artifact_id, kind, version";
-const TYPE_COLUMNS: &str = "id, key, name, artifact_kind, phase_code, plateau, mandatory, position";
+const TYPE_COLUMNS: &str =
+    "id, key, name, artifact_kind, phase_code, plateau, mandatory, position, chart_extent";
 const PROFILE_COLUMNS: &str = "id, key, name, phase_set, artifact_requirements, contract_kinds, \
     status, adopted_at, board_decision_id, version";
 const BODY_COLUMNS: &str = "id, kind, key, name, charter, commissioning_authority, \
@@ -583,9 +645,10 @@ const REVIEW_COLUMNS: &str = "id, project_id, contract_id, level, findings, evid
     reviewed_by, reviewed_at, version";
 const WAIVER_COLUMNS: &str = "id, review_id, owner_user_id, reason, cost_impact, risk_impact, \
     reassessment_at, status, closure_evidence, closed_by, closed_at, version";
-const MATURITY_COLUMNS: &str = "id, assessment_id, stage, dimension, score, assessed_at, evidence";
+const MATURITY_COLUMNS: &str = "id, assessment_id, stage, dimension, score, assessed_at, evidence, \
+    owner_role";
 const SKILL_COLUMNS: &str = "id, assessment_id, role, job_key, category, proficiency, \
-    assessed_at, evidence";
+    assessed_at, evidence, owner_role";
 
 /// One entry supplied by a create/update.
 #[derive(Clone, Debug)]
@@ -663,12 +726,24 @@ pub struct ArtifactPatch {
     pub replace_entries: bool,
 }
 
+/// One starter artefact-standard row: `(key, name, artifact_kind, phase_code, plateau,
+/// mandatory, chart_extent)`.
+type StandardSeedRow<'a> = (
+    &'a str,
+    &'a str,
+    &'a str,
+    &'a str,
+    &'a str,
+    bool,
+    Option<&'a str>,
+);
+
 /// Insert the starter artefact standard if the tenant has none; returns rows inserted.
 pub async fn seed_standard_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
 ) -> Result<u64, ArchitectureStoreError> {
-    let rows: [(&str, &str, &str, &str, &str, bool); 38] = [
+    let rows: [StandardSeedRow<'_>; 64] = [
         (
             "principles_catalog",
             "Principles Catalog",
@@ -676,6 +751,7 @@ pub async fn seed_standard_tx(
             "preliminary",
             "psa",
             true,
+            None,
         ),
         (
             "principle_derivation",
@@ -684,6 +760,7 @@ pub async fn seed_standard_tx(
             "preliminary",
             "psa",
             true,
+            None,
         ),
         (
             "principle_realization",
@@ -692,6 +769,7 @@ pub async fn seed_standard_tx(
             "preliminary",
             "psa",
             true,
+            None,
         ),
         (
             "stakeholder_map",
@@ -700,6 +778,7 @@ pub async fn seed_standard_tx(
             "a",
             "psa",
             true,
+            None,
         ),
         (
             "driver_goal_objective",
@@ -708,6 +787,7 @@ pub async fn seed_standard_tx(
             "a",
             "psa",
             true,
+            None,
         ),
         (
             "requirements_catalog",
@@ -716,6 +796,7 @@ pub async fn seed_standard_tx(
             "a",
             "psa",
             true,
+            None,
         ),
         (
             "solution_concept",
@@ -724,6 +805,7 @@ pub async fn seed_standard_tx(
             "a",
             "psa",
             true,
+            Some("core"),
         ),
         (
             "business_capability_map",
@@ -732,6 +814,7 @@ pub async fn seed_standard_tx(
             "b",
             "hld",
             true,
+            Some("core"),
         ),
         (
             "data_entity_catalog",
@@ -740,6 +823,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             true,
+            None,
         ),
         (
             "technology_standards",
@@ -748,6 +832,7 @@ pub async fn seed_standard_tx(
             "d",
             "hld",
             true,
+            None,
         ),
         // E–H: the adopted profile names these phases and their contract kinds; the standard
         // must supply their types or a phase requirement can never resolve. Delivery projects
@@ -760,6 +845,7 @@ pub async fn seed_standard_tx(
             "e",
             "hld",
             true,
+            None,
         ),
         (
             "candidate_solutions",
@@ -768,6 +854,7 @@ pub async fn seed_standard_tx(
             "e",
             "hld",
             true,
+            None,
         ),
         (
             "project_context_diagram",
@@ -776,6 +863,7 @@ pub async fn seed_standard_tx(
             "e",
             "hld",
             true,
+            Some("core"),
         ),
         (
             "benefits_diagram",
@@ -784,6 +872,7 @@ pub async fn seed_standard_tx(
             "e",
             "hld",
             true,
+            Some("core"),
         ),
         (
             "implementation_migration_plan",
@@ -792,6 +881,7 @@ pub async fn seed_standard_tx(
             "f",
             "hld",
             true,
+            None,
         ),
         (
             "compliance_review",
@@ -800,6 +890,7 @@ pub async fn seed_standard_tx(
             "g",
             "hld",
             true,
+            None,
         ),
         (
             "architecture_change_request",
@@ -808,6 +899,7 @@ pub async fn seed_standard_tx(
             "h",
             "hld",
             true,
+            None,
         ),
         (
             "architecture_requirement",
@@ -816,6 +908,7 @@ pub async fn seed_standard_tx(
             "h",
             "hld",
             true,
+            None,
         ),
         // SPEC_V2 §8.1's Phase C data/application set (#1090). Seeded non-mandatory first: the
         // prepared profile v4 names them, and the rows flip to mandatory only once the rework
@@ -827,6 +920,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            None,
         ),
         (
             "application_data",
@@ -835,6 +929,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            None,
         ),
         (
             "conceptual_data",
@@ -843,6 +938,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            Some("core"),
         ),
         (
             "logical_data",
@@ -851,6 +947,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            Some("core"),
         ),
         (
             "data_dissemination",
@@ -859,6 +956,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            Some("core"),
         ),
         (
             "application_portfolio",
@@ -867,6 +965,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            None,
         ),
         (
             "interface_catalog",
@@ -875,6 +974,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            None,
         ),
         (
             "application_organization",
@@ -883,6 +983,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            None,
         ),
         (
             "role_application",
@@ -891,6 +992,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            None,
         ),
         (
             "application_function",
@@ -899,6 +1001,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            None,
         ),
         (
             "application_interaction",
@@ -907,6 +1010,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            None,
         ),
         (
             "application_communication",
@@ -915,6 +1019,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            Some("core"),
         ),
         (
             "application_use_case",
@@ -923,6 +1028,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            Some("core"),
         ),
         (
             "process_application_realization",
@@ -931,6 +1037,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            Some("extension"),
         ),
         (
             "application_migration",
@@ -939,6 +1046,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            Some("extension"),
         ),
         (
             "software_distribution",
@@ -947,6 +1055,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            Some("extension"),
         ),
         // SPEC_V2 §8.1's Phase B notation types (migration 0118): the UML business use case and
         // the BPMN process flow. Seeded non-mandatory so no live phase gate grows; the Board may
@@ -958,6 +1067,7 @@ pub async fn seed_standard_tx(
             "b",
             "hld",
             false,
+            Some("extension"),
         ),
         (
             "process_flow",
@@ -966,6 +1076,7 @@ pub async fn seed_standard_tx(
             "b",
             "hld",
             false,
+            Some("extension"),
         ),
         // SPEC_V2 §8.1's UML class and sequence diagram types (migration 0168, conveyor#2014):
         // the profile already permits both families, but no standard row carried them, so a
@@ -978,6 +1089,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            None,
         ),
         (
             "sequence_diagram",
@@ -986,14 +1098,247 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            None,
+        ),
+        // conveyor#3111 (WP-14, BA1.3): the three missing Phase B Business-layer artefact types
+        // (migration 0282). Seeded non-mandatory so no live phase gate grows; a Board-adopted
+        // profile may name them (P-BA-08, owner-decided 2026-12-19).
+        (
+            "business_footprint",
+            "Business Footprint Diagram",
+            "diagram",
+            "b",
+            "hld",
+            false,
+            Some("core"),
+        ),
+        (
+            "functional_decomposition",
+            "Functional Decomposition Diagram",
+            "diagram",
+            "b",
+            "hld",
+            false,
+            Some("core"),
+        ),
+        (
+            "value_stream_stages",
+            "Value Stream Stages Diagram",
+            "diagram",
+            "b",
+            "hld",
+            false,
+            None,
+        ),
+        // ADM-D-GAP-01 / ADM-D-GAP-02 closed (migration 0285, session 18 2026-12-22): the Phase D
+        // Technology Architecture artefact types named by SPEC_V2 §8.1. Seeded non-mandatory at
+        // D/HLD so no live phase gate grows (the standard's convention carries no `sd` plateau row;
+        // plateau-plan.md's SD grouping is a tailoring choice for the Board's profile); positions
+        // 41-46 continue the seeded standard without moving a row.
+        (
+            "technology_portfolio",
+            "Technology Portfolio Catalog",
+            "catalog",
+            "d",
+            "hld",
+            false,
+            None,
+        ),
+        (
+            "application_technology_matrix",
+            "Application/Technology Matrix",
+            "matrix",
+            "d",
+            "hld",
+            false,
+            None,
+        ),
+        (
+            "system_technology_matrix",
+            "System/Technology Matrix",
+            "matrix",
+            "d",
+            "hld",
+            false,
+            None,
+        ),
+        (
+            "platform_decomposition",
+            "Platform Decomposition Diagram",
+            "diagram",
+            "d",
+            "hld",
+            false,
+            Some("core"),
+        ),
+        (
+            "processing",
+            "Processing Diagram",
+            "diagram",
+            "d",
+            "hld",
+            false,
+            Some("extension"),
+        ),
+        (
+            "environments_locations",
+            "Environments and Locations Diagram",
+            "diagram",
+            "d",
+            "hld",
+            false,
+            Some("core"),
+        ),
+        // WP-2 / WP-3 seeds (migration 0286, 2026-12-23): the two remaining UML 2.5.1 diagram
+        // families (component and package) at C/HLD, non-mandatory, chart extent unclassified;
+        // positions 47-48 continue the seeded standard without moving a row.
+        (
+            "component_diagram",
+            "Component Diagram",
+            "diagram",
+            "c",
+            "hld",
+            false,
+            None,
+        ),
+        (
+            "package_diagram",
+            "Package Diagram",
+            "diagram",
+            "c",
+            "hld",
+            false,
+            None,
+        ),
+        // The thirteen ArchiMate 3.2 standard viewpoints recorded as GAP by the viewpoint
+        // catalogue (registry ids; migration 0286). Seeded non-mandatory, chart extent NULL, with
+        // the standard's layer-to-TOGAF-phase convention: Strategy/Motivation (a/psa),
+        // Business (b/hld), Application (c/hld), Technology (d/hld) and the cross-layer
+        // `layered` view (preliminary/psa). Positions 49-61.
+        (
+            "organization",
+            "Organization",
+            "diagram",
+            "b",
+            "hld",
+            false,
+            None,
+        ),
+        (
+            "business_process_cooperation",
+            "Business Process Cooperation",
+            "diagram",
+            "b",
+            "hld",
+            false,
+            None,
+        ),
+        ("product", "Product", "diagram", "b", "hld", false, None),
+        (
+            "application_cooperation",
+            "Application Cooperation",
+            "diagram",
+            "c",
+            "hld",
+            false,
+            None,
+        ),
+        (
+            "application_structure",
+            "Application Structure",
+            "diagram",
+            "c",
+            "hld",
+            false,
+            None,
+        ),
+        (
+            "application_usage",
+            "Application Usage",
+            "diagram",
+            "c",
+            "hld",
+            false,
+            None,
+        ),
+        (
+            "service_realization",
+            "Service Realization",
+            "diagram",
+            "c",
+            "hld",
+            false,
+            None,
+        ),
+        ("physical", "Physical", "diagram", "d", "hld", false, None),
+        (
+            "requirements_realization",
+            "Requirements Realization",
+            "diagram",
+            "a",
+            "psa",
+            false,
+            None,
+        ),
+        ("strategy", "Strategy", "diagram", "a", "psa", false, None),
+        (
+            "outcome_realization",
+            "Outcome Realization",
+            "diagram",
+            "a",
+            "psa",
+            false,
+            None,
+        ),
+        (
+            "resource",
+            "Resource Map",
+            "diagram",
+            "a",
+            "psa",
+            false,
+            None,
+        ),
+        (
+            "layered",
+            "Layered",
+            "diagram",
+            "preliminary",
+            "psa",
+            false,
+            None,
+        ),
+        // ADM-P-GAP-04 / ADM-P-GAP-05 — OWNER DECISION 2026-12-23 (migration 0286): the
+        // Preliminary terminology register and architecture capability project plan standard
+        // keys. Seeded non-mandatory catalog rows at Preliminary/PSA; positions 62-63.
+        (
+            "terminology_register",
+            "Terminology Register",
+            "catalog",
+            "preliminary",
+            "psa",
+            false,
+            None,
+        ),
+        (
+            "project_plan",
+            "Architecture Capability Project Plan",
+            "catalog",
+            "preliminary",
+            "psa",
+            false,
+            None,
         ),
     ];
     let mut inserted = 0_u64;
-    for (position, (key, name, kind, phase, plateau, mandatory)) in rows.iter().enumerate() {
+    for (position, (key, name, kind, phase, plateau, mandatory, chart_extent)) in
+        rows.iter().enumerate()
+    {
         let result = sqlx::query(
             "INSERT INTO artifact_type
-                (tenant_id, key, name, artifact_kind, phase_code, plateau, mandatory, position)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                (tenant_id, key, name, artifact_kind, phase_code, plateau, mandatory, position,
+                 chart_extent)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
              ON CONFLICT (tenant_id, key, phase_code, plateau) DO NOTHING",
         )
         .bind(tenant.as_uuid())
@@ -1004,6 +1349,7 @@ pub async fn seed_standard_tx(
         .bind(plateau)
         .bind(mandatory)
         .bind(position as i32)
+        .bind(*chart_extent)
         .execute(&mut *conn)
         .await?;
         inserted += result.rows_affected();
@@ -1028,6 +1374,8 @@ pub struct NewArtifactType {
     pub mandatory: bool,
     /// Display order.
     pub position: i32,
+    /// TOGAF chart core/extension extent; only a `diagram` may carry `core` or `extension`.
+    pub chart_extent: Option<String>,
 }
 
 /// Create one `artifact_type` row.
@@ -1039,6 +1387,8 @@ pub async fn create_type_tx(
     tenant: TenantId,
     new: &NewArtifactType,
 ) -> Result<ArtifactTypeRecord, ArchitectureStoreError> {
+    validate_chart_extent(&new.artifact_kind, new.chart_extent.as_deref())
+        .map_err(|error| ArchitectureRule::ChartExtentInvalid(error.to_string()))?;
     let exists: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM artifact_type WHERE tenant_id = $1 AND key = $2)",
     )
@@ -1054,8 +1404,8 @@ pub async fn create_type_tx(
     }
     let sql = format!(
         "INSERT INTO artifact_type
-             (tenant_id, key, name, artifact_kind, phase_code, plateau, mandatory, position)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+             (tenant_id, key, name, artifact_kind, phase_code, plateau, mandatory, position, chart_extent)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          RETURNING {TYPE_COLUMNS}"
     );
     Ok(sqlx::query_as(AssertSqlSafe(sql))
@@ -1067,6 +1417,7 @@ pub async fn create_type_tx(
         .bind(&new.plateau)
         .bind(new.mandatory)
         .bind(new.position)
+        .bind(new.chart_extent.as_deref())
         .fetch_one(&mut *conn)
         .await?)
 }
@@ -1779,23 +2130,58 @@ pub async fn update_artifact_tx(
     Ok(record)
 }
 
-/// Refuse an artefact whose kind requires content it does not carry.
+/// Whether a stored stakeholders value carries no stakeholder at all.
+fn stakeholders_blank(stakeholders: &Value) -> bool {
+    match stakeholders {
+        Value::Null => true,
+        Value::Bool(flag) => !*flag,
+        Value::String(text) => text.trim().is_empty(),
+        Value::Array(items) => items.iter().all(stakeholders_blank),
+        Value::Object(map) => map.values().all(stakeholders_blank),
+        _ => false,
+    }
+}
+
+/// Refuse an artefact whose metadata or kind-required content it does not carry.
 ///
-/// A diagram is a document plus a viewpoint (SPEC_V2 §8.1); a catalog, principles catalog or
-/// matrix is its entries. Approval is the gate that makes the row evidence, so an empty row
+/// Every artefact carries the mandatory metadata of `artifact-taxonomy-and-metadata.md` §4:
+/// `change_initiative`, `purpose`, `stakeholders` and `scope`. A diagram is a document plus a
+/// viewpoint (SPEC_V2 §8.1); a catalog, principles catalog or matrix is a published document or
+/// contract plus its entries. Approval is the gate that makes the row evidence, so an empty row
 /// cannot become evidence.
 async fn ensure_artifact_complete_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     record: &ArtifactRecord,
 ) -> Result<(), ArchitectureStoreError> {
+    let mut absent: Vec<&str> = Vec::new();
+    if record.change_initiative.trim().is_empty() {
+        absent.push("change_initiative");
+    }
+    if record.purpose.trim().is_empty() {
+        absent.push("purpose");
+    }
+    if stakeholders_blank(&record.stakeholders) {
+        absent.push("stakeholders");
+    }
+    if record.scope.trim().is_empty() {
+        absent.push("scope");
+    }
+    if !absent.is_empty() {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::ArtifactIncomplete {
+                kind: record.artifact_kind.clone(),
+                missing: absent.join(", "),
+            },
+        ));
+    }
     match record.artifact_kind.as_str() {
         "diagram" => {
             if record.document_id.is_none() {
                 return Err(ArchitectureStoreError::Illegal(
                     ArchitectureRule::ArtifactIncomplete {
                         kind: record.artifact_kind.clone(),
-                        missing: "document_id",
+                        missing: "document_id".to_owned(),
                     },
                 ));
             }
@@ -1809,12 +2195,20 @@ async fn ensure_artifact_complete_tx(
                 return Err(ArchitectureStoreError::Illegal(
                     ArchitectureRule::ArtifactIncomplete {
                         kind: record.artifact_kind.clone(),
-                        missing: "meta.viewpoint",
+                        missing: "meta.viewpoint".to_owned(),
                     },
                 ));
             }
         }
         "catalog" | "principles_catalog" | "matrix" => {
+            if record.document_id.is_none() && record.contract_id.is_none() {
+                return Err(ArchitectureStoreError::Illegal(
+                    ArchitectureRule::ArtifactIncomplete {
+                        kind: record.artifact_kind.clone(),
+                        missing: "document_id or contract_id".to_owned(),
+                    },
+                ));
+            }
             let entries: i64 = sqlx::query_scalar(
                 "SELECT count(*) FROM architecture_artifact_entry
                   WHERE tenant_id = $1 AND artifact_id = $2",
@@ -1827,7 +2221,7 @@ async fn ensure_artifact_complete_tx(
                 return Err(ArchitectureStoreError::Illegal(
                     ArchitectureRule::ArtifactIncomplete {
                         kind: record.artifact_kind.clone(),
-                        missing: "entries",
+                        missing: "entries".to_owned(),
                     },
                 ));
             }
@@ -1844,6 +2238,7 @@ pub async fn approve_artifact_tx(
     id: Uuid,
     expected: i64,
     reviewer: Uuid,
+    board_decision_id: Option<Uuid>,
 ) -> Result<ArtifactRecord, ArchitectureStoreError> {
     let current = get_artifact_tx(&mut *conn, tenant, id)
         .await?
@@ -1862,6 +2257,39 @@ pub async fn approve_artifact_tx(
         return Err(ArchitectureStoreError::Illegal(
             ArchitectureRule::ArtifactTypeRequired,
         ));
+    }
+    // The standard type is what the phase gate resolves, so a principles-catalogue type is a
+    // principles catalogue whatever `artifact_kind` the row carries. Such an artefact needs an
+    // approved, subject-bound architecture-board decision; a cited decision must be that exact
+    // decision, never a decision about another artefact. Other kinds validate a decision only
+    // when the caller cites one.
+    let type_key: Option<String> = match current.artifact_type_id {
+        Some(type_id) => {
+            sqlx::query_scalar("SELECT key FROM artifact_type WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(type_id)
+                .fetch_optional(&mut *conn)
+                .await?
+        }
+        None => None,
+    };
+    let is_principles_catalog = current.artifact_kind == "principles_catalog"
+        || type_key.as_deref() == Some("principles_catalog");
+    if is_principles_catalog || board_decision_id.is_some() {
+        let valid = approved_subject_board_decision_tx(
+            &mut *conn,
+            tenant,
+            "artifact",
+            current.id,
+            board_decision_id,
+        )
+        .await?
+        .is_some();
+        if !valid {
+            return Err(ArchitectureStoreError::Illegal(
+                ArchitectureRule::ArtifactBoardDecisionRequired,
+            ));
+        }
     }
     ensure_artifact_complete_tx(&mut *conn, tenant, &current).await?;
     let sql = format!(
@@ -2260,11 +2688,18 @@ pub async fn get_profile_tx(
     tenant: TenantId,
     key: Option<&str>,
 ) -> Result<Option<ProfileRecord>, ArchitectureStoreError> {
+    // No named key: use the same adopted-profile tie-break as the gate and snapshot; fall back
+    // to the newest profile only when nothing is adopted yet (so the UI can read a draft).
+    if key.is_none()
+        && let Some(adopted) = get_adopted_profile_tx(&mut *conn, tenant).await?
+    {
+        return Ok(Some(adopted));
+    }
     let sql = format!(
         "SELECT {PROFILE_COLUMNS} FROM adm_profile
           WHERE tenant_id = $1
-            AND (($2::text IS NOT NULL AND key = $2) OR $2::text IS NULL)
-          ORDER BY (status = 'adopted') DESC, updated_at DESC LIMIT 1"
+            AND ($2::text IS NULL OR key = $2)
+          ORDER BY updated_at DESC LIMIT 1"
     );
     Ok(sqlx::query_as(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
@@ -2273,10 +2708,31 @@ pub async fn get_profile_tx(
         .await?)
 }
 
+/// The ONE default adopted-profile tie-break shared by `get_adopted_profile_tx` and the
+/// snapshot's `phase_progress`.
+///
+/// Multiple adopted profiles are permitted: the schema is unique on `(tenant_id, key)` only,
+/// and a caller may name a specific adopted profile with `profile_key` (a tenant can hold
+/// tailored profiles for different projects/tracks). When no key is named, the most recently
+/// adopted wins, then the higher version, then the higher id; the Rust comparator in
+/// `snapshot::phase_progress` uses the same tuple.
+pub(crate) const ADOPTED_PROFILE_ORDER: &str = "adopted_at DESC NULLS LAST, version DESC, id DESC";
+
+/// The Rust comparator tuple matching [`ADOPTED_PROFILE_ORDER`]: newest `adopted_at` wins
+/// (`None` sorts below any timestamp, like `NULLS LAST` on a DESC order), then higher version,
+/// then higher id.
+pub(crate) fn adopted_profile_rank(
+    adopted_at: Option<DateTime<Utc>>,
+    version: i64,
+    id: &str,
+) -> (Option<DateTime<Utc>>, i64, String) {
+    (adopted_at, version, id.to_owned())
+}
+
 /// The tenant's adopted profile, if one exists.
 ///
 /// The phase gate reads this, never the newest draft: a draft is a proposal, not an authority
-/// (v1-p81-1).
+/// (v1-p81-1). Multiple adopted profiles are allowed; see [`ADOPTED_PROFILE_ORDER`].
 pub async fn get_adopted_profile_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -2284,7 +2740,7 @@ pub async fn get_adopted_profile_tx(
     let sql = format!(
         "SELECT {PROFILE_COLUMNS} FROM adm_profile
           WHERE tenant_id = $1 AND status = 'adopted'
-          ORDER BY adopted_at DESC NULLS LAST, updated_at DESC LIMIT 1"
+          ORDER BY {ADOPTED_PROFILE_ORDER} LIMIT 1"
     );
     Ok(sqlx::query_as(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
@@ -2365,6 +2821,165 @@ pub async fn upsert_profile_tx(
     })
 }
 
+/// True when a JSON value carries content (not null, empty, or blank).
+fn json_value_non_empty(value: &Value) -> bool {
+    match value {
+        Value::Null => false,
+        Value::Array(items) => !items.is_empty(),
+        Value::Object(map) => !map.is_empty(),
+        Value::String(text) => !text.trim().is_empty(),
+        Value::Bool(flag) => *flag,
+        Value::Number(_) => true,
+    }
+}
+
+/// The charter fields an architecture board stub is missing; empty when the board is whole.
+pub(crate) fn governance_body_stub_fields(body: &GovernanceBodyRecord) -> Vec<&'static str> {
+    let mut missing = Vec::new();
+    if body.charter.trim().is_empty() {
+        missing.push("charter");
+    }
+    if body.commissioning_authority.trim().is_empty() {
+        missing.push("commissioning_authority");
+    }
+    if !json_value_non_empty(&body.members) {
+        missing.push("members");
+    }
+    if !json_value_non_empty(&body.decision_limits) {
+        missing.push("decision_limits");
+    }
+    missing
+}
+
+/// Every active architecture board that is still a stub (missing charter, commissioning
+/// authority, members or decision limits), with the missing fields.
+pub async fn active_architecture_board_problems_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Vec<(Uuid, String, Vec<String>)>, ArchitectureStoreError> {
+    let sql = format!(
+        "SELECT {BODY_COLUMNS} FROM governance_body
+          WHERE tenant_id = $1 AND kind = 'architecture_board' AND status = 'active'
+          ORDER BY key"
+    );
+    let boards: Vec<GovernanceBodyRecord> = sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(boards
+        .into_iter()
+        .filter_map(|body| {
+            let missing = governance_body_stub_fields(&body);
+            if missing.is_empty() {
+                None
+            } else {
+                Some((
+                    body.id,
+                    body.key,
+                    missing.into_iter().map(str::to_owned).collect(),
+                ))
+            }
+        })
+        .collect())
+}
+
+/// The approved architecture-board decision about one subject, if any.
+///
+/// The decision must be an approved `architecture_board` approval whose `meta.subject_kind` and
+/// `meta.subject_id` name the subject, recorded by an active, non-stub architecture board.
+/// `approval_id` pins one exact decision when the caller cites it.
+pub async fn approved_subject_board_decision_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    subject_kind: &str,
+    subject_id: Uuid,
+    approval_id: Option<Uuid>,
+) -> Result<Option<Uuid>, ArchitectureStoreError> {
+    let sql = "SELECT a.id
+          FROM approval a
+          JOIN governance_body g
+            ON g.tenant_id = a.tenant_id
+           AND g.id::text = a.meta->>'body_id'
+         WHERE a.tenant_id = $1
+           AND a.gate = 'architecture_board'
+           AND a.kind = 'architecture_board'
+           AND a.status = 'approved'
+           AND a.meta->>'subject_kind' = $2
+           AND a.meta->>'subject_id' = $3
+           AND g.kind = 'architecture_board'
+           AND g.status = 'active'
+           AND btrim(g.charter) <> ''
+           AND btrim(g.commissioning_authority) <> ''
+           AND g.members NOT IN ('[]'::jsonb, '{}'::jsonb, 'null'::jsonb, '\"\"'::jsonb)
+           AND NOT (jsonb_typeof(g.members) = 'string' AND btrim(g.members #>> '{}') = '')
+           AND NOT (jsonb_typeof(g.members) = 'boolean' AND (g.members #>> '{}') = 'false')
+           AND g.decision_limits NOT IN ('[]'::jsonb, '{}'::jsonb, 'null'::jsonb, '\"\"'::jsonb)
+           AND NOT (jsonb_typeof(g.decision_limits) = 'string'
+                    AND btrim(g.decision_limits #>> '{}') = '')
+           AND NOT (jsonb_typeof(g.decision_limits) = 'boolean'
+                    AND (g.decision_limits #>> '{}') = 'false')
+           AND ($4::uuid IS NULL OR a.id = $4)
+         ORDER BY a.created_at DESC, a.id DESC
+         LIMIT 1";
+    let id: Option<Uuid> = sqlx::query_scalar(sql)
+        .bind(tenant.as_uuid())
+        .bind(subject_kind)
+        .bind(subject_id.to_string())
+        .bind(approval_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    Ok(id)
+}
+
+/// Approved `principles_catalog` artefacts that carry no approved architecture-board decision
+/// naming them (subject_kind `artifact`, subject_id the artefact).
+pub async fn principles_catalogs_missing_board_decision_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Vec<Uuid>, ArchitectureStoreError> {
+    let rows: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT a.id
+           FROM architecture_artifact a
+           LEFT JOIN artifact_type t
+             ON t.tenant_id = a.tenant_id AND t.id = a.artifact_type_id
+          WHERE a.tenant_id = $1
+            AND (a.artifact_kind = 'principles_catalog' OR t.key = 'principles_catalog')
+            AND a.status = 'approved'
+            AND NOT EXISTS (
+                SELECT 1
+                  FROM approval ap
+                  JOIN governance_body g
+                    ON g.tenant_id = ap.tenant_id
+                   AND g.id::text = ap.meta->>'body_id'
+                 WHERE ap.tenant_id = a.tenant_id
+                   AND ap.gate = 'architecture_board'
+                   AND ap.kind = 'architecture_board'
+                   AND ap.status = 'approved'
+                   AND ap.meta->>'subject_kind' = 'artifact'
+                   AND ap.meta->>'subject_id' = a.id::text
+                   AND g.kind = 'architecture_board'
+                   AND g.status = 'active'
+                   AND btrim(g.charter) <> ''
+                   AND btrim(g.commissioning_authority) <> ''
+                   AND g.members NOT IN ('[]'::jsonb, '{}'::jsonb, 'null'::jsonb, '\"\"'::jsonb)
+                   AND NOT (jsonb_typeof(g.members) = 'string'
+                            AND btrim(g.members #>> '{}') = '')
+                   AND NOT (jsonb_typeof(g.members) = 'boolean'
+                            AND (g.members #>> '{}') = 'false')
+                   AND g.decision_limits NOT IN ('[]'::jsonb, '{}'::jsonb, 'null'::jsonb, '\"\"'::jsonb)
+                   AND NOT (jsonb_typeof(g.decision_limits) = 'string'
+                            AND btrim(g.decision_limits #>> '{}') = '')
+                   AND NOT (jsonb_typeof(g.decision_limits) = 'boolean'
+                            AND (g.decision_limits #>> '{}') = 'false')
+            )
+          ORDER BY a.id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows)
+}
+
 /// Adopt a profile; the board decision is required, and it must be about this profile.
 pub async fn adopt_profile_tx(
     conn: &mut PgConnection,
@@ -2374,22 +2989,17 @@ pub async fn adopt_profile_tx(
     board_decision_id: Uuid,
 ) -> Result<ProfileRecord, ArchitectureStoreError> {
     // The adoption cites a real board decision about THIS profile: approved, recorded under
-    // the architecture board gate, and naming this profile as its subject (v1-p81-3).
-    let valid: bool = sqlx::query_scalar(
-        "SELECT EXISTS (
-            SELECT 1 FROM approval
-             WHERE tenant_id = $1 AND id = $3
-               AND gate = 'architecture_board' AND kind = 'architecture_board'
-               AND status = 'approved'
-               AND meta->>'subject_kind' = 'adm_profile'
-               AND meta->>'subject_id' = $2
-        )",
+    // the architecture board gate, naming this profile as its subject, and recorded by an
+    // active non-stub architecture board (v1-p81-3; #3137 P2).
+    let valid = approved_subject_board_decision_tx(
+        &mut *conn,
+        tenant,
+        "adm_profile",
+        id,
+        Some(board_decision_id),
     )
-    .bind(tenant.as_uuid())
-    .bind(id.to_string())
-    .bind(board_decision_id)
-    .fetch_one(&mut *conn)
-    .await?;
+    .await?
+    .is_some();
     if !valid {
         return Err(ArchitectureStoreError::Conflict {
             what: "adm profile",
@@ -2944,19 +3554,17 @@ pub async fn decide_board_tx(
             why: "the governance body is not active; only its own approval convenes a draft board",
         });
     }
-    // An empty charter, authority or membership is a placeholder, not a convened board: a board
-    // that cannot name what it was commissioned for cannot commission itself.
-    if self_approval
-        && (body.charter.trim().is_empty()
-            || body.commissioning_authority.trim().is_empty()
-            || body
-                .members
-                .as_array()
-                .is_none_or(|members| members.is_empty()))
-    {
+    // An empty charter, authority, membership or decision-limit set is a placeholder, not a
+    // convened board: a body of ANY kind that cannot name what it was commissioned for cannot
+    // commission itself, and an active body that is still a stub cannot decide a subject (#3137 P2).
+    if !governance_body_stub_fields(&body).is_empty() {
         return Err(ArchitectureStoreError::Conflict {
             what: "board decision",
-            why: "a board approval needs a charter, a commissioning authority and members",
+            why: if self_approval {
+                "a board approval needs a charter, a commissioning authority, members and decision limits"
+            } else {
+                "a board decision cannot cite a stub board; the charter, commissioning authority, members and decision limits must be non-empty"
+            },
         });
     }
     // A subject that does not exist would make the decision unreferenceable; refuse it here.
@@ -3254,24 +3862,15 @@ pub async fn approve_contract_tx(
     // still active: the body is resolved from the approval's own meta, not trusted from the
     // caller, and a decision by a retired board cannot approve a live contract.
     if let Some(approval_id) = approval_id {
-        let valid: bool = sqlx::query_scalar(
-            "SELECT EXISTS (
-                SELECT 1 FROM approval a
-                  JOIN governance_body g
-                    ON g.tenant_id = a.tenant_id
-                   AND g.id::text = a.meta->>'body_id'
-                 WHERE a.tenant_id = $1 AND a.id = $2 AND a.gate = 'architecture_board'
-                   AND a.status = 'approved'
-                   AND a.meta->>'subject_kind' = 'contract'
-                   AND a.meta->>'subject_id' = $3
-                   AND g.status = 'active'
-            )",
+        let valid = approved_subject_board_decision_tx(
+            &mut *conn,
+            tenant,
+            "contract",
+            id,
+            Some(approval_id),
         )
-        .bind(tenant.as_uuid())
-        .bind(approval_id)
-        .bind(id.to_string())
-        .fetch_one(&mut *conn)
-        .await?;
+        .await?
+        .is_some();
         if !valid {
             return Err(ArchitectureStoreError::Conflict {
                 what: "architecture contract",
@@ -3287,7 +3886,7 @@ pub async fn approve_contract_tx(
           WHERE tenant_id = $1 AND id = $2 AND version = $3 AND status = 'draft'
          RETURNING {CONTRACT_COLUMNS}"
     );
-    sqlx::query_as(AssertSqlSafe(sql))
+    let record: ContractRecord = sqlx::query_as(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(id)
         .bind(expected)
@@ -3295,7 +3894,63 @@ pub async fn approve_contract_tx(
         .bind(approval_id)
         .fetch_optional(&mut *conn)
         .await?
-        .ok_or(ArchitectureStoreError::Stale("architecture contract"))
+        .ok_or(ArchitectureStoreError::Stale("architecture contract"))?;
+    // The four-kind contract chain is also a trace edge (#3153 P2): when a live predecessor in
+    // the chain exists, approval records `predecessor -> approved contract` deterministically.
+    // The insert tolerates an existing edge so a repeated/replayed approval never duplicates it.
+    if let Some(predecessor_kind) = contract_predecessor_kind(&record.kind) {
+        let predecessor: Option<Uuid> = sqlx::query_scalar(
+            "SELECT id FROM architecture_contract
+              WHERE tenant_id = $1 AND project_id = $2 AND kind = $3 AND status = 'live'
+                AND id <> $4
+              ORDER BY approved_at DESC NULLS LAST, id DESC LIMIT 1",
+        )
+        .bind(tenant.as_uuid())
+        .bind(record.project_id)
+        .bind(predecessor_kind)
+        .bind(record.id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        if let Some(predecessor_id) = predecessor {
+            let _ = insert_trace_link_if_absent_tx(
+                &mut *conn,
+                tenant,
+                &NewTraceLink {
+                    from_type: "architecture_contract".to_owned(),
+                    from_id: predecessor_id,
+                    to_type: "architecture_contract".to_owned(),
+                    to_id: record.id,
+                    kind: "derives".to_owned(),
+                    meta: json!({
+                        "chain": "contract",
+                        "from_kind": predecessor_kind,
+                        "to_kind": record.kind.as_str(),
+                    }),
+                },
+            )
+            .await
+            .map_err(|error| match error {
+                TraceLinkStoreError::Database(error) => ArchitectureStoreError::Database(error),
+                _ => ArchitectureStoreError::Conflict {
+                    what: "architecture contract trace link",
+                    why: "the contract chain trace link could not be written",
+                },
+            })?;
+        }
+    }
+    Ok(record)
+}
+
+/// The kind that precedes `kind` in the four-kind contract chain
+/// (`request_for_architecture` -> `statement_of_architecture_work` -> `delivery_contract` ->
+/// `statement_of_intent`); `None` for the first kind and for an unknown kind.
+fn contract_predecessor_kind(kind: &str) -> Option<&'static str> {
+    match kind {
+        "statement_of_architecture_work" => Some("request_for_architecture"),
+        "delivery_contract" => Some("statement_of_architecture_work"),
+        "statement_of_intent" => Some("delivery_contract"),
+        _ => None,
+    }
 }
 
 /// Supersede a live or draft contract.
@@ -3355,28 +4010,80 @@ pub async fn list_contracts_tx(
         .await?)
 }
 
-/// Materialise the phase WBS nodes for an architecture project.
+/// Materialise the phase WBS nodes for an architecture-governed project.
+///
+/// Each phase exists exactly once: an existing row is matched by its case-insensitive
+/// `meta.phase_code` or its legacy `Phase <code>` title, its meta is normalised to the lowercase
+/// phase code on write, and no duplicate is inserted. New rows carry the lowercase
+/// `meta.phase_code` and title `Phase <code>`.
 pub async fn materialise_phases_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     project_id: Uuid,
     phases: &[String],
 ) -> Result<Vec<Uuid>, ArchitectureStoreError> {
+    let mut existing: Vec<(Uuid, Value, String)> = sqlx::query_as(
+        "SELECT id, meta, title FROM wbs_node
+          WHERE tenant_id = $1 AND project_id = $2 AND kind = 'phase'
+          ORDER BY position, created_at, id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_all(&mut *conn)
+    .await?;
     let mut ids = Vec::with_capacity(phases.len());
-    for (position, phase) in phases.iter().enumerate() {
-        let exists: bool = sqlx::query_scalar(
-            "SELECT EXISTS (
-                SELECT 1 FROM wbs_node
-                 WHERE tenant_id = $1 AND project_id = $2 AND kind = 'phase'
-                   AND meta->>'phase_code' = $3
-            )",
-        )
-        .bind(tenant.as_uuid())
-        .bind(project_id)
-        .bind(phase)
-        .fetch_one(&mut *conn)
-        .await?;
-        if exists {
+    for (position, raw_phase) in phases.iter().enumerate() {
+        let phase = raw_phase.trim().to_ascii_lowercase();
+        if !vocab::is_phase(&phase) {
+            continue;
+        }
+        let title = format!("Phase {phase}");
+        let found = existing.iter().position(|(_, meta, existing_title)| {
+            // A valid `meta.phase_code` is authoritative; the legacy title is the fallback only
+            // when the meta carries no valid phase code, the same rule phase_progress reads.
+            let meta_phase = meta.get("phase_code");
+            match meta_phase
+                .and_then(Value::as_str)
+                .map(|code| code.trim().to_ascii_lowercase())
+                .filter(|code| vocab::is_phase(code))
+            {
+                Some(code) => code == phase,
+                None => existing_title.trim().eq_ignore_ascii_case(&title),
+            }
+        });
+        if let Some(index) = found {
+            let (id, meta, _) = &existing[index];
+            let id = *id;
+            let meta = meta.clone();
+            let current = meta
+                .get("phase_code")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .unwrap_or("");
+            if current != phase {
+                let updated = match &meta {
+                    Value::Object(map) => {
+                        let mut map = map.clone();
+                        map.insert("phase_code".to_owned(), Value::String(phase.clone()));
+                        Value::Object(map)
+                    }
+                    _ => json!({ "phase_code": phase.clone() }),
+                };
+                sqlx::query(
+                    "UPDATE wbs_node
+                        SET meta = $3, version = version + 1, updated_at = now()
+                      WHERE tenant_id = $1 AND id = $2",
+                )
+                .bind(tenant.as_uuid())
+                .bind(id)
+                .bind(updated)
+                .execute(&mut *conn)
+                .await?;
+                let (_, row_meta, row_title) = &mut existing[index];
+                *row_meta = json!({ "phase_code": phase });
+                row_title.clone_from(&title);
+                ids.push(id);
+            }
             continue;
         }
         let id: Uuid = sqlx::query_scalar(
@@ -3388,19 +4095,21 @@ pub async fn materialise_phases_tx(
         .bind(tenant.as_uuid())
         .bind(project_id)
         .bind(position as i64)
-        .bind(format!("Phase {phase}"))
-        .bind(json!({ "phase_code": phase }))
+        .bind(&title)
+        .bind(json!({ "phase_code": phase.clone() }))
         .fetch_one(&mut *conn)
         .await?;
         ids.push(id);
+        existing.push((id, json!({ "phase_code": phase }), title));
     }
     Ok(ids)
 }
 
-/// Materialise the ADM's nine phase nodes (Preliminary, then A–H) on an architecture project.
+/// Materialise the ADM's nine phase nodes (Preliminary, then A-H) on an architecture project.
 ///
-/// `projects.create` and `pm.charter` call this for `project_type_code = "architecture"`, so the
-/// phase gate has nodes to advance; a project of any other type gets none.
+/// `projects.create` and `pm.charter` call this through
+/// `materialise_adm_phases_for_project_tx` for `project_type_code = "architecture"` and for any
+/// project declaring `meta.adm_phase`; a project that is neither gets none.
 pub async fn materialise_adm_phases_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -3413,17 +4122,338 @@ pub async fn materialise_adm_phases_tx(
     materialise_phases_tx(conn, tenant, project_id, &phases).await
 }
 
-/// Read one phase's artefact keys from a profile requirement array.
-fn profile_keys(items: &[Value], phase: &str) -> Result<Vec<String>, ArchitectureStoreError> {
+/// Reconcile the ADM phase nodes for every architecture-governed project in the tenant:
+/// `project_type_code = 'architecture'` or a valid `meta.adm_phase`. Idempotent; returns each
+/// governed project and the ids of nodes inserted/normalised by this run (empty when current).
+/// This is the backfill path for existing declared projects; it writes nothing until called.
+pub async fn reconcile_adm_phases_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Vec<(Uuid, Vec<Uuid>)>, ArchitectureStoreError> {
+    let projects: Vec<(Uuid, Option<String>, Value)> = sqlx::query_as(
+        "SELECT id, project_type_code, meta FROM project
+          WHERE tenant_id = $1
+          ORDER BY id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut reconciled = Vec::new();
+    for (project_id, project_type_code, meta) in projects {
+        let declared = meta
+            .get("adm_phase")
+            .and_then(Value::as_str)
+            .map(|phase| phase.trim().to_ascii_lowercase());
+        let governed = project_type_code.as_deref() == Some("architecture")
+            || declared.as_deref().is_some_and(vocab::is_phase);
+        if !governed {
+            continue;
+        }
+        let ids = materialise_adm_phases_tx(&mut *conn, tenant, project_id).await?;
+        reconciled.push((project_id, ids));
+    }
+    Ok(reconciled)
+}
+
+/// True when a phase node status is not the terminal accepted state; such a node still blocks
+/// both the snapshot's evidence for later phases and `advance_phase_tx`'s next phase.
+pub(crate) fn phase_node_status_blocks(status: &str) -> bool {
+    status != "accepted"
+}
+
+/// The earliest ADM phase before `phase` whose node exists and is not accepted.
+pub(crate) fn earlier_unaccepted_phase<'a>(
+    phase: &str,
+    statuses: &'a [(String, String)],
+) -> Option<&'a str> {
+    let index = vocab::phase_index(phase)?;
+    vocab::PHASES[..index].iter().find_map(|earlier| {
+        statuses
+            .iter()
+            .find(|(code, status)| {
+                code.as_str() == *earlier && phase_node_status_blocks(status.as_str())
+            })
+            .map(|(code, _)| code.as_str())
+    })
+}
+
+/// The first phase node (in stored WBS order) that is not accepted.
+pub(crate) fn first_unaccepted_phase(statuses: &[(String, String)]) -> Option<&str> {
+    statuses
+        .iter()
+        .find(|(_, status)| phase_node_status_blocks(status.as_str()))
+        .map(|(code, _)| code.as_str())
+}
+
+/// Materialise the nine ADM phase nodes when the project is architecture-governed: its type is
+/// `architecture`, or it declares `meta.adm_phase` (matched case-insensitively).
+pub async fn materialise_adm_phases_for_project_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    project_type_code: Option<&str>,
+    meta: &Value,
+) -> Result<Vec<Uuid>, ArchitectureStoreError> {
+    let declared = meta
+        .get("adm_phase")
+        .and_then(Value::as_str)
+        .map(|phase| phase.trim().to_ascii_lowercase());
+    let governed = project_type_code == Some("architecture")
+        || declared.as_deref().is_some_and(vocab::is_phase);
+    if !governed {
+        return Ok(Vec::new());
+    }
+    materialise_adm_phases_tx(conn, tenant, project_id).await
+}
+
+/// One artefact-type row as the phase gate reads it.
+#[derive(Clone, Debug)]
+pub(crate) struct GateArtifactType {
+    /// The stable type key.
+    pub key: String,
+    /// The phase the type belongs to.
+    pub phase_code: String,
+    /// The plateau the type belongs to.
+    pub plateau: String,
+    /// Whether the standard marks it mandatory.
+    pub mandatory: bool,
+}
+
+/// One `architecture_artifact_entry` row as the principles check reads it.
+#[derive(Clone, Debug)]
+pub(crate) struct GateArtifactEntry {
+    /// First axis (the principle id in a catalogue).
+    pub axis_a: String,
+    /// Second axis (the principle short name in a catalogue).
+    pub axis_b: String,
+    /// The entry's cell value.
+    pub value: Value,
+}
+
+/// One artefact row as the phase gate reads it.
+#[derive(Clone, Debug)]
+pub(crate) struct GateArtifact {
+    /// Row id.
+    pub id: String,
+    /// Owning project.
+    pub project_id: Option<String>,
+    /// ADM phase.
+    pub phase_code: String,
+    /// Lifecycle status.
+    pub status: String,
+    /// The standard type's key, when the row names its type.
+    pub type_key: Option<String>,
+    /// Type-specific metadata, for the advance's model-binding check.
+    pub meta: Value,
+    /// The row this version supersedes.
+    pub supersedes_id: Option<String>,
+    /// The row that supersedes this version.
+    pub superseded_by_id: Option<String>,
+    /// When the row was created (newest-wins tie-break for a Preliminary catalogue).
+    pub created_at: Option<DateTime<Utc>>,
+    /// The catalogue/matrix entries, loaded for the Preliminary principles check.
+    pub entries: Vec<GateArtifactEntry>,
+}
+
+/// One contract row as the phase gate reads it.
+#[derive(Clone, Debug)]
+pub(crate) struct GateContract {
+    /// Row id.
+    pub id: String,
+    /// Owning project.
+    pub project_id: String,
+    /// Contract kind.
+    pub kind: String,
+    /// ADM phase.
+    pub phase_code: String,
+    /// draft | live | superseded.
+    pub status: String,
+    /// When approved.
+    pub approved_at: Option<DateTime<Utc>>,
+    /// When created.
+    pub created_at: Option<DateTime<Utc>>,
+}
+
+/// One compliance review row as the phase gate reads it.
+#[derive(Clone, Debug)]
+pub(crate) struct GateReview {
+    /// Row id.
+    pub id: String,
+    /// The project.
+    pub project_id: String,
+    /// The contract.
+    pub contract_id: String,
+    /// The one compliance level.
+    pub level: String,
+    /// Whether a phase-H outcome is recorded.
+    pub has_outcome: bool,
+    /// When reviewed.
+    pub reviewed_at: Option<DateTime<Utc>>,
+}
+
+/// One waiver row as the phase gate reads it.
+#[derive(Clone, Debug)]
+pub(crate) struct GateWaiver {
+    /// The review the waiver attaches to.
+    pub review_id: String,
+    /// True when the waiver is active and unexpired.
+    pub active: bool,
+}
+
+/// The adopted profile as the phase gate reads it.
+#[derive(Clone, Debug)]
+pub(crate) struct GateProfile {
+    /// `phase -> plateau -> [artifact_type keys]` (or `phase -> [keys]`).
+    pub artifact_requirements: Value,
+    /// `phase -> contract kind`.
+    pub contract_kinds: Value,
+}
+
+/// What the phase gate resolved when the phase is satisfied.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct GateSatisfied {
+    /// The approved artefact ids that satisfy the phase.
+    pub artifact_ids: Vec<String>,
+    /// The live contract the gate resolved, if any.
+    pub contract_id: Option<String>,
+    /// The compliance review the gate resolved, if any.
+    pub review_id: Option<String>,
+}
+
+/// Why the phase gate refuses a phase.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum GateRefusal {
+    /// The tenant has neither an adopted profile nor a standard.
+    ProfileMissing,
+    /// The profile's requirement map is malformed.
+    ProfileInvalid(String),
+    /// A mandatory approved artefact is missing.
+    MissingMandatory(String),
+    /// A required contract is not live.
+    ContractNotLive(String),
+    /// No live delivery contract exists at Phase G.
+    DesignContractMissing,
+    /// The delivery contract has no compliance review.
+    ComplianceReviewMissing,
+    /// A non-conformant or irrelevant review has no active waiver.
+    ComplianceWaiverMissing,
+    /// No live statement of intent exists for Phase G.
+    StatementOfIntentMissing,
+    /// Phase H has no typed outcome.
+    OutcomeRequired,
+    /// Phase H's outcome is not on the live delivery contract.
+    OutcomeNotOnDeliveryContract,
+    /// More than one phase-H outcome exists.
+    OutcomeDuplicate,
+    /// A Preliminary principles catalogue contradicts the PF-1 v5 snapshot.
+    PrinciplesCatalogMismatch(String),
+    /// Preliminary principle evidence (derivation/realization) is missing.
+    PrinciplesEvidenceMissing(String),
+}
+
+impl GateRefusal {
+    /// The action error code the refusal maps to (`architecture_*`).
+    pub(crate) fn code(&self) -> &'static str {
+        match self {
+            GateRefusal::ProfileMissing => "architecture_profile_missing",
+            GateRefusal::ProfileInvalid(_) => "architecture_profile_invalid",
+            GateRefusal::MissingMandatory(_) => "architecture_artifact_missing",
+            GateRefusal::ContractNotLive(_) => "architecture_contract_not_live",
+            GateRefusal::DesignContractMissing => "architecture_contract_missing",
+            GateRefusal::ComplianceReviewMissing => "architecture_review_missing",
+            GateRefusal::ComplianceWaiverMissing => "architecture_review_non_conformant",
+            GateRefusal::StatementOfIntentMissing => "architecture_soi_missing",
+            GateRefusal::OutcomeRequired => "architecture_outcome_required",
+            GateRefusal::OutcomeNotOnDeliveryContract => {
+                "architecture_outcome_not_on_delivery_contract"
+            }
+            GateRefusal::OutcomeDuplicate => "conflict",
+            GateRefusal::PrinciplesCatalogMismatch(_) => "architecture_principles_catalog_mismatch",
+            GateRefusal::PrinciplesEvidenceMissing(_) => "architecture_principles_evidence_missing",
+        }
+    }
+
+    /// The human-readable detail of the refusal.
+    pub(crate) fn detail(&self) -> String {
+        match self {
+            GateRefusal::ProfileMissing => {
+                "the tenant has no ADM profile for this key; tailor and adopt one before advancing a phase".to_owned()
+            }
+            GateRefusal::ProfileInvalid(detail) => detail.clone(),
+            GateRefusal::MissingMandatory(detail) => {
+                format!("the phase is missing the mandatory approved artefact {detail:?}")
+            }
+            GateRefusal::ContractNotLive(detail) => {
+                format!("the phase's contract {detail:?} is not live")
+            }
+            GateRefusal::DesignContractMissing => {
+                "the delivery project has no live architecture contract".to_owned()
+            }
+            GateRefusal::ComplianceReviewMissing => {
+                "Phase G needs a compliance review of the live delivery contract".to_owned()
+            }
+            GateRefusal::ComplianceWaiverMissing => {
+                "a non-conformant Phase-G review needs an active, unexpired waiver".to_owned()
+            }
+            GateRefusal::StatementOfIntentMissing => {
+                "the delivery project has no live statement_of_intent contract for Phase G".to_owned()
+            }
+            GateRefusal::OutcomeRequired => {
+                "the phase-H review has no recorded change or kata outcome".to_owned()
+            }
+            GateRefusal::OutcomeNotOnDeliveryContract => {
+                "the phase-H outcome is not recorded on the project's live delivery contract".to_owned()
+            }
+            GateRefusal::OutcomeDuplicate => {
+                "exactly one outcome review may govern a project".to_owned()
+            }
+            GateRefusal::PrinciplesCatalogMismatch(detail) => detail.clone(),
+            GateRefusal::PrinciplesEvidenceMissing(missing) => {
+                format!("the Preliminary principles evidence is missing {missing}")
+            }
+        }
+    }
+}
+
+/// Map a shared gate refusal onto the store error vocabulary.
+fn gate_refusal_error(refusal: GateRefusal) -> ArchitectureStoreError {
+    match refusal {
+        GateRefusal::ProfileMissing => ArchitectureRule::NoProfile.into(),
+        GateRefusal::ProfileInvalid(detail) => ArchitectureRule::ProfileInvalid(detail).into(),
+        GateRefusal::MissingMandatory(detail) => ArchitectureRule::MissingMandatory(detail).into(),
+        GateRefusal::ContractNotLive(detail) => ArchitectureRule::ContractNotLive(detail).into(),
+        GateRefusal::DesignContractMissing => ArchitectureRule::DesignContractMissing.into(),
+        GateRefusal::ComplianceReviewMissing => ArchitectureRule::ComplianceReviewMissing.into(),
+        GateRefusal::ComplianceWaiverMissing => ArchitectureRule::ComplianceWaiverMissing.into(),
+        GateRefusal::StatementOfIntentMissing => ArchitectureRule::StatementOfIntentMissing.into(),
+        GateRefusal::OutcomeRequired => ArchitectureRule::OutcomeRequired.into(),
+        GateRefusal::OutcomeNotOnDeliveryContract => {
+            ArchitectureRule::OutcomeNotOnDeliveryContract.into()
+        }
+        GateRefusal::OutcomeDuplicate => ArchitectureStoreError::Conflict {
+            what: "phase-H outcome",
+            why: "exactly one outcome review may govern a project",
+        },
+        GateRefusal::PrinciplesCatalogMismatch(detail) => {
+            ArchitectureRule::PrinciplesCatalogMismatch { detail }.into()
+        }
+        GateRefusal::PrinciplesEvidenceMissing(missing) => {
+            ArchitectureRule::PrinciplesEvidenceMissing { missing }.into()
+        }
+    }
+}
+
+/// Read one set entry's artifact_type keys: non-empty strings, deduplicated in order.
+fn gate_profile_keys(items: &[Value], phase: &str) -> Result<Vec<String>, GateRefusal> {
     let mut keys: Vec<String> = Vec::with_capacity(items.len());
     for item in items {
         let key = item
             .as_str()
             .filter(|key| !key.trim().is_empty())
             .ok_or_else(|| {
-                ArchitectureStoreError::Illegal(ArchitectureRule::ProfileInvalid(format!(
+                GateRefusal::ProfileInvalid(format!(
                     "phase {phase}'s artefact requirements must be artifact_type keys"
-                )))
+                ))
             })?;
         if !keys.iter().any(|seen| seen.as_str() == key) {
             keys.push(key.to_owned());
@@ -3434,100 +4464,109 @@ fn profile_keys(items: &[Value], phase: &str) -> Result<Vec<String>, Architectur
 
 /// The alternative approved sets that satisfy one phase's gate.
 ///
-/// The profile supplies the sets (one per plateau, or one bare array); the standard's
+/// The ONE rule both `advance_phase_tx` and the snapshot's `phase_progress` read: the profile
+/// supplies the sets (one per plateau, or one bare array); the standard's
 /// `artifact_type.mandatory` rows for the phase join EVERY set, so a profile cannot subtract
-/// them. An absent, empty or malformed phase entry is refused here, never treated as satisfied.
-async fn mandatory_sets_tx(
-    conn: &mut PgConnection,
-    tenant: TenantId,
+/// them. An absent, empty or malformed entry is refused, never treated as satisfied.
+pub(crate) fn gate_mandatory_sets(
     phase: &str,
-    requirements: &Value,
-) -> Result<Vec<Vec<String>>, ArchitectureStoreError> {
-    if !matches!(requirements, Value::Null | Value::Object(_)) {
-        return Err(ArchitectureStoreError::Illegal(
-            ArchitectureRule::ProfileInvalid(
-                "artifact_requirements must be an object keyed by phase".to_owned(),
-            ),
+    profile: Option<&GateProfile>,
+    standard: &[GateArtifactType],
+) -> Result<Vec<Vec<String>>, GateRefusal> {
+    if profile.is_none() && standard.is_empty() {
+        return Err(GateRefusal::ProfileMissing);
+    }
+    if let Some(profile) = profile
+        && !matches!(
+            profile.artifact_requirements,
+            Value::Null | Value::Object(_)
+        )
+    {
+        return Err(GateRefusal::ProfileInvalid(
+            "artifact_requirements must be an object keyed by phase".to_owned(),
         ));
     }
-    let entry = match requirements {
-        Value::Object(map) => map.get(phase).filter(|value| !value.is_null()),
-        _ => None,
-    };
-    let Some(entry) = entry else {
-        // The gate's own vocabulary: a phase with no requirement set has nothing to prove it
-        // was done, and that is a missing mandatory set, not a free pass.
-        return Err(ArchitectureStoreError::Illegal(
-            ArchitectureRule::MissingMandatory(format!(
-                "{phase}: the profile names no requirement set"
-            )),
-        ));
-    };
-    let mut sets = match entry {
-        Value::Array(items) => vec![profile_keys(items, phase)?],
-        Value::Object(plateaus) if !plateaus.is_empty() => {
-            let mut sets = Vec::with_capacity(plateaus.len());
-            for (plateau, items) in plateaus {
-                if !vocab::is_plateau(plateau) {
-                    return Err(ArchitectureStoreError::Illegal(
-                        ArchitectureRule::ProfileInvalid(format!(
-                            "phase {phase}'s plateau {plateau:?} is not one of the standard's plateaus"
-                        )),
-                    ));
+    let requirement = profile
+        .and_then(|profile| profile.artifact_requirements.get(phase))
+        .filter(|value| !value.is_null());
+    let mut sets: Vec<Vec<String>> = match requirement {
+        Some(entry) => match entry {
+            Value::Array(items) => {
+                let set = gate_profile_keys(items, phase)?;
+                if set.is_empty() {
+                    return Err(GateRefusal::MissingMandatory(format!(
+                        "{phase}: the profile names an empty requirement set"
+                    )));
                 }
-                let Value::Array(items) = items else {
-                    return Err(ArchitectureStoreError::Illegal(
-                        ArchitectureRule::ProfileInvalid(format!(
-                            "phase {phase}'s plateau {plateau} must be an array of artifact_type keys"
-                        )),
-                    ));
-                };
-                sets.push(profile_keys(items, phase)?);
+                vec![set]
             }
-            sets
-        }
-        Value::Object(_) => {
-            return Err(ArchitectureStoreError::Illegal(
-                ArchitectureRule::MissingMandatory(format!(
+            Value::Object(plateaus) if !plateaus.is_empty() => {
+                let mut sets = Vec::with_capacity(plateaus.len());
+                for (plateau, items) in plateaus {
+                    if !vocab::is_plateau(plateau) {
+                        return Err(GateRefusal::ProfileInvalid(format!(
+                            "phase {phase}'s plateau {plateau:?} is not one of the standard's plateaus"
+                        )));
+                    }
+                    let Value::Array(items) = items else {
+                        return Err(GateRefusal::ProfileInvalid(format!(
+                            "phase {phase}'s plateau {plateau} must be an array of artifact_type keys"
+                        )));
+                    };
+                    let set = gate_profile_keys(items, phase)?;
+                    if set.is_empty() {
+                        return Err(GateRefusal::MissingMandatory(format!(
+                            "{phase}: the profile names an empty requirement set"
+                        )));
+                    }
+                    sets.push(set);
+                }
+                sets
+            }
+            Value::Object(_) => {
+                return Err(GateRefusal::MissingMandatory(format!(
                     "{phase}: the profile names no requirement set"
-                )),
-            ));
-        }
-        _ => {
-            return Err(ArchitectureStoreError::Illegal(
-                ArchitectureRule::ProfileInvalid(format!(
+                )));
+            }
+            _ => {
+                return Err(GateRefusal::ProfileInvalid(format!(
                     "phase {phase}'s requirements must be an array or a plateau map"
-                )),
-            ));
+                )));
+            }
+        },
+        None => {
+            let mut by_plateau: std::collections::BTreeMap<String, Vec<String>> =
+                std::collections::BTreeMap::new();
+            for row in standard {
+                if row.phase_code == phase && row.mandatory {
+                    by_plateau
+                        .entry(row.plateau.clone())
+                        .or_default()
+                        .push(row.key.clone());
+                }
+            }
+            by_plateau.into_values().collect()
         }
     };
-    if sets.iter().any(Vec::is_empty) {
-        return Err(ArchitectureStoreError::Illegal(
-            ArchitectureRule::MissingMandatory(format!(
-                "{phase}: the profile names an empty requirement set"
-            )),
-        ));
+    if sets.is_empty() {
+        // A phase with no standard mandatory rows and no profile entry has nothing to prove it
+        // was done; the advance refuses it as a missing mandatory artefact.
+        return Err(GateRefusal::MissingMandatory(String::new()));
     }
-    let standard: Vec<(String, String, bool)> = sqlx::query_as(
-        "SELECT key, phase_code, mandatory FROM artifact_type
-          WHERE tenant_id = $1 ORDER BY phase_code, position, key",
-    )
-    .bind(tenant.as_uuid())
-    .fetch_all(&mut *conn)
-    .await?;
     for key in sets.iter().flatten() {
-        if !standard.iter().any(|(known, _, _)| known == key) {
-            return Err(ArchitectureStoreError::Illegal(
-                ArchitectureRule::ProfileInvalid(format!(
-                    "{key:?} is not an artifact_type of this tenant"
-                )),
-            ));
+        if !standard
+            .iter()
+            .any(|known| known.key.as_str() == key.as_str())
+        {
+            return Err(GateRefusal::ProfileInvalid(format!(
+                "{key:?} is not an artifact_type of this tenant"
+            )));
         }
     }
     let mandatory: Vec<&str> = standard
         .iter()
-        .filter(|(_, code, mandatory)| *mandatory && code.as_str() == phase)
-        .map(|(key, _, _)| key.as_str())
+        .filter(|row| row.mandatory && row.phase_code == phase)
+        .map(|row| row.key.as_str())
         .collect();
     for set in &mut sets {
         for key in &mandatory {
@@ -3539,19 +4578,799 @@ async fn mandatory_sets_tx(
     Ok(sets)
 }
 
+/// Whether `candidate` is the later live delivery contract under the gate's ordering
+/// (`approved_at DESC NULLS LAST, id DESC`).
+fn delivery_contract_is_later_than(candidate: &GateContract, current: &GateContract) -> bool {
+    match (&candidate.approved_at, &current.approved_at) {
+        (Some(a), Some(b)) => a > b || (a == b && candidate.id > current.id),
+        (Some(_), None) => true,
+        (None, Some(_)) => false,
+        (None, None) => candidate.id > current.id,
+    }
+}
+
+/// The contract created most recently, for naming the contract that is not live.
+fn latest_contract<'a>(
+    contracts: &'a [GateContract],
+    project_id: &str,
+) -> Option<&'a GateContract> {
+    let mut latest: Option<&GateContract> = None;
+    for contract in contracts.iter().filter(|c| c.project_id == project_id) {
+        let replace = match latest {
+            None => true,
+            Some(current) => match (&contract.created_at, &current.created_at) {
+                (Some(a), Some(b)) => a > b || (a == b && contract.id > current.id),
+                (Some(_), None) => true,
+                (None, Some(_)) => false,
+                (None, None) => contract.id > current.id,
+            },
+        };
+        if replace {
+            latest = Some(contract);
+        }
+    }
+    latest
+}
+
+/// The Phase-G design gate over loaded rows: a live delivery contract, its one compliance
+/// review, an active unexpired waiver when the verdict is non_conformant or irrelevant, and a
+/// live statement of intent.
+pub(crate) fn evaluate_design_gate_g(
+    project_id: &str,
+    contracts: &[GateContract],
+    reviews: &[GateReview],
+    waivers: &[GateWaiver],
+) -> Result<(String, String), GateRefusal> {
+    let mut delivery: Option<&GateContract> = None;
+    for contract in contracts.iter().filter(|c| {
+        c.project_id == project_id && c.kind == "delivery_contract" && c.status == "live"
+    }) {
+        let replace =
+            delivery.is_none_or(|current| delivery_contract_is_later_than(contract, current));
+        if replace {
+            delivery = Some(contract);
+        }
+    }
+    let Some(contract) = delivery else {
+        return match latest_contract(contracts, project_id) {
+            Some(other) => Err(GateRefusal::ContractNotLive(format!(
+                "{} is {}",
+                other.kind, other.status
+            ))),
+            None => Err(GateRefusal::DesignContractMissing),
+        };
+    };
+    let mut review: Option<&GateReview> = None;
+    for candidate in reviews.iter().filter(|r| r.contract_id == contract.id) {
+        let replace = match review {
+            None => true,
+            Some(current) => match (&candidate.reviewed_at, &current.reviewed_at) {
+                (Some(a), Some(b)) => a > b || (a == b && candidate.id > current.id),
+                (Some(_), None) => true,
+                (None, Some(_)) => false,
+                (None, None) => candidate.id > current.id,
+            },
+        };
+        if replace {
+            review = Some(candidate);
+        }
+    }
+    let Some(review) = review else {
+        return Err(GateRefusal::ComplianceReviewMissing);
+    };
+    if matches!(review.level.as_str(), "non_conformant" | "irrelevant")
+        && !waivers
+            .iter()
+            .any(|waiver| waiver.active && waiver.review_id == review.id)
+    {
+        return Err(GateRefusal::ComplianceWaiverMissing);
+    }
+    let has_soi = contracts.iter().any(|c| {
+        c.project_id == project_id && c.kind == "statement_of_intent" && c.status == "live"
+    });
+    if !has_soi {
+        return Err(GateRefusal::StatementOfIntentMissing);
+    }
+    Ok((contract.id.clone(), review.id.clone()))
+}
+
+/// Evaluate one phase gate from rows. This is the ONE phase-gate rule: `advance_phase_tx`
+/// loads the database rows into these structures, and the snapshot's `phase_progress` maps its
+/// already-loaded JSON rows into the same structures, so the cell and the advance cannot
+/// disagree.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn evaluate_phase_gate(
+    phase: &str,
+    project_id: &str,
+    profile: Option<&GateProfile>,
+    standard: &[GateArtifactType],
+    artifacts: &[GateArtifact],
+    contracts: &[GateContract],
+    reviews: &[GateReview],
+    waivers: &[GateWaiver],
+) -> Result<GateSatisfied, GateRefusal> {
+    let sets = gate_mandatory_sets(phase, profile, standard)?;
+    let mut artifact_ids: Option<Vec<String>> = None;
+    let mut first_missing: Option<String> = None;
+    for set in &sets {
+        let mut ids = Vec::with_capacity(set.len());
+        let mut missing = None;
+        for key in set {
+            let found = artifacts
+                .iter()
+                .filter(|artifact| {
+                    artifact.project_id.as_deref() == Some(project_id)
+                        && artifact.phase_code == phase
+                        && artifact.status == "approved"
+                        && artifact.type_key.as_deref() == Some(key.as_str())
+                })
+                // The same rows reach the gate in different order from the advance and from the
+                // snapshot; resolving by id makes both name the same artefact.
+                .min_by(|left, right| left.id.cmp(&right.id));
+            match found {
+                Some(artifact) => ids.push(artifact.id.clone()),
+                None => {
+                    missing = Some(key.clone());
+                    break;
+                }
+            }
+        }
+        match missing {
+            None => {
+                artifact_ids = Some(ids);
+                break;
+            }
+            Some(key) => {
+                first_missing.get_or_insert(key);
+            }
+        }
+    }
+    let artifact_ids = artifact_ids
+        .ok_or_else(|| GateRefusal::MissingMandatory(first_missing.unwrap_or_default()))?;
+    let mut contract_id: Option<String> = None;
+    let mut review_id: Option<String> = None;
+    let rule = vocab::phase_rule(phase);
+    // Phase G is the design gate for every delivery project, whatever its track. The gate runs
+    // BEFORE the profile's required-kind check, so a missing or unlive SoI refuses as
+    // StatementOfIntentMissing (`architecture_soi_missing`), not as ContractNotLive.
+    if rule.is_some_and(|rule| rule.closes_on_design_gate) {
+        let (contract, review) = evaluate_design_gate_g(project_id, contracts, reviews, waivers)?;
+        contract_id = Some(contract);
+        review_id = Some(review);
+    }
+    let required_kind = profile
+        .and_then(|profile| profile.contract_kinds.get(phase))
+        .and_then(|value| match value {
+            Value::String(kind) if kind != "none" => Some(kind.clone()),
+            _ => None,
+        });
+    if let Some(kind) = required_kind {
+        let live = contracts.iter().find(|c| {
+            c.project_id == project_id
+                && c.kind == kind
+                && c.phase_code == phase
+                && c.status == "live"
+        });
+        match live {
+            Some(contract) => {
+                contract_id.get_or_insert_with(|| contract.id.clone());
+            }
+            None => return Err(GateRefusal::ContractNotLive(kind)),
+        }
+    }
+    if rule.is_some_and(|rule| rule.closes_on_typed_outcome) {
+        let mut outcomes: Vec<(&GateReview, &GateContract)> = Vec::new();
+        for review in reviews
+            .iter()
+            .filter(|r| r.project_id == project_id && r.has_outcome)
+        {
+            if let Some(contract) = contracts
+                .iter()
+                .find(|c| c.id == review.contract_id && c.project_id == review.project_id)
+            {
+                outcomes.push((review, contract));
+            }
+        }
+        match outcomes.as_slice() {
+            [] => return Err(GateRefusal::OutcomeRequired),
+            [(review, contract)]
+                if contract.status == "live" && contract.kind == "delivery_contract" =>
+            {
+                review_id = Some(review.id.clone());
+            }
+            [_] => return Err(GateRefusal::OutcomeNotOnDeliveryContract),
+            _ => return Err(GateRefusal::OutcomeDuplicate),
+        }
+    }
+    Ok(GateSatisfied {
+        artifact_ids,
+        contract_id,
+        review_id,
+    })
+}
+
+/// The row `load_gate_artifacts_tx` reads from `architecture_artifact` with its type key.
+#[derive(sqlx::FromRow)]
+struct GateArtifactRow {
+    id: Uuid,
+    project_id: Option<Uuid>,
+    phase_code: String,
+    status: String,
+    type_key: Option<String>,
+    meta: Value,
+    supersedes_id: Option<Uuid>,
+    superseded_by_id: Option<Uuid>,
+    created_at: DateTime<Utc>,
+}
+
+/// Load the artefact rows the gate reads for one project. Ordered by `created_at, id` so the
+/// gate and the Preliminary principles check see one deterministic order.
+async fn load_gate_artifacts_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Vec<GateArtifact>, ArchitectureStoreError> {
+    let rows: Vec<GateArtifactRow> = sqlx::query_as(
+        "SELECT a.id, a.project_id, a.phase_code, a.status, t.key AS type_key, a.meta,
+                a.supersedes_id, a.superseded_by_id, a.created_at
+           FROM architecture_artifact a
+           LEFT JOIN artifact_type t
+             ON t.id = a.artifact_type_id AND t.tenant_id = a.tenant_id
+          WHERE a.tenant_id = $1 AND a.project_id = $2
+          ORDER BY a.created_at, a.id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| GateArtifact {
+            id: row.id.to_string(),
+            project_id: row.project_id.map(|id| id.to_string()),
+            phase_code: row.phase_code,
+            status: row.status,
+            type_key: row.type_key,
+            meta: row.meta,
+            supersedes_id: row.supersedes_id.map(|id| id.to_string()),
+            superseded_by_id: row.superseded_by_id.map(|id| id.to_string()),
+            created_at: Some(row.created_at),
+            entries: Vec::new(),
+        })
+        .collect())
+}
+
+/// The row tuple `load_gate_contracts_tx` reads from `architecture_contract`.
+type GateContractRow = (
+    Uuid,
+    Uuid,
+    String,
+    String,
+    String,
+    Option<DateTime<Utc>>,
+    DateTime<Utc>,
+);
+
+/// Load the contract rows the gate reads for one project.
+async fn load_gate_contracts_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Vec<GateContract>, ArchitectureStoreError> {
+    let rows: Vec<GateContractRow> = sqlx::query_as(
+        "SELECT id, project_id, kind, phase_code, status, approved_at, created_at
+           FROM architecture_contract
+          WHERE tenant_id = $1 AND project_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(
+            |(id, project_id, kind, phase_code, status, approved_at, created_at)| GateContract {
+                id: id.to_string(),
+                project_id: project_id.to_string(),
+                kind,
+                phase_code,
+                status,
+                approved_at,
+                created_at: Some(created_at),
+            },
+        )
+        .collect())
+}
+
+/// Load the compliance review rows the gate reads for one project.
+async fn load_gate_reviews_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Vec<GateReview>, ArchitectureStoreError> {
+    let rows: Vec<(Uuid, Uuid, Uuid, String, bool, DateTime<Utc>)> = sqlx::query_as(
+        "SELECT id, project_id, contract_id, level, (outcome IS NOT NULL), reviewed_at
+           FROM architecture_compliance_review
+          WHERE tenant_id = $1 AND project_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(
+            |(id, project_id, contract_id, level, has_outcome, reviewed_at)| GateReview {
+                id: id.to_string(),
+                project_id: project_id.to_string(),
+                contract_id: contract_id.to_string(),
+                level,
+                has_outcome,
+                reviewed_at: Some(reviewed_at),
+            },
+        )
+        .collect())
+}
+
+/// Load the active unexpired waiver rows the gate reads for one project's reviews.
+async fn load_gate_waivers_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Vec<GateWaiver>, ArchitectureStoreError> {
+    let rows: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT w.review_id
+           FROM architecture_waiver w
+           JOIN architecture_compliance_review r
+             ON r.tenant_id = w.tenant_id AND r.id = w.review_id
+          WHERE w.tenant_id = $1 AND r.project_id = $2
+            AND w.status = 'active' AND w.reassessment_at > now()",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|review_id| GateWaiver {
+            review_id: review_id.to_string(),
+            active: true,
+        })
+        .collect())
+}
+
+/// Map the store's standard rows into the gate's flat vocabulary.
+fn gate_standard(standard: &[ArtifactTypeRecord]) -> Vec<GateArtifactType> {
+    standard
+        .iter()
+        .map(|row| GateArtifactType {
+            key: row.key.clone(),
+            phase_code: row.phase_code.clone(),
+            plateau: row.plateau.clone(),
+            mandatory: row.mandatory,
+        })
+        .collect()
+}
+
+/// Map a profile record into the gate's flat vocabulary.
+fn gate_profile(profile: &ProfileRecord) -> GateProfile {
+    GateProfile {
+        artifact_requirements: profile.artifact_requirements.clone(),
+        contract_kinds: profile.contract_kinds.clone(),
+    }
+}
+
+/// Whether one approval row authorises a phase advance for this project and phase: approved at
+/// gate `architecture.phases_advance`, scoped to the project (row project_id or
+/// `meta.proposed_input.project_id`) and naming the phase in `meta.proposed_input.phase_code`.
+fn phase_advance_approval_matches(
+    approval_project: Option<&str>,
+    meta: &Value,
+    project_text: &str,
+    phase: &str,
+) -> bool {
+    if approval_project.is_some_and(|id| id != project_text) {
+        return false;
+    }
+    let Some(proposed) = meta.get("proposed_input").and_then(Value::as_object) else {
+        return false;
+    };
+    let phase_matches = proposed
+        .get("phase_code")
+        .and_then(Value::as_str)
+        .map(|code| code.trim().eq_ignore_ascii_case(phase))
+        .unwrap_or(false);
+    let proposed_project = proposed.get("project_id").and_then(Value::as_str);
+    let approval_project_matches = approval_project == Some(project_text);
+    let proposed_project_matches = proposed_project.is_some_and(|id| id == project_text);
+    // An approval must name this project wherever it names a project at all; a row scoped to
+    // the project may omit the proposed input's project_id, but it may not name another one.
+    let project_matches = approval_project_matches || proposed_project_matches;
+    let conflict =
+        approval_project_matches && proposed_project.is_some_and(|id| id != project_text);
+    phase_matches && project_matches && !conflict
+}
+
+/// Validate the approval a phase advance names: an approved approval at gate
+/// `architecture.phases_advance` for this project and phase. A named approval must itself
+/// match; when no id is named (e.g. an MCP call, which carries no call-level approval id), the
+/// newest approved matching approval for the project and phase is resolved.
+async fn require_phase_advance_approval_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    phase: &str,
+    approval_id: Option<Uuid>,
+) -> Result<Uuid, ArchitectureStoreError> {
+    let refused =
+        || ArchitectureStoreError::Illegal(ArchitectureRule::PhaseAdvanceApprovalRequired);
+    let project_text = project_id.to_string();
+    if let Some(approval_id) = approval_id {
+        let row: Option<(String, String, Option<String>, Value)> = sqlx::query_as(
+            "SELECT status, gate, project_id::text, meta
+               FROM approval WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(approval_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        let Some((status, gate, approval_project, meta)) = row else {
+            return Err(refused());
+        };
+        if status != "approved"
+            || gate != "architecture.phases_advance"
+            || !phase_advance_approval_matches(
+                approval_project.as_deref(),
+                &meta,
+                &project_text,
+                phase,
+            )
+        {
+            return Err(refused());
+        }
+        return Ok(approval_id);
+    }
+    let rows: Vec<(Uuid, Option<String>, Value)> = sqlx::query_as(
+        "SELECT id, project_id::text, meta FROM approval
+          WHERE tenant_id = $1 AND gate = 'architecture.phases_advance' AND status = 'approved'
+          ORDER BY created_at DESC, id DESC",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_all(&mut *conn)
+    .await?;
+    rows.into_iter()
+        .find(|(_, approval_project, meta)| {
+            phase_advance_approval_matches(approval_project.as_deref(), meta, &project_text, phase)
+        })
+        .map(|(id, _, _)| id)
+        .ok_or_else(refused)
+}
+
+/// The PF-1 v5 principles catalogue snapshot (`docs/architecture/principles/catalogue.v5.json`),
+/// embedded so the Preliminary phase gate validates the approved catalogue against the same
+/// committed snapshot `scripts/ci/check-principles.py` checks.
+const PRINCIPLES_V5_SNAPSHOT: &str =
+    include_str!("../../../docs/architecture/principles/catalogue.v5.json");
+
+/// The expected principles from the committed snapshot: the entry ids `AP-01…AP-33` in order,
+/// the snapshot hash, and each snapshot entry used for content verification when a catalogue
+/// carries no `meta.snapshot_sha256`.
+struct PrinciplesSnapshot {
+    ids: Vec<String>,
+    snapshot_sha256: String,
+    entries: Vec<Value>,
+}
+
+fn principles_snapshot() -> Result<&'static PrinciplesSnapshot, GateRefusal> {
+    static PARSED: std::sync::OnceLock<Result<PrinciplesSnapshot, ()>> = std::sync::OnceLock::new();
+    match PARSED.get_or_init(|| {
+        let value: Value = serde_json::from_str(PRINCIPLES_V5_SNAPSHOT).map_err(|_| ())?;
+        let entries = value
+            .get("entries")
+            .and_then(Value::as_array)
+            .ok_or(())?
+            .clone();
+        let ids = entries
+            .iter()
+            .map(|entry| entry.get("id").and_then(Value::as_str).map(str::to_owned))
+            .collect::<Option<Vec<String>>>()
+            .ok_or(())?;
+        let snapshot_sha256 = value
+            .get("snapshot_sha256")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .ok_or(())?;
+        if ids.is_empty() || snapshot_sha256.is_empty() || ids.len() != entries.len() {
+            return Err(());
+        }
+        Ok(PrinciplesSnapshot {
+            ids,
+            snapshot_sha256,
+            entries,
+        })
+    }) {
+        Ok(snapshot) => Ok(snapshot),
+        Err(_) => Err(GateRefusal::PrinciplesCatalogMismatch(
+            "the embedded PF-1 v5 snapshot is unreadable".to_owned(),
+        )),
+    }
+}
+
+/// Compare the entries of a catalogue with no `meta.snapshot_sha256` to the snapshot's entries.
+/// The three normative catalogue fields are required to match; any other snapshot field the row
+/// carries must match too. Returns the first named mismatch.
+fn principles_entries_content_mismatch(
+    catalog: &GateArtifact,
+    snapshot: &PrinciplesSnapshot,
+) -> Option<String> {
+    for (index, entry) in catalog.entries.iter().enumerate() {
+        let Some(ap) = snapshot.ids.get(index).map(String::as_str) else {
+            continue;
+        };
+        let Some(expected) = snapshot.entries.get(index) else {
+            continue;
+        };
+        let Some(value) = entry.value.as_object() else {
+            return Some(format!(
+                "the principles_catalog {} entries content mismatches the snapshot at {ap}: the entry value is not an object",
+                catalog.id
+            ));
+        };
+        for field in ["statement", "rationale", "implications"] {
+            let want = expected.get(field).and_then(Value::as_str).unwrap_or("");
+            match value.get(field).and_then(Value::as_str) {
+                Some(got) if got == want => {}
+                Some(got) => {
+                    return Some(format!(
+                        "the principles_catalog {} entries content mismatches the snapshot at {ap}: field {field:?} is {got:?}, the snapshot has {want:?}",
+                        catalog.id
+                    ));
+                }
+                None => {
+                    return Some(format!(
+                        "the principles_catalog {} entries content mismatches the snapshot at {ap}: field {field:?} is missing",
+                        catalog.id
+                    ));
+                }
+            }
+        }
+        let want_short = expected
+            .get("short_name")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        if entry.axis_b.trim() != want_short {
+            return Some(format!(
+                "the principles_catalog {} entries content mismatches the snapshot at {ap}: field \"axis_b\" is {:?}, the snapshot short_name is {want_short:?}",
+                catalog.id,
+                entry.axis_b.trim()
+            ));
+        }
+        for field in ["short_name", "enforcement", "category", "origin"] {
+            if value
+                .get(field)
+                .is_some_and(|got| expected.get(field).is_some_and(|want| got != want))
+            {
+                return Some(format!(
+                    "the principles_catalog {} entries content mismatches the snapshot at {ap}: field {field:?} differs",
+                    catalog.id
+                ));
+            }
+        }
+    }
+    None
+}
+
+/// The ONE Preliminary principles rule, shared by `advance_phase_tx` and the snapshot's
+/// `phase_progress` (the same rows and entries in both). A Preliminary advance selects the
+/// newest approved, non-superseded `principles_catalog` for the project (ordered by
+/// `created_at, id`; a row named as `supersedes_id` by another row or carrying
+/// `superseded_by_id` is excluded). Its 33 `AP-01…AP-33` keys must match the embedded PF-1 v5
+/// snapshot; a pinned `meta.snapshot_sha256` must equal the snapshot hash, and the entry content
+/// is always verified against the snapshot entries. Both approved
+/// `principle_derivation` and `principle_realization` artefacts must exist. A tenant with no
+/// approved principles catalogue falls through to the ordinary missing-mandatory refusal.
+pub(crate) fn preliminary_principles_check(
+    project_id: &str,
+    artifacts: &[GateArtifact],
+) -> Result<(), GateRefusal> {
+    let mut candidates: Vec<&GateArtifact> = artifacts
+        .iter()
+        .filter(|artifact| {
+            artifact.project_id.as_deref() == Some(project_id)
+                && artifact.phase_code.eq_ignore_ascii_case("preliminary")
+                && artifact.type_key.as_deref() == Some("principles_catalog")
+        })
+        .collect();
+    candidates.sort_by(|left, right| {
+        (left.created_at, left.id.as_str()).cmp(&(right.created_at, right.id.as_str()))
+    });
+    let superseded_ids: std::collections::HashSet<String> = artifacts
+        .iter()
+        .filter(|artifact| artifact.project_id.as_deref() == Some(project_id))
+        .filter_map(|artifact| artifact.supersedes_id.clone())
+        .collect();
+    let mut live: Vec<&GateArtifact> = candidates
+        .iter()
+        .copied()
+        .filter(|artifact| {
+            artifact.status == "approved"
+                && artifact.superseded_by_id.is_none()
+                && !superseded_ids.contains(&artifact.id)
+        })
+        .collect();
+    if live.is_empty() {
+        // Deterministic: the newest approved (superseded) catalogue is named.
+        if let Some(old) = candidates
+            .iter()
+            .rev()
+            .copied()
+            .find(|artifact| artifact.status == "approved")
+        {
+            return Err(GateRefusal::PrinciplesCatalogMismatch(format!(
+                "the approved principles_catalog {} is superseded; no live approved principles_catalog exists for the project",
+                old.id
+            )));
+        }
+        return Ok(());
+    }
+    // Deterministic newest: created_at DESC, id DESC (the same tie-break as `row_is_later`).
+    live.sort_by(|left, right| {
+        (left.created_at, left.id.as_str()).cmp(&(right.created_at, right.id.as_str()))
+    });
+    let Some(catalog) = live.last().copied() else {
+        return Ok(());
+    };
+    let snapshot = principles_snapshot()?;
+    let keys: Vec<String> = catalog
+        .entries
+        .iter()
+        .map(|entry| entry.axis_a.trim().to_owned())
+        .collect();
+    if keys.len() != snapshot.ids.len() {
+        return Err(GateRefusal::PrinciplesCatalogMismatch(format!(
+            "the principles_catalog {} carries {} entries; the PF-1 v5 snapshot has {} entries AP-01…AP-33",
+            catalog.id,
+            keys.len(),
+            snapshot.ids.len()
+        )));
+    }
+    if keys != snapshot.ids {
+        let missing: Vec<&str> = snapshot
+            .ids
+            .iter()
+            .filter(|want| !keys.contains(*want))
+            .map(String::as_str)
+            .collect();
+        let unexpected: Vec<&str> = keys
+            .iter()
+            .filter(|seen| !snapshot.ids.contains(*seen))
+            .map(String::as_str)
+            .collect();
+        let detail = if missing.is_empty() && unexpected.is_empty() {
+            format!(
+                "the principles_catalog {} keys are not the snapshot's AP-01…AP-33 order: {keys:?}",
+                catalog.id
+            )
+        } else {
+            format!(
+                "the principles_catalog {} keys mismatch the snapshot: missing {missing:?}, unexpected {unexpected:?}",
+                catalog.id
+            )
+        };
+        return Err(GateRefusal::PrinciplesCatalogMismatch(detail));
+    }
+    match catalog.meta.get("snapshot_sha256") {
+        None | Some(Value::Null) => {}
+        Some(Value::String(raw)) if raw.trim().is_empty() => {
+            return Err(GateRefusal::PrinciplesCatalogMismatch(format!(
+                "the principles_catalog {} names an empty meta.snapshot_sha256; the PF-1 v5 snapshot hash is {}",
+                catalog.id, snapshot.snapshot_sha256
+            )));
+        }
+        Some(Value::String(raw)) => {
+            let recorded = raw.trim();
+            if recorded != snapshot.snapshot_sha256 {
+                return Err(GateRefusal::PrinciplesCatalogMismatch(format!(
+                    "the principles_catalog {} snapshot_sha256 {recorded:?} mismatches the PF-1 v5 snapshot hash {}",
+                    catalog.id, snapshot.snapshot_sha256
+                )));
+            }
+        }
+        Some(_) => {
+            return Err(GateRefusal::PrinciplesCatalogMismatch(format!(
+                "the principles_catalog {} meta.snapshot_sha256 is not a string; the PF-1 v5 snapshot hash is {}",
+                catalog.id, snapshot.snapshot_sha256
+            )));
+        }
+    }
+    // The entries content is always verified against the snapshot too: a pinned correct hash
+    // does not make tampered entries acceptable.
+    if let Some(detail) = principles_entries_content_mismatch(catalog, snapshot) {
+        return Err(GateRefusal::PrinciplesCatalogMismatch(detail));
+    }
+    let mut missing_evidence: Vec<&str> = Vec::new();
+    for key in ["principle_derivation", "principle_realization"] {
+        let present = artifacts.iter().any(|artifact| {
+            artifact.project_id.as_deref() == Some(project_id)
+                && artifact.phase_code.eq_ignore_ascii_case("preliminary")
+                && artifact.status == "approved"
+                && artifact.type_key.as_deref() == Some(key)
+        });
+        if !present {
+            missing_evidence.push(key);
+        }
+    }
+    if !missing_evidence.is_empty() {
+        return Err(GateRefusal::PrinciplesEvidenceMissing(
+            missing_evidence.join(", "),
+        ));
+    }
+    Ok(())
+}
+
+/// Load the entries of the project's Preliminary principles catalogues before running the
+/// shared Preliminary principles check on the advance path.
+async fn load_preliminary_catalog_entries_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    artifacts: &mut [GateArtifact],
+) -> Result<(), ArchitectureStoreError> {
+    for artifact in artifacts.iter_mut() {
+        if artifact.phase_code.eq_ignore_ascii_case("preliminary")
+            && artifact.type_key.as_deref() == Some("principles_catalog")
+        {
+            let Ok(id) = Uuid::parse_str(&artifact.id) else {
+                continue;
+            };
+            let entries = list_entries_tx(&mut *conn, tenant, id).await?;
+            artifact.entries = entries
+                .into_iter()
+                .map(|entry| GateArtifactEntry {
+                    axis_a: entry.axis_a,
+                    axis_b: entry.axis_b,
+                    value: entry.value,
+                })
+                .collect();
+        }
+    }
+    Ok(())
+}
+
+/// Advance-path wrapper: load the catalogue entries and apply the shared Preliminary principles
+/// rule, mapping its refusal onto the store error vocabulary.
+async fn validate_preliminary_principles_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: &str,
+    artifacts: &mut [GateArtifact],
+) -> Result<(), ArchitectureStoreError> {
+    load_preliminary_catalog_entries_tx(&mut *conn, tenant, artifacts).await?;
+    preliminary_principles_check(project_id, artifacts).map_err(gate_refusal_error)
+}
+
 /// Advance an architecture project's current phase when the gate is satisfied.
+#[allow(clippy::too_many_arguments)]
 pub async fn advance_phase_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     project_id: Uuid,
     requested: &str,
     profile_key: Option<&str>,
+    approval_id: Option<Uuid>,
 ) -> Result<PhaseAdvance, ArchitectureStoreError> {
+    let phase_key = requested.trim().to_ascii_lowercase();
+    let requested = phase_key.as_str();
     vocab::require_phase(requested).map_err(|_| {
         ArchitectureStoreError::Illegal(ArchitectureRule::MissingMandatory(format!(
             "phase {requested}"
         )))
     })?;
+    // Phase advance is itself a gated act: an approved approval at gate
+    // `architecture.phases_advance` for this project and phase (named on the call, or resolved
+    // to the newest matching approved approval when the transport carries no call-level id).
+    let approval_id =
+        require_phase_advance_approval_tx(&mut *conn, tenant, project_id, requested, approval_id)
+            .await?;
     // The gate reads an ADOPTED profile. A caller may not name a draft (v1-p81-1).
     let profile = match profile_key {
         Some(key) => {
@@ -3567,15 +5386,31 @@ pub async fn advance_phase_tx(
         }
         None => get_adopted_profile_tx(&mut *conn, tenant).await?,
     };
-    let nodes: Vec<(Uuid, String, String)> = sqlx::query_as(
-        "SELECT id, meta->>'phase_code', status FROM wbs_node
+    let raw_nodes: Vec<(Uuid, Option<String>, String, String)> = sqlx::query_as(
+        "SELECT id, meta->>'phase_code', status, title FROM wbs_node
           WHERE tenant_id = $1 AND project_id = $2 AND kind = 'phase'
-          ORDER BY position, created_at",
+          ORDER BY position, created_at, id",
     )
     .bind(tenant.as_uuid())
     .bind(project_id)
     .fetch_all(&mut *conn)
     .await?;
+    // Match the phase case-insensitively by meta.phase_code, falling back to a legacy
+    // `Phase <code>` title, the same rule materialise_phases_tx uses.
+    let nodes: Vec<(Uuid, String, String)> = raw_nodes
+        .into_iter()
+        .filter_map(|(id, code, status, title)| {
+            let phase = code
+                .map(|code| code.trim().to_ascii_lowercase())
+                .filter(|code| vocab::is_phase(code))
+                .or_else(|| {
+                    let lower = title.trim().to_ascii_lowercase();
+                    let code = lower.strip_prefix("phase ")?.trim().to_owned();
+                    vocab::is_phase(&code).then_some(code)
+                })?;
+            Some((id, phase, status))
+        })
+        .collect();
     if nodes.is_empty() {
         return Err(ArchitectureStoreError::Illegal(
             ArchitectureRule::PhaseOutOfOrder {
@@ -3584,219 +5419,98 @@ pub async fn advance_phase_tx(
             },
         ));
     }
-    let (node_id, current, _status) = nodes
+    let statuses: Vec<(String, String)> = nodes
+        .iter()
+        .map(|(_, phase, status)| (phase.clone(), status.clone()))
+        .collect();
+    let (node_id, _current, status) = nodes
         .iter()
         .find(|(_, phase, _)| phase == requested)
         .cloned()
         .ok_or_else(|| {
             ArchitectureStoreError::Illegal(ArchitectureRule::PhaseOutOfOrder {
-                current: nodes
-                    .iter()
-                    .find(|(_, _, status)| status == "open")
-                    .map(|(_, phase, _)| phase.clone())
+                current: first_unaccepted_phase(&statuses)
+                    .map(str::to_owned)
                     .unwrap_or_else(|| "h".to_owned()),
                 requested: requested.to_owned(),
             })
         })?;
-    let first_open = nodes
-        .iter()
-        .find(|(_, _, status)| status == "open")
-        .map(|(_, phase, _)| phase.clone())
-        .unwrap_or(current.clone());
-    if first_open != requested {
+    // The same rule the snapshot reads (`earlier_unaccepted_phase`): any earlier phase node
+    // that is not accepted (open OR cancelled) blocks a later phase's advance, and only an open
+    // requested node can be accepted by this call.
+    if let Some(current) = earlier_unaccepted_phase(requested, &statuses) {
         return Err(ArchitectureStoreError::Illegal(
             ArchitectureRule::PhaseOutOfOrder {
-                current: first_open,
+                current: current.to_owned(),
                 requested: requested.to_owned(),
             },
         ));
     }
-    // Mandatory artefacts: the profile names one set per phase and plateau, and the phase is
-    // satisfied when ONE plateau's set is fully approved. The union was wrong: a phase carrying
-    // PSA and HLD sets demanded both, refusing a project for artefacts its phase does not
-    // require — the profile, not the gate, decides which plateaus a phase carries.
-    //
-    // A phase the adopted profile does not name falls back to the standard's mandatory rows
-    // (v1-p81-1): an absent key is "the standard applies", never "nothing required".
-    let standard = list_standard_tx(&mut *conn, tenant).await?;
-    if profile.is_none() && standard.is_empty() {
-        return Err(ArchitectureStoreError::Illegal(ArchitectureRule::NoProfile));
+    if status != "open" {
+        return Err(ArchitectureStoreError::Conflict {
+            what: "phase node",
+            why: "only an open phase node can advance",
+        });
     }
-    let profile_requirement = profile
-        .as_ref()
-        .and_then(|profile| profile.artifact_requirements.get(requested).cloned());
-    // A phase the adopted profile names keeps the profile's strict validation (the profile may
-    // add work, never subtract the standard's mandatory rows); a phase it does not name falls
-    // back to the standard's mandatory rows (v1-p81-1).
-    let sets: Vec<Vec<String>> = match profile_requirement {
-        Some(value) if !value.is_null() => {
-            let requirements = profile
-                .as_ref()
-                .map(|profile| profile.artifact_requirements.clone())
-                .unwrap_or(Value::Null);
-            mandatory_sets_tx(&mut *conn, tenant, requested, &requirements).await?
-        }
-        _ => {
-            let mut by_plateau: std::collections::BTreeMap<String, Vec<String>> =
-                std::collections::BTreeMap::new();
-            for row in &standard {
-                if row.phase_code == requested && row.mandatory {
-                    by_plateau
-                        .entry(row.plateau.clone())
-                        .or_default()
-                        .push(row.key.clone());
-                }
-            }
-            by_plateau.into_values().collect()
-        }
-    };
-    let mut artifact_ids: Vec<Uuid> = Vec::new();
-    let mut resolved_artifacts: Vec<(Uuid, Value)> = Vec::new();
-    // `mandatory_sets_tx` refuses an empty or malformed set, so there is no vacuous satisfaction
-    // left to seed: the gate starts unsatisfied and only an approved set flips it.
-    let mut satisfied = false;
-    let mut first_missing: Option<String> = None;
-    for set in &sets {
-        let mut ids = Vec::with_capacity(set.len());
-        let mut bound = Vec::with_capacity(set.len());
-        let mut missing = None;
-        for key in set {
-            let found: Option<(Uuid, Value)> = sqlx::query_as(
-                "SELECT a.id, a.meta FROM architecture_artifact a
-                   JOIN artifact_type t ON t.id = a.artifact_type_id AND t.tenant_id = a.tenant_id
-                  WHERE a.tenant_id = $1 AND a.project_id = $2 AND a.phase_code = $3
-                    AND a.status = 'approved' AND t.key = $4
-                  LIMIT 1",
-            )
-            .bind(tenant.as_uuid())
-            .bind(project_id)
-            .bind(requested)
-            .bind(key)
-            .fetch_optional(&mut *conn)
+    // The ONE gate rule (shared with the snapshot's `phase_progress`): the profile's mandatory
+    // sets joined with the standard's mandatory rows, the profile's live contract kind, the
+    // Phase-G design gate, and the Phase-H exactly-one outcome.
+    let standard_records = list_standard_tx(&mut *conn, tenant).await?;
+    let standard = gate_standard(&standard_records);
+    let profile_view = profile.as_ref().map(gate_profile);
+    let mut artifacts = load_gate_artifacts_tx(&mut *conn, tenant, project_id).await?;
+    let project_text = project_id.to_string();
+    if requested == "preliminary" {
+        validate_preliminary_principles_tx(&mut *conn, tenant, &project_text, &mut artifacts)
             .await?;
-            match found {
-                Some((id, meta)) => {
-                    ids.push(id);
-                    bound.push((id, meta));
-                }
-                None => {
-                    missing = Some(key.clone());
-                    break;
-                }
-            }
-        }
-        match missing {
-            None => {
-                artifact_ids = ids;
-                resolved_artifacts = bound;
-                satisfied = true;
-                break;
-            }
-            Some(key) => {
-                first_missing.get_or_insert(key);
-            }
-        }
     }
-    if !satisfied {
-        return Err(ArchitectureStoreError::Illegal(
-            ArchitectureRule::MissingMandatory(first_missing.unwrap_or_default()),
-        ));
-    }
+    let contracts = load_gate_contracts_tx(&mut *conn, tenant, project_id).await?;
+    let reviews = load_gate_reviews_tx(&mut *conn, tenant, project_id).await?;
+    let waivers = load_gate_waivers_tx(&mut *conn, tenant, project_id).await?;
+    let satisfied = evaluate_phase_gate(
+        requested,
+        &project_text,
+        profile_view.as_ref(),
+        &standard,
+        &artifacts,
+        &contracts,
+        &reviews,
+        &waivers,
+    )
+    .map_err(gate_refusal_error)?;
+    let artifact_ids: Vec<Uuid> = satisfied
+        .artifact_ids
+        .iter()
+        .filter_map(|raw| Uuid::parse_str(raw).ok())
+        .collect();
+    let resolved_artifacts: Vec<(Uuid, Value)> = artifact_ids
+        .iter()
+        .map(|id| {
+            let meta = artifacts
+                .iter()
+                .find(|artifact| artifact.id == id.to_string())
+                .map(|artifact| artifact.meta.clone())
+                .unwrap_or(Value::Null);
+            (*id, meta)
+        })
+        .collect();
     // A mandatory approved artefact bound to a model whose published revision has moved past the
     // graph hash it names is stale: the phase does not advance until the artefact is re-bound
     // (C-U3.5). An unbacked legacy artefact carries no model_id and is not refused.
     assert_bound_models_current_tx(&mut *conn, tenant, &resolved_artifacts).await?;
-    // The phase's contract, when the profile names one. An adopted profile's malformed map is
-    // refused by `upsert_profile_tx`; here a key the profile does not name simply carries none.
-    let required_kind = profile
-        .as_ref()
-        .and_then(|profile| profile.contract_kinds.get(requested))
-        .and_then(|value| match value {
-            Value::String(kind) if kind != "none" => Some(kind.clone()),
-            _ => None,
-        });
-    let mut contract_id = None;
-    if let Some(kind) = required_kind {
-        let live: Option<Uuid> = sqlx::query_scalar(
-            "SELECT id FROM architecture_contract
-              WHERE tenant_id = $1 AND project_id = $2 AND kind = $3 AND phase_code = $4
-                AND status = 'live' LIMIT 1",
-        )
-        .bind(tenant.as_uuid())
-        .bind(project_id)
-        .bind(&kind)
-        .bind(requested)
-        .fetch_optional(&mut *conn)
-        .await?;
-        match live {
-            Some(id) => contract_id = Some(id),
-            None => {
-                return Err(ArchitectureStoreError::Illegal(
-                    ArchitectureRule::ContractNotLive(kind),
-                ));
-            }
-        }
-    }
-    // The review id the phase's evidence cites. The capability's rule table (`PHASE_RULES`)
-    // says which phases are review-gated; this code applies the rule, it does not name a phase.
-    let mut compliance_review_id: Option<Uuid> = None;
-    let rule = vocab::phase_rule(requested);
-    // Phase G is the design gate for every delivery project, whatever its track: a live
-    // delivery contract, its one compliance review, and — for a non-conformant verdict — an
-    // active waiver. The profile's own contract kind above is additional, never a substitute.
-    if rule.is_some_and(|rule| rule.closes_on_design_gate) {
-        let contract = assert_phase_g_tx(&mut *conn, tenant, project_id).await?;
-        compliance_review_id = review_for_contract_tx(&mut *conn, tenant, contract.id)
-            .await?
-            .map(|review| review.id);
-        contract_id.get_or_insert(contract.id);
-    }
-    // Phase H: EXACTLY ONE typed outcome must be recorded, and it must sit on the project's
-    // live delivery contract — the design gate's own instrument. A compliance review of any
-    // other contract (a draft, or a non-delivery kind) is not the phase's improvement verdict,
-    // and a second outcome is a conflict rather than a stronger case. The partial unique index
-    // `architecture_compliance_review_one_outcome` refuses the second row at the table.
-    if rule.is_some_and(|rule| rule.closes_on_typed_outcome) {
-        let outcomes: Vec<(Uuid, String, String)> = sqlx::query_as(
-            "SELECT r.id, c.status, c.kind
-               FROM architecture_compliance_review r
-               JOIN architecture_contract c
-                 ON c.tenant_id = r.tenant_id AND c.id = r.contract_id
-              WHERE r.tenant_id = $1 AND r.project_id = $2 AND r.outcome IS NOT NULL
-                AND c.project_id = r.project_id",
-        )
-        .bind(tenant.as_uuid())
-        .bind(project_id)
-        .fetch_all(&mut *conn)
-        .await?;
-        match outcomes.as_slice() {
-            [] => {
-                return Err(ArchitectureStoreError::Illegal(
-                    ArchitectureRule::OutcomeRequired,
-                ));
-            }
-            [(review_id, status, kind)]
-                if status.as_str() == "live" && kind.as_str() == "delivery_contract" =>
-            {
-                compliance_review_id = Some(*review_id);
-            }
-            [_] => {
-                return Err(ArchitectureStoreError::Illegal(
-                    ArchitectureRule::OutcomeNotOnDeliveryContract,
-                ));
-            }
-            _ => {
-                return Err(ArchitectureStoreError::Conflict {
-                    what: "phase-H outcome",
-                    why: "exactly one outcome review may govern a project",
-                });
-            }
-        }
-    }
+    let contract_id = satisfied
+        .contract_id
+        .as_deref()
+        .and_then(|raw| Uuid::parse_str(raw).ok());
+    let review_id = satisfied
+        .review_id
+        .as_deref()
+        .and_then(|raw| Uuid::parse_str(raw).ok());
     let evidence = json!({
         "artifacts": artifact_ids.iter().map(ToString::to_string).collect::<Vec<_>>(),
         "contract": contract_id.map(|id| id.to_string()),
-        "compliance_review": compliance_review_id.map(|id| id.to_string()),
+        "compliance_review": review_id.map(|id| id.to_string()),
+        "approval": approval_id.to_string(),
     });
     // $3, not $4: three binds are supplied, and Postgres refuses a gap in the parameter list.
     sqlx::query(
@@ -3814,7 +5528,7 @@ pub async fn advance_phase_tx(
         next_phase: vocab::next_phase(requested).map(str::to_owned),
         artifact_ids,
         contract_id,
-        review_id: compliance_review_id,
+        review_id,
     })
 }
 
@@ -4065,25 +5779,17 @@ pub async fn waive_tx(
             ArchitectureRule::WaiverNeedsOwnerAndDate,
         ));
     }
-    let review: bool = sqlx::query_scalar(
-        "SELECT EXISTS (
-            SELECT 1 FROM architecture_compliance_review WHERE tenant_id = $1 AND id = $2
-        )",
-    )
-    .bind(tenant.as_uuid())
-    .bind(new.review_id)
-    .fetch_one(&mut *conn)
-    .await?;
-    if !review {
+    let Some(reviewer_user_id) = review_reviewer_tx(&mut *conn, tenant, new.review_id).await?
+    else {
         return Err(ArchitectureStoreError::NotFound("compliance review"));
-    }
+    };
     let sql = format!(
         "INSERT INTO architecture_waiver
             (tenant_id, review_id, owner_user_id, reason, cost_impact, risk_impact, reassessment_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7)
          RETURNING {WAIVER_COLUMNS}"
     );
-    sqlx::query_as(AssertSqlSafe(sql))
+    let record: WaiverRecord = sqlx::query_as(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(new.review_id)
         .bind(owner)
@@ -4093,7 +5799,34 @@ pub async fn waive_tx(
         .bind(at)
         .fetch_one(&mut *conn)
         .await
-        .map_err(ArchitectureStoreError::Database)
+        .map_err(ArchitectureStoreError::Database)?;
+    // Plan: the waiver grant schedules the review calendar at the waiver's reassessment date.
+    upsert_review_calendar_tx(
+        &mut *conn,
+        tenant,
+        record.id,
+        record.reassessment_at,
+        "plan",
+        "per_reassessment",
+        record.owner_user_id,
+        Some(reviewer_user_id),
+        "scheduled",
+    )
+    .await?;
+    // Do: recording the accepted waiver activates the scheduled review-calendar entry.
+    upsert_review_calendar_tx(
+        &mut *conn,
+        tenant,
+        record.id,
+        record.reassessment_at,
+        "do",
+        "per_reassessment",
+        record.owner_user_id,
+        Some(reviewer_user_id),
+        "active",
+    )
+    .await?;
+    Ok(record)
 }
 
 /// One waiver with the project it governs and its status computed at read time.
@@ -4204,6 +5937,7 @@ pub async fn renew_waiver_tx(
     if reassessment_at <= Utc::now() {
         return Err(ArchitectureRule::WaiverReassessmentNotFuture.into());
     }
+    let reviewer_user_id = review_reviewer_tx(&mut *conn, tenant, current.review_id).await?;
     let sql = format!(
         "UPDATE architecture_waiver
             SET reassessment_at = $4, status = 'active', version = version + 1,
@@ -4218,7 +5952,21 @@ pub async fn renew_waiver_tx(
         .bind(reassessment_at)
         .fetch_optional(&mut *conn)
         .await?;
-    row.ok_or(ArchitectureStoreError::Stale("architecture waiver"))
+    let record = row.ok_or(ArchitectureStoreError::Stale("architecture waiver"))?;
+    // Check: renewal is the reassessment decision and moves the calendar to the new date.
+    upsert_review_calendar_tx(
+        &mut *conn,
+        tenant,
+        record.id,
+        record.reassessment_at,
+        "check",
+        "per_reassessment",
+        record.owner_user_id,
+        reviewer_user_id,
+        "active",
+    )
+    .await?;
+    Ok(record)
 }
 
 /// Close a waiver with evidence under `If-Match`.
@@ -4244,11 +5992,13 @@ pub async fn close_waiver_tx(
     }
     // The accepted waiver owner may also be the contract's requester; the distinctness rule is
     // against the reviewer who granted the waiver, not the contract requester.
-    if let Some(review) = get_review_tx(&mut *conn, tenant, current.review_id).await?
+    let review = get_review_tx(&mut *conn, tenant, current.review_id).await?;
+    if let Some(review) = &review
         && review.reviewed_by == closed_by
     {
         return Err(ArchitectureRule::WaiverCloserNotDistinct.into());
     }
+    let reviewer_user_id = review.as_ref().map(|review| review.reviewed_by);
     let present = match evidence {
         Value::Null => false,
         Value::Bool(flag) => *flag,
@@ -4275,7 +6025,143 @@ pub async fn close_waiver_tx(
         .bind(closed_by)
         .fetch_optional(&mut *conn)
         .await?;
-    row.ok_or(ArchitectureStoreError::Stale("architecture waiver"))
+    let record = row.ok_or(ArchitectureStoreError::Stale("architecture waiver"))?;
+    // Act: closure completes the waiver's review-calendar entry.
+    upsert_review_calendar_tx(
+        &mut *conn,
+        tenant,
+        record.id,
+        record.reassessment_at,
+        "act",
+        "per_reassessment",
+        record.owner_user_id,
+        reviewer_user_id,
+        "completed",
+    )
+    .await?;
+    Ok(record)
+}
+
+/// The reviewer who granted a compliance review (the waiver's distinct closing authority).
+async fn review_reviewer_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    review_id: Uuid,
+) -> Result<Option<Uuid>, ArchitectureStoreError> {
+    Ok(sqlx::query_scalar(
+        "SELECT reviewed_by FROM architecture_compliance_review
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(review_id)
+    .fetch_optional(&mut *conn)
+    .await?)
+}
+
+/// Record or advance a waiver's PDCA review-calendar row (one row per waiver).
+///
+/// The lifecycle owns the stage: `waive_tx` records `plan` (the scheduled calendar) and then
+/// advances to `do` (the active accepted waiver), `renew_waiver_tx` advances to `check` with
+/// the renewed reassessment date, and `close_waiver_tx` advances to `act` as `completed`.
+#[allow(clippy::too_many_arguments)]
+async fn upsert_review_calendar_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    waiver_id: Uuid,
+    next_review_at: DateTime<Utc>,
+    pdca_stage: &str,
+    cadence: &str,
+    owner_user_id: Uuid,
+    reviewer_user_id: Option<Uuid>,
+    status: &str,
+) -> Result<(), ArchitectureStoreError> {
+    sqlx::query(
+        "INSERT INTO architecture_review_calendar
+             (tenant_id, waiver_id, next_review_at, pdca_stage, cadence,
+              owner_user_id, reviewer_user_id, status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         ON CONFLICT (tenant_id, waiver_id) DO UPDATE
+            SET next_review_at = EXCLUDED.next_review_at,
+                pdca_stage = EXCLUDED.pdca_stage,
+                cadence = EXCLUDED.cadence,
+                owner_user_id = EXCLUDED.owner_user_id,
+                reviewer_user_id = EXCLUDED.reviewer_user_id,
+                status = EXCLUDED.status,
+                version = architecture_review_calendar.version + 1,
+                updated_at = now()",
+    )
+    .bind(tenant.as_uuid())
+    .bind(waiver_id)
+    .bind(next_review_at)
+    .bind(pdca_stage)
+    .bind(cadence)
+    .bind(owner_user_id)
+    .bind(reviewer_user_id)
+    .bind(status)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// One waiver/PDCA review-calendar row with the review and project it governs.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ReviewCalendarRecord {
+    /// Row id.
+    pub id: Uuid,
+    /// The waiver it schedules.
+    pub waiver_id: Uuid,
+    /// The compliance review behind the waiver.
+    pub review_id: Uuid,
+    /// The project the review governs.
+    pub project_id: Uuid,
+    /// The next scheduled review.
+    pub next_review_at: DateTime<Utc>,
+    /// plan | do | check | act.
+    pub pdca_stage: String,
+    /// The review cadence.
+    pub cadence: String,
+    /// The accepting asset owner.
+    pub owner_user_id: Uuid,
+    /// The reviewer who granted the waiver, when recorded.
+    pub reviewer_user_id: Option<Uuid>,
+    /// scheduled | active | completed | cancelled.
+    pub status: String,
+    /// The waiver's reason (the calendar entry's title).
+    pub reason: String,
+    /// The If-Match version.
+    pub version: i64,
+}
+
+/// The tenant's waiver/PDCA review calendar, optionally scoped to a project or programme.
+///
+/// Tenant-scoped: every read filters `tenant_id` under the table's FORCE RLS policy, and a
+/// lapsed or completed row is returned, never hidden.
+pub async fn list_review_calendar_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Option<Uuid>,
+    programme_id: Option<Uuid>,
+) -> Result<Vec<ReviewCalendarRecord>, ArchitectureStoreError> {
+    let sql = "SELECT c.id, c.waiver_id, w.review_id, r.project_id, c.next_review_at, \
+                      c.pdca_stage, c.cadence, c.owner_user_id, c.reviewer_user_id, \
+                      c.status, w.reason, c.version \
+                 FROM architecture_review_calendar c \
+                 JOIN architecture_waiver w \
+                   ON w.tenant_id = c.tenant_id AND w.id = c.waiver_id \
+                 JOIN architecture_compliance_review r \
+                   ON r.tenant_id = w.tenant_id AND r.id = w.review_id \
+                 JOIN project p \
+                   ON p.tenant_id = r.tenant_id AND p.id = r.project_id \
+                WHERE c.tenant_id = $1 \
+                  AND ($2::uuid IS NULL OR r.project_id = $2) \
+                  AND ($3::uuid IS NULL OR p.programme_id = $3) \
+                ORDER BY c.next_review_at ASC, c.id";
+    Ok(sqlx::query_as::<_, ReviewCalendarRecord>(sql)
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .bind(programme_id)
+        .fetch_all(&mut *conn)
+        .await?)
 }
 
 /// The project's live delivery contract, if it has one.
@@ -4428,8 +6314,8 @@ pub async fn assess_maturity_tx(
     for (dimension, score) in scores {
         let sql = format!(
             "INSERT INTO architecture_maturity
-                (tenant_id, assessment_id, stage, dimension, score, evidence)
-             VALUES ($1, $2, $3, $4, $5, $6)
+                (tenant_id, assessment_id, stage, dimension, score, evidence, owner_role)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)
              ON CONFLICT (tenant_id, assessment_id, dimension) DO NOTHING
              RETURNING {MATURITY_COLUMNS}"
         );
@@ -4440,6 +6326,7 @@ pub async fn assess_maturity_tx(
             .bind(dimension)
             .bind(score)
             .bind(&evidence)
+            .bind(ASSESSMENT_OWNER_ROLE)
             .fetch_optional(&mut *conn)
             .await?;
         if let Some(row) = row {
@@ -4450,6 +6337,11 @@ pub async fn assess_maturity_tx(
 }
 
 /// Record all seven skills categories for one role.
+///
+/// The role and job key must resolve to a `job_catalogue` position in the caller's tenant: the
+/// job key is required (trimmed), the position must exist, and the trimmed role must equal its
+/// `job_key` or its title (both case-insensitively). A mismatch is refused before any row is
+/// written (#3154 P2). The stored role is the trimmed value.
 pub async fn assess_skills_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -4460,23 +6352,56 @@ pub async fn assess_skills_tx(
     evidence: Value,
 ) -> Result<Vec<SkillRecord>, ArchitectureStoreError> {
     require_scores("skills", &vocab::SKILL_CATEGORIES, scores)?;
+    let job_key = job_key.trim();
+    if job_key.is_empty() {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::SkillJobKeyRequired,
+        ));
+    }
+    let catalogue: Option<(String, String)> = sqlx::query_as(
+        "SELECT job_key, title FROM job_catalogue
+          WHERE tenant_id = $1 AND job_key = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(job_key)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((catalogue_key, title)) = catalogue else {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::SkillJobKeyUnknown(job_key.to_owned()),
+        ));
+    };
+    let role = role.trim();
+    if !role.eq_ignore_ascii_case(catalogue_key.as_str())
+        && !role.eq_ignore_ascii_case(title.as_str())
+    {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::SkillRoleMismatch {
+                role: role.to_owned(),
+                job_key: catalogue_key,
+                title,
+            },
+        ));
+    }
     let mut rows = Vec::with_capacity(scores.len());
     for (category, proficiency) in scores {
         let sql = format!(
             "INSERT INTO architecture_skill_assessment
-                (tenant_id, assessment_id, role, job_key, category, proficiency, evidence)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)
+                (tenant_id, assessment_id, role, job_key, category, proficiency, evidence,
+                 owner_role)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
              ON CONFLICT (tenant_id, assessment_id, role, category) DO NOTHING
              RETURNING {SKILL_COLUMNS}"
         );
         let row: Option<SkillRecord> = sqlx::query_as(AssertSqlSafe(sql))
             .bind(tenant.as_uuid())
             .bind(assessment_id)
-            .bind(role.trim())
+            .bind(role)
             .bind(job_key)
             .bind(category)
             .bind(proficiency)
             .bind(&evidence)
+            .bind(ASSESSMENT_OWNER_ROLE)
             .fetch_optional(&mut *conn)
             .await?;
         if let Some(row) = row {
@@ -4484,6 +6409,82 @@ pub async fn assess_skills_tx(
         }
     }
     Ok(rows)
+}
+
+/// Remove one maturity assessment group when an identical group is retained (#3154 P1, ART.16).
+///
+/// The duplicate is removed only when the group carries all nine dimensions and another group in
+/// the same tenant carries the same stage and the same set of dimension scores. A group with no
+/// identical twin is the only copy and the removal is refused rather than deleting evidence.
+/// Returns the retained assessment group's id.
+pub async fn remove_duplicate_assessment_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    assessment_id: Uuid,
+) -> Result<Uuid, ArchitectureStoreError> {
+    let target: Vec<(String, i32)> = sqlx::query_as(
+        "SELECT dimension, score FROM architecture_maturity
+          WHERE tenant_id = $1 AND assessment_id = $2
+          ORDER BY dimension",
+    )
+    .bind(tenant.as_uuid())
+    .bind(assessment_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    if target.is_empty() {
+        return Err(ArchitectureStoreError::NotFound("maturity assessment"));
+    }
+    if target.len() != vocab::MATURITY_DIMENSIONS.len() {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::AssessmentNotDuplicate,
+        ));
+    }
+    let stage: String = sqlx::query_scalar(
+        "SELECT stage FROM architecture_maturity
+          WHERE tenant_id = $1 AND assessment_id = $2
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(assessment_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    let candidates: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT DISTINCT assessment_id FROM architecture_maturity
+          WHERE tenant_id = $1 AND assessment_id <> $2 AND stage = $3
+          ORDER BY assessment_id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(assessment_id)
+    .bind(stage.as_str())
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut retained: Option<Uuid> = None;
+    for candidate in candidates {
+        let rows: Vec<(String, i32)> = sqlx::query_as(
+            "SELECT dimension, score FROM architecture_maturity
+              WHERE tenant_id = $1 AND assessment_id = $2
+              ORDER BY dimension",
+        )
+        .bind(tenant.as_uuid())
+        .bind(candidate)
+        .fetch_all(&mut *conn)
+        .await?;
+        if rows == target {
+            retained = Some(candidate);
+            break;
+        }
+    }
+    let Some(retained) = retained else {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::AssessmentNotDuplicate,
+        ));
+    };
+    sqlx::query("DELETE FROM architecture_maturity WHERE tenant_id = $1 AND assessment_id = $2")
+        .bind(tenant.as_uuid())
+        .bind(assessment_id)
+        .execute(&mut *conn)
+        .await?;
+    Ok(retained)
 }
 
 /// List the maturity rows, newest assessment first; optionally one group or one stage.
@@ -4539,17 +6540,25 @@ pub async fn plan_maturity_tx(
     milestones: &[String],
 ) -> Result<Vec<Uuid>, ArchitectureStoreError> {
     if let Some(id) = assessment_id {
-        let present: bool = sqlx::query_scalar(
-            "SELECT EXISTS (
-                SELECT 1 FROM architecture_maturity WHERE tenant_id = $1 AND assessment_id = $2
-            )",
+        // The baseline the plan answers is ONE dated nine-dimension assessment.
+        let dimensions: i64 = sqlx::query_scalar(
+            "SELECT count(DISTINCT dimension) FROM architecture_maturity
+              WHERE tenant_id = $1 AND assessment_id = $2",
         )
         .bind(tenant.as_uuid())
         .bind(id)
         .fetch_one(&mut *conn)
         .await?;
-        if !present {
+        if dimensions == 0 {
             return Err(ArchitectureStoreError::NotFound("maturity assessment"));
+        }
+        if dimensions != vocab::MATURITY_DIMENSIONS.len() as i64 {
+            return Err(ArchitectureStoreError::Illegal(
+                ArchitectureRule::AssessmentIncomplete {
+                    what: "maturity",
+                    value: "a plan needs all nine assessed dimensions".to_owned(),
+                },
+            ));
         }
     }
     let mut ids = Vec::with_capacity(milestones.len());
@@ -4567,7 +6576,10 @@ pub async fn plan_maturity_tx(
         .bind(project_id)
         .bind(position as i64)
         .bind(title.trim())
-        .bind(json!({ "assessment_id": assessment_id.map(|id| id.to_string()) }))
+        .bind(match assessment_id {
+            Some(id) => json!({ "assessment_id": id.to_string() }),
+            None => json!({}),
+        })
         .fetch_one(&mut *conn)
         .await?;
         ids.push(id);
@@ -4579,46 +6591,25 @@ pub async fn plan_maturity_tx(
 /// verdict is `non_conformant` or `irrelevant` — an active unexpired waiver.
 ///
 /// No project track is exempt: this is the one gate both `architecture.phases_advance(g)` and
-/// the PM's `design` gate read. A contract that is not live (draft or superseded) is refused by
-/// NAME, not by absence: the caller has to know whether to approve the draft or request a
-/// replacement, and "no live contract" alone cannot say which.
+/// the PM's `design` gate read, and it evaluates the SAME shared rule as the snapshot's
+/// `phase_progress` (`evaluate_design_gate_g`). A contract that is not live (draft or
+/// superseded) is refused by NAME, not by absence: the caller has to know whether to approve the
+/// draft or request a replacement, and "no live contract" alone cannot say which.
 pub async fn assert_phase_g_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     project_id: Uuid,
 ) -> Result<ContractRecord, ArchitectureStoreError> {
-    let Some(contract) = live_delivery_contract_tx(&mut *conn, tenant, project_id).await? else {
-        let other: Option<(String, String)> = sqlx::query_as(
-            "SELECT kind, status FROM architecture_contract
-              WHERE tenant_id = $1 AND project_id = $2
-              ORDER BY created_at DESC LIMIT 1",
-        )
-        .bind(tenant.as_uuid())
-        .bind(project_id)
-        .fetch_optional(&mut *conn)
-        .await?;
-        return match other {
-            Some((kind, status)) => Err(ArchitectureStoreError::Illegal(
-                ArchitectureRule::ContractNotLive(format!("{kind} is {status}")),
-            )),
-            None => Err(ArchitectureStoreError::Illegal(
-                ArchitectureRule::DesignContractMissing,
-            )),
-        };
-    };
-    let Some(review) = review_for_contract_tx(&mut *conn, tenant, contract.id).await? else {
-        return Err(ArchitectureStoreError::Illegal(
-            ArchitectureRule::ComplianceReviewMissing,
-        ));
-    };
-    if matches!(review.level.as_str(), "non_conformant" | "irrelevant")
-        && active_waiver_for_review_tx(&mut *conn, tenant, review.id)
-            .await?
-            .is_none()
-    {
-        return Err(ArchitectureStoreError::Illegal(
-            ArchitectureRule::ComplianceWaiverMissing,
-        ));
-    }
-    Ok(contract)
+    let contracts = load_gate_contracts_tx(&mut *conn, tenant, project_id).await?;
+    let reviews = load_gate_reviews_tx(&mut *conn, tenant, project_id).await?;
+    let waivers = load_gate_waivers_tx(&mut *conn, tenant, project_id).await?;
+    let project_text = project_id.to_string();
+    let (contract_id, _review_id) =
+        evaluate_design_gate_g(&project_text, &contracts, &reviews, &waivers)
+            .map_err(gate_refusal_error)?;
+    let contract_id = Uuid::parse_str(&contract_id)
+        .map_err(|_| ArchitectureStoreError::NotFound("architecture contract"))?;
+    get_contract_tx(&mut *conn, tenant, contract_id)
+        .await?
+        .ok_or(ArchitectureStoreError::NotFound("architecture contract"))
 }

@@ -71,10 +71,10 @@ Feature: Architecture repository and ADM
 
 | @verify | Verify |
 |---|---|
-| `svc-06.1` | `cargo test -p conveyor-actions --test architecture_artifacts` |
-| `svc-06.2` | `cargo test -p conveyor-actions --test togaf_phase_g` |
-| `svc-06.3` | `cargo test -p conveyor-actions --test architecture_contracts` |
-| `svc-06.4` | `cargo test -p conveyor-actions --test architecture_supersede_entries` |
+| `svc-06.1` | `cargo test -p conveyor-actions --test integration architecture_artifacts` |
+| `svc-06.2` | `cargo test -p conveyor-actions --test integration togaf_phase_g` |
+| `svc-06.3` | `cargo test -p conveyor-actions --test integration architecture_contracts` |
+| `svc-06.4` | `cargo test -p conveyor-actions --test integration architecture_supersede_entries` |
 
 ## INVEST
 
@@ -91,10 +91,10 @@ Feature: Architecture repository and ADM
 
 | @verify | Evidence | Verify passed at PR head |
 |---|---|---|
-| `svc-06.1` | one artefact row with approved status | `cargo test -p conveyor-actions --test architecture_artifacts` |
-| `svc-06.2` | 409, phase unchanged | `cargo test -p conveyor-actions --test togaf_phase_g` |
-| `svc-06.3` | 422, no contract row | `cargo test -p conveyor-actions --test architecture_contracts` |
-| `svc-06.4` | successor pins predecessor; predecessor unchanged | `cargo test -p conveyor-actions --test architecture_supersede_entries` |
+| `svc-06.1` | one artefact row with approved status | `cargo test -p conveyor-actions --test integration architecture_artifacts` |
+| `svc-06.2` | 409, phase unchanged | `cargo test -p conveyor-actions --test integration togaf_phase_g` |
+| `svc-06.3` | 422, no contract row | `cargo test -p conveyor-actions --test integration architecture_contracts` |
+| `svc-06.4` | successor pins predecessor; predecessor unchanged | `cargo test -p conveyor-actions --test integration architecture_supersede_entries` |
 
 Invariant proved: **INV-SVC-1** (pinned reference, not copy) and **INV-SVC-2** (registry-only
 transition).

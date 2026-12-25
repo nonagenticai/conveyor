@@ -178,14 +178,20 @@ async fn approval_policies_set(
     };
     // A waiver for an action nothing gates is dead configuration that reads like a decision. The
     // destructive gate only ever consults policies for destructive actions; T6's development
-    // gates are the one other governed surface (their policy row is §6.4's auto-merge).
+    // gates are the one other governed surface (their policy row is §6.4's auto-merge). A
+    // non-destructive write action that declares an `approval_target` (`produce.deck`,
+    // `decks.render`, `kata.adopt`, `tranches.review`) enforces that gate itself, so its policy
+    // row is a real decision too.
     let governed = spec.is_some_and(|spec| {
         crate::development::is_governed_gate(&spec.name)
             || crate::tool_authoring::is_governed_gate(&spec.name)
     }) || input.action == crate::development::MERGE_GATE;
+    let target_gated = spec
+        .is_some_and(|spec| spec.effect != Effect::Destructive && spec.approval_target.is_some());
+    let policy_governed = governed || target_gated;
     if let Some(spec) = spec
         && spec.effect != Effect::Destructive
-        && !governed
+        && !policy_governed
     {
         return Err(invalid(
             "action",
@@ -348,7 +354,7 @@ async fn approval_policies_set(
         // `waived` on an auto row is the earned waiver validated above. `required` is §6.4's
         // auto-merge policy and keeps its full validation set.
         ApproverKind::Auto if approval == ApprovalRequirement::Required => {
-            if !governed {
+            if !policy_governed {
                 return Err(invalid(
                     "approver_kind",
                     "invalid_value",

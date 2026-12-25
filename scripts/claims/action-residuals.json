@@ -99,6 +99,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "benefits.trace": {
+      "class": "unclassified",
+      "reason": "new read action delivered in #3160 (benefits.trace); not yet served on the deployed manifest; integration test crates/actions/tests/benefits_trace.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "blog.check_merge_plan": {
       "class": "rejected",
       "reason": "input rejected (422): the input does not match the action schema [judgement:invalid_input]",
@@ -195,6 +201,96 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "campaign.budget_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-CB campaign budget (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_budget.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.budget_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-CB campaign budget (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_budget.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.diagnostics_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in C2 campaign diagnostics (WP-M5); not yet served on the deployed manifest; integration test crates/actions/tests/campaign_diagnostics.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.diagnostics_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in C2 campaign diagnostics (WP-M5); not yet served on the deployed manifest; integration test crates/actions/tests/campaign_diagnostics.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.get": {
+      "class": "unclassified",
+      "reason": "new read action delivered in #3159 (campaign.get); not yet served on the deployed manifest; integration test crates/actions/tests/campaign_join.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.lifecycle_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.list": {
+      "class": "unclassified",
+      "reason": "new read action delivered in #3159 (campaign.list); not yet served on the deployed manifest; integration test crates/actions/tests/campaign_join.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.member_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.performance_report_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-M5B-M4 performance/QC/discovery (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_performance.rs + discovery.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.performance_report_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-M5B-M4 performance/QC/discovery (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_performance.rs + discovery.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.qc_findings_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-M5B-M4 performance/QC/discovery (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_performance.rs + discovery.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.target_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.transition_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.usage_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-CB campaign budget (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_budget.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "capabilities.portfolio": {
+      "class": "fixture",
+      "reason": "input fixture absent (id: no discovery is declared for capabilities.portfolio)",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
     "cards.spec_get": {
       "class": "fixture",
       "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no work-package spec in this tenant)",
@@ -223,6 +319,18 @@
       "class": "rejected",
       "reason": "input rejected (422): coding refused the call with 400 (request)",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "company.get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "company.list": {
+      "class": "unclassified",
+      "reason": "new read action delivered in session 28 GTM G1 (company.list); not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "compliance.assessments_get": {
@@ -259,6 +367,30 @@
       "class": "fixture",
       "reason": "input fixture absent (id: no discovery is declared for compliance.obligations_get)",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "contact.get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contact.lead_links": {
+      "class": "unclassified",
+      "reason": "new action delivered in C2 typed CRM lead links (WP-M6); not yet served on the deployed manifest; integration test crates/actions/tests/crm_typed_links.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contact.links": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contact.list": {
+      "class": "unclassified",
+      "reason": "new read action delivered in session 28 GTM G1 (contact.list); not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "content.benchmark_record": {
@@ -309,6 +441,48 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "contract.acceptance_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contract.acceptance_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contract.get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contract.list": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "coverage.census": {
+      "class": "unclassified",
+      "reason": "new action delivered in architecture WP-M6M2 governance/M2/coverage (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/m6_m2_reads.rs + coverage_family.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "coverage.diff": {
+      "class": "unclassified",
+      "reason": "new action delivered in architecture WP-M6M2 governance/M2/coverage (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/m6_m2_reads.rs + coverage_family.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "coverage.read": {
+      "class": "unclassified",
+      "reason": "new action delivered in architecture WP-M6M2 governance/M2/coverage (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/m6_m2_reads.rs + coverage_family.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "data.catalog_get": {
       "class": "fixture",
       "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no catalogue table \"verify-claims\" in this tenant)",
@@ -327,6 +501,18 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "deal.get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "deal.list": {
+      "class": "unclassified",
+      "reason": "new read action delivered in session 28 GTM G1 (deal.list); not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "decision_options.get": {
       "class": "fixture",
       "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no decision_option_set in this tenant)",
@@ -336,6 +522,18 @@
     "development_projects.github_state": {
       "class": "unclassified",
       "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "discovery.get": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-M5B-M4 performance/QC/discovery (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_performance.rs + discovery.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "discovery.list": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-M5B-M4 performance/QC/discovery (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_performance.rs + discovery.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -513,6 +711,114 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "governance.agent_raci": {
+      "class": "unclassified",
+      "reason": "new action delivered in architecture WP-M6M2 governance/M2/coverage (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/m6_m2_reads.rs + coverage_family.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "governance.capability_matrix": {
+      "class": "unclassified",
+      "reason": "new action delivered in architecture WP-M6M2 governance/M2/coverage (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/m6_m2_reads.rs + coverage_family.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "governance.policy_history": {
+      "class": "unclassified",
+      "reason": "new action delivered in architecture WP-M6M2 governance/M2/coverage (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/m6_m2_reads.rs + coverage_family.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.cadence_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.cadence_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.measurement_get": {
+      "class": "unclassified",
+      "reason": "new read action delivered in session 28 GTM G1 (gtm.measurement_get); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.measurement_list": {
+      "class": "unclassified",
+      "reason": "new read action delivered in session 28 GTM G1 (gtm.measurement_list); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.plan_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.plan_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.run_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.run_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.run_step_get": {
+      "class": "unclassified",
+      "reason": "new read action delivered in session 28 GTM G1 (gtm.run_step_get); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.run_step_list": {
+      "class": "unclassified",
+      "reason": "new read action delivered in session 28 GTM G1 (gtm.run_step_list); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "i18n.catalog_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.5 locales; not yet served on the deployed manifest; integration test crates/actions/tests/locales_i18n.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "i18n.catalog_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.5 locales; not yet served on the deployed manifest; integration test crates/actions/tests/locales_i18n.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "i18n.locale_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.5 locales; not yet served on the deployed manifest; integration test crates/actions/tests/locales_i18n.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "improvements.baseline_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in #3342 C1-D1 improvement baseline; not yet served on the deployed manifest; integration test crates/actions/tests/improvements.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "improvements.baseline_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in #3342 C1-D1 improvement baseline; not yet served on the deployed manifest; integration test crates/actions/tests/improvements.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "job_bindings.get": {
       "class": "fixture",
       "reason": "input fixture absent (id): job_bindings.list returned no rows",
@@ -567,6 +873,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "metrics.data_maturity": {
+      "class": "unclassified",
+      "reason": "new action delivered in C2 H3 data-maturity read model (WP-S2); not yet served on the deployed manifest; integration test crates/actions/tests/data_maturity.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "models.compare": {
       "class": "fixture",
       "reason": "input fixture absent (from_revision_id: no discovery is declared for models.compare)",
@@ -595,6 +907,18 @@
       "class": "fixture",
       "reason": "input fixture absent (id): nonfunctional_requirements.list returned no rows",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "opportunity.get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "opportunity.list": {
+      "class": "unclassified",
+      "reason": "new read action delivered in session 28 GTM G1 (opportunity.list); not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "ops.host_logs": {
@@ -663,9 +987,57 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "pipeline.get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "pipeline.list": {
+      "class": "unclassified",
+      "reason": "new read action delivered in session 28 GTM G1 (pipeline.list); not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "positions.escalate_for": {
       "class": "unclassified",
       "reason": "unclassified status 409",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "pricing.basis_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "pricing.basis_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "pricing.quote_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "pricing.quote_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "pricing.template_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "pricing.template_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -715,6 +1087,30 @@
       "class": "fixture",
       "reason": "input fixture absent (proof_id: no discovery is declared for proofs.reverify)",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "proposal.acceptance_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "proposal.acceptance_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "proposal.get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "proposal.list": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "research.book_query": {
@@ -774,6 +1170,24 @@
     "scientific_stats.trend": {
       "class": "upstream",
       "reason": "upstream entitlement refusal (403 action-upstream-unauthenticated)",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sdr.policy_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.1 conversational SDR; not yet served on the deployed manifest; integration test crates/actions/tests/sdr.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sequence.get": {
+      "class": "unclassified",
+      "reason": "new action delivered in C2 demand-generation sequences (WP-M4); not yet served on the deployed manifest; integration test crates/actions/tests/sequences.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sequence.list": {
+      "class": "unclassified",
+      "reason": "new action delivered in C2 demand-generation sequences (WP-M4); not yet served on the deployed manifest; integration test crates/actions/tests/sequences.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -867,16 +1281,52 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "strategy.artefact_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "strategy.artefact_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "strategy.claim_use": {
       "class": "fixture",
       "reason": "input fixture absent (claim_id: no discovery is declared for strategy.claim_use)",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "strategy.icp_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "strategy.icp_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "strategy.icp_match": {
+      "class": "unclassified",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "strategy.set_get": {
       "class": "fixture",
       "reason": "input fixture absent (strategy_set_id: no discovery is declared for strategy.set_get)",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "strategy.set_list": {
+      "class": "unclassified",
+      "reason": "new read action delivered in session 28 GTM G1 (strategy.set_list); not yet served on the deployed manifest; integration test crates/actions/tests/strategy_capability.rs on the lane",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "studio.media_list": {

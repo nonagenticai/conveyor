@@ -1,0 +1,163 @@
+# AS-18 Collaboration and messaging — acceptance step bindings (#2649).
+
+[[step]]
+kind = "given"
+pattern = "two held seats and a card in a tenant scope"
+[step.emit]
+kind = "precondition"
+name = "two_held_seats_and_card"
+[step.emit.args]
+seats = 2
+subject = "card"
+tenancy = "tenant"
+
+[[step]]
+kind = "given"
+pattern = "two held seats and a RACI-capable project subject"
+[step.emit]
+kind = "precondition"
+name = "two_held_seats_and_raci_subject"
+[step.emit.args]
+seats = 2
+subject = "project"
+raci_capable = true
+
+[[step]]
+kind = "given"
+pattern = "an open thread on a card and two posted notes"
+[step.emit]
+kind = "precondition"
+name = "open_thread_two_notes"
+[step.emit.args]
+subject = "card"
+notes = 2
+
+[[step]]
+kind = "given"
+pattern = "a vacant seat and a sender seat in a tenant scope"
+[step.emit]
+kind = "precondition"
+name = "vacant_seat_and_sender"
+[step.emit.args]
+tenancy = "tenant"
+
+[[step]]
+kind = "when"
+pattern = "collaboration.request is invoked for a review and collaboration.answer records accept"
+[step.emit]
+kind = "when"
+action = "collaboration.request"
+
+[[step]]
+kind = "when"
+pattern = "collaboration.request is invoked for a consultation"
+[step.emit]
+kind = "when"
+action = "collaboration.request"
+
+[[step]]
+kind = "when"
+pattern = "messages.list is read for the thread and messages.resolve settles it"
+[step.emit]
+kind = "when"
+action = "messages.list"
+
+[[step]]
+kind = "when"
+pattern = "messages.post is invoked to the vacant seat"
+[step.emit]
+kind = "when"
+action = "messages.post"
+
+[[step]]
+kind = "when"
+pattern = "messages.open_thread is invoked with subject_kind decision"
+[step.emit]
+kind = "when"
+action = "messages.open_thread"
+
+[[step]]
+kind = "then"
+pattern = "the request carries the verdict accept and no approval_decision row is written"
+[step.emit]
+kind = "clause"
+name = "verdict_recorded"
+[step.emit.args]
+verdict = "accept"
+approval_decision_rows = 0
+
+[[step]]
+kind = "then"
+pattern = "a replay returns the same version and a different verdict is refused with 409 collaboration_already_answered"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "collaboration_already_answered"
+replay_same_version = true
+
+[[step]]
+kind = "then"
+pattern = "the addressee holds the C letter on the subject in raci.list"
+[step.emit]
+kind = "clause"
+name = "raci_letter_recorded"
+[step.emit.args]
+entity = "raci_assignment"
+letter = "C"
+listed_in = "raci.list"
+
+[[step]]
+kind = "then"
+pattern = "a consultation on a card subject is refused with 422 and rolls the request back"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+rolled_back = true
+row_count = 0
+
+[[step]]
+kind = "then"
+pattern = "the notes are listed in posting order with no decision row written"
+[step.emit]
+kind = "clause"
+name = "notes_in_posting_order"
+[step.emit.args]
+count = 2
+order = "posting"
+decision_rows = 0
+
+[[step]]
+kind = "then"
+pattern = "the thread resolves to its card and refuses a later note with 409 thread_closed"
+[step.emit]
+kind = "clause"
+name = "thread_resolved_and_closed"
+[step.emit.args]
+resolved_to = "card"
+later_note_status = "409"
+later_note_code = "thread_closed"
+
+[[step]]
+kind = "then"
+pattern = "the vacant-seat note is refused with 409 position_vacant and writes no message"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "position_vacant"
+message_rows = 0
+
+[[step]]
+kind = "then"
+pattern = "the invalid subject is refused with 422 collaboration_invalid_subject"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+code = "collaboration_invalid_subject"

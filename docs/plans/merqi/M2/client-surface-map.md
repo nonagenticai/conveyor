@@ -31,7 +31,7 @@ asserts every pane deep link is a form or a planned state naming its action (`::
 | knowledge (presets, templates) | `/knowledge` (`knowledge.rs`) | live | #2105 |
 | BYO GPU connections | `/services` (`services.rs`) | live (six services; eight after #2106) | #2106 |
 | content creation panes (voice, transcript, captions, record, gherkin, video, decks, design, music) | `/studio` panes (`apps/web/src/screens/studio/*`), plus the walk Studio panes (#2064 P3) | live; some panes are planned states naming their action | #2064, #2107–#2112, #2114, #2116 |
-| video editing (timeline, preview, proposals) | the M5V studio `/studio/:card_id` (`apps/web/src/screens/studio/**` on the #1749 lane) | on the #1749 lane, not on main | #1749 |
+| video editing (timeline, preview, proposals) | the M5V studio editor `/studio/edit/:card_id` (`apps/web/src/screens/studio/editor/**`; design names `/studio/:card_id`) | on main (#1749 merged in #2155) | #1749 |
 | artifacts and documents | `/documents` (`documents.rs`), the studio artifact pane (`studio/artifact.rs`) and the run output panel | live for reading; the cross-project review surface is the measured gap | #2122 (artifact-review unit) |
 | deliverables and delivery manifest | `/documents` + `produce.deliver` output | live | #2114 (the produce unit) |
 
@@ -53,4 +53,5 @@ asserts every pane deep link is a form or a planned state naming its action (`::
   2026-12-10).
 - No second document store or review queue: `/documents`, the review actions and the run output are
   reused.
-- The video editing surface belongs to #1749's studio; this map names it, it does not design it.
+- The video editing surface belongs to #1749's M5V studio, on main since #2155
+  (`apps/web/src/screens/studio/editor/**`); this map names it, it does not design it.

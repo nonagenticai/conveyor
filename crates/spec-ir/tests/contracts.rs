@@ -76,18 +76,18 @@ fn contract<'a>(document: &'a Contracts, verify: &str) -> &'a conveyor_spec_ir::
 
 /// @verify=BRIDGE-CONTRACT-1
 #[test]
-fn all_fourteen_documents_and_fifty_seven_scenarios_are_accounted_for() {
+fn all_forty_four_documents_and_177_scenarios_are_accounted_for() {
     let document = fresh();
     assert_eq!(document.schema, CONTRACTS_SCHEMA);
-    assert_eq!(document.sources.len(), 14, "14 AS documents");
+    assert_eq!(document.sources.len(), 44, "44 AS documents");
     assert_eq!(
         document
             .sources
             .iter()
             .map(|source| source.scenarios)
             .sum::<usize>(),
-        57,
-        "57 scenarios across the sources"
+        177,
+        "177 scenarios across the sources"
     );
     for source in &document.sources {
         assert!(
@@ -117,11 +117,16 @@ fn all_fourteen_documents_and_fifty_seven_scenarios_are_accounted_for() {
     };
     assert_eq!(source_paths, sorted, "sources sorted by path");
 
-    assert_eq!(document.contracts.len(), 57, "all 57 scenarios compile");
+    assert_eq!(document.contracts.len(), 177, "all 177 scenarios compile");
     assert!(
         document.gaps.is_empty(),
-        "no gaps remain: {:?}",
+        "no scenario is a named binding gap: {:?}",
         document.gaps
+    );
+    assert_eq!(
+        contract(&document, "svc-12.4").actions,
+        ["ops.k8s_scale"],
+        "svc-12.4's when step names the destructive action ops.k8s_scale"
     );
     let contract_ids: Vec<&str> = document
         .contracts
@@ -163,8 +168,12 @@ fn all_fourteen_documents_and_fifty_seven_scenarios_are_accounted_for() {
         assert!(!contract.then.is_empty(), "{} has a Then", contract.verify);
     }
     let unique: std::collections::BTreeSet<&str> = contract_ids.iter().copied().collect();
-    assert_eq!(contract_ids.len(), 57, "every scenario appears once");
-    assert_eq!(unique.len(), 57, "no duplicate @verify ids");
+    assert_eq!(
+        contract_ids.len(),
+        177,
+        "every compiled scenario appears once"
+    );
+    assert_eq!(unique.len(), 177, "no duplicate @verify ids");
 }
 
 #[test]
@@ -180,7 +189,7 @@ fn svc_10_2_contract_fields() {
     );
     assert_eq!(
         contract.verification,
-        "cargo test -p conveyor-actions --test board"
+        "cargo test -p conveyor-actions --test integration board"
     );
     assert_eq!(contract.action, "cards.move");
     assert_eq!(contract.actions, ["cards.move"]);
@@ -216,7 +225,7 @@ fn svc_08_2_contract_fields() {
     );
     assert_eq!(
         contract.verification,
-        "cargo test -p conveyor-actions --test pm_gate_proof"
+        "cargo test -p conveyor-actions --test integration pm_gate_proof"
     );
     assert_eq!(contract.action, "approvals.decide");
     assert_eq!(contract.actions, ["approvals.decide"]);
@@ -251,7 +260,7 @@ fn svc_10_4_contract_fields_and_and_inherits_then() {
     );
     assert_eq!(
         contract.verification,
-        "cargo test -p conveyor-actions --test card_done_gate"
+        "cargo test -p conveyor-actions --test integration card_done_gate"
     );
     assert_eq!(contract.action, "cards.move");
     assert_eq!(contract.actions, ["cards.move"]);
@@ -505,7 +514,7 @@ fn lean_output_imports_only_the_contract_kernel_and_contains_the_definitions() {
     assert!(lean.contains("open Conveyor.Contract"), "{lean}");
     assert_eq!(
         lean.matches(" : Scenario :=").count(),
-        57,
+        177,
         "one Scenario definition per compiled contract: {lean}"
     );
     assert!(

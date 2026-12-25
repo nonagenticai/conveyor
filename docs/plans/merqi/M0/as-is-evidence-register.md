@@ -23,7 +23,7 @@ before it is relied on. Code existence is not function.
 | There is no merqi project, plan or label | `seed/programme.json`; `docs/plans/` tree; `gh label list` |
 | The media executor group is absorbed (14 `media.*` actions) | `docs/design/data/actions.json`; #139 |
 | `analyse.*` has 6 actions (app, brand, content, report, site, video) | `docs/design/data/actions.json` |
-| `produce.script` and `produce.speech` are registered | `crates/actions/src/produce.rs`, `crates/actions/src/integrations/audio.rs`; registry |
+| `produce.script` and `produce.speech` are registered | `crates/actions/src/produce/mod.rs`, `crates/actions/src/integrations/audio.rs`; registry |
 | The blueprint manifest type exists | `crates/produce/src/manifest.rs` |
 | Sixteen blueprints exist as data | `crates/produce/blueprints/` (16 blueprint files plus `web_design_v2` and `unresolved`) |
 | `decks.render` is registered | action registry; #161 |

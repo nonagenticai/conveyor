@@ -41,10 +41,10 @@
     {"key": "r-11", "kind": "composition", "source": "ac-web", "target": "ac-sse"},
     {"key": "r-12", "kind": "composition", "source": "ac-web", "target": "ac-suite"},
     {"key": "r-13", "kind": "composition", "source": "ac-web", "target": "ac-parity"},
-    {"key": "r-14", "kind": "access", "source": "ac-client", "target": "node-conveyor"},
-    {"key": "r-15", "kind": "access", "source": "ac-suite", "target": "node-conveyor"},
-    {"key": "r-16", "kind": "access", "source": "ac-suite", "target": "node-postgres"},
-    {"key": "r-17", "kind": "access", "source": "ac-suite", "target": "node-keycloak"}
+    {"key": "r-14", "kind": "association", "source": "ac-client", "target": "node-conveyor"},
+    {"key": "r-15", "kind": "association", "source": "ac-suite", "target": "node-conveyor"},
+    {"key": "r-16", "kind": "association", "source": "ac-suite", "target": "node-postgres"},
+    {"key": "r-17", "kind": "association", "source": "ac-suite", "target": "node-keycloak"}
   ],
   "views": [
     {

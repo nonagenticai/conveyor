@@ -89,7 +89,7 @@ passes.
 - `organisation_layer` stays configuration inheritance; T20 does not touch it.
 - `membership.role`, `tenant_role_scope` and `job_authority` stay the principals and the defaults;
   no second role store.
-- Tenancy: a tenant remains the isolation boundary (P11).
+- Tenancy: a tenant remains the isolation boundary (AP-10).
 - The P0 engine decision and the P6 primacy gate.
 - §11's not-claimed list: no change to `organisation_layer`, tenancy or the compiled role matrix;
   no replacement of `job_authority`; no new decision store, no chat, no second frontend; no claim
@@ -146,7 +146,7 @@ engine's `baseline_change_guard` requires. A baseline write that refuses — a `
 | A-T20-3 | The seed is frozen; T20's registration is a repository PR, never a publish | U6's acceptance and the seed test change |
 | A-T20-4 | The live T20 row stays active at phase G through delivery | This baseline lapses; a re-baseline is required |
 | A-T20-5 | `0119`/`0121`/`0122` stay recorded in the migration ledger and are never edited | a collision is a baseline change |
-| A-T20-6 | The one-active-human-member case U7 tests is representable through existing tenant actions, with no tenancy change (P11) | U7's acceptance needs an SRO decision before it can be proved |
+| A-T20-6 | The one-active-human-member case U7 tests is representable through existing tenant actions, with no tenancy change (AP-10) | U7's acceptance needs an SRO decision before it can be proved |
 
 ### 4.3 Dependency register
 

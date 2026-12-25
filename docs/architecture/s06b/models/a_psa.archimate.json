@@ -34,11 +34,11 @@
     {"key": "r-06", "kind": "composition", "source": "ac-agent-app", "target": "ac-events"},
     {"key": "r-07", "kind": "flow", "source": "ac-mcp", "target": "ac-registry"},
     {"key": "r-08", "kind": "flow", "source": "ac-registry", "target": "ac-store"},
-    {"key": "r-09", "kind": "access", "source": "ac-agent-app", "target": "ts-licences"},
+    {"key": "r-09", "kind": "association", "source": "ac-agent-app", "target": "ts-licences"},
     {"key": "r-10", "kind": "serving", "source": "ac-registry", "target": "ba-agent"},
     {"key": "r-11", "kind": "serving", "source": "ac-mcp", "target": "ba-tenant-admin"},
     {"key": "r-12", "kind": "serving", "source": "ac-store", "target": "ba-sro"},
-    {"key": "r-13", "kind": "influence", "source": "as-s06a", "target": "ac-agent-app"}
+    {"key": "r-13", "kind": "association", "source": "as-s06a", "target": "ac-agent-app"}
   ],
   "views": [
     {

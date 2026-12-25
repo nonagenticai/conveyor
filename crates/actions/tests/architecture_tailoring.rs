@@ -249,17 +249,7 @@ async fn mandatory_gate_regression() {
     let (status, body) = set_focus(&f.running, &iteration_id, &mandatory, "core").await;
     assert_eq!(status, 200, "{body}");
 
-    let (status, body) = f
-        .running
-        .invoke(
-            "architecture.phases_advance",
-            TOKEN,
-            json!({"project_id": project, "phase_code": "preliminary"}),
-            None,
-            None,
-            None,
-        )
-        .await;
+    let (status, body) = arch::advance(&f, &project, "preliminary").await;
     assert_eq!(status, 409, "{body}");
     assert_eq!(body["type"], "architecture_artifact_missing", "{body}");
 }

@@ -59,8 +59,8 @@ repository slugs or credentials.
 |---|---|
 | `crates/actions/tests/registry.rs:165-166,1018` | what is the frozen action baseline (714 = 684 internal + 30 external), and how do counts and names move per action? |
 | `crates/produce/src/manifest.rs` + `crates/produce/blueprints/` + `unresolved.json` | which of the sixteen blueprints' phases already name an action, and which of the twenty unresolved rows remain? |
-| `crates/actions/src/produce.rs`, `integrations/audio.rs`, `integrations/imagegen.rs`, `media.rs`, `analysis/`, `deck.rs`, `youtube.rs` | which primitives are reused unchanged: script, speech, transcribe, image generation, the twelve `media.*` executor actions, six `analyse.*`, `decks.render` and eight `youtube.*`? |
-| `migrations/0043_tenant_inference_endpoint.sql` + `crates/store/src/tenant_inference.rs` + `crates/actions/src/inference/endpoint.rs` + `invoke::tenant_service_url` | what is the per-tenant destination and sealed-token precedent, and exactly what generalises to every service? |
+| `crates/actions/src/produce/mod.rs`, `integrations/audio.rs`, `integrations/imagegen.rs`, `media.rs`, `analysis/`, `deck.rs`, `youtube.rs` | which primitives are reused unchanged: script, speech, transcribe, image generation, the twelve `media.*` executor actions, six `analyse.*`, `decks.render` and eight `youtube.*`? |
+| `migrations/0043_tenant_inference_endpoint.sql` + `crates/store/src/tenant_service_endpoint.rs` (was `tenant_inference.rs`) + `crates/actions/src/service_endpoint/mod.rs` (was `inference/endpoint.rs`) + `invoke::tenant_service_url` | what is the per-tenant destination and sealed-token precedent, and exactly what generalises to every service? |
 | `crates/actions/src/integrations/` + `crates/api/tests/externals_declared.rs` + `scripts/check-egress.py` | which transport declarations exist, and what does the allowlist require for the one new named video transport? |
 | `crates/analysis/src/providers/mod.rs:14-55,83-127` | which provider submission/status shapes exist (Kling, Runway, Veo, Seedance, Sora), and why do they hold no credential or transport? |
 | `seed/toolkits/*.json` + `crates/actions/src/toolkits/` + `seed/tool_provenance.json` | which toolkit binds each service, and where is the per-tenant URL absent? |
@@ -150,9 +150,9 @@ Verify: `docs/plans/merqi/M5T/tool-estate-spec.md` — M5T.1
 Verify: `crates/actions/tests/registry.rs` (to update) and `crates/produce/tests/manifest.rs` (to update) — M5T.2
 Verify: `crates/actions/tests/registry.rs` (to update) and `crates/produce/tests/manifest.rs` (to update) — M5T.3
 Verify: `crates/produce/tests/manifest.rs` (to update) and `crates/produce/blueprints/unresolved.json` (to update) — M5T.4
-Verify: `crates/actions/tests/service_endpoint.rs` (to create) — M5T.5
-Verify: `crates/actions/tests/video_contract.rs` (to create) — M5T.6
-Verify: `docs/plans/merqi/M5T/acceptance/website-review.md` (to create) — M5T.7
+Verify: `crates/actions/tests/service_endpoint_engine.rs` — M5T.5
+Verify: `crates/actions/tests/video_contract.rs` — M5T.6
+Verify: `docs/plans/merqi/M5T/acceptance/website-review.md` — M5T.7
 
 ## Capabilities
 

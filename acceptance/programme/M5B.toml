@@ -32,7 +32,7 @@ print("brief carries its Gherkin scenarios and Verify lines: docs/plans/merqi/M0
 id = "M5B.1"
 kind = "command"
 severity = "P0"
-description = "the QC action is registered and records findings: docs/plans/merqi/M5B/acceptance/qc.md (to create)"
+description = "the QC action is registered and records findings: docs/plans/merqi/M5B/acceptance/qc.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M5B/acceptance/qc.md")
@@ -48,14 +48,21 @@ kind = "command"
 severity = "P0"
 description = "an analysis procedure runs end to end: crates/produce/tests/ (every phase resolves and the analysis document is stored with its evidence)"
 command = '''set -e
-[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5B.2 crates/produce/tests/: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5B"; exit 1; }
-cargo nextest run --no-tests=fail --locked --color never -p conveyor-produce'''
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-produce
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin M5B --check-id M5B.2 --filter 'crates/produce/tests/' || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "M5B.2 crates/produce/tests/: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5B"; fi
+    exit 1
+  }
+fi'''
 
 [[check]]
 id = "M5B.3"
 kind = "command"
 severity = "P0"
-description = "campaign performance is analysed from recorded facts: docs/plans/merqi/M5B/acceptance/performance.md (to create)"
+description = "campaign performance is analysed from recorded facts: docs/plans/merqi/M5B/acceptance/performance.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M5B/acceptance/performance.md")
@@ -69,7 +76,7 @@ print("acceptance target present: docs/plans/merqi/M5B/acceptance/performance.md
 id = "M5B.4"
 kind = "command"
 severity = "P0"
-description = "audience and market research uses the existing actions: docs/plans/merqi/M5B/acceptance/research.md (to create)"
+description = "audience and market research uses the existing actions: docs/plans/merqi/M5B/acceptance/research.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M5B/acceptance/research.md")
@@ -83,7 +90,7 @@ print("acceptance target present: docs/plans/merqi/M5B/acceptance/research.md")
 id = "M5B.5"
 kind = "command"
 severity = "P0"
-description = "the analysis procedures are database-resident: docs/plans/merqi/M5B/procedure-conversion.md (to create)"
+description = "the analysis procedures are database-resident: docs/plans/merqi/M5B/procedure-conversion.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M5B/procedure-conversion.md")
@@ -92,6 +99,13 @@ t = p.read_text(encoding="utf-8")
 assert len([line for line in t.splitlines() if line.strip()]) >= 8, "acceptance target empty: docs/plans/merqi/M5B/procedure-conversion.md"
 print("acceptance target present: docs/plans/merqi/M5B/procedure-conversion.md")
 ''''
+
+[[check]]
+id = "M5B-MVDOC2"
+kind = "command"
+severity = "P0"
+description = "merqi #3346: the M5A.3-.5, M5B and M5C verify documents exist, are grounded and mark live clauses live-pending: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2"
+command = '''bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2'''
 
 [[check]]
 id = "M5B-baseline"
@@ -153,3 +167,24 @@ id = "M5B-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "CDIAG.1"
+kind = "command"
+severity = "P0"
+description = "campaign_diagnostic schema: tenant-scoped append-only diagnostic pinned to analyse.* provenance: bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.1"
+command = '''bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.1'''
+
+[[check]]
+id = "CDIAG.2"
+kind = "command"
+severity = "P0"
+description = "campaign.diagnose/get/list enforce provenance, read-time measures and tenant isolation: bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.2"
+command = '''bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.2'''
+
+[[check]]
+id = "CDIAG.3"
+kind = "command"
+severity = "P0"
+description = "campaign-scoped diagnostics docs record the local build with live clauses live-pending: bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.3"
+command = '''bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.3'''

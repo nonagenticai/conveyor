@@ -21,13 +21,13 @@ answer.
 | w2v operation | conveyor primitive | mechanism | note |
 |---|---|---|---|
 | cancel | `runs.cancel` | cascade | The parent cancels its descendant runs and skips each remaining queued step; `run.cancelled` names the parent. |
-| pause | `approvals.decide` | gate | A pause is a gate the procedure declares; the run parks in `waiting_approval` before the step is claimed, so no action is invoked while paused. |
-| resume | `approvals.decide` | gate | The recorded decision resumes the same attempt; a rejection or expiry applies the step's `on_error`. |
-| regenerate | `process_runs.start` | child-run | A new child run on the same card carries the regenerated input; the same-position form is the step's recorded retry attempt. |
+| pause | `runs.pause` | gate | Free pause parks the run in `waiting_approval` with no approval row; a procedure-declared gate remains `approvals.decide`. Locally built source (WP-M6M2), preflight pending, live-pending. |
+| resume | `runs.resume` | gate | Resumes a free-paused run only when no pending approval gate exists; an approval-gated run resumes through `approvals.decide`. Locally built source (WP-M6M2), preflight pending, live-pending. |
+| regenerate | `runs.regenerate` | child-run | A new root process run on the same card carries the source run's inputs (optionally overridden) through `process_runs.start`; the source run is never mutated. Locally built source (WP-M6M2), preflight pending, live-pending. |
 | regenerate-clip | `process_runs.start` | child-run | The same route, scoped by the clip's phase input. |
 | renarrate-clip | `process_runs.start` | child-run | The same route, scoped by the narration phase input. |
 | reorder | `procedures.publish` | published-version | A new version is published and the next run pins it; a running version is never edited in place. |
 | apply-edits | `procedures.publish` | published-version | The same route: an edit is a version, and the run that consumes it is started with `process_runs.start`. |
-| checkpoints | `runs.get` | attempt-rows | The checkpoint is the attempt rows on the run tree; `runs.get` reads the run with its steps. |
-| restart-plan | `process_runs.start` | attempt-rows | A restart starts a run whose input is resolved from the recorded attempts; no second writer touches a run row. |
+| checkpoints | `runs.checkpoints_get` | attempt-rows | The checkpoint is the `run_step` attempt row on the run trace; `runs.checkpoints_edit` edits its mapped `output` field under `If-Match`. |
+| restart-plan | `runs.restart_plan` | attempt-rows | A read-only preview of what a restart would reuse and rerun from the recorded attempts; restart itself starts a new run, and no second writer touches a run row. |
 | SSE | `presence.list` | presence-pointer | The live read plus the tenant's `presence:<tenant>` pointer; a client that missed a transition re-reads and continues. |

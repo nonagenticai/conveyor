@@ -78,21 +78,21 @@ reserved for the lane's whole life; unused numbers are released only when the la
 | `issue/3439-jeveration-promotion` | `0273`–`0273` | `0273_jeveration_price.sql` |
 | `issue/3392-prompt-parts-preparation` | `0274`–`0277` | `0274_project_tranche_membership_backfill.sql`, `0275_prompt_prepare_policy.sql`, `0276_prompt_compaction_call_role.sql`, `0277_tenant_removal.sql` |
 | `issue/3563-timeout-budget-1500` | `0278`–`0279` | `0278_tool_row_timeout_backfill_general.sql`, `0279_capability_agent_timeout_bound_1500.sql` |
+| `lane/architecture-buildout` | `0280`–`0289` | `0280_waiver_review_calendar.sql`, `0281_strategy_architecture_join.sql`, `0282_phase_b_business_artifact_types.sql`, `0283_waiver_review_calendar_tenant_fk.sql`, `0284_drop_business_capability.sql`, `0285_phase_d_technology_artifact_types.sql`, `0286_architecture_standard_diagram_types.sql`, `0287_skill_assessment_links.sql`, `0288_capability_domain_vocabulary.sql`, `0289_produce_qc_result.sql` (the lane's block moved from `0278`–`0287` to `0280`–`0289` at the 2026-12-24 sixth merge over main's `0274`–`0279`; `0289` adds the direct `produce.qc` result read model) |
 
-The next free number after the reserved blocks is `0280`.
-
+The next free number after the reserved blocks is `0290`.
 ### Observed unmerged migrations pending renumber
 
 The table below records collisions observed on 2026-12-22 on other active lane branches. These
 ranges are **not** reserved blocks: they overlap each other and they pre-date this rule, and each
-owning lane is pending its own renumber into the next free block above `0268` when it integrates.
+owning lane is pending its own renumber into the next free block above `0290` when it integrates.
 Only the **Reserved blocks** table above claims numbers.
 
 | Lane branch | Observed unmerged range | State |
 |---|---|---|
-| `lane/architecture-buildout` | `0239`–`0266` | pending renumber |
+| `lane/prompt-management-followup` | `0240`–`0242` | pending renumber |
 | `lane/research-capability` | `0243`–`0245` | pending renumber |
 | `issue/3353-agent-platform-adoption` | `0244`–`0246` | pending renumber |
 
-The latest migration is `0279_capability_agent_timeout_bound_1500.sql`; the next free number is
-`0280`.
+The latest migration is `0289_produce_qc_result.sql`; the next free number is
+`0290`.

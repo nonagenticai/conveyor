@@ -69,10 +69,10 @@ Feature: Meeting
 
 | @verify | Verify |
 |---|---|
-| `svc-14.1` | `cargo test -p conveyor-api --test meetings_decision` |
-| `svc-14.2` | `cargo test -p conveyor-api --test meetings_attendance` |
-| `svc-14.3` | `cargo test -p conveyor-api --test meetings_policy` |
-| `svc-14.4` | `cargo test -p conveyor-api --test meetings_human_seat` |
+| `svc-14.1` | `cargo test -p conveyor-api --test integration meetings_decision` |
+| `svc-14.2` | `cargo test -p conveyor-api --test integration meetings_attendance` |
+| `svc-14.3` | `cargo test -p conveyor-api --test integration meetings_policy` |
+| `svc-14.4` | `cargo test -p conveyor-api --test integration meetings_human_seat` |
 
 ## INVEST
 
@@ -89,9 +89,9 @@ Feature: Meeting
 
 | @verify | Evidence | Verify passed at PR head |
 |---|---|---|
-| `svc-14.1` | one decision row per qualifying seat | `cargo test -p conveyor-api --test meetings_decision` |
-| `svc-14.2` | inquorate deferral, no decision row | `cargo test -p conveyor-api --test meetings_attendance` |
-| `svc-14.3` | refusal, approval policy unchanged | `cargo test -p conveyor-api --test meetings_policy` |
-| `svc-14.4` | `via='meeting'` and recomputed arithmetic | `cargo test -p conveyor-api --test meetings_human_seat` |
+| `svc-14.1` | one decision row per qualifying seat | `cargo test -p conveyor-api --test integration meetings_decision` |
+| `svc-14.2` | inquorate deferral, no decision row | `cargo test -p conveyor-api --test integration meetings_attendance` |
+| `svc-14.3` | refusal, approval policy unchanged | `cargo test -p conveyor-api --test integration meetings_policy` |
+| `svc-14.4` | `via='meeting'` and recomputed arithmetic | `cargo test -p conveyor-api --test integration meetings_human_seat` |
 
 Invariant proved: **INV-SVC-1** (no second decision store) and **INV-SVC-7**.

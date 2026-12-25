@@ -12,11 +12,21 @@ rationale: an ArchiMate 3.2 capability model that relates each business capabili
 
 # Capability model — ArchiMate 3.2
 
-This is the programme's capability model: the business capabilities the envelope registers
-(`docs/SPEC_V2.md` §0.2, D80), the resources that realise them, and the layered service map between
-them. It is a **model document**, not a `models.*` row: the ArchiMate artefact is authored and
-published under a delivery project's ADM unit (`archimate-modeller` skill; §8.1), and this page is
-the derivation it will be checked against. The two diagrams are
+This page is a **projection of the live capability catalogue** — the `capability` aggregate rows in
+the database — not the source of truth. The catalogue is **22 defined** capabilities `C-01…C-22`,
+of which **21 are the active catalogue** (`C-01…C-10`, `C-12…C-22`) once C-U1 (#3147) lands,
+with **`C-11` DEFERRED** (defined, not seeded active until M3 opens). The seven L1 capability domains
+(`strategy_architecture`, `programme_benefits`, `organisation_governance`, `delivery_operations`,
+`market_content`, `measurement_data`, `platform_tools`) are seeded per-tenant platform defaults
+that tenants may relabel and extend; the authoritative decision is
+`docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md`
+§3. The five `docs/SPEC_V2.md` §0.2 items are programme delivery areas (project groupings), not
+capability domains.
+
+This page also projects the resources that realise the capabilities and the layered service map
+between them. It is a **model document**, not a `models.*` row: the ArchiMate artefact is authored
+and published under a delivery project's ADM unit (`archimate-modeller` skill; §8.1), and this page
+is the derivation it will be checked against. The two diagrams are
 [`capability-resource-map.mmd`](../../design/architecture/diagrams/capability-resource-map.mmd) and
 [`layered-services.mmd`](../../design/architecture/diagrams/layered-services.mmd).
 
@@ -25,8 +35,8 @@ the derivation it will be checked against. The two diagrams are
 **Envelope.** The conveyor is one multi-agent framework that carries strategy → tactical programme
 and architecture management → operational project execution → work-package completion, for its own
 estate and the product applications its tenants own (`docs/SPEC_V2.md` §0.1, §0.2, D80). The model
-stops at that envelope: it claims capabilities the spec registers, not capabilities the organisation
-might one day want.
+stops at that envelope: it projects the live capability catalogue (`C-01…C-22`; 22 defined, 21
+active once C-U1 (#3147) lands, `C-11` DEFERRED), not capabilities the organisation might one day want.
 
 **Layers used.**
 
@@ -57,32 +67,43 @@ free-text kind.
 programme seed (`seed/programme.json`), per §0.2/§0.7. A project key in this model is a delivery
 mapping, not a claim that the project is built.
 
-## 2. Capability catalogue
+## 2. Capability catalogue (projection)
 
-Seventeen business capabilities. The six organisational-management capabilities are required by the
-brief and the spec's own domain split (§0.2); the rest are the domains and sub-capabilities the spec
-and the delivery plan name. Maturity is the §8.1 0–5 scale (none, initial, under development,
-defined, managed, measured).
+The projection of the live catalogue: **22 defined** (`C-01…C-22`), **21 active**
+(`C-01…C-10`, `C-12…C-22`) once C-U1 (#3147) lands, and **`C-11` DEFERRED** (defined in the
+catalogue, not seeded active until M3 opens; the migrations seed no C-01…C-22 rows at this head). The catalogue is authoritative in the `capability` rows; this table is its checked
+projection. Maturity is the §8.1 0–5 scale (none, initial, under development, defined, managed,
+measured).
 
 | ID | Capability | Definition (one sentence) | Owner seat / job | Delivered by | Maturity target |
 |---|---|---|---|---|---|
-| **C-01** | Portfolio and programme management | Holds the portfolio, programme, tranche, WBS, baseline and benefit rows that set what is in flight and how it is reviewed. | SRO, BCM, programme manager (§0.1) | T1, T10, T11 | 4 — managed |
-| **C-02** | Architecture management (ADM) | Runs the tailored TOGAF ADM as a capability and a project, producing typed artefacts, contracts, compliance verdicts and waivers. | programme architect; Architecture Board (§0.1, §8.1) | T9, T19F, T20 | 4 — managed |
+| **C-01** | Portfolio and programme management | Holds the portfolio, programme, tranche, WBS and baseline rows that set what is in flight and how it is reviewed. | SRO, BCM, programme manager (§0.1) | T1, T10, T11 | 4 — managed |
+| **C-02** | Enterprise architecture design (ADM) | Runs the tailored TOGAF ADM (Preliminary, A–H) over the profile-legal `models.*` graph and `architecture_artifact` repository, producing model-backed artefacts, plateaus and architecture contracts. | programme architect; Architecture Board (§0.1, §8.1) | T9, T19F, T20 | 4 — managed |
 | **C-03** | Project delivery | Charters, plans, baselines, gates and closes a project of any project type. | project manager; PM job (§0.1, §6.1) | T3, T6, T10 | 4 — managed |
 | **C-04** | Work-package completion | Carries a work package as a §5.8 story, Gherkin acceptance, INVEST readiness and acceptance DoD through card, run, approval and evidence. | the bound job; implementer seat (§0.1, §5.8) | T0, T1, T18 | 5 — measured |
 | **C-05** | Decision forums | Convenes a typed meeting that resolves agenda items into approvals, with quorum, decision rule and minutes. | meeting chair; `governance_body` (§6.8) | T19, T19F | 4 — managed |
 | **C-06** | Accountability assignment (RACI) | Names one accountable and at least one responsible seat per subject, with the solver and delegation that resolve who may decide. | accountable seat (RACI `A`); position holder (§4.7, D70–D77) | T20 | 4 — managed |
 | **C-07** | Measurement and improvement | Baselines process performance, analyses measured deviation, versions a configuration change and records the adoption decision (the CMMI-5 loop). | quality manager; kata owner (§0.1, §6.3, §9) | T5, T11, S17–S21, C1, C2 | 5 — measured |
 | **C-08** | Tool governance | Owns the tool estate — toolkit versions, bindings, credential profiles, effect classes and the `tool_call` ledger — through one broker. | toolkit owner per service (§11.2, §11.3) | T13, T14, T15 | 4 — managed |
-| **C-09** | Software delivery | Runs a development project through lane → PR → CI → review → merge → deploy → live verify, with rollback. | development job; release gate (§6.4, §5.2) | T6, T13, T16 | 4 — managed |
+| **C-09** | Software delivery | Runs a development project through lane → PR → CI → review → merge → deploy → live verify, with rollback; operates incidents, runbooks and postmortems. | development job; release gate (§6.4, §5.2) | T6, T13, T16 | 4 — managed |
 | **C-10** | Marketing | Turns a tenant brief into pull-based campaign and content work whose leads are typed cards. | M4/M6 accountable seat (§0.2) | M4, M6, BLOG-PROGRAMME | 3 — defined |
-| **C-11** | Sales | Turns a qualified lead into a governed typed sales card and runs the sales procedure. | M3/M6 accountable seat (§0.2) | M3, M6 | 3 — defined |
+| **C-11** | Sales — **DEFERRED** (defined; not active until M3 opens) | Turns a qualified lead into a governed typed sales card and runs the sales procedure. | M3/M6 accountable seat (§0.2) | M3, M6 | 3 — defined |
 | **C-12** | Content production | Produces text, documents, stills, audio and website content, and the asset and editing studio around them. | M5A/M5T/M5V/ASSET accountable seat (§0.2) | M5A, M5T, M5V, ASSET, BLOG-PROGRAMME | 4 — managed |
 | **C-13** | Content analysis | Analyses the content it was asked to look at — QC, performance and research — as evidence for a gate. | M5B accountable seat (§0.2; §10.4.1) | M5B | 4 — managed |
 | **C-14** | Website review and redesign | Reviews an existing site or application and produces a redesign, without owning the runtime. | M5C accountable seat (§0.2, D82) | M5C, W1 | 3 — defined |
 | **C-15** | Web presence | Authors a page spec, reviews it and publishes versioned content into the shared website harness. | W1 accountable seat (§0.4, D82) | W1 | 3 — defined |
 | **C-16** | Knowledge and memory | Pins knowledge packs, queries domain knowledge and promotes lessons into reviewed organisational memory. | knowledge owner; T8 job (§7.6, §9.1) | T8, T16, S15 | 4 — managed |
 | **C-17** | Agent integration | Serves the agent platform as an MCP consumer and binds agent capabilities through channels, without absorbing its runtime. | A1 accountable seat; channel owner (§0.3, §10.2, D81) | A1, S06b, S06c, S06d | 4 — managed |
+| **C-18** | Strategy and motivation modelling *(NEW)* | Authors, validates and publishes the Motivation and Strategy layers in one profile-legal `models.*` graph, and traces each element to the operational record it governs. | programme architect; `strategy-architect` | T9, M8; C-U1, C-U4, C-U6, C-U7, C-U9 | 4 — managed |
+| **C-19** | Architecture governance and compliance *(NEW)* | Decides and enforces architecture: Board sittings, phase gates, Phase-G compliance reviews, waivers and principle conformance. | Architecture Board; programme architect; independent approver | T9, T19F, T20 | 4 — managed |
+| **C-20** | Capability-based planning *(NEW)* | Holds the capability catalogue, value streams and courses of action as the planning unit and traces COA → architecture contract → work package → delivery unit → evidence → benefit. | programme manager; programme architect; SRO/BCM; Board | T1, T9, T10; C-U1, C-U6, C-U9 | 4 — managed |
+| **C-21** | Benefits realisation management *(NEW)* | Defines benefit profiles and the benefits map, measures baselines and targets, plans transitions and records whether operational improvement was realised. | BCM; SRO accepts realisation | T10, T11, M1; C-U5 | 4 — managed |
+| **C-22** | Data architecture and ownership *(NEW)* | Holds the canonical data entity catalogue, ownership, classification, retention, lineage, master-data identity and quality rules as one governed Phase-C model. | data owner/steward; C2 owner; programme architect | C2, T9, T11 | 4 — managed |
+
+**L1 default capability domains (seeded per-tenant platform defaults, tenant-editable).**
+`strategy_architecture` (C-18, C-02, C-19, C-20); `programme_benefits` (C-01, C-21);
+`organisation_governance` (C-05, C-06); `delivery_operations` (C-03, C-04, C-09); `market_content`
+(C-10…C-15 — `C-11` DEFERRED); `measurement_data` (C-07, C-16, C-22); `platform_tools` (C-08, C-17).
 
 ## 3. Resource catalogue
 
@@ -123,7 +144,7 @@ defined, managed, measured).
 | **R-D06** | Governance rows: `architecture_artifact`, `architecture_contract`, `governance_body`, `meeting` | data object | §8.1, §6.8, §10.3 |
 | **R-D07** | Position rows: `position`, `position_authority`, `position_delegation`, `raci_assignment`, `collaboration_request`, `message_thread` | data object | §4.7, §10.3 |
 | **R-D08** | Decision rows: `decision`, `decision_option`, `decision_policy`, `decision_policy_refinement` | data object | §7, §10.3 |
-| **R-D09** | Procedure and capability rows: `procedure`, `procedure_step`, `capability`, `business_capability` | data object | §5.6, §10.3 |
+| **R-D09** | Procedure and capability rows: `procedure`, `procedure_step`, `capability` | data object | §5.6, §10.3 |
 | **R-D10** | Document and bytes: `document` + one MinIO object | data object | §10.1, §11.10 |
 | **R-D11** | Tool estate rows: `tool`, `toolkit`, `tool_binding`, `tool_call` | data object | §11.8 |
 | **R-D12** | `lesson` — organisational memory proposal and promotion state | data object | §9.1, §10.3 |
@@ -157,9 +178,11 @@ defined, managed, measured).
 
 ## 4. Capability → resource realization matrix
 
-One row per capability; the relationship kind is tagged on each resource. Where a capability has no
-application component of its own, its realisation is the shared `apps/server` registry plus a
-business service — the absence of a dedicated component is stated, not hidden.
+One row per base envelope capability (C-01…C-17); the five added architecture-practice capabilities
+(C-18…C-22) are projected in §2 and their resource realisation stays with the model binding units.
+The relationship kind is tagged on each resource. Where a capability has no application component
+of its own, its realisation is the shared `apps/server` registry plus a business service — the
+absence of a dedicated component is stated, not hidden.
 
 | Capability | Realizing resources (kind) |
 |---|---|
@@ -172,21 +195,27 @@ business service — the absence of a dedicated component is stated, not hidden.
 | **C-07** | R-A01 (realization), R-D08 (access), R-D11 (access), R-H05/R-H07/R-H08 (assignment), R-T01 (serving), R-T09 (serving) |
 | **C-08** | R-A01 (realization), R-D11 (access), R-E03 (serving), R-T01 (serving), R-T02 (serving) |
 | **C-09** | R-A01 (realization), R-D03 (access), R-E03 (serving), R-T01 (serving), R-T08 (serving) |
-| **C-10** | R-A01 (realization), R-A04 (serving), R-D03 (access), R-D10 (access), R-E02 (serving), R-E05 (serving), R-T04 (serving) |
+| **C-10** | R-A01 (realization), R-A04 (serving), R-D03 (access), R-D10 (access), R-E02 (serving), R-E05 (serving), R-T04 (serving), R-T08 (serving) |
 | **C-11** | R-A01 (realization), R-D03 (access), R-E01 (serving), R-E05 (serving), R-T01 (serving) |
-| **C-12** | R-A01 (realization), R-A04 (serving), R-D10 (access), R-E05 (serving), R-T02 (serving), R-T04 (serving) |
-| **C-13** | R-A01 (realization), R-A04 (serving), R-D10 (access), R-T04 (serving), R-T06 (serving) |
-| **C-14** | R-A01 (realization), R-A02 (serving), R-D10 (access), R-E02 (serving), R-T04 (serving) |
-| **C-15** | R-A01 (realization), R-D10 (access), R-E02 (serving), R-E05 (serving), R-T02 (serving) |
+| **C-12** | R-A01 (realization), R-A04 (serving), R-D10 (access), R-E05 (serving), R-T02 (serving), R-T04 (serving), R-T08 (serving) |
+| **C-13** | R-A01 (realization), R-A04 (serving), R-D10 (access), R-T01 (serving), R-T04 (serving), R-T06 (serving), R-T08 (serving) |
+| **C-14** | R-A01 (realization), R-A02 (serving), R-A04 (serving), R-D10 (access), R-E02 (serving), R-T01 (serving), R-T04 (serving), R-T08 (serving) |
+| **C-15** | R-A01 (realization), R-D10 (access), R-E02 (serving), R-E05 (serving), R-T01 (serving), R-T02 (serving) |
 | **C-16** | R-A01 (realization), R-D12 (access), R-H08 (assignment), R-T01 (serving), R-T06 (serving) |
 | **C-17** | R-A01 (realization), R-D01 (access), R-D03 (access), R-E01 (serving), R-H11 (assignment), R-T01 (serving), R-T07 (serving) |
+
+**Cross-cutting technology services.** R-T01 (PostgreSQL, TS-01), R-T03 (Redis event bus, TS-03),
+R-T07 (Keycloak identity, TS-07) and R-T08 (Kubernetes workload, TS-08) serve **every**
+capability: every capability is tenant-authenticated by Keycloak, reads or writes conveyor rows in
+PostgreSQL and runs on the cluster, with durable effects carried by the outbox/Redis nudge. They
+are not repeated in every row of the matrix; the edges above are the capability-specific ones.
 
 ## 5. Layered service map
 
 Business service → application service → technology service. **Every application service names the
-action family that exposes it**, taken from `docs/design/data/actions.json` (1002 actions, version 1)
+action family that exposes it**, taken from `docs/design/data/actions.json` (1413 actions, version 1)
 or, where the spec names an action the registry does not yet serve, from §10.4/§12. A service with
-no action family is marked **`ABSENT — gap`**; it is a design target, not a claim.
+no action family would be marked **`ABSENT — gap`**; at HEAD every listed service has a family.
 
 ### 5.1 Organisational management
 
@@ -196,7 +225,7 @@ no action family is marked **`ABSENT — gap`**; it is a design target, not a cl
 | | AS-02 Programme, tranche and cadence | `programmes.*`, `tranches.*`, `programme_config.*`, `cadences.*` | TS-01 |
 | | AS-03 WBS, baseline, register and dependency | `wbs.*`, `baselines.*`, `registers.*`, `project_dependencies.*` | TS-01 |
 | | AS-04 Benefits | `benefits.*` | TS-01 |
-| | AS-05 Capability register | `capabilities.*`, `business_capabilities.*` | TS-01 |
+| | AS-05 Capability register | `capabilities.*`, `capability_domains.*` | TS-01 |
 | **BS-02** Architecture management (C-02) | AS-06 Architecture repository and ADM | `architecture.*` | TS-01, TS-02 |
 | | AS-07 Models, elements and views | `models.*`, `model_elements.*`, `model_relationships.*`, `model_views.*`, `view_objects.*`, `view_connections.*` | TS-01, TS-02 |
 | **BS-03** Project delivery (C-03) | AS-08 Project lifecycle and PM | `projects.*`, `pm.*` | TS-01 |
@@ -232,22 +261,22 @@ no action family is marked **`ABSENT — gap`**; it is a design target, not a cl
 
 | Business service | Application service | Action family | Technology services |
 |---|---|---|---|
-| **BS-10** Marketing (C-10) | AS-31 Marketing campaign and lead intake | **`ABSENT — gap`** — no `campaign.*`/`lead.*` family in `docs/design/data/actions.json` | — |
+| **BS-10** Marketing (C-10) | AS-31 Marketing campaign and lead intake | `campaign.*` (3), `lead.*` (7) | TS-01 |
 | | AS-32 Blog | `blog.*` | TS-01, TS-02, TS-04 |
-| **BS-11** Sales (C-11) | AS-33 Sales lead-to-order | **`ABSENT — gap`** — a lead is a typed card (`cards.*` with `card_types.*`/`custom_fields.*`); no `sales.*` family | — |
-| **BS-12** Content production (C-12) | AS-34 Production | `produce.*` | TS-04, R-A04 |
-| | AS-35 Media and studio | `media.*`, `studio.*` | R-A04, TS-02 |
+| **BS-11** Sales (C-11, DEFERRED) | AS-33 Sales lead-to-order | `sales.*` (2: `sales.advance`, `sales.approve`) | TS-01 |
+| **BS-12** Content production (C-12) | AS-34 Production — R-A04 (`apps/media`) | `produce.*` | TS-04, TS-08 |
+| | AS-35 Media and studio — R-A04 (`apps/media`) | `media.*`, `studio.*` | TS-02, TS-08 |
 | | AS-36 Documents | `documents.*` | TS-01, TS-02 |
-| | AS-37 Decks, sheets, music and speech | `decks.*`, `sheets.*`, `music.*`, `speech.*` | TS-02 |
-| **BS-13** Content analysis (C-13) | AS-38 Analysis | `analyse.*` | TS-04, TS-06, R-A04 |
-| **BS-14** Website review and redesign (C-14) | AS-39 Web design and scrape | `webdesign.*`, `webscraper.*` | R-A04, TS-04 |
-| **BS-15** Web presence (C-15) | AS-40 Publication seam | `publish.start`, `publish.status` | TS-02, R-E02 |
+| | AS-37 Decks, sheets, music and speech | `decks.*`, `sheets.*`, `music.*`, `speech.*` | TS-01, TS-02 |
+| **BS-13** Content analysis (C-13) | AS-38 Analysis — R-A04 (`apps/media`) | `analyse.*` | TS-04, TS-06, TS-08 |
+| **BS-14** Website review and redesign (C-14) | AS-39 Web design and scrape — R-A04 (`apps/media`) | `webdesign.*`, `webscraper.*` | TS-04, TS-08 |
+| **BS-15** Web presence (C-15) | AS-40 Publication seam | `publish.start`, `publish.status` | TS-01, TS-02, R-E02 |
 
 ### 5.4 Knowledge, memory and agent integration
 
 | Business service | Application service | Action family | Technology services |
 |---|---|---|---|
-| **BS-16** Knowledge and memory (C-16) | AS-41 Knowledge query | `knowledge.query`, `retrieval.query` | TS-04, TS-06 |
+| **BS-16** Knowledge and memory (C-16) | AS-41 Knowledge query | `knowledge.query`, `retrieval.query` | TS-01, TS-04, TS-06 |
 | | AS-42 Memory | `memory.*` | TS-01, TS-06 |
 | **BS-17** Agent integration (C-17) | AS-43 MCP task surface | `projects.execute` | TS-01, TS-07 |
 | | AS-44 Channels and agent capability | `channels.*`, `capability_agents.*` | TS-01, TS-07 |
@@ -310,36 +339,40 @@ scenario that carries the exception.
 
 | ID | Invariant | Source |
 |---|---|---|
-| INV-SVC-1 | One record per fact; joined by pinned reference, never copied | P1, §3 |
-| INV-SVC-2 | No state transition without a typed action; no mutation bypasses the registry | P3, §10.4 |
+| INV-SVC-1 | One record per fact; joined by pinned reference, never copied | AP-11, §3 |
+| INV-SVC-2 | No state transition without a typed action; no mutation bypasses the registry | AP-02, §10.4 |
 | INV-SVC-3 | Every read and write is tenant-scoped (RLS) | §10.3 |
-| INV-SVC-4 | Fail closed on missing configuration, before the first model call or action | P8, §3 |
-| INV-SVC-5 | No second store and no second workflow engine | P1, P10, §5.8 |
-| INV-SVC-6 | No completion without evidence | P3, §5.4 |
-| INV-SVC-7 | The executor never approves its own work (the D77 sole-holder exception only) | P4, §5.4 |
-| INV-SVC-8 | Every model call is ledgered and budgeted | P9, §7.5 |
+| INV-SVC-4 | Fail closed on missing configuration, before the first model call or action | AP-07, §3 |
+| INV-SVC-5 | No second store and no second workflow engine | AP-11, AP-09, §5.8 |
+| INV-SVC-6 | No completion without evidence | AP-02, §5.4 |
+| INV-SVC-7 | The executor never approves its own work (the D77 sole-holder exception only) | AP-03, §5.4 |
+| INV-SVC-8 | Every model call is ledgered and budgeted | AP-08, §7.5 |
 
-**Services that need a BDD description first** — because they have no action family to build
-against, or they carry a registered open unit and no service-level BDD yet:
+**Service-level BDDs (delivered).** Every application service has a service-level BDD: 44
+documents with 177 `@verify` scenarios in `docs/plans/architecture/services/` (`AS-01`–`AS-44`),
+recorded in `service-catalogue.md` §3.1 (44 served) with §3.2 empty (0 deferred) and asserted by
+`scripts/ci/tests/arch_service_bdd.sh` (`SVCBDD.2`). No service BDD `Verify:` line is `to create`.
+The five services formerly listed as needing a BDD first all carry their BDD:
 
-1. **AS-31 Marketing campaign and lead intake** — `ABSENT — gap`; must be designed before a BDD can be written.
-2. **AS-33 Sales lead-to-order** — `ABSENT — gap`; the typed-card substitution must be decided first.
-3. **AS-40 Publication seam** (W1, unit #2457) — the page-spec-to-harness contract has no service-level BDD.
-4. **AS-43 MCP task surface** (A1) — a task-level `projects.execute` contract, no action-level BDD.
-5. **AS-41 Knowledge query** (T8/T16) — `knowledge.query` and `retrieval.query` are pinned-leaf reads with no service-level BDD.
+1. **AS-31 Marketing campaign and lead intake** — `services/AS-31-marketing-campaign-and-lead-intake.md`; action families `campaign.*` and `lead.*` are served and the scenarios are verified by `crates/actions/tests/campaign_lead.rs`; the M4 delivery project row remains `proposed` (not a measured delivery).
+2. **AS-33 Sales lead-to-order** — `services/AS-33-sales-lead-to-order.md`; action family `sales.*` is served and the scenarios are verified by `crates/actions/tests/sales_lead_order.rs`; C-11 is DEFERRED and the M3 delivery project row remains `proposed`.
+3. **AS-40 Publication seam** (W1, unit #2457) — `services/AS-40-publication-seam.md`.
+4. **AS-43 MCP task surface** (A1) — `services/AS-43-mcp-task-surface.md`.
+5. **AS-41 Knowledge query** (T8/T16) — `services/AS-41-knowledge-query.md`.
 
 ## 7. What the model does not claim
 
-- **Not a full ArchiMate metamodel.** Only the `conveyor-archimate-3.2-v1` profile's 30 element
-  kinds and 11 relationships are in play; the other 31 registered concepts are out (`archimate-modeller`
-  skill; §8.6).
+- **Not a full ArchiMate metamodel.** The `conveyor-archimate-3.2-v1` profile carries 61 element
+  kinds / 11 relationship kinds and all 61 registered concepts are admitted (none deferred; owner
+  decision 2026-12-22) (`archimate-modeller` skill; §8.6). This page models only the Motivation
+  and Strategy kinds it cites; the profile is wider than this model.
 - **No `models.*` row until the project's ADM unit.** This is the derivation document. The model,
   its validation, its published revision, its render and its typed `architecture_artifact` row are
   authored under a delivery project's ADM unit (§8.1, T9).
 - **Not delivery status.** A capability's presence and a project key are the envelope; the built
   state is the coverage record, never this page (§0.2, §0.7).
 - **Not a second store.** The catalogue, matrix and service map are views over the cited rows; no
-  table is added by this document (P1, P10).
+  table is added by this document (AP-11, AP-09).
 - **Not the product runtimes, the harness or the agent platform.** The conveyor authors and
   publishes content and serves MCP; it owns none of those runtimes (§0.4, §0.6, D81, D82).
 - **Not a maturity claim.** The column is a 0–5 target on the §8.1 scale, not a measured score; the

@@ -28,9 +28,9 @@ cites in the realization matrix (§4) and service map (§5). The register's stat
 re-derived: it was read (`status`, `measured_status`, coverage `status`/`proof`).
 
 **Evidence rule.** Every statement is one of: a resolving path; a `file:line`; or a value read from
-a checked-in JSON at this worktree on 2026-12-13. Measured reads used here: `seed/programme.json`
-has 71 projects; `docs/design/data/actions.json` has 1140 action names at `version: 1`;
-`docs/design/data/issues.json` has 1,217 issues. No runtime probe, no live service call and no
+a checked-in JSON at this worktree on 2026-12-24. Measured reads used here: `seed/programme.json`
+has 75 projects; `docs/design/data/actions.json` has 1413 action names at `version: 1`;
+`docs/design/data/issues.json` has 1,840 issues. No runtime probe, no live service call and no
 private host, slug or credential appears. A resource that is "absent" means absent from the cited
 registry, not necessarily from the estate.
 
@@ -42,7 +42,8 @@ is accountable; it can be fixed inside the named plan without blocking delivery.
 
 A well-formed capability here has one outcome, an accountable seat in the human-seat catalogue
 (`capability-model.md` §3.4, R-H01–R-H12) and at least one delivering project that is a seed row.
-Verdict is one of **Sound**, **Definition**, **Seat**, **Delivering set**, **Absent service**.
+Verdict is one of **Sound**, **Definition**, **Seat**, **Delivering set**, **Absent / unproven
+service**.
 
 | Capability | Outcome | Seat | Delivering project(s) | Verdict and fix |
 |---|---|---|---|---|
@@ -55,8 +56,8 @@ Verdict is one of **Sound**, **Definition**, **Seat**, **Delivering set**, **Abs
 | **C-07** Measurement and improvement | four steps (baseline→analyse→version→adopt) | quality manager/kata owner (R-H05, R-H08) | T5, T11, S17–S21, C1, C2 | **Definition**: narrow to the adoption decision as the outcome; instrumentation is the enabler |
 | **C-08** Tool governance | one | "toolkit owner per service" — no R-H row | T13, T14, T15 (omits M5T) | **Seat + Delivering set**: add the toolkit-owner seat; add M5T (per-tenant endpoint/credential registry) |
 | **C-09** Software delivery | one | "development job; release gate" — a gate is not a seat | T6, T13, T16 | **Seat**: name the release-manager seat instead of the gate |
-| **C-10** Marketing | one | "M4/M6 accountable seat" — generic, not an R-H row | M4, M6, BLOG-PROGRAMME | **Seat + Delivering set + Absent service**: drop M6 (paused CRM-gap project); map to R-H12; AS-31 is `ABSENT` |
-| **C-11** Sales | one | "M3/M6 accountable seat" — generic | M3, M6 | **Seat + Delivering set + Absent service**: drop M6; AS-33 is `ABSENT`, BS-11 has no application service |
+| **C-10** Marketing | one | "M4/M6 accountable seat" — generic, not an R-H row | M4, M6, BLOG-PROGRAMME | **Seat + Delivering set + Unproven service**: drop M6 (paused CRM-gap project); map to R-H12; AS-31's families exist (`campaign.*` 3, `lead.*` 7) but M4 measures 0/0/0 (`planned`) |
+| **C-11** Sales | one | "M3/M6 accountable seat" — generic | M3, M6 | **Seat + Delivering set + Unproven service**: drop M6; AS-33's family exists (`sales.*` 2) but M3 measures 0/0/0 (`unproven`) and C-11 is `DEFERRED` |
 | **C-12** Content production | broad list (text, documents, stills, audio, website, studio) | "M5A/M5T/M5V/ASSET accountable seat" — project keys in a seat cell | M5A, M5T, M5V, ASSET, BLOG-PROGRAMME | **Definition + Delivering set**: remove "website content" (C-15 owns it); ASSET is an architecture-asset register, not production; M5T is C-08 |
 | **C-13** Content analysis | one | "M5B accountable seat" — generic | M5B | **Seat**: map to R-H12 |
 | **C-14** Website review and redesign | one | "M5C accountable seat" — generic | M5C, W1 | **Delivering set + Seat**: W1 authors/publishes (C-15), it does not review/redesign; map the seat |
@@ -67,29 +68,33 @@ Verdict is one of **Sound**, **Definition**, **Seat**, **Delivering set**, **Abs
 **Summary.** 13 of 17 capabilities need a fix: 2 definitions (C-07, C-12); 11 capabilities name an
 owner seat that is not an R-H row (C-02, C-05, C-08, C-09, C-10, C-11, C-13, C-14, C-15, C-16,
 C-17); and 7 delivering-set errors (C-08, C-10, C-11, C-12, C-14, C-16, C-17). Two capabilities —
-C-10 and C-11 — have no application service at all (see P1-01). C-01, C-03, C-04 and C-06 are sound
-as defined.
+C-10 and C-11 — have action families but no measured delivery (M3/M4 0/0/0; see P1-01). C-01,
+C-03, C-04 and C-06 are sound as defined.
 
 ## 3. Resource gap findings
 
 ### P1 — blocks a capability or a tranche
 
-**P1-01 — Marketing and Sales have no application service.**
+**P1-01 — Marketing and Sales have action families but no measured service.**
 - **Resource:** the action family / application service (`R-A05` registry and the AS row).
 - **Capability:** C-10, C-11; business services BS-10, BS-11.
-- **Projects:** M3 (#2453), M4 (#2454), both seed `active`/`proposed`, tranche 15.
-- **Gap:** absent. `docs/design/data/actions.json` (1140 names, version 1) has no `campaign.*`,
-  `lead.*` or `sales.*` family. The model records AS-31 and AS-33 as `ABSENT — gap`
-  (`capability-model.md:235,237`) and lists them first among services needing a BDD
-  (`:325-326`). BS-11 (Sales) therefore has **no** application service below it, and BS-10
-  has only AS-32 (blog).
-- **Evidence:** `capability-model.md:235,237,325-326`; `docs/design/data/actions.json` (read);
-  `seed/programme.json` M3/M4 rows; `docs/plans/merqi/M0/briefs/M3-sales-capability.md`,
-  `M4-marketing-capability.md`.
-- **Remedy:** in M3/M4, decide and register the service contract — either a new
-  `cards.*`/`card_types.*`/`custom_fields.*` typed-card path declared as the service, or a new
-  action family in `docs/SPEC_V2.md` §10.4 — and add a service-level BDD (`@verify`) per
-  scenario. Do not start #2453/#2454 against an unregistered service.
+- **Projects:** M3 (#2453), M4 (#2454), both seed `active`, tranche 15.
+- **Gap:** unmeasured delivery. `docs/design/data/actions.json` (1413 names, version 1) carries
+  `campaign.*` (3: `campaign.create`, `campaign.get`, `campaign.list`), `lead.*` (7) and
+  `sales.*` (2: `sales.advance`, `sales.approve`). The model now records AS-31 and AS-33 against
+  those families (`capability-model.md` §5.3) while their delivery projects M3 and M4 still
+  measure 0 actions / 0 modules / 0 tables (M3 `unproven`, M4 `planned`), and C-11 is `DEFERRED`.
+  The service-level BDDs exist (`services/AS-31-marketing-campaign-and-lead-intake.md` and
+  `services/AS-33-sales-lead-to-order.md`; 44 service documents / 177 scenarios, no `Verify:` line
+  is `to create`), while the measured delivery stays 0/0/0.
+- **Evidence:** `capability-model.md` §5.3; `docs/design/data/actions.json` (read);
+  `docs/plans/architecture/current-state.md` §2.3–§2.4; `seed/programme.json` M3/M4 rows;
+  `docs/plans/merqi/M0/briefs/M3-sales-capability.md`, `M4-marketing-capability.md`.
+- **Remedy:** in M3/M4, close the service contract choice over the served families
+  (`cards.*`/`card_types.*`/`custom_fields.*` typed-card path or the `campaign.*`/`lead.*`/
+  `sales.*` actions) and the service-level BDD (`@verify`) per scenario, so the measured triple
+  is non-zero and the acceptance lines turn green. Do not claim #2453/#2454 delivered while the
+  measured triple is 0/0/0.
 
 **P1-02 — Entitlement and metering are unbound; the licence prerequisite is unowned.**
 - **Resource:** R-T09 `licenses`/`billing_service` (`capability-model.md:112`).
@@ -196,16 +201,17 @@ services.**
 - **Remedy:** add an "all services" statement (T01/T03/T07/T08 serve every capability) to §4, or add
   the explicit edges. This is a model-accuracy fix, not a new dependency.
 
-**P2-11 — Seed issue attribution: #2418 is M5V, seeded under M5A.**
+**P2-11 — Seed issue attribution (resolved at HEAD): #2418 is M5V.**
 - **Resource/project row:** M5A, M5V.
 - **Capability:** C-12.
-- **Gap:** project-row defect. `seed/programme.json` lists `2418` under M5A; M5V's `issues` is
-  `[1749]`. `docs/design/data/issues.json` labels #2418 `unit`, `status:ready`, **M5V**; the
-  dossier assigns it to M5V's next unit (`dossier:443`) and M5A's next unit is #2416
+- **Gap:** none at HEAD. At authoring `seed/programme.json` listed `2418` under M5A and M5V's
+  `issues` was `[1749]`; at HEAD the seed lists `2418` under M5V (`[1749, 2418]`) and M5A no
+  longer carries it. `docs/design/data/issues.json` labels #2418 `unit`, `status:ready`, **M5V**;
+  the dossier assigns it to M5V's next unit (`dossier:443`) and M5A's next unit is #2416
   (`dossier:254`).
-- **Evidence:** `seed/programme.json` M5A/M5V rows; `docs/design/data/issues.json` #2418;
+- **Evidence:** `seed/programme.json` M5A/M5V rows (read); `docs/design/data/issues.json` #2418;
   `dossier:254,443`.
-- **Remedy:** move `2418` from M5A to M5V in `seed/programme.json`; regenerate coverage.
+- **Remedy:** none at HEAD; the seed has moved `2418` to M5V.
 
 **P2-12 — The Gemba Walk project and `apps/walk` realize no capability beyond C-04.**
 - **Resource:** R-A03 `apps/walk` (`capability-model.md:95`); project GEMBA-WALK
@@ -231,44 +237,46 @@ services.**
 ## 4. Layering check
 
 **Business → application.** BS-01…BS-17 map one-to-one to C-01…C-17. Every application service
-AS-01…AS-44 sits under a business service, so no application service is orphaned above. The gap is
-the reverse: **BS-11 (Sales) has no application service at all**, and BS-10 (Marketing) has only the
-blog service; AS-31 and AS-33 are `ABSENT` (`capability-model.md:235,237`). The Marketing & Sales
-domain therefore fails the layer test until P1-01 is fixed.
+AS-01…AS-44 sits under a business service, and every application service now names an action family
+(`capability-model.md` §5.3): AS-31 has `campaign.*` (3) and `lead.*` (7), and AS-33 has `sales.*`
+(2). The gap is delivery rather than the model: M3 and M4 measure 0 actions / 0 modules / 0 tables
+(M3 `unproven`, M4 `planned`) and C-11 is `DEFERRED`. The Marketing & Sales domain therefore fails
+the proof test until P1-01 is fixed.
 
 **Application → technology.** Every application service with an action family names at least one
-technology service, except AS-31/AS-33 (none). Two caveats: AS-34/35/38/39 name R-A04, an
+technology service (AS-31 and AS-33 name TS-01). Two caveats: AS-34/35/38/39 name R-A04, an
 application component, in the technology column (P2-09); and AS-36/37/40/41 omit R-T01 although they
 write or read conveyor rows (P2-10). The technology catalogue itself is complete for the modelled
 domains: TS-01…TS-09 cover record, object, event, generation, choice, knowledge, identity,
 workload and entitlement.
 
-**ABSENT services and the layer.** AS-31 (campaign/lead intake) and AS-33 (sales lead-to-order)
-block the application layer for C-10/C-11; C-11 blocks the whole layer. AS-40 (publication seam),
-AS-41 (knowledge query) and AS-43 (MCP task surface) are not absent — their families exist — but
-have no service-level BDD (`capability-model.md:327-329`), so their acceptance is undefined rather
-than their service.
+**Unmeasured services and the layer.** AS-31 (campaign/lead intake) and AS-33 (sales lead-to-order)
+name served action families and TS-01, so the layer is modelled; what blocks C-10/C-11 is the
+unmeasured delivery (M3/M4 0/0/0; C-11 `DEFERRED`). AS-40 (publication seam), AS-41 (knowledge
+query) and AS-43 (MCP task surface) also have families and now carry service-level BDDs in
+`docs/plans/architecture/services/` (`capability-model.md` §6); their acceptance is defined by those
+BDDs and none is deferred in `service-catalogue.md` §3.2.
 
-**Verdict.** The three-layer separation holds for 15 of 17 capabilities. It does not hold for
-C-10 and C-11, and it is misdrawn for the content services that use R-A04 as their technology
-layer. Fixing P1-01 and P2-09 restores the model.
+**Verdict.** The business→application separation now holds for all 17 capabilities, though
+C-10/C-11 still lack measured delivery; the application→technology column is misdrawn for the
+content services that use R-A04 (P2-09). Fixing P1-01 and P2-09 restores the model.
 
 ## 5. Plan impacts
 
 | Plan file | Change required | Reason |
 |---|---|---|
-| `docs/plans/architecture/capability-model.md` | §2: narrow C-07 and C-12; correct delivered-by for C-08/C-10/C-11/C-12/C-14/C-16/C-17. §3.4: add the named owner seats or map to R-H12. §4: add R-T05/R-T09 and the cross-cutting T01/T03/T07/T08. §5.3: replace AS-31/AS-33 `ABSENT` with the decided service | P1-01, P1-02, P1-03, P2-04…P2-10 |
-| `docs/plans/architecture/programme-architecture.md` | §4/§5: name the M3/M4 application service and its action family; §7: state licences/metering, laya and identity as cross-cutting technology services | P1-01, P1-02, P1-03 |
-| `docs/plans/merqi/M0/briefs/M3-sales-capability.md` | Add the service contract (typed-card path or a new `sales.*` family) as a deliverable and a BDD scenario; name the licence app key | P1-01, P1-02, P2-07 |
-| `docs/plans/merqi/M0/briefs/M4-marketing-capability.md` | Same: register the campaign/lead service and its BDD; name the accountable seat | P1-01, P2-07 |
+| `docs/plans/architecture/capability-model.md` | §2: narrow C-07 and C-12; correct delivered-by for C-08/C-10/C-11/C-12/C-14/C-16/C-17. §3.4: add the named owner seats or map to R-H12. §4: add R-T05/R-T09 and the cross-cutting T01/T03/T07/T08. §5.3: record the service acceptance for AS-31/AS-33 (service BDDs delivered; M3/M4 delivery rows still unmeasured) | P1-01, P1-02, P1-03, P2-04…P2-10 |
+| `docs/plans/architecture/programme-architecture.md` | §4/§5: record the M3/M4 application service acceptance over the served families; §7: state licences/metering, laya and identity as cross-cutting technology services | P1-01, P1-02, P1-03 |
+| `docs/plans/merqi/M0/briefs/M3-sales-capability.md` | Record the service contract choice (typed-card path or the served `sales.*` family) and close its BDD acceptance; name the licence app key | P1-01, P1-02, P2-07 |
+| `docs/plans/merqi/M0/briefs/M4-marketing-capability.md` | Same: close the campaign/lead service BDD acceptance over the served families; name the accountable seat | P1-01, P2-07 |
 | `docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md` | Add "a tenant licence app key is registered and one paid call is metered" to D5 | P1-02 |
 | `docs/plans/merqi/M0/briefs/M5A-content-creation.md` | Cite R-T09 in D5 (budget) and name the licence gate | P1-02 |
 | `docs/plans/merqi/M5V/video-editor-design.md` | Name the tenant service's licence app in the tenant-resolution path | P1-02 |
-| `docs/plans/inception/W1/00-project-brief.md`; `docs/plans/web-presence.md` | Add the AS-40 service-level BDD (#2457): page-spec → harness contract | capability-model §6 item 3 |
-| `seed/programme.json` | Move `2418` from M5A to M5V; regenerate coverage | P2-11 |
+| `docs/plans/inception/W1/00-project-brief.md`; `docs/plans/web-presence.md` | Record the AS-40 service-level BDD (#2457): page-spec → harness contract (delivered: `docs/plans/architecture/services/AS-40-publication-seam.md`) | capability-model §6 |
+| `seed/programme.json` | Move `2418` from M5A to M5V; regenerate coverage (resolved at HEAD: `2418` is under M5V) | P2-11 |
 | `docs/plans/GEMBA-WALK.md`; `programme-architecture.md` §8 | Declare the walk a surface (implementation layer), or add R-A03 to the capabilities it renders | P2-12 |
 | `docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md` | State M6 does not deliver C-10/C-11; capability model drops it | P2-07 |
-| `docs/SPEC_V2.md` §10.4 | If the typed-card substitution is rejected, add the Marketing/Sales action family; otherwise record the substitution in §10.4 | P1-01 |
+| `docs/SPEC_V2.md` §10.4 | Record the typed-card substitution or the served `campaign.*`/`lead.*`/`sales.*` families in §10.4 | P1-01 |
 
 ## 6. What this report does not claim
 

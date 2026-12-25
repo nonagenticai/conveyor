@@ -2465,6 +2465,12 @@
       "owner": "programme owner",
       "review_at": "2027-01-12"
     },
+    "architecture.assessments_remove": {
+      "class": "destructive",
+      "reason": "new action delivered in #3154 (duplicate maturity group removal, destructive + approval-gated); not yet served on the deployed manifest and not in a recorded ci-public run; its local test crates/api/tests/architecture_capability.rs::a_duplicate_maturity_group_is_removed_against_its_identical_twin exists on the branch; re-probe after the next deploy",
+      "owner": "programme owner",
+      "review_at": "2027-01-12"
+    },
     "architecture.iterations_focus_clear": {
       "class": "write",
       "reason": "parity sample asserts a refusal; no successful execution exists",
@@ -3285,6 +3291,378 @@
       "class": "spend",
       "reason": "the deployed manifest serves this action as spend with no execution binding or recorded run; effect spend: this probe invokes reads; the scratch round trip is #2084",
       "owner": "programme owner",
+      "review_at": "2027-01-12"
+    },
+    "campaign.archive": {
+      "class": "write",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.budget_approval_request": {
+      "class": "write",
+      "reason": "new action delivered in merqi WP-CB campaign budget (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_budget.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.budget_set": {
+      "class": "write",
+      "reason": "new action delivered in merqi WP-CB campaign budget (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_budget.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.close": {
+      "class": "write",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.diagnose": {
+      "class": "write",
+      "reason": "new action delivered in C2 campaign diagnostics (WP-M5); not yet served on the deployed manifest; integration test crates/actions/tests/campaign_diagnostics.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.member_add": {
+      "class": "write",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.pause": {
+      "class": "write",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.performance_generate": {
+      "class": "write",
+      "reason": "new action delivered in merqi WP-M5B-M4 performance/QC/discovery (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_performance.rs + discovery.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.resume": {
+      "class": "write",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.schedule_set": {
+      "class": "write",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.target_add": {
+      "class": "write",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.update": {
+      "class": "write",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "company.create": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contact.create": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contact.link_company": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contact.link_lead": {
+      "class": "write",
+      "reason": "new action delivered in C2 typed CRM lead links (WP-M6); not yet served on the deployed manifest; integration test crates/actions/tests/crm_typed_links.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contract.accept": {
+      "class": "write",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contract.create": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contract.send": {
+      "class": "send",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contract.submit": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "data.crosswalk_set": {
+      "class": "write",
+      "reason": "new write action delivered in session 28 WP-4 (data.crosswalk_set, C2 master-data crosswalk); not yet served on the deployed manifest; integration tests crates/actions/tests/data_governance.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "deal.close": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "deal.open": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "discovery.record": {
+      "class": "write",
+      "reason": "new action delivered in merqi WP-M5B-M4 performance/QC/discovery (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/campaign_performance.rs + discovery.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.cadence_set": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.campaign_create": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.measurement_record": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.plan_create": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.run_complete": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.run_fail": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.run_start": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "gtm.run_step": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.7 GTM engine (U8); not yet served on the deployed manifest; integration test crates/actions/tests/gtm.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "i18n.catalog_set": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.5 locales; not yet served on the deployed manifest; integration test crates/actions/tests/locales_i18n.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "improvements.baseline_upsert": {
+      "class": "write",
+      "reason": "new action delivered in #3342 C1-D1 improvement baseline; not yet served on the deployed manifest; integration test crates/actions/tests/improvements.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "opportunity.advance": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "opportunity.create": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "opportunity.paid_step": {
+      "class": "spend",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "opportunity.step_document": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "pipeline.create": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "pricing.basis_create": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "pricing.quote_compute": {
+      "class": "write",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "pricing.template_set": {
+      "class": "write",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "proposal.accept": {
+      "class": "write",
+      "reason": "new action delivered in merqi WP-PRICE pricing/acceptance (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/proposals_acceptance.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "proposal.create": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "proposal.send": {
+      "class": "send",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "proposal.submit": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "runs.pause": {
+      "class": "write",
+      "reason": "new action delivered in architecture WP-M6M2 governance/M2/coverage (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/m6_m2_reads.rs + coverage_family.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "runs.regenerate": {
+      "class": "write",
+      "reason": "new action delivered in architecture WP-M6M2 governance/M2/coverage (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/m6_m2_reads.rs + coverage_family.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "runs.resume": {
+      "class": "write",
+      "reason": "new action delivered in architecture WP-M6M2 governance/M2/coverage (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/m6_m2_reads.rs + coverage_family.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sdr.conversation_export": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.1 conversational SDR; not yet served on the deployed manifest; integration test crates/actions/tests/sdr.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sdr.handover": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.1 conversational SDR; not yet served on the deployed manifest; integration test crates/actions/tests/sdr.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sdr.policy_set": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.1 conversational SDR; not yet served on the deployed manifest; integration test crates/actions/tests/sdr.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sdr.qualify": {
+      "class": "write",
+      "reason": "new action delivered in Wave E.1 conversational SDR; not yet served on the deployed manifest; integration test crates/actions/tests/sdr.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sequence.add_step": {
+      "class": "write",
+      "reason": "new action delivered in C2 demand-generation sequences (WP-M4); not yet served on the deployed manifest; integration test crates/actions/tests/sequences.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sequence.create": {
+      "class": "write",
+      "reason": "new action delivered in C2 demand-generation sequences (WP-M4); not yet served on the deployed manifest; integration test crates/actions/tests/sequences.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sequence.enroll": {
+      "class": "write",
+      "reason": "new action delivered in C2 demand-generation sequences (WP-M4); not yet served on the deployed manifest; integration test crates/actions/tests/sequences.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sequence.run_step": {
+      "class": "send",
+      "reason": "new action delivered in C2 demand-generation sequences (WP-M4); not yet served on the deployed manifest; integration test crates/actions/tests/sequences.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sequence.status": {
+      "class": "write",
+      "reason": "new action delivered in C2 demand-generation sequences (WP-M4); not yet served on the deployed manifest; integration test crates/actions/tests/sequences.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "strategy.artefact_set": {
+      "class": "write",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "strategy.icp_set": {
+      "class": "write",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "strategy.persona_set": {
+      "class": "write",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "strategy.segment_set": {
+      "class": "write",
+      "reason": "new action delivered in merqi WP-IGC ICP/strategy artefacts/campaign management (session 23); not yet served on the deployed manifest; integration tests crates/actions/tests/icp_gtm.rs + campaign_management.rs on the lane",
+      "owner": "operations",
       "review_at": "2027-01-12"
     }
   },

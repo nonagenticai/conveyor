@@ -112,22 +112,35 @@ async fn knowledge_query(
         ));
     }
     let retrieved = retrieval::retrieve(action, &targets, query, top_k).await?;
-    // The pack-hit source (v1-w1c-6): one row per retrieval, so the rate's denominator is the
-    // number of retrievals the retriever actually answered. The row shares the query's
-    // transaction: a failed insert breaks the transaction anyway, and a figure that silently
-    // loses rows would be worse than a refused call.
-    store::metrics::record_knowledge_retrieval_tx(
+    // The pack-hit source (v1-w1c-6) and the fetched-leaf evidence ledger (0251, gap
+    // `fetched_not_persisted_leaf_ids`): one `knowledge_retrieval` row plus one
+    // `knowledge_retrieval_leaf` row per fetched leaf of each contributing pack. Both share
+    // the query's transaction: a failed insert breaks the transaction anyway, and a figure
+    // that silently loses rows would be worse than a refused call.
+    let pack_count = retrieved.packs.len() as i64;
+    let hit_count = retrieved.hits.len() as i64;
+    let leaves: Vec<store::lineage::knowledge::RetrievedLeaves> = retrieved
+        .leaves
+        .into_iter()
+        .map(|pack| store::lineage::knowledge::RetrievedLeaves {
+            pack_key: pack.pack_key,
+            pack_version: pack.pack_version,
+            leaf_ids: pack.leaf_ids,
+        })
+        .collect();
+    store::lineage::knowledge::record_knowledge_retrieval_with_leaves_tx(
         &mut *tx,
         ctx.tenant,
         targets.capability_id,
-        retrieved.packs.len() as i64,
-        retrieved.hits.len() as i64,
+        pack_count,
+        hit_count,
         retrieved.degraded,
         None,
+        &leaves,
     )
     .await
     .map_err(|error| {
-        tracing::error!(%error, "knowledge.query: record the retrieval");
+        tracing::error!(%error, "knowledge.query: record the retrieval and fetched leaf ids");
         ActionError::internal()
     })?;
     Ok(HandlerOutput::ok(KnowledgeQueryOut {

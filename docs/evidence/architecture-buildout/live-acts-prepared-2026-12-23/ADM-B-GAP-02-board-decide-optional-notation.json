@@ -1,0 +1,38 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.board_decide",
+  "subject_gap": "ADM-B-GAP-02",
+  "request": {
+    "evidence": [
+      {
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §8, §12, §14",
+        "note": "no prepared business_use_case or process_flow content exists; authoring either optional seeded key is an owner decision"
+      }
+    ]
+  },
+  "proposed": [
+    {
+      "field": "body_id",
+      "placeholder": "PLACEHOLDER — Architecture Board governance_body id; not invented"
+    },
+    {
+      "field": "decision",
+      "placeholder": "PLACEHOLDER — approved or rejected by the Board; not decided in this pack"
+    },
+    {
+      "field": "subject_kind",
+      "placeholder": "PLACEHOLDER — subject_kind for the owner decision; not fixed in the package"
+    },
+    {
+      "field": "subject_id",
+      "placeholder": "PLACEHOLDER — subject id for the decision; not invented"
+    }
+  ],
+  "notes": "Prepared Board/owner decision payload for ADM-B-GAP-02: whether to author either optional Phase B notation key business_use_case or process_flow. Both are seeded diagram/b/hld non-mandatory types; no use-case or BPMN content is authored or invented in this pack, and no artefact row is claimed (live-pending).",
+  "sources": [
+    "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §8, §12, §14",
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md",
+    "crates/store/src/architecture.rs seed_standard_tx"
+  ]
+}

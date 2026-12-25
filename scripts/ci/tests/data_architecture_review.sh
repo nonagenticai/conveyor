@@ -54,7 +54,7 @@ if missing:
     sys.exit(1)
 # The measured full-scope landscape: record DB, external service stores, strata, MinIO, served record, execution.
 for token in [
-    "239 tables", "13 bounded contexts", "183 migration files", "28 of them core",
+    "370 tables", "13 bounded contexts", "284 migration files", "28 of them core",
     "24 migration files", "88 `CREATE TABLE` statements", "strata", "MinIO",
     "record_snapshot", "record_page", "GitHub", "Kubernetes",
     "check-data-architecture.py --check", "ls migrations/*.sql",
@@ -196,8 +196,9 @@ import pathlib, sys
 p = pathlib.Path("docs/plans/architecture/current-state.md")
 text = p.read_text()
 for token in [
-    "183 migration files", "239 tables", "13 bounded contexts", "28 core",
-    "231", "8", "data-architecture-review.md", "data-maturity-roadmap.md",
+    "284 migration files", "370 tables", "13 bounded contexts", "28 core",
+    "357 force-RLS tables and 13 globally allowlisted tables",
+    "data-architecture-review.md", "data-maturity-roadmap.md",
     "strata", "MinIO", "record_snapshot",
 ]:
     if token not in text:
@@ -238,14 +239,28 @@ rm -f /tmp/da-doc2-$$.log
 # @verify=DATA-DOC.3
 check_doc3() {
   python3 -I - <<'PY'
-import pathlib, re, sys
+import json, pathlib, re, sys
+cat = json.loads(pathlib.Path("docs/design/architecture/data-entities.json").read_text())
+tables = len(cat["entities"])
+contexts = len(cat["contexts"])
+allowlist = len(cat["tenancy_allowlist"])
+force = sum(1 for e in cat["entities"] if e.get("tenancy") == "force")
+migrations = len(list(pathlib.Path("migrations").glob("*.sql")))
 js = pathlib.Path("docs/design/architecture.js").read_text()
-if "239-table" not in js:
-    print("architecture.js caption does not name the 239-table catalogue")
-    sys.exit(1)
-if "179-table" in js:
-    print("architecture.js still carries the 179-table caption")
-    sys.exit(1)
+for token, what in (
+    (f"{tables}-table", f"{tables}-table catalogue"),
+    (f"{contexts} contexts", f"{contexts} contexts"),
+    (f"{migrations} migration", f"{migrations} migrations"),
+    (f"{force} force-RLS", f"{force} force-RLS tables"),
+    (f"{allowlist} globally allowlisted", f"{allowlist} globally allowlisted tables"),
+):
+    if token not in js:
+        print(f"architecture.js caption does not name the measured {what} ({token!r})")
+        sys.exit(1)
+for stale in ("239-table", "239 tables", "179-table", "183 migration", "8 global allowlist"):
+    if stale in js:
+        print(f"architecture.js still carries the stale caption {stale!r}")
+        sys.exit(1)
 # The document assertions of capability_envelope.sh that this unit must not break.
 cs = pathlib.Path("docs/plans/architecture/current-state.md").read_text()
 for h in ("Business domain (as-is)", "Application domain (as-is)", "Data domain (as-is)", "Technology domain (as-is)", "As-is gaps and issues"):
@@ -282,7 +297,16 @@ rm -f /tmp/da-doc3-$$.log
 # @verify=DATA-DIA.1
 check_dia1() {
   python3 -I - <<'PY'
-import hashlib, pathlib, re, sys
+import hashlib, pathlib, re, subprocess, sys
+# STUD.3: a .mmd edited without re-rendering the SVGs is a stale render and fails DATA-DIA.1.
+render_check = subprocess.run(
+    [sys.executable, "-I", "scripts/check-architecture-diagram-renders.py", "--root", "."],
+    capture_output=True,
+    text=True,
+)
+if render_check.returncode != 0:
+    print((render_check.stdout + render_check.stderr).strip())
+    sys.exit(1)
 keys = ["data-full-scope", "data-lineage-chain", "data-master-metadata", "data-maturity-roadmap"]
 js = pathlib.Path("docs/design/architecture.js").read_text()
 start = js.index("const SOURCES = {")

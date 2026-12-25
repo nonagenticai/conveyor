@@ -1,0 +1,31 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "models.create",
+  "subject_gap": "ADM-D-GAP-04",
+  "request": {
+    "title": "Conveyor — Technology Architecture (Phase D, HLD)",
+    "language": "archimate",
+    "language_version": "3.2",
+    "description": "DRAFT Phase D Technology Architecture model: the 18-item technology baseline (TECH-B-01…18), the 12-item technology target (TECH-T-01…12), and the processing/location elements derived from them; three Phase D views (platform_decomposition, processing, environments_locations). Offline draft: no live publish, no approval.",
+    "project_id": null,
+    "meta": {
+      "project_key": "CONVEYOR-TECHNOLOGY",
+      "phase_code": "d",
+      "plateau": "hld",
+      "authoring_key": "conveyor-technology-archimate-d-hld-v1"
+    }
+  },
+  "proposed": [
+    {
+      "field": "project_id",
+      "placeholder": "PLACEHOLDER — live project_id for project key CONVEYOR-TECHNOLOGY; resolve via projects.list; not invented"
+    }
+  ],
+  "notes": "Prepared models.create payload from docs/architecture/conveyor-technology/models/technology_hld.archimate.json. The model's elements, relationships and views are synced by the committed tool scripts/model-artefacts.py --apply --project CONVEYOR-TECHNOLOGY once the model id exists. No live model row, content_hash or publish is claimed (live-pending).",
+  "sources": [
+    "docs/architecture/conveyor-technology/models/technology_hld.archimate.json",
+    "docs/architecture/conveyor-technology/manifest.json",
+    "docs/architecture/conveyor-technology/README.md"
+  ]
+}
