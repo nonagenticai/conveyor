@@ -425,6 +425,12 @@ These are the Board's or the owner's to settle; no session decides them.
 - **Q10 — The computed tranche.** Is `scripts/build-coverage.py`'s longest-path tranche to be
   reconciled with the declared tranche, or kept as a separate reported number?
 
+**Status 2026-12-25 (session 31).** Q5 stays open — no project reaches SD in this pack. Q8 stays
+open — the author is the architecture role per this plan and the approval is a live Board act.
+The plateau row content for the 7 programme and 17 tranche plateaus was authored 2026-12-25 in
+`docs/evidence/architecture-buildout/live-acts-prepared-2026-12-23/ADM-F-GAP-03-plateau-rows-create.json`
+(prepared, live-pending; no live row, project id, type or approval claimed).
+
 ## 7. What this plan does not claim
 
 1. **No full ADM run.** This is not an `architecture` project executing Preliminary and A–H; it

@@ -868,6 +868,7 @@ DATA=(
   "bash scripts/ci/tests/arch_service_bdd.sh SVCBDD.2"
   "bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.1"
   "bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.2"
+  "bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.3"
   # session 29 (2026-12-24): wire the orphan architecture harnesses — the TOGAF artifact
   # taxonomy and mandatory metadata standard (META.1–2) and the twelve TOGAF artefact
   # instances (TI.1–3). Static/offline with fail-closed negative fixtures.

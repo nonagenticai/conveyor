@@ -90,10 +90,13 @@
       "human_review_gate": "required; reviewer distinct from the author; no approval or publication is claimed"
     }
   ],
-  "notes": "Prepared procedure-publication reference list for PR-ARCH-01…PR-ARCH-14: each procedure is published through the governed T17 authoring route and its human review gate (procedures.validate, procedures.review_source, approvals, procedures.publish). No procedure row, approval or published release is claimed (live-pending).",
+  "notes": "Prepared procedure-publication reference list for PR-ARCH-01…PR-ARCH-14: each procedure is published through the governed T17 authoring route and its human review gate (procedures.validate, procedures.review_source, approvals, procedures.publish). The procedures.create inputs for the 14 keys — including the five structured procedure documents (definition_of_ready, definition_of_done, acceptance_criteria, inspection, outputs) — are authored in ADM-G-GAP-05-procedures-create-pr-arch-01-14.json (2026-12-25); each procedure_id here stays a PLACEHOLDER until procedures.create returns the row id. No procedure row, review, approval or published release is claimed (live-pending).",
   "sources": [
-    "docs/plans/procedures/architecture-and-pm-procedures.md §2, §3",
+    "docs/plans/procedures/architecture-and-pm-procedures.md §2, §3, §4.2",
+    "docs/plans/procedures/line-management-architecture-procedures.md §2",
+    "docs/plans/procedures/change-management-architecture-procedures.md §2",
     "docs/evidence/governance-baseline/procedures-publication-prepared.md",
-    "docs/evidence/architecture-preliminary/rcda-procedures-publication-prepared.md"
+    "docs/evidence/architecture-preliminary/rcda-procedures-publication-prepared.md",
+    "docs/evidence/architecture-buildout/live-acts-prepared-2026-12-23/ADM-G-GAP-05-procedures-create-pr-arch-01-14.json"
   ]
 }

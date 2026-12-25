@@ -1,5 +1,10 @@
 # Prepared live-act payload pack — 2026-12-23 (ADM architecture buildout)
 
+> **Session-31 update (2026-12-25):** session 30 executed part of this pack
+> (`docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/`); the payloads here are
+> retained as prepared live-pending inputs; authored fields added for PR-ARCH-01..14, delivery
+> contract, SoI, H-01, plateau rows.
+
 **Status: PREPARED, LIVE-PENDING. Nothing in this pack was executed.** No action was called, no
 database row was written, no approval, owner, signature, publish or `content_hash` exists from this
 pack, and no live ID is invented. Every payload carries `"status": "live-pending"`.
