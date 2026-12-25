@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # tranche_review_order.sh — out-of-order tranche review acceptance harness (#3398 D1 follow-up).
 #
-# @verify=TREV.1 — an earlier tranche's `continue` review records and closes it when the
+# TREV.1 — an earlier tranche's `continue` review records and closes it when the
 #   successor tranche was already reviewed and closed by its own governed continue review.
-# @verify=TREV.2 — a `continue` review whose next tranche is authorised but not reviewed is
+# TREV.2 — a `continue` review whose next tranche is authorised but not reviewed is
 #   still refused with no review row written.
 #
 # Usage: bash scripts/ci/tests/tranche_review_order.sh [TREV.1|TREV.2]
