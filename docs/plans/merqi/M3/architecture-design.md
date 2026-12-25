@@ -101,7 +101,7 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md` (also `docs/plans/incep
   `crates/actions/tests/proposals_pricing_contracts.rs` and offline harness
   `scripts/ci/tests/merqi_wave_e_proposals.sh` (definition:
   `docs/plans/merqi/wave-e/proposals-pricing-contracts.md`). It is locally built source,
-  wired into `docs/design/data/actions.json` (13 actions; 1413 actions / 221 families at HEAD)
+  wired into `docs/design/data/actions.json` (13 actions; 1419 actions / 221 families at HEAD)
   and the compiled registry by the integration pass, no live writes, every live clause
   `live-pending`, runtime/compile verdict from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25.
 - **Local WP-M6 build-out (C2 typed CRM links, owner ruling 2026-12-22).** `migrations/0256_crm_typed_links.sql`

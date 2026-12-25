@@ -113,7 +113,7 @@ Source: `crates/domain/src/profile/archimate.rs` `RELATIONSHIP_KINDS`, `MATRIX_T
 - `architecture.*` actions: **45** declared in `crates/actions/src/architecture.rs` (artefacts,
   types, profile, iterations, contracts, phases advance, reviews, waivers, board, maturity,
   skills, assessments_remove, repository search).
-- Registry census: **1413 served actions** across 221 distinct family prefixes
+- Registry census: **1419 served actions** across 221 distinct family prefixes
   (`check-registry-invariants.py --check`; measured 2026-12-25 from `docs/design/data/actions.json`),
   **370 tables / 4613 columns** (`check-data-architecture.py --check`, 285 migration files through
   `0290_sales_acceptance_invoice_bridge.sql`; next free 0291).
@@ -407,7 +407,7 @@ and the pins moved. Counts below were re-measured on 2026-12-25 at HEAD `7485a54
 - **Migrations — 285 files, highest `0290_sales_acceptance_invoice_bridge.sql`**, ledger
   vector pin 290, next free 0291 (re-measured 2026-12-25; `ls migrations/*.sql | wc -l` = 285,
   `git ls-files migrations/*.sql | wc -l` = 285 at HEAD `7485a542b2`).
-- **Measured record — 370 tables / 4613 columns / 1413 served actions** across 221 family
+- **Measured record — 370 tables / 4613 columns / 1419 served actions** across 221 family
   prefixes; **44 service BDD documents with 177 `@verify` scenarios** under
   `docs/plans/architecture/services/` (session 24 recorded 18 documents / 73 scenarios).
   Re-measured 2026-12-25 from `docs/design/data/actions.json` and
@@ -436,7 +436,7 @@ and the pins moved. Counts below were re-measured on 2026-12-25 at HEAD `7485a54
   and CONVEYOR-TECHNOLOGY models published with Board decisions; 12 P-series document citation
   refactors; CONVEYOR-STRATEGY model validated but publish refused 422 (revision cap; raised
   locally to 512 KiB — live publish pending); 42 ADM gap rows closed and 11 open (see §3.2).
-- **Measured counts (2026-12-25).** 1413 served actions / 221 family prefixes; 370 tables /
+- **Measured counts (2026-12-25).** 1419 served actions / 221 family prefixes; 370 tables /
   4613 columns / 28 core entities / 13 bounded contexts / 1754 glossary terms / 357 force-RLS;
   migration files 285 through `0290_sales_acceptance_invoice_bridge.sql` at HEAD `7485a542b2`,
   next free 0291; coverage 82 projects — built 16, planned 14, unproven 50, standing 1, archived 1.

@@ -130,7 +130,7 @@ Feature: Campaign performance is analysed from recorded facts
   read-time counts over the source rows and refuses any caller metric (`CDIAG.1`–`CDIAG.3`).
 - **Gap stated honestly.** The campaign-scoped diagnostic actions, migration, store and
   integration tests exist as local source and are wired into `docs/design/data/actions.json`
-  (1413 actions / 221 families), the compiled registry, parity samples, migration ledger and
+  (1419 actions / 221 families), the compiled registry, parity samples, migration ledger and
   `crates/actions/tests/all.rs`; their compile and runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25. The
   dedicated campaign-performance document generator described below is locally built source,
   merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25, live-pending; no live performance run or live performance document is

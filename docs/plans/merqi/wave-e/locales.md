@@ -161,7 +161,7 @@ source exists locally only; published pages and the external `websites` reposito
   repository remain `live-pending`.
 - The i18n locale catalogue tables and actions exist as local source
   (`migrations/0257_locale_catalog.sql`, `crates/store/src/i18n.rs`,
-  `crates/actions/src/i18n.rs`) and are wired into `lib.rs`, `actions.json` (1413 actions / 221
+  `crates/actions/src/i18n.rs`) and are wired into `lib.rs`, `actions.json` (1419 actions / 221
   families) and the compiled registry at HEAD; no live catalogue row or live action invocation
   is claimed.
 - No locale is deleted; book editions are not Wave E locales; no live publish is claimed; the
@@ -182,7 +182,7 @@ pending: no live write and no live state claimed.
 | Publish rtl emission | `crates/actions/src/site/publish.rs` — `<html lang="<locale>">` plus `dir="rtl"` for `ar` and `he`; ltr locales carry only `lang` |
 | Tests | `crates/actions/tests/locales_i18n.rs` — WVE.5.1 declared locale rows, WVE.5.2 key-complete catalog gating, WVE.5.3 `lang` + `dir="rtl"` emission, WVE.5.4 unknown/upper-case locale refusal (source-complete; runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25) |
 | Harness | `scripts/ci/tests/merqi_wave_e_locales.sh` — offline static checks + negative fixtures, `ok: WVE.5.1`–`WVE.5.4` |
-| Shared wiring (landed in the integration pass) | `pub mod i18n;` in `crates/actions/src/lib.rs` and `crates/store/src/lib.rs`; `(257, "locale catalog".to_owned())` in `crates/store/src/migrate.rs`; `locales_i18n.rs` module in `crates/actions/tests/all.rs`; the four `i18n.*` actions in `docs/design/data/actions.json` (1413 actions / 221 families) and parity samples; registry mirrors/count pins |
+| Shared wiring (landed in the integration pass) | `pub mod i18n;` in `crates/actions/src/lib.rs` and `crates/store/src/lib.rs`; `(257, "locale catalog".to_owned())` in `crates/store/src/migrate.rs`; `locales_i18n.rs` module in `crates/actions/tests/all.rs`; the four `i18n.*` actions in `docs/design/data/actions.json` (1419 actions / 221 families) and parity samples; registry mirrors/count pins |
 
 Runtime/compile status: **CI-verified** — no Rust compilation was run locally (owner direction
 2026-11-20); the action/store modules are wired into `lib.rs` at HEAD, and the tests compiled and

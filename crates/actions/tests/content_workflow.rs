@@ -332,7 +332,7 @@ fn card_type_and_workflow_seeded() {
         assert!(manifest.contains(key), "the generated manifest lists {key}");
     }
     assert_eq!(
-        manifest.matches("content_publication.").count(),
+        manifest.matches("{key: content_publication.").count(),
         4,
         "the manifest carries exactly four content_publication processes"
     );

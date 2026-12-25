@@ -61,7 +61,7 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
 | `ARCHITECTURE-VISION.md` | 51507 | `6f24d4a33dc25879…` |
-| `BUSINESS-ARCHITECTURE.md` | 95212 | `b1f92be6ac453b3a…` |
+| `BUSINESS-ARCHITECTURE.md` | 95510 | `5463eef458e3e1ff…` |
 | `DECISION-REGISTER.md` | 21927 | `7433b96112bb58ab…` |
 | `UNITS.md` | 12546 | `3edc7f1ec5f6bdf5…` |
 | `TRACEABILITY.md` | 55329 | `87f0e88a6ee9b6ec…` |
@@ -84,13 +84,13 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 | `03-sources/04-gemini-model-ideas.md` | 9976 | `3b614cb7bb1f373e…` |
 | `03-sources/05-repo-evidence.md` | 24906 | `b88fa42179ec8e83…` |
 | `03-sources/06-framework-application.md` | 13300 | `77f2c2a58a840e88…` |
-| `05-model/ADM-PHASES.md` | 213318 | `7d228dcce870334a…` |
+| `05-model/ADM-PHASES.md` | 213318 | `a843f35e46679728…` |
 | `05-model/BUSINESS-VIEWPOINTS.md` | 29483 | `11f4c23a489a394a…` |
 | `05-model/KPI-HEATMAP-VIEW.md` | 30889 | `686488172fc5ff69…` |
 | `05-model/OUT-CATALOGUE.md` | 6196 | `9db50d39aa7d12e8…` |
-| `05-model/README.md` | 41828 | `5c18ed28239f5a09…` |
+| `05-model/README.md` | 41828 | `c946596541e4ddff…` |
 | `05-model/STRATEGY-ARTEFACTS.md` | 27619 | `99bd5c24d15f8cdc…` |
 | `05-model/VIEWPOINTS.md` | 38866 | `5fd2c28db1b13a47…` |
-| `05-model/ADM-PHASE-ARTEFACTS.json` | 578036 | `e580fb457cca74a9…` |
+| `05-model/ADM-PHASE-ARTEFACTS.json` | 578036 | `3d06fd7236a62156…` |
 | `05-model/conveyor-target.archimate.json` | 220199 | `a94f563b91c11174…` |
 <!-- END GENERATED MANIFEST -->

@@ -463,7 +463,7 @@ def ba11_errors(root):
                 errs.append(f"§13 {pid} does not record {needle!r}")
     if "P-BA-01" in pos_rows:
         line = pos_rows["P-BA-01"][1]
-        for needle in ("256 KiB", "programme_strategy.archimate.json", "business_hld.archimate.json",
+        for needle in ("256 KiB", "512 KiB", "programme_strategy.archimate.json", "business_hld.archimate.json",
                        "meta.business_layer.model"):
             if needle not in line:
                 errs.append(f"§13 P-BA-01 does not record the model split/reference ({needle!r})")

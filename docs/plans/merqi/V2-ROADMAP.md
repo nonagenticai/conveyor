@@ -152,7 +152,7 @@ commonpractice through the same actions. The design is in
 | D5 | One diagnostics measurement (`analyse.*`) tied to the campaign, closing publish → proof. |
 | D6 | Every step an `action_invocation` row visible in the console audit. |
 
-## Standing queue (measured 2026-12-17; open-issue re-check 2026-12-25)
+## Standing queue (measured 2026-12-17)
 
 The live join of issues to rows is the studio Boards tab; this table is the dated record the plan
 was baselined on. Never claim an item without re-measuring its state first. Measured 2026-12-17

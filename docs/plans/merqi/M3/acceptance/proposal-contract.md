@@ -72,7 +72,7 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   published governed document + version, and a contract submission opens an `approvals.*` gate
   decided by a distinct human; sending uses `email.send` and honours `email_suppression`; no
   electronic signature is claimed. The family is wired into `docs/design/data/actions.json`
-  (13 actions; 1412 actions / 221 families) and the compiled registry by the integration pass,
+  (13 actions; 1419 actions / 221 families) and the compiled registry by the integration pass,
   and every live clause stays `live-pending`; runtime/preflight verdict is pending.
 - **Local WP-PRICE build-out (owner ruling 2026-12-22, local only).** Migration
   `migrations/0260_pricing_acceptance.sql`, store `crates/store/src/pricing.rs` and actions

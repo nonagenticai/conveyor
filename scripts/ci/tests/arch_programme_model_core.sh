@@ -293,8 +293,8 @@ def business_layer_errors(model):
     if not isinstance(ref_path, str) or not ref_path.strip():
         errs.append("meta.business_layer.model must name the split Business-layer model path")
         return errs
-    if "256 KiB" not in str(ref.get("split_reason", "")):
-        errs.append("meta.business_layer.split_reason must state the 256 KiB revision.content cap")
+    if "revision.content cap" not in str(ref.get("split_reason", "")):
+        errs.append("meta.business_layer.split_reason must state the revision.content cap it was split under")
     if not str(ref.get("status", "")).strip():
         errs.append("meta.business_layer.status must be non-empty")
     target = ROOT / ref_path

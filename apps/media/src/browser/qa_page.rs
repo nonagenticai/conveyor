@@ -873,7 +873,7 @@ async fn crawl(
                 },
                 "internal_links": {
                     "ok": links.broken_internal.is_empty(),
-                    "entries": links.internal,
+                    "entries": links.internal_links,
                     "broken": links.broken_internal,
                 },
                 "legibility": {
@@ -1331,7 +1331,7 @@ fn parse_overflow(page_info: &Value) -> Value {
 struct LinkResult {
     entries: Vec<Value>,
     broken_anchors: Vec<Value>,
-    internal: Vec<Value>,
+    internal_links: Vec<Value>,
     broken_internal: Vec<Value>,
 }
 
@@ -1344,7 +1344,7 @@ fn parse_links(
     let page_set: BTreeSet<&str> = pages.iter().map(String::as_str).collect();
     let mut entries = Vec::new();
     let mut broken_anchors = Vec::new();
-    let mut internal = Vec::new();
+    let mut internal_links = Vec::new();
     let mut broken_internal = Vec::new();
     let raw_anchors = page_info
         .get("anchors")
@@ -1403,7 +1403,7 @@ fn parse_links(
                     "text": text,
                 });
                 if page_set.contains(normalised.as_str()) {
-                    internal.push(entry);
+                    internal_links.push(entry);
                 } else {
                     status = "broken_internal_link".to_string();
                     let mut broken = entry;
@@ -1431,7 +1431,7 @@ fn parse_links(
     LinkResult {
         entries,
         broken_anchors,
-        internal,
+        internal_links,
         broken_internal,
     }
 }

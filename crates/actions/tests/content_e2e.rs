@@ -1120,6 +1120,8 @@ async fn deterministic_vertical_slice() {
     }
 
     // 5. Build/verify report and QA report bound to the plan sha, the commit and the build digest.
+    // The build report carries the production `content.build_report/1` shape (REPORT_KEY
+    // `build_verify`); the runner itself is exercised in content_build_verify.rs.
     let build_html = "<html><body>home</body></html>".to_owned();
     let build_digest = conveyor_actions::content::delivery::build_outputs_digest(&[(
         "dist/index.html".to_owned(),
@@ -1129,16 +1131,23 @@ async fn deterministic_vertical_slice() {
         &running,
         "Build verify report",
         "# Build verify\n",
-        json!({"build_verify_report": {
-            "schema": "content.build_verify_report/1",
-            "status": "pass",
-            "page_plan_sha": plan_sha,
-            "source_commit": COMMIT,
-            "commands": ["npm run build", "npm test"],
-            "changed_files": ["dist/index.html"],
-            "build_outputs_sha256": build_digest,
-            "artifacts": []
-        }}),
+        json!({
+            "schema": "content.build_report/1",
+            "status": "build_verified",
+            "build_verified": true,
+            "build_verify": {
+                "schema": "content.build_report/1",
+                "status": "build_verified",
+                "build_verified": true,
+                "delivery_eligible": true,
+                "page_plan_sha": plan_sha,
+                "source_commit": COMMIT,
+                "commands": ["npm run build", "npm test"],
+                "changed_files": ["dist/index.html"],
+                "build_outputs_sha256": build_digest,
+                "artifacts": []
+            }
+        }),
     )
     .await;
     let qa_id = insert_qa_document(

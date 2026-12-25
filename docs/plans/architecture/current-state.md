@@ -96,7 +96,7 @@ two are not conflated: `closed` 49, `active` 21, `draft` 2, `paused` 2, `archive
 
 The capability model names 17 business services across 17 capabilities
 (`docs/plans/architecture/capability-model.md` §5). A service is counted here as **served** only
-when its action family is present in the 1413-action census (`docs/design/data/actions.json`); the
+when its action family is present in the 1419-action census (`docs/design/data/actions.json`); the
 proof that it runs live is the coverage record's: sixteen projects are `built` (`S05`, `S06`,
 `S06c`, `S15`, `S18`, `S19`, `S21`, `T13`, `T14`, `T15`, `T16`, `T17`, `T19F`, `T3`, `T6`, `T7`;
 19 rows are `PROVEN`), while `S08` and `S10` are `unproven`.
@@ -167,7 +167,7 @@ its Rust side is `crates/walk-world` through the `crates/*` glob.
 
 ### 3.2 Action families served
 
-`docs/design/data/actions.json` (version 1, a build output) contains **1413 actions** across **221 distinct family prefixes**. The largest measured families include: `architecture.*` 45, `blog.*` 38,
+`docs/design/data/actions.json` (version 1, a build output) contains **1419 actions** across **221 distinct family prefixes**. The largest measured families include: `architecture.*` 45, `blog.*` 38,
 `erp.*` 38, `github.*` 37, `media.*` 30, `compliance.*` 29, `campaign.*` 27, `projects.*` 24, `storyboards.*` 24,
 `studio.*` 24, `benefits.*` 23, `ops.*` 22, `produce.*` 22, `book.*` 21, `cards.*` 20, `coding_workspaces.*` 20,
 `content.*` 19, `data.*` 20, `analyse.*` 18, `documents.*` 17.
@@ -398,7 +398,7 @@ state.
 **50 of 82 rows are `unproven`** by the coverage record's live-probe rule and **14 are `planned`**;
 **16 are `built`** (S05, S06, S06c, S15, S18, S19, S21, T13, T14, T15, T16, T17, T19F, T3, T6, T7),
 **1 is `standing`** (PLATFORM) and **1 is `archived`** (S06a). The served surface is broad
-(1413 actions) while the proven surface is narrow. The as-is baseline is therefore
+(1419 actions) while the proven surface is narrow. The as-is baseline is therefore
 **code-present, proof-thin**, and every statement of "live" beyond the recorded deployment
 measurement in §5.3 is `to measure`.
 
@@ -432,7 +432,7 @@ measurement in §5.3 is `to measure`.
 2. Which seeded jobs are bound to a published immutable release, and which of the 21 `active` jobs
    have live runs.
 3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 370 tables from the migrations (`docs/design/architecture/data-entities.json`, 2026-12-25; `370 tables in 13 bounded contexts; 4613 columns; 28 core entities` per `docs/design/architecture/data-architecture.md` §10, checked by `python3 -I scripts/check-data-architecture.py --root . --check` over the tree — (370 tables; 285 migrations) — the `6b56c67aa7` baseline held 269; migrations through `0290_sales_acceptance_invoice_bridge.sql`), while the **live** table count remains to measure.
-4. Whether the 1413 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
+4. Whether the 1419 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
 5. MinIO bucket and tenant-prefix inventory, and the bucket-lifecycle owner.
 6. `ops.host_*` mechanism and its owner (absent until T7, §10.4.1).
 7. `apps/billing-shim`, `apps/inference-router` and `apps/licenses` internal persistence and

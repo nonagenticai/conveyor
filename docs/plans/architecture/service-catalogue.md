@@ -18,7 +18,7 @@ application and technology services, the rules that compose them, the contract e
 honours, and the delivery project that builds it. It is a derivation of that model and
 [`programme-architecture.md`](programme-architecture.md), not a second model: the capabilities are
 `C-01`–`C-17` (§2 of the capability model), the resources are `R-A*`/`R-T*` (§3), and the action
-families are those in [`docs/design/data/actions.json`](../../design/data/actions.json) (1413
+families are those in [`docs/design/data/actions.json`](../../design/data/actions.json) (1419
 actions, version 1) or §10.4/§12 of `docs/SPEC_V2.md`.
 
 **Status is not here.** A service's built state is `docs/design/data/coverage.json`, never this
@@ -244,7 +244,7 @@ a reason only if its BDD names it and a test asserts it.
 ### 7.2 Marketing and sales services: families served, acceptance tests exist, delivery projects still proposed
 
 - **AS-31 Marketing campaign and lead intake.** `campaign.*` (27, including `campaign.create`,
-  `campaign.get`, `campaign.list`) and `lead.*` (7) exist in `actions.json` (1413 actions,
+  `campaign.get`, `campaign.list`) and `lead.*` (7) exist in `actions.json` (1419 actions,
   version 1). The target is a pull-based campaign service whose leads are typed rows. The service
   BDD in `services/AS-31-marketing-campaign-and-lead-intake.md` now names real tests in
   `crates/actions/tests/campaign_lead.rs` (module `campaign_lead` of the `integration` target);

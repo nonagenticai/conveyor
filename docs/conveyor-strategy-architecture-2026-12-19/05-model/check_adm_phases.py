@@ -33,7 +33,7 @@ Checks the authored Phase D / E / F / G / H / A / B package content in
     catalog/f/hld) with 26 entries: evolution phases 0–4 (`IMP-00..IMP-04`), waves 1–4
     (`WAVE-1..WAVE-4`), measured migration files (`MIG-01..MIG-08`) and plateau roadmap entries
     (`PL-01..PL-09`), each entry grounded in its cited source; the measured migration state
-    (highest committed migration file at HEAD 3ac1bab42d, migrate.rs vector pin, renumbered landed
+    (highest committed migration file at HEAD 76b4191671, migrate.rs vector pin, renumbered landed
     ids) and the phase-F delivery_contract gate.
   * Phase G (ADMC.4): a prepared `compliance_review` catalogue (seeded type catalog/g/hld) with 13
     entries: the six COMPLIANCE_LEVELS (CR-01..CR-06), the compliance review record (CR-07), the
@@ -68,7 +68,7 @@ Checks the authored Phase D / E / F / G / H / A / B package content in
   * Phase C (ADMC.5): the measured committed-HEAD state (370 tables, 13 contexts, 4613 columns,
     28 core entities, 1754 glossary terms, 13 tenancy_allowlist, 357 force-RLS, 913 FK
     relationships on 332 entities, lifecycle 249/110/11, 285 committed migration files ending 0290,
-    migrate.rs pin 290, HEAD 3ac1bab42d) and three prepared diagram artefacts under the seeded
+    migrate.rs pin 290, HEAD 76b4191671) and three prepared diagram artefacts under the seeded
     c/hld types `conceptual_data` (10 entries CD-01..CD-10), `logical_data` (12 entries
     LD-01..LD-12) and `data_dissemination` (10 entries DD-01..DD-10: 7 external stores + 3
     rules), each entry source-grounded; plus the seeded mandatory `data_entity_catalog` catalogue
@@ -1426,7 +1426,7 @@ def main() -> int:
     f_gap2 = next((g for g in f_gaps if isinstance(g, dict) and g.get("id") == "ADM-F-GAP-02"), None)
     if f_gap2 is not None:
         ft = str(f_gap2.get("text", ""))
-        for needle in ("3ac1bab42d", "0290_sales_acceptance_invoice_bridge.sql", "sales acceptance invoice bridge", "290"):
+        for needle in ("76b4191671", "0290_sales_acceptance_invoice_bridge.sql", "sales acceptance invoice bridge", "290"):
             if needle not in ft:
                 errors.append(f"phase_f ADM-F-GAP-02 text lacks the current ledger fact {needle!r}")
     forbidden_live_keys(phase_f, "phase_f", errors)
@@ -1916,8 +1916,8 @@ def main() -> int:
         for key, want in C_MEASURED.items():
             if c_ms.get(key) != want:
                 errors.append(f"phase_c.measured_state.{key} is {c_ms.get(key)!r}, expected {want!r}")
-        if c_ms.get("measured_head") != "3ac1bab42d":
-            errors.append(f"phase_c.measured_state.measured_head is {c_ms.get('measured_head')!r}, expected '3ac1bab42d'")
+        if c_ms.get("measured_head") != "76b4191671":
+            errors.append(f"phase_c.measured_state.measured_head is {c_ms.get('measured_head')!r}, expected '76b4191671'")
         for field in ("measured_at", "measurement", "highest_committed_migration", "next_free_committed_id", "note", "source"):
             if not isinstance(c_ms.get(field), str) or not c_ms[field].strip():
                 errors.append(f"phase_c.measured_state missing {field}")
@@ -1953,12 +1953,12 @@ def main() -> int:
         ckey = art.get("artifact_type_key")
         blob = f"{art.get('purpose', '')} {art.get('scope', '')}"
         for hit in re.findall(r"HEAD\s+`?([0-9a-f]{10})`?", blob):
-            if hit != "3ac1bab42d":
+            if hit != "76b4191671":
                 errors.append(f"phase_c {ckey}: purpose/scope cites stale HEAD {hit}")
         if "untracked" in blob.lower():
             errors.append(f"phase_c {ckey}: purpose/scope still calls migrations untracked")
-        if ckey in ("conceptual_data", "logical_data") and "3ac1bab42d" not in blob:
-            errors.append(f"phase_c {ckey}: purpose/scope does not state committed HEAD 3ac1bab42d")
+        if ckey in ("conceptual_data", "logical_data") and "76b4191671" not in blob:
+            errors.append(f"phase_c {ckey}: purpose/scope does not state committed HEAD 76b4191671")
         if not (ROOT / "migrations/0290_sales_acceptance_invoice_bridge.sql").is_file():
             errors.append("committed migration 0290_sales_acceptance_invoice_bridge.sql is missing")
         c_migrate_text = read_text(ROOT / MIGRATE_REL, errors, MIGRATE_REL)
@@ -2102,7 +2102,7 @@ def main() -> int:
                     rule_checks = (
                         ("classification counts", f"public {cl['public']}, internal {cl['internal']}, confidential {cl['confidential']}, restricted {cl['restricted']}"),
                         ("retention counts", f"tenant-lifetime {rt['tenant_lifetime']}, permanent {rt['permanent']}, operational {rt['operational']}, snapshot-window {rt['snapshot_window']}"),
-                        ("committed HEAD 3ac1bab42d", "committed HEAD 3ac1bab42d"),
+                        ("committed HEAD 76b4191671", "committed HEAD 76b4191671"),
                     )
                     for check_name, needle in rule_checks:
                         if needle not in rule_text:
@@ -2136,8 +2136,8 @@ def main() -> int:
                 errors.append(f"phase_c data_entity_catalog {cid}: core_entities must be a list")
             elif sorted(str(x) for x in core_list) != catalogue["core_entities_by_context"].get(cid, []):
                 errors.append(f"phase_c data_entity_catalog {cid}: core_entities do not match the catalogue")
-        if value.get("measured_head") != "3ac1bab42d":
-            errors.append(f"phase_c data_entity_catalog {cid}: measured_head must be 3ac1bab42d")
+        if value.get("measured_head") != "76b4191671":
+            errors.append(f"phase_c data_entity_catalog {cid}: measured_head must be 76b4191671")
         check_entry_grounding(entry, f"phase_c data_entity_catalog {cid}", errors)
     covered_contexts = set()
     for entry in conceptual_entries:

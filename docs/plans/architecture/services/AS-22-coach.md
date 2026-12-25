@@ -26,7 +26,7 @@ Layer: application · Capability: **C-07** Measurement and improvement · Busine
 | `coach.escalate` | escalate an open interruption to a human decision |
 | `coach.list` | read the tenant's interruptions by state with each one's remedy |
 
-The `coach.*` family is 5 actions in `docs/design/data/actions.json` (1413 actions, version 1).
+The `coach.*` family is 5 actions in `docs/design/data/actions.json` (1419 actions, version 1).
 
 ## User story
 

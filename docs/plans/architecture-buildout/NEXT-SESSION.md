@@ -17,7 +17,7 @@ architecture capability is the most important part of the conveyor, followed by 
 > later main commits `eed4db4e81`, `5c60e87679`, `e1da7b1dc8` deployed over it (image
 > `sha256:31956946...`, b9b96 remains an ancestor).
 > Data architecture 370 tables / 4613 columns / 28 core / 13 contexts / 1754 glossary terms /
-> 357 force-RLS. **1413 actions** / 221 families. Migrations: **285 files** through
+> 357 force-RLS. **1419 actions** / 221 families. Migrations: **285 files** through
 > `0290_sales_acceptance_invoice_bridge.sql` at HEAD `7485a542b2` (lane block `0280`–`0290`);
 > next free **0291**.
 > Coverage: **82 project rows** — built 16, planned 14, unproven 50, standing 1, archived 1;

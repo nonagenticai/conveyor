@@ -25,7 +25,7 @@ Source: [`capability-model.md`](../capability-model.md) §5.1,
 | `raci.matrix` | report completeness over a scope and its descendants |
 | `raci.revoke` | revoke an assignment by id and version |
 
-The `raci.*` family is 4 actions in `docs/design/data/actions.json` (1413 actions, version 1).
+The `raci.*` family is 4 actions in `docs/design/data/actions.json` (1419 actions, version 1).
 
 ## User story
 
