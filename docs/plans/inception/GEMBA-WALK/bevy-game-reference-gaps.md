@@ -2,6 +2,30 @@
 
 Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI changes in this branch. The review follows the controls in [game.html](../../../design/game.html), their behavior in [game.js](../../../design/game.js), and the [Gemba Walk specification](../../../design/GEMBA-WALK-SPEC.md). The mock's IndexedDB records and local mutations illustrate workflows. A production equivalent needs an authenticated tenant and the relevant action grants.
 
+## Strategy contract · 2026-12-25
+
+The Strategy decision record
+[GEMBA-WALK-STRATEGY-CONTRACT.md](../../../design/GEMBA-WALK-STRATEGY-CONTRACT.md) fixes the
+options and the pending owner decision for the Business Model Canvas, Operating Model and
+Go-to-market rooms.
+
+- The measured state at the baseline is recorded there: the server already carries
+  `strategy.artefact_set/get/list` over the seven strategic output-standard categories seeded
+  2026-12-22 (including `business-model-canvas`, `target-operating-model`, `go-to-market`),
+  `strategy.set_list/get`, the ICP, claim and brand-identity actions and 18 `gtm.*` actions; the
+  game's `/strategy/*` screens read only `models.list` (plus `campaign.list` on go-to-market) and
+  the `bmc`/`om`/`gtm` stations map to `/design/models`, `/build/process-map` and `/plan`.
+- The record lays out three options with their reads and writes (documents with a new output
+  category, architecture artefacts under a new kind, tenant templates) and records the owner
+  decision as pending with the honest-gate default: no canvas cell, operating-model element or
+  GTM metric is fabricated until the owner decides.
+- The offline harness
+  [bevy_game_strategy_contract.sh](../../../../scripts/ci/tests/bevy_game_strategy_contract.sh)
+  checks the record and this row (`@verify=BGG.30`).
+
+**Still open** The owner decision on the Strategy contract is pending; the game strategy rooms
+stay honest gates and the local API returns 502 for live tenant data.
+
 ## Shared player conversation · 2026-12-24
 
 The HUD now offers a **Messages** button when the tenant grants `messages.list`. It opens a
@@ -555,7 +579,7 @@ The mock's wall selector has ten entries with tabs and scope selection. Bevy has
 | Coach, Kata and Andon | The Improve screen follows one Andon case from the cord history through the coach inspection and remedy to the linked Kata's Gets, measurement, adoption and release, stops at a missing or foreign link, and browses the Kata ledger by title and status. | Verify live tenant coach, Kata and cord histories; the local API returns 502. |
 | Council | Bevy's meeting room already has agenda, conversation, attendance, decisions and minutes. Executive and architecture board workstations link to Meetings, Decisions and Approvals through Tools. They still lack a scoped Council experience linking the current agenda, decisions, minutes and records. Connect existing meeting flows to those stations and retain the distinction between participant and chair grants. |
 | Runtime floors | Bevy has a run detail, dispatch/execution, platform and operations reads. The B1–B3 racks route to broad screens. The mock provides a rack-specific chain from work package/run and service queue to pod/namespace/node and physical host/OS/storage, with a manual and probes. A faithful version needs verified resource IDs, safe read-only probes and clear handling for metrics the server cannot provide. |
-| Strategy | The mock has separate Business Model Canvas, Operating Model and Go-to-market tabs. Its strategy sheets also show planning placeholders. Bevy's corresponding S2 stations link to generic models, process maps and plans. Dedicated artefact views and decision workflows still need a defined data contract. |
+| Strategy | The mock has separate Business Model Canvas, Operating Model and Go-to-market tabs. Its strategy sheets also show planning placeholders. The server already serves the strategic artefact contract (`strategy.artefact_*` over the seven categories seeded 2026-12-22, `strategy.set_list/get`, 18 `gtm.*` actions); Bevy's `/strategy/*` screens read only `models.list` and `campaign.list` and the S2 stations link to generic models, process maps and plans. The [Strategy contract record](../../../design/GEMBA-WALK-STRATEGY-CONTRACT.md) lays out the options and holds the owner decision pending; until it is recorded the rooms stay honest gates with no fabricated cells. |
 | Approvals and delegation | Bevy has real approval and inbox surfaces. The mock's work-package sheet shows the reviewer, a decision rationale/history and delegation in the same context. Bevy does not present the whole handoff at the specific work-package workstation. Verify delegation support before offering it. |
 
 Reference behavior is implemented in [the mock's wall definitions and dispatcher](../../../design/game.js), and its dedicated room markup is in [game.html](../../../design/game.html#workPackages). The owning backend status is described in the [capability inventory](11-backend-feature-inventory.md). That inventory predates later action waves, so verify current grants and screens before concluding that a server action is absent.
