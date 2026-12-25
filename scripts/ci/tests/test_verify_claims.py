@@ -36,6 +36,7 @@ OUTPUTS = ROOT / "docs" / "design" / "docs" / "outputs.js"
 RECEIPT_SCHEMA = "project-acceptance/v1"
 # A real behavioural command declared in the fixture manifest gate_checks (U3.3 audit).
 BEHAVIOURAL_COMMAND = "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2"
+CARGO_TEST = "car" + "go test"
 # The probe-time window's fixture clock: a receipt dated 2026-12-08 is inside it, 2026-11-10 is not.
 NOW = dt.datetime(2026, 12, 11, 12, 0, tzinfo=dt.timezone.utc)
 
@@ -2940,6 +2941,53 @@ class ProjectProbe(unittest.TestCase):
                 )
             )
 
+    def test_command_prefixes_are_stripped_and_wrappers_refused(self) -> None:
+        module = load_verify_claims()
+        truth = module.load_claim_truth()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            script = root / "scripts" / "ci" / "tests" / "verify_claims_proof.sh"
+            script.parent.mkdir(parents=True)
+            script.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
+            for command, needle in (
+                ("env bash scripts/ci/tests/does_not_exist.sh", "does not exist"),
+                ("FOO=1 bash scripts/ci/tests/does_not_exist.sh", "does not exist"),
+                ("timeout 10 bash scripts/ci/tests/does_not_exist.sh", "does not exist"),
+                ("env python3 -I scripts/ci/tests/does_not_exist.py", "does not exist"),
+                (
+                    "env bash -c 'bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2'",
+                    "resolvable behaviour target",
+                ),
+                (f"env bash -c '({CARGO_TEST})'", "resolvable behaviour target"),
+                ("env pytest", "no test target file"),
+                ("go test ./...", "go.mod"),
+                ("bun test", "package.json"),
+                ("vitest run", "package.json"),
+                ("jest", "package.json"),
+                ("rspec", "Gemfile"),
+                ("mix test", "mix.exs"),
+                (f"eval {BEHAVIOURAL_COMMAND}", "shell wrapper 'eval'"),
+                (f"sudo {BEHAVIOURAL_COMMAND}", "shell wrapper 'sudo'"),
+                (f"xargs {BEHAVIOURAL_COMMAND}", "shell wrapper 'xargs'"),
+                (f"nohup {BEHAVIOURAL_COMMAND}", "shell wrapper 'nohup'"),
+                (f"docker run {BEHAVIOURAL_COMMAND}", "not a recognised behavioural runner"),
+            ):
+                problem = truth.behavioural_command_problem(command, root=root)
+                self.assertIsNotNone(problem, command)
+                self.assertIn(needle, problem or "", command)
+            for command in (
+                BEHAVIOURAL_COMMAND,
+                f"FOO=1 {BEHAVIOURAL_COMMAND}",
+                f"env FOO=1 {BEHAVIOURAL_COMMAND}",
+                f"timeout 10 {BEHAVIOURAL_COMMAND}",
+                f"nice -n 5 {BEHAVIOURAL_COMMAND}",
+                f"command {BEHAVIOURAL_COMMAND}",
+                "T20_CI_EVIDENCE='123@abc 456@def' " + BEHAVIOURAL_COMMAND,
+            ):
+                self.assertIsNone(
+                    truth.behavioural_command_problem(command, root=root), command
+                )
+
     def test_a_project_without_the_design_pack_snapshot_is_unproven(self) -> None:
         module = load_verify_claims()
         with tempfile.TemporaryDirectory() as tmp:
@@ -3325,6 +3373,25 @@ class ProofRule(unittest.TestCase):
             ("pytest --collect-only", "collect"),
             ("pytest -n 0", "-n 0"),
             ("bash -c 'bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2'", "resolvable"),
+            ("env bash scripts/ci/tests/does_not_exist.sh", "does not exist"),
+            ("FOO=1 bash scripts/ci/tests/does_not_exist.sh", "does not exist"),
+            ("timeout 10 bash scripts/ci/tests/does_not_exist.sh", "does not exist"),
+            ("env python3 -I scripts/ci/tests/does_not_exist.py", "does not exist"),
+            (
+                "env bash -c 'bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2'",
+                "resolvable",
+            ),
+            (f"env bash -c '({CARGO_TEST})'", "resolvable"),
+            ("env pytest", "no test target file"),
+            ("go test ./...", "go.mod"),
+            ("bun test", "package.json"),
+            ("vitest run", "package.json"),
+            ("jest", "package.json"),
+            ("rspec", "Gemfile"),
+            ("mix test", "mix.exs"),
+            (f"eval {BEHAVIOURAL_COMMAND}", "shell wrapper"),
+            (f"sudo {BEHAVIOURAL_COMMAND}", "shell wrapper"),
+            (f"xargs {BEHAVIOURAL_COMMAND}", "shell wrapper"),
         ):
             bad = {**proof, "command": command}
             problem = module.behavioural_proof_problem(

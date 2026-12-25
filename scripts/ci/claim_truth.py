@@ -656,6 +656,15 @@ RECORD_READ_RE = re.compile(r"\bprogramme-record\.py\b")
 STATIC_GATE_RE = re.compile(r"(?:^|[\s/])scripts/check-[A-Za-z0-9._-]+\.py\b")
 # Shell syntax that can hide a failing exit status (a chain to `true`, a pipeline, a subshell).
 SHELL_CONTROL_RE = re.compile(r"\|\||&&|;|\||&|\$\(|`|[\r\n]|(?:^|[\s])\(")
+SHELL_CONTROL_CHARS = frozenset(";&|()<>`")
+# Prefix forms stripped before resolving the actual command word; unsafe wrappers are refused.
+VAR_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+UNSAFE_PREFIXES = frozenset(
+    {
+        "eval", "sudo", "xargs", "exec", "nohup", "setsid", "stdbuf", "chroot",
+        "su", "doas", "watch", "parallel",
+    }
+)
 # Selectors/flags that run or select no test even when the command exits 0.
 VACUOUS_FLAG_TOKENS = frozenset(
     {"--collect-only", "--co", "--no-run", "--list", "--list-tests"}
@@ -782,6 +791,19 @@ def _pytest_target_problem(args: list[str], root: pathlib.Path | None) -> str | 
     return None
 
 
+def _require_project_file(
+    root: pathlib.Path | None, names: tuple[str, ...], label: str
+) -> str | None:
+    if not isinstance(root, pathlib.Path):
+        return f"{label} cannot resolve its project file without the repository root"
+    if not any((root / name).is_file() for name in names):
+        return (
+            f"{label} names no project file at the repository root "
+            f"({', '.join(names)} absent)"
+        )
+    return None
+
+
 def _runner_target_problem(tokens: list[str], root: pathlib.Path | None) -> str | None:
     """Why a behavioural command names no existing in-repo target, or None when it does."""
     first = pathlib.PurePosixPath(tokens[0]).name
@@ -831,36 +853,170 @@ def _runner_target_problem(tokens: list[str], root: pathlib.Path | None) -> str 
     if first == "pytest":
         return _pytest_target_problem(rest, root)
     if first == "cargo":
+        if "test" not in rest:
+            return "cargo only counts with a test/nextest subcommand"
         if not isinstance(root, pathlib.Path) or not (root / "Cargo.toml").is_file():
             return "cargo names no workspace: Cargo.toml is absent at the repository root"
         return None
-    if first == "node" and "--test" in tokens:
+    if first == "go":
+        if not rest or rest[0] != "test":
+            return "go only counts with a test subcommand"
+        return _require_project_file(root, ("go.mod",), "go test")
+    if first == "bun":
+        if "test" not in rest:
+            return "bun only counts with a test subcommand"
+        return _require_project_file(root, ("package.json",), "bun test")
+    if first == "vitest":
+        return _require_project_file(root, ("package.json",), "vitest")
+    if first == "jest":
+        return _require_project_file(root, ("package.json",), "jest")
+    if first == "rspec":
+        return _require_project_file(
+            root, ("Gemfile", ".rspec", "spec/spec_helper.rb"), "rspec"
+        )
+    if first == "mix":
+        if not rest or rest[0] != "test":
+            return "mix only counts with a test subcommand"
+        return _require_project_file(root, ("mix.exs",), "mix test")
+    if first == "node":
+        if "--test" not in tokens:
+            return "node only counts with --test"
+        project = _require_project_file(root, ("package.json",), "node --test")
+        if project:
+            return project
         args = tokens[tokens.index("--test") + 1 :]
         targets = [token for token in args if not token.startswith("-")]
-        if targets:
-            for target in targets:
-                problem = _command_path_problem(target, root, "test")
-                if problem:
-                    return problem
-            return None
-        if isinstance(root, pathlib.Path) and (root / "package.json").is_file():
-            return None
-        return "node --test names no test target file and the repository root has no package.json"
-    if "playwright" in tokens and "test" in tokens:
+        for target in targets:
+            problem = _command_path_problem(target, root, "test")
+            if problem:
+                return problem
+        return None
+    if first == "playwright":
+        if "test" not in rest:
+            return "playwright only counts with a test subcommand"
+        project = _require_project_file(root, ("package.json",), "playwright test")
+        if project:
+            return project
         args = tokens[tokens.index("test") + 1 :]
-        targets = [
-            token for token in args if not token.startswith("-")
-        ]
-        if targets:
-            for target in targets:
-                problem = _command_path_problem(target, root, "test")
-                if problem:
-                    return problem
-            return None
-        if isinstance(root, pathlib.Path) and (root / "package.json").is_file():
-            return None
-        return "playwright test names no test target file and the repository root has no package.json"
+        targets = [token for token in args if not token.startswith("-")]
+        for target in targets:
+            problem = _command_path_problem(target, root, "test")
+            if problem:
+                return problem
+        return None
+    if first == "npx":
+        if len(tokens) > 1 and tokens[1] in ("playwright", "vitest", "jest"):
+            return _runner_target_problem(tokens[1:], root)
+        return "npx only counts with a known runner (playwright/vitest/jest) and a test subcommand"
+    if first in ("curl", "wget"):
+        return None
+    return (
+        f"the command word {first!r} is not a recognised behavioural runner "
+        "(bash/sh/python/pytest/cargo/go/bun/vitest/jest/rspec/mix/node/playwright/curl/wget)"
+    )
+
+
+def _strip_command_prefixes(
+    tokens: list[str],
+) -> tuple[list[str] | None, str | None]:
+    """Strip safe command prefixes and return the actual command tokens, or why not.
+
+    Accepted prefixes: leading `VAR=value` assignments, `env [VAR=value ...]`,
+    `timeout [options] N`, `nice [-n N]` and `command`. Unsafe wrappers (`eval`, `sudo`,
+    `xargs`, ...) and unrecognised options/prefixes are refused. The actual command's
+    `-c`, subshell and control operators are checked by the caller on the returned tokens.
+    """
+    index = 0
+    while index < len(tokens):
+        token = tokens[index]
+        if VAR_ASSIGN_RE.match(token):
+            index += 1
+            continue
+        base = pathlib.PurePosixPath(token).name
+        if base in UNSAFE_PREFIXES:
+            return None, f"shell wrapper {base!r} is not an accepted command prefix"
+        if base == "env":
+            index += 1
+            if index < len(tokens) and tokens[index] == "--":
+                index += 1
+            while index < len(tokens) and VAR_ASSIGN_RE.match(tokens[index]):
+                index += 1
+            if index < len(tokens) and tokens[index].startswith("-"):
+                return None, f"env option {tokens[index]!r} is not an accepted command prefix"
+            continue
+        if base == "timeout":
+            index += 1
+            while index < len(tokens) and tokens[index].startswith("-"):
+                option = tokens[index]
+                if option in ("--preserve-status", "--foreground", "-v", "--verbose"):
+                    index += 1
+                elif option in ("-s", "--signal", "-k", "--kill-after"):
+                    index += 2
+                elif option.startswith("--signal=") or option.startswith("--kill-after="):
+                    index += 1
+                else:
+                    return None, f"timeout option {option!r} is not an accepted command prefix"
+            if index >= len(tokens):
+                return None, "timeout names no duration"
+            duration = tokens[index]
+            if not re.fullmatch(r"\d+(?:\.\d+)?[smhd]?", duration):
+                return None, f"timeout duration {duration!r} is not accepted"
+            index += 1
+            continue
+        if base == "nice":
+            index += 1
+            if index < len(tokens) and tokens[index] in ("-n", "--adjustment"):
+                index += 1
+                if index >= len(tokens) or not re.fullmatch(r"-?\d+", tokens[index]):
+                    return None, "nice names no adjustment"
+                index += 1
+            elif index < len(tokens) and tokens[index].startswith("--adjustment="):
+                if not re.fullmatch(r"--adjustment=-?\d+", tokens[index]):
+                    return None, f"nice adjustment {tokens[index]!r} is not accepted"
+                index += 1
+            elif index < len(tokens) and re.fullmatch(r"-\d+", tokens[index]):
+                index += 1
+            elif index < len(tokens) and tokens[index].startswith("-"):
+                return None, f"nice option {tokens[index]!r} is not an accepted command prefix"
+            continue
+        if base == "command":
+            index += 1
+            if index < len(tokens) and tokens[index] == "--":
+                index += 1
+            if index < len(tokens) and tokens[index].startswith("-"):
+                return None, (
+                    f"command option {tokens[index]!r} is not accepted (command -v only looks up)"
+                )
+            continue
+        break
+    if index >= len(tokens):
+        return None, "the command names no executable after its prefixes"
+    return tokens[index:], None
+
+
+def _shell_control_problem(tokens: list[str]) -> str | None:
+    for token in tokens:
+        if "$(" in token:
+            return (
+                "the command carries the shell control operator '$(' (command substitution), "
+                "which can mask a failing exit status"
+            )
+        if token and all(character in SHELL_CONTROL_CHARS for character in token):
+            return (
+                f"the command carries the shell control operator {token!r}, which can "
+                "mask a failing exit status"
+            )
     return None
+
+
+def _command_tokens(text: str) -> tuple[list[str] | None, str | None]:
+    try:
+        lexer = shlex.shlex(text, posix=True, punctuation_chars=";&|()<>`")
+        lexer.whitespace_split = True
+        lexer.commenters = ""
+        return list(lexer), None
+    except ValueError as error:
+        return None, f"the command is not a valid shell command line: {error}"
 
 
 def _project_tie_problem(
@@ -900,59 +1056,61 @@ def behavioural_command_problem(
 ) -> str | None:
     """Why a command does not execute resolvable behaviour, or None when it does.
 
-    A behavioural command runs a real test runner, an existing in-repo `scripts/ci/tests`
-    harness or a live HTTP probe. `true`, shell no-ops, shell control operators that mask a
-    failure (`||`, `&&`, `;`, a pipeline, a subshell), vacuous selectors (`-k ^$`,
-    `--collect-only`, `-n 0`, `--no-run`), `--self-test` scripts, static
-    `scripts/check-*-gate.py` mapping gates and `programme-record.py` record reads are
-    refused. Named script/test targets must exist under the repository root; a project check
-    must also name the project key (or a declared scenario id) in its id or command. The tie
-    is lexical: it checks declaration and naming, not semantic relevance of the harness.
+    Prefix-aware: safe prefixes are stripped first (`VAR=value`, `env [assignments]`,
+    `timeout N`, `nice [-n N]`, `command`) and unsafe ones (`eval`, `sudo`, `xargs`, any
+    unrecognised wrapper) refused. The actual command word must be a recognised behavioural
+    runner with an existing in-repo target (a project file for cargo/go/bun/vitest/jest/rspec/
+    mix/node/playwright/pytest-without-target, an existing script/test file for bash/python/
+    pytest target), running real tests: not `true`, not shell-masked (`||`, `&&`, `;`, a
+    pipeline, a subshell, `-c`), not a vacuous selector (`-k ^$`, `--collect-only`, `-n 0`,
+    `--no-run`), not a self-test, record read or static mapping gate. A project check must
+    also name the project key (or a declared scenario id) in its id or command. The tie is
+    lexical: it checks declaration and naming, not semantic relevance of the harness.
     """
     text = str(command or "").strip()
     if not text:
         return "the command is empty"
-    collapsed = _normalise_command(text)
-    tokens_preview = collapsed.split()
-    first = tokens_preview[0] if tokens_preview else ""
+    tokens, token_error = _command_tokens(text)
+    if token_error:
+        return token_error
+    assert tokens is not None
+    actual, prefix_error = _strip_command_prefixes(tokens)
+    if prefix_error:
+        return prefix_error
+    assert actual is not None
+    actual_text = " ".join(actual)
+    collapsed = _normalise_command(actual_text)
+    first = pathlib.PurePosixPath(actual[0]).name if actual else ""
     if collapsed in TRIVIAL_COMMANDS or first in TRIVIAL_FIRST_TOKENS:
         return f"command {collapsed!r} is a trivial no-op, not a behavioural execution"
-    if SELF_TEST_RE.search(text):
+    if SELF_TEST_RE.search(actual_text):
         return "a self-test/static assertion script is not behavioural evidence"
-    if RECORD_READ_RE.search(text):
+    if RECORD_READ_RE.search(actual_text):
         return "a programme-record read is a record read, not behavioural evidence"
-    if STATIC_GATE_RE.search(text):
+    if STATIC_GATE_RE.search(actual_text):
         return (
             "a static scripts/check-*-gate.py mapping gate binds clause names to test names "
             "and does not execute behaviour"
         )
-    control = SHELL_CONTROL_RE.search(text)
-    if control:
-        operator = control.group(0).strip() or control.group(0)
-        return (
-            f"command {collapsed!r} carries the shell control operator {operator!r}, which "
-            "can mask a failing exit status"
-        )
-    if not any(pattern.search(text) for pattern in BEHAVIOURAL_COMMAND_PATTERNS):
+    if "\n" in text or "\r" in text:
+        return "the command carries a newline that can chain a second command"
+    control_problem = _shell_control_problem(actual)
+    if control_problem:
+        return control_problem
+    if not any(pattern.search(actual_text) for pattern in BEHAVIOURAL_COMMAND_PATTERNS):
         return (
             "the command names no behavioural test runner, scripts/ci/tests harness or live "
             "HTTP probe (cargo test/nextest, pytest, playwright test, node --test, "
             "bash scripts/ci/tests/*.sh)"
         )
-    try:
-        tokens = shlex.split(text, posix=True)
-    except ValueError as error:
-        return f"the command is not a valid shell command line: {error}"
-    if not tokens:
-        return "the command is empty"
-    vacuous = _vacuous_selector_problem(tokens)
+    vacuous = _vacuous_selector_problem(actual)
     if vacuous:
         return vacuous
     if project_key and check_id is not None:
-        tie = _project_tie_problem(str(check_id), text, str(project_key), root)
+        tie = _project_tie_problem(str(check_id), " ".join(tokens), str(project_key), root)
         if tie:
             return tie
-    target_problem = _runner_target_problem(tokens, root)
+    target_problem = _runner_target_problem(actual, root)
     if target_problem:
         return target_problem
     return None

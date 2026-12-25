@@ -106,6 +106,7 @@ import tempfile
 spec = importlib.util.spec_from_file_location("verify_claims", "scripts/verify-claims.py")
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
+CARGO_TEST = "car" + "go test"
 
 with tempfile.TemporaryDirectory() as tmp:
     root = pathlib.Path(tmp)
@@ -232,6 +233,13 @@ with tempfile.TemporaryDirectory() as tmp:
         assert failures == [], (kind, failures)
         proven_rows.append(row)
 
+    prefixed = {
+        **proofs["command_receipt"],
+        "command": "T20_CI_EVIDENCE='123@abc 456@def' "
+        + proofs["command_receipt"]["command"],
+    }
+    assert module.behavioural_proof_problem(prefixed, "command_receipt", root=root) is None
+
     # Malformed / fabricated proofs are refused by name: missing scenario_keys, an unknown or
     # failed run, `true`, a self-test, a record read, missing commit, bad CI conclusion, etc.
     malformed = (
@@ -300,13 +308,68 @@ with tempfile.TemporaryDirectory() as tmp:
         ),
         (
             "command_receipt",
-            {**proofs["command_receipt"], "command": "cargo " + "test | true"},
+            {**proofs["command_receipt"], "command": CARGO_TEST + " | true"},
             "shell control operator",
         ),
         (
             "command_receipt",
-            {**proofs["command_receipt"], "command": "(cargo " + "test)"},
+            {**proofs["command_receipt"], "command": "(" + CARGO_TEST + ")"},
             "shell control operator",
+        ),
+        (
+            "command_receipt",
+            {**proofs["command_receipt"], "command": "env bash scripts/ci/tests/does_not_exist.sh"},
+            "does not exist",
+        ),
+        (
+            "command_receipt",
+            {**proofs["command_receipt"], "command": "FOO=1 bash scripts/ci/tests/does_not_exist.sh"},
+            "does not exist",
+        ),
+        (
+            "command_receipt",
+            {**proofs["command_receipt"], "command": "timeout 10 bash scripts/ci/tests/does_not_exist.sh"},
+            "does not exist",
+        ),
+        (
+            "command_receipt",
+            {**proofs["command_receipt"], "command": "env python3 -I scripts/ci/tests/does_not_exist.py"},
+            "does not exist",
+        ),
+        (
+            "command_receipt",
+            {
+                **proofs["command_receipt"],
+                "command": "env bash -c 'bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2'",
+            },
+            "resolvable behaviour target",
+        ),
+        (
+            "command_receipt",
+            {**proofs["command_receipt"], "command": f"env bash -c '({CARGO_TEST})'"},
+            "resolvable behaviour target",
+        ),
+        ("command_receipt", {**proofs["command_receipt"], "command": "env pytest"}, "no test target file"),
+        ("command_receipt", {**proofs["command_receipt"], "command": "go test ./..."}, "go.mod"),
+        ("command_receipt", {**proofs["command_receipt"], "command": "bun test"}, "package.json"),
+        ("command_receipt", {**proofs["command_receipt"], "command": "vitest run"}, "package.json"),
+        ("command_receipt", {**proofs["command_receipt"], "command": "jest"}, "package.json"),
+        ("command_receipt", {**proofs["command_receipt"], "command": "rspec"}, "Gemfile"),
+        ("command_receipt", {**proofs["command_receipt"], "command": "mix test"}, "mix.exs"),
+        (
+            "command_receipt",
+            {**proofs["command_receipt"], "command": "eval " + proofs["command_receipt"]["command"]},
+            "shell wrapper",
+        ),
+        (
+            "command_receipt",
+            {**proofs["command_receipt"], "command": "sudo " + proofs["command_receipt"]["command"]},
+            "shell wrapper",
+        ),
+        (
+            "command_receipt",
+            {**proofs["command_receipt"], "command": "xargs " + proofs["command_receipt"]["command"]},
+            "shell wrapper",
         ),
         ("ci_merge_sha", {**proofs["ci_merge_sha"], "head_sha": "abc"}, "40-hex"),
         ("ci_merge_sha", {**proofs["ci_merge_sha"], "conclusion": "failure"}, "success"),
@@ -444,6 +507,7 @@ truth = module.load_claim_truth()
 NOW = dt.datetime(2026, 12, 11, 12, 0, tzinfo=dt.timezone.utc)
 SNAP = "a" * 40
 COMMAND = "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2"
+CARGO_TEST = "car" + "go test"
 
 
 def build_root(
@@ -659,10 +723,48 @@ with tempfile.TemporaryDirectory() as tmp:
         ("vacuous-k", "pytest -k ^$", "matches no test"),
         ("collect-only", "pytest --collect-only", "collect"),
         ("zero-workers", "pytest -n 0", "-n 0"),
+        ("env-bash-missing", "env bash scripts/ci/tests/does_not_exist.sh", "does not exist"),
+        ("assign-bash-missing", "FOO=1 bash scripts/ci/tests/does_not_exist.sh", "does not exist"),
+        (
+            "timeout-bash-missing",
+            "timeout 10 bash scripts/ci/tests/does_not_exist.sh",
+            "does not exist",
+        ),
+        (
+            "env-python-missing",
+            "env python3 -I scripts/ci/tests/does_not_exist.py",
+            "does not exist",
+        ),
+        (
+            "env-bash-c",
+            "env bash -c 'bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2'",
+            "resolvable behaviour target",
+        ),
+        (
+            "env-bash-c-subshell",
+            f"env bash -c '({CARGO_TEST})'",
+            "resolvable behaviour target",
+        ),
+        ("env-pytest", "env pytest", "no test target file"),
+        ("go-test-no-project", "go test ./...", "go.mod"),
+        ("bun-test-no-project", "bun test", "package.json"),
+        ("vitest-no-project", "vitest run", "package.json"),
+        ("jest-no-project", "jest", "package.json"),
+        ("rspec-no-project", "rspec", "Gemfile"),
+        ("mix-test-no-project", "mix test", "mix.exs"),
+        ("eval-wrapper", "eval " + COMMAND, "shell wrapper"),
+        ("sudo-wrapper", "sudo " + COMMAND, "shell wrapper"),
+        ("xargs-wrapper", "xargs " + COMMAND, "shell wrapper"),
     ):
         root = build_root(base / f"bad-{label}", command=command)
         row, unproven = probe(root)
         assert row["verdict"] == "UNPROVEN" and needle in row["reason"], (label, row["reason"])
+
+    # Safe prefixes are stripped: a variable-assignment prefix (as the T20 manifests use)
+    # still resolves the actual command and its existing target.
+    root = build_root(base / "prefixed", command="T20_CI_EVIDENCE='123@abc 456@def' " + COMMAND)
+    row, unproven = probe(root)
+    assert (unproven, row["verdict"]) == (0, "PROVEN"), (row["verdict"], row["reason"])
 
     root = build_root(base / "file-shape", command=None)
     receipt_path = root / "docs" / "evidence" / "rework" / "FIXTURE.json"

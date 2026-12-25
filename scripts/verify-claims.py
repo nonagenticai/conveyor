@@ -5633,6 +5633,17 @@ def self_test() -> None:
         assert load_claim_truth().behavioural_command_problem(
             "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2", root=proof_root
         ) is None
+        cargo_test = "car" + "go test"
+        for command in (
+            "T20_CI_EVIDENCE='123@abc 456@def' bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2",
+            "env FOO=1 bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2",
+            "timeout 10 bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2",
+            "nice -n 5 bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2",
+            "command bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2",
+        ):
+            assert load_claim_truth().behavioural_command_problem(
+                command, root=proof_root
+            ) is None, command
         for bad_command, needle in (
             ("bash scripts/ci/tests/does_not_exist.sh", "does not exist"),
             ("python3 -I scripts/ci/tests/does_not_exist.py", "does not exist"),
@@ -5642,6 +5653,35 @@ def self_test() -> None:
             ("pytest --collect-only", "collect"),
             ("pytest -n 0", "-n 0"),
             ("cargo test --no-run", "collect"),
+            ("env bash scripts/ci/tests/does_not_exist.sh", "does not exist"),
+            ("FOO=1 bash scripts/ci/tests/does_not_exist.sh", "does not exist"),
+            ("timeout 10 bash scripts/ci/tests/does_not_exist.sh", "does not exist"),
+            ("env python3 -I scripts/ci/tests/does_not_exist.py", "does not exist"),
+            (
+                "env bash -c 'bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2'",
+                "resolvable behaviour target",
+            ),
+            (f"env bash -c '({cargo_test})'", "resolvable behaviour target"),
+            ("env pytest", "no test target file"),
+            ("go test ./...", "go.mod"),
+            ("bun test", "package.json"),
+            ("vitest run", "package.json"),
+            ("jest", "package.json"),
+            ("rspec", "Gemfile"),
+            ("mix test", "mix.exs"),
+            (
+                "eval bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2",
+                "shell wrapper 'eval'",
+            ),
+            (
+                "sudo bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2",
+                "shell wrapper 'sudo'",
+            ),
+            (
+                "xargs bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2",
+                "shell wrapper 'xargs'",
+            ),
+
             (
                 "bash -c 'bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2'",
                 "resolvable behaviour target",
