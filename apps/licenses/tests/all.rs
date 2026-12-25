@@ -32,6 +32,8 @@ mod command_reconcile_metering;
 mod command_revoke_expired_tokens;
 #[path = "dependencies.rs"]
 mod dependencies;
+#[path = "ensure_kali_app.rs"]
+mod ensure_kali_app;
 #[path = "fr_test_unlimited.rs"]
 mod fr_test_unlimited;
 #[path = "internal_bundles.rs"]
@@ -66,6 +68,8 @@ mod provision_bdd_playwright;
 mod provision_service_token;
 #[path = "reconcile_route.rs"]
 mod reconcile_route;
+#[path = "require_active_kali_licence.rs"]
+mod require_active_kali_licence;
 #[path = "retire_fr.rs"]
 mod retire_fr;
 #[path = "revoke.rs"]
