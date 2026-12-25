@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 88,
-    "actions": 1414,
-    "attrs": 1298,
+    "actions": 1413,
+    "attrs": 1297,
     "manual": 116
   },
   "provenance": {
     "app_sha256": "bbfcd09aec3b5110603209db8d1f5c9700c5e7416bdaa4220ff7eb4c76d69442",
-    "actions_sha256": "77ed106762f63b39d4cb3a0329d98c2544d5698a1691bf4e3ca2a59b98ecf50d",
-    "actions_json_sha256": "96925a0a9fc29d7c7415137fdd54dc1b712949fc83107de6fead163a5c2c36ff",
+    "actions_sha256": "8b22a62113067a3ebc773660480f09cf20d728698769263c4ec7227f2cb7a896",
+    "actions_json_sha256": "62b60d8394163c0ca1939526390c90da4a712c0cc04b496f5fd0f832b88f4d17",
     "scope_map_entries": 85
   },
   "routes": [
@@ -20983,21 +20983,6 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "tranches.reopen",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "write",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": false,
-      "timeout_ms": 30000,
-      "scopes": [
-        "portfolio:write"
       ],
       "metadata_complete": true,
       "status": "absent"
