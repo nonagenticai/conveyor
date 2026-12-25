@@ -5,8 +5,8 @@
 //! schema (migration `0007_byo_mode_contract_drop.sql` dropped the retired columns the archived
 //! Python ORM still maps).
 //!
-//! Why the app row and the plan exist at all: `kali.internal` is licence-gated at the istio
-//! gateway and `create_license()` needs an app id; the plan is the dedicated 120 rpm ceiling
+//! Why the app row and the plan exist at all: the Kali MCP gateway is licence-gated at the
+//! istio gateway and `create_license()` needs an app id; the plan is the dedicated 120 rpm ceiling
 //! the gateway rate limiter keys on plan code, with NULL quota and token budget (unlimited,
 //! migration 017 — internal tool, not metered).
 //!
@@ -30,15 +30,19 @@ use crate::db::{catalogue_apps, catalogue_plans};
 /// The app key the gate and `provision-service-token --app-key kali` name.
 pub const APP_KEY: &str = "kali";
 pub const APP_NAME: &str = "Kali MCP";
+// The archived script's description names the internal gateway hostname; the public-repo scrub
+// (scripts/ci/no-private-refs.sh) forbids publishing it, so the wording says "the Kali MCP
+// gateway" instead. The live row already exists and is read by key, never overwritten.
 pub const APP_DESCRIPTION: &str = "Kali Linux MCP server (nmap, gobuster, nikto, sqlmap, hydra, \
-john) for authorised pentest work - the bearer that gates kali.internal in the strato cluster.";
+john) for authorised pentest work - the bearer that gates the Kali MCP gateway in the strato \
+cluster.";
 pub const APP_AUDIENCE: &str = "automation";
 /// The `tenant_owner` key allowed to mint/revoke this app's licences.
 pub const OWNER: &str = "platform";
 /// The dedicated plan code the gateway rate limiter maps to 120 rpm.
 pub const PLAN_CODE: &str = "kali-mcp";
 pub const PLAN_NAME: &str = "Kali MCP (rate-limited)";
-pub const PLAN_DESCRIPTION: &str = "Dedicated 120 rpm plan for the kali.internal MCP bearer. The \
+pub const PLAN_DESCRIPTION: &str = "Dedicated 120 rpm plan for the Kali MCP bearer. The \
 gateway rate limiter keys its descriptor on plan.code (services/ratelimit/configmap.yaml), so \
 this distinct code carries the kali-specific ceiling without changing the shared `perpetual` \
 code. NULL quota and token budget mean unlimited (migration 017): internal tool, not metered.";
