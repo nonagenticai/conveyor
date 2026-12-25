@@ -19,17 +19,17 @@
 # @verify=RECON.7 claims, closure-open-items and rework receipts agree with the reconciled snapshot record
 # @verify=RECON.8 the README toolkit counts match the seed and the PACK_DATA_REF finding is recorded
 # @verify=RECON.9 T14's historical 2026-12-24 09:26 superseding closure review stays verified (15 published / 2 draft toolkits, 408/295 zero-use), superseded by RECON.18
-# @verify=RECON.10 T16's 2026-12-24 superseding closure review reads Open items None. and project:T16 is PROVEN on the refreshed snapshot
+# @verify=RECON.10 T16's 2026-12-24 superseding closure review reads Open items None. and project:T16 is honestly UNPROVEN on the tightened behavioural proof rule
 # @verify=RECON.11 T6's 2026-12-24 superseding closure review Decision calls the residual a residual risk, not an open item
 # @verify=RECON.12 T13's 2026-12-24 superseding closure review cites the receipt truth with no stale snapshot sha
-# @verify=RECON.13 T7's active manifest no longer gates on closure, the receipt is green and project:T7 is PROVEN
+# @verify=RECON.13 T7's active manifest no longer gates on closure, the receipt is green and project:T7 is honestly UNPROVEN on the tightened behavioural proof rule
 # @verify=RECON.14 the repo records stay consistent with the refreshed snapshot and its derived records
-# @verify=RECON.15 the refreshed snapshot, claims, 2026-12-24 review rows and receipts agree; project:T16 is PROVEN
+# @verify=RECON.15 the refreshed snapshot, claims, 2026-12-24 review rows and receipts agree; project:T16 is honestly UNPROVEN on the tightened behavioural proof rule
 # @verify=RECON.16 the 2026-12-24 study snapshot, page figures, dossier, shortcut register and count/date pins agree
 # @verify=RECON.17 the snapshot-refresh residual is recorded resolved with its bundle and evidence pack
 # @verify=RECON.18 the superseding T14 closure review is published and read back: 16 published / 1 draft (`youtube`) toolkits, 438 rows / 324 zero-use, Open items None.
-# @verify=RECON.19 the T14 and T15 content-bound receipts pass `--check`; project:T14/T15 are PROVEN; a stale receipt and a non-PROVEN verdict are refused
-# @verify=RECON.20 the second snapshot refresh pin, bundle, claims, study figures, page §5, progress dossier, shortcut register and count/date pins agree; T16/T14/T15 PROVEN and T12/T20 UNPROVEN
+# @verify=RECON.19 the T14 and T15 content-bound receipts pass `--check`; project:T14/T15 are honestly UNPROVEN on the tightened behavioural proof rule; a stale receipt and a falsely PROVEN verdict are refused
+# @verify=RECON.20 the second snapshot refresh pin, bundle, claims, study figures, page §5, progress dossier, shortcut register and count/date pins agree; T16/T14/T15 honestly UNPROVEN on the tightened behavioural proof rule and T12/T20 UNPROVEN
 #
 # Usage: bash scripts/ci/tests/closure_record_reconciliation.sh [RECON.1 .. RECON.20]
 set -uo pipefail
@@ -217,8 +217,8 @@ def check_recon5():
     for k in ("T12",):
         r = rows.get(f"project:{k}") or {}
         assert r.get("verdict") == "UNPROVEN" and r.get("reason"), f"project:{k} is not honestly red"
-    for k in ("T13", "T14", "T15", "T6", "T7"):
-        assert (rows.get(f"project:{k}") or {}).get("verdict") == "PROVEN", f"project:{k} is not PROVEN"
+    problems = behavioural_unproven_projects_problems(rows, ("T13", "T14", "T15", "T6", "T7"))
+    assert problems == [], f"project claims: {problems}"
     assert "no approved closure gate" in str((rows.get("project:T20") or {}).get("reason") or ""), "project:T20"
     # Negative: inserting an open item into a published review body is caught.
     d = doc("docs/evidence/rework/T14/2026-12-23-reconcile/documents-get.json")
@@ -304,8 +304,8 @@ def check_recon7():
     rows = {r["id"]: r for r in data["rows"]}
     assert len(data["rows"]) >= 3650, f"claims rows {len(data['rows'])}"
     assert missing_review_output_rows(rows) == [], f"new output rows: {missing_review_output_rows(rows)}"
-    for k in ("T13", "T14", "T15", "T6", "T7"):
-        assert rows[f"project:{k}"]["verdict"] == "PROVEN", f"project:{k}"
+    problems = behavioural_unproven_projects_problems(rows, ("T13", "T14", "T15", "T6", "T7"))
+    assert problems == [], f"project claims: {problems}"
     t20 = rows["project:T20"]
     assert t20["verdict"] == "UNPROVEN" and "lists an open item" not in str(t20.get("reason") or ""), "project:T20"
     for k in ("T12",):
@@ -374,6 +374,28 @@ def project_row(rows, key):
     return rows.get(f"project:{key}") or {}
 
 
+# U3.3 (2026-12-25): a project claim is PROVEN only with real behavioural evidence (a scenario
+# run keyed by @verify, a hashed live-probe receipt, a manifest-declared behavioural command
+# receipt, or CI at the merge SHA). Closure records remain verified by the checks below, but
+# these projects' green receipts rest on record reads/self-tests/static gates and so are
+# honestly UNPROVEN on the tightened rule.
+BEHAVIOURAL_EVIDENCE_NEEDLE = "no qualifying behavioural evidence"
+
+
+def behavioural_unproven_projects_problems(rows, keys):
+    problems = []
+    for k in keys:
+        row = project_row(rows, k)
+        if row.get("verdict") != "UNPROVEN":
+            problems.append(f"project:{k} is {row.get('verdict')!r}, not UNPROVEN")
+        elif BEHAVIOURAL_EVIDENCE_NEEDLE not in str(row.get("reason") or ""):
+            problems.append(
+                f"project:{k} reason does not name the missing behavioural evidence: "
+                f"{row.get('reason')!r}"
+            )
+    return problems
+
+
 def claims_rows():
     return {r["id"]: r for r in json.loads(text("docs/evidence/claims.json"))["rows"]}
 
@@ -391,7 +413,8 @@ def check_recon9():
     stale = body.replace("408 rows", "278 rows")
     assert "278 rows" in stale and stale != body, "stale-count mutation did not apply"
     rows = claims_rows()
-    assert project_row(rows, "T14").get("verdict") == "PROVEN", "project:T14 is not PROVEN"
+    problems = behavioural_unproven_projects_problems(rows, ("T14",))
+    assert problems == [], f"project:T14: {problems}"
     if T14_JEVERATION_REVIEW_DOC:
         assert T14_JEVERATION_REVIEW_DOC != T14_REVIEW_DOC, (
             "the #3610 T14 review must be a new document, not the historical 2026-12-24 09:26 doc"
@@ -399,8 +422,9 @@ def check_recon9():
 
 
 def check_recon10():
-    """T16: the superseding closure review reads Open items None. and, once the refreshed
-    snapshot carrying its output is installed and claims rebuilt, project:T16 is PROVEN."""
+    """T16: the superseding closure review reads Open items None. and, on the tightened U3.3
+    behavioural proof rule, project:T16 is honestly UNPROVEN (its receipt checks a record read
+    and a static mapping gate); its review output row is UNPROVEN as well."""
     rel = "docs/evidence/rework/T16/2026-12-24-reconcile/closure-review.md"
     body, _d = pack_checks(rel, T16_REVIEW_DOC)
     m = re.search(r"(?m)^##\s+Open items\s*\n(.*?)(?=^##\s+|\Z)", body, re.S)
@@ -413,13 +437,8 @@ def check_recon10():
         "T16 explanation still precedes Open items"
     )
     rows = claims_rows()
-    r = project_row(rows, "T16")
-    assert r.get("verdict") == "PROVEN", (
-        f"project:T16 is not PROVEN on the refreshed snapshot: {r.get('verdict')} {r.get('reason')}"
-    )
-    assert "acceptance receipt green" in str(r.get("reason") or ""), (
-        f"project:T16 reason is not the green receipt: {r.get('reason')}"
-    )
+    problems = behavioural_unproven_projects_problems(rows, ("T16",))
+    assert problems == [], f"project:T16: {problems}"
     assert f"output:{T16_REVIEW_DOC}" in rows, (
         "the refreshed snapshot ledger does not carry the 2026-12-24 T16 output"
     )
@@ -444,7 +463,8 @@ def check_recon11():
     )
     assert "## Residual risks" in body and "destructive/non-additive migration" in body, "T6 residual risk missing"
     rows = claims_rows()
-    assert project_row(rows, "T6").get("verdict") == "PROVEN", "project:T6 is not PROVEN"
+    problems = behavioural_unproven_projects_problems(rows, ("T6",))
+    assert problems == [], f"project:T6: {problems}"
     bad_decision = "Close. The destructive-migration boundary live exercise remains recorded as the one open item."
     assert re.search(r"(?i)\bthe one open item\b|\bopen item\b", bad_decision), "predicate missed the stale wording"
 
@@ -462,7 +482,8 @@ def check_recon12():
         "T13 review cites the volatile receipt snapshot sha (drifts on the next refresh)"
     )
     rows = claims_rows()
-    assert project_row(rows, "T13").get("verdict") == "PROVEN", "project:T13 is not PROVEN"
+    problems = behavioural_unproven_projects_problems(rows, ("T13",))
+    assert problems == [], f"project:T13: {problems}"
     stale = "The recorded receipt is green (17 checks) at snapshot 19aaf470b5dbe14bbde83f5e5e6b199114e37332."
     assert "19aaf470b5dbe14bbde83f5e5e6b199114e37332" in stale, "mutation did not insert the stale sha"
 
@@ -483,7 +504,8 @@ def t7_manifest_problems(manifest):
 
 
 def check_recon13():
-    """T7: the active manifest stops gating on closure; the receipt is green; project:T7 PROVEN."""
+    """T7: the active manifest stops gating on closure; the receipt is green; on the tightened
+    U3.3 behavioural proof rule project:T7 is honestly UNPROVEN (record read and self-test checks)."""
     manifest = tomllib.loads(text("acceptance/programme/T7.toml"))
     assert t7_manifest_problems(manifest) == [], f"T7 manifest-status: {t7_manifest_problems(manifest)}"
     pin = next(c for c in manifest["check"] if c.get("id") == "T7-project")
@@ -496,8 +518,8 @@ def check_recon13():
     )
     gate_selftest("scripts/check-t7-ops-gate.py")
     rows = claims_rows()
-    r = project_row(rows, "T7")
-    assert r.get("verdict") == "PROVEN", f"project:T7 is {r.get('verdict')}: {r.get('reason')}"
+    problems = behavioural_unproven_projects_problems(rows, ("T7",))
+    assert problems == [], f"project:T7: {problems}"
     mut = copy.deepcopy(manifest)
     mut["check"].append({"id": "T7-closure-gate", "check": "closure_gate", "severity": "P0"})
     assert t7_manifest_problems(mut) != [], "mutation re-adding a closure check was not refused"
@@ -554,8 +576,8 @@ def check_recon14():
     assert (reg.get("metrics") or {}).get("documents") == len(outs), "shortcut register documents != claims outputs"
     for doc_id in live_review_docs():
         assert f"output:{doc_id}" in rows, f"2026-12-24 output {doc_id} is absent from the refreshed ledger"
-    for k in ("T6", "T7", "T13", "T14", "T15", "T16"):
-        assert project_row(rows, k).get("verdict") == "PROVEN", f"project:{k} is not PROVEN on the refreshed snapshot"
+    problems = behavioural_unproven_projects_problems(rows, ("T6", "T7", "T13", "T14", "T15", "T16"))
+    assert problems == [], f"project claims on the refreshed snapshot: {problems}"
     for k in ("T12", "T20"):
         assert project_row(rows, k).get("verdict") == "UNPROVEN", f"project:{k} is not honestly UNPROVEN"
     for k in ("T6", "T7", "T13", "T14", "T16"):
@@ -580,7 +602,8 @@ def check_recon14():
 
 
 def refreshed_ledger_problems(rows, figures):
-    """The refreshed ledger predicates: every 2026-12-24 output present, T16 PROVEN, T12/T20 open."""
+    """The refreshed ledger predicates: every 2026-12-24 output present, the six projects
+    honestly UNPROVEN on the U3.3 behavioural proof rule, T12/T20 open."""
     problems = []
     problems.extend(output_count_problems(rows, figures))
     documents = figures["artefacts"]["documents"]
@@ -593,9 +616,9 @@ def refreshed_ledger_problems(rows, figures):
             problems.append(f"2026-12-24 output {doc_id} absent from the ledger")
         elif row.get("verdict") != "UNPROVEN" or row.get("remediation_issue") != "#2997":
             problems.append(f"output:{doc_id} is {row.get('verdict')} owned by {row.get('remediation_issue')}")
-    for k in ("T6", "T7", "T13", "T14", "T15", "T16"):
-        if project_row(rows, k).get("verdict") != "PROVEN":
-            problems.append(f"project:{k} is not PROVEN")
+    problems.extend(
+        behavioural_unproven_projects_problems(rows, ("T6", "T7", "T13", "T14", "T15", "T16"))
+    )
     for k in ("T12", "T20"):
         if project_row(rows, k).get("verdict") != "UNPROVEN":
             problems.append(f"project:{k} is not honestly UNPROVEN")
@@ -604,7 +627,7 @@ def refreshed_ledger_problems(rows, figures):
 
 def check_recon15():
     """The refreshed snapshot, claims, the 2026-12-24 review rows and the receipts agree;
-    project:T16 is PROVEN on the green receipt."""
+    project:T16 is honestly UNPROVEN on the U3.3 behavioural proof rule."""
     data = json.loads(text("docs/evidence/claims.json"))
     rows = {r["id"]: r for r in data["rows"]}
     newest = newest_study_dir()
@@ -612,12 +635,10 @@ def check_recon15():
     figures = json.loads(text(f"{STUDY_DIR_2026_12_24}/figures.json"))["figures"]
     problems = refreshed_ledger_problems(rows, figures)
     assert problems == [], f"refreshed ledger: {problems}"
-    t16 = project_row(rows, "T16")
-    assert "acceptance receipt green" in str(t16.get("reason") or ""), (
-        f"project:T16 reason is not the green receipt: {t16.get('reason')}"
+    problems = behavioural_unproven_projects_problems(
+        rows, ("T6", "T7", "T13", "T14", "T15", "T16")
     )
-    for k in ("T6", "T7", "T13", "T14", "T15"):
-        assert project_row(rows, k).get("verdict") == "PROVEN", f"project:{k} lost PROVEN on the refresh"
+    assert problems == [], f"project claims: {problems}"
     for k in ("T6", "T7", "T13", "T14", "T16"):
         assert (ROOT / f"docs/evidence/rework/{k}.json").is_file(), f"receipt {k}.json absent"
     for script in ("scripts/verify-claims.py", "scripts/closure-open-items.py"):
@@ -927,19 +948,6 @@ def _mutate_failed_check(data, check_id):
     next(c for c in data["checks"] if c.get("id") == check_id)["result"] = "fail"
 
 
-def proven_projects_problems(rows, keys):
-    problems = []
-    for k in keys:
-        row = project_row(rows, k)
-        if row.get("verdict") != "PROVEN":
-            problems.append(f"project:{k} is {row.get('verdict')!r}, not PROVEN")
-        elif "acceptance receipt green" not in str(row.get("reason") or ""):
-            problems.append(
-                f"project:{k} reason is not the green receipt: {row.get('reason')!r}"
-            )
-    return problems
-
-
 def receipt_content_problems(receipt, check_id):
     """Offline content-bound receipt check (no design pack needed): verdict green, the
     check row passes, and every recorded test_files digest still matches the repository
@@ -973,8 +981,9 @@ def receipt_content_problems(receipt, check_id):
 
 def check_recon19():
     """T14/T15: content-bound receipts match the repository tests (offline), pass their
-    --check gates when the installed design pack is present, and project:T14/T15 are
-    PROVEN; a stale receipt digest/result and a non-PROVEN verdict are refused."""
+    --check gates when the installed design pack is present, and on the tightened U3.3
+    behavioural proof rule project:T14/T15 are honestly UNPROVEN (record-read and self-test
+    checks); a stale receipt digest/result and a falsely PROVEN verdict are refused."""
     gates = (
         ("scripts/check-t14-toolkit-gate.py", "docs/evidence/rework/T14.json",
          "T14-toolkit-gate"),
@@ -1003,7 +1012,7 @@ def check_recon19():
         f"DPTFIX-1.1 exit {r.returncode}: {(r.stderr or r.stdout)[-300:]}"
     )
     rows = claims_rows()
-    problems = proven_projects_problems(rows, ("T14", "T15"))
+    problems = behavioural_unproven_projects_problems(rows, ("T14", "T15"))
     assert problems == [], f"T14/T15 project claims: {problems}"
     r = subprocess.run(
         [sys.executable, "-I", "scripts/verify-claims.py", "--check"],
@@ -1042,11 +1051,11 @@ def check_recon19():
             assert r.returncode != 0 and "'fail'" in out, (
                 f"{script} --check accepted a non-PROVEN receipt row: {out[-200:]}"
             )
-    # Negative: a non-PROVEN project verdict is refused by the same predicate.
+    # Negative: a falsely PROVEN project verdict is refused by the same predicate.
     mutated = dict(rows)
-    mutated["project:T14"] = dict(rows["project:T14"], verdict="UNPROVEN")
-    assert proven_projects_problems(mutated, ("T14", "T15")) != [], (
-        "a non-PROVEN project:T14 verdict was not refused"
+    mutated["project:T14"] = dict(rows["project:T14"], verdict="PROVEN")
+    assert behavioural_unproven_projects_problems(mutated, ("T14", "T15")) != [], (
+        "a falsely PROVEN project:T14 verdict was not refused"
     )
 
 
@@ -1132,11 +1141,7 @@ def second_refresh_problems(rows, figures, reg, page, progress, claims27, prog_t
             "nor the refresh pack records the superseding T14 review"
         )
     problems.extend(study_record_problems(figures, reg, page, progress, claims27, prog_test))
-    for k in ("T16", "T14", "T15"):
-        if project_row(rows, k).get("verdict") != "PROVEN":
-            problems.append(
-                f"project:{k} is {project_row(rows, k).get('verdict')!r}, not PROVEN"
-            )
+    problems.extend(behavioural_unproven_projects_problems(rows, ("T16", "T14", "T15")))
     for k in ("T12", "T20"):
         if project_row(rows, k).get("verdict") != "UNPROVEN":
             problems.append(
@@ -1240,12 +1245,12 @@ def check_recon20():
             T14_JEVERATION_REVIEW_DOC, "",
         ), "a snapshot carrying neither the T14 review nor a pack record was not refused"
     bad_verdicts = dict(rows)
-    bad_verdicts["project:T16"] = dict(rows["project:T16"], verdict="UNPROVEN")
+    bad_verdicts["project:T16"] = dict(rows["project:T16"], verdict="PROVEN")
     assert second_refresh_problems(
         bad_verdicts, figures, reg, page, progress, claims27, prog_test,
         pin, pack_manifest, installed_manifest, bundle,
         T14_JEVERATION_REVIEW_DOC, pack_record,
-    ), "a non-PROVEN project:T16 verdict was not refused"
+    ), "a falsely PROVEN project:T16 verdict was not refused"
     bad_t12 = dict(rows)
     bad_t12["project:T12"] = dict(rows["project:T12"], verdict="PROVEN")
     assert second_refresh_problems(
@@ -1291,16 +1296,16 @@ run RECON.6 "T13 and T15 superseding closure reviews published with all open ite
 run RECON.7 "claims, closure-open-items and rework receipts agree with the reconciled snapshot record"
 run RECON.8 "README toolkit counts match seed and PACK_DATA_REF finding is recorded"
 run RECON.9 "T14 historical 2026-12-24 09:26 review stays verified (15 published / 2 draft, 408/295); superseded by RECON.18"
-run RECON.10 "T16 2026-12-24 review Open items None.; project:T16 PROVEN on the refreshed snapshot"
+run RECON.10 "T16 2026-12-24 review Open items None.; project:T16 honestly UNPROVEN on the tightened behavioural proof rule"
 run RECON.11 "T6 2026-12-24 review Decision: residual risk, no open item"
 run RECON.12 "T13 2026-12-24 review cites the receipt truth with no stale snapshot sha"
-run RECON.13 "T7 active manifest no longer gates on closure; receipt green; project:T7 PROVEN"
+run RECON.13 "T7 active manifest no longer gates on closure; receipt green; project:T7 honestly UNPROVEN on the tightened behavioural proof rule"
 run RECON.14 "repo records consistent with the refreshed snapshot; snapshot-refresh residual resolved"
-run RECON.15 "refreshed ledger, 2026-12-24 review rows and receipts agree; project:T16 PROVEN"
+run RECON.15 "refreshed ledger, 2026-12-24 review rows and receipts agree; project:T16 honestly UNPROVEN on the tightened behavioural proof rule"
 run RECON.16 "2026-12-24 study snapshot, page figures, dossier, shortcut register and pins agree"
 run RECON.17 "snapshot-refresh residual recorded resolved with its bundle and evidence pack"
 run RECON.18 "T14 superseding review published: 16 published / 1 draft, 438/324 zero-use, Open items None."
-run RECON.19 "T14/T15 content-bound receipts pass --check; project:T14/T15 PROVEN"
+run RECON.19 "T14/T15 content-bound receipts pass --check; project:T14/T15 honestly UNPROVEN on the tightened behavioural proof rule"
 run RECON.20 "second snapshot refresh: bundle pin, claims, study figures, page §5, dossier and pins agree"
 
 if [ -n "$only" ]; then

@@ -30,6 +30,8 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 NOW = dt.datetime(2026, 12, 18, 12, 0, tzinfo=dt.timezone.utc)
+# A real behavioural command for the fixture manifest: the declared harness executes proof checks.
+BEHAVIOURAL_COMMAND = "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2"
 RECEIPT_TIME = "2026-12-16T10:00:00+00:00"
 
 
@@ -80,6 +82,7 @@ def manifest_text(
     checks: list[str] = []
     if include_project:
         checks.append(f"{key}-project")
+    checks.append(f"{key}-gate")
     if closure_gate_id:
         checks.append(closure_gate_id)
     if gate_checks is None:
@@ -96,6 +99,15 @@ def manifest_text(
         ]
         if project_status:
             lines.append(f"status = {json.dumps(project_status)}")
+    lines += [
+        "",
+        "[[check]]",
+        f"id = {json.dumps(key + '-gate')}",
+        'kind = "command"',
+        'severity = "P0"',
+        'description = "the fixture behavioural gate"',
+        f"command = {json.dumps(BEHAVIOURAL_COMMAND)}",
+    ]
     if closure_gate_id:
         lines += [
             "",
@@ -147,7 +159,7 @@ def write_receipt(
                 "kind": "command",
                 "severity": "P0",
                 "description": "the fixture behavioural gate",
-                "command": "true",
+                "command": BEHAVIOURAL_COMMAND,
                 "exit": 0,
                 "result": "pass",
                 "detail": "exit 0",

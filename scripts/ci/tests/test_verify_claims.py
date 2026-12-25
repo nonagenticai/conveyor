@@ -34,6 +34,8 @@ LEDGER = ROOT / "docs" / "evidence" / "claims.json"
 SCREENS = ROOT / "docs" / "evidence" / "claim-screens" / "screens.json"
 OUTPUTS = ROOT / "docs" / "design" / "docs" / "outputs.js"
 RECEIPT_SCHEMA = "project-acceptance/v1"
+# A real behavioural command declared in the fixture manifest gate_checks (U3.3 audit).
+BEHAVIOURAL_COMMAND = "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2"
 # The probe-time window's fixture clock: a receipt dated 2026-12-08 is inside it, 2026-11-10 is not.
 NOW = dt.datetime(2026, 12, 11, 12, 0, tzinfo=dt.timezone.utc)
 
@@ -77,12 +79,18 @@ def receipt(
 key = "{key}"
 name = "{key}"
 gate = "the fixture gate"
-gate_checks = ["{key}-project"]
+gate_checks = ["{key}-project", "{key}-gate"]
 
 [[check]]
 id = "{key}-project"
 check = "project"
 severity = "P0"
+
+[[check]]
+id = "{key}-gate"
+kind = "command"
+severity = "P0"
+command = "{BEHAVIOURAL_COMMAND}"
 """,
         encoding="utf-8",
     )
@@ -114,7 +122,7 @@ severity = "P0"
                 "kind": "command",
                 "severity": "P0",
                 "description": "the fixture behavioural gate",
-                "command": "true",
+                "command": BEHAVIOURAL_COMMAND,
                 "exit": 0,
                 "result": "pass",
                 "detail": "exit 0",
@@ -892,9 +900,11 @@ class Claims(unittest.TestCase):
         self.assertTrue(set(published) - set(recorded) <= superseded)
         for row in output_rows:
             if row["subject"] in successors:
-                self.assertNotEqual(row.get("verdict"), "FALSE", row["id"])
-                if row.get("verdict") == "PROVEN":
-                    self.assertIsNone(module.output_proof_problem(row), row["id"])
+                if module.output_proof_problem(row, root=ROOT) is None:
+                    self.assertEqual(row.get("verdict"), "PROVEN", row["id"])
+                else:
+                    self.assertEqual(row.get("verdict"), "UNPROVEN", row["id"])
+                    self.assertIn("page existence proves the page", row.get("reason") or "", row["id"])
         categories = {item.get("category") or "uncategorised" for item in index["outputs"]}
         category_rows = [row for row in ledger()["rows"] if row["kind"] == "output-category"]
         self.assertEqual({row["subject"] for row in category_rows}, categories)
@@ -2689,7 +2699,7 @@ class ProjectProbe(unittest.TestCase):
         row = ledger["rows"][0]
         self.assertEqual(unproven, 1)
         self.assertEqual(row["verdict"], "UNPROVEN")
-        self.assertIn("no behavioural check", row["reason"])
+        self.assertIn("no qualifying behavioural evidence", row["reason"])
 
     def test_a_file_shape_receipt_check_is_refused(self) -> None:
         module = load_verify_claims()
@@ -2712,7 +2722,7 @@ class ProjectProbe(unittest.TestCase):
                         "kind": "command",
                         "severity": "P0",
                         "description": "the fixture gate",
-                        "command": "true",
+                        "command": BEHAVIOURAL_COMMAND,
                         "exit": 0,
                         "result": "pass",
                         "detail": "exit 0",
@@ -2725,6 +2735,123 @@ class ProjectProbe(unittest.TestCase):
         self.assertEqual(unproven, 1)
         self.assertEqual(row["verdict"], "UNPROVEN")
         self.assertIn("file-shape/file-existence", row["reason"])
+
+    def test_a_proven_project_needs_declared_real_behavioural_evidence(self) -> None:
+        module = load_verify_claims()
+        cases = (
+            ("trivial command", "true", "trivial"),
+            ("self-test", "python3 scripts/check-t15-gate.py --self-test", "self-test"),
+            (
+                "record read",
+                "python3 scripts/ci/programme-record.py --check --action pm.get",
+                "record read",
+            ),
+            ("static mapping gate", "python3 scripts/check-t15-gate.py --check", "static"),
+            ("not a runner", "python3 scripts/example.py", "names no behavioural test runner"),
+        )
+        for label, command, needle in cases:
+            with self.subTest(label=label), tempfile.TemporaryDirectory() as tmp:
+                root = pathlib.Path(tmp)
+                path = receipt(root)
+                manifest_path = root / "acceptance" / "programme" / "FIXTURE.toml"
+                manifest_path.write_text(
+                    manifest_path.read_text(encoding="utf-8").replace(
+                        BEHAVIOURAL_COMMAND, command
+                    ),
+                    encoding="utf-8",
+                )
+                document = json.loads(path.read_text(encoding="utf-8"))
+                for check in document["checks"]:
+                    if check.get("kind") == "command":
+                        check["command"] = command
+                path.write_text(json.dumps(document), encoding="utf-8")
+                ledger = project_ledger()
+                module.probe_projects(ledger, root, now=NOW)
+                row = ledger["rows"][0]
+                self.assertEqual(row["verdict"], "UNPROVEN", label)
+                self.assertIn(needle, row["reason"], label)
+
+    def test_a_command_not_declared_in_the_manifest_is_refused(self) -> None:
+        module = load_verify_claims()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            receipt(
+                root,
+                checks=[
+                    {
+                        "id": "FIXTURE-project",
+                        "check": "project",
+                        "kind": "snapshot",
+                        "severity": "P0",
+                        "description": "the fixture project row",
+                        "result": "pass",
+                        "detail": "project row",
+                    },
+                    {
+                        "id": "FIXTURE-undeclared",
+                        "kind": "command",
+                        "severity": "P0",
+                        "description": "an undeclared behavioural check",
+                        "command": BEHAVIOURAL_COMMAND,
+                        "exit": 0,
+                        "result": "pass",
+                        "detail": "exit 0",
+                    },
+                ],
+            )
+            ledger = project_ledger()
+            module.probe_projects(ledger, root, now=NOW)
+        row = ledger["rows"][0]
+        self.assertEqual(row["verdict"], "UNPROVEN")
+        self.assertIn("not declared in the manifest's gate_checks", row["reason"])
+
+    def test_a_project_without_the_design_pack_snapshot_is_unproven(self) -> None:
+        module = load_verify_claims()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            receipt(root)
+            for relative in (
+                "docs/design/data/manifest.json",
+                "docs/design/data/programme.json",
+                "docs/design/data/work.json",
+                "docs/design/docs/outputs.js",
+            ):
+                (root / relative).unlink()
+            ledger = project_ledger()
+            module.probe_projects(ledger, root, now=NOW)
+        row = ledger["rows"][0]
+        self.assertEqual(row["verdict"], "UNPROVEN")
+        self.assertIn("snapshot is absent", row["reason"])
+
+    def test_a_proven_project_without_a_receipt_file_is_refused(self) -> None:
+        module = load_verify_claims()
+        row = {
+            "id": "project:FIXTURE",
+            "kind": "project",
+            "subject": "FIXTURE",
+            "verdict": "PROVEN",
+            "verified_by": "verify-claims --projects",
+            "evidence": {
+                "sha256": "0" * 64,
+                "recorded_at": "2026-12-09T10:00:00+00:00",
+            },
+            "reason": "",
+            "remediation_issue": None,
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            failures = module.check_rows(
+                {"schema": module.SCHEMA, "rows": [row]},
+                staleness=False,
+                now=NOW,
+                root=pathlib.Path(tmp),
+            )
+        self.assertTrue(
+            any(
+                "PROVEN project without an acceptance receipt evidence file" in failure
+                for failure in failures
+            ),
+            failures,
+        )
 
     def test_a_stale_receipt_is_unproven(self) -> None:
         module = load_verify_claims()
@@ -2820,9 +2947,15 @@ class ProofRule(unittest.TestCase):
         },
     }
 
+    COMMIT_SCENARIO = "c" * 40
+    COMMIT_LIVE = "d" * 40
+    COMMIT_COMMAND = "a" * 40
+    COMMIT_CI = "b" * 40
+
     PROOFS = (
         {
             "kind": "scenario_run",
+            "commit": COMMIT_SCENARIO,
             "run_id": "run-1",
             "verify": "P1.1",
             "scenario_key": "a-scenario",
@@ -2831,6 +2964,7 @@ class ProofRule(unittest.TestCase):
         },
         {
             "kind": "live_probe",
+            "commit": COMMIT_LIVE,
             "command": "POST /api/actions/x/invocations",
             "exit": 200,
             "output_sha256": "0" * 64,
@@ -2839,29 +2973,82 @@ class ProofRule(unittest.TestCase):
         },
         {
             "kind": "command_receipt",
-            "command": "python3 scripts/check-example.py",
+            "command": BEHAVIOURAL_COMMAND,
             "exit": 0,
-            "revision": "a" * 40,
+            "revision": COMMIT_COMMAND,
             "output_sha256": "0" * 64,
             "verified_by": "verifier",
         },
         {
             "kind": "ci_merge_sha",
+            "commit": COMMIT_CI,
             "run_id": "12345",
-            "head_sha": "b" * 40,
+            "head_sha": COMMIT_CI,
             "conclusion": "success",
             "check": "checks",
         },
     )
 
-    def output_row(self, proof: dict | None = None, verdict: str = "PROVEN") -> dict:
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = pathlib.Path(tmp.name)
+        data = self.root / "docs" / "design" / "data"
+        data.mkdir(parents=True)
+        (data / "work.json").write_text(
+            json.dumps(
+                {
+                    "runs": [
+                        {
+                            "id": "run-1",
+                            "status": "succeeded",
+                            "scenario_keys": ["P1.1", "a-scenario"],
+                        },
+                        {
+                            "id": "run-2",
+                            "status": "failed",
+                            "scenario_keys": ["P1.1", "a-scenario"],
+                        },
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        receipt_path = self.root / "docs" / "evidence" / "proof-receipt.json"
+        receipt_path.parent.mkdir(parents=True)
+        receipt_path.write_text('{"schema":"proof-receipt/v1","behaviour":true}\n', encoding="utf-8")
+        self.receipt_sha = sha256(receipt_path)
+
+    def output_row(
+        self,
+        proof: dict | None = None,
+        verdict: str = "PROVEN",
+        *,
+        bind: bool = True,
+        **evidence_overrides,
+    ) -> dict:
         evidence = json.loads(json.dumps(self.PAGE_EVIDENCE))
         if proof is not None:
             evidence["proof"] = proof
+            if bind:
+                evidence["file"] = "docs/evidence/proof-receipt.json"
+                evidence["sha256"] = self.receipt_sha
+                kind = proof.get("kind")
+                commit = (
+                    proof.get("revision")
+                    if kind == "command_receipt"
+                    else proof.get("head_sha")
+                    if kind == "ci_merge_sha"
+                    else proof.get("commit")
+                )
+                if commit:
+                    evidence["commit"] = commit
+        evidence.update(evidence_overrides)
         return {
             "id": "output:claim",
             "kind": "output",
             "subject": "claim",
+            "category": "claim",
             "verdict": verdict,
             "verified_by": "verify-claims --outputs",
             "evidence": evidence,
@@ -2869,15 +3056,42 @@ class ProofRule(unittest.TestCase):
             "remediation_issue": None,
         }
 
+    def category_row(self, verdict: str = "PROVEN", *, not_proven: int = 0) -> dict:
+        return {
+            "id": "output-category:claim",
+            "kind": "output-category",
+            "subject": "claim",
+            "category": "claim",
+            "verdict": verdict,
+            "verified_by": "verify-claims --outputs --recategorize",
+            "reason": "1 sampled page(s) served, no skeleton, provenance recorded",
+            "remediation_issue": None,
+            "evidence": {
+                "sha256": "0" * 64,
+                "recorded_at": "2026-12-09T10:00:00+00:00",
+                "detail": {
+                    "sample": 1,
+                    "served": 1,
+                    "skeletons": 0,
+                    "unprovenance": 0,
+                    "false_sample": 0,
+                    "not_proven": not_proven,
+                },
+            },
+        }
+
     # U3.3 proof rule: the four behavioural proof kinds and their refusals.
     def test_each_behavioural_proof_kind_proves_a_claim(self) -> None:
         module = load_verify_claims()
         for proof in self.PROOFS:
             row = self.output_row(proof)
-            self.assertIsNone(module.output_proof_problem(row), proof["kind"])
+            self.assertIsNone(module.output_proof_problem(row, root=self.root), proof["kind"])
             self.assertEqual(
                 module.check_rows(
-                    {"schema": module.SCHEMA, "rows": [row]}, staleness=False, now=NOW
+                    {"schema": module.SCHEMA, "rows": [row]},
+                    staleness=False,
+                    now=NOW,
+                    root=self.root,
                 ),
                 [],
                 proof["kind"],
@@ -2886,18 +3100,65 @@ class ProofRule(unittest.TestCase):
         malformed = (
             ({**self.PROOFS[0], "status": "failed"}, "not succeeded"),
             ({**self.PROOFS[0], "run_id": ""}, "run_id"),
+            ({**self.PROOFS[0], "scenario_keys": []}, "scenario_keys"),
+            ({**self.PROOFS[0], "scenario_keys": ["a-scenario"]}, "do not carry"),
+            ({**self.PROOFS[0], "run_id": "run-2"}, "not succeeded"),
+            ({**self.PROOFS[0], "run_id": "run-unknown"}, "not recorded"),
             ({**self.PROOFS[1], "exit": 500}, "2xx"),
+            ({**self.PROOFS[1], "output_sha256": "abc"}, "sha256"),
+            ({**self.PROOFS[1], "verified_by": ""}, "verifier"),
+            ({**self.PROOFS[2], "command": "true"}, "trivial"),
+            (
+                {**self.PROOFS[2], "command": "python3 scripts/check-t15-gate.py --self-test"},
+                "self-test",
+            ),
+            (
+                {
+                    **self.PROOFS[2],
+                    "command": "python3 scripts/ci/programme-record.py --check --action pm.get",
+                },
+                "record read",
+            ),
+            ({**self.PROOFS[2], "command": "python3 scripts/example.py"}, "no behavioural test runner"),
             ({**self.PROOFS[2], "exit": 1}, "not 0"),
             ({**self.PROOFS[2], "revision": "abc123"}, "40-hex"),
             ({**self.PROOFS[3], "head_sha": "abc"}, "40-hex"),
             ({**self.PROOFS[3], "conclusion": "failure"}, "success"),
+            ({**self.PROOFS[3], "run_id": ""}, "run_id"),
         )
         for proof, needle in malformed:
             row = self.output_row(proof)
-            self.assertIsNotNone(module.output_proof_problem(row))
-            self.assertIn(needle, module.output_proof_problem(row) or "")
+            problem = module.output_proof_problem(row, root=self.root)
+            self.assertIsNotNone(problem, proof)
+            self.assertIn(needle, problem or "", proof)
             refused = module.check_rows(
-                {"schema": module.SCHEMA, "rows": [row]}, staleness=False, now=NOW
+                {"schema": module.SCHEMA, "rows": [row]},
+                staleness=False,
+                now=NOW,
+                root=self.root,
+            )
+            self.assertTrue(any("PROVEN output rests on page existence" in f for f in refused), refused)
+
+    def test_a_proof_must_be_bound_to_a_hashed_evidence_file(self) -> None:
+        module = load_verify_claims()
+        proof = self.PROOFS[2]
+        cases = (
+            (self.output_row(proof, bind=False), "evidence.file is absent"),
+            (
+                self.output_row(proof, file="docs/evidence/absent.json"),
+                "does not exist",
+            ),
+            (self.output_row(proof, sha256="f" * 64), "does not hash"),
+            (self.output_row(proof, commit="e" * 40), "does not match the receipt commit"),
+            (self.output_row(proof, file="../outside.json"), "escapes the repository root"),
+        )
+        for row, needle in cases:
+            self.assertIn(needle, module.output_proof_problem(row, root=self.root) or "")
+            refused = module.check_rows(
+                {"schema": module.SCHEMA, "rows": [row]},
+                staleness=False,
+                now=NOW,
+                root=self.root,
             )
             self.assertTrue(any("PROVEN output rests on page existence" in f for f in refused), refused)
 
@@ -2905,39 +3166,65 @@ class ProofRule(unittest.TestCase):
     def test_page_existence_never_proves_an_output_claim(self) -> None:
         module = load_verify_claims()
         row = self.output_row(None)
-        self.assertIn("page existence proves the page", module.output_proof_problem(row) or "")
+        self.assertIn(
+            "page existence proves the page", module.output_proof_problem(row, root=self.root) or ""
+        )
         refused = module.check_rows(
-            {"schema": module.SCHEMA, "rows": [row]}, staleness=False, now=NOW
+            {"schema": module.SCHEMA, "rows": [row]},
+            staleness=False,
+            now=NOW,
+            root=self.root,
         )
         self.assertTrue(any("PROVEN output rests on page existence" in f for f in refused), refused)
         # The build derivation downgrades a page-only PROVEN row, keeping its observation.
-        module.derive_output_claim(row)
+        module.derive_output_claim(row, self.root)
         self.assertEqual(row["verdict"], "UNPROVEN")
         self.assertIn("page existence proves the page", row["reason"])
         self.assertEqual(row["remediation_issue"], "#2997")
         self.assertIs(row["evidence"]["detail"]["gate_resolved"], True)
         # A valid behavioural proof survives the build derivation.
         kept = self.output_row(self.PROOFS[0])
-        module.derive_output_claim(kept)
+        module.derive_output_claim(kept, self.root)
         self.assertEqual(kept["verdict"], "PROVEN")
-        # A category whose sampled pages are not PROVEN is not PROVEN either.
-        category = {
-            "id": "output-category:claim",
-            "kind": "output-category",
-            "subject": "claim",
-            "verdict": "UNPROVEN",
-            "reason": "1 of 1 sampled page(s) are not PROVEN in the ledger",
-            "remediation_issue": "#2997",
-            "evidence": {
-                "sha256": "0" * 64,
-                "recorded_at": "2026-12-09T10:00:00+00:00",
-                "detail": {"sample": 1, "served": 1, "skeletons": 0, "unprovenance": 0,
-                           "false_sample": 0, "not_proven": 1},
-            },
-        }
-        ledger = {"schema": module.SCHEMA, "rows": [row, category]}
+
+    # U3.3 proof rule: a category is validated against its member rows, never its own counters.
+    def test_a_category_is_validated_against_its_member_rows(self) -> None:
+        module = load_verify_claims()
+        unproven_member = self.output_row(None, verdict="UNPROVEN")
+        category = self.category_row("PROVEN", not_proven=0)
+        refused = module.check_rows(
+            {"schema": module.SCHEMA, "rows": [unproven_member, category]},
+            staleness=False,
+            now=NOW,
+            root=self.root,
+        )
+        self.assertTrue(any("PROVEN output category outruns its sample" in f for f in refused), refused)
+        self.assertIn(
+            "not PROVEN",
+            module.category_proof_problem(category, [unproven_member, category], root=self.root) or "",
+        )
+        # A category whose sampled members each carry a valid behavioural proof is PROVEN.
+        proven_member = self.output_row(self.PROOFS[0])
         self.assertEqual(
-            module.check_rows(ledger, staleness=False, now=NOW), []
+            module.check_rows(
+                {"schema": module.SCHEMA, "rows": [proven_member, category]},
+                staleness=False,
+                now=NOW,
+                root=self.root,
+            ),
+            [],
+        )
+        # The same ledger with a page-only UNPROVEN category row keeps its honest verdict.
+        honest = self.category_row("UNPROVEN", not_proven=1)
+        honest["reason"] = "1 of 1 sampled page(s) are not PROVEN in the ledger"
+        self.assertEqual(
+            module.check_rows(
+                {"schema": module.SCHEMA, "rows": [unproven_member, honest]},
+                staleness=False,
+                now=NOW,
+                root=self.root,
+            ),
+            [],
         )
 
 

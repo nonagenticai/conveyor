@@ -569,6 +569,12 @@ DATA=(
   "bash scripts/ci/tests/principles_page_successor.sh PF5PAGE.1"
   "bash scripts/ci/tests/principles_page_successor.sh PF5PAGE.2"
   "bash scripts/ci/tests/principles_page_successor.sh PF5PAGE.3"
+  # #3737 U3.3: a claim is PROVEN only by a hash-bound behavioural probe; page existence
+  # proves a page. Wired into the gate source so the proof rule cannot rot unwatched.
+  "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.1"
+  "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2"
+  "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.3"
+  "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.4"
   "bash scripts/ci/tests/d100_live_register.sh D100REG.1"
   "bash scripts/ci/tests/d100_live_register.sh D100REG.2"
   "bash scripts/ci/tests/benefit_baselines_pt1.sh PT1BASE.1"
