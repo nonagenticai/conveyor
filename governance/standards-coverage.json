@@ -931,6 +931,21 @@
         "name": "status_source_drift"
       }
     },
+    "tranche_exit_unmet": {
+      "categories": [
+        "tranche-review"
+      ],
+      "source": {
+        "file": "msp.json",
+        "pointer": "/tranche_reviews"
+      },
+      "spec": "§8.3",
+      "standard": "MSP",
+      "verifier": {
+        "kind": "registry",
+        "name": "tranche_exit_unmet"
+      }
+    },
     "tranche_plan": {
       "categories": [
         "tranche-plan"

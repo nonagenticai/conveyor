@@ -3,6 +3,7 @@ name: programme-manager
 description: Use when a tranche boundary, end-of-tranche review, programme register or baseline update, declared-vs-authorised-vs-delivered reconciliation, or closure/retirement gate (#302/#303) is in scope; or when tranches 4–13's retrospective reviews must be prepared. Prepares evidence; the sponsoring group decides.
 allowed-actions:
   - tranches.review
+  - tranches.authorise
   - tranches.review_list
   - tranches.list
   - documents.compose
@@ -30,7 +31,7 @@ control. Never sign the decision.
 | Tranche rows, baselines, reviews | `docs/SPEC_V2.md` §8.3 |
 | Issue programme fields | `docs/plans/03-DELIVERY.md` § "Issue content contract" |
 | Live register | `seed/programme-definition.json`, `docs/design/data/programme.json` |
-| Instruments | `scripts/build-coverage.py --check`, `scripts/audit-programme-conformance.py`, `scripts/ci/board.py` |
+| Instruments | `scripts/build-coverage.py --check`, `scripts/audit-programme-conformance.py`, `scripts/check-tranche-exit.py`, `scripts/ci/board.py` |
 | Queue truth | `issue-sweep` (read it; do not duplicate it) |
 | Owner decision | 2026-11-25 — tranches 4–13 are authorised by retrospective reviews: **nine reviews now (4–12), tranche 13 when T12 delivers**, each recording continue/pause/stop and authorising the next, the last tranche closing terminally. **No consolidated review, no re-plan.** |
 
@@ -56,17 +57,27 @@ control. Never sign the decision.
 3. **Check the tranche's exit set.** A project closure is not a tranche gate; a declared output
    that is unpublished is an exception, not a pass. Record `absent`/`unmeasured` rather than
    inferring.
-4. **Prepare the review document** to P0's `tranche-review` category: Evidence, Benefit status,
+4. **Gate the tranche exit before a passing review or authorisation.** Before recording a
+   `tranches.review` with decision `continue` or `close`, or a `tranches.authorise`, run
+   `python3 scripts/check-tranche-exit.py --tranche <N> --snapshot <fresh>` and require exit 0:
+   every member project of the tranche must have a green acceptance receipt whose
+   `snapshot.git_sha` equals the snapshot manifest `git_sha`. A red, stale or missing member
+   exits 1 and **refuses** the passing review/authorisation — record `pause` instead (it
+   authorises nothing). `scripts/programme-record.py` enforces this precondition for those acts:
+   pass `--gate-snapshot <fresh>` and the write is invoked only when the gate exits 0. A
+   recorded `continue`/`close` review over an unmet exit fails the audit rule
+   `tranche_exit_unmet`.
+5. **Prepare the review document** to P0's `tranche-review` category: Evidence, Benefit status,
    Risk and issue register, Decision. Leave the Decision block **blank**; the sponsoring group
    fills it. A review row without a `document_id`/URL is incomplete.
-5. **Tranches 4–13: prepare the retrospective reviews, one per tranche.** Nine now (4–12); tranche
+6. **Tranches 4–13: prepare the retrospective reviews, one per tranche.** Nine now (4–12); tranche
    13 when T12 delivers. Each records continue/pause/stop on its evidence and authorises the next;
    the last tranche closes terminally.
    Do not propose a single consolidated review or a re-plan — the 2026-11-25 owner decision
    forbids both. Re-use a committed review pack; do not re-author one.
-6. **A re-baseline goes through change control**, never through the review; the review does not
+7. **A re-baseline goes through change control**, never through the review; the review does not
    rewrite the baseline. Record the change request as its own row.
-7. **Hand the review to the sponsoring group.** The approval gate records the decision with a
+8. **Hand the review to the sponsoring group.** The approval gate records the decision with a
    distinct approver and a delegation reference; if the decision is not recorded, the review is
    pending, not passed.
 
@@ -90,6 +101,10 @@ control. Never sign the decision.
 - **Refused: one consolidated review of tranches 4–13 is not the 2026-11-25 decision; prepare the
   nine retrospective reviews (4–12) and tranche 13 after T12.**
 - **Refused: a re-baseline is a change-control act, not a review edit.**
+- **Refused: tranche `<N>` exit unmet — `<member>` is `<red|stale|missing>`; a passing
+  `tranches.review` (`continue`/`close`) or `tranches.authorise` requires
+  `python3 scripts/check-tranche-exit.py --tranche <N> --snapshot <fresh>` to exit 0. Record
+  `pause` instead; it authorises nothing.**
 - Never sign continue/pause/stop or the terminal close, or write the sponsoring group's approval.
 
 ## Handoffs
@@ -106,6 +121,7 @@ control. Never sign the decision.
 ## Verify
 
 ```bash
+python3 scripts/check-tranche-exit.py --tranche <N> --snapshot <fresh>
 python3 scripts/build-coverage.py --check
 node docs/design/scripts/check-coverage.cjs
 TOKEN=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["token"])' ~/.conveyor/<tenant>.token)

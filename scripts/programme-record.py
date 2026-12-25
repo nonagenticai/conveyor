@@ -64,19 +64,36 @@ A create whose read input is the created row's id needs no --read-id-from-output
 READBACK_ID_FROM_OUTPUT table supplies the field, unless --read-input (or an explicit
 --read-id-from-output) overrides it.
 
+Tranche exit gate: a passing `tranches.review` (`continue` or `close`) and every
+`tranches.authorise` require `--gate-snapshot DIR` (a fresh snapshot, built BEFORE the write)
+and run `scripts/check-tranche-exit.py`'s shared gate (`scripts/tranche_exit_gate.py`) over
+the reviewed tranche — resolved by `input.id` for a review and by `input.review_id` for an
+authorisation. If any member project is red, stale (receipt `snapshot.git_sha` differs from the
+snapshot manifest `git_sha`) or missing a receipt, the command exits non-zero naming the
+blocking members and invokes no transport. A `pause` or `stop` review authorises nothing and
+is recorded without the gate. Override the receipts directory with `--gate-evidence-dir DIR`
+(default `docs/evidence/rework`).
+
 Python 3 stdlib only; no shell strings, no network libraries.
 """
 
 import argparse
 import json
 import os
+from pathlib import Path
 import shlex
 import subprocess
 import sys
 import tempfile
 import uuid
 
+SCRIPTS = Path(__file__).resolve().parent
+if str(SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS))
+import tranche_exit_gate as tranche_gate  # noqa: E402
+
 DEFAULT_NAMESPACE = "conveyor"
+DEFAULT_GATE_EVIDENCE = Path(__file__).resolve().parent.parent / "docs" / "evidence" / "rework"
 DEFAULT_DEPLOY = "deploy/conveyor"
 DEFAULT_CONTAINER = "conveyor"
 DEFAULT_TENANT = "nonagentic"
@@ -359,6 +376,63 @@ def require_evidence(path):
         fail(f"evidence path does not exist: {path}")
 
 
+def tranche_exit_gate_check(action, payload, gate_snapshot, gate_evidence_dir):
+    """Refuse a passing tranche review/authorisation unless check-tranche-exit exits 0.
+
+    Returns None when the action is not gated (a pause/stop review authorises nothing).
+    Otherwise resolves the reviewed tranche from the fresh snapshot, judges its member
+    receipts at the snapshot git_sha, and fails before any transport call when the exit is
+    unmet or the snapshot cannot resolve the tranche.
+    """
+    tranche_id = None
+    review_id = None
+    if action == "tranches.review":
+        decision = str(payload.get("decision") or "").strip()
+        if decision not in tranche_gate.GATED_REVIEW_DECISIONS:
+            return None
+        tranche_id = payload.get("id")
+        if not tranche_id:
+            fail("tranches.review needs input.id (the tranche) to run the tranche-exit gate")
+    elif action == "tranches.authorise":
+        review_id = payload.get("review_id")
+        if not review_id:
+            fail("tranches.authorise needs input.review_id to run the tranche-exit gate")
+    else:
+        return None
+    if not gate_snapshot:
+        fail(
+            f"{action}: a passing tranche review/authorisation requires --gate-snapshot DIR "
+            "(the fresh snapshot) and exits 0 from scripts/check-tranche-exit.py"
+        )
+    snapshot = Path(gate_snapshot)
+    if not snapshot.is_dir():
+        fail(f"{action}: --gate-snapshot {gate_snapshot} is not a directory")
+    try:
+        number = tranche_gate.resolve_tranche_number(
+            snapshot,
+            tranche_id=None if review_id else str(tranche_id),
+            review_id=str(review_id) if review_id else None,
+        )
+    except ValueError as error:
+        fail(f"{action}: {error}")
+    evidence = Path(gate_evidence_dir) if gate_evidence_dir else DEFAULT_GATE_EVIDENCE
+    try:
+        report = tranche_gate.judge_snapshot(snapshot, evidence, number)
+    except (OSError, ValueError, KeyError) as error:
+        fail(f"{action}: tranche-exit gate cannot read the snapshot {snapshot}: {error}")
+    if not report["ready"]:
+        fail(
+            f"{action}: tranche {number} exit unmet — "
+            + "; ".join(report["blocking"])
+            + " (run: python3 scripts/check-tranche-exit.py --tranche "
+            + str(number)
+            + " --snapshot "
+            + str(snapshot)
+            + ")"
+        )
+    return report
+
+
 def resolve_readback(action, write_input, read_action_arg, read_input_arg):
     read_action = read_action_arg or READBACK_MAP.get(action)
     if not read_action:
@@ -504,6 +578,9 @@ def run_record(args, transport):
         return 0
 
     require_evidence(args.evidence)
+    tranche_exit_gate_check(
+        action, payload, args.gate_snapshot, args.gate_evidence_dir
+    )
     snapshot_source = READBACK_SNAPSHOT.get(action) if args.snapshot else None
     if snapshot_source:
         read_action = f"snapshot:{snapshot_source[1]}"
@@ -718,13 +795,57 @@ def self_test():
         "PROGRAMME_RECORD_LOG": log,
     }
     real_env = {"CONVEYOR_SSH_KEY": "/keys/none", "CONVEYOR_HOST": "ops@example.invalid"}
-    write_input = '{"programme_id":"p1","note":"write"}'
+
+    # The tranche-exit gate fixture: a fresh snapshot at head-1 with tranche 0 (member M1),
+    # a continue review R, and one receipt in the gate evidence directory.
+    gate_snapshot = os.path.join(workdir, "gate-snapshot")
+    gate_evidence = os.path.join(workdir, "gate-evidence")
+    os.makedirs(gate_snapshot)
+    os.makedirs(gate_evidence)
+    with open(os.path.join(gate_snapshot, "manifest.json"), "w", encoding="utf-8") as handle:
+        json.dump({"git_sha": "head-1"}, handle)
+    with open(os.path.join(gate_snapshot, "programme.json"), "w", encoding="utf-8") as handle:
+        json.dump(
+            {"projects": [{"key": "M1", "status": "active", "meta": {"tranche": 0}}]},
+            handle,
+        )
+    with open(os.path.join(gate_snapshot, "msp.json"), "w", encoding="utf-8") as handle:
+        json.dump(
+            {
+                "tranches": [{"id": "tranche-1", "number": 0, "state": "in_review"}],
+                "tranche_reviews": [
+                    {
+                        "id": "review-1",
+                        "tranche_id": "tranche-1",
+                        "decision": "continue",
+                    }
+                ],
+            },
+            handle,
+        )
+
+    def gate_receipt(verdict="green", sha="head-1"):
+        with open(os.path.join(gate_evidence, "M1.json"), "w", encoding="utf-8") as handle:
+            json.dump(
+                {
+                    "project": "M1",
+                    "verdict": verdict,
+                    "snapshot": {"git_sha": sha},
+                    "checks": [],
+                },
+                handle,
+            )
+
+    gate_receipt()
+    gate_argv = ["--gate-snapshot", gate_snapshot, "--gate-evidence-dir", gate_evidence]
+    write_input = '{"review_id":"review-1","programme_id":"p1","note":"write"}'
     read_input = '{"programme_id":"p1","note":"read"}'
     write_argv = [
         "--action", "tranches.authorise",
         "--input", write_input,
         "--read-input", read_input,
         "--evidence", evidence,
+        *gate_argv,
     ]
 
     run_case(
@@ -801,6 +922,86 @@ def self_test():
         True,
         verify_write,
     )
+
+    # Tranche exit gate: a stale, red or missing member receipt refuses the passing act before
+    # any transport call; a green fresh receipt admits it; a pause review authorises nothing.
+    gate_receipt(sha="head-0")
+    run_case(
+        "tranche-exit gate refuses authorise on a stale receipt",
+        write_argv,
+        fake_env,
+        False,
+        lambda completed: (
+            [] if "stale" in (completed.stdout + completed.stderr).lower()
+            else ["refusal does not name the stale member"]
+        ) + ([] if not os.path.exists(log) else ["the transport was called"]),
+    )
+
+    gate_receipt(verdict="red")
+    continue_argv = [
+        "--action", "tranches.review",
+        "--input", '{"id":"tranche-1","decision":"continue"}',
+        "--read-input", '{"programme_id":"p1"}',
+        "--evidence", evidence,
+        *gate_argv,
+    ]
+    run_case(
+        "tranche-exit gate refuses a continue review on a red member",
+        continue_argv,
+        fake_env,
+        False,
+        lambda completed: (
+            [] if "red" in (completed.stdout + completed.stderr).lower()
+            else ["refusal does not name the red member"]
+        ) + ([] if not os.path.exists(log) else ["the transport was called"]),
+    )
+
+    os.remove(os.path.join(gate_evidence, "M1.json"))
+    run_case(
+        "tranche-exit gate refuses on a missing receipt",
+        continue_argv,
+        fake_env,
+        False,
+        lambda completed: (
+            [] if "missing" in (completed.stdout + completed.stderr).lower()
+            else ["refusal does not name the missing receipt"]
+        ) + ([] if not os.path.exists(log) else ["the transport was called"]),
+    )
+
+    run_case(
+        "tranche-exit gate requires --gate-snapshot for a passing act",
+        [
+            "--action", "tranches.authorise",
+            "--input", write_input,
+            "--read-input", read_input,
+            "--evidence", evidence,
+        ],
+        fake_env,
+        False,
+        lambda completed: (
+            [] if "gate-snapshot" in (completed.stdout + completed.stderr).lower()
+            else ["refusal does not name --gate-snapshot"]
+        ) + ([] if not os.path.exists(log) else ["the transport was called"]),
+    )
+
+    gate_receipt(verdict="red")
+    pause_argv = [
+        "--action", "tranches.review",
+        "--input", '{"id":"tranche-1","decision":"pause"}',
+        "--read-input", '{"programme_id":"p1"}',
+        "--evidence", evidence,
+    ]
+    run_case(
+        "a pause review authorises nothing and is recorded without the gate",
+        pause_argv,
+        fake_env,
+        True,
+        lambda completed: (
+            [] if actions() == ["tranches.review", "tranches.review_list"]
+            else [f"calls were {actions()!r}"]
+        ),
+    )
+    gate_receipt()
 
     def verify_quiet_read(completed):
         problems = []
@@ -1281,6 +1482,19 @@ def main(argv=None):
         help="run this command after the write to refresh --snapshot before the read-back",
     )
     parser.add_argument("--evidence", metavar="PATH", help="required for a write")
+    parser.add_argument(
+        "--gate-snapshot",
+        metavar="DIR",
+        help=(
+            "fresh snapshot the tranche-exit gate judges before a passing tranches.review "
+            "(continue/close) or tranches.authorise write; required for those acts"
+        ),
+    )
+    parser.add_argument(
+        "--gate-evidence-dir",
+        metavar="DIR",
+        help="acceptance receipts directory for the tranche-exit gate (default docs/evidence/rework)",
+    )
     parser.add_argument("--approval-id", metavar="UUID", help="approved gate for the write")
     parser.add_argument("--actor-id", metavar="UUID", help="act as this actor")
     parser.add_argument(

@@ -8,8 +8,13 @@ the live snapshot (`meta.tranche`), reads each member's latest acceptance receip
 only when every member is green **at the snapshot's head sha**.
 
 A receipt is fresh only when its `snapshot.git_sha` equals the snapshot manifest's `git_sha`;
-a green receipt from an older head proves nothing about this one. A member with no receipt is
-not green.
+a green receipt from an older head proves nothing about this one. A member with no receipt, or
+an unreadable receipt, is not green.
+
+The shared implementation lives in `scripts/tranche_exit_gate.py`; `scripts/programme-record.py`
+runs this gate before a passing `tranches.review` (`continue`/`close`) or a `tranches.authorise`
+write, and `scripts/audit-programme-conformance.py` reports the conformance rule
+`tranche_exit_unmet` for a recorded passing review whose exit is unmet.
 
 Usage:
     python3 scripts/check-tranche-exit.py --tranche 4 --snapshot /tmp/snap/data
@@ -30,6 +35,11 @@ import tempfile
 from pathlib import Path
 from typing import Any, NoReturn
 
+SCRIPTS = Path(__file__).resolve().parent
+if str(SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS))
+import tranche_exit_gate as gate  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_EVIDENCE = ROOT / "docs" / "evidence" / "rework"
 
@@ -48,55 +58,14 @@ def load_json(path: Path) -> Any:
         fail(f"{path} is not JSON: {error}")
 
 
-def members(snapshot: Path, tranche: int) -> list[dict[str, Any]]:
-    programme = load_json(snapshot / "programme.json")
-    found = [
-        project
-        for project in programme.get("projects") or []
-        if str((project.get("meta") or {}).get("tranche")) == str(tranche)
-    ]
-    return sorted(found, key=lambda project: project.get("key") or "")
-
-
 def judge(snapshot: Path, evidence_dir: Path, tranche: int) -> dict[str, Any]:
     manifest = load_json(snapshot / "manifest.json")
-    head = str(manifest.get("git_sha") or "")
-    rows: list[dict[str, Any]] = []
-    for project in members(snapshot, tranche):
-        key = str(project.get("key") or "?")
-        path = evidence_dir / f"{key}.json"
-        row: dict[str, Any] = {"key": key, "status": project.get("status")}
-        if not path.exists():
-            row.update(state="missing", reason=f"no receipt at {path}")
-            rows.append(row)
-            continue
-        receipt = load_json(path)
-        sha = str((receipt.get("snapshot") or {}).get("git_sha") or "")
-        verdict = receipt.get("verdict")
-        row["receipt_sha"] = sha
-        row["verdict"] = verdict
-        if sha != head:
-            row.update(
-                state="stale",
-                reason=f"receipt is at {sha or 'no sha'}, the snapshot is at {head}",
-            )
-        elif verdict != "green":
-            row.update(state="red", reason=f"verdict {verdict!r}")
-        else:
-            row.update(state="green", reason=f"{len(receipt.get('checks') or [])} checks")
-        rows.append(row)
-    bad = [row for row in rows if row["state"] != "green"]
-    return {
-        "schema": "tranche-exit/v1",
-        "tranche": tranche,
-        "snapshot_sha": head,
-        "members": rows,
-        "ready": not bad and bool(rows),
-        "blocking": [
-            f"{row['key']}: {row['state']} — {row['reason']}" for row in bad
-        ]
-        or ([] if rows else [f"tranche {tranche} has no members in the snapshot"]),
-    }
+    programme = load_json(snapshot / "programme.json")
+    if not isinstance(programme, dict):
+        fail(f"{snapshot / 'programme.json'} is not a JSON object")
+    if not isinstance(manifest, dict):
+        fail(f"{snapshot / 'manifest.json'} is not a JSON object")
+    return gate.judge_snapshot_docs(manifest, programme, evidence_dir, tranche)
 
 
 def print_report(report: dict[str, Any]) -> None:
@@ -175,6 +144,13 @@ def self_test() -> int:
     if report["ready"] or not any("A: missing" in line for line in report["blocking"]):
         failures.append(f"a missing receipt was not refused: {report['blocking']}")
 
+    # An unreadable receipt is not green either.
+    (evidence / "A.json").write_text("{not json", encoding="utf-8")
+    receipt("B")
+    report = judge(snapshot, evidence, 4)
+    if report["ready"] or not any("A: red" in line for line in report["blocking"]):
+        failures.append(f"an unreadable receipt was not refused: {report['blocking']}")
+
     # A tranche with no members is not ready.
     report = judge(snapshot, evidence, 9)
     if report["ready"] or not report["blocking"]:
@@ -184,7 +160,7 @@ def self_test() -> int:
         for failure in failures:
             print(f"SELFTEST FAIL: {failure}", file=sys.stderr)
         return 1
-    print(f"check-tranche-exit: self-test OK — {4} negative controls")
+    print(f"check-tranche-exit: self-test OK — {5} negative controls")
     return 0
 
 

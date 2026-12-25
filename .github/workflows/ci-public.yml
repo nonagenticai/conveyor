@@ -571,6 +571,9 @@ jobs:
       - name: ignored tests honesty
         run: bash scripts/ci/tests/ignored_tests_honesty.sh
 
+      - name: tranche exit gate (#3734)
+        run: bash scripts/ci/tests/tranche_exit_gate.sh
+
       # The CI package's own cases, types and lint (conveyor#2468). One runner replaces the
       # per-script invocation pattern. The package targets Python 3.14.6+ (PEP 758
       # `except A, B:`), which a hosted runner's system python3 predates, so uv supplies the
