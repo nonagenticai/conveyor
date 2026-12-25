@@ -4,6 +4,10 @@
 mod agent_context;
 #[path = "agent_provenance.rs"]
 mod agent_provenance;
+#[path = "b023_prompt_contract.rs"]
+mod b023_prompt_contract;
+#[path = "b023_review_batch.rs"]
+mod b023_review_batch;
 #[path = "blog_authoring_contract.rs"]
 mod blog_authoring_contract;
 #[path = "blog_divergent.rs"]

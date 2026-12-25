@@ -735,7 +735,7 @@ fn drive_review_sentences(
                         "target2" => "editor1",
                         _ => "editor2",
                     };
-                    Ok(json!({
+                    let target = json!({
                         "beat": "transfer",
                         "beat_text": "the transfer beat",
                         "dossier_slice": format!("the slice for {}", source_node),
@@ -743,7 +743,16 @@ fn drive_review_sentences(
                         "source": "editor_row",
                         "evidence": "the transfer sentence was judged",
                         "reason": "the editor failed the transfer row",
-                    }))
+                        "failures": [{
+                            "source": "editor_row",
+                            "evidence": "the transfer sentence was judged",
+                            "reason": "the editor failed the transfer row"
+                        }],
+                        "failures_text": "- [editor_row] the transfer sentence was judged\n  reason: the editor failed the transfer row"
+                    });
+                    let mut output = target.clone();
+                    output["targets"] = json!([target]);
+                    Ok(output)
                 }
                 id if id.starts_with("fix") => {
                     let attempt = id.trim_start_matches("fix");
@@ -762,14 +771,39 @@ fn drive_review_sentences(
                     let sections: ArticleSections =
                         serde_json::from_value(request.input["sections"].clone())
                             .expect("the apply input carries ArticleSections");
-                    let fixer: FixerRequest = match &request.input["request"] {
-                        Value::String(text) => serde_json::from_str(text)
-                            .expect("the fixer output is FixerRequest JSON"),
-                        other => serde_json::from_value(other.clone()).expect("FixerRequest"),
-                    };
-                    let next = apply_fixer(&sections, &fixer).expect("the failing beat exists");
+                    let requests = request.input["requests"]
+                        .as_array()
+                        .expect("the apply input carries the per-beat requests array");
+                    let mut next = sections.clone();
+                    let mut requested_beats = Vec::new();
+                    for raw in requests {
+                        let value = match raw.get("output") {
+                            Some(inner) => inner.clone(),
+                            None => raw.clone(),
+                        };
+                        let fixer: FixerRequest = match value {
+                            Value::String(text) => serde_json::from_str(&text)
+                                .expect("the fixer output is FixerRequest JSON"),
+                            other => serde_json::from_value(other).expect("FixerRequest"),
+                        };
+                        if !requested_beats.contains(&fixer.failing_beat) {
+                            requested_beats.push(fixer.failing_beat.clone());
+                        }
+                        next = apply_fixer(&next, &fixer).expect("the failing beat exists");
+                    }
                     let changed = changed_beats(&sections, &next);
-                    let output = json!({"sections": next, "changed_beats": changed});
+                    let unchanged_beats: Vec<String> = requested_beats
+                        .iter()
+                        .filter(|beat| sections.beats.get(*beat) == next.beats.get(*beat))
+                        .cloned()
+                        .collect();
+                    let output = json!({
+                        "sections": next,
+                        "changed_beats": changed,
+                        "unchanged_beats": unchanged_beats,
+                        "requested_beats": requested_beats,
+                        "progressed": true
+                    });
                     applied.insert(id.to_owned(), output.clone());
                     Ok(output)
                 }
