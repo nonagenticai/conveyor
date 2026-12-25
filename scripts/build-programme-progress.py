@@ -102,15 +102,16 @@ def load_receipts(directory: Path) -> dict[str, dict]:
 
 
 def _run_verifies(run: dict, card_id: str, spec_version, scenario: dict) -> bool:
-    """A succeeded run pinned to the card's spec carries the scenario's @verify id (or key)."""
+    """A succeeded run pinned to the card's current spec carries the scenario's @verify id/key.
+
+    The pin is required: a legacy run with no `work_package_spec_version` (or a stale version)
+    never verifies a current-spec scenario, because the spec may have changed since it ran.
+    """
     if not isinstance(run, dict) or str(run.get("card_id") or "") != card_id:
         return False
     if str(run.get("status") or "") != "succeeded":
         return False
-    if spec_version is not None and run.get("work_package_spec_version") not in (
-        None,
-        spec_version,
-    ):
+    if spec_version is None or run.get("work_package_spec_version") != spec_version:
         return False
     keys = {str(key) for key in run.get("scenario_keys") or [] if str(key).strip()}
     ids = {str(scenario.get("verify") or ""), str(scenario.get("key") or "")}
@@ -152,6 +153,11 @@ def compute_completion(
         str(board.get("id") or ""): str(board.get("project_id") or "")
         for board in work.get("boards") or []
         if isinstance(board, dict)
+    }
+    list_kinds = {
+        str(row.get("id") or ""): str(row.get("kind") or "")
+        for row in work.get("lists") or []
+        if isinstance(row, dict)
     }
 
     def project_key(pid=None, key=None) -> str:
@@ -200,12 +206,16 @@ def compute_completion(
             "key": str(p["key"]),
             "work_packages_total": 0,
             "work_packages_proven": 0,
-            "accepted_work_packages_verified_dod": 0,
+            "accepted_work_packages_dod_verified": 0,
             "scenarios_total": 0,
             "scenarios_verified": 0,
             "verified_runs": 0,
             "verified_scenario_keys": 0,
             "accepted_nodes": 0,
+            "open_wbs_nodes": 0,
+            "accepted_evidence_external": 0,
+            "open_cards": 0,
+            "open_runs": 0,
             "green_receipt": False,
             "green_receipt_at_baseline": False,
             "receipt_snapshot_sha": "",
@@ -215,30 +225,63 @@ def compute_completion(
         }
         for p in project_rows
     }
-    accepted_nodes_by_project: Counter = Counter()
+
+    def evidence_is_external(evidence) -> bool:
+        entries = evidence if isinstance(evidence, list) else [evidence]
+        for entry in entries:
+            if isinstance(entry, dict):
+                entry = entry.get("path") or entry.get("file") or ""
+            if not isinstance(entry, str):
+                continue
+            text = entry.strip()
+            if text.startswith(("/", "~")) or "/tmp/" in text:
+                return True
+        return False
+
     for node in msp.get("wbs_nodes") or []:
-        if not isinstance(node, dict) or node.get("kind") != "work_package":
+        if not isinstance(node, dict):
             continue
         pkey = project_key(pid=node.get("project_id"))
         if pkey not in per:
             continue
+        accepted = str(node.get("status") or "") == "accepted"
+        if accepted:
+            per[pkey]["accepted_nodes"] += 1
+            if evidence_is_external(node.get("evidence")):
+                per[pkey]["accepted_evidence_external"] += 1
+        else:
+            per[pkey]["open_wbs_nodes"] += 1
+        if node.get("kind") != "work_package":
+            continue
         card = cards.get(str(node.get("card_id") or "")) if node.get("card_id") else None
         spec_state = evaluate_card(card) if card else None
         scenarios = spec_state["scenarios"] if spec_state else []
+        dod_all = bool(scenarios) and all(s["dod"] for s in scenarios)
         verified_all = bool(scenarios) and all(s["verified"] for s in scenarios)
-        accepted = str(node.get("status") or "") == "accepted"
         per[pkey]["work_packages_total"] += 1
+        if accepted and dod_all:
+            per[pkey]["accepted_work_packages_dod_verified"] += 1
         if accepted and verified_all:
             per[pkey]["work_packages_proven"] += 1
-            per[pkey]["accepted_work_packages_verified_dod"] += 1
-    for node in msp.get("wbs_nodes") or []:
-        if not isinstance(node, dict) or node.get("status") != "accepted":
+
+    # Open cards and runs block a no-work-package project's closure evidence rule.
+    for card in cards.values():
+        pkey = card_project_key(card)
+        if pkey not in per:
             continue
-        pkey = project_key(pid=node.get("project_id"))
-        if pkey in per:
-            accepted_nodes_by_project[pkey] += 1
-    for pkey, record in per.items():
-        record["accepted_nodes"] = accepted_nodes_by_project.get(pkey, 0)
+        if (
+            list_kinds.get(str(card.get("list_id") or "")) in ("intake", "active", "waiting")
+            and not card.get("archived_at")
+        ):
+            per[pkey]["open_cards"] += 1
+    for run in runs:
+        pkey = project_key(pid=run.get("project_id"))
+        if pkey in per and str(run.get("status") or "") in (
+            "queued",
+            "running",
+            "waiting_approval",
+        ):
+            per[pkey]["open_runs"] += 1
 
     # Scenario evidence is counted across every spec'd card of the project (a run may verify an
     # open work package's scenario too; only accepted WPs with verified DoD count as proven).
@@ -276,28 +319,42 @@ def compute_completion(
             )
         record["evidence_count"] = (
             record["verified_scenario_keys"]
-            + record["accepted_work_packages_verified_dod"]
+            + record["accepted_work_packages_dod_verified"]
             + (1 if record["green_receipt"] else 0)
         )
-        record["done"] = bool(
-            record["green_receipt"]
-            and record["work_packages_proven"] == record["work_packages_total"]
-            and record["scenarios_verified"] == record["scenarios_total"]
-            and (
-                record["work_packages_total"] > 0
-                or record["accepted_nodes"] > 0
-                or record["evidence_count"] > 0
+        if record["work_packages_total"] > 0:
+            # Real proof: at least one accepted WP whose scenarios are all verified (DoD or a
+            # pinned succeeded run), every WP proven, every declared scenario verified, and a
+            # green receipt at the snapshot sha.
+            record["done"] = bool(
+                record["green_receipt"]
+                and record["work_packages_proven"] >= 1
+                and record["work_packages_proven"] == record["work_packages_total"]
+                and record["scenarios_total"] > 0
+                and record["scenarios_verified"] == record["scenarios_total"]
             )
-        )
+        else:
+            # Explicit no-work-package rule: green receipt at the snapshot sha, at least one
+            # accepted WBS node whose evidence paths are in-tree, no open WBS node, and no open
+            # card or run in the project's boards. A receipt alone is never done.
+            record["done"] = bool(
+                record["green_receipt"]
+                and record["accepted_nodes"] >= 1
+                and record["open_wbs_nodes"] == 0
+                and record["accepted_evidence_external"] == 0
+                and record["open_cards"] == 0
+                and record["open_runs"] == 0
+            )
 
     totals = {
         "projects_total": len(per),
         "projects_done": sum(1 for row in per.values() if row["done"]),
+        "projects_done_keys": sorted(key for key, row in per.items() if row["done"]),
         "projects_with_evidence": sum(1 for row in per.values() if row["evidence_count"] > 0),
         "work_packages_total": sum(1 for n in msp.get("wbs_nodes") or [] if isinstance(n, dict) and n.get("kind") == "work_package"),
         "work_packages_proven": sum(row["work_packages_proven"] for row in per.values()),
-        "accepted_work_packages_verified_dod": sum(
-            row["accepted_work_packages_verified_dod"] for row in per.values()
+        "accepted_work_packages_dod_verified": sum(
+            row["accepted_work_packages_dod_verified"] for row in per.values()
         ),
         "scenarios_total": sum(row["scenarios_total"] for row in per.values()),
         "scenarios_verified": sum(row["scenarios_verified"] for row in per.values()),
@@ -325,7 +382,8 @@ def latest_closure_reviews(
 
     The subject comes from the closure-review output metadata (`project_key`/`project_id`/`unit`)
     and the newest `published_at` wins. A latest review whose ledger row is absent is read from
-    its built page when available, else counted as 0 carried items with `carried: false`.
+    its built page when available; when the page is also absent its item count is UNKNOWN
+    (`carried: false`, `items: None`) and named in `latest_unknown`, never counted as zero.
     """
     metadata = {
         str(o.get("id") or ""): o
@@ -398,13 +456,11 @@ def latest_closure_reviews(
             if page is not None:
                 items = page
                 carried = True
-            else:
-                items = []
         latest[subject] = {
             "subject": subject,
             "review": review,
             "title": (row or {}).get("title") or (metadata.get(oid) or {}).get("title") or "",
-            "items": len(items),
+            "items": len(items) if items is not None else None,
             "published_at": at,
             "carried": carried,
         }
@@ -419,16 +475,21 @@ def latest_closure_reviews(
                     "superseded_by": review,
                 }
             )
+    latest_unknown = sorted(
+        row["subject"] for row in latest.values() if not row["carried"]
+    )
     return {
         "latest": latest,
         "superseded": superseded,
         "latest_reviews": len(latest),
-        "latest_items": sum(row["items"] for row in latest.values()),
+        "latest_items": sum(
+            row["items"] for row in latest.values() if isinstance(row["items"], int)
+        ),
+        "latest_items_complete": not latest_unknown,
+        "latest_unknown": latest_unknown,
+        "latest_unknown_count": len(latest_unknown),
         "superseded_reviews": len(superseded),
         "superseded_items": sum(row["items"] for row in superseded),
-        "uncarried_latest": sorted(
-            row["subject"] for row in latest.values() if not row["carried"]
-        ),
     }
 
 
@@ -467,15 +528,20 @@ def completion_section_lines(
         "|---|---|---|",
         f"| Work packages proven | **{fmt(completion['work_packages_proven'])} of "
         f"{fmt(completion['work_packages_total'])}** — accepted work packages whose linked card "
-        "spec verifies every scenario (approved DoD or succeeded scenario run) | `msp.json`, "
-        "`work.json` |",
+        "spec verifies every scenario (approved DoD row or pinned succeeded run carrying its "
+        "`@verify` id/key) | `msp.json`, `work.json` |",
+        f"| Accepted work packages with verified DoD rows | "
+        f"**{fmt(completion['accepted_work_packages_dod_verified'])}** — accepted WPs whose "
+        "spec DoD rows are all `verified: true` | `work.cards[].spec.dod` |",
         f"| Verified scenario runs | **{fmt(completion['verified_scenario_runs'])} succeeded runs** · "
         f"{fmt(completion['scenarios_verified'])} of {fmt(completion['scenarios_total'])} spec "
-        "scenarios verified | `work.runs`, `work.cards[].spec` |",
+        "scenarios verified (distinct pinned runs, not run-scenario pairs) | `work.runs`, "
+        "`work.cards[].spec` |",
         f"| Green receipts at the snapshot sha | **{fmt(completion['green_receipts_at_snapshot'])}** "
         "project receipt(s) green at the snapshot `git_sha` | `docs/evidence/rework/*.json` |",
         f"| Projects done | **{fmt(completion['projects_done'])} of "
-        f"{fmt(completion['projects_total'])}** evidence-complete projects; "
+        f"{fmt(completion['projects_total'])}** evidence-complete projects"
+        f" ({', '.join(completion['projects_done_keys']) or 'none'}); "
         f"{fmt(completion['projects_with_evidence'])} carry any evidence | computed |",
     ]
     if baseline_sha:
@@ -507,12 +573,17 @@ def completion_section_lines(
         )
     lines += [
         "",
-        "Completion is counted from verified scenario runs (a succeeded run whose "
-        "`scenario_keys` carries a spec scenario's `@verify` id or key), accepted work packages "
-        "whose DoD is verified, and green acceptance receipts pinned to the snapshot `git_sha`; "
-        "a project with no evidence reads not-done. The older studio headline counted only "
-        "card-linked work packages with an empty DoD evidence list, so it read 0/36 by "
-        "construction.",
+        "Completion is counted from verified scenario runs (a succeeded run pinned to the "
+        "card's current `work_package_spec_version` whose `scenario_keys` carries a spec "
+        "scenario's `@verify` id or key; a run without the pin never verifies), accepted work "
+        "packages whose DoD/scenarios are verified, and green acceptance receipts pinned to the "
+        "snapshot `git_sha`. A project with work packages is done only with a green receipt at "
+        "the snapshot sha, at least one accepted proven work package, every work package "
+        "proven and every scenario verified. A project with no work package is done only with "
+        "a green receipt at the snapshot sha, at least one accepted WBS node whose evidence is "
+        "in-tree, no open WBS node and no open card or run — a receipt alone is never done. "
+        "The older studio headline counted only card-linked work packages with an empty DoD "
+        "evidence list, so it read 0/36 by construction.",
         "",
     ]
     projects_with_rows = [
@@ -852,11 +923,17 @@ def main() -> int:
         f"**{typed_edges} typed dependencies** (`needs` edges) · **{untyped_edges}** untyped edges · "
         f"{len(dependency_edges.get('cycles') or [])} cycles | `msp.json` |"
     )
+    closure_unknown = (
+        f"; {fmt(closure_latest['latest_unknown_count'])} latest review(s) unknown "
+        f"({', '.join(closure_latest['latest_unknown'])}) — not carried, never counted as zero"
+        if closure_latest["latest_unknown"]
+        else ""
+    )
     add(
-        f"| Closure debt | **{fmt(closure_latest['latest_items'])} open items from the latest closure "
-        f"review per project** ({fmt(closure_latest['latest_reviews'])} latest reviews; "
+        f"| Closure debt | **{fmt(closure_latest['latest_items'])} open items from carried latest "
+        f"closure reviews** ({fmt(closure_latest['latest_reviews'])} latest reviews; "
         f"{fmt(closure_latest['superseded_reviews'])} superseded reviews / "
-        f"{fmt(closure_latest['superseded_items'])} historical items not counted) | `outputs.js`, "
+        f"{fmt(closure_latest['superseded_items'])} historical items not counted{closure_unknown}) | `outputs.js`, "
         "`docs/evidence/closure-open-items.json` |"
     )
     claims_total = len(claims_rows)
@@ -1310,17 +1387,18 @@ def main() -> int:
     add("")
     add(
         f"**Closure debt (latest review wins).** `docs/evidence/closure-open-items.json` carries "
-        f"{fmt(len(closure_rows))} closure reviews / {fmt(len(closure_items))} historical items. "
-        f"Selecting the latest published closure review per project ({date}) leaves "
+        f"{fmt(len(closure_rows))} closure reviews / {fmt(len(closure_items))} historical ledger "
+        f"items. Selecting the latest published closure review per project ({date}) leaves "
         f"**{fmt(closure_latest['latest_reviews'])} latest reviews and "
-        f"{fmt(closure_latest['latest_items'])} open items**; "
+        f"{fmt(closure_latest['latest_items'])} open items** in carried rows; "
         f"{fmt(closure_latest['superseded_reviews'])} superseded reviews "
         f"({fmt(closure_latest['superseded_items'])} items) are history and are not counted."
         + (
-            " Latest reviews without a carried ledger row: "
-            + ", ".join(closure_latest["uncarried_latest"])
+            " Latest reviews with NO carried ledger row or built page (count UNKNOWN, never "
+            "silently zero): "
+            + ", ".join(closure_latest["latest_unknown"])
             + "."
-            if closure_latest["uncarried_latest"]
+            if closure_latest["latest_unknown"]
             else ""
         )
     )

@@ -3883,6 +3883,16 @@ window.CONVEYOR_DELIVERY = (function () {
     list((work || {}).cards).forEach((card) => {
       if (card && card.id) cards.set(String(card.id), card);
     });
+    const boardProject = new Map();
+    list((work || {}).boards).forEach((board) => {
+      if (board && board.id) boardProject.set(String(board.id), String(board.project_id || ""));
+    });
+    const projectIds = new Set([...boardProject.values()].filter(Boolean));
+    list(wbs).forEach((node) => {
+      if (node && node.project_id) projectIds.add(String(node.project_id));
+    });
+    const scoped = projectIds.size > 0;
+    const inScope = (projectId) => !scoped || projectIds.has(String(projectId || ""));
     const runs = list((work || {}).runs).filter((run) => run && run.status === "succeeded");
     const specScenarios = (card) => {
       const spec = card && card.spec;
@@ -3898,38 +3908,41 @@ window.CONVEYOR_DELIVERY = (function () {
           const verify = String(scenario.verify || "");
           const ids = [verify, key].filter(Boolean);
           const dodVerified = dod.get(key) === true || dod.get(verify) === true;
-          const runVerified = runs.some((run) => {
+          const hits = runs.filter((run) => {
             if (String(run.card_id || "") !== String(card.id)) return false;
-            if (
-              spec.version != null &&
-              run.work_package_spec_version != null &&
-              run.work_package_spec_version !== spec.version
-            ) {
-              return false;
-            }
+            // The spec-version pin is required: a legacy run without it never verifies.
+            if (spec.version == null || run.work_package_spec_version !== spec.version) return false;
             const keys = list(run.scenario_keys).map(String);
             return ids.some((id) => keys.includes(id));
           });
-          return { key, verify, verified: dodVerified || runVerified, run: runVerified };
+          return {
+            key,
+            verify,
+            verified: dodVerified || hits.length > 0,
+            run: hits.length > 0,
+            runIds: hits.map((run) => String(run.id || "")).filter(Boolean),
+          };
         });
     };
     const stateByCard = new Map();
+    const verifiedRunKeys = new Set();
     let scenariosTotal = 0;
     let scenariosVerified = 0;
-    let verifiedRuns = 0;
     cards.forEach((card, id) => {
+      if (!inScope(boardProject.get(String(card.board_id || "")))) return;
       const scenarios = specScenarios(card);
       stateByCard.set(id, scenarios);
       scenarios.forEach((scenario) => {
         scenariosTotal += 1;
         if (scenario.verified) scenariosVerified += 1;
-        if (scenario.run) verifiedRuns += 1;
+        scenario.runIds.forEach((runId) => verifiedRunKeys.add(`${id}:${runId}`));
       });
     });
     let workPackagesTotal = 0;
     let workPackagesProven = 0;
     list(wbs).forEach((node) => {
       if (!node || node.kind !== "work_package") return;
+      if (!inScope(node.project_id)) return;
       workPackagesTotal += 1;
       const scenarios = stateByCard.get(String(node.card_id || "")) || [];
       const allVerified = scenarios.length > 0 && scenarios.every((row) => row.verified);
@@ -3940,7 +3953,7 @@ window.CONVEYOR_DELIVERY = (function () {
       work_packages_proven: workPackagesProven,
       scenarios_total: scenariosTotal,
       scenarios_verified: scenariosVerified,
-      verified_scenario_runs: verifiedRuns,
+      verified_scenario_runs: verifiedRunKeys.size,
     };
   }
 
@@ -3996,13 +4009,8 @@ window.CONVEYOR_DELIVERY = (function () {
           const dodVerified = dod.get(key) === true || dod.get(verify) === true;
           const hits = runs.filter((run) => {
             if (String(run.card_id || "") !== String(card.id)) return false;
-            if (
-              spec.version != null &&
-              run.work_package_spec_version != null &&
-              run.work_package_spec_version !== spec.version
-            ) {
-              return false;
-            }
+            // The spec-version pin is required: a legacy run without it never verifies.
+            if (spec.version == null || run.work_package_spec_version !== spec.version) return false;
             const keys = list(run.scenario_keys).map(String);
             return ids.some((id) => keys.includes(id));
           });

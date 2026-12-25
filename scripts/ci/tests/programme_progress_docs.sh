@@ -625,7 +625,27 @@ if len(texts) != len(set(texts)):
     problems.append("closure ledger carries duplicate items")
 if any(re.match(r"^(?:none\b|no open items\b)", t) for t in texts):
     problems.append("closure ledger carries a None./no-open-items entry")
-if f"{len(reviews)} closure reviews and {len(items)} open items" not in text:
+# #3735: the dossier reports the latest published closure review per project; older ledger
+# reviews are superseded history. The new wording names latest reviews / carried items, and the
+# ledger totals line still names the full ledger history; the old all-ledger wording is accepted
+# for a dossier generated before the change. Both must stay consistent with the ledger bounds.
+latest_match = re.search(
+    r"\*\*([0-9,]+) latest reviews and ([0-9,]+) open items\*\*", text
+)
+if latest_match:
+    latest_reviews = int(latest_match.group(1).replace(",", ""))
+    latest_items = int(latest_match.group(2).replace(",", ""))
+    if not (0 < latest_reviews <= len(reviews)):
+        problems.append(
+            f"dossier latest closure reviews {latest_reviews} outside the ledger's {len(reviews)} reviews"
+        )
+    if not (0 <= latest_items <= len(items)):
+        problems.append(
+            f"dossier latest-review closure items {latest_items} outside the ledger's {len(items)} items"
+        )
+    if "superseded reviews" not in text:
+        problems.append("dossier latest-review closure debt omits the superseded reviews count")
+elif f"{len(reviews)} closure reviews and {len(items)} open items" not in text:
     problems.append(f"dossier closure debt disagrees with the ledger ({len(reviews)} reviews / {len(items)} items)")
 claims = json.loads((root / "docs/evidence/claims.json").read_text(encoding="utf-8"))
 rows = claims.get("rows") or []

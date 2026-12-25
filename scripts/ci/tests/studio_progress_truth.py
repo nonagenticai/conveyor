@@ -104,6 +104,13 @@ def fixture_positive():
                 "scenario_keys": ["first-scenario"],
                 "work_package_spec_version": 2,
             },
+            {
+                # Legacy run with no spec pin: must never verify a scenario.
+                "id": "run-legacy",
+                "card_id": "card-1",
+                "status": "succeeded",
+                "scenario_keys": ["first-scenario", "P1.2"],
+            },
         ],
     }
     outputs = [{"id": "o1", "category": "closure-review", "project_key": "P1"}]
@@ -121,6 +128,114 @@ def fixture_positive():
     return projects, msp, work, outputs, receipts
 
 
+NODE_COUNTS = r"""
+const fs = require("fs");
+const path = require("path");
+global.window = {};
+require(path.resolve(process.argv[1]));
+const D = global.window.CONVEYOR_DELIVERY;
+if (!D || typeof D.evidenceCompletion !== "function" || typeof D.programmeTruth !== "function") {
+  console.error("FAIL: delivery.js truth helpers missing");
+  process.exit(1);
+}
+const payload = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+const evidence = D.evidenceCompletion(payload.work, payload.msp.wbs_nodes);
+const truth = D.programmeTruth(
+  payload.projects,
+  payload.msp,
+  payload.work,
+  payload.ledger || null,
+  payload.snapshot_sha,
+);
+console.log(JSON.stringify({ evidence, truth: truth.summary }));
+"""
+
+
+def run_node_counts(payload: dict) -> dict:
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as handle:
+        json.dump(payload, handle)
+        path = handle.name
+    try:
+        result = subprocess.run(
+            ["node", "-e", NODE_COUNTS, str(ROOT / "docs" / "design" / "delivery.js"), path],
+            capture_output=True,
+            text=True,
+            cwd=ROOT,
+        )
+    finally:
+        Path(path).unlink(missing_ok=True)
+    check(
+        result.returncode == 0,
+        f"JS counts fixture failed: {result.stdout.strip()} {result.stderr.strip()}",
+    )
+    try:
+        return json.loads(result.stdout.strip())
+    except ValueError as exc:
+        fail(f"JS counts fixture returned non-JSON: {result.stdout!r} ({exc})")
+
+
+def baseline_receipt_fixture():
+    keys = ["T13", "T14", "T15", "T16", "T6", "T7"]
+    projects = [{"id": f"p-{key}", "key": key} for key in keys]
+    projects += [{"id": f"p-x{i:02d}", "key": f"X{i:02d}"} for i in range(77)]
+    boards = []
+    cards = []
+    runs = []
+    nodes = []
+    for key in keys:
+        nodes.append(
+            {
+                "id": f"d-{key}",
+                "kind": "deliverable",
+                "status": "accepted",
+                "project_id": f"p-{key}",
+                "evidence": (
+                    [{"kind": "document", "path": f"/tmp/u5a/evidence/{key}.md"}]
+                    if key in ("T16", "T7")
+                    else [f"docs/evidence/rework/{key}.json"]
+                ),
+            }
+        )
+    # T13 has an open deliverable; T14 has open cards and runs; T6 has an open card; T7 has an
+    # open card plus /tmp evidence; T16 has /tmp evidence. Only T15 is fully evidenced.
+    nodes.append(
+        {
+            "id": "d-T13-open",
+            "kind": "deliverable",
+            "status": "open",
+            "project_id": "p-T13",
+            "evidence": [],
+        }
+    )
+    for key in ("T14", "T6", "T7"):
+        boards.append({"id": f"b-{key}", "project_id": f"p-{key}"})
+        cards.append(
+            {"id": f"c-{key}", "board_id": f"b-{key}", "list_id": "l-active"}
+        )
+    runs.append(
+        {"id": "r-T14", "project_id": "p-T14", "status": "running"}
+    )
+    work = {
+        "boards": boards,
+        "lists": [{"id": "l-active", "kind": "active"}],
+        "cards": cards,
+        "runs": runs,
+    }
+    receipts = {
+        key: {
+            "project": key,
+            "verdict": "green",
+            "green": True,
+            "failures": 0,
+            "snapshot_sha": "sha-baseline",
+            "generated_at": "2026-12-24T15:24:35Z",
+            "path": f"{key}.json",
+        }
+        for key in keys
+    }
+    return projects, {"wbs_nodes": nodes}, work, receipts
+
+
 def case_complete_1(mod) -> str:
     projects, msp, work, outputs, receipts = fixture_positive()
     done = mod.compute_completion(
@@ -128,16 +243,23 @@ def case_complete_1(mod) -> str:
     )
     check(done["work_packages_total"] == 1, "one work package declared")
     check(done["work_packages_proven"] == 1, f"accepted WP with verified DoD proven: {done}")
-    check(done["accepted_work_packages_verified_dod"] == 1, "DoD-verified accepted WP counted")
-    check(done["verified_scenario_runs"] == 1, "only the pinned succeeded run counts")
-    check(done["scenarios_verified"] == 2, "DoD row + run verify both scenarios")
+    check(
+        done["accepted_work_packages_dod_verified"] == 0,
+        "a WP verified by a run whose DoD row is false is not counted as DoD-verified",
+    )
+    check(
+        done["verified_scenario_runs"] == 1,
+        f"only the pinned succeeded run counts (legacy unpinned/failed/stale ignored): {done}",
+    )
+    check(done["scenarios_verified"] == 2, "DoD row + pinned run verify both scenarios")
     check(done["green_receipts_at_snapshot"] == 1, "green receipt at snapshot sha counted")
     p1 = done["projects"]["P1"]
     check(p1["done"] is True, f"positive project reads done: {p1}")
-    check(p1["evidence_count"] == 4, f"positive evidence count is real: {p1}")
+    check(p1["evidence_count"] == 3, f"positive evidence count is real: {p1}")
     p2 = done["projects"]["P2"]
     check(p2["done"] is False and p2["evidence_count"] == 0, "no-evidence project reads not-done")
-    # Negative fixture: a receipt at a different sha is stale and no run/DoD evidence verifies.
+    # Negative fixture: a receipt at a different sha is stale, no run/DoD evidence verifies, and
+    # a legacy run without the spec-version pin never verifies.
     negative = mod.compute_completion(
         [{"id": "proj-p2", "key": "P2"}],
         {
@@ -164,7 +286,14 @@ def case_complete_1(mod) -> str:
                     },
                 }
             ],
-            "runs": [],
+            "runs": [
+                {
+                    "id": "legacy-unpinned",
+                    "card_id": "card-2",
+                    "status": "succeeded",
+                    "scenario_keys": ["P2.1"],
+                }
+            ],
         },
         [],
         {
@@ -182,12 +311,124 @@ def case_complete_1(mod) -> str:
         "sha-baseline",
     )
     check(negative["work_packages_proven"] == 0, "unverified DoD is not proven")
+    check(negative["verified_scenario_runs"] == 0, "legacy run without spec pin never verifies")
     check(negative["green_receipts_at_snapshot"] == 0, "stale receipt is not green at sha")
     check(negative["projects"]["P2"]["done"] is False, "negative fixture reads not-done")
     check(negative["projects"]["P2"]["evidence_count"] == 0, "negative fixture has zero evidence")
+    # A receipt-only project (no WP, no accepted node) must never read done.
+    receipt_only = mod.compute_completion(
+        [{"id": "proj-p3", "key": "P3"}],
+        {"wbs_nodes": []},
+        {"boards": [], "cards": [], "runs": [], "lists": []},
+        [],
+        {
+            "P3": {
+                "project": "P3",
+                "verdict": "green",
+                "green": True,
+                "failures": 0,
+                "snapshot_sha": "sha-live",
+                "generated_at": "",
+                "path": "P3.json",
+            }
+        },
+        "sha-live",
+        "sha-baseline",
+    )
+    check(
+        receipt_only["projects"]["P3"]["done"] is False,
+        "receipt-only project is never done (no work package rule needs accepted in-tree evidence)",
+    )
+    check(receipt_only["projects_done"] == 0, "receipt-only completes 0 projects")
+    # Explicit no-WP rule: an accepted in-tree deliverable with no open WBS/card/run is done;
+    # external (/tmp) evidence or an open card/run blocks it.
+    no_wp_work = {
+        "boards": [
+            {"id": "b4", "project_id": "proj-p4"},
+            {"id": "b5", "project_id": "proj-p5"},
+            {"id": "b6", "project_id": "proj-p6"},
+        ],
+        "lists": [{"id": "l-active", "kind": "active"}],
+        "cards": [
+            {"id": "c6", "board_id": "b6", "list_id": "l-active"}
+        ],
+        "runs": [],
+    }
+    no_wp_receipts = {
+        key: {
+            "project": key,
+            "verdict": "green",
+            "green": True,
+            "failures": 0,
+            "snapshot_sha": "sha-live",
+            "generated_at": "",
+            "path": f"{key}.json",
+        }
+        for key in ("P4", "P5", "P6")
+    }
+    no_wp = mod.compute_completion(
+        [
+            {"id": "proj-p4", "key": "P4"},
+            {"id": "proj-p5", "key": "P5"},
+            {"id": "proj-p6", "key": "P6"},
+        ],
+        {
+            "wbs_nodes": [
+                {
+                    "id": "d4",
+                    "kind": "deliverable",
+                    "status": "accepted",
+                    "project_id": "proj-p4",
+                    "evidence": ["docs/evidence/rework/P4.json"],
+                },
+                {
+                    "id": "d5",
+                    "kind": "deliverable",
+                    "status": "accepted",
+                    "project_id": "proj-p5",
+                    "evidence": [{"kind": "document", "path": "/tmp/p5/evidence.md"}],
+                },
+                {
+                    "id": "d6",
+                    "kind": "deliverable",
+                    "status": "accepted",
+                    "project_id": "proj-p6",
+                    "evidence": ["docs/evidence/rework/P6.json"],
+                },
+            ]
+        },
+        no_wp_work,
+        [],
+        no_wp_receipts,
+        "sha-live",
+        "sha-baseline",
+    )
+    check(no_wp["projects"]["P4"]["done"] is True, "accepted in-tree no-WP project is done")
+    check(no_wp["projects"]["P5"]["done"] is False, "/tmp evidence blocks a no-WP project")
+    check(no_wp["projects"]["P6"]["done"] is False, "an open card blocks a no-WP project")
+    js = run_node_counts(
+        {
+            "projects": projects + [{"id": "proj-p3", "key": "P3"}],
+            "msp": msp,
+            "work": work,
+            "snapshot_sha": "sha-live",
+        }
+    )
+    check(
+        js["evidence"]["verified_scenario_runs"] == done["verified_scenario_runs"]
+        and js["truth"]["verifiedScenarioRuns"] == done["verified_scenario_runs"],
+        f"JS and Python agree on verified scenario runs: {js} vs {done['verified_scenario_runs']}",
+    )
+    check(
+        js["evidence"]["scenarios_total"] == done["scenarios_total"]
+        and js["evidence"]["scenarios_verified"] == done["scenarios_verified"]
+        and js["evidence"]["work_packages_proven"] == done["work_packages_proven"],
+        f"JS and Python agree on scenario/WP counts: {js} vs {done}",
+    )
     return (
-        "completion: 1 of 1 WP proven, 1 verified run, receipt at sha; "
-        "no-evidence/stale fixtures read not-done"
+        "completion: 1 of 1 WP proven, 1 verified pinned run, receipt at sha; "
+        "no-evidence/stale/receipt-only/legacy-unpinned/external-evidence fixtures not-done; "
+        "JS and Python counts agree"
     )
 
 
@@ -219,6 +460,10 @@ def live_payload_case(mod) -> str:
         "T15" in completion["baseline_receipt_projects"],
         f"T15 green receipt binds the accepted baseline sha: {completion['baseline_receipt_projects']}",
     )
+    check(
+        completion["projects_done"] == 0 and completion["projects_done_keys"] == [],
+        f"live snapshot sha has no receipt-pinned done project: {completion['projects_done_keys']}",
+    )
     lines = "\n".join(mod.completion_section_lines(completion, ledger, baseline_sha))
     check("**0 of 54**" in lines, "page states 0 of 54 work packages proven")
     check("**1 of 83 fully done**" in lines, "page states 1 of 83 fully done")
@@ -227,9 +472,64 @@ def live_payload_case(mod) -> str:
         mod.provenance_commit_count(outputs) == len(outputs) == 2225,
         "all 2225 outputs carry provenance.commit",
     )
+    js = run_node_counts(
+        {
+            "projects": snapshot["programme"]["projects"],
+            "msp": snapshot["msp"],
+            "work": snapshot["work"],
+            "snapshot_sha": snapshot["git_sha"],
+        }
+    )
+    check(
+        js["evidence"]["work_packages_total"] == completion["work_packages_total"] == 54
+        and js["evidence"]["work_packages_proven"] == completion["work_packages_proven"] == 0
+        and js["evidence"]["scenarios_total"] == completion["scenarios_total"] == 18
+        and js["evidence"]["scenarios_verified"] == completion["scenarios_verified"] == 2
+        and js["evidence"]["verified_scenario_runs"] == completion["verified_scenario_runs"]
+        and js["truth"]["verifiedScenarioRuns"] == completion["verified_scenario_runs"],
+        f"JS and Python agree on live counts: js={js} python={ {k: completion[k] for k in ('work_packages_total','work_packages_proven','scenarios_total','scenarios_verified','verified_scenario_runs')} }",
+    )
+    check(
+        js["truth"]["workPackagesProven"] == 0
+        and js["truth"]["workPackagesTotal"] == 54
+        and js["truth"]["scenariosDodVerified"] == 0,  # audit ledger: 18 scenario DoD rows all false
+        f"studio truth summary agrees on live counts: {js['truth']}",
+    )
+    # The tracked accepted-baseline snapshot (when the design pack is installed): the real
+    # projects_done must be 1 (T15), never the six receipt-only projects.
+    import os
+
+    snapshot_dir = Path(
+        os.environ.get("STUDIO_PROGRESS_SNAPSHOT_DIR") or (ROOT / "docs" / "design" / "data")
+    )
+    if (snapshot_dir / "manifest.json").is_file() and (snapshot_dir / "work.json").is_file():
+        manifest = json.loads((snapshot_dir / "manifest.json").read_text(encoding="utf-8"))
+        if str(manifest.get("git_sha") or "").startswith("e4cf308a0d"):
+            base_programme = json.loads((snapshot_dir / "programme.json").read_text(encoding="utf-8"))
+            base_msp = json.loads((snapshot_dir / "msp.json").read_text(encoding="utf-8"))
+            base_work = json.loads((snapshot_dir / "work.json").read_text(encoding="utf-8"))
+            base_completion = mod.compute_completion(
+                base_programme.get("projects") or [],
+                base_msp,
+                base_work,
+                outputs,
+                receipts,
+                manifest["git_sha"],
+                baseline_sha,
+            )
+            check(
+                base_completion["projects_done"] == 1
+                and base_completion["projects_done_keys"] == ["T15"],
+                f"accepted-baseline snapshot projects_done is 1 (T15): {base_completion['projects_done_keys']}",
+            )
+            check(
+                base_completion["work_packages_proven"] == 0,
+                f"accepted-baseline snapshot proves 0 WPs: {base_completion['work_packages_proven']}",
+            )
     return (
         "live 2026-12-25 payload: 0 of 54 work packages proven, ledger 1 of 83 fully done (T15), "
-        "2225/2225 outputs carry provenance.commit"
+        "2225/2225 outputs carry provenance.commit, JS=Python verified runs; "
+        "accepted-baseline snapshot projects_done=1 (T15)"
     )
 
 
@@ -242,7 +542,7 @@ def tracked_fixture_case(mod) -> str:
                 "id": f"wp-{i}",
                 "kind": "work_package",
                 "status": "open",
-                "project_id": projects[i % len(projects)]["id"],
+                "project_id": projects[i % 12]["id"],
                 "card_id": None,
             }
             for i in range(54)
@@ -253,6 +553,7 @@ def tracked_fixture_case(mod) -> str:
                 "kind": "deliverable",
                 "status": "accepted",
                 "project_id": projects[14]["id"],
+                "evidence": ["docs/evidence/rework/T15.json"],
             }
         ]
     }
@@ -270,17 +571,21 @@ def tracked_fixture_case(mod) -> str:
             "verdict": "green",
             "green": True,
             "failures": 0,
-            "snapshot_sha": "sha-baseline",
+            "snapshot_sha": "sha-live",
             "generated_at": "2026-12-24T15:24:35Z",
             "path": "T15.json",
         }
     }
     completion = mod.compute_completion(
-        projects, msp, {"cards": [], "runs": [], "boards": []}, outputs, receipts,
+        projects, msp, {"cards": [], "runs": [], "boards": [], "lists": []}, outputs, receipts,
         "sha-live", "sha-baseline",
     )
     check(completion["work_packages_total"] == 54, "fixture declares 54 work packages")
     check(completion["work_packages_proven"] == 0, "fixture proves 0 work packages")
+    check(
+        completion["projects_done"] == 1 and completion["projects_done_keys"] == ["T15"],
+        f"fixture projects_done is 1 (T15 only): {completion['projects_done_keys']}",
+    )
     ledger = [
         {"key": row["key"], "class": "FULLY_DONE" if row["key"] == "T15" else "CLAIMED_DONE_UNPROVEN"}
         for row in projects
@@ -296,14 +601,29 @@ def tracked_fixture_case(mod) -> str:
 def case_complete_2(mod) -> str:
     import os
 
+    # The faithful accepted-baseline fixture always runs: six receipt-green projects must reduce
+    # to T15 alone (1 of 83), proving the receipt-only vacuous-done defect is closed.
+    projects, msp, work, receipts = baseline_receipt_fixture()
+    baseline = mod.compute_completion(
+        projects, msp, work, [], receipts, "sha-baseline", "sha-baseline"
+    )
+    check(
+        baseline["projects_total"] == 83,
+        f"baseline fixture has 83 projects: {baseline['projects_total']}",
+    )
+    check(
+        baseline["projects_done"] == 1 and baseline["projects_done_keys"] == ["T15"],
+        f"baseline fixture: 6 receipt-green projects reduce to T15 only: {baseline['projects_done_keys']}",
+    )
+    detail = "faithful accepted-baseline fixture: 1 of 83 done (T15 only), 6 receipt-only projects excluded"
     if (
         not os.environ.get("STUDIO_PROGRESS_FIXTURE")
         and (AUDIT / "live" / "snapshot.js").is_file()
         and (AUDIT / "live" / "outputs.js").is_file()
         and (AUDIT / "final-ledger.json").is_file()
     ):
-        return live_payload_case(mod)
-    return tracked_fixture_case(mod)
+        return detail + "; " + live_payload_case(mod)
+    return detail + "; " + tracked_fixture_case(mod)
 
 
 def case_provenance_1(mod) -> str:
@@ -392,11 +712,47 @@ if (declared.every((row) => row.state === "in_progress")) {
   console.error("FAIL: all tranches collapsed to in_progress");
   process.exit(1);
 }
+// Real negative input fixture: every member project is active, so the old member-derived
+// algorithm returned all-in_progress for every row; the declared state must still win.
+const allActiveMsp = {
+  tranches: [
+    { id: "tr-a", number: 0, state: "closed" },
+    { id: "tr-b", number: 1, state: "authorised" },
+    { id: "tr-c", number: 2, state: "planned" },
+  ],
+  tranche_reconciliation: [
+    { number: 0, declared_state: "closed", projects: { total: 1, closed: 0, active: 1 }, flags: [] },
+    { number: 1, declared_state: "authorised", projects: { total: 1, closed: 0, active: 1 }, flags: [] },
+    { number: 2, declared_state: "planned", projects: { total: 1, closed: 0, active: 1 }, flags: [] },
+  ],
+};
+const allActiveIndex = new Map([
+  ["pa", { id: "pa", key: "PA", tranche: 0, state: "in_progress", status: "active", start: Date.parse("2026-11-02T00:00:00Z"), end: clock }],
+  ["pb", { id: "pb", key: "PB", tranche: 1, state: "in_progress", status: "active", start: Date.parse("2026-11-02T00:00:00Z"), end: clock }],
+  ["pc", { id: "pc", key: "PC", tranche: 2, state: "in_progress", status: "active", start: Date.parse("2026-11-02T00:00:00Z"), end: clock }],
+]);
+const allActiveRows = D.trancheTimelineRows(null, allActiveMsp, allActiveIndex, clock).filter(
+  (row) => row.kind === "tranche" && !row.id.includes("unassigned"),
+);
+const allActiveExpected = ["completed", "authorised", "planned"];
+if (allActiveRows.every((row) => row.state === "in_progress")) {
+  console.error("FAIL: negative all-active fixture was not corrected (all in_progress)");
+  process.exit(1);
+}
+if (allActiveRows.map((row) => row.state).join(",") !== allActiveExpected.join(",")) {
+  console.error("FAIL: negative fixture states " + JSON.stringify(allActiveRows.map((row) => row.state)));
+  process.exit(1);
+}
 const evidence = D.evidenceCompletion(
   {
+    boards: [
+      { id: "b1", project_id: "pj1" },
+      { id: "b2", project_id: "pj2" },
+    ],
     cards: [
       {
         id: "c1",
+        board_id: "b1",
         spec: {
           version: 1,
           scenarios: [
@@ -411,6 +767,7 @@ const evidence = D.evidenceCompletion(
       },
       {
         id: "c2",
+        board_id: "b2",
         spec: {
           version: 1,
           scenarios: [{ key: "s3", verify: "V.3" }],
@@ -419,13 +776,14 @@ const evidence = D.evidenceCompletion(
       },
     ],
     runs: [
-      { card_id: "c1", status: "succeeded", scenario_keys: ["V.2"], work_package_spec_version: 1 },
-      { card_id: "c2", status: "failed", scenario_keys: ["V.3"], work_package_spec_version: 1 },
+      { id: "run-x", card_id: "c1", status: "succeeded", scenario_keys: ["V.2"], work_package_spec_version: 1 },
+      { id: "run-y", card_id: "c2", status: "failed", scenario_keys: ["V.3"], work_package_spec_version: 1 },
+      { id: "run-legacy", card_id: "c2", status: "succeeded", scenario_keys: ["V.3"] },
     ],
   },
   [
-    { kind: "work_package", status: "accepted", card_id: "c1" },
-    { kind: "work_package", status: "accepted", card_id: "c2" },
+    { kind: "work_package", status: "accepted", card_id: "c1", project_id: "pj1" },
+    { kind: "work_package", status: "accepted", card_id: "c2", project_id: "pj2" },
   ],
 );
 if (evidence.work_packages_proven !== 1 || evidence.verified_scenario_runs !== 1 || evidence.scenarios_total !== 3) {
@@ -507,7 +865,32 @@ def case_closure_1(mod) -> str:
     # Without outputs metadata each review is its own group (no false supersession).
     without_meta = mod.latest_closure_reviews(rows, [])
     check(without_meta["latest_reviews"] == 2 and without_meta["latest_items"] == 2, "fallback counts both")
-    return "latest review wins: old 2 items superseded by newer 0; reverse newer 1 counted"
+    # A latest review with no carried ledger row and no built page is UNKNOWN, never zero.
+    outputs_unknown = outputs + [
+        {
+            "id": "missing-new",
+            "category": "closure-review",
+            "project_key": "T12",
+            "published_at": "2026-12-25T10:00:00Z",
+        }
+    ]
+    unknown = mod.latest_closure_reviews(rows, outputs_unknown)
+    check(
+        unknown["latest_unknown"] == ["T12"]
+        and unknown["latest_unknown_count"] == 1
+        and unknown["latest_items_complete"] is False,
+        f"uncarried latest review is named unknown: {unknown}",
+    )
+    t12 = unknown["latest"].get("T12") or {}
+    check(
+        t12.get("items") is None and t12.get("carried") is False,
+        f"uncarried latest review is not silently zero: {t12}",
+    )
+    check(unknown["latest_items"] == 0, "known carried items only in latest_items")
+    return (
+        "latest review wins: old 2 items superseded by newer 0; reverse newer 1 counted; "
+        "uncarried latest named unknown (None), not zero"
+    )
 
 
 NODE_TRUTH = r"""

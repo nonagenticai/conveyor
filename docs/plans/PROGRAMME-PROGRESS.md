@@ -34,16 +34,50 @@ from an older baseline.
 | Standards artefacts | **2,812**: 2,428 evidenced · 143 partial · 241 absent (standard version 7, scope through tranche 8, 49 findings) | generated standards record |
 | Benefits | **13 registered benefit profiles** — `B1`, `B2`, `B3`, `B4`, `B5`, `B6`, `B7`, `B8`, `B9`, `B10`, `B11`, `B12`, `B-LOOP` (4 active · 4 draft · 5 realized) · **35 measurements** (23 baseline · 3 interim · 9 post) · **13 transitions** · **13 realisation rows** (5 baselined · 8 realised) | `msp.json`, `programme_health` |
 | Typed dependencies | **203** project dependency rows · **175 typed dependencies** (`needs` edges) · **28** untyped edges · 0 cycles | `msp.json` |
-| Closure debt | **135 closure reviews / 160 open items** (155 carried by issue, 5 historical, 0 by decision) | `docs/evidence/closure-open-items.json` |
+| Closure debt | **3 open items from carried latest closure reviews** (52 latest reviews; 94 superseded reviews / 157 historical items not counted) | `outputs.js`, `docs/evidence/closure-open-items.json` |
 | Claims ledger | **3,813 rows**: 3,121 PROVEN · 689 UNPROVEN · 2 HONEST-EMPTY · 1 MISSING · 0 FALSE | `docs/evidence/claims.json` |
 | Project status (snapshot) | active 67 · closed 10 · paused 2 · draft 2 · archived 1 | `programme.json` |
 | Work record | 607 runs · 1,791 approvals · 1,038 approval decisions · 689 cards · 775 comments | `work.json` |
 | Governed assets | 315 (121 ADR-kind rows) | `artefacts.json` |
-| Provenance | **2,220 of 2,220 outputs** carry `provenance.commit` (`programme_health.provenance`: 2,220 unrecorded, with_source_commit 0) | `outputs.js`, `programme_health.provenance` |
+| Provenance | **2,220 of 2,220 outputs** carry `provenance.commit` (0 unrecorded) | `outputs.js` |
 
 The seed `seed/programme.json` carries 75 project rows; the 2026-12-24 live snapshot publishes all 75 shared rows plus 7 snapshot-only row(s) (82 rows in all), and the live work record records 719 register items, 141 project baselines, 177 WBS nodes, 60 cadences and 67 lessons.
 
-**In short:** 82 live snapshot projects (75 seed rows plus 7 snapshot-only), 18 tranches, 2,220 published outputs, 2,812 standards artefacts (2,428 evidenced / 143 partial / 241 absent), 13 benefit profiles with 35 measurements and 13 transitions, 203 dependency rows (175 typed `needs` edges), 135 closure reviews / 160 open items, and a 3,813-row claims ledger.
+**In short:** 82 live snapshot projects (75 seed rows plus 7 snapshot-only), 18 tranches, 2,220 published outputs, 2,812 standards artefacts (2,428 evidenced / 143 partial / 241 absent), 13 benefit profiles with 35 measurements and 13 transitions, 203 dependency rows (175 typed `needs` edges), 3 latest-review closure open items (135 closure reviews), and a 3,813-row claims ledger. Evidence-based completion: 0 of 54 work packages proven, 10 verified scenario runs, 7 green receipt(s) at the snapshot sha.
+
+### Evidence-based completion
+
+| Measure | Value | Source |
+|---|---|---|
+| Work packages proven | **0 of 54** — accepted work packages whose linked card spec verifies every scenario (approved DoD row or pinned succeeded run carrying its `@verify` id/key) | `msp.json`, `work.json` |
+| Accepted work packages with verified DoD rows | **0** — accepted WPs whose spec DoD rows are all `verified: true` | `work.cards[].spec.dod` |
+| Verified scenario runs | **10 succeeded runs** · 2 of 18 spec scenarios verified (distinct pinned runs, not run-scenario pairs) | `work.runs`, `work.cards[].spec` |
+| Green receipts at the snapshot sha | **7** project receipt(s) green at the snapshot `git_sha` | `docs/evidence/rework/*.json` |
+| Projects done | **1 of 82** evidence-complete projects (T15); 8 carry any evidence | computed |
+| Accepted baseline reconciliation | 0 green receipt(s) at accepted baseline `af1468728b` (none); receipts at another sha are stale for completion | `docs/evidence/conformance-baseline.json`, `docs/evidence/rework/*.json` |
+
+Completion is counted from verified scenario runs (a succeeded run pinned to the card's current `work_package_spec_version` whose `scenario_keys` carries a spec scenario's `@verify` id or key; a run without the pin never verifies), accepted work packages whose DoD/scenarios are verified, and green acceptance receipts pinned to the snapshot `git_sha`. A project with work packages is done only with a green receipt at the snapshot sha, at least one accepted proven work package, every work package proven and every scenario verified. A project with no work package is done only with a green receipt at the snapshot sha, at least one accepted WBS node whose evidence is in-tree, no open WBS node and no open card or run — a receipt alone is never done. The older studio headline counted only card-linked work packages with an empty DoD evidence list, so it read 0/36 by construction.
+
+| Project | Work packages proven | Scenario runs | Scenarios verified | Green receipt at snapshot sha | Evidence count | Done |
+|---|---|---|---|---|---|---|
+| `ARCH-BIZ` | 0 of 7 | 0 | 0 of 0 | no | 0 | not-done |
+| `ARCH-DATA` | 0 of 5 | 0 | 0 of 0 | no | 0 | not-done |
+| `ARCH-MODEL` | 0 of 7 | 0 | 0 of 0 | no | 0 | not-done |
+| `ARCH-PRELIM` | 0 of 6 | 0 | 0 of 0 | no | 0 | not-done |
+| `ARCH-PRINCIPLES` | 0 of 3 | 0 | 0 of 0 | no | 0 | not-done |
+| `CODING-DRILL` | 0 of 1 | 10 | 2 of 2 | no | 2 | not-done |
+| `GEMBA-WALK` | 0 of 9 | 0 | 0 of 0 | no | 0 | not-done |
+| `M0` | 0 of 1 | 0 | 0 of 2 | no | 0 | not-done |
+| `PLATFORM` | 0 of 4 | 0 | 0 of 10 | no | 0 | not-done |
+| `S04` | 0 of 9 | 0 | 0 of 0 | no | 0 | not-done |
+| `T13` | 0 of 0 | 0 | 0 of 0 | yes | 1 | not-done |
+| `T14` | 0 of 0 | 0 | 0 of 0 | yes | 1 | not-done |
+| `T15` | 0 of 0 | 0 | 0 of 0 | yes | 1 | done |
+| `T16` | 0 of 0 | 0 | 0 of 0 | yes | 1 | not-done |
+| `T20` | 0 of 1 | 0 | 0 of 2 | yes | 1 | not-done |
+| `T6` | 0 of 0 | 0 | 0 of 0 | yes | 1 | not-done |
+| `T7` | 0 of 0 | 0 | 0 of 0 | yes | 1 | not-done |
+| `WEBSITE-PROSPECTS` | 0 of 1 | 0 | 0 of 2 | no | 0 | not-done |
 
 ## 2. Definition set map (P0)
 
@@ -414,9 +448,9 @@ Architecture and plateau documents: [`current-state.md`](architecture/current-st
 | project | 75 | 19 | 56 | 0 | 0 | 0 |
 | screen | 34 | 34 | 0 | 0 | 0 | 0 |
 
-**Closure debt.** `docs/evidence/closure-open-items.json` (generated from the published closure-review outputs, 2026-12-24) carries **135 closure reviews and 160 open items**: 155 carried by a GitHub issue, 5 marked historical and 0 by decision. 79 reviews record no open item (explicit None./no-open-items sections are kept with an empty item list).
+**Closure debt (latest review wins).** `docs/evidence/closure-open-items.json` carries 135 closure reviews / 160 historical ledger items. Selecting the latest published closure review per project (2026-12-24) leaves **52 latest reviews and 3 open items** in carried rows; 94 superseded reviews (157 items) are history and are not counted.
 
-**Provenance.** 2,220 of 2,220 outputs carry `provenance.commit` in `outputs.js`; the snapshot's `programme_health.provenance` reads documents 2,220, unrecorded 2,220, with_source_commit 0.
+**Provenance.** 2,220 of 2,220 outputs carry `provenance.commit` (0 unrecorded) in `outputs.js`; the studio Progress tab reads the same `provenance.commit` field (the legacy `programme_health.provenance.with_source_commit` meta counter is not used when outputs carry provenance).
 
 The snapshot also carries 38 proof certificates, 8 operations incidents, 1 delivery units and 3 feedback issues.
 
