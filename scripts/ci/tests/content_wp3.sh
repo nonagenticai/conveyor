@@ -439,13 +439,13 @@ def negative_fixtures(source: pathlib.Path) -> list[str]:
         mutate_tree(
             "verify-tag-removed",
             "crates/actions/tests/content_qa.rs",
-            lambda text: text.replace("@verify=contentwp3.2", "@verify=removed"),
+            lambda text: text.replace("@verify=" + "contentwp3.2", "@verify=removed"),
             "contentwp3.2",
         )
         mutate_tree(
             "unknown-verify-tag",
             "crates/actions/tests/content_build_verify.rs",
-            lambda text: text + "\n// @verify=contentwp3.99\n",
+            lambda text: text + "\n// @verify=" + "contentwp3.99\n",
             "contentwp3.99",
         )
         mutate_tree(
