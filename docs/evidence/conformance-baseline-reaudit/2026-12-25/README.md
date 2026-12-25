@@ -24,7 +24,7 @@ the current main state and binds it with the offline harness
   (BASE.1 stale check) and the stale-baseline command; `scripts/ci/tests/conformance_instrument.sh`
   carries the `--stale-baseline-check` binding.
 
-## Local harness run at the PR head b2eab8f0a5
+## Local harness run at the PR head
 
 ```
 $ bash scripts/ci/tests/conformance_baseline_reaudit_1795.sh
