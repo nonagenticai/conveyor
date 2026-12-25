@@ -14,6 +14,9 @@ pub mod install;
 pub mod intake;
 /// `conveyor admin machine-principal` — provision the row a licence bearer resolves to (#760).
 pub mod machine_principal;
+/// `conveyor admin media-discovery-backfill` — seed the canonical `media_discovery` BYO row and
+/// `media_discovery.token` from an existing sealed `licence.token` (#3655).
+pub mod media_discovery_backfill;
 /// `conveyor admin provision` — the shared idempotent tenant-provisioning command (#2377 U2).
 pub mod provision;
 /// `conveyor admin retire-plan-seed` — archive the retired plan-seed cards.

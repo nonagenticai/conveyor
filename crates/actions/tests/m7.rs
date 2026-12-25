@@ -540,7 +540,7 @@ async fn m7_absence_proof() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn m7_caller_matrix() {
     let _serial = SERIAL.lock().await;
-    let (_pg, running, _seeded) = fixture().await;
+    let (pg, running, seeded) = fixture().await;
     publish_catalogue(&running).await;
 
     // Every destination the seed names starts unset, so the unconfigured rows are deterministic
@@ -569,13 +569,14 @@ async fn m7_caller_matrix() {
     let (broken_base, broken_hits) = status_stub(500).await;
     support::set_env("CONVEYOR_EXTERNAL_WEBSCRAPER_URL", &live_base);
     support::set_env(CODING_URL, &live_base);
-    support::set_env("CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL", &broken_base);
+    // media_discovery is a canonical BYO service: its destination is the tenant row (no env).
+    support::register_service_endpoint(&pg, seeded.tenant, "media_discovery", &broken_base, None)
+        .await;
     let (status, matrix) = running
         .invoke("tools.caller_matrix", TOKEN, json!({}), None, None, None)
         .await;
     support::unset_env("CONVEYOR_EXTERNAL_WEBSCRAPER_URL");
     support::unset_env(CODING_URL);
-    support::unset_env("CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL");
     assert_eq!(status, 200, "the caller matrix: {matrix}");
 
     let out = output(&matrix);

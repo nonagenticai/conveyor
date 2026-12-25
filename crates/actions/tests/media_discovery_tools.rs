@@ -7,40 +7,71 @@
 //! The suite is serial for the same reason `research_tools.rs` is:
 //! `CONVEYOR_EXTERNAL_<SERVICE>_URL` is process-global.
 //!
-//! **The credential.** Every media `/api/*` route resolves the tenant from a licence token —
-//! `X-Tenant-Id: Bearer <token>` first, then `Authorization` (`apps/research/src/media/tenant.rs:71-95`,
-//! added by #688). The engine sends exactly that pair for an action declaring
-//! `auth: Some(LICENCE_TOKEN_SECRET)` (`crates/actions/src/invoke.rs:2483-2501`), so the fixture
-//! seals `licence.token` and the stub — not the media service — is what receives it here. The
-//! service's own gate is exercised by the live acceptance in #1673, not by this stub.
+//! **The credential.** `media_discovery` is a canonical BYO catalogue service (contract v2): the
+//! tenant's `tenant_service_endpoint` row `destination_url` is the destination and the sealed
+//! `media_discovery.token` is the credential. The engine sends `Authorization: Bearer <token>`
+//! and `X-Tenant-Id: Bearer <token>` (`apps/research/src/media/tenant.rs:71-95`, added by #688);
+//! the stub — not the media service — receives them here. No `licence.token` and no environment
+//! URL fallback are consulted. The service's own gate is exercised by the live acceptance in
+//! #1673, not by this stub.
 //!
 //! The by-id operations are absent by construction: `HandlerRef` has no path templating, and #1674
 //! adds the body-carrying POST twins that make them declarable.
 
 use crate::support;
 
-use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
+use axum::http::HeaderMap;
 use axum::response::IntoResponse as _;
 use serde_json::{Value, json};
 
 /// One test at a time: the destination base URLs are process-global.
 static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-const MEDIA_URL: &str = "CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL";
+const MEDIA_TOKEN: &str = "parity-media-tenant-token";
 
-/// A destination stub that counts every request and names the path it was given.
+#[derive(Clone, Default)]
+struct Seen {
+    path: String,
+    authorization: Option<String>,
+    tenant_header: Option<String>,
+}
+
+#[derive(Clone, Default)]
+struct StubState {
+    hits: Arc<AtomicUsize>,
+    seen: Arc<Mutex<Vec<Seen>>>,
+}
+
+/// A destination stub that counts every request and records the path and headers it was given.
 struct Stub {
     base: String,
-    hits: Arc<AtomicUsize>,
+    state: StubState,
 }
 
 async fn answer(
-    axum::extract::State(hits): axum::extract::State<Arc<AtomicUsize>>,
+    axum::extract::State(state): axum::extract::State<StubState>,
+    headers: HeaderMap,
     uri: axum::http::Uri,
 ) -> impl axum::response::IntoResponse {
-    hits.fetch_add(1, Ordering::SeqCst);
+    state.hits.fetch_add(1, Ordering::SeqCst);
+    let header = |name: &str| {
+        headers
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned)
+    };
+    state
+        .seen
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+        .push(Seen {
+            path: uri.path().to_owned(),
+            authorization: header("authorization"),
+            tenant_header: header("x-tenant-id"),
+        });
     (
         axum::http::StatusCode::OK,
         axum::Json(json!({"stub": true, "path": uri.path()})),
@@ -50,10 +81,10 @@ async fn answer(
 
 impl Stub {
     async fn start() -> Stub {
-        let hits = Arc::new(AtomicUsize::new(0));
+        let state = StubState::default();
         let app = axum::Router::new()
             .fallback(axum::routing::any(answer))
-            .with_state(hits.clone());
+            .with_state(state.clone());
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("bind the destination stub");
@@ -63,12 +94,20 @@ impl Stub {
         });
         Stub {
             base: format!("http://{addr}"),
-            hits,
+            state,
         }
     }
 
     fn hits(&self) -> usize {
-        self.hits.load(Ordering::SeqCst)
+        self.state.hits.load(Ordering::SeqCst)
+    }
+
+    fn seen(&self) -> Vec<Seen> {
+        self.state
+            .seen
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .clone()
     }
 }
 
@@ -84,7 +123,6 @@ impl Fixture {
         let pg = support::Pg::fresh().await;
         let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
         let stub = Stub::start().await;
-        support::set_env(MEDIA_URL, &stub.base);
         let running = support::Running::start(&pg).await;
         Fixture {
             pg,
@@ -100,21 +138,29 @@ impl Fixture {
             .await
     }
 
-    /// Seal the tenant's `licence.token` — the credential the media service's gate introspects.
-    async fn seal_licence_token(&self) {
-        let mut tx = conveyor_store::begin_scoped(&self.pg.runtime, self.seeded.tenant)
-            .await
-            .expect("scoped tx");
-        conveyor_store::secret::create_secret_tx(
-            &mut tx,
+    /// Register the tenant's canonical `media_discovery` row at the stub and seal
+    /// `media_discovery.token` — the destination and credential the engine resolves.
+    async fn register_media_discovery(&self) {
+        support::register_service_endpoint(
+            &self.pg,
             self.seeded.tenant,
-            "licence.token",
-            b"parity-media-licence-token",
-            "tenant",
+            "media_discovery",
+            &self.stub.base,
+            None,
         )
-        .await
-        .expect("seal the licence token");
-        tx.commit().await.expect("commit the licence token");
+        .await;
+        support::seal_tenant_secret(
+            &self.pg,
+            self.seeded.tenant,
+            "media_discovery.token",
+            MEDIA_TOKEN,
+        )
+        .await;
+    }
+
+    /// Seal an arbitrary secret name for the seeded tenant (e.g. the legacy `licence.token`).
+    async fn seal_secret(&self, name: &str, value: &str) {
+        support::seal_tenant_secret(&self.pg, self.seeded.tenant, name, value).await;
     }
 }
 
@@ -127,7 +173,7 @@ impl Fixture {
 async fn the_three_reads_reach_their_declared_paths() {
     let _serial = SERIAL.lock().await;
     let fixture = Fixture::new().await;
-    fixture.seal_licence_token().await;
+    fixture.register_media_discovery().await;
 
     for (action, input, path) in [
         ("media_discovery.sources", json!({}), "/api/search/sources"),
@@ -152,7 +198,7 @@ async fn the_three_reads_reach_their_declared_paths() {
 async fn the_two_writes_reach_their_declared_paths() {
     let _serial = SERIAL.lock().await;
     let fixture = Fixture::new().await;
-    fixture.seal_licence_token().await;
+    fixture.register_media_discovery().await;
 
     let (status, body) = fixture
         .invoke(
@@ -171,22 +217,29 @@ async fn the_two_writes_reach_their_declared_paths() {
     assert_eq!(fixture.stub.hits(), 2, "each call reached the service once");
 }
 
-/// Without the sealed credential the call is a typed 503, never an anonymous request the service
-/// answers 401 — the defect #410 recorded for the audio tools.
+/// Without the canonical row/credential the call is a typed 503 `unconfigured`, never an
+/// anonymous request the service answers 401 — and a legacy sealed `licence.token` is not a
+/// fallback.
 ///
 /// @verify=t14-media-unsealed-refused
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_unsealed_tenant_is_refused_before_the_backend() {
     let _serial = SERIAL.lock().await;
     let fixture = Fixture::new().await;
+    fixture
+        .seal_secret("licence.token", "legacy-licence-token-must-not-be-used")
+        .await;
 
     let (status, body) = fixture
         .invoke("media_discovery.search", json!({"query": "anything"}))
         .await;
     assert_eq!(status, 503, "{body}");
+    assert_eq!(body["type"], "unconfigured", "{body}");
     assert!(
-        body.to_string().contains("licence.token"),
-        "the refusal names the credential: {body}"
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("media_discovery")),
+        "the refusal names the service: {body}"
     );
     assert_eq!(
         fixture.stub.hits(),
@@ -195,12 +248,13 @@ async fn an_unsealed_tenant_is_refused_before_the_backend() {
     );
 }
 
-/// The input is the app's own closed document: an unknown field is refused before the call.
+/// The input is the app's own closed document: an unknown field is refused before the call with
+/// the contract `invalid_field` code at both levels.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_unknown_field_is_refused_before_the_backend() {
     let _serial = SERIAL.lock().await;
     let fixture = Fixture::new().await;
-    fixture.seal_licence_token().await;
+    fixture.register_media_discovery().await;
 
     let (status, body) = fixture
         .invoke(
@@ -209,11 +263,77 @@ async fn an_unknown_field_is_refused_before_the_backend() {
         )
         .await;
     assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_field", "{body}");
     assert_eq!(
         fixture.stub.hits(),
         0,
         "the refusal must not reach the service"
     );
+}
+
+/// @verify=TSF3.5.1 — `media_discovery` actions resolve the tenant's `media_discovery` row and
+/// sealed `media_discovery.token` (sending `Authorization` and `X-Tenant-Id: Bearer <token>`),
+/// ignore `licence.token` and the old destination env variable, and a tenant without the row
+/// receives 503 `unconfigured`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn media_discovery_uses_tenant_row_and_token() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new().await;
+    let _bob = support::seed(&fixture.pg, "dev-b", "bob", "Bob").await;
+    fixture.register_media_discovery().await;
+    fixture
+        .seal_secret("licence.token", "legacy-licence-token-must-not-be-used")
+        .await;
+    // A decoy environment URL the engine must not consult now that media_discovery is BYO.
+    let decoy = Stub::start().await;
+    support::set_env("CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL", &decoy.base);
+
+    let (status, body) = fixture.invoke("media_discovery.sources", json!({})).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["path"], "/api/search/sources", "{body}");
+    assert_eq!(
+        fixture.stub.hits(),
+        1,
+        "the tenant row destination was called"
+    );
+    assert_eq!(decoy.hits(), 0, "the environment URL was never consulted");
+    let seen = fixture.stub.seen();
+    assert_eq!(seen.len(), 1, "{seen:?}");
+    assert_eq!(
+        seen[0].authorization.as_deref(),
+        Some(format!("Bearer {MEDIA_TOKEN}").as_str()),
+        "the canonical media_discovery.token is the bearer: {seen:?}"
+    );
+    assert_eq!(
+        seen[0].tenant_header.as_deref(),
+        Some(format!("Bearer {MEDIA_TOKEN}").as_str()),
+        "X-Tenant-Id carries Bearer <token>: {seen:?}"
+    );
+    assert!(!body.to_string().contains(MEDIA_TOKEN));
+    assert!(!body.to_string().contains("legacy-licence-token"));
+
+    // A tenant with no media_discovery row is refused 503 unconfigured with no request.
+    let (status, body) = fixture
+        .running
+        .invoke(
+            "media_discovery.sources",
+            "dev:bob",
+            json!({}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 503, "{body}");
+    assert_eq!(body["type"], "unconfigured", "{body}");
+    assert_eq!(
+        fixture.stub.hits(),
+        1,
+        "the unconfigured tenant sent nothing"
+    );
+    assert_eq!(decoy.hits(), 0, "the environment URL was never consulted");
+
+    support::unset_env("CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL");
 }
 
 /// The two persisting actions declare the write scope and a write effect; the three reads declare
@@ -255,9 +375,8 @@ fn the_writes_declare_the_write_scope_and_a_write_effect() {
     }
 }
 
-/// An unset destination is the typed refusal, never a call to a guessed host — and the alias the
-/// engine looks up is the documented `CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL` (underscores, not
-/// hyphens: the engine uppercases the alias and substitutes nothing).
+/// A tenant without a `media_discovery` row gets the typed `503 unconfigured` refusal, never a
+/// call to a guessed host or the abandoned environment variable.
 ///
 /// @verify=t14-media-unconfigured-is-typed
 /// @verify=t14-media-config-present
@@ -265,30 +384,26 @@ fn the_writes_declare_the_write_scope_and_a_write_effect() {
 async fn an_unset_destination_is_a_typed_refusal() {
     let _serial = SERIAL.lock().await;
     let fixture = Fixture::new().await;
-    fixture.seal_licence_token().await;
 
-    support::set_env(MEDIA_URL, "");
+    support::set_env("CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL", &fixture.stub.base);
     let (status, body) = fixture.invoke("media_discovery.sources", json!({})).await;
     assert_eq!(status, 503, "{body}");
-    assert_eq!(
-        body["type"], "action-service-unconfigured",
-        "the refusal is typed: {body}"
-    );
+    assert_eq!(body["type"], "unconfigured", "the refusal is typed: {body}");
     assert_eq!(fixture.stub.hits(), 0, "no HTTP call leaves the process");
-    support::set_env(MEDIA_URL, &fixture.stub.base);
+    support::unset_env("CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL");
 }
 
-/// The service alias resolves through exactly the env key the deployment sets.
+/// `media_discovery` is a BYO canonical catalogue service: no environment destination fallback.
 ///
 /// @verify=t14-media-config-present
 #[test]
 fn the_service_alias_reads_its_documented_env_key() {
-    support::set_env(MEDIA_URL, "http://media.example.test:1");
-    assert_eq!(
-        conveyor_actions::invoke::service_url("media_discovery").as_deref(),
-        Some("http://media.example.test:1"),
-        "the alias uppercases to CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL"
-    );
+    use conveyor_actions::service_endpoint::service;
+    let found = service::lookup_canonical("media_discovery")
+        .expect("media_discovery is a canonical catalogue key");
+    assert_eq!(found.group, "media");
+    assert!(!service::reads_env("media_discovery"));
+    assert_eq!(found.env_var, None);
 }
 
 /// The measurement that made these rows `DROP` is superseded, and the tree stops repeating it.

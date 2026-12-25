@@ -325,6 +325,18 @@ async fn framework_problems(request: Request, next: Next) -> Response {
         StatusCode::BAD_REQUEST if plain => {
             ApiError::bad_request("the request parameters could not be parsed")
         }
+        // The tenant-services contract refuses a malformed body with a typed problem, never the
+        // framework's plain 422/415 (a handler that maps the rejection itself never gets here).
+        StatusCode::UNPROCESSABLE_ENTITY if plain => ApiError::new(
+            status,
+            "invalid_field",
+            "the request body could not be validated",
+        ),
+        StatusCode::UNSUPPORTED_MEDIA_TYPE if plain => ApiError::new(
+            status,
+            "invalid_body",
+            "content-type must be application/json",
+        ),
         _ => return response,
     };
     // RFC 9110 requires `Allow` on a 405; keep the framework's header.

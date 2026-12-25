@@ -11,12 +11,11 @@
 //! custom-header field, so the call is a 401 by construction". Both halves of that measurement
 //! are now false:
 //!
-//! * #688 (2026-11-25) taught the media service to take the licence bearer in `Authorization` and,
-//!   first, in `X-Tenant-Id: Bearer <licence>` (`apps/research/src/media/tenant.rs:71-95`, which
+//! * #688 (2026-11-25) taught the media service to take the tenant bearer in `Authorization` and,
+//!   first, in `X-Tenant-Id: Bearer <token>` (`apps/research/src/media/tenant.rs:71-95`, which
 //!   names this engine as the intended caller);
-//! * the engine already sends `X-Tenant-Id` on every external call and puts a `licence.token`
-//!   bearer in it (`crates/actions/src/invoke.rs:2483-2501`) — the same contract the audio hosts
-//!   forced in #410.
+//! * the engine sends `X-Tenant-Id: Bearer <token>` for every licence-gated external action
+//!   (`crates/actions/src/invoke.rs`) — the same contract the audio hosts forced in #410.
 //!
 //! **What is still true** is the other measurement: `HandlerRef` has no path templating and a GET
 //! carries no body, so the by-id operations (`/api/items/{id}`, `/api/collections/{id}`,
@@ -28,18 +27,23 @@
 //! `422` from the engine's schema validation before any call reaches the service. The service
 //! validates the same constraints again, so the declaration and the implementation cannot drift.
 //!
-//! The credential is the tenant's sealed `licence.token` — the estate's own licence bearer, not a
-//! BYO key. An unsealed tenant is refused before any call (`ActionError` 503), never sent
-//! anonymously.
+//! **Canonical BYO service (contract v2).** `media_discovery` is a canonical catalogue key with
+//! `native` format: its destination is the tenant's `tenant_service_endpoint` row
+//! `destination_url` and its credential is the tenant's sealed `media_discovery.token` — no
+//! shared `licence.token` and no environment URL fallback. A missing row or token is the typed
+//! `503 unconfigured` refusal before any call, never an anonymous request.
 
 use std::borrow::Cow;
 
 use crate::ActionRegistration;
-use crate::integrations::audio::LICENCE_TOKEN_SECRET;
 use crate::spec::{
     ActionKind, ActionSpec, AgentHints, AgentTier, Confirm, Effect, HandlerRef, Schema, SchemaRef,
     Scope, Tenancy,
 };
+
+/// The canonical sealed secret carrying the tenant's media-discovery credential
+/// (`media_discovery.token`).
+pub const TOKEN_SECRET: &str = "media_discovery.token";
 
 /// Every media read carries the integrations read scope.
 const READ: &[Scope] = &[Scope::IntegrationsRead];
@@ -47,10 +51,9 @@ const READ: &[Scope] = &[Scope::IntegrationsRead];
 /// The two actions that persist a score or a collection carry the write scope.
 const WRITE: &[Scope] = &[Scope::IntegrationsWrite];
 
-/// The service alias; its base URL is `CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL`.
-///
-/// Underscores, not hyphens: the engine uppercases the alias and substitutes nothing
-/// (`integrations/imagegen.rs:35-36` records the trap).
+/// The canonical catalogue service key: the tenant's `media_discovery` row supplies the
+/// destination URL (`destination_url`) and the sealed `media_discovery.token` supplies the
+/// credential. Underscores, not hyphens, matching the catalogue key.
 const SERVICE: &str = "media_discovery";
 
 /// The upstream document, passed through unchanged.
@@ -116,7 +119,7 @@ const fn spec(target: Target, input: fn() -> Schema) -> ActionSpec {
             service: Cow::Borrowed(SERVICE),
             method: Cow::Borrowed(method),
             path: Cow::Borrowed(path),
-            auth: Some(Cow::Borrowed(LICENCE_TOKEN_SECRET)),
+            auth: Some(Cow::Borrowed(TOKEN_SECRET)),
             auth_optional: false,
             upload: None,
         },

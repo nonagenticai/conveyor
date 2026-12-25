@@ -324,7 +324,7 @@ async fn seal_licence_token(pg: &support::Pg, seeded: &support::Seeded) {
     let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
         .await
         .expect("scoped tx");
-    for name in ["tts.token", "asr.token", "licence.token"] {
+    for name in ["tts.token", "asr.token"] {
         create_secret_tx(
             &mut tx,
             seeded.tenant,
@@ -2497,7 +2497,6 @@ fn m5t_p7_1_the_new_actions_are_registered_in_every_mirror() {
 // ── #1725 P7.2 / P8 / P9: production phases, video contract, closure and live proof ────────
 
 const WEBSCRAPER_URL: &str = "CONVEYOR_EXTERNAL_WEBSCRAPER_URL";
-const MEDIA_DISCOVERY_URL: &str = "CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL";
 
 struct EchoStub {
     base: String,
@@ -2597,8 +2596,15 @@ async fn m5t_p7_2_the_asset_qc_and_delivery_phases_execute() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let stub = EchoStub::start().await;
     support::set_env(WEBSCRAPER_URL, &stub.base);
-    support::set_env(MEDIA_DISCOVERY_URL, &stub.base);
-    seal_licence_token(&pg, &seeded).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "media_discovery", &stub.base, None)
+        .await;
+    support::seal_tenant_secret(
+        &pg,
+        seeded.tenant,
+        "media_discovery.token",
+        "kbr-estate-media-token",
+    )
+    .await;
     let running = support::Running::start(&pg).await;
 
     // The asset phases reuse the existing webscraper and media_discovery actions.
@@ -2740,7 +2746,6 @@ async fn m5t_p7_2_the_asset_qc_and_delivery_phases_execute() {
     }
 
     support::unset_env(WEBSCRAPER_URL);
-    support::unset_env(MEDIA_DISCOVERY_URL);
     running.shutdown().await;
 }
 

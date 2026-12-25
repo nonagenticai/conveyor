@@ -9,7 +9,9 @@
 //!   (`CONVEYOR_EXTERNAL_STRATA_RAG_URL` / `CONVEYOR_EXTERNAL_STRATA_INGEST_URL`, with the
 //!   established `CONVEYOR_STRATA_INGEST_URL` and `STRATA_*_URL` deployment aliases accepted after
 //!   the catalogue's canonical name). The deployment variable is never a platform model fallback:
-//!   strata is the standard dependency the contract names.
+//!   strata is the standard dependency the contract names. Both the tenant row and the
+//!   deployment fallback must satisfy the destination policy (HTTPS only; a plain-HTTP URL is
+//!   refused `insecure_scheme`).
 //! * **Token** — the tenant's sealed `<service>.token` secret when present (write-only, opened
 //!   only for the call). When it is absent, only a deployment-URL destination may fall back to a
 //!   cached short-lived licence bundle token minted through
@@ -203,13 +205,6 @@ pub enum StrataDependencyError {
         /// The database error.
         detail: String,
     },
-}
-
-impl StrataDependencyError {
-    /// Whether the failure is a credential/dependency outage rather than a caller error.
-    pub fn is_dependency_outage(&self) -> bool {
-        matches!(self, StrataDependencyError::MintFailed { .. })
-    }
 }
 
 /// Resolve the non-nil subject uuid, else the configured deployment service actor.
@@ -416,17 +411,29 @@ fn validate_base_url(
         },
         detail,
     };
-    let parsed = url::Url::parse(raw).map_err(|error| invalid(error.to_string()))?;
-    if !matches!(parsed.scheme(), "http" | "https") {
-        return Err(invalid(format!(
-            "unsupported scheme {:?}; expected http or https",
-            parsed.scheme()
-        )));
-    }
+    let parsed = url::Url::parse(raw).map_err(|error| invalid(format!("invalid_url: {error}")))?;
     if parsed.host_str().is_none() {
-        return Err(invalid("the URL names no host".to_owned()));
+        return Err(invalid("invalid_url: the URL names no host".to_owned()));
     }
+    // The destination policy applies to every destination, including the deployment
+    // standard-dependency URL: HTTPS only (no plain-HTTP exemption). The test-only loopback
+    // hatch admits a plain-HTTP loopback stub compiled into debug/test builds only.
+    if crate::service_endpoint::destination::loopback_hatch_enabled() && is_loopback_host(&parsed) {
+        return Ok(());
+    }
+    crate::service_endpoint::destination::check_url(raw)
+        .map_err(|refusal| invalid(format!("{}: {}", refusal.reason_code, refusal.detail)))?;
     Ok(())
+}
+
+/// Whether `parsed` names a loopback host (127.0.0.0/8, ::1, or localhost).
+fn is_loopback_host(parsed: &url::Url) -> bool {
+    match parsed.host() {
+        Some(url::Host::Ipv4(v4)) => v4.is_loopback(),
+        Some(url::Host::Ipv6(v6)) => v6.is_loopback(),
+        Some(url::Host::Domain(domain)) => domain.eq_ignore_ascii_case("localhost"),
+        None => false,
+    }
 }
 
 /// One cached minted token.

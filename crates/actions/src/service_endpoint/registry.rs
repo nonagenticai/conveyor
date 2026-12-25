@@ -85,7 +85,9 @@ pub async fn list_rows(
     .await
 }
 
-/// The fields a write supplies; omitted `None` values preserve the stored member on conflict.
+/// The fields a write supplies; omitted `None` values preserve the stored member on conflict
+/// unless `clear_destination_url` is set (a strata token-only override clears the stored
+/// destination so the deployment URL is used).
 #[derive(Clone, Copy, Debug)]
 pub struct EndpointWrite<'a> {
     /// The destination URL (nullable for strata token-only rows).
@@ -98,6 +100,8 @@ pub struct EndpointWrite<'a> {
     pub model: Option<&'a str>,
     /// The closed settings object.
     pub settings: Option<&'a Value>,
+    /// Explicitly clear the stored destination URL (strata token-only PUT).
+    pub clear_destination_url: bool,
 }
 
 /// Insert or update one registration row.
@@ -113,8 +117,10 @@ pub async fn upsert_row(
             (tenant_id, service, destination_url, provider, api_format, model, settings, updated_by)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          ON CONFLICT (tenant_id, service) DO UPDATE
-            SET destination_url = COALESCE(excluded.destination_url,
-                                           tenant_service_endpoint.destination_url),
+            SET destination_url = CASE WHEN $9::bool THEN NULL
+                                       ELSE COALESCE(excluded.destination_url,
+                                                     tenant_service_endpoint.destination_url)
+                                  END,
                 provider = COALESCE(excluded.provider, tenant_service_endpoint.provider),
                 api_format = COALESCE(excluded.api_format, tenant_service_endpoint.api_format),
                 model = COALESCE(excluded.model, tenant_service_endpoint.model),
@@ -132,6 +138,7 @@ pub async fn upsert_row(
     .bind(write.model)
     .bind(write.settings)
     .bind(updated_by)
+    .bind(write.clear_destination_url)
     .fetch_one(conn)
     .await
 }

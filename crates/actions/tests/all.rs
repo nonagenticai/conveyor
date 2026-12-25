@@ -932,6 +932,8 @@ mod t14_live_receipts;
 mod t1_t2_declared_rules;
 #[path = "tenant_services_followup_v2.rs"]
 mod tenant_services_followup_v2;
+#[path = "tenant_services_followup_v3.rs"]
+mod tenant_services_followup_v3;
 #[path = "tenant_services_gaps.rs"]
 mod tenant_services_gaps;
 #[path = "test_decision_kinds.rs"]

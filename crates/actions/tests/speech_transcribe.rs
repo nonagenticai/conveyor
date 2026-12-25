@@ -6,8 +6,8 @@
 //! document is refused before anything leaves the process.
 //!
 //! #410 adds the licence credential both hosts' gates now require: the licensed path must present
-//! the tenant's sealed `licence.token`, and a gate refusal must be a typed conveyor refusal rather
-//! than a passthrough 503/401.
+//! the tenant's sealed canonical `tts.token` / `asr.token`, and a gate refusal must be a typed
+//! conveyor refusal rather than a passthrough 503/401.
 
 use crate::support;
 
@@ -193,7 +193,7 @@ fn presented_bearer(headers: &HeaderMap) -> Option<&str> {
         .and_then(|value| value.to_str().ok())
 }
 
-/// The licence token the estate's gates read first: `X-Tenant-Id: Bearer <token>`.
+/// The licence-gated hosts read the credential first from `X-Tenant-Id: Bearer <token>`.
 fn presented_tenant_credential(headers: &HeaderMap) -> Option<&str> {
     headers
         .get("x-tenant-id")
