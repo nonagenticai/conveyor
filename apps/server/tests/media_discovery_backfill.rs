@@ -65,16 +65,23 @@ async fn backfill_is_idempotent_and_dry_run_writes_nothing() {
     let no_licence = tenant(&db, "no-licence").await;
     let envelope = br#"{"token":"licence-bearer-abc","expires_at":"2030-01-01T00:00:00Z","source":"licences"}"#;
     seal(&db, holder, "licence.token", envelope).await;
+    // The command scans every tenant; migrations seed platform tenants (e.g. `kata`), so the
+    // baseline is read from the database rather than assumed to be the two rows created here.
+    let baseline: i64 = sqlx::query_scalar("SELECT count(*) FROM tenant")
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count tenants");
+    assert!(baseline >= 2);
 
     // Dry run: nothing written, no row, no secret, no audit event.
     let dry = media_discovery_backfill::run(&db.super_pool, true)
         .await
         .expect("dry run");
     assert!(dry.dry_run);
-    assert_eq!(dry.tenants_scanned, 2);
+    assert_eq!(dry.tenants_scanned as i64, baseline, "{dry:?}");
     assert_eq!(dry.rows_inserted, 1, "{dry:?}");
     assert_eq!(dry.secrets_sealed, 1, "{dry:?}");
-    assert_eq!(dry.skipped, 1, "{dry:?}");
+    assert_eq!(dry.skipped as i64 + 1, baseline, "{dry:?}");
     let serialized = serde_json::to_string(&dry).expect("serialize the report");
     assert!(
         !serialized.contains("licence-bearer-abc"),
@@ -185,9 +192,10 @@ async fn backfill_is_idempotent_and_dry_run_writes_nothing() {
     let again = media_discovery_backfill::run(&db.super_pool, false)
         .await
         .expect("second backfill");
+    assert_eq!(again.tenants_scanned as i64, baseline, "{again:?}");
     assert_eq!(again.rows_inserted, 0, "{again:?}");
     assert_eq!(again.secrets_sealed, 0, "{again:?}");
-    assert_eq!(again.skipped, 2, "{again:?}");
+    assert_eq!(again.skipped as i64, baseline, "{again:?}");
     let version: i64 = sqlx::query_scalar(
         "SELECT version FROM secret WHERE tenant_id = $1 AND name = 'media_discovery.token'",
     )
