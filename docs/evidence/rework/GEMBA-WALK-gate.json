@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "GEMBA-WALK",
   "gate": "walk",
-  "commit": "7a0b47978cb8aa0c8e3e5c0beb6d127944f3bbdf",
+  "commit": "143b2f9e905caa87f5054c3913c884c0b99cf2be",
   "filters": [
     "scripts/ci/tests/walk_coverage.sh",
     "scripts/ci/tests/walk_grounding.sh",
@@ -205,14 +205,14 @@
     "apps/walk/src/destinations/recipes.js": "sha256:8231006d8f4529cb8ae5cd566330d524e31e5024b527a98c9996b615cb48d9c8",
     "apps/walk/src/destinations/repositories.js": "sha256:f4af0890d856aa34423e8a7c9198b80473c489ca8e71c2e94f61de0b097fbab6",
     "apps/walk/src/destinations/requirements.js": "sha256:24d76b3237d816c11532e58ad6d46d114db2f37ec7a20d6c980ff7c1ea0b1290",
-    "apps/walk/src/destinations/research-analysis.js": "sha256:6314ffa148a51e000f1b4c411c7484e7b3073e02497586a8f7deb895d41e31e4",
-    "apps/walk/src/destinations/research-business.js": "sha256:14e055d672c94d263e13aff3918138b288ac01503e32d5756cfab8d5b3f7f139",
+    "apps/walk/src/destinations/research-analysis.js": "sha256:cd5eaffd474667ca19cdca81cd3fce0925ab44c5a53909484c8c01a48aa8bc7d",
+    "apps/walk/src/destinations/research-business.js": "sha256:4cb70c0537b76a6527d38d29cc4d277dbbc4a98b6219fdb91dde0fabefafc86d",
     "apps/walk/src/destinations/research-common.js": "sha256:b57178aaa8a068bce12f32f62b9b997b11d12324b49c95cbe25ea2c6589cf600",
-    "apps/walk/src/destinations/research-corpus.js": "sha256:5715972d0e16f58aaf352e4bcf502b8a92fbbd69285ec563e9e700b51a66bf24",
-    "apps/walk/src/destinations/research-evidence.js": "sha256:73668b6415f23d7cf3575b8e18128e68284ab0b8811a34b54745857fce4a92c4",
-    "apps/walk/src/destinations/research-outputs.js": "sha256:6271736ff41cbc5d618fa1000260c3401673ab72d9e5edaa2e404ebf7a0040fe",
-    "apps/walk/src/destinations/research-protocols.js": "sha256:2d4479dacfe9712c1dde0e38f6ec8883ea06a2e8dcb8c0f1ba6017fd84485723",
-    "apps/walk/src/destinations/research-screening.js": "sha256:e9dd60f2ebbac1a1be9f4dc7eb97de510cdc51633a40cd053df3a0a1e3c4b773",
+    "apps/walk/src/destinations/research-corpus.js": "sha256:c70bcbbd44cbf2ffe151885f8eeca05d4b3cb91d31037b2e3df59891b5051751",
+    "apps/walk/src/destinations/research-evidence.js": "sha256:da33d97b08078c2eac5cbef27ecce9fa04e4fadc7cbe6471f1a091c9f7f9b09c",
+    "apps/walk/src/destinations/research-outputs.js": "sha256:af8b512dbd19f5c5f0b4ca0653dc15179628300d64373e64d99e16e6f81a5fce",
+    "apps/walk/src/destinations/research-protocols.js": "sha256:c215ae2d221128b939f7ebb90d6b144a87220b22ce70eda91bbb1cf7ba2c5bfa",
+    "apps/walk/src/destinations/research-screening.js": "sha256:f1b8a330b0194694d69c293204e502d739925fbe35c0a1425442b7a11f809c37",
     "apps/walk/src/destinations/review.js": "sha256:d800068ade5216111fba662e724555285c39c5f153b3cdea53a410de453f76ca",
     "apps/walk/src/destinations/risks.js": "sha256:88ae7d899f11c860d468dd13e4a277431902e9457ee234b44a214eaa224d4d7d",
     "apps/walk/src/destinations/runs.js": "sha256:940c8c15390858010ea5200c5e889b24dbb637e44aa58626dc523805d4e01e10",
@@ -345,7 +345,7 @@
         "apps/walk/src/world/index.test.js": 0
       },
       "exit": 0,
-      "output_digest": "sha256:4f9b4254912384edccae4d961da5b0f1991432da2854aba014667f5ae6e41109"
+      "output_digest": "sha256:567a3141084d9347cc9e0335a35e590edeefb3426a7a6e0d8368e6676da54ebe"
     },
     "playwright": {
       "command": [
@@ -354,10 +354,10 @@
         "test"
       ],
       "exit": 0,
-      "output_digest": "sha256:fe37c91eb0b34776bd5200ae79c6da178040fee2ad7c34817fa464e31d11cf3c",
-      "report_digest": "sha256:556127e8c70dbf4eb404a68c71b8370bab2b8b1e7a1cb1ca1fc2e50d64a7d9ab"
+      "output_digest": "sha256:d9bdbde8b23d37a85c3e9873a3ce88c34e6217b53bcece7dfd1f5fb446c72da3",
+      "report_digest": "sha256:4181181915f57965df66fae6fb54bb4b70da1a15412281b30d581807ea337df1"
     }
   },
-  "output_digest": "sha256:fbfdf68ac0597302a72678c31669bb09406ea62eecd24c1d4d66874a03dbca28",
-  "ran_at": "2026-12-25T12:39:52.888509+00:00"
+  "output_digest": "sha256:53ec22086bd81c6a31f62e647cd03b24a2fdef8ffac0005fadf98ea6b60f3108",
+  "ran_at": "2026-12-25T16:16:33.994536+00:00"
 }
