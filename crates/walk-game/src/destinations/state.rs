@@ -307,6 +307,7 @@ pub fn open(path: &str) -> bool {
     super::meetings::panel::reset();
     super::search::reset();
     super::improve::reset();
+    super::handoff::reset();
     let generation = with(|state| {
         state.revision += 1;
         state.reads = vec![ReadStatus::Idle; reads.len()];
@@ -356,6 +357,7 @@ pub fn close() {
     super::meetings::panel::reset();
     super::search::reset();
     super::improve::reset();
+    super::handoff::reset();
     with(|state| {
         state.open = None;
         state.reads.clear();

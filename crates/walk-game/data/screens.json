@@ -4249,6 +4249,26 @@
             {"label": "Total", "key": "progress.card.total"},
             {"label": "State", "key": "progress.card.state"}
           ]
+        },
+        {
+          "action": "approvals.list",
+          "input": {"card_id": "$card_id", "limit": 50},
+          "title": "Approvals",
+          "columns": [
+            {"label": "Gate", "key": "gate"},
+            {"label": "Status", "key": "status"},
+            {"label": "Approved", "key": "approvals"},
+            {"label": "Required", "key": "required_decisions"}
+          ]
+        },
+        {
+          "action": "positions.list",
+          "input": {"scope_kind": "project", "scope_id": "$project_id", "status": "active"},
+          "title": "Project seats",
+          "columns": [
+            {"label": "Seat", "key": "title"},
+            {"label": "Status", "key": "status"}
+          ]
         }
       ]
     },

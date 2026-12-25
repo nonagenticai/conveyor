@@ -646,9 +646,11 @@ fn spawn(
         // The Search destination (#3547 BGG.7): one typed search.query read, grouped by arm.
         super::search::spawn(commands, root, tokens);
     } else if spec.path == "/projects/:project_id/wp/:card_id" {
-        // The work-package gallery (#3586 BGG.9): story, scenarios, INVEST and evidence from
-        // the screen's own settled reads.
+        // The work-package gallery (#3586 BGG.9) and its review handoff (#3639 BGG.14–15):
+        // story, scenarios, INVEST, evidence, approvals with decisions and seat delegations
+        // from the screen's own settled reads.
         super::work_package::spawn(commands, root, tokens);
+        super::handoff::spawn(commands, root, tokens);
     } else if spec.path == "/improve" || spec.path == "/evals/improvement" {
         // The Improve screen keeps its census reads, actions and write, and adds the Andon ->
         // coach -> Kata case chain and the Kata ledger (#3586 BGG.10).

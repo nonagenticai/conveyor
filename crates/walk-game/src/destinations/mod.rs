@@ -19,6 +19,8 @@ pub mod board;
 #[cfg(target_arch = "wasm32")]
 pub mod bridge;
 #[cfg(target_arch = "wasm32")]
+pub mod handoff;
+#[cfg(target_arch = "wasm32")]
 pub mod improve;
 #[cfg(target_arch = "wasm32")]
 pub mod plugin;

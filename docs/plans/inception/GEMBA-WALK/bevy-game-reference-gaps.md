@@ -2,6 +2,29 @@
 
 Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI changes in this branch. The review follows the controls in [game.html](../../../design/game.html), their behavior in [game.js](../../../design/game.js), and the [Gemba Walk specification](../../../design/GEMBA-WALK-SPEC.md). The mock's IndexedDB records and local mutations illustrate workflows. A production equivalent needs an authenticated tenant and the relevant action grants.
 
+## Review handoff and seat delegation · 2026-12-25
+
+The work-package gallery now carries the whole review handoff: the package's approval gates with
+every recorded decision and rationale, the project-scoped seats, and each seat's delegations with
+holder-only create and revoke controls.
+
+- [The handoff model](../../../../crates/walk-game/src/model/handoff.rs) parses `approvals.list`
+  gates and decisions, `positions.list` seats and `positions.get` delegations, labels them,
+  validates a delegation window before any request and builds the `positions.delegate` and
+  `positions.revoke_delegation` inputs.
+- [The handoff section](../../../../crates/walk-game/src/destinations/handoff.rs) is drawn under
+  the work-package gallery by [the destination screen](../../../../crates/walk-game/src/destinations/screen.rs);
+  [the screen catalog](../../../../crates/walk-game/data/screens.json) adds the `approvals.list`
+  and project `positions.list` reads. Approving stays on the Approvals screen and the inbox; a
+  non-holder sees no delegation write controls and every refusal shows verbatim.
+- The fixture check in
+  [handoff.world.spec.ts](../../../../crates/walk-game/e2e/handoff.world.spec.ts) drives the
+  approval decisions with rationale, the project seats, a holder's delegation create and revoke,
+  the non-holder read-only view and the empty-input refusal.
+
+**Still open** Live tenant approval and delegation writes remain unverified while the local API
+returns 502; physical devices remain open.
+
 ## Shared player conversation · 2026-12-24
 
 The HUD now offers a **Messages** button when the tenant grants `messages.list`. It opens a
@@ -556,7 +579,7 @@ The mock's wall selector has ten entries with tabs and scope selection. Bevy has
 | Council | Bevy's meeting room already has agenda, conversation, attendance, decisions and minutes. Executive and architecture board workstations link to Meetings, Decisions and Approvals through Tools. They still lack a scoped Council experience linking the current agenda, decisions, minutes and records. Connect existing meeting flows to those stations and retain the distinction between participant and chair grants. |
 | Runtime floors | Bevy has a run detail, dispatch/execution, platform and operations reads. The B1–B3 racks route to broad screens. The mock provides a rack-specific chain from work package/run and service queue to pod/namespace/node and physical host/OS/storage, with a manual and probes. A faithful version needs verified resource IDs, safe read-only probes and clear handling for metrics the server cannot provide. |
 | Strategy | The mock has separate Business Model Canvas, Operating Model and Go-to-market tabs. Its strategy sheets also show planning placeholders. Bevy's corresponding S2 stations link to generic models, process maps and plans. Dedicated artefact views and decision workflows still need a defined data contract. |
-| Approvals and delegation | Bevy has real approval and inbox surfaces. The mock's work-package sheet shows the reviewer, a decision rationale/history and delegation in the same context. Bevy does not present the whole handoff at the specific work-package workstation. Verify delegation support before offering it. |
+| Approvals and delegation | Bevy has real approval and inbox surfaces, and the work-package gallery now carries the review handoff: its approval gates with every recorded decision and rationale note, the project-scoped seats, and each seat's delegations with holder-only create and revoke controls through `positions.delegate` and `positions.revoke_delegation`; a non-holder sees no write controls and refusals show verbatim. | Verify live tenant approvals and delegation writes and physical devices; the local API returns 502. |
 
 Reference behavior is implemented in [the mock's wall definitions and dispatcher](../../../design/game.js), and its dedicated room markup is in [game.html](../../../design/game.html#workPackages). The owning backend status is described in the [capability inventory](11-backend-feature-inventory.md). That inventory predates later action waves, so verify current grants and screens before concluding that a server action is absent.
 
