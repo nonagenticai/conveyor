@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure review — T14 Estate toolkits (residual closure, 2026-12-24) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="bc0edd2e3d0668931ba0dd2b616c89a494c48cb3f16f96ad068028942e8d84b2" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2a75f-08b9-78e3-b463-f9d0a46cc3c1" data-provenance-commit="3d38a377cf71c0afb8c06846e83e67f083e7143f"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>bc0edd2e3d0668931ba0dd2b616c89a494c48cb3f16f96ad068028942e8d84b2</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2a75f-08b9-78e3-b463-f9d0a46cc3c1</dd></div><div><dt>Rendered from</dt><dd>3d38a377cf71c0afb8c06846e83e67f083e7143f</dd></div></dl><h1>Closure review — T14 Estate toolkits (residual closure, 2026-12-24)</h1>
+<h2>Outcome vs acceptance</h2>
+<p>The gate is SPEC_V2 §12 T14: each published toolkit has a probe and one live call; <code>scientific_processor</code> is scaled up for its probe and one live call, then scaled back; a zero-use report exists; a backend outage unbinds new runs and in-flight runs finish.</p>
+<table><thead><tr><th>Gate clause</th><th>Evidence</th><th>Result</th></tr></thead><tbody>
+<tr><td>Each published toolkit has a probe and one live call</td><td>15 published toolkits in <code>seed/toolkits/</code>: <code>coding</code>, <code>discovery</code>, <code>erp</code>, <code>github</code>, <code>image_gen</code>, <code>lean4</code>, <code>media_discovery</code>, <code>media_production</code>, <code>ops</code>, <code>retrieval</code>, <code>scientific</code>, <code>speech</code>, <code>transcription</code>, <code>unlimited_svg</code>, <code>webscraper</code>. Probes and content-verified calls are filed in dated receipts under <code>docs/evidence/t14/live/</code> (2026-11-26 through 2026-12-23), including internal serve-route receipts <code>2026-12-21/14-call-media_production.json</code>, <code>2026-12-21/14-call-ops.json</code> and <code>2026-12-23/14-call-erp.json</code>. Content-verified by <code>scripts/check-t14-toolkit-gate.py</code> and <code>OPSP1.1</code></td><td>pass</td></tr>
+<tr><td><code>scientific_processor</code> is scaled up for its probe and one live call, then scaled back</td><td><code>docs/evidence/t14/live/23-scale-zero.log</code> (replicas 1 → 0), <code>24-scale-up.log</code> (0 → 1), <code>26-scale-outage.log</code> (1 → 0), <code>29-scale-restore.log</code> (0 → 1), <code>31-scale-outage-2.log</code> (1 → 0), <code>34-scale-restore-2.log</code> (0 → 1), each recording <code>deployment: deployment.apps/scientific-processor</code>, both replica counts and the exact <code>kubectl scale</code> command; <code>2026-11-26/01-probe.json</code> scientific <code>live</code> HTTP 200, toolkit v1; <code>2026-11-26/14-call-scientific.json</code> pooled effect 0.3 (run <code>01a21a05-2417-7472-9e2a-aaf4c3a88770</code>); <code>2026-12-11/scientific_processor.json</code> (deployed engine, observed 2026-12-11T11:30:07Z) records publish <code>published</code>, probe live HTTP 200 (186 ms) and call pooled effect 0.3; <code>36-probe-restored-final.json</code> scientific <code>live</code> HTTP 200</td><td>pass</td></tr>
+<tr><td>A zero-use report exists</td><td><code>2026-12-21/02b-zero-use-after.json</code>: <code>tools.usage</code> with <code>window_days</code> 30, <code>since</code> 2026-11-21T16:22:22.194393296Z, 408 rows covering all 15 published toolkits and their versions, 295 flagged zero-use; content-verified by <code>scripts/check-t14-toolkit-gate.py</code> (<code>zero_use_problems</code>)</td><td>pass</td></tr>
+<tr><td>A backend outage unbinds new runs and in-flight runs finish</td><td><code>32-probe-outage-2.json</code>: scientific <code>unreachable</code> with <code>bindings_disabled</code> 2; <code>2026-12-21/33-call-outage-2.json</code>: structured 409 <code>tool_not_ready</code> refusal for <code>scientific.meta_analysis</code> tied to <code>probe_receipt</code> <code>docs/evidence/t14/live/32-probe-outage-2.json</code>; tests <code>crates/actions/tests/estate_toolkits.rs::a_failed_probe_unbinds_and_the_call_is_409</code>, <code>::an_in_flight_run_finishes_after_the_unbind</code></td><td>pass</td></tr>
+</tbody></table>
+<p>The three open items of the published closure review <code>01a27589-416b-77e3-9804-95e8ea3dd433</code>
+(2026-12-14) are reconciled against the evidence delivered by the closed issue #3136 and the
+later T14 media/toolkit units (#3187, #3178, #3286, #3436/#3438/#3444, #3461, #1610):</p>
+<ol>
+<li><strong>DISCHARGED — <code>scientific_processor</code> probe and one live call.</strong> The <code>scientific</code> toolkit is
+published in <code>seed/toolkits/scientific.json</code> (5 tools) and <code>docs/evidence/t14/toolkit-catalogue.json</code>
+records <code>scientific_processor</code> published as toolkit <code>scientific</code>. Its live probe is
+<code>2026-11-26/01-probe.json</code> (<code>scientific</code>, <code>probe: live</code>, HTTP 200, toolkit v1) and its live
+call is <code>2026-11-26/14-call-scientific.json</code> (<code>scientific_stats.meta_analysis</code>, pooled effect
+0.3, CI 0.022819–0.577181, run <code>01a21a05-2417-7472-9e2a-aaf4c3a88770</code>, input in
+<code>14-call-scientific-input.json</code>). The deployed-engine record
+<code>2026-12-11/scientific_processor.json</code> repeats the publish, probe and call, and records the
+scale-up/scale-back; the structured replica receipts are <code>23-scale-zero.log</code> through
+<code>34-scale-restore-2.log</code>, and the restored probe <code>36-probe-restored-final.json</code> is live.</li>
+<li><strong>DISCHARGED — the four draft toolkits (<code>worker_management</code>, <code>billing</code>, <code>artifacts</code>,
+<code>retrieval</code>) remain drafts by design and are outside the published gate.</strong> The statement is
+superseded by the current record. <code>retrieval</code> is published (<code>seed/toolkits/retrieval.json</code>,
+toolkit <code>retrieval</code>; live probe <code>2026-11-26/01-probe.json</code> retrieval live HTTP 200 and call
+<code>2026-11-26/14-call-retrieval.json</code>). <code>artifacts</code>, <code>billing</code> and <code>worker_management</code> are the
+three #450 residue rows retired live by the published decision
+<code>01a249c2-3204-708c-b3b2-ba0d36bdbec4</code> — <code>toolkits.list</code> reads <code>artifacts v1 retired</code>,
+<code>billing v1 retired</code>, <code>worker_management v1 retired</code> at deployed <code>62cf5bda4</code> (issue #1610
+AGEST.3, <code>crates/actions/tests/tool_platform.rs::tools_retire_a_draft_residue_by_version</code>).
+<code>billing_and_licence_reads</code> is recorded as the <code>internal_action</code> disposition
+(<code>billing.summary</code>, <code>licences.get</code>) in <code>docs/evidence/t14/toolkit-catalogue.json</code>. The
+current draft set measured from <code>seed/toolkits/</code> is <code>youtube</code> (#3059) and <code>jeveration</code>
+(#3200), each recorded <code>draft_by_design</code> with its reason in
+<code>docs/evidence/t14/estate-toolkit-drafts.json</code> (recorded 2026-12-23) and matched to the seed
+by <code>scripts/check-t14-toolkit-gate.py</code> (<code>draft_problems</code>). <code>erp</code> was published by #3461
+(merged 2026-12-24T02:21Z, <code>fbab627ead</code>): <code>seed/toolkits/erp.json</code> is <code>status: published</code>
+(internal, 38 tools) with dated serve-route receipt <code>2026-12-23/14-call-erp.json</code>.</li>
+<li><strong>DISCHARGED — the 2026-11-26 receipts record the executed run's six-toolkit catalogue; the
+live closure re-measured four published toolkits, so the difference is replay/live
+divergence.</strong> The divergence is reconciled in the current record:
+<code>docs/evidence/t14/toolkit-catalogue-2026-11-26.json</code> records the six toolkits of the
+2026-11-26 executed run (<code>coding</code>, <code>speech</code>, <code>transcription</code>, <code>image_gen</code>, <code>retrieval</code>,
+<code>scientific</code>); <code>docs/evidence/t14/estate-toolkit-remeasure.json</code> (measured 2026-12-10)
+records the historical live re-measure (11 published rows observed, four live-proved) and
+names the divergence as proof rather than row existence;
+<code>docs/evidence/t14/toolkit-catalogue.json</code> (recorded 2026-12-21; <code>erp</code> entry updated
+2026-12-23) now records exactly one status or disposition for every SPEC_V2 §12 T14 subject
+— 27 entries: 15 <code>published</code>, 2 <code>draft</code>, 10 <code>disposition</code> — and matches <code>seed/toolkits/</code>,
+checked by <code>scripts/check-t14-toolkit-gate.py</code> (<code>catalogue_problems</code>). The live zero-use
+report <code>2026-12-21/02b-zero-use-after.json</code> re-measures the full current published set
+(408 rows, 15 toolkits, 295 zero-use).</li>
+</ol>
+<h2>Evidence</h2>
+<ul>
+<li>T14 live receipts <code>docs/evidence/t14/live/</code>:
+<ul>
+<li><code>23-scale-zero.log</code>, <code>24-scale-up.log</code>, <code>26-scale-outage.log</code>, <code>29-scale-restore.log</code>,
+<code>31-scale-outage-2.log</code>, <code>34-scale-restore-2.log</code> — structured scale receipts with replica
+counts and command;</li>
+<li><code>25-probe-after-scale-up.json</code>, <code>32-probe-outage-2.json</code>, <code>36-probe-restored-final.json</code> —
+scientific probe responses (<code>live</code>, <code>unreachable</code> with <code>bindings_disabled</code> 2, <code>live</code>);</li>
+<li><code>2026-11-26/01-probe.json</code>, <code>14-call-scientific.json</code>, <code>14-call-scientific-input.json</code>;</li>
+<li><code>2026-12-11/scientific_processor.json</code> — deployed-engine publish/probe/call/scale record;</li>
+<li><code>2026-12-21/02b-zero-use-after.json</code>, <code>2026-12-21/33-call-outage-2.json</code>,
+<code>2026-12-21/14-call-discovery.json</code>, <code>2026-12-21/14-call-github.json</code>,
+<code>2026-12-21/14-call-media_production.json</code>, <code>2026-12-21/14-call-ops.json</code>,
+<code>2026-12-21/01-probe.json</code>, <code>2026-12-21/02-probe-coding.json</code>;</li>
+<li><code>2026-12-23/00-publish.json</code>, <code>01-probe-media_production.json</code>,
+<code>02-bindings-media_producer.json</code>, <code>03-tools-list-page-1.json</code>, <code>03-tools-list-page-2.json</code>,
+<code>14-call-erp.json</code>.</li>
+</ul>
+</li>
+<li><code>docs/evidence/t14/toolkit-catalogue.json</code> (recorded 2026-12-21; <code>erp</code> entry updated
+2026-12-23), <code>docs/evidence/t14/estate-toolkit-drafts.json</code> (recorded 2026-12-23),
+<code>docs/evidence/t14/toolkit-catalogue-2026-11-26.json</code>,
+<code>docs/evidence/t14/estate-toolkit-remeasure.json</code>, <code>docs/evidence/t14/live-gate.md</code>.</li>
+<li>Media/toolkit follow-ups closed after #3136:
+<ul>
+<li>media_production published v3 and its serve-route call: <code>2026-12-21/14-call-media_production.json</code>
+(request <code>01a29976-cf4e-7468-9818-f931078c51c9</code>, 1 ms; <code>media_production.media_capabilities</code>),
+<code>2026-12-23/00-publish.json</code> (17 manifests; <code>media_production</code> v3 <code>published</code>, <code>ops</code> v2
+<code>published</code>, <code>erp</code> v1 <code>draft</code> created), <code>2026-12-23/01-probe-media_production.json</code>
+(<code>probe: live</code>, v3), <code>2026-12-23/02-bindings-media_producer.json</code> (agent
+<code>01a28474-9e66-78f9-bc6f-d2f08381a433</code> binding <code>01a2a181-de75-74be-ae79-8824c969ae86</code>
+enabled, <code>media_production</code> v3, <code>spend</code> ceiling);</li>
+<li>live demo-film chain: <code>docs/evidence/demo-film/2026-12-21/live-proof.json</code> and
+<code>docs/evidence/demo-film/2026-12-23/live-proof.json</code> (film document
+<code>01a2a182-c3f7-77ca-affb-965e48af391c</code>, 181 253 bytes, 1920×1080 30 fps 4.026 s;
+verification report <code>01a2a182-d81f-7401-a658-458ba8f35d84</code> <code>probe_source: ffprobe</code>,
+verdict <code>pass</code>; deck document <code>01a2a182-e6a7-749e-add3-e4c15b7e54f0</code>, PDF 1 page 5 448
+bytes);</li>
+<li><code>erp</code> published by #3461 (merged 2026-12-24T02:21Z, <code>fbab627ead</code>):
+<code>seed/toolkits/erp.json</code> <code>status: published</code> (internal, 38 tools); serve-route receipt
+<code>2026-12-23/14-call-erp.json</code>;</li>
+<li>retired residue / drafts: issue <code>#1610</code> AGEST.3 (<code>toolkits.list</code> reads <code>artifacts v1 retired</code>, <code>billing v1 retired</code>, <code>worker_management v1 retired</code> at deployed <code>62cf5bda4</code>,
+decision <code>01a249c2-3204-708c-b3b2-ba0d36bdbec4</code>);
+<code>seed/toolkits/retrieval.json</code> published; <code>seed/toolkits/{youtube,jeveration}.json</code>
+draft.</li>
+</ul>
+</li>
+<li><code>scripts/check-t14-toolkit-gate.py</code> (4 clauses, 13 tests); <code>acceptance/programme/T14.toml</code>;
+<code>docs/evidence/rework/T14.json</code>; <code>docs/evidence/rework/T14/2026-12-23-reconcile/evidence.md</code>.</li>
+</ul>
+<h2>Open items</h2>
+<p>None.</p>
+<h2>Decision</h2>
+<p>Close. All four T14 gate clauses are met and the three open items of the 2026-12-14 published
+closure review are discharged on the evidence above. This review supersedes the 2026-12-23
+reconciliation output <code>01a2a33e-6e40-7522-9d21-00a70d3f9b07</code> and restates the current record:
+15 published toolkits, 2 draft (<code>jeveration</code>, <code>youtube</code>), and the 408-row / 295 zero-use
+report. Recorded 2026-12-24 under the published standing delegation
+<code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> (rule decision by <code>conveyor-approver</code>, distinct from
+the requester). The live project row is <code>active</code> at version 21 (the 2026-12-16 reopen for the
+Phase-G review delegation citation and output commit provenance repairs); this review records
+the acceptance verdict only and does not write the live row.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Estate toolkits · conveyor output · published 2026-12-25T18:25:06.822182+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
