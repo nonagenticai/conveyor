@@ -79,5 +79,10 @@ if lock_path.is_file():
     if key in lock:
         check(bool(lock[key]), f"served-spec.lock.json carries a hash for {key}")
 
+if fail:
+    print(f"FAIL: TRANCHE.REOPEN.7 — {fail} served-surface check(s) failed")
+else:
+    print("ok: TRANCHE.REOPEN.7 — the reopen action is registered, granted, parity-sampled and locked")
+
 sys.exit(1 if fail else 0)
 PY
