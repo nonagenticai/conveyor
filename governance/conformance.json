@@ -21,8 +21,7 @@
     ],
     "tranche_states_authorising_delivery": [
       "authorised",
-      "in_review",
-      "closed"
+      "in_review"
     ],
     "closure_review_category": "closure-review"
   },
@@ -668,6 +667,113 @@
           "Each project has an approved kind-adr row carrying its project_id, or a non-empty meta.decision_record",
           "The decision row names the alternatives considered and the evidence",
           "The audit reports zero project_decision_record gaps"
+        ]
+      }
+    },
+    "tranche_closed_with_open_projects": {
+      "severity": "P0",
+      "standard": "MSP",
+      "spec": "\u00a78.3",
+      "artefact": "tranche_review",
+      "scope": "tranche",
+      "owner_project": "T12",
+      "rework": {
+        "title": "Re-open a closed tranche whose projects are not all closed or proven",
+        "dod": [
+          "Every project in a closed tranche is closed or FULLY DONE",
+          "The audit reports zero tranche_closed_with_open_projects gaps"
+        ]
+      }
+    },
+    "tranche_authorised_without_review": {
+      "severity": "P0",
+      "standard": "MSP",
+      "spec": "\u00a78.3",
+      "artefact": "tranche_review",
+      "scope": "tranche",
+      "owner_project": "T12",
+      "rework": {
+        "title": "Record the tranche's authorisation review before the state change",
+        "dod": [
+          "Every authorised or closed tranche other than the genesis tranche 0 carries authorised_at and an authorisation_review_id naming a recorded review",
+          "No review of a tranche is recorded after the tranche's state change",
+          "The audit reports zero tranche_authorised_without_review gaps"
+        ]
+      }
+    },
+    "project_started_before_prerequisite_done": {
+      "severity": "P1",
+      "standard": "MSP",
+      "spec": "\u00a78.3",
+      "artefact": "project_dependency",
+      "scope": "programme",
+      "owner_project": "T12",
+      "rework": {
+        "title": "Start a project only after its needs prerequisite is FULLY DONE",
+        "dod": [
+          "Every started project's needs prerequisites are closed with a published closure review and no unproven claim",
+          "The audit reports zero project_started_before_prerequisite_done gaps"
+        ]
+      }
+    },
+    "wbs_accepted_without_verified_dod": {
+      "severity": "P0",
+      "standard": "SPEC",
+      "spec": "\u00a75.8",
+      "artefact": "wbs_node",
+      "scope": "project",
+      "owner_project": null,
+      "rework": {
+        "title": "Accept a WBS node only with verified scenario DoD and in-tree evidence",
+        "dod": [
+          "Every accepted WBS node carries in-tree evidence paths",
+          "Every accepted work package has a BDD spec whose scenarios each have a succeeded run and a verified DoD row with evidence",
+          "The audit reports zero wbs_accepted_without_verified_dod gaps"
+        ]
+      }
+    },
+    "work_package_missing": {
+      "severity": "P1",
+      "standard": "SPEC",
+      "spec": "\u00a75.1",
+      "artefact": "wbs_node",
+      "scope": "project",
+      "owner_project": null,
+      "rework": {
+        "title": "Plan at least one work package for every non-archived project",
+        "dod": [
+          "Every non-archived project carries a WBS work_package node",
+          "The audit reports zero work_package_missing gaps"
+        ]
+      }
+    },
+    "work_package_dor_unmet": {
+      "severity": "P1",
+      "standard": "SPEC",
+      "spec": "\u00a75.8",
+      "artefact": "work_package_spec",
+      "scope": "project",
+      "owner_project": null,
+      "rework": {
+        "title": "Author a complete BDD spec and INVEST DoR for every work package",
+        "dod": [
+          "Every work_package node resolves a card spec with a three-clause story, Gherkin scenarios each tagged @verify, six INVEST rows with evidence and one DoD row per scenario",
+          "The audit reports zero work_package_dor_unmet gaps"
+        ]
+      }
+    },
+    "scenario_unverified": {
+      "severity": "P1",
+      "standard": "SPEC",
+      "spec": "\u00a75.8",
+      "artefact": "work_package_spec",
+      "scope": "project",
+      "owner_project": null,
+      "rework": {
+        "title": "Verify every work-package scenario with a succeeded run",
+        "dod": [
+          "Every scenario in every work-package spec has a succeeded run whose scenario_keys carry its key or @verify id",
+          "The audit reports zero scenario_unverified gaps"
         ]
       }
     }
