@@ -208,7 +208,8 @@ async fn a_clean_model_is_ok() {
     let model = seed_model(&db, tenant, "Clean").await;
     let service = seed_element(&db, tenant, model, "application_service", "Serve").await;
     let component = seed_element(&db, tenant, model, "application_component", "API").await;
-    // `serving` is unrestricted; both ends are in profile and present.
+    // `application_component -[serving]-> application_service` is legal under the ArchiMate
+    // 3.2 registry matrix; both ends are in profile and present.
     seed_relationship(&db, tenant, model, "serving", component, service).await;
 
     worker::run_kind(
@@ -235,9 +236,10 @@ async fn an_out_of_profile_kind_is_a_finding_not_a_crash() {
     let db = common::TestDb::fresh().await;
     let tenant = seed_tenant(&db, "mval-profile").await;
     let model = seed_model(&db, tenant, "Odd").await;
-    // Deliberately outside `conveyor-archimate-3.2-v1`: the write path refuses this, so it
-    // can only arrive through a superuser fixture or an XMI import.
-    let element = seed_element(&db, tenant, model, "business_interaction", "Chat").await;
+    // Deliberately outside `conveyor-archimate-3.2-v1` (all 61 registry concepts are in
+    // profile since the owner decision 2026-12-22): the write path refuses this, so it can
+    // only arrive through a superuser fixture or an XMI import.
+    let element = seed_element(&db, tenant, model, "widget", "Chat").await;
 
     worker::run_kind(
         &db.runtime,

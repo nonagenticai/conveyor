@@ -30,20 +30,28 @@
 - `docs/conveyor-strategy-architecture-2026-12-19/03-sources/04-gemini-model-ideas.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/03-sources/05-repo-evidence.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/03-sources/06-framework-application.md`
+- `docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md`
+- `docs/conveyor-strategy-architecture-2026-12-19/05-model/KPI-HEATMAP-VIEW.md`
+- `docs/conveyor-strategy-architecture-2026-12-19/05-model/OUT-CATALOGUE.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/05-model/README.md`
+- `docs/conveyor-strategy-architecture-2026-12-19/05-model/STRATEGY-ARTEFACTS.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/05-model/VIEWPOINTS.md`
 
 ## Model and binary sources
 
+- `docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json`
 - `docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json`
 
 ## Tooling, generated and index files
 
 - `docs/conveyor-strategy-architecture-2026-12-19/04-originals/ADM-Applied-on-Architecture-Capability.pptx`
 - `docs/conveyor-strategy-architecture-2026-12-19/04-originals/TOGAF-ADM-Non-Agentic-English-Reviewed.pptx`
+- `docs/conveyor-strategy-architecture-2026-12-19/05-model/check_adm_phases.py`
 - `docs/conveyor-strategy-architecture-2026-12-19/05-model/check_business_model.py`
+- `docs/conveyor-strategy-architecture-2026-12-19/05-model/check_kpi_heatmap_view.py`
 - `docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py`
+- `docs/conveyor-strategy-architecture-2026-12-19/05-model/check_strategy_artefacts.py`
 - `docs/conveyor-strategy-architecture-2026-12-19/ALL-DOCUMENTS.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/FILEPATHS.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/INDEX.md`

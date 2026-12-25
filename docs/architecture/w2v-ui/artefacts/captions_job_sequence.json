@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "W2V-UI",
+  "artifact_type_key": "sequence_diagram",
+  "authoring_key": "w2v-ui-sequence_diagram-captions-job-v1",
+  "model": "w2v-ui-surfaces.uml.json",
+  "view": "view-captions-job-sequence",
+  "title": "W2V-UI \u2014 Leptos captions pane run",
+  "purpose": "The ordered Leptos captions pane run: the tenant operator invokes media.captions from the studio pane, follows the queued job on the media executor and reads the artefact back through the job-artefact route before rendering. Bound to the seeded sequence_diagram row (migration 0286).",
+  "scope": "W2V-UI \u2014 the Leptos captions pane sequence (C/HLD offline draft; no live row).",
+  "stakeholders": [
+    "The programme office",
+    "the programme architect"
+  ],
+  "building_block": "UML 2.5.1",
+  "viewpoint": "Sequence",
+  "metamodel": "UML 2.5.1",
+  "notation": "UML 2.5.1",
+  "ruleset": "conveyor-uml-2.5.1-v1",
+  "format": "svg",
+  "entries_from_view": true,
+  "links": []
+}

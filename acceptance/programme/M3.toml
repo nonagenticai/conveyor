@@ -32,7 +32,7 @@ print("brief carries its Gherkin scenarios and Verify lines: docs/plans/merqi/M0
 id = "M3.1"
 kind = "command"
 severity = "P0"
-description = "a qualified lead becomes a governed typed sales card: docs/plans/merqi/M3/architecture-design.md (to create)"
+description = "a qualified lead becomes a governed typed sales card: docs/plans/merqi/M3/architecture-design.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M3/architecture-design.md")
@@ -46,7 +46,7 @@ print("acceptance target present: docs/plans/merqi/M3/architecture-design.md")
 id = "M3.2"
 kind = "command"
 severity = "P0"
-description = "proposal and contract steps produce documents behind approvals: docs/plans/merqi/M3/acceptance/proposal-contract.md (to create)"
+description = "proposal and contract steps produce documents behind approvals: docs/plans/merqi/M3/acceptance/proposal-contract.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M3/acceptance/proposal-contract.md")
@@ -60,7 +60,7 @@ print("acceptance target present: docs/plans/merqi/M3/acceptance/proposal-contra
 id = "M3.3"
 kind = "command"
 severity = "P0"
-description = "paid generation is gated and metered: docs/plans/merqi/M3/acceptance/paid-gate.md (to create)"
+description = "paid generation is gated and metered: docs/plans/merqi/M3/acceptance/paid-gate.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M3/acceptance/paid-gate.md")
@@ -74,7 +74,7 @@ print("acceptance target present: docs/plans/merqi/M3/acceptance/paid-gate.md")
 id = "M3.4"
 kind = "command"
 severity = "P0"
-description = "the sales work is reachable on the existing destinations: docs/plans/merqi/M3/acceptance/destinations.md (to create)"
+description = "the sales work is reachable on the existing destinations: docs/plans/merqi/M3/acceptance/destinations.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M3/acceptance/destinations.md")
@@ -144,3 +144,122 @@ id = "M3-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "WVE.2.1"
+kind = "command"
+severity = "P0"
+description = "the qualified lead -> typed opportunity path is locally built (migration 0247): bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.1"
+command = '''bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.1'''
+
+[[check]]
+id = "WVE.2.2"
+kind = "command"
+severity = "P0"
+description = "opportunity.step_document stores a governed versioned document and opens an approval: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.2"
+command = '''bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.2'''
+
+[[check]]
+id = "WVE.2.3"
+kind = "command"
+severity = "P0"
+description = "opportunity.paid_step checks the tenant licence before writing: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.3"
+command = '''bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.3'''
+
+[[check]]
+id = "WVE.2.4"
+kind = "command"
+severity = "P0"
+description = "sales work rides the existing destinations: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.4"
+command = '''bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.4'''
+
+[[check]]
+id = "WVE.2.5"
+kind = "command"
+severity = "P0"
+description = "the G5 typed contact<->company card link: contact_company_link: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.5"
+command = '''bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.5'''
+
+[[check]]
+id = "WVE.2.6"
+kind = "command"
+severity = "P0"
+description = "the M3 procedure set (demo, pricing, proposal, contract, onboarding) is declared: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.6"
+command = '''bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.6'''
+
+[[check]]
+id = "WVE.2.7"
+kind = "command"
+severity = "P0"
+description = "deal.open/deal.close/deal.get over the deal table, with the won close gated: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.7"
+command = '''bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.7'''
+
+[[check]]
+id = "WVE.2.8"
+kind = "command"
+severity = "P0"
+description = "tenant scoping: every table has ENABLE + FORCE RLS with tenant_isolation: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.8"
+command = '''bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.8'''
+
+[[check]]
+id = "WVE.2.9"
+kind = "command"
+severity = "P0"
+description = "the local implementation record and BDD delivery item with negative fixtures: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.9"
+command = '''bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.9'''
+
+[[check]]
+id = "WVE.3.1"
+kind = "command"
+severity = "P0"
+description = "a sales proposal cites only person-approved strategy claims: bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3.1"
+command = '''bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3.1'''
+
+[[check]]
+id = "WVE.3.2"
+kind = "command"
+severity = "P0"
+description = "pricing is recorded from an approved pricing-basis governed document: bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3.2"
+command = '''bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3.2'''
+
+[[check]]
+id = "WVE.3.3"
+kind = "command"
+severity = "P0"
+description = "a contract step is a governed document behind a person approval: bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3.3"
+command = '''bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3.3'''
+
+[[check]]
+id = "CRML.1"
+kind = "command"
+severity = "P0"
+description = "typed lead links: migration 0256 and contact.link_lead/lead_links with tenant-composite FKs and RLS: bash scripts/ci/tests/merqi_crm_links_d3.sh CRML.1"
+command = '''bash scripts/ci/tests/merqi_crm_links_d3.sh CRML.1'''
+
+[[check]]
+id = "CRML.2"
+kind = "command"
+severity = "P0"
+description = "opportunity.create validates its contact/company against the typed lead links: bash scripts/ci/tests/merqi_crm_links_d3.sh CRML.2"
+command = '''bash scripts/ci/tests/merqi_crm_links_d3.sh CRML.2'''
+
+[[check]]
+id = "D3POL.1"
+kind = "command"
+severity = "P0"
+description = "produce.deck and decks.render declare approval_target and are policy-governed: bash scripts/ci/tests/merqi_crm_links_d3.sh D3POL.1"
+command = '''bash scripts/ci/tests/merqi_crm_links_d3.sh D3POL.1'''
+
+[[check]]
+id = "D3POL.2"
+kind = "command"
+severity = "P0"
+description = "deck invocations enforce the approval-policy gate (approved approval or earned waiver): bash scripts/ci/tests/merqi_crm_links_d3.sh D3POL.2"
+command = '''bash scripts/ci/tests/merqi_crm_links_d3.sh D3POL.2'''
+
+[[check]]
+id = "C3UI.1"
+kind = "command"
+severity = "P0"
+description = "the sales console route/screen calls the served actions with four states and no fixtures: bash scripts/ci/tests/merqi_console_screens.sh C3UI.1"
+command = '''bash scripts/ci/tests/merqi_console_screens.sh C3UI.1'''

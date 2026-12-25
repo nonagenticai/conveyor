@@ -81,7 +81,7 @@ body key for existing rows). `architecture.board_sit_open` validates the body an
 opens the board approval and creates or reuses the live sitting with the body's type, then adds the
 approval as the deciding agenda item. Seats record positions; `architecture.board_sit_decide` calls
 T19's `close_item_tx`, so the quorum, the required departments, the meeting rule, the linked
-approval's stricter policy, P4 exclusion and the `via='meeting'` decision rows all come from the
+approval's stricter policy, AP-03 exclusion and the `via='meeting'` decision rows all come from the
 one arithmetic T19 already proves. A quorum miss defers `inquorate`; it is not an error. The direct
 `architecture.board_decide` writes its approval row as before; the sitting is the bound path.
 

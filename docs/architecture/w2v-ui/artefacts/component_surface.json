@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "W2V-UI",
+  "artifact_type_key": "component_diagram",
+  "authoring_key": "w2v-ui-component_diagram-surface-v1",
+  "model": "w2v-ui-surfaces.uml.json",
+  "view": "view-w2v-ui-components",
+  "title": "W2V-UI \u2014 w2v content capabilities component surface",
+  "purpose": "The six w2v content action families as one UML 2.5.1 component surface reached from two UI clients (the Leptos web studio and the Bevy walk-game destinations) through the action invocation API and the job-artefact read API, with the action engine, media executor, store, object storage and video job family. Bound to the seeded component_diagram row (migration 0286).",
+  "scope": "W2V-UI \u2014 the w2v UI component surface (C/HLD offline draft; no live row).",
+  "stakeholders": [
+    "The programme office",
+    "the programme architect"
+  ],
+  "building_block": "UML 2.5.1",
+  "viewpoint": "Component",
+  "metamodel": "UML 2.5.1",
+  "notation": "UML 2.5.1",
+  "ruleset": "conveyor-uml-2.5.1-v1",
+  "format": "svg",
+  "entries_from_view": true,
+  "links": []
+}

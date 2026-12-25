@@ -67,10 +67,10 @@ Feature: Knowledge query
 
 | @verify | Verify |
 |---|---|
-| `svc-41.1` | `cargo test -p conveyor-actions --test knowledge_binding` |
-| `svc-41.2` | `cargo test -p conveyor-actions --test knowledge_binding` |
-| `svc-41.3` | `cargo test -p conveyor-actions --test strata_live_action` |
-| `svc-41.4` | `cargo test -p conveyor-store --test capability` |
+| `svc-41.1` | `cargo test -p conveyor-actions --test integration knowledge_binding` |
+| `svc-41.2` | `cargo test -p conveyor-actions --test integration knowledge_binding` |
+| `svc-41.3` | `cargo test -p conveyor-actions --test integration strata_live_action` |
+| `svc-41.4` | `cargo test -p conveyor-store --test integration capability` |
 
 ## INVEST
 
@@ -87,10 +87,10 @@ Feature: Knowledge query
 
 | @verify | Evidence | Verify passed at PR head |
 |---|---|---|
-| `svc-41.1` | hit carries pack and layer | `cargo test -p conveyor-actions --test knowledge_binding` |
-| `svc-41.2` | refusal, no upstream query | `cargo test -p conveyor-actions --test knowledge_binding` |
-| `svc-41.3` | config refusal naming the endpoint | `cargo test -p conveyor-actions --test strata_live_action` |
-| `svc-41.4` | cross-tenant refusal, no bytes | `cargo test -p conveyor-store --test capability` |
+| `svc-41.1` | hit carries pack and layer | `cargo test -p conveyor-actions --test integration knowledge_binding` |
+| `svc-41.2` | refusal, no upstream query | `cargo test -p conveyor-actions --test integration knowledge_binding` |
+| `svc-41.3` | config refusal naming the endpoint | `cargo test -p conveyor-actions --test integration strata_live_action` |
+| `svc-41.4` | cross-tenant refusal, no bytes | `cargo test -p conveyor-store --test integration capability` |
 
 Invariant proved: **INV-SVC-3** (tenant scope) and **INV-SVC-1** (strata owns the bytes; the
 conveyor joins by pack reference). The live half stays the ignored `strata_live` target.

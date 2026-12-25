@@ -34,9 +34,9 @@
     {"key": "r-07", "kind": "realization", "source": "ac-drafts", "target": "bs-ingestion"},
     {"key": "r-08", "kind": "realization", "source": "ac-gate", "target": "bs-ingestion"},
     {"key": "r-09", "kind": "triggering", "source": "ac-source", "target": "ac-drafts"},
-    {"key": "r-10", "kind": "access", "source": "ac-drafts", "target": "node-postgres"},
-    {"key": "r-11", "kind": "access", "source": "ac-engine", "target": "node-postgres"},
-    {"key": "r-12", "kind": "access", "source": "ac-knowledge", "target": "node-strata"}
+    {"key": "r-10", "kind": "association", "source": "ac-drafts", "target": "node-postgres"},
+    {"key": "r-11", "kind": "association", "source": "ac-engine", "target": "node-postgres"},
+    {"key": "r-12", "kind": "association", "source": "ac-knowledge", "target": "node-strata"}
   ],
   "views": [
     {

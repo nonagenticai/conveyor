@@ -28,12 +28,12 @@
     {"key": "r-02", "kind": "serving", "source": "bs-pm", "target": "ba-approver"},
     {"key": "r-03", "kind": "serving", "source": "bs-pm", "target": "ba-phase-g"},
     {"key": "r-04", "kind": "assignment", "source": "ba-pm", "target": "bs-pm"},
-    {"key": "r-05", "kind": "flow", "source": "bo-request", "target": "bo-charter"},
-    {"key": "r-06", "kind": "flow", "source": "bo-charter", "target": "bo-wbs"},
-    {"key": "r-07", "kind": "flow", "source": "bo-wbs", "target": "bo-baseline"},
-    {"key": "r-08", "kind": "flow", "source": "bo-baseline", "target": "bo-gate"},
-    {"key": "r-09", "kind": "flow", "source": "bo-gate", "target": "bo-closure"},
-    {"key": "r-10", "kind": "flow", "source": "bo-change", "target": "bo-baseline"},
+    {"key": "r-05", "kind": "association", "source": "bo-request", "target": "bo-charter"},
+    {"key": "r-06", "kind": "association", "source": "bo-charter", "target": "bo-wbs"},
+    {"key": "r-07", "kind": "association", "source": "bo-wbs", "target": "bo-baseline"},
+    {"key": "r-08", "kind": "association", "source": "bo-baseline", "target": "bo-gate"},
+    {"key": "r-09", "kind": "association", "source": "bo-gate", "target": "bo-closure"},
+    {"key": "r-10", "kind": "association", "source": "bo-change", "target": "bo-baseline"},
     {"key": "r-11", "kind": "association", "source": "bo-phase-g", "target": "bo-gate"}
   ],
   "views": [

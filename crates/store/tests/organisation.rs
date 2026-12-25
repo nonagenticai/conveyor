@@ -682,12 +682,14 @@ async fn seed_organisation_is_idempotent_and_the_seeded_anatomy_compiles() {
         .map(|(_, counts)| *counts)
         .expect("one tenant");
     assert_eq!(
-        counts.created, 92,
-        "1 industry + 9 departments + 52 jobs + 15 business research seats + 15 CS research seats"
+        counts.created, 97,
+        "1 industry + 9 departments + 57 jobs (42 base + 15 business research) + 15 business \
+         research seats + 15 CS research seats"
     );
     assert_eq!(
-        counts.releases_published, 31,
-        "the sixteen described jobs and the fifteen business research jobs"
+        counts.releases_published, 36,
+        "the twenty-one base described jobs, the fifteen business research jobs and the five \
+         architecture jobs"
     );
 
     let second = seed_organisation(&db.super_pool, Some("nonagentic"))
@@ -698,7 +700,7 @@ async fn seed_organisation_is_idempotent_and_the_seeded_anatomy_compiles() {
         .map(|(_, counts)| *counts)
         .expect("one tenant");
     assert_eq!(counts.created, 0, "a second run creates nothing");
-    assert_eq!(counts.skipped, 92);
+    assert_eq!(counts.skipped, 97);
     assert_eq!(counts.releases_published, 0);
 
     let anatomy: serde_json::Value = sqlx::query_scalar(
@@ -779,8 +781,9 @@ async fn seed_organisation_is_idempotent_and_the_seeded_anatomy_compiles() {
     assert_eq!(draft_releases, 0, "a draft row compiles no release");
 }
 
-/// P6.1 — the nine SAFe roles are seeded catalogue rows, not prose: each resolves by key, stays a
-/// draft (no procedure, limits or grants were invented for it), and therefore compiles no release.
+/// P6.1 — the SAFe roles are seeded catalogue rows, not prose: the drafts resolve by key, stay a
+/// draft (no procedure, limits or grants were invented for them), and compile no release.
+/// `system_architect` was promoted to an active described architecture role, so it is excluded.
 #[tokio::test]
 async fn the_safe_roles_are_seeded_as_draft_jobs() {
     let db = support::TestDb::fresh().await;
@@ -797,7 +800,6 @@ async fn the_safe_roles_are_seeded_as_draft_jobs() {
         "product_management",
         "business_owner",
         "epic_owner",
-        "system_architect",
         "lace",
         "scm_coach",
         "scrum_master",

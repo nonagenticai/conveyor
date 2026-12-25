@@ -38,9 +38,16 @@ kind = "command"
 severity = "P0"
 description = "the creation tools are registered and their phases resolve: crates/actions/tests/registry.rs and crates/produce/tests/manifest.rs"
 command = '''set -e
-[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5T.2 crates/actions/tests/registry.rs and crates/produce/tests/manifest.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5T"; exit 1; }
-cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test registry
-cargo nextest run --no-tests=fail --locked --color never -p conveyor-produce --test manifest
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test registry
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-produce --test manifest
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin M5T --check-id M5T.2 --filter 'crates/actions/tests/registry.rs' --filter 'crates/produce/tests/manifest.rs' || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "M5T.2 crates/actions/tests/registry.rs and crates/produce/tests/manifest.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5T"; fi
+    exit 1
+  }
+fi
 '''
 
 # M5T.3 — the brief's Verify line: crates/actions/tests/registry.rs (to update) and
@@ -51,9 +58,16 @@ kind = "command"
 severity = "P0"
 description = "the analysis and website tools are registered and their phases resolve: crates/actions/tests/registry.rs and crates/produce/tests/manifest.rs"
 command = '''set -e
-[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5T.3 crates/actions/tests/registry.rs and crates/produce/tests/manifest.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5T"; exit 1; }
-cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test registry
-cargo nextest run --no-tests=fail --locked --color never -p conveyor-produce --test manifest
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test registry
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-produce --test manifest
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin M5T --check-id M5T.3 --filter 'crates/actions/tests/registry.rs' --filter 'crates/produce/tests/manifest.rs' || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "M5T.3 crates/actions/tests/registry.rs and crates/produce/tests/manifest.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5T"; fi
+    exit 1
+  }
+fi
 '''
 
 # M5T.4 — the brief's Verify line: crates/produce/tests/manifest.rs (to update) and
@@ -74,33 +88,60 @@ assert not rows or all(
 ), "unresolved.json carries a row that is not explicit out-of-v1"
 print("M5T.4: unresolved.json is empty or every remaining row is explicit out-of-v1")
 '
-[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5T.4 crates/produce/tests/manifest.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5T"; exit 1; }
-cargo nextest run --no-tests=fail --locked --color never -p conveyor-produce --test manifest
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-produce --test manifest
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin M5T --check-id M5T.4 --filter 'crates/produce/tests/manifest.rs' || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "M5T.4 crates/produce/tests/manifest.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5T"; fi
+    exit 1
+  }
+fi
 '''
 
-# M5T.5 — the brief's Verify line: crates/actions/tests/service_endpoint.rs (to create).
+# M5T.5 — the brief's Verify line names crates/actions/tests/service_endpoint.rs; the repository
+# carries the split targets service_endpoint_{registration,probe,engine,registry_v2}.rs and
+# M5T.5 retargets to the existing service_endpoint_engine.rs: a tool's call goes to the tenant's
+# registered URL with the tenant's sealed token, the tenant row wins over the deployment default (which is ignored
+# when no tenant row exists), and a run credential_alias wins over the canonical token.
+# service_endpoint_registration.rs carries the registration/write-only no-secret-exposure
+# assertions and service_endpoint_probe.rs the probe-side credential echo check.
 [[check]]
 id = "M5T.5"
 kind = "command"
 severity = "P0"
-description = "a tenant registers a service endpoint and its sealed credential is used, never returned or logged: crates/actions/tests/service_endpoint.rs"
+description = "a tool's call goes to the tenant's registered service endpoint with its sealed credential and the tenant row wins over the deployment default: crates/actions/tests/service_endpoint_engine.rs"
 command = '''set -e
-[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5T.5 crates/actions/tests/service_endpoint.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5T"; exit 1; }
-cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test service_endpoint
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test service_endpoint_engine
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin M5T --check-id M5T.5 --filter 'crates/actions/tests/service_endpoint_engine.rs' || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "M5T.5 crates/actions/tests/service_endpoint_engine.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5T"; fi
+    exit 1
+  }
+fi
 '''
 
-# M5T.6 — the brief's Verify line: crates/actions/tests/video_contract.rs (to create).
+# M5T.6 — the brief's Verify line: crates/actions/tests/video_contract.rs.
 [[check]]
 id = "M5T.6"
 kind = "command"
 severity = "P0"
 description = "a video deliverable is submitted to and polled from the tenant's provider and lands as a document, with the live leg recorded blocked: crates/actions/tests/video_contract.rs"
 command = '''set -e
-[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5T.6 crates/actions/tests/video_contract.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5T"; exit 1; }
-cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test video_contract
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test video_contract
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin M5T --check-id M5T.6 --filter 'crates/actions/tests/video_contract.rs' || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "M5T.6 crates/actions/tests/video_contract.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5T"; fi
+    exit 1
+  }
+fi
 '''
 
-# M5T.7 — the brief's Verify line: docs/plans/merqi/M5T/acceptance/website-review.md (to create).
+# M5T.7 — the brief's Verify line: docs/plans/merqi/M5T/acceptance/website-review.md (exists).
 [[check]]
 id = "M5T.7"
 kind = "command"
@@ -114,3 +155,10 @@ assert "no live website" in t.lower(), "the read-only rule is absent"
 print("M5T.7: the website review produces documents and changes nothing live")
 '
 '''
+
+[[check]]
+id = "MVDOC.3"
+kind = "command"
+severity = "P0"
+description = "merqi #3346: M5T.5 names an existing service_endpoint_* target with the CI-evidence pin wiring and the M5T.7 website-review document states its read-only rule: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.3"
+command = '''bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.3'''

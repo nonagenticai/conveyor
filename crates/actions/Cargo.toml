@@ -143,3 +143,35 @@ path = "tests/inspection_action.rs"
 [[test]]
 name = "duplicate"
 path = "tests/duplicate.rs"
+
+# Session 23 bug fix (peer finding, 2026-12-22): these test files were never compiled or run
+# because `autotests = false` and they are not modules of the merged `integration` binary; each
+# declares its own `mod support;` (crate-root layout), so each is its own test target like
+# detached_handler above.
+[[test]]
+name = "arch_model_bindings"
+path = "tests/arch_model_bindings.rs"
+
+[[test]]
+name = "architecture_runway"
+path = "tests/architecture_runway.rs"
+
+[[test]]
+name = "benefits_trace"
+path = "tests/benefits_trace.rs"
+
+[[test]]
+name = "campaign_join"
+path = "tests/campaign_join.rs"
+
+[[test]]
+name = "capability_catalogue"
+path = "tests/capability_catalogue.rs"
+
+[[test]]
+name = "capability_portfolio"
+path = "tests/capability_portfolio.rs"
+
+[[test]]
+name = "strategy_join"
+path = "tests/strategy_join.rs"

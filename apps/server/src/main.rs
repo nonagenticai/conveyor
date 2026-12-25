@@ -133,6 +133,12 @@ enum Command {
         /// `local-llm` for ONE tenant. Never runs automatically.
         #[arg(long, requires = "tenant", conflicts_with_all = ["seed", "process_catalogue"])]
         reconcile_agent_models: bool,
+        /// Backfill/reconcile the nine ADM phase nodes (Preliminary + A-H) for every
+        /// architecture-governed project in ONE tenant (project_type_code = 'architecture' or a
+        /// valid meta.adm_phase). Idempotent; writes only phase nodes, never a live state on
+        /// its own (the operator runs it explicitly).
+        #[arg(long, requires = "tenant", conflicts_with_all = ["seed", "process_catalogue"])]
+        reconcile_adm_phases: bool,
     },
     /// Run the job poller: schedules, claims, fenced finishes (S02b).
     Worker,
@@ -787,6 +793,7 @@ async fn run(command: Command) -> Result<(), RunError> {
             research_consumer,
             test_tenant,
             reconcile_agent_models,
+            reconcile_adm_phases,
         } => {
             migrate(
                 dev_seed,
@@ -801,6 +808,7 @@ async fn run(command: Command) -> Result<(), RunError> {
                 research_consumer,
                 test_tenant,
                 reconcile_agent_models,
+                reconcile_adm_phases,
             )
             .await
         }
@@ -973,6 +981,8 @@ async fn record_worker(root: Option<PathBuf>) -> Result<(), RunError> {
     Ok(())
 }
 
+// The CLI's migrate mode carries one flag per maintenance import; each is an independent
+// command-line switch (the research imports plus the agent-model and ADM phase backfills).
 #[allow(clippy::too_many_arguments)]
 async fn migrate(
     dev_seed: bool,
@@ -987,6 +997,7 @@ async fn migrate(
     research_consumer: Option<String>,
     test_tenant: Option<PathBuf>,
     reconcile_agent_models: bool,
+    reconcile_adm_phases: bool,
 ) -> Result<(), RunError> {
     // A lone `--tenant` is a usage error: it names a target for one of the imports.
     if tenant.is_some()
@@ -998,11 +1009,12 @@ async fn migrate(
         && !research_profiles
         && !research_activation
         && !reconcile_agent_models
+        && !reconcile_adm_phases
     {
         return Err(RunError::Refused(
             "--tenant requires --seed, --process-catalogue, --reconcile-process-catalogue, \
              --research-organisation, --legal-research-profile, --research-profiles, \
-             --research-activation or --reconcile-agent-models"
+             --research-activation, --reconcile-agent-models or --reconcile-adm-phases"
                 .into(),
         ));
     }
@@ -1221,6 +1233,29 @@ async fn migrate(
         };
         let updated = seed::reconcile_agent_models(&pool, slug).await?;
         tracing::info!(tenant = %slug, updated, "stale agent model refs reconciled");
+    }
+    if reconcile_adm_phases {
+        let Some(slug) = tenant.as_deref() else {
+            return Err(RunError::Refused(
+                "--reconcile-adm-phases requires --tenant <slug>".into(),
+            ));
+        };
+        let tenant_id = store::tenants::id_by_slug(&pool, slug)
+            .await?
+            .ok_or_else(|| RunError::Refused(format!("no tenant {slug:?}")))?;
+        let mut tx = store::begin_scoped(&pool, tenant_id).await?;
+        let reconciled = store::architecture::reconcile_adm_phases_tx(&mut tx, tenant_id)
+            .await
+            .map_err(|error| RunError::Refused(error.to_string()))?;
+        tx.commit().await?;
+        let projects = reconciled.len();
+        let nodes: usize = reconciled.iter().map(|(_, ids)| ids.len()).sum();
+        tracing::info!(
+            tenant = %slug,
+            projects,
+            nodes,
+            "ADM phase nodes reconciled (existing declared projects backfilled)"
+        );
     }
     pool.close().await;
     Ok(())

@@ -74,6 +74,11 @@ PROFILE_ARCHIMATE = ROOT / "crates" / "domain" / "src" / "profile" / "archimate.
 PROFILE_UML = ROOT / "crates" / "domain" / "src" / "profile" / "uml.rs"
 
 SCHEMA = "model-artefacts/v1"
+# The C-U6 programme model mirror (conveyor#3164) is not a model-artefacts/v1 project: it has
+# one model plus five bound views, and its committed shape is owned by
+# `scripts/check-programme-model-mirror.py`. `--check --project PROGRAMME` recognises the mirror
+# schema and checks the same shape offline instead of refusing it as a wrong schema.
+MIRROR_SCHEMA = "programme-model-mirror/v1"
 APPROVER = "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
 DELEGATION = "01a1fb9f-ac2d-732d-b274-1079be3dd2b3"
 CATEGORY = "architecture-artifact-instance"
@@ -87,6 +92,14 @@ MODEL_META = ("viewpoint", "building_block", "model_id", "view_id", "graph_hash"
 # The diagram keys the standard carries, by the notation that renders them. The standard is the
 # authority at apply time (architecture.profile_get); this map is the offline plan for a project
 # whose approved rows are known.
+# The ArchiMate 3.2 registry relationship matrix (ruleset version 2, owner decision 2026-12-22) is
+# enforced by validate and by this checker on every committed model file. The 47 model files of
+# 42 earlier projects that carried 244 matrix-illegal edges authored under ruleset version 1 were
+# re-authored under the matrix on 2026-12-22 (session 19, owner decision; relationship kinds
+# converted, 12 edges (three triples) reversed — mapping table in
+# docs/plans/architecture-buildout/LEGACY-MODEL-REAUTHOR-2026-12-22.md); the former exact-path
+# legacy exemption list is removed and no file is exempt.
+
 NOTATION_BY_KEY = {
     "principle_derivation": "archimate",
     "principle_realization": "archimate",
@@ -106,10 +119,26 @@ NOTATION_BY_KEY = {
     "environments_locations": "archimate",
     "project_context_diagram": "archimate",
     "benefits_diagram": "archimate",
+    # The thirteen ArchiMate 3.2 standard viewpoints seeded by migration 0286 (registry ids).
+    "organization": "archimate",
+    "business_process_cooperation": "archimate",
+    "product": "archimate",
+    "application_cooperation": "archimate",
+    "application_structure": "archimate",
+    "application_usage": "archimate",
+    "service_realization": "archimate",
+    "physical": "archimate",
+    "requirements_realization": "archimate",
+    "strategy": "archimate",
+    "outcome_realization": "archimate",
+    "resource": "archimate",
+    "layered": "archimate",
     "business_use_case": "uml",
     "application_use_case": "uml",
     "class_diagram": "uml",
     "sequence_diagram": "uml",
+    "component_diagram": "uml",
+    "package_diagram": "uml",
     "process_flow": "bpmn",
 }
 
@@ -223,6 +252,13 @@ class Profiles:
         self.archimate = module.profile(PROFILE_ARCHIMATE)
         self.uml = module.profile(PROFILE_UML)
         self.layers = archimate_layers()
+        self.checker = module
+        self.matrix_targets, self.matrix_rows = module.archimate_matrix(PROFILE_ARCHIMATE)
+
+    def archimate_legal(self, relationship: str, source_kind: str, target_kind: str) -> bool:
+        return self.checker.matrix_legal(
+            self.matrix_targets, self.matrix_rows, relationship, source_kind, target_kind
+        )
 
     def elements(self, language: str) -> set[str]:
         return set(self.archimate["elements"] if language == "archimate" else self.uml["elements"])
@@ -319,7 +355,58 @@ class Project:
 # ── the offline check ────────────────────────────────────────────────────────────────────
 
 
+def check_mirror_project(directory: Path, manifest: dict) -> list[str]:
+    """Check the C-U6 programme model mirror (`programme-model-mirror/v1`) offline.
+
+    The mirror has one committed model and five bound Phase B views; its digest, status and
+    live-pending content hash follow `scripts/check-programme-model-mirror.py`. Recognising it
+    here keeps `--check --project PROGRAMME` honest instead of refusing the mirror as a
+    model-artefacts/v1 project.
+    """
+    problems: list[str] = []
+    shown = (directory / "manifest.json").relative_to(ROOT)
+    model_rel = manifest.get("model")
+    if not isinstance(model_rel, str) or not model_rel:
+        return [f"{shown}: model is required"]
+    model_path = directory / model_rel
+    if not model_path.is_file():
+        problems.append(f"{shown}: model {model_rel} does not exist")
+    else:
+        actual_sha = hashlib.sha256(model_path.read_bytes()).hexdigest()
+        if manifest.get("model_sha256") != actual_sha:
+            problems.append(
+                f"{shown}: model_sha256 does not equal the committed model's sha256 {actual_sha}")
+    content_hash = manifest.get("content_hash")
+    if content_hash is not None and not (
+        isinstance(content_hash, str)
+        and len(content_hash) == 64
+        and all(character in "0123456789abcdef" for character in content_hash)
+    ):
+        problems.append(
+            f"{shown}: content_hash must be a 64-character lowercase hex digest or null")
+    views = manifest.get("bound_views")
+    if not isinstance(views, list) or len(views) != 5:
+        problems.append(f"{shown}: bound_views must list the 5 Phase B views")
+    else:
+        for entry in views:
+            if not isinstance(entry, dict):
+                problems.append(f"{shown}: a bound_views entry is not an object")
+                continue
+            for field in ("artifact_type_key", "model", "view", "binding"):
+                if not str(entry.get(field) or "").strip():
+                    problems.append(f"{shown}: a bound_views entry has no {field}")
+            for field in ("model", "binding"):
+                value = entry.get(field)
+                if str(value or "").strip() and not (ROOT / value).is_file():
+                    problems.append(f"{shown}: bound view path {value} does not exist")
+    return problems
+
+
 def check_project(key: str, profiles: Profiles) -> list[str]:
+    directory = project_dir(key)
+    manifest = read_json(directory / "manifest.json")
+    if manifest.get("schema") == MIRROR_SCHEMA:
+        return check_mirror_project(directory, manifest)
     problems: list[str] = []
     project = Project(key)
     for model in project.models:
@@ -329,15 +416,19 @@ def check_project(key: str, profiles: Profiles) -> list[str]:
             problems.append(f"{model['_path'].name}: no artefact binds this model")
         for binding in bound:
             problems += check_binding(binding, project, profiles)
-    # A model-backed artefact is one per type: the register counts an approved diagram key once.
-    # A procedure is an instance, not a key: a project may publish several process flows, each
-    # with its own process_key and a unique authoring_key (the live row's identity).
-    seen_types: set[str] = set()
+    # A model-backed artefact binds one view: the same (model, view) pair cannot be bound twice.
+    # One artifact_type_key may back several distinct views when each binding has its own
+    # authoring_key (for example the Phase B `business_footprint` type owns both the business
+    # footprint and the actor/role/process view, BA1.3 conveyor#3111). A procedure is an
+    # instance, not a key: a project may publish several process flows, each with its own
+    # process_key and a unique authoring_key (the live row's identity).
+    seen_views: set[tuple[str, str]] = set()
     for binding in project.bindings:
-        type_key = binding.get("artifact_type_key")
-        if type_key in seen_types:
-            problems.append(f"{binding['_path'].name}: a second binding for type {type_key!r}")
-        seen_types.add(type_key)
+        view_key = (str(binding.get("model") or ""), str(binding.get("view") or ""))
+        if view_key in seen_views:
+            problems.append(
+                f"{binding['_path'].name}: a second binding for view {binding.get('view')!r}")
+        seen_views.add(view_key)
     seen_authoring: set[str] = set()
     for binding in project.bindings + project.processes:
         authoring_key = binding.get("authoring_key")
@@ -542,9 +633,14 @@ def check_model(model: dict, profiles: Profiles) -> list[str]:
             problems.append(f"{name}: relationship {key!r} names an undeclared element")
             continue
         if language == "archimate":
-            if rule == "same layer" and profiles.layers.get(source.get("kind")) != profiles.layers.get(target.get("kind")):
-                problems.append(f"{name}: {key!r} is {kind} across layers "
-                                f"({source.get('kind')} -> {target.get('kind')})")
+            if (
+                rule == "matrix"
+                and not profiles.archimate_legal(kind, source.get("kind"), target.get("kind"))
+            ):
+                problems.append(
+                    f"{name}: {key!r} is an illegal {kind} "
+                    f"({source.get('kind')} -> {target.get('kind')}) under the ArchiMate 3.2 matrix"
+                )
         elif rule != "any":
             source_ok, target_ok = rule.split(" -> ")
             if source_ok != "any" and source.get("kind") not in source_ok.split("/"):
@@ -1910,7 +2006,7 @@ def apply_process(live: Live, binding: dict, project_id: str, standard: dict[str
                 read_action="architecture.artifacts_get", read_id_from_output="id")
             live.write(
                 "architecture.artifacts_approve", {"id": created["id"]}, key=key,
-                if_match=created.get("version") or 1,
+                actor=APPROVER, if_match=created.get("version") or 1,
                 header=f"# Approve {binding['title']}\n\nAction `architecture.artifacts_approve` "
                        f"for the fresh procedure-backed row {created['id']}; it replaces the "
                        f"predecessor whose entries carry keys this source no longer draws.",

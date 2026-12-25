@@ -1,0 +1,303 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.artifacts_create",
+  "subject_gap": "ADM-C-GAP-05",
+  "request": {
+    "phase_code": "c",
+    "plateau": "hld",
+    "artifact_kind": "diagram",
+    "title": "Conveyor — Logical Data Diagram (Phase C, HLD)",
+    "purpose": "A Phase C logical data view over the record DB's logical model: keys/scope/versioning, enforced cardinalities, the core ERD, bounded-context ownership, tenancy and RLS boundary, lifecycle/retention, invariants, lineage and the generated physical catalogue at committed HEAD 3ac1bab42d.",
+    "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type logical_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; counts measured from committed data-entities.json at committed HEAD 3ac1bab42d, committed migrations 0251–0289 included, with 0262 never committed",
+    "stakeholders": [
+      "Architecture Board",
+      "Programme governance seats",
+      "Data owners and stewards"
+    ],
+    "entries": [
+      {
+        "axis_a": "LD-01",
+        "axis_b": "§4.1",
+        "value": {
+          "category": "logical_model_section",
+          "name": "Keys, scope and versioning",
+          "section": "§4.1",
+          "counts": {
+            "uuidv7_primary_key": true,
+            "tenant_scoped_rls": true,
+            "version_if_match": true,
+            "foreign_key_relationships": true
+          },
+          "description": "Every table has a uuidv7() primary key unless it is a natural-key table; a tenant-scoped row carries tenant_id uuid NOT NULL DEFAULT app_current_tenant() and the RLS policy enforces it; a mutable aggregate carries version bigint with If-Match; a foreign key is the relationship of record.",
+          "source": "docs/design/architecture/data-architecture.md §4.1",
+          "measured_source": "docs/design/architecture/data-entities.json"
+        },
+        "position": 0
+      },
+      {
+        "axis_a": "LD-02",
+        "axis_b": "§4.2",
+        "value": {
+          "category": "logical_model_section",
+          "name": "Cardinalities the schema enforces",
+          "section": "§4.2",
+          "counts": {
+            "run_depth_cap": 3
+          },
+          "description": "One membership per (tenant, user); one platform-admin grant per user; one published process per (tenant, card type, key); one live root run per card and one live child run per (parent run, step) with run depth capped at 3; one schedule per (tenant_id, kind, name); one live job per (tenant, kind, dedupe_key); one governance body membership per (tenant, body, user); one approval decision per gate and user.",
+          "source": "docs/design/architecture/data-architecture.md §4.2",
+          "measured_source": "docs/design/architecture/data-entities.json"
+        },
+        "position": 1
+      },
+      {
+        "axis_a": "LD-03",
+        "axis_b": "§4.3",
+        "value": {
+          "category": "logical_model_section",
+          "name": "The core ERD",
+          "section": "§4.3",
+          "counts": {
+            "core_entities": 28
+          },
+          "description": "diagrams/er-canonical.mmd is generated from the catalogue's core entities and their foreign keys: the readable backbone of tenancy, delivery hierarchy, work and execution, architecture record, governance, benefits and the tool ledger (28 core entities).",
+          "source": "docs/design/architecture/data-architecture.md §4.3",
+          "measured_source": "docs/design/architecture/data-entities.json"
+        },
+        "position": 2
+      },
+      {
+        "axis_a": "LD-04",
+        "axis_b": "§4.4",
+        "value": {
+          "category": "logical_model_section",
+          "name": "Ownership: the bounded contexts",
+          "section": "§4.4",
+          "counts": {
+            "contexts": 13,
+            "context_table_counts": {
+              "spine": 46,
+              "architecture": 39,
+              "delivery": 57,
+              "organisation": 21,
+              "work": 87,
+              "knowledge": 50,
+              "inference": 28,
+              "benefits": 6,
+              "kata": 7,
+              "operations": 10,
+              "benchmark": 4,
+              "eval": 12,
+              "licensing": 3
+            }
+          },
+          "description": "Each table belongs to exactly one bounded context; the catalogue is grouped by the 13 contexts: spine 46, architecture 39, delivery 57, organisation 21, work 87, knowledge 50, inference 28, benefits 6, kata 7, operations 10, benchmark 4, eval 12, licensing 3 (measured at committed HEAD 3ac1bab42d).",
+          "source": "docs/design/architecture/data-architecture.md §4.4",
+          "measured_source": "docs/design/architecture/data-entities.json"
+        },
+        "position": 3
+      },
+      {
+        "axis_a": "LD-05",
+        "axis_b": "§5",
+        "value": {
+          "category": "logical_model_section",
+          "name": "Tenancy and the RLS boundary",
+          "section": "§5",
+          "counts": {
+            "force_rls_tables": 357,
+            "tenancy_allowlist": 13
+          },
+          "description": "Every tenant-scoped table enables and forces RLS with one tenant_isolation policy; 13 tables are deliberately global and named in tenancy_allowlist: app_user, commercial_price, data_classification_class, data_retention_class, dependency_registry, gate_kind, host_registry, master_entity, platform_admin, signup_approvals, source_of_truth_matrix, tenant, worker_heartbeat (357 force-RLS, 13 none at committed HEAD).",
+          "source": "docs/design/architecture/data-architecture.md §5",
+          "measured_source": "docs/design/architecture/data-entities.json"
+        },
+        "position": 4
+      },
+      {
+        "axis_a": "LD-06",
+        "axis_b": "§6",
+        "value": {
+          "category": "logical_model_section",
+          "name": "Lifecycle, retention and deletion",
+          "section": "§6",
+          "counts": {
+            "lifecycle": {
+              "mutable": 251,
+              "append_only": 110,
+              "configuration": 9
+            },
+            "retention_counts": {
+              "tenant_lifetime": 258,
+              "permanent": 100,
+              "operational": 10,
+              "snapshot_window": 2
+            },
+            "classifications": {
+              "internal": 244,
+              "confidential": 113,
+              "restricted": 12,
+              "public": 1
+            }
+          },
+          "description": "Every table carries a declared lifecycle_class (mutable 249, append-only 110, configuration 11 at committed HEAD; 0 soft-delete); retention_class is permanent, tenant-lifetime, operational, snapshot-window or external-policy; classifications are internal, confidential, restricted and public; --check refuses a declaration that contradicts its columns.",
+          "source": "docs/design/architecture/data-architecture.md §6",
+          "measured_source": "docs/design/architecture/data-entities.json"
+        },
+        "position": 5
+      },
+      {
+        "axis_a": "LD-07",
+        "axis_b": "§7",
+        "value": {
+          "category": "logical_model_section",
+          "name": "Invariants the schema holds",
+          "section": "§7",
+          "counts": {
+            "invariants": 4
+          },
+          "description": "A state transition passes through a gate (decision and approval, dual control); an approved architecture_artifact diagram carries a document and a viewpoint and a catalogue carries entries; the outbox event is the only fan-out; migrations are forward-only with the ledger checked before every push.",
+          "source": "docs/design/architecture/data-architecture.md §7",
+          "measured_source": "docs/design/architecture/data-entities.json"
+        },
+        "position": 6
+      },
+      {
+        "axis_a": "LD-08",
+        "axis_b": "§8",
+        "value": {
+          "category": "logical_model_section",
+          "name": "Lineage and provenance",
+          "section": "§8",
+          "counts": {
+            "ledgers": [
+              "card_ledger",
+              "decision",
+              "approval",
+              "run",
+              "run_step",
+              "tool_call",
+              "revision",
+              "audit_event",
+              "eval_trace",
+              "event"
+            ]
+          },
+          "description": "The record carries its own evidence chain through card_ledger, decision and approval, run/run_step and tool_call, revision, audit_event, eval_trace and event; trace_link is the one many-to-many across governed assets, cards and model elements; a provenance question is answered by joining those ledgers, never by a second shadow history.",
+          "source": "docs/design/architecture/data-architecture.md §8",
+          "measured_source": "docs/design/architecture/data-entities.json"
+        },
+        "position": 7
+      },
+      {
+        "axis_a": "LD-09",
+        "axis_b": "§9",
+        "value": {
+          "category": "logical_model_section",
+          "name": "The canonical ERD",
+          "section": "§9",
+          "counts": {
+            "generated": true
+          },
+          "description": "The canonical ERD is generated from the catalogue's core entities and foreign keys (er-canonical.mmd, rendered to light and dark SVGs by docs/design/scripts/build-architecture-diagrams.sh).",
+          "source": "docs/design/architecture/data-architecture.md §9",
+          "measured_source": "docs/design/architecture/data-entities.json"
+        },
+        "position": 8
+      },
+      {
+        "axis_a": "LD-10",
+        "axis_b": "§10",
+        "value": {
+          "category": "logical_model_section",
+          "name": "Physical catalogue (generated)",
+          "section": "§10",
+          "counts": {
+            "tables": 370,
+            "contexts": 13,
+            "columns": 4612,
+            "core_entities": 28,
+            "glossary_terms": 1753,
+            "fk_relationships": 912,
+            "entities_with_fk": 332
+          },
+          "description": "The generated physical catalogue: 370 tables in 13 bounded contexts, 4612 columns, 28 core entities, 1753 glossary terms, 912 foreign-key relationships on 332 entities, 13 tenancy_allowlist tables (357 force-RLS, 13 none), 284 committed migration files ending 0289_produce_qc_result.sql at HEAD 3ac1bab42d.",
+          "source": "docs/design/architecture/data-architecture.md §10",
+          "measured_source": "docs/design/architecture/data-entities.json"
+        },
+        "position": 9
+      },
+      {
+        "axis_a": "LD-11",
+        "axis_b": "§11",
+        "value": {
+          "category": "logical_model_section",
+          "name": "External stores (the dissemination view)",
+          "section": "§11",
+          "counts": {
+            "external_stores": 7
+          },
+          "description": "The catalogue's external_stores inventory names the seven persistent stores outside the record DB: the four apps/* service stores (research, licenses, inference-router, scientific), strata, MinIO and the served record; each carries owner, boundary, retention_class and access_path.",
+          "source": "docs/design/architecture/data-architecture.md §11",
+          "measured_source": "docs/design/architecture/data-entities.json"
+        },
+        "position": 10
+      },
+      {
+        "axis_a": "LD-12",
+        "axis_b": "§12",
+        "value": {
+          "category": "logical_model_section",
+          "name": "How this stays true",
+          "section": "§12",
+          "counts": {
+            "drift_gate": "scripts/check-data-architecture.py --check"
+          },
+          "description": "A schema change is a new migrations/*.sql file; scripts/check-data-architecture.py --check derives the new table and column set and fails unless the catalogue documents every table and column and its glossary and external-store inventory are complete; --write regenerates the physical catalogue and ERD; the gate runs in scripts/ci/design-pack.sh and the policy job of .github/workflows/ci-public.yml.",
+          "source": "docs/design/architecture/data-architecture.md §12",
+          "measured_source": "docs/design/architecture/data-entities.json"
+        },
+        "position": 11
+      }
+    ],
+    "meta": {
+      "viewpoint": "Data"
+    }
+  },
+  "proposed": [
+    {
+      "field": "project_id",
+      "placeholder": "PLACEHOLDER — live project id that owns the artefact (hint: programme architecture practice); resolve via projects.list; not invented"
+    },
+    {
+      "field": "artifact_type_id",
+      "placeholder": "PLACEHOLDER — artifact_type row id for seeded key 'logical_data'; resolve via architecture.profile_get; not invented"
+    },
+    {
+      "field": "document_id",
+      "placeholder": "PLACEHOLDER — published document id (documents.publish) for the rendered diagram document; not invented"
+    },
+    {
+      "field": "meta.model_id",
+      "placeholder": "PLACEHOLDER — live model id once models.create has run (see the model publish payloads); not invented"
+    },
+    {
+      "field": "meta.view_id",
+      "placeholder": "PLACEHOLDER — live model_view id for this diagram; not invented"
+    },
+    {
+      "field": "meta.graph_hash",
+      "placeholder": "PLACEHOLDER — published graph content_hash of the model revision; not invented"
+    },
+    {
+      "field": "meta.render_sha256",
+      "placeholder": "PLACEHOLDER — render hash returned by models.render; not invented"
+    }
+  ],
+  "notes": "Prepared architecture.artifacts_create payload from docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_c.artefacts[1]. No live row, no approval and no content_hash is claimed. Live act: resolve the proposed ids (project_id, artifact_type_id; document_id and model/view hashes for a diagram) and call architecture.artifacts_create, then architecture.artifacts_approve by a distinct approver and Architecture Board decision (architecture.board_decide, subject_kind artifact) as prepared in this pack.",
+  "sources": [
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_c.artefacts[1]",
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md"
+  ]
+}

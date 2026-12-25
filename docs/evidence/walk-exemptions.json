@@ -1,4 +1,5 @@
 {
+  "schema": 1,
   "exemptions": [
     {
       "disposition": "plan",
@@ -160,6 +161,13 @@
       "reason": "web-first: the studio's artefact lifecycle; the walk's governance wing adopts it with the architecture-capability destination",
       "signer": "conveyor#1702 delivery author",
       "surface": "architecture.artifacts_update"
+    },
+    {
+      "disposition": "plan",
+      "expires": "2027-03-22",
+      "reason": "web-first: the studio's maturity assessment remove action (#3154); the walk's architecture wing adopts it when a maturity-assessment surface exists",
+      "signer": "conveyor#3154 delivery author",
+      "surface": "architecture.assessments_remove"
     },
     {
       "disposition": "plan",
@@ -328,6 +336,13 @@
       "reason": "programme governance: the cadence cycle and the MSP benefit track are the programme office's audited verbs; the walk renders programme rows as reads and exercises no cadence or benefit write",
       "signer": "conveyor#2276 delivery author",
       "surface": "benefits.strategy"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "web-only read: the console Motivation & Strategy tab and programme benefit rail call benefits.trace (#3163); the walk hosts no Motivation & Strategy tab yet",
+      "signer": "conveyor#3163 delivery author",
+      "surface": "benefits.trace"
     },
     {
       "disposition": "exempt",
@@ -674,10 +689,192 @@
     },
     {
       "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.archive; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.archive"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.budget_approval_request; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.budget_approval_request"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.budget_get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.budget_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.budget_list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.budget_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.budget_set; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.budget_set"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.close; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.close"
+    },
+    {
+      "disposition": "exempt",
       "expires": "2027-03-15",
       "reason": "server-side: the AS-31/AS-33 marketing and sales acceptance surfaces (conveyor#2719) are invoked over the API/MCP; the walk hosts no campaign or sales authoring destination",
       "signer": "conveyor#2719 delivery author",
       "surface": "campaign.create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: C2 campaign diagnostics diagnose; the walk hosts no campaign-diagnostics surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "campaign.diagnose"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: C2 campaign diagnostics read; the walk hosts no campaign-diagnostics surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "campaign.diagnostics_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: C2 campaign diagnostics list; the walk hosts no campaign-diagnostics surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "campaign.diagnostics_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: the C-U4 (#3159) campaign join read; the walk has no campaign surface (campaign.create is exempt for the same reason)",
+      "signer": "conveyor#3159 delivery author",
+      "surface": "campaign.get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.lifecycle_get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.lifecycle_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: the C-U4 (#3159) campaign join list; the walk has no campaign surface (campaign.create is exempt for the same reason)",
+      "signer": "conveyor#3159 delivery author",
+      "surface": "campaign.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.member_add; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.member_add"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.member_list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.member_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.pause; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.pause"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.performance_generate; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.performance_generate"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.performance_report_get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.performance_report_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.performance_report_list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.performance_report_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.qc_findings_get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.qc_findings_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.resume; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.resume"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.schedule_set; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.schedule_set"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.target_add; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.target_add"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.target_list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.target_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.transition_list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.transition_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.update; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.update"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.usage_get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.usage_get"
     },
     {
       "disposition": "exempt",
@@ -699,6 +896,13 @@
       "reason": "web-only: the console's knowledge workbench reads the capability depth through capabilities.get (#2736); the walk's Knowledge wing has no capability editor",
       "signer": "conveyor#2737 delivery author",
       "surface": "capabilities.get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "web-only: the capabilities.portfolio read model has no walk surface yet (C-U1); it is the catalogue aggregation read over existing records, exercised by the capability portfolio test and the frozen fixture set",
+      "signer": "conveyor#3147 delivery author",
+      "surface": "capabilities.portfolio"
     },
     {
       "disposition": "exempt",
@@ -769,6 +973,20 @@
       "reason": "web-first: the studio's structured-request surface; the walk's organisation wing adopts it with the organisation destination",
       "signer": "conveyor#1702 delivery author",
       "surface": "collaboration.request"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline (#3340-era merqi M3 pipeline) company create; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "company.create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline company read; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "company.get"
     },
     {
       "disposition": "exempt",
@@ -981,6 +1199,48 @@
       "surface": "compliance.obligations_update"
     },
     {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline contact create; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "contact.create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline contact read; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "contact.get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: typed CRM lead link read; the walk hosts no lead-link surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "contact.lead_links"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline G5 typed contact-company link; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "contact.link_company"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: typed CRM lead link write; the walk hosts no lead-link surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "contact.link_lead"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline contact links read; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "contact.links"
+    },
+    {
       "disposition": "plan",
       "expires": "2027-03-17",
       "reason": "CONTENT WP1 API-first action (conveyor#2941); the walk/workbench surface arrives with WP5 (#2945)",
@@ -1122,6 +1382,62 @@
     },
     {
       "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action contract.accept; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "contract.accept"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action contract.acceptance_get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "contract.acceptance_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action contract.acceptance_list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "contract.acceptance_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.3 contract create; the walk hosts no contract surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "contract.create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.3 contract read; the walk hosts no contract surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "contract.get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.3 contract list; the walk hosts no contract surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "contract.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.3 contract send; the walk hosts no contract surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "contract.send"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.3 contract submit; the walk hosts no contract surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "contract.submit"
+    },
+    {
+      "disposition": "exempt",
       "expires": "2027-03-14",
       "reason": "server-side: the platform transcript store (#2568) — the agent platform writes turns over MCP/ConveyorClient; the walk hosts no conversation surface",
       "signer": "conveyor#2568 delivery author",
@@ -1133,6 +1449,27 @@
       "reason": "server-side: the platform transcript store (#2568) — the agent platform upserts conversations over MCP/ConveyorClient; the walk hosts no conversation surface",
       "signer": "conveyor#2568 delivery author",
       "surface": "conversations.upsert"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action coverage.census; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "coverage.census"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action coverage.diff; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "coverage.diff"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action coverage.read; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "coverage.read"
     },
     {
       "disposition": "plan",
@@ -1268,6 +1605,27 @@
       "surface": "data.retention_set"
     },
     {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline deal close; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "deal.close"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline deal read; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "deal.get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline contract-gated deal open; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "deal.open"
+    },
+    {
       "disposition": "plan",
       "expires": "2027-03-04",
       "reason": "§4.2 Portfolio wing has the /decisions room; the register read lands with the room, which today renders the ladder and the policies",
@@ -1343,6 +1701,27 @@
       "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/development.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
       "signer": "conveyor#3179 delivery author",
       "surface": "development_projects.rollback"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action discovery.get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "discovery.get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action discovery.list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "discovery.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action discovery.record; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "discovery.record"
     },
     {
       "disposition": "plan",
@@ -2087,11 +2466,25 @@
       "surface": "github.workflows_list"
     },
     {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action governance.agent_raci; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "governance.agent_raci"
+    },
+    {
       "disposition": "plan",
       "expires": "2027-03-17",
       "reason": "web-first: the /governance screen and studio Governance page (#2983) operate governance bodies and policy review dates; the walk's /governance route renders the planned disposition until the governance destination is ported",
       "signer": "conveyor#2983 delivery author",
       "surface": "governance.bodies_update"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action governance.capability_matrix; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "governance.capability_matrix"
     },
     {
       "disposition": "plan",
@@ -2116,10 +2509,164 @@
     },
     {
       "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action governance.policy_history; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "governance.policy_history"
+    },
+    {
+      "disposition": "exempt",
       "expires": "2027-03-15",
       "reason": "web-only: the operator console's typed-evidence picker reads approved governed assets (conveyor#2961 RUP-SHORTCUT.10); the walk has no destructive-evidence picker surface",
       "signer": "conveyor#2961 delivery author",
       "surface": "governed_assets.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine cadence read; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.cadence_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine cadence list; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.cadence_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine cadence set; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.cadence_set"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine campaign create; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.campaign_create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine measurement record; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.measurement_record"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine plan create; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.plan_create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine plan read; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.plan_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine plan list; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.plan_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine run complete; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.run_complete"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine run fail; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.run_fail"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine run read; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.run_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine run list; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.run_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine run start; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.run_start"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.7 GTM engine run step; the walk hosts no GTM surface yet",
+      "signer": "conveyor wave-e gtm-engine delivery author",
+      "surface": "gtm.run_step"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.4/E.5 i18n catalog read; the walk hosts no i18n surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "i18n.catalog_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.4/E.5 i18n catalog list; the walk hosts no i18n surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "i18n.catalog_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.4/E.5 i18n catalog set; the walk hosts no i18n surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "i18n.catalog_set"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.4/E.5 i18n locale list; the walk hosts no i18n surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "i18n.locale_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: C1-D1 improvement baseline read (#3342); the walk hosts no improvement-baseline surface yet",
+      "signer": "conveyor#3342 delivery author",
+      "surface": "improvements.baseline_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: C1-D1 improvement baseline list (#3342); the walk hosts no improvement-baseline surface yet",
+      "signer": "conveyor#3342 delivery author",
+      "surface": "improvements.baseline_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: C1-D1 improvement baseline upsert (#3342); the walk hosts no improvement-baseline surface yet",
+      "signer": "conveyor#3342 delivery author",
+      "surface": "improvements.baseline_upsert"
     },
     {
       "disposition": "exempt",
@@ -2445,6 +2992,13 @@
     },
     {
       "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: data-maturity read model; the walk hosts no data-maturity surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "metrics.data_maturity"
+    },
+    {
+      "disposition": "exempt",
       "expires": "2027-03-04",
       "reason": "web-only: metrics.flow is the console's live flow KPI; the walk reads programme metrics",
       "signer": "conveyor#1457 delivery author",
@@ -2463,6 +3017,13 @@
       "reason": "web-only: the programme workspace's health tiles read metrics.programme; the walk's programme floor renders the same counts when wave 7 lands (#2395)",
       "signer": "conveyor#2444 delivery author",
       "surface": "metrics.programme"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "web-only read: the console Motivation & Strategy tab groups elements from model_elements.list (#3163); the walk hosts no Motivation & Strategy tab yet (the walk grant in walk-action-map predates the tab)",
+      "signer": "conveyor#3163 delivery author",
+      "surface": "model_elements.list"
     },
     {
       "disposition": "exempt",
@@ -2528,11 +3089,60 @@
       "surface": "notifications.list"
     },
     {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline opportunity advance; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "opportunity.advance"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline opportunity create; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "opportunity.create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline opportunity read; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "opportunity.get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline paid step; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "opportunity.paid_step"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline step document; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "opportunity.step_document"
+    },
+    {
       "disposition": "plan",
       "expires": "2027-03-04",
       "reason": "§4.2's Operations measured state names the Basement −3 host reads (host_status, host_logs, host_restart_unit)",
       "signer": "conveyor#1457 delivery author",
       "surface": "ops.host_logs"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline create; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "pipeline.create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.2 sales pipeline read; the walk hosts no sales-pipeline surface yet",
+      "signer": "conveyor wave-e sales-pipeline delivery author",
+      "surface": "pipeline.get"
     },
     {
       "disposition": "exempt",
@@ -2561,6 +3171,69 @@
       "reason": "server-side portfolio recommendation action (#3354): the walk renders no recommendation panel yet; the read/write is served over the action API",
       "signer": "conveyor#3353-#3356 delivery author",
       "surface": "portfolio.recommendations"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.3 pricing basis create; the walk hosts no pricing surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "pricing.basis_create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.3 pricing basis read; the walk hosts no pricing surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "pricing.basis_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.3 pricing basis list; the walk hosts no pricing surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "pricing.basis_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action pricing.quote_compute; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "pricing.quote_compute"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action pricing.quote_get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "pricing.quote_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action pricing.quote_list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "pricing.quote_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action pricing.template_get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "pricing.template_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action pricing.template_list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "pricing.template_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action pricing.template_set; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "pricing.template_set"
     },
     {
       "disposition": "plan",
@@ -2922,16 +3595,65 @@
     {
       "disposition": "exempt",
       "expires": "2027-03-15",
-      "reason": "web-only: the operator console's /recipes screen edits an immutable next draft via prompt_recipes.update (prompt knowledge parts and preparation policy); the walk's /recipes destination reads the catalogue list only",
-      "signer": "prompt-improvements delivery author",
-      "surface": "prompt_recipes.update"
-    },
-    {
-      "disposition": "exempt",
-      "expires": "2027-03-15",
       "reason": "web-only: the operator console's typed-evidence picker reads proven lean proofs (conveyor#2961 RUP-SHORTCUT.10); the walk has no destructive-evidence picker surface",
       "signer": "conveyor#2961 delivery author",
       "surface": "proofs.catalogue"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action proposal.accept; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "proposal.accept"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action proposal.acceptance_get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "proposal.acceptance_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action proposal.acceptance_list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "proposal.acceptance_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.3 proposal create; the walk hosts no proposal surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "proposal.create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.3 proposal read; the walk hosts no proposal surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "proposal.get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.3 proposal list; the walk hosts no proposal surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "proposal.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.3 proposal send; the walk hosts no proposal surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "proposal.send"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.3 proposal submit; the walk hosts no proposal surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "proposal.submit"
     },
     {
       "disposition": "plan",
@@ -3047,6 +3769,27 @@
     },
     {
       "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action runs.pause; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "runs.pause"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action runs.regenerate; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "runs.regenerate"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action runs.resume; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "runs.resume"
+    },
+    {
+      "disposition": "exempt",
       "expires": "2027-03-15",
       "reason": "server-side: the AS-31/AS-33 marketing and sales acceptance surfaces (conveyor#2719) are invoked over the API/MCP; the walk hosts no campaign or sales authoring destination",
       "signer": "conveyor#2719 delivery author",
@@ -3061,10 +3804,94 @@
     },
     {
       "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.1 conversational SDR export; the walk hosts no SDR surface yet",
+      "signer": "conveyor wave-e conversational-sdr delivery author",
+      "surface": "sdr.conversation_export"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.1 conversational SDR handover; the walk hosts no SDR surface yet",
+      "signer": "conveyor wave-e conversational-sdr delivery author",
+      "surface": "sdr.handover"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.1 conversational SDR policy read; the walk hosts no SDR surface yet",
+      "signer": "conveyor wave-e conversational-sdr delivery author",
+      "surface": "sdr.policy_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.1 conversational SDR policy set; the walk hosts no SDR surface yet",
+      "signer": "conveyor wave-e conversational-sdr delivery author",
+      "surface": "sdr.policy_set"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: Wave E.1 conversational SDR qualify; the walk hosts no SDR surface yet",
+      "signer": "conveyor wave-e conversational-sdr delivery author",
+      "surface": "sdr.qualify"
+    },
+    {
+      "disposition": "exempt",
       "expires": "2027-03-15",
       "reason": "web-only: the console's tools page reads secrets.list for its credential profiles (#2733); the walk has no tools or credential destination",
       "signer": "conveyor#2737 delivery author",
       "surface": "secrets.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: C2 demand sequence add step; the walk hosts no demand sequence surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "sequence.add_step"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: C2 demand sequence create; the walk hosts no demand sequence surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "sequence.create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: C2 demand sequence enroll; the walk hosts no demand sequence surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "sequence.enroll"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: C2 demand sequence read; the walk hosts no demand sequence surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "sequence.get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: C2 demand sequence list; the walk hosts no demand sequence surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "sequence.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: C2 demand sequence run step; the walk hosts no demand sequence surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "sequence.run_step"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: C2 demand sequence status read; the walk hosts no demand sequence surface yet",
+      "signer": "conveyor session-21 integration delivery author",
+      "surface": "sequence.status"
     },
     {
       "disposition": "plan",
@@ -3320,6 +4147,27 @@
     },
     {
       "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action strategy.artefact_get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "strategy.artefact_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action strategy.artefact_list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "strategy.artefact_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action strategy.artefact_set; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "strategy.artefact_set"
+    },
+    {
+      "disposition": "exempt",
       "expires": "2027-03-04",
       "reason": "M8 strategy capability (#2779) has no walk destination: the strategy set is a governed document that appears in studio Documents, and a dedicated strategy console screen is a later unit; the integration proof is crates/actions/tests/strategy_capability.rs (brand_identity_grounded_and_approved)",
       "signer": "conveyor#2779 delivery author",
@@ -3338,6 +4186,48 @@
       "reason": "M8 strategy capability (#2779) has no walk destination: the strategy set is a governed document that appears in studio Documents, and a dedicated strategy console screen is a later unit; the integration proof is crates/actions/tests/strategy_capability.rs (claim_person_approval_gates_use)",
       "signer": "conveyor#2779 delivery author",
       "surface": "strategy.claim_use"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action strategy.icp_get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "strategy.icp_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action strategy.icp_list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "strategy.icp_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action strategy.icp_match; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "strategy.icp_match"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action strategy.icp_set; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "strategy.icp_set"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action strategy.persona_set; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "strategy.persona_set"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action strategy.segment_set; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "strategy.segment_set"
     },
     {
       "disposition": "exempt",
@@ -3639,7 +4529,90 @@
       "reason": "web-only: the runtime panel reads workers.leases; the full worker roster is the console's admin read",
       "signer": "conveyor#1457 delivery author",
       "surface": "workers.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the sales screen company lookup lists companies via company.list; the walk has no company list",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "company.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the sales screen contact lookup lists contacts via contact.list; the walk has no contact list",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "contact.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the sales screen deal lookup lists deals via deal.list; the walk has no deal list",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "deal.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the sales screen opportunity lookup lists opportunities via opportunity.list; the walk has no opportunity list",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "opportunity.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the sales screen pipeline lookup lists pipelines via pipeline.list; the walk has no pipeline list",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "pipeline.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the marketing screen GTM measurement detail reads gtm.measurement_get; the walk has no GTM measurement view",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "gtm.measurement_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the marketing screen GTM measurements panel lists measurements via gtm.measurement_list; the walk has no GTM measurement view",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "gtm.measurement_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the strategy room set picker lists strategy sets via strategy.set_list; the walk has no strategy set list",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "strategy.set_list"
+    },
+    {
+      "surface": "data.crosswalk_set",
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "reason": "web-only: the approval-gated identity-crosswalk write delivered in session 28 WP-4; the data-governance destination exposes crosswalk reads and the walk has no master-data crosswalk write surface yet"
+    },
+    {
+      "surface": "gtm.run_step_get",
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "reason": "web-only: the marketing screen reads one GTM run step via gtm.run_step_get; the walk has no GTM run-step surface"
+    },
+    {
+      "surface": "gtm.run_step_list",
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "reason": "web-only: the marketing screen lists GTM run steps via gtm.run_step_list; the walk has no GTM run-step surface"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "web-only: the operator console's /recipes screen edits an immutable next draft via prompt_recipes.update (prompt knowledge parts and preparation policy); the walk's /recipes destination reads the catalogue list only",
+      "signer": "prompt-improvements delivery author",
+      "surface": "prompt_recipes.update"
     }
-  ],
-  "schema": 1
+  ]
 }

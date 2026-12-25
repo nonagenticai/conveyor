@@ -1,0 +1,91 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.artifacts_create",
+  "subject_gap": "ADM-B-GAP-04",
+  "request": {
+    "phase_code": "b",
+    "plateau": "hld",
+    "artifact_kind": "diagram",
+    "title": "Conveyor — Business Footprint (Phase B, HLD)",
+    "purpose": "Phase B business footprint view bindings: the DRAFT CONVEYOR-STRATEGY views view-business-footprint and view-actor-role-process, both bound to the seeded business_footprint artifact_type_key by artefacts/business_footprint.json and artefacts/actor_role_process.json; prepared package content, not a live architecture_artifact.",
+    "scope": "Phase B (Business Architecture), plateau HLD; seeded optional type business_footprint (diagram/b/hld); two view bindings citing docs/architecture/conveyor-strategy/ and BUSINESS-VIEWPOINTS.md; no live row or publish claimed",
+    "stakeholders": [
+      "Architecture Board",
+      "Programme governance seats",
+      "Delivery teams and agent sessions"
+    ],
+    "entries": [
+      {
+        "axis_a": "view-business-footprint",
+        "axis_b": "Business Footprint",
+        "value": {
+          "name": "view-business-footprint",
+          "view": "view-business-footprint",
+          "viewpoint": "Business Footprint",
+          "binding": "docs/architecture/conveyor-strategy/artefacts/business_footprint.json",
+          "model": "docs/architecture/conveyor-strategy/models/business_hld.archimate.json",
+          "objects": 110,
+          "connections": 216,
+          "description": "Business footprint view of the Phase B business architecture: business actors, roles, business objects, business processes and business services.",
+          "source": "docs/architecture/conveyor-strategy/artefacts/business_footprint.json; docs/architecture/conveyor-strategy/models/business_hld.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §3, §6, §8, §9; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (c), (f), (h)"
+        },
+        "position": 0
+      },
+      {
+        "axis_a": "view-actor-role-process",
+        "axis_b": "Business Footprint",
+        "value": {
+          "name": "view-actor-role-process",
+          "view": "view-actor-role-process",
+          "viewpoint": "Business Footprint",
+          "binding": "docs/architecture/conveyor-strategy/artefacts/actor_role_process.json",
+          "model": "docs/architecture/conveyor-strategy/models/business_hld.archimate.json",
+          "objects": 68,
+          "connections": 103,
+          "description": "Actor-role-process view bound to the seeded business_footprint artifact_type_key: business actors assigned to business roles and roles realizing business processes.",
+          "source": "docs/architecture/conveyor-strategy/artefacts/actor_role_process.json; docs/architecture/conveyor-strategy/models/business_hld.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §3, §8; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (c), (g)"
+        },
+        "position": 1
+      }
+    ],
+    "meta": {
+      "viewpoint": "Business Footprint"
+    }
+  },
+  "proposed": [
+    {
+      "field": "project_id",
+      "placeholder": "PLACEHOLDER — live project id that owns the artefact (hint: CONVEYOR-STRATEGY); resolve via projects.list; not invented"
+    },
+    {
+      "field": "artifact_type_id",
+      "placeholder": "PLACEHOLDER — artifact_type row id for seeded key 'business_footprint'; resolve via architecture.profile_get; not invented"
+    },
+    {
+      "field": "document_id",
+      "placeholder": "PLACEHOLDER — published document id (documents.publish) for the rendered diagram document; not invented"
+    },
+    {
+      "field": "meta.model_id",
+      "placeholder": "PLACEHOLDER — live model id once models.create has run (see the model publish payloads); not invented"
+    },
+    {
+      "field": "meta.view_id",
+      "placeholder": "PLACEHOLDER — live model_view id for this diagram; not invented"
+    },
+    {
+      "field": "meta.graph_hash",
+      "placeholder": "PLACEHOLDER — published graph content_hash of the model revision; not invented"
+    },
+    {
+      "field": "meta.render_sha256",
+      "placeholder": "PLACEHOLDER — render hash returned by models.render; not invented"
+    }
+  ],
+  "notes": "Prepared architecture.artifacts_create payload from docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_b.artefacts[1]. No live row, no approval and no content_hash is claimed. Live act: resolve the proposed ids (project_id, artifact_type_id; document_id and model/view hashes for a diagram) and call architecture.artifacts_create, then architecture.artifacts_approve by a distinct approver and Architecture Board decision (architecture.board_decide, subject_kind artifact) as prepared in this pack.",
+  "sources": [
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_b.artefacts[1]",
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md"
+  ]
+}

@@ -1,0 +1,137 @@
+# AS-05 Capability register — acceptance step bindings for the contract compiler (#2649).
+
+[[step]]
+kind = "given"
+pattern = "an authorised capability owner in a tenant scope"
+[step.emit]
+kind = "precondition"
+name = "authorised_seat"
+[step.emit.args]
+role = "admin"
+scope = "capabilities:write"
+tenancy = "tenant"
+
+[[step]]
+kind = "given"
+pattern = "a published capability owned by the tenant"
+[step.emit]
+kind = "precondition"
+name = "capability_published"
+
+[[step]]
+kind = "given"
+pattern = "a tenant with no capability domains"
+[step.emit]
+kind = "precondition"
+name = "tenant_no_domains"
+
+[[step]]
+kind = "given"
+pattern = "a tenant with delivery rows linked to capability codes"
+[step.emit]
+kind = "precondition"
+name = "capability_delivery_rows"
+
+[[step]]
+kind = "when"
+pattern = "capabilities.create is invoked for an active catalogue capability"
+[step.emit]
+kind = "when"
+action = "capabilities.create"
+
+[[step]]
+kind = "when"
+pattern = "capabilities.publish is invoked with its approval"
+[step.emit]
+kind = "when"
+action = "capabilities.publish"
+
+[[step]]
+kind = "when"
+pattern = "capabilities.update is invoked to change its label"
+[step.emit]
+kind = "when"
+action = "capabilities.update"
+
+[[step]]
+kind = "when"
+pattern = "capability_domains.list is invoked"
+[step.emit]
+kind = "when"
+action = "capability_domains.list"
+
+[[step]]
+kind = "when"
+pattern = "capabilities.portfolio is invoked"
+[step.emit]
+kind = "when"
+action = "capabilities.portfolio"
+
+[[step]]
+kind = "then"
+pattern = "the row carries its catalogue metadata"
+[step.emit]
+kind = "clause"
+name = "field_equals"
+[step.emit.args]
+entity = "capability"
+field = "meta.catalogue_id"
+value = "business"
+
+[[step]]
+kind = "then"
+pattern = "the stored capability keeps the tenant edit"
+[step.emit]
+kind = "clause"
+name = "field_equals"
+[step.emit.args]
+entity = "capability"
+edit = "preserved"
+
+[[step]]
+kind = "then"
+pattern = "no seed path overwrites the row"
+[step.emit]
+kind = "clause"
+name = "no_seed_overwrite"
+[step.emit.args]
+entity = "capability"
+
+[[step]]
+kind = "then"
+pattern = "the seven default domains are returned"
+[step.emit]
+kind = "clause"
+name = "response_contains"
+[step.emit.args]
+action = "capability_domains.list"
+item = "seven_default_domains"
+
+[[step]]
+kind = "then"
+pattern = "the capability rows keep their count"
+[step.emit]
+kind = "clause"
+name = "unchanged_count"
+[step.emit.args]
+entity = "capability"
+
+[[step]]
+kind = "then"
+pattern = "the response aggregates delivery by C-ID"
+[step.emit]
+kind = "clause"
+name = "response_contains"
+[step.emit.args]
+action = "capabilities.portfolio"
+group_by = "C-ID"
+
+[[step]]
+kind = "then"
+pattern = "unlinked rows are reported as unlinked"
+[step.emit]
+kind = "clause"
+name = "outcome"
+[step.emit.args]
+name = "unlinked_reported"
+field = "unlinked"

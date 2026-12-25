@@ -31,9 +31,11 @@ use crate::control::{invalid, store_error};
 use crate::documents::{DOCUMENT_CREATED, DOCUMENT_UPDATED, document_error, emit_document_event};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
+use crate::views::{Page, PageIn};
 
 const ACTION_SET_CREATE: &str = "strategy.set_create";
 const ACTION_SET_GET: &str = "strategy.set_get";
+const ACTION_SET_LIST: &str = "strategy.set_list";
 const ACTION_CLAIM_ADD: &str = "strategy.claim_add";
 const ACTION_CLAIM_USE: &str = "strategy.claim_use";
 const ACTION_CLAIM_RESEARCH: &str = "strategy.claim_research";
@@ -77,6 +79,14 @@ pub struct StrategySetCreateIn {
     /// Optional Markdown body; when absent a deterministic body is rendered from the elements.
     #[serde(default)]
     pub body: Option<String>,
+    /// The programme the set is anchored to; at most one of `programme_id` and `portfolio_id`
+    /// may be set.
+    #[serde(default)]
+    pub programme_id: Option<Uuid>,
+    /// The portfolio the set is anchored to; at most one of `programme_id` and `portfolio_id`
+    /// may be set.
+    #[serde(default)]
+    pub portfolio_id: Option<Uuid>,
 }
 
 /// `strategy.set_get` input.
@@ -84,6 +94,18 @@ pub struct StrategySetCreateIn {
 pub struct StrategySetGetIn {
     /// The strategy set id.
     pub strategy_set_id: Uuid,
+}
+
+/// `strategy.set_list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct StrategySetListIn {
+    /// Opaque cursor from the previous page; absent for the first page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<String>,
+    /// Page size, default 50, max 200.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u32>,
 }
 
 /// The resolved source document a claim cites.
@@ -482,6 +504,10 @@ pub struct StrategySetOut {
     pub document_id: Uuid,
     /// The governed document's current version.
     pub document_version: i64,
+    /// The programme anchor, when the set is anchored to a programme.
+    pub programme_id: Option<Uuid>,
+    /// The portfolio anchor, when the set is anchored to a portfolio.
+    pub portfolio_id: Option<Uuid>,
     /// Positioning.
     pub positioning: Option<Value>,
     /// Ideal customer profile.
@@ -502,6 +528,31 @@ pub struct StrategySetOut {
     pub updated_at: DateTime<Utc>,
 }
 
+/// One strategy set row as `strategy.set_list` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StrategySetListOut {
+    /// The strategy set id.
+    pub id: Uuid,
+    /// The subject.
+    pub subject: String,
+    /// The display title.
+    pub title: String,
+    /// The governed document.
+    pub document_id: Uuid,
+    /// The governed document's current version.
+    pub document_version: i64,
+    /// The programme anchor, when the set is anchored to a programme.
+    pub programme_id: Option<Uuid>,
+    /// The portfolio anchor, when the set is anchored to a portfolio.
+    pub portfolio_id: Option<Uuid>,
+    /// The set version.
+    pub version: i64,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+    /// Last write instant.
+    pub updated_at: DateTime<Utc>,
+}
+
 fn default_object() -> Value {
     json!({})
 }
@@ -511,7 +562,11 @@ fn recorded_actor(actor_id: Uuid) -> Option<Uuid> {
 }
 
 fn sha256_hex(text: &str) -> String {
-    let digest = Sha256::digest(text.as_bytes());
+    sha256_hex_bytes(text.as_bytes())
+}
+
+fn sha256_hex_bytes(bytes: &[u8]) -> String {
+    let digest = Sha256::digest(bytes);
     let mut out = String::with_capacity(digest.len() * 2);
     for byte in digest {
         out.push_str(&format!("{byte:02x}"));
@@ -645,10 +700,26 @@ struct StrategySetRow {
     subject: String,
     title: String,
     document_id: Uuid,
+    programme_id: Option<Uuid>,
+    portfolio_id: Option<Uuid>,
     positioning: Option<Value>,
     icp: Option<Value>,
     personas: Value,
     messaging: Option<Value>,
+    version: i64,
+    created_at: DateTime<Utc>,
+    updated_at: DateTime<Utc>,
+}
+
+#[derive(sqlx::FromRow)]
+struct StrategySetListRow {
+    id: Uuid,
+    subject: String,
+    title: String,
+    document_id: Uuid,
+    document_version: i64,
+    programme_id: Option<Uuid>,
+    portfolio_id: Option<Uuid>,
     version: i64,
     created_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
@@ -708,8 +779,9 @@ struct IdentityStateRow {
     updated_at: DateTime<Utc>,
 }
 
-const SET_COLUMNS: &str = "id, subject, title, document_id, positioning, icp, personas, \
-                           messaging, version, created_at, updated_at";
+const SET_COLUMNS: &str = "id, subject, title, document_id, programme_id, portfolio_id, \
+                           positioning, icp, personas, messaging, version, created_at, \
+                           updated_at";
 
 const CLAIM_COLUMNS: &str = "id, strategy_set_id, text, source_document_id, source_ref, status, \
                              approval_id, approved_by, approved_version, approved_at, version, \
@@ -731,6 +803,8 @@ fn set_out_from_row(
         title: row.title,
         document_id: row.document_id,
         document_version,
+        programme_id: row.programme_id,
+        portfolio_id: row.portfolio_id,
         positioning: row.positioning,
         icp: row.icp,
         personas,
@@ -1083,6 +1157,39 @@ async fn strategy_set_create(
     if title.is_empty() {
         return Err(invalid("title", "required", "must not be empty"));
     }
+    if input.programme_id.is_some() && input.portfolio_id.is_some() {
+        return Err(invalid(
+            "programme_id",
+            "invalid_value",
+            "at most one of programme_id and portfolio_id may be set on a strategy set",
+        ));
+    }
+    if let Some(programme_id) = input.programme_id {
+        let exists: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM programme WHERE tenant_id = $1 AND id = $2)",
+        )
+        .bind(ctx.tenant.as_uuid())
+        .bind(programme_id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(|error| store_error(error, action))?;
+        if !exists {
+            return Err(ActionError::resource_not_found("such programme"));
+        }
+    }
+    if let Some(portfolio_id) = input.portfolio_id {
+        let exists: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM portfolio WHERE tenant_id = $1 AND id = $2)",
+        )
+        .bind(ctx.tenant.as_uuid())
+        .bind(portfolio_id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(|error| store_error(error, action))?;
+        if !exists {
+            return Err(ActionError::resource_not_found("such portfolio"));
+        }
+    }
     let body = render_set_body(&input, subject, title);
     if body.len() > crate::documents::MAX_OUTPUT_BYTES {
         return Err(ActionError::new(
@@ -1149,17 +1256,19 @@ async fn strategy_set_create(
     .await?;
     let row: StrategySetRow = sqlx::query_as(
         "INSERT INTO strategy_set
-             (id, tenant_id, subject, title, document_id, positioning, icp, personas, messaging,
-              created_by, updated_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-         RETURNING id, subject, title, document_id, positioning, icp, personas, messaging,
-                   version, created_at, updated_at",
+             (id, tenant_id, subject, title, document_id, programme_id, portfolio_id,
+              positioning, icp, personas, messaging, created_by, updated_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+         RETURNING id, subject, title, document_id, programme_id, portfolio_id, positioning,
+                   icp, personas, messaging, version, created_at, updated_at",
     )
     .bind(set_id)
     .bind(ctx.tenant.as_uuid())
     .bind(subject)
     .bind(title)
     .bind(document_id)
+    .bind(input.programme_id)
+    .bind(input.portfolio_id)
     .bind(input.positioning.clone())
     .bind(input.icp.clone())
     .bind(Value::Array(input.personas.clone()))
@@ -1216,6 +1325,85 @@ async fn strategy_set_get(
     };
     let out = set_out_from_row(row, document_version, claims, brand_identity)?;
     Ok(HandlerOutput::ok(out))
+}
+
+// ── strategy.set_list ────────────────────────────────────────────────────────────────────
+
+/// One page of the tenant's strategy sets, newest first.
+#[crate::action(
+    name = "strategy.set_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn strategy_set_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: StrategySetListIn,
+) -> Result<Page<StrategySetListOut>, ActionError> {
+    let action = ACTION_SET_LIST;
+    let limit = store::actions::clamp_limit(input.limit);
+    let cursor = match input.cursor.as_deref() {
+        None => None,
+        Some(raw) => Some(store::actions::decode_time_cursor(raw).ok_or_else(|| {
+            invalid(
+                "cursor",
+                "invalid_cursor",
+                "not a cursor this service issued",
+            )
+        })?),
+    };
+    let (cursor_at, cursor_id) = match cursor {
+        Some((at, id)) => (Some(at), Some(id)),
+        None => (None, None),
+    };
+    let rows: Vec<StrategySetListRow> = sqlx::query_as(
+        "SELECT s.id, s.subject, s.title, s.document_id, d.version AS document_version,
+                s.programme_id, s.portfolio_id, s.version, s.created_at, s.updated_at
+           FROM strategy_set s
+           JOIN document d ON d.tenant_id = s.tenant_id AND d.id = s.document_id
+          WHERE s.tenant_id = $1
+            AND ($2::timestamptz IS NULL
+                 OR (s.created_at, s.id) < ($2::timestamptz, $3::uuid))
+          ORDER BY s.created_at DESC, s.id DESC
+          LIMIT $4",
+    )
+    .bind(ctx.tenant.as_uuid())
+    .bind(cursor_at)
+    .bind(cursor_id)
+    .bind(limit + 1)
+    .fetch_all(&mut *tx)
+    .await
+    .map_err(|error| store_error(error, action))?;
+    let mut rows = rows;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.id))
+    } else {
+        None
+    };
+    let items = rows
+        .into_iter()
+        .map(|row| StrategySetListOut {
+            id: row.id,
+            subject: row.subject,
+            title: row.title,
+            document_id: row.document_id,
+            document_version: row.document_version,
+            programme_id: row.programme_id,
+            portfolio_id: row.portfolio_id,
+            version: row.version,
+            created_at: row.created_at,
+            updated_at: row.updated_at,
+        })
+        .collect();
+    Ok(Page { items, next_cursor })
 }
 
 // ── strategy.claim_add ───────────────────────────────────────────────────────────────────
@@ -2090,6 +2278,41 @@ pub(crate) async fn require_publishable_tx(
     document_id: Uuid,
     action: &str,
 ) -> Result<(), ActionError> {
+    // A strategy artefact document cites strategy claims; every cited claim must still hold a
+    // current person approval for its version before the artefact document can be published.
+    let artefact_id: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM strategy_artefact WHERE tenant_id = $1 AND document_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(document_id)
+    .fetch_optional(&mut *conn)
+    .await
+    .map_err(|error| store_error(error, action))?;
+    if let Some(artefact_id) = artefact_id {
+        let claim_ids =
+            store::strategy_artefact::list_artefact_claim_ids_tx(&mut *conn, tenant, artefact_id)
+                .await
+                .map_err(|error| store_error(error, action))?;
+        for claim_id in claim_ids {
+            let Some(claim) = load_claim_tx(&mut *conn, tenant, claim_id, action).await? else {
+                tracing::error!(
+                    claim = %claim_id,
+                    artefact = %artefact_id,
+                    "strategy: a cited claim is missing"
+                );
+                return Err(ActionError::internal());
+            };
+            if !claim_approval_holds_tx(&mut *conn, tenant, &claim, action).await? {
+                return Err(ActionError::new(
+                    409,
+                    "claim_unapproved",
+                    format!(
+                        "{action}: claim {claim_id} cited by strategy artefact {artefact_id} is not approved for use; the artefact cannot be published"
+                    ),
+                ));
+            }
+        }
+    }
     let set_id: Option<Uuid> =
         sqlx::query_scalar("SELECT id FROM strategy_set WHERE tenant_id = $1 AND document_id = $2")
             .bind(tenant.as_uuid())
@@ -2157,4 +2380,1644 @@ pub(crate) async fn require_publishable_tx(
         ));
     }
     Ok(())
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+// WP-IGC — ICP/profiling and GTM strategy artefacts (migration 0259)
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+//
+// The ICP family (`strategy.icp_set`, `strategy.icp_get`, `strategy.icp_list`,
+// `strategy.persona_set`, `strategy.segment_set`, `strategy.icp_match`) adds evidence-backed,
+// versioned ICP profiles, personas and segments linked to a strategy set and to approved
+// strategy claims, plus a deterministic profiling read over the tenant's existing `analyse.icp`
+// evidence documents. The artefact family (`strategy.artefact_set`, `strategy.artefact_get`,
+// `strategy.artefact_list`) stores one governed versioned record per (strategy set, category)
+// over the seven strategic output-standard categories, with the authored content in the
+// existing governed document store. A claim is only cited when its canonical
+// `strategy.claim_use` approval holds pass, and no metric is accepted from a caller: an
+// unmeasured evidence state stays explicitly unmeasured.
+
+/// `strategy.icp_set` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct StrategyIcpSetIn {
+    /// The owning strategy set.
+    pub strategy_set_id: Uuid,
+    /// The ICP profile to update; absent creates a new profile.
+    #[serde(default)]
+    pub icp_profile_id: Option<Uuid>,
+    /// The profile name, unique per strategy set.
+    pub name: String,
+    /// A short summary.
+    #[serde(default)]
+    pub summary: String,
+    /// Structured firmographics (a JSON object).
+    #[serde(default)]
+    pub firmographics: Option<Value>,
+    /// Structured qualification criteria (a JSON object).
+    #[serde(default)]
+    pub criteria: Option<Value>,
+    /// The cited source document id; must be an active, published document in this tenant.
+    #[serde(default)]
+    pub source_id: Option<Uuid>,
+    /// Optional source locator.
+    #[serde(default)]
+    pub source_ref: Option<String>,
+    /// Strategy claims of the same strategy set the profile cites; each must be approved for use.
+    #[serde(default)]
+    pub claim_ids: Vec<Uuid>,
+}
+
+/// One ICP profile as every read returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IcpProfileOut {
+    /// The profile id.
+    pub id: Uuid,
+    /// The owning strategy set.
+    pub strategy_set_id: Uuid,
+    /// The profile name.
+    pub name: String,
+    /// The short summary.
+    pub summary: String,
+    /// Structured firmographics.
+    pub firmographics: Value,
+    /// Structured criteria.
+    pub criteria: Value,
+    /// The resolved evidence source.
+    pub source: ClaimSourceOut,
+    /// Optional source locator.
+    pub source_ref: Option<String>,
+    /// The linked approved strategy claim ids.
+    pub claim_ids: Vec<Uuid>,
+    /// The profile version.
+    pub version: i64,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+    /// Last write instant.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// `strategy.icp_get` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct StrategyIcpGetIn {
+    /// The ICP profile id.
+    pub icp_profile_id: Uuid,
+}
+
+/// `strategy.icp_list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StrategyIcpListIn {
+    /// The shared pagination envelope.
+    #[serde(flatten)]
+    pub page: PageIn,
+    /// Only profiles of this strategy set, when supplied.
+    #[serde(default)]
+    pub strategy_set_id: Option<Uuid>,
+}
+
+/// One persona as every read returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IcpPersonaOut {
+    /// The persona id.
+    pub id: Uuid,
+    /// The owning ICP profile.
+    pub icp_profile_id: Uuid,
+    /// The persona name.
+    pub name: String,
+    /// The role title, when recorded.
+    pub role_title: Option<String>,
+    /// What the persona needs.
+    pub needs: Vec<Value>,
+    /// What the persona struggles with.
+    pub pains: Vec<Value>,
+    /// What triggers engagement.
+    pub triggers: Vec<Value>,
+    /// The resolved evidence source.
+    pub source: ClaimSourceOut,
+    /// Optional source locator.
+    pub source_ref: Option<String>,
+    /// The persona version.
+    pub version: i64,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+    /// Last write instant.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// One segment as every read returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IcpSegmentOut {
+    /// The segment id.
+    pub id: Uuid,
+    /// The owning ICP profile.
+    pub icp_profile_id: Uuid,
+    /// The segment name.
+    pub name: String,
+    /// The segment description.
+    pub description: String,
+    /// Structured segment criteria.
+    pub criteria: Value,
+    /// The resolved evidence source.
+    pub source: ClaimSourceOut,
+    /// Optional source locator.
+    pub source_ref: Option<String>,
+    /// The segment version.
+    pub version: i64,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+    /// Last write instant.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// One ICP profile with its personas, segments and resolved claims.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IcpProfileDetailOut {
+    /// The profile id.
+    pub id: Uuid,
+    /// The owning strategy set.
+    pub strategy_set_id: Uuid,
+    /// The profile name.
+    pub name: String,
+    /// The short summary.
+    pub summary: String,
+    /// Structured firmographics.
+    pub firmographics: Value,
+    /// Structured criteria.
+    pub criteria: Value,
+    /// The resolved evidence source.
+    pub source: ClaimSourceOut,
+    /// Optional source locator.
+    pub source_ref: Option<String>,
+    /// The linked claim ids.
+    pub claim_ids: Vec<Uuid>,
+    /// The linked claims, resolved.
+    pub claims: Vec<ClaimOut>,
+    /// The profile's personas, oldest first.
+    pub personas: Vec<IcpPersonaOut>,
+    /// The profile's segments, oldest first.
+    pub segments: Vec<IcpSegmentOut>,
+    /// The profile version.
+    pub version: i64,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+    /// Last write instant.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// `strategy.persona_set` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct StrategyPersonaSetIn {
+    /// The owning ICP profile.
+    pub icp_profile_id: Uuid,
+    /// The persona to update; absent creates a new persona.
+    #[serde(default)]
+    pub persona_id: Option<Uuid>,
+    /// The persona name, unique per ICP profile.
+    pub name: String,
+    /// The role title.
+    #[serde(default)]
+    pub role_title: Option<String>,
+    /// What the persona needs.
+    #[serde(default)]
+    pub needs: Vec<Value>,
+    /// What the persona struggles with.
+    #[serde(default)]
+    pub pains: Vec<Value>,
+    /// What triggers engagement.
+    #[serde(default)]
+    pub triggers: Vec<Value>,
+    /// The cited source document id.
+    #[serde(default)]
+    pub source_id: Option<Uuid>,
+    /// Optional source locator.
+    #[serde(default)]
+    pub source_ref: Option<String>,
+}
+
+/// `strategy.segment_set` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct StrategySegmentSetIn {
+    /// The owning ICP profile.
+    pub icp_profile_id: Uuid,
+    /// The segment to update; absent creates a new segment.
+    #[serde(default)]
+    pub segment_id: Option<Uuid>,
+    /// The segment name, unique per ICP profile.
+    pub name: String,
+    /// The segment description.
+    #[serde(default)]
+    pub description: String,
+    /// Structured segment criteria (a JSON object).
+    #[serde(default)]
+    pub criteria: Option<Value>,
+    /// The cited source document id.
+    #[serde(default)]
+    pub source_id: Option<Uuid>,
+    /// Optional source locator.
+    #[serde(default)]
+    pub source_ref: Option<String>,
+}
+
+/// `strategy.icp_match` input: the profile and optional explicit `analyse.icp` evidence.
+///
+/// The input is closed (`deny_unknown_fields`): there is no field for a caller-supplied score,
+/// metric, match count or summary — every figure is derived at read time from stored rows and
+/// evidence, and an absent evidence document is returned as an explicit unmeasured state.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct StrategyIcpMatchIn {
+    /// The ICP profile being profiled against.
+    pub icp_profile_id: Uuid,
+    /// The `analyse.icp` evidence document to score against; absent selects the tenant's latest.
+    #[serde(default)]
+    pub evidence_document_id: Option<Uuid>,
+}
+
+/// The profiling read over one ICP profile and the tenant's `analyse.icp` evidence.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StrategyIcpMatchOut {
+    /// The ICP profile profiled.
+    pub icp_profile_id: Uuid,
+    /// The owning strategy set.
+    pub strategy_set_id: Uuid,
+    /// Whether an `analyse.icp` evidence document was read; false is an explicit unmeasured state.
+    pub measured: bool,
+    /// `measured` or `unmeasured`.
+    pub evidence_state: String,
+    /// The evidence document read, when measured.
+    pub evidence_document_id: Option<Uuid>,
+    /// The evidence document title, when measured.
+    pub evidence_title: Option<String>,
+    /// The segments recorded on the evidence document, when measured.
+    pub evidence_segments: Vec<String>,
+    /// The fit signals recorded on the evidence document, when measured.
+    pub evidence_fit_signals: Vec<String>,
+    /// The profile's segment definitions that overlap the evidence segments, when measured.
+    pub matched_segment_names: Vec<String>,
+    /// The evidence fit signals that overlap a persona need, pain or trigger, when measured.
+    pub matched_fit_signals: Vec<String>,
+    /// Why the reading is unmeasured, when no evidence document exists.
+    pub unmeasured_reason: Option<String>,
+    /// The linked claim ids.
+    pub claim_ids: Vec<Uuid>,
+    /// The linked claims whose canonical approval holds currently pass.
+    pub approved_claim_ids: Vec<Uuid>,
+    /// Number of personas on the profile.
+    pub persona_count: i64,
+    /// Number of segments on the profile.
+    pub segment_count: i64,
+}
+
+/// `strategy.artefact_set` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct StrategyArtefactSetIn {
+    /// The owning strategy set.
+    pub strategy_set_id: Uuid,
+    /// One of the seven strategic output-standard categories.
+    pub category: String,
+    /// The display title.
+    pub title: String,
+    /// The Markdown body of the governed document; rendered deterministically from `structure`
+    /// when absent.
+    #[serde(default)]
+    pub body: Option<String>,
+    /// Structured artefact metadata/entries (a JSON object).
+    #[serde(default)]
+    pub structure: Option<Value>,
+    /// Strategy claims of the same set the artefact cites; each must be approved for use.
+    #[serde(default)]
+    pub claim_ids: Vec<Uuid>,
+}
+
+/// `strategy.artefact_get` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct StrategyArtefactGetIn {
+    /// The strategy artefact id.
+    pub artefact_id: Uuid,
+}
+
+/// `strategy.artefact_list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StrategyArtefactListIn {
+    /// The shared pagination envelope.
+    #[serde(flatten)]
+    pub page: PageIn,
+    /// Only artefacts of this strategy set, when supplied.
+    #[serde(default)]
+    pub strategy_set_id: Option<Uuid>,
+    /// Only artefacts of this category, when supplied.
+    #[serde(default)]
+    pub category: Option<String>,
+}
+
+/// One strategy artefact as every read returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StrategyArtefactOut {
+    /// The artefact id.
+    pub id: Uuid,
+    /// The owning strategy set.
+    pub strategy_set_id: Uuid,
+    /// One of the seven strategic output-standard categories.
+    pub category: String,
+    /// The display title.
+    pub title: String,
+    /// The governed document carrying the authored content.
+    pub document_id: Uuid,
+    /// The governed document's current version.
+    pub document_version: i64,
+    /// Structured artefact metadata/entries.
+    pub structure: Value,
+    /// The linked approved strategy claim ids.
+    pub claim_ids: Vec<Uuid>,
+    /// The governed document body (present on get/set, omitted from list rows).
+    pub body: Option<String>,
+    /// The artefact version.
+    pub version: i64,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+    /// Last write instant.
+    pub updated_at: DateTime<Utc>,
+}
+
+fn icp_store_error(error: store::icp::IcpStoreError, action: &str) -> ActionError {
+    use store::icp::IcpStoreError as E;
+    match error {
+        E::Database(error) => store_error(error, action),
+        E::ProfileNameExists => ActionError::new(
+            409,
+            "icp_profile_name_conflict",
+            "an ICP profile with this name already exists on the strategy set",
+        ),
+        E::PersonaNameExists => ActionError::new(
+            409,
+            "icp_persona_name_conflict",
+            "an ICP persona with this name already exists on the ICP profile",
+        ),
+        E::SegmentNameExists => ActionError::new(
+            409,
+            "icp_segment_name_conflict",
+            "an ICP segment with this name already exists on the ICP profile",
+        ),
+        E::ClaimLinkExists => ActionError::new(
+            409,
+            "icp_claim_link_exists",
+            "this claim is already linked to the ICP profile",
+        ),
+    }
+}
+
+fn artefact_store_error(
+    error: store::strategy_artefact::StrategyArtefactStoreError,
+    action: &str,
+) -> ActionError {
+    use store::strategy_artefact::StrategyArtefactStoreError as E;
+    match error {
+        E::Database(error) => store_error(error, action),
+        E::CategoryConflict => ActionError::new(
+            409,
+            "strategy_artefact_conflict",
+            "this strategy artefact category already exists on the strategy set",
+        ),
+    }
+}
+
+fn optional_trimmed(raw: Option<String>) -> Option<String> {
+    raw.and_then(|value| {
+        let trimmed = value.trim();
+        (!trimmed.is_empty()).then(|| trimmed.to_owned())
+    })
+}
+
+fn object_value(field: &str, value: Option<Value>) -> Result<Value, ActionError> {
+    match value {
+        None | Some(Value::Null) => Ok(json!({})),
+        Some(value @ Value::Object(_)) => Ok(value),
+        Some(_) => Err(invalid(field, "invalid_value", "must be a JSON object")),
+    }
+}
+
+async fn require_source_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    source_id: Option<Uuid>,
+    action: &str,
+) -> Result<ClaimSourceOut, ActionError> {
+    let Some(source_id) = source_id else {
+        return Err(invalid(
+            "source_id",
+            "source_missing",
+            "an evidence-backed definition must cite a source document; source_id is required",
+        ));
+    };
+    let (title, content_hash, published_at) = approved_source_tx(
+        &mut *conn, tenant, source_id, action,
+    )
+    .await?
+    .ok_or_else(|| {
+        invalid(
+            "source_id",
+            "source_unapproved",
+            format!(
+                "source document {source_id} is not an active, published document in this tenant"
+            ),
+        )
+    })?;
+    Ok(ClaimSourceOut {
+        document_id: source_id,
+        title,
+        content_hash,
+        published_at,
+    })
+}
+
+async fn source_out_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    document_id: Uuid,
+    action: &str,
+) -> Result<ClaimSourceOut, ActionError> {
+    let row: Option<(String, Option<String>, Option<DateTime<Utc>>)> = sqlx::query_as(
+        "SELECT title, content_hash, published_at
+           FROM document
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(document_id)
+    .fetch_optional(&mut *conn)
+    .await
+    .map_err(|error| store_error(error, action))?;
+    let Some((title, content_hash, published_at)) = row else {
+        tracing::error!(
+            document = %document_id,
+            "strategy: the referenced source document is missing"
+        );
+        return Err(ActionError::internal());
+    };
+    Ok(ClaimSourceOut {
+        document_id,
+        title,
+        content_hash,
+        published_at,
+    })
+}
+
+async fn validated_claim_ids_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    strategy_set_id: Uuid,
+    claim_ids: &[Uuid],
+    action: &str,
+) -> Result<Vec<Uuid>, ActionError> {
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    for &claim_id in claim_ids {
+        if !seen.insert(claim_id) {
+            continue;
+        }
+        let row = load_claim_tx(&mut *conn, tenant, claim_id, action)
+            .await?
+            .ok_or_else(|| {
+                invalid(
+                    "claim_ids",
+                    "claim_missing",
+                    format!("strategy claim {claim_id} does not exist in this tenant"),
+                )
+            })?;
+        if row.strategy_set_id != strategy_set_id {
+            return Err(invalid(
+                "claim_ids",
+                "claim_missing",
+                format!("strategy claim {claim_id} is not a claim of this strategy set"),
+            ));
+        }
+        if !claim_approval_holds_tx(&mut *conn, tenant, &row, action).await? {
+            return Err(ActionError::new(
+                409,
+                "claim_unapproved",
+                format!("claim {claim_id} is not approved for use"),
+            ));
+        }
+        out.push(claim_id);
+    }
+    Ok(out)
+}
+
+fn icp_profile_out(
+    row: store::icp::IcpProfileRecord,
+    source: ClaimSourceOut,
+    claim_ids: Vec<Uuid>,
+) -> IcpProfileOut {
+    IcpProfileOut {
+        id: row.id,
+        strategy_set_id: row.strategy_set_id,
+        name: row.name,
+        summary: row.summary,
+        firmographics: row.firmographics,
+        criteria: row.criteria,
+        source,
+        source_ref: row.source_ref,
+        claim_ids,
+        version: row.version,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+    }
+}
+
+fn persona_out(
+    row: store::icp::IcpPersonaRecord,
+    source: ClaimSourceOut,
+) -> Result<IcpPersonaOut, ActionError> {
+    let parse_array = |field: &str, value: Value| -> Result<Vec<Value>, ActionError> {
+        serde_json::from_value(value).map_err(|error| {
+            tracing::error!(%error, field, "strategy: stored ICP persona array does not parse");
+            ActionError::internal()
+        })
+    };
+    Ok(IcpPersonaOut {
+        id: row.id,
+        icp_profile_id: row.icp_profile_id,
+        name: row.name,
+        role_title: row.role_title,
+        needs: parse_array("needs", row.needs)?,
+        pains: parse_array("pains", row.pains)?,
+        triggers: parse_array("triggers", row.triggers)?,
+        source,
+        source_ref: row.source_ref,
+        version: row.version,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+    })
+}
+
+fn segment_out(row: store::icp::IcpSegmentRecord, source: ClaimSourceOut) -> IcpSegmentOut {
+    IcpSegmentOut {
+        id: row.id,
+        icp_profile_id: row.icp_profile_id,
+        name: row.name,
+        description: row.description,
+        criteria: row.criteria,
+        source,
+        source_ref: row.source_ref,
+        version: row.version,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+    }
+}
+
+fn artefact_out(
+    row: store::strategy_artefact::StrategyArtefactRecord,
+    document_version: i64,
+    claim_ids: Vec<Uuid>,
+    body: Option<String>,
+) -> StrategyArtefactOut {
+    StrategyArtefactOut {
+        id: row.id,
+        strategy_set_id: row.strategy_set_id,
+        category: row.category,
+        title: row.title,
+        document_id: row.document_id,
+        document_version,
+        structure: row.structure,
+        claim_ids,
+        body,
+        version: row.version,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+    }
+}
+
+fn render_artefact_body(title: &str, category: &str, structure: &Value) -> String {
+    let mut out = format!("# {title}\n\nCategory: `{category}`\n");
+    if let Value::Object(map) = structure {
+        let mut keys: Vec<&String> = map.keys().collect();
+        keys.sort();
+        for key in keys {
+            out.push_str(&format!("\n## {key}\n\n{}\n", json_text(&map[key])));
+        }
+    }
+    out
+}
+
+// ── strategy.icp_set ─────────────────────────────────────────────────────────────────────
+
+/// Create or update one evidence-backed ICP profile, linked to a strategy set and approved
+/// claims.
+#[crate::action(
+    name = "strategy.icp_set",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn strategy_icp_set(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: StrategyIcpSetIn,
+) -> Result<HandlerOutput<IcpProfileOut>, ActionError> {
+    let action = "strategy.icp_set";
+    let name = input.name.trim();
+    if name.is_empty() {
+        return Err(invalid("name", "required", "must not be empty"));
+    }
+    let _set = load_set_tx(&mut *tx, ctx.tenant, input.strategy_set_id, action)
+        .await?
+        .ok_or_else(|| ActionError::resource_not_found("such strategy set"))?;
+    let source = require_source_tx(&mut *tx, ctx.tenant, input.source_id, action).await?;
+    let firmographics = object_value("firmographics", input.firmographics)?;
+    let criteria = object_value("criteria", input.criteria)?;
+    let claims = validated_claim_ids_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.strategy_set_id,
+        &input.claim_ids,
+        action,
+    )
+    .await?;
+    let summary = input.summary.trim().to_owned();
+    let source_ref = optional_trimmed(input.source_ref);
+    let recorded_by = recorded_actor(ctx.actor_id);
+    let new = store::icp::NewIcpProfile {
+        strategy_set_id: input.strategy_set_id,
+        name,
+        summary: &summary,
+        firmographics: &firmographics,
+        criteria: &criteria,
+        source_document_id: source.document_id,
+        source_ref: source_ref.as_deref(),
+        created_by: recorded_by,
+    };
+    if let Some(profile_id) = input.icp_profile_id {
+        let existing = store::icp::get_profile_tx(&mut *tx, ctx.tenant, profile_id)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .ok_or_else(|| ActionError::resource_not_found("such ICP profile"))?;
+        if existing.strategy_set_id != input.strategy_set_id {
+            return Err(invalid(
+                "icp_profile_id",
+                "invalid_value",
+                "the ICP profile belongs to another strategy set",
+            ));
+        }
+        let row =
+            store::icp::update_profile_tx(&mut *tx, ctx.tenant, profile_id, &new, recorded_by)
+                .await
+                .map_err(|error| icp_store_error(error, action))?
+                .ok_or_else(|| ActionError::resource_not_found("such ICP profile"))?;
+        store::icp::delete_claim_links_tx(&mut *tx, ctx.tenant, row.id)
+            .await
+            .map_err(|error| store_error(error, action))?;
+        for claim_id in &claims {
+            store::icp::insert_claim_link_tx(&mut *tx, ctx.tenant, row.id, *claim_id, recorded_by)
+                .await
+                .map_err(|error| icp_store_error(error, action))?;
+        }
+        return Ok(HandlerOutput::ok(icp_profile_out(row, source, claims)));
+    }
+    let row = store::icp::insert_profile_tx(&mut *tx, ctx.tenant, &new)
+        .await
+        .map_err(|error| icp_store_error(error, action))?;
+    for claim_id in &claims {
+        store::icp::insert_claim_link_tx(&mut *tx, ctx.tenant, row.id, *claim_id, recorded_by)
+            .await
+            .map_err(|error| icp_store_error(error, action))?;
+    }
+    Ok(HandlerOutput::created(icp_profile_out(row, source, claims)))
+}
+
+// ── strategy.icp_get ─────────────────────────────────────────────────────────────────────
+
+/// Read one ICP profile with its personas, segments and resolved claims.
+#[crate::action(
+    name = "strategy.icp_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn strategy_icp_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: StrategyIcpGetIn,
+) -> Result<HandlerOutput<IcpProfileDetailOut>, ActionError> {
+    let action = "strategy.icp_get";
+    let row = store::icp::get_profile_tx(&mut *tx, ctx.tenant, input.icp_profile_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("such ICP profile"))?;
+    let source = source_out_tx(&mut *tx, ctx.tenant, row.source_document_id, action).await?;
+    let claim_ids = store::icp::list_claim_ids_tx(&mut *tx, ctx.tenant, row.id)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    let mut claims = Vec::with_capacity(claim_ids.len());
+    for claim_id in &claim_ids {
+        let claim = load_claim_tx(&mut *tx, ctx.tenant, *claim_id, action)
+            .await?
+            .ok_or_else(ActionError::internal)?;
+        claims.push(claim_out_tx(&mut *tx, ctx.tenant, &claim, action).await?);
+    }
+    let persona_rows = store::icp::list_personas_tx(&mut *tx, ctx.tenant, row.id)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    let mut personas = Vec::with_capacity(persona_rows.len());
+    for persona in persona_rows {
+        let source =
+            source_out_tx(&mut *tx, ctx.tenant, persona.source_document_id, action).await?;
+        personas.push(persona_out(persona, source)?);
+    }
+    let segment_rows = store::icp::list_segments_tx(&mut *tx, ctx.tenant, row.id)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    let mut segments = Vec::with_capacity(segment_rows.len());
+    for segment in segment_rows {
+        let source =
+            source_out_tx(&mut *tx, ctx.tenant, segment.source_document_id, action).await?;
+        segments.push(segment_out(segment, source));
+    }
+    Ok(HandlerOutput::ok(IcpProfileDetailOut {
+        id: row.id,
+        strategy_set_id: row.strategy_set_id,
+        name: row.name,
+        summary: row.summary,
+        firmographics: row.firmographics,
+        criteria: row.criteria,
+        source,
+        source_ref: row.source_ref,
+        claim_ids,
+        claims,
+        personas,
+        segments,
+        version: row.version,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+    }))
+}
+
+// ── strategy.icp_list ────────────────────────────────────────────────────────────────────
+
+/// One page of the tenant's ICP profiles, newest first.
+#[crate::action(
+    name = "strategy.icp_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn strategy_icp_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: StrategyIcpListIn,
+) -> Result<Page<IcpProfileOut>, ActionError> {
+    let action = "strategy.icp_list";
+    if let Some(strategy_set_id) = input.strategy_set_id {
+        load_set_tx(&mut *tx, ctx.tenant, strategy_set_id, action)
+            .await?
+            .ok_or_else(|| ActionError::resource_not_found("such strategy set"))?;
+    }
+    let limit = store::actions::clamp_limit(input.page.limit);
+    let cursor = match input.page.cursor.as_deref() {
+        None => None,
+        Some(raw) => Some(store::actions::decode_time_cursor(raw).ok_or_else(|| {
+            invalid(
+                "cursor",
+                "invalid_cursor",
+                "not a cursor this service issued",
+            )
+        })?),
+    };
+    let mut rows = store::icp::list_profiles_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.strategy_set_id,
+        cursor,
+        limit + 1,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.id))
+    } else {
+        None
+    };
+    let mut items = Vec::with_capacity(rows.len());
+    for row in rows {
+        let source = source_out_tx(&mut *tx, ctx.tenant, row.source_document_id, action).await?;
+        let claim_ids = store::icp::list_claim_ids_tx(&mut *tx, ctx.tenant, row.id)
+            .await
+            .map_err(|error| store_error(error, action))?;
+        items.push(icp_profile_out(row, source, claim_ids));
+    }
+    Ok(Page { items, next_cursor })
+}
+
+// ── strategy.persona_set ─────────────────────────────────────────────────────────────────
+
+/// Create or update one evidence-backed persona under an ICP profile.
+#[crate::action(
+    name = "strategy.persona_set",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn strategy_persona_set(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: StrategyPersonaSetIn,
+) -> Result<HandlerOutput<IcpPersonaOut>, ActionError> {
+    let action = "strategy.persona_set";
+    let name = input.name.trim();
+    if name.is_empty() {
+        return Err(invalid("name", "required", "must not be empty"));
+    }
+    let profile = store::icp::get_profile_tx(&mut *tx, ctx.tenant, input.icp_profile_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("such ICP profile"))?;
+    let source = require_source_tx(&mut *tx, ctx.tenant, input.source_id, action).await?;
+    let needs = serde_json::to_value(&input.needs).map_err(|error| {
+        tracing::error!(%error, "strategy: persona needs serialisation failed");
+        ActionError::internal()
+    })?;
+    let pains = serde_json::to_value(&input.pains).map_err(|error| {
+        tracing::error!(%error, "strategy: persona pains serialisation failed");
+        ActionError::internal()
+    })?;
+    let triggers = serde_json::to_value(&input.triggers).map_err(|error| {
+        tracing::error!(%error, "strategy: persona triggers serialisation failed");
+        ActionError::internal()
+    })?;
+    let role_title = optional_trimmed(input.role_title);
+    let source_ref = optional_trimmed(input.source_ref);
+    let recorded_by = recorded_actor(ctx.actor_id);
+    let new = store::icp::NewIcpPersona {
+        icp_profile_id: profile.id,
+        name,
+        role_title: role_title.as_deref(),
+        needs: &needs,
+        pains: &pains,
+        triggers: &triggers,
+        source_document_id: source.document_id,
+        source_ref: source_ref.as_deref(),
+        created_by: recorded_by,
+    };
+    if let Some(persona_id) = input.persona_id {
+        let existing = store::icp::get_persona_tx(&mut *tx, ctx.tenant, persona_id)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .ok_or_else(|| ActionError::resource_not_found("such ICP persona"))?;
+        if existing.icp_profile_id != profile.id {
+            return Err(invalid(
+                "persona_id",
+                "invalid_value",
+                "the ICP persona belongs to another ICP profile",
+            ));
+        }
+        let row =
+            store::icp::update_persona_tx(&mut *tx, ctx.tenant, persona_id, &new, recorded_by)
+                .await
+                .map_err(|error| icp_store_error(error, action))?
+                .ok_or_else(|| ActionError::resource_not_found("such ICP persona"))?;
+        return Ok(HandlerOutput::ok(persona_out(row, source)?));
+    }
+    let row = store::icp::insert_persona_tx(&mut *tx, ctx.tenant, &new)
+        .await
+        .map_err(|error| icp_store_error(error, action))?;
+    Ok(HandlerOutput::created(persona_out(row, source)?))
+}
+
+// ── strategy.segment_set ─────────────────────────────────────────────────────────────────
+
+/// Create or update one evidence-backed segment under an ICP profile.
+#[crate::action(
+    name = "strategy.segment_set",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn strategy_segment_set(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: StrategySegmentSetIn,
+) -> Result<HandlerOutput<IcpSegmentOut>, ActionError> {
+    let action = "strategy.segment_set";
+    let name = input.name.trim();
+    if name.is_empty() {
+        return Err(invalid("name", "required", "must not be empty"));
+    }
+    let profile = store::icp::get_profile_tx(&mut *tx, ctx.tenant, input.icp_profile_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("such ICP profile"))?;
+    let source = require_source_tx(&mut *tx, ctx.tenant, input.source_id, action).await?;
+    let criteria = match input.criteria {
+        None | Some(Value::Null) => json!({}),
+        Some(value @ Value::Object(_)) => value,
+        Some(_) => {
+            return Err(invalid(
+                "criteria",
+                "invalid_value",
+                "must be a JSON object",
+            ));
+        }
+    };
+    let description = input.description.trim().to_owned();
+    let source_ref = optional_trimmed(input.source_ref);
+    let recorded_by = recorded_actor(ctx.actor_id);
+    let new = store::icp::NewIcpSegment {
+        icp_profile_id: profile.id,
+        name,
+        description: &description,
+        criteria: &criteria,
+        source_document_id: source.document_id,
+        source_ref: source_ref.as_deref(),
+        created_by: recorded_by,
+    };
+    if let Some(segment_id) = input.segment_id {
+        let existing = store::icp::get_segment_tx(&mut *tx, ctx.tenant, segment_id)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .ok_or_else(|| ActionError::resource_not_found("such ICP segment"))?;
+        if existing.icp_profile_id != profile.id {
+            return Err(invalid(
+                "segment_id",
+                "invalid_value",
+                "the ICP segment belongs to another ICP profile",
+            ));
+        }
+        let row =
+            store::icp::update_segment_tx(&mut *tx, ctx.tenant, segment_id, &new, recorded_by)
+                .await
+                .map_err(|error| icp_store_error(error, action))?
+                .ok_or_else(|| ActionError::resource_not_found("such ICP segment"))?;
+        return Ok(HandlerOutput::ok(segment_out(row, source)));
+    }
+    let row = store::icp::insert_segment_tx(&mut *tx, ctx.tenant, &new)
+        .await
+        .map_err(|error| icp_store_error(error, action))?;
+    Ok(HandlerOutput::created(segment_out(row, source)))
+}
+
+// ── strategy.icp_match ───────────────────────────────────────────────────────────────────
+
+fn normalize_token(raw: &str) -> String {
+    raw.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
+}
+
+fn text_overlaps(left: &str, right: &str) -> bool {
+    !left.is_empty()
+        && !right.is_empty()
+        && (left == right || left.contains(right) || right.contains(left))
+}
+
+async fn evidence_json(
+    document_id: Uuid,
+    body: Option<&str>,
+    object_key: Option<&str>,
+    content_hash: Option<&str>,
+) -> Result<Value, ActionError> {
+    let raw: Vec<u8> = if let Some(body) = body {
+        let bytes = body.as_bytes();
+        if let Some(expected) = content_hash.filter(|hash| !hash.trim().is_empty())
+            && sha256_hex_bytes(bytes) != expected
+        {
+            return Err(ActionError::new(
+                409,
+                "icp_evidence_hash_mismatch",
+                format!(
+                    "analyse.icp evidence document {document_id} body does not match its recorded content hash"
+                ),
+            ));
+        }
+        bytes.to_vec()
+    } else if let Some(key) = object_key {
+        let objects = crate::integrations::objects::Objects::from_env().ok_or_else(|| {
+            ActionError::new(
+                409,
+                "icp_evidence_unreadable",
+                "the object store is not configured; the analyse.icp evidence bytes cannot be read",
+            )
+        })?;
+        let bytes = objects.get(key).await.map_err(|error| {
+            tracing::warn!(%error, document = %document_id, "strategy.icp_match: evidence object unreadable");
+            ActionError::new(
+                409,
+                "icp_evidence_unreadable",
+                format!("analyse.icp evidence document {document_id} bytes could not be read"),
+            )
+        })?;
+        if let Some(expected) = content_hash.filter(|hash| !hash.trim().is_empty())
+            && sha256_hex_bytes(&bytes) != expected
+        {
+            return Err(ActionError::new(
+                409,
+                "icp_evidence_hash_mismatch",
+                format!(
+                    "analyse.icp evidence document {document_id} bytes do not match its recorded content hash"
+                ),
+            ));
+        }
+        bytes.to_vec()
+    } else {
+        return Err(ActionError::new(
+            409,
+            "icp_evidence_unreadable",
+            format!(
+                "analyse.icp evidence document {document_id} carries no body and no stored bytes"
+            ),
+        ));
+    };
+    serde_json::from_slice::<Value>(&raw).map_err(|error| {
+        tracing::warn!(%error, document = %document_id, "strategy.icp_match: evidence is not JSON");
+        ActionError::new(
+            409,
+            "icp_evidence_malformed",
+            format!("analyse.icp evidence document {document_id} does not hold a JSON profile"),
+        )
+    })
+}
+
+fn evidence_string_list(
+    value: &Value,
+    field: &str,
+    action: &str,
+) -> Result<Vec<String>, ActionError> {
+    let Some(items) = value.get(field).and_then(Value::as_array) else {
+        return Err(ActionError::new(
+            409,
+            "icp_evidence_malformed",
+            format!("{action}: the analyse.icp evidence has no `{field}` array"),
+        ));
+    };
+    let mut out = Vec::with_capacity(items.len());
+    for item in items {
+        let Some(text) = item.as_str() else {
+            return Err(ActionError::new(
+                409,
+                "icp_evidence_malformed",
+                format!("{action}: the analyse.icp evidence `{field}` array must hold strings"),
+            ));
+        };
+        out.push(text.to_owned());
+    }
+    Ok(out)
+}
+
+/// Profile one ICP profile against the tenant's existing `analyse.icp` evidence.
+///
+/// Every figure is derived at read time from stored rows; the input is closed and carries no
+/// caller-supplied metric or summary. When no `analyse.icp` evidence document exists the output
+/// is an explicit `measured: false` / `evidence_state: "unmeasured"` state with a reason.
+#[crate::action(
+    name = "strategy.icp_match",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn strategy_icp_match(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: StrategyIcpMatchIn,
+) -> Result<HandlerOutput<StrategyIcpMatchOut>, ActionError> {
+    let action = "strategy.icp_match";
+    let profile = store::icp::get_profile_tx(&mut *tx, ctx.tenant, input.icp_profile_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("such ICP profile"))?;
+    let personas = store::icp::list_personas_tx(&mut *tx, ctx.tenant, profile.id)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    let segments = store::icp::list_segments_tx(&mut *tx, ctx.tenant, profile.id)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    let claim_ids = store::icp::list_claim_ids_tx(&mut *tx, ctx.tenant, profile.id)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    let mut approved_claim_ids = Vec::new();
+    for claim_id in &claim_ids {
+        let Some(claim) = load_claim_tx(&mut *tx, ctx.tenant, *claim_id, action).await? else {
+            continue;
+        };
+        if claim_approval_holds_tx(&mut *tx, ctx.tenant, &claim, action).await? {
+            approved_claim_ids.push(*claim_id);
+        }
+    }
+    let evidence = if let Some(document_id) = input.evidence_document_id {
+        let record = store::document::get_document_tx(&mut *tx, ctx.tenant, document_id)
+            .await
+            .map_err(|error| document_error(error, action))?
+            .ok_or_else(|| ActionError::resource_not_found("such ICP evidence document"))?;
+        if record.meta.get("kind").and_then(Value::as_str) != Some("icp") {
+            return Err(ActionError::new(
+                422,
+                "evidence_not_analyse_icp",
+                format!("document {document_id} is not an analyse.icp evidence document"),
+            ));
+        }
+        if record.status != "active" {
+            return Err(ActionError::new(
+                409,
+                "icp_evidence_inactive",
+                format!("analyse.icp evidence document {document_id} is not active"),
+            ));
+        }
+        let json = evidence_json(
+            record.id,
+            record.body.as_deref(),
+            record.object_key.as_deref(),
+            record.content_hash.as_deref(),
+        )
+        .await?;
+        Some((record.id, record.title, json))
+    } else {
+        match store::icp::latest_icp_evidence_tx(&mut *tx, ctx.tenant)
+            .await
+            .map_err(|error| store_error(error, action))?
+        {
+            Some(record) => {
+                let json = evidence_json(
+                    record.document_id,
+                    record.body.as_deref(),
+                    record.object_key.as_deref(),
+                    record.content_hash.as_deref(),
+                )
+                .await?;
+                Some((record.document_id, record.title, json))
+            }
+            None => None,
+        }
+    };
+    let mut out = StrategyIcpMatchOut {
+        icp_profile_id: profile.id,
+        strategy_set_id: profile.strategy_set_id,
+        measured: false,
+        evidence_state: "unmeasured".to_owned(),
+        evidence_document_id: None,
+        evidence_title: None,
+        evidence_segments: Vec::new(),
+        evidence_fit_signals: Vec::new(),
+        matched_segment_names: Vec::new(),
+        matched_fit_signals: Vec::new(),
+        unmeasured_reason: Some(
+            "no analyse.icp evidence document exists in this tenant".to_owned(),
+        ),
+        claim_ids,
+        approved_claim_ids,
+        persona_count: i64::try_from(personas.len()).unwrap_or(i64::MAX),
+        segment_count: i64::try_from(segments.len()).unwrap_or(i64::MAX),
+    };
+    if let Some((document_id, title, json)) = evidence {
+        let evidence_segments = evidence_string_list(&json, "segments", action)?;
+        let evidence_fit_signals = evidence_string_list(&json, "fit_signals", action)?;
+        let matched_segment_names: Vec<String> = segments
+            .iter()
+            .filter(|segment| {
+                let name = normalize_token(&segment.name);
+                evidence_segments
+                    .iter()
+                    .any(|candidate| text_overlaps(&normalize_token(candidate), &name))
+            })
+            .map(|segment| segment.name.clone())
+            .collect();
+        let mut terms: Vec<String> = Vec::new();
+        for persona in &personas {
+            for field in [&persona.needs, &persona.pains, &persona.triggers] {
+                if let Some(items) = field.as_array() {
+                    for item in items {
+                        if let Some(text) = item.as_str() {
+                            let normalized = normalize_token(text);
+                            if !normalized.is_empty() {
+                                terms.push(normalized);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        let matched_fit_signals: Vec<String> = evidence_fit_signals
+            .iter()
+            .filter(|signal| {
+                let normalized = normalize_token(signal);
+                terms.iter().any(|term| text_overlaps(term, &normalized))
+            })
+            .cloned()
+            .collect();
+        out.measured = true;
+        out.evidence_state = "measured".to_owned();
+        out.evidence_document_id = Some(document_id);
+        out.evidence_title = Some(title);
+        out.evidence_segments = evidence_segments;
+        out.evidence_fit_signals = evidence_fit_signals;
+        out.matched_segment_names = matched_segment_names;
+        out.matched_fit_signals = matched_fit_signals;
+        out.unmeasured_reason = None;
+    }
+    Ok(HandlerOutput::ok(out))
+}
+
+// ── strategy.artefact_set ────────────────────────────────────────────────────────────────
+
+/// Create or update one governed strategy artefact record and its governed document.
+///
+/// The artefact is restricted to the seven strategic output-standard categories; its authored
+/// content lives in a governed `document` tagged with that category (the `documents.*` path
+/// still owns revisions, publication and the publish gate), and this record stores the title,
+/// structured metadata and cited approved claims. A cited claim without a current approval is
+/// refused 409 `claim_unapproved` before any row or document is written.
+#[crate::action(
+    name = "strategy.artefact_set",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn strategy_artefact_set(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: StrategyArtefactSetIn,
+) -> Result<HandlerOutput<StrategyArtefactOut>, ActionError> {
+    let action = "strategy.artefact_set";
+    let category = input.category.trim().to_owned();
+    if !store::strategy_artefact::is_strategic_artefact_category(&category) {
+        return Err(invalid(
+            "category",
+            "unknown_strategic_category",
+            format!(
+                "category must be one of: {}",
+                store::strategy_artefact::STRATEGIC_ARTEFACT_CATEGORIES.join(", ")
+            ),
+        ));
+    }
+    let title = input.title.trim();
+    if title.is_empty() {
+        return Err(invalid("title", "required", "must not be empty"));
+    }
+    let _set = load_set_tx(&mut *tx, ctx.tenant, input.strategy_set_id, action)
+        .await?
+        .ok_or_else(|| ActionError::resource_not_found("such strategy set"))?;
+    let structure = object_value("structure", input.structure)?;
+    let claims = validated_claim_ids_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.strategy_set_id,
+        &input.claim_ids,
+        action,
+    )
+    .await?;
+    let body = match input.body {
+        Some(body) if !body.trim().is_empty() => body,
+        _ => render_artefact_body(title, &category, &structure),
+    };
+    if body.len() > crate::documents::MAX_OUTPUT_BYTES {
+        return Err(ActionError::new(
+            413,
+            "payload_too_large",
+            format!(
+                "the strategy artefact body is {} bytes; the cap is {}",
+                body.len(),
+                crate::documents::MAX_OUTPUT_BYTES
+            ),
+        ));
+    }
+    let content_hash = sha256_hex(&body);
+    let recorded_by = recorded_actor(ctx.actor_id);
+    let existing = store::strategy_artefact::get_artefact_by_category_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.strategy_set_id,
+        &category,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
+    let artefact_id = existing
+        .as_ref()
+        .map(|row| row.id)
+        .unwrap_or_else(Uuid::now_v7);
+    let claim_ids_json: Vec<String> = claims.iter().map(Uuid::to_string).collect();
+    let meta = json!({
+        "content_type": "text/markdown",
+        "size_bytes": body.len() as i64,
+        "sha256": content_hash.clone(),
+        "strategy_set_id": input.strategy_set_id,
+        "strategy_artefact_id": artefact_id,
+        "strategy_artefact_category": category.clone(),
+        "structure": structure.clone(),
+        "claim_ids": claim_ids_json,
+    });
+    if let Some(existing) = existing {
+        let document = store::document::get_document_tx(&mut *tx, ctx.tenant, existing.document_id)
+            .await
+            .map_err(|error| document_error(error, action))?
+            .ok_or_else(ActionError::internal)?;
+        let updated_document = store::document::update_document_revisioned_tx(
+            &mut *tx,
+            ctx.tenant,
+            existing.document_id,
+            document.version,
+            &store::document::DocumentPatch {
+                title: Some(title.to_owned()),
+                meta: Some(meta),
+                body: Some(body.clone()),
+                content_hash: Some(content_hash),
+                card_id: None,
+                publishable: None,
+                category: Some(category.clone()),
+                unit: None,
+                status: None,
+                updated_by: recorded_by,
+            },
+            "updated",
+            recorded_by,
+        )
+        .await
+        .map_err(|error| document_error(error, action))?;
+        emit_document_event(
+            &mut *tx,
+            &ctx,
+            DOCUMENT_UPDATED,
+            existing.document_id,
+            json!({"id": existing.document_id, "version": updated_document.version.get()}),
+        )
+        .await?;
+        let updated = store::strategy_artefact::update_artefact_tx(
+            &mut *tx,
+            ctx.tenant,
+            existing.id,
+            title,
+            &structure,
+            recorded_by,
+        )
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(ActionError::internal)?;
+        store::strategy_artefact::delete_artefact_claim_links_tx(&mut *tx, ctx.tenant, updated.id)
+            .await
+            .map_err(|error| store_error(error, action))?;
+        for claim_id in &claims {
+            store::strategy_artefact::insert_artefact_claim_link_tx(
+                &mut *tx,
+                ctx.tenant,
+                updated.id,
+                *claim_id,
+                recorded_by,
+            )
+            .await
+            .map_err(|error| artefact_store_error(error, action))?;
+        }
+        let document_version = i64::try_from(updated_document.version.get()).unwrap_or(i64::MAX);
+        return Ok(HandlerOutput::ok(artefact_out(
+            updated,
+            document_version,
+            claims,
+            Some(body),
+        )));
+    }
+    let document_id = Uuid::now_v7();
+    let created_document = store::document::create_document_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::document::NewDocument {
+            id: document_id,
+            project_id: None,
+            card_id: None,
+            parent_document_id: None,
+            kind: "document".to_owned(),
+            title: title.to_owned(),
+            status: "active".to_owned(),
+            object_key: None,
+            content_hash: Some(content_hash),
+            body: Some(body.clone()),
+            external_ref: None,
+            meta,
+            publishable: false,
+            category: Some(category.clone()),
+            unit: None,
+            created_by: recorded_by,
+            updated_by: recorded_by,
+        },
+    )
+    .await
+    .map_err(|error| document_error(error, action))?;
+    store::document::write_document_revision_tx(
+        &mut *tx,
+        ctx.tenant,
+        &created_document,
+        "created",
+        recorded_by,
+    )
+    .await
+    .map_err(|error| document_error(error, action))?;
+    emit_document_event(
+        &mut *tx,
+        &ctx,
+        DOCUMENT_CREATED,
+        document_id,
+        json!({"id": document_id, "version": created_document.version.get(), "text": true}),
+    )
+    .await?;
+    let created = store::strategy_artefact::insert_artefact_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::strategy_artefact::NewStrategyArtefact {
+            id: artefact_id,
+            strategy_set_id: input.strategy_set_id,
+            category: category.as_str(),
+            title,
+            document_id,
+            structure: &structure,
+            created_by: recorded_by,
+        },
+    )
+    .await
+    .map_err(|error| artefact_store_error(error, action))?;
+    for claim_id in &claims {
+        store::strategy_artefact::insert_artefact_claim_link_tx(
+            &mut *tx,
+            ctx.tenant,
+            created.id,
+            *claim_id,
+            recorded_by,
+        )
+        .await
+        .map_err(|error| artefact_store_error(error, action))?;
+    }
+    let document_version = i64::try_from(created_document.version.get()).unwrap_or(i64::MAX);
+    Ok(HandlerOutput::created(artefact_out(
+        created,
+        document_version,
+        claims,
+        Some(body),
+    )))
+}
+
+// ── strategy.artefact_get ────────────────────────────────────────────────────────────────
+
+/// Read one strategy artefact with its governed document body.
+#[crate::action(
+    name = "strategy.artefact_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn strategy_artefact_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: StrategyArtefactGetIn,
+) -> Result<HandlerOutput<StrategyArtefactOut>, ActionError> {
+    let action = "strategy.artefact_get";
+    let row = store::strategy_artefact::get_artefact_tx(&mut *tx, ctx.tenant, input.artefact_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("such strategy artefact"))?;
+    let document = store::document::get_document_tx(&mut *tx, ctx.tenant, row.document_id)
+        .await
+        .map_err(|error| document_error(error, action))?
+        .ok_or_else(ActionError::internal)?;
+    let claim_ids =
+        store::strategy_artefact::list_artefact_claim_ids_tx(&mut *tx, ctx.tenant, row.id)
+            .await
+            .map_err(|error| store_error(error, action))?;
+    let document_version = i64::try_from(document.version.get()).unwrap_or(i64::MAX);
+    Ok(HandlerOutput::ok(artefact_out(
+        row,
+        document_version,
+        claim_ids,
+        document.body,
+    )))
+}
+
+// ── strategy.artefact_list ───────────────────────────────────────────────────────────────
+
+/// One page of the tenant's strategy artefacts, newest first.
+#[crate::action(
+    name = "strategy.artefact_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn strategy_artefact_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: StrategyArtefactListIn,
+) -> Result<Page<StrategyArtefactOut>, ActionError> {
+    let action = "strategy.artefact_list";
+    if let Some(strategy_set_id) = input.strategy_set_id {
+        load_set_tx(&mut *tx, ctx.tenant, strategy_set_id, action)
+            .await?
+            .ok_or_else(|| ActionError::resource_not_found("such strategy set"))?;
+    }
+    let category = match input.category.as_deref().map(str::trim) {
+        None | Some("") => None,
+        Some(raw) => {
+            if !store::strategy_artefact::is_strategic_artefact_category(raw) {
+                return Err(invalid(
+                    "category",
+                    "unknown_strategic_category",
+                    format!(
+                        "category must be one of: {}",
+                        store::strategy_artefact::STRATEGIC_ARTEFACT_CATEGORIES.join(", ")
+                    ),
+                ));
+            }
+            Some(raw.to_owned())
+        }
+    };
+    let limit = store::actions::clamp_limit(input.page.limit);
+    let cursor = match input.page.cursor.as_deref() {
+        None => None,
+        Some(raw) => Some(store::actions::decode_time_cursor(raw).ok_or_else(|| {
+            invalid(
+                "cursor",
+                "invalid_cursor",
+                "not a cursor this service issued",
+            )
+        })?),
+    };
+    let mut rows = store::strategy_artefact::list_artefacts_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.strategy_set_id,
+        category.as_deref(),
+        cursor,
+        limit + 1,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.id))
+    } else {
+        None
+    };
+    let mut items = Vec::with_capacity(rows.len());
+    for row in rows {
+        let document_version: Option<i64> =
+            sqlx::query_scalar("SELECT version FROM document WHERE tenant_id = $1 AND id = $2")
+                .bind(ctx.tenant.as_uuid())
+                .bind(row.document_id)
+                .fetch_optional(&mut *tx)
+                .await
+                .map_err(|error| store_error(error, action))?;
+        let claim_ids =
+            store::strategy_artefact::list_artefact_claim_ids_tx(&mut *tx, ctx.tenant, row.id)
+                .await
+                .map_err(|error| store_error(error, action))?;
+        items.push(artefact_out(
+            row,
+            document_version.unwrap_or(0),
+            claim_ids,
+            None,
+        ));
+    }
+    Ok(Page { items, next_cursor })
 }

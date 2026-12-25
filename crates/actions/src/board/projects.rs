@@ -359,9 +359,8 @@ async fn create_project_tx(
         .status
         .or_else(|| spec.programme_id.map(|_| "draft".to_owned()));
 
-    // An architecture project is born with its ADM phase nodes (T9): a phase gate with no
-    // nodes to advance can never pass, so the rows are part of creating the project.
-    let materialise_adm = spec.project_type_code.as_deref() == Some("architecture");
+    // An architecture-governed project is born with its ADM phase nodes (T9): a phase gate
+    // with no nodes to advance can never pass, so the rows are part of creating the project.
     let project = store::project::insert_project_tx(
         &mut *tx,
         ctx.tenant,
@@ -400,14 +399,20 @@ async fn create_project_tx(
             .map_err(|error| project_store_error(error, action))?;
     }
 
-    if materialise_adm {
-        store::architecture::materialise_adm_phases_tx(&mut *tx, ctx.tenant, project.id)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "materialise architecture phases");
-                ActionError::internal()
-            })?;
-    }
+    // Materialise the nine ADM phase nodes for project_type_code = "architecture" and for a
+    // project declaring meta.adm_phase (the helper is idempotent and never duplicates a phase).
+    store::architecture::materialise_adm_phases_for_project_tx(
+        &mut *tx,
+        ctx.tenant,
+        project.id,
+        project.project_type_code.as_deref(),
+        &project.meta,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "materialise architecture phases");
+        ActionError::internal()
+    })?;
 
     insert_board_from_template(&mut *tx, ctx, project.id, None).await?;
 
@@ -2091,6 +2096,20 @@ async fn projects_update(
             ActionError::internal()
         }
     })?;
+    // Reconcile the ADM phase nodes when a project is or becomes architecture-governed (its
+    // type is architecture, or its meta declares adm_phase).
+    store::architecture::materialise_adm_phases_for_project_tx(
+        &mut *tx,
+        ctx.tenant,
+        updated.id,
+        updated.project_type_code.as_deref(),
+        &updated.meta,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "projects.update: materialise ADM phases");
+        ActionError::internal()
+    })?;
     let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, updated.id)
         .await
         .map_err(|error| store_error(error, action))?;
@@ -2361,7 +2380,28 @@ async fn projects_programme_meta(
         let mut merged = project.meta.clone();
         if let serde_json::Value::Object(target) = &mut merged {
             for (key, value) in extra {
-                target.insert(key.clone(), value.clone());
+                // The ADM phase vocabulary is lowercase on write and case-insensitive on read.
+                let value = if key == "adm_phase" {
+                    let Some(raw) = value.as_str() else {
+                        return Err(invalid(
+                            "adm_phase",
+                            "invalid_value",
+                            "adm_phase must be an ADM phase code",
+                        ));
+                    };
+                    let phase = raw.trim().to_ascii_lowercase();
+                    if !conveyor_domain::architecture::is_phase(&phase) {
+                        return Err(invalid(
+                            "adm_phase",
+                            "invalid_value",
+                            "adm_phase must be preliminary or a..h",
+                        ));
+                    }
+                    serde_json::Value::String(phase)
+                } else {
+                    value.clone()
+                };
+                target.insert(key.clone(), value);
             }
         }
         Some(merged)
@@ -2471,6 +2511,20 @@ async fn projects_programme_meta(
         )
         .await?;
     }
+    // Reconcile the ADM phase nodes for a project that declares meta.adm_phase (or is type
+    // architecture): the programme-owned phase write gets the nine nodes exactly once.
+    store::architecture::materialise_adm_phases_for_project_tx(
+        &mut *tx,
+        ctx.tenant,
+        updated.id,
+        updated.project_type_code.as_deref(),
+        &updated.meta,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "projects.programme_meta: materialise ADM phases");
+        ActionError::internal()
+    })?;
     let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, updated.id)
         .await
         .map_err(|error| store_error(error, action))?;
@@ -2533,6 +2587,19 @@ async fn projects_clone(
     )
     .await
     .map_err(|error| project_store_error(error, action))?;
+    // A cloned architecture-governed project reconciles the nine ADM phase nodes exactly once.
+    store::architecture::materialise_adm_phases_for_project_tx(
+        &mut *tx,
+        ctx.tenant,
+        cloned.id,
+        cloned.project_type_code.as_deref(),
+        &cloned.meta,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "projects.clone: materialise ADM phases");
+        ActionError::internal()
+    })?;
     let cloned_tranche = project_tranche_id_tx(&mut *tx, ctx.tenant, cloned.id)
         .await
         .map_err(|error| store_error(error, action))?;

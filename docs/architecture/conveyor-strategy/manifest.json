@@ -17,7 +17,11 @@
     }
   ],
   "artefacts": [
-    "artefacts/business_capability_map.json"
+    "artefacts/business_capability_map.json",
+    "artefacts/business_footprint.json",
+    "artefacts/functional_decomposition.json",
+    "artefacts/actor_role_process.json",
+    "artefacts/value_stream_stages.json"
   ],
   "processes": []
 }

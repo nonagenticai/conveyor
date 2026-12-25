@@ -1185,6 +1185,7 @@
   "views": [
     {
       "key": "view-w2v-ui-components",
+      "artifact_type_key": "component_diagram",
       "kind": "uml_diagram",
       "name": "W2V-UI — w2v content capabilities component surface",
       "meta": {
@@ -1303,6 +1304,7 @@
     },
     {
       "key": "view-studio-pane-sequence",
+      "artifact_type_key": "sequence_diagram",
       "kind": "uml_diagram",
       "name": "W2V-UI — Leptos studio pane run (invoke → job → artefact read → render)",
       "meta": {
@@ -1371,6 +1373,7 @@
     },
     {
       "key": "view-walk-destination-sequence",
+      "artifact_type_key": "sequence_diagram",
       "kind": "uml_diagram",
       "name": "W2V-UI — Bevy walk destination run (palette/open → invoke → job → artefact read)",
       "meta": {
@@ -1440,6 +1443,7 @@
     },
     {
       "key": "view-captions-job-sequence",
+      "artifact_type_key": "sequence_diagram",
       "kind": "uml_diagram",
       "name": "W2V-UI — Leptos captions pane run (invoke media.captions → job → artefact read → render)",
       "meta": {
@@ -1508,6 +1512,7 @@
     },
     {
       "key": "view-annotations-sequence",
+      "artifact_type_key": "sequence_diagram",
       "kind": "uml_diagram",
       "name": "W2V-UI — Leptos annotations panel run (create → list on a video result)",
       "meta": {

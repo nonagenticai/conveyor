@@ -15,8 +15,8 @@
     {"key": "cap-binding", "kind": "capability", "name": "Binding and pinning", "documentation": "A tenant-scoped binding pins release_hash and release_snapshot and refuses a stale pin 409 job_binding_stale (the record's capability entry; carrier job_binding)."},
     {"key": "cap-executor", "kind": "capability", "name": "Executor selection", "documentation": "One Executor trait; procedure and internal_agent live; a third kind registers without editing the run path (the record's capability entry; carrier crates/domain/src/executor.rs)."},
     {"key": "cap-contract", "kind": "capability", "name": "Action contract registry", "documentation": "One ActionSpec per action; the served document is pinned operation by operation (the record's capability entry; carrier served-spec.lock.json, 650 operations)."},
-    {"key": "cap-ownership", "kind": "capability", "name": "Ownership enforcement", "documentation": "Each concern has one system of record and the join is by pinned reference (the record's capability entry; carrier SPEC_V2 §10.1 and §3 P1)."},
-    {"key": "cap-tenant", "kind": "capability", "name": "Tenant configuration", "documentation": "A policy or threshold is a tenant-scoped row with a platform default; code implements mechanisms (the record's capability entry; carrier SPEC_V2 §3 P11 and the §10.3 policy tables)."}
+    {"key": "cap-ownership", "kind": "capability", "name": "Ownership enforcement", "documentation": "Each concern has one system of record and the join is by pinned reference (the record's capability entry; carrier SPEC_V2 §10.1 and §3 AP-11)."},
+    {"key": "cap-tenant", "kind": "capability", "name": "Tenant configuration", "documentation": "A policy or threshold is a tenant-scoped row with a platform default; code implements mechanisms (the record's capability entry; carrier SPEC_V2 §3 AP-10 and the §10.3 policy tables)."}
   ],
   "relationships": [
     {"key": "c-01", "kind": "composition", "source": "cap-t0", "target": "cap-catalogue"},

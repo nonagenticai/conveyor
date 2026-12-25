@@ -63,6 +63,16 @@ async fn seed_artifact(
     artifact_type_id: Option<Uuid>,
     title: &str,
 ) -> Uuid {
+    let document: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, project_id, title)
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(project)
+    .bind(format!("{title} document"))
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("insert the artefact document");
     let mut tx = conveyor_store::begin_scoped(&f.pg.owner, f.seeded.tenant)
         .await
         .expect("scope the artefact seed");
@@ -76,11 +86,11 @@ async fn seed_artifact(
             plateau: "psa".to_owned(),
             artifact_kind: "catalog".to_owned(),
             title: title.to_owned(),
-            change_initiative: None,
-            purpose: Some("retire".to_owned()),
-            stakeholders: None,
-            scope: None,
-            document_id: None,
+            change_initiative: Some("the architecture programme".to_owned()),
+            purpose: Some("retire a legacy artefact".to_owned()),
+            stakeholders: Some(json!(["the architecture board"])),
+            scope: Some("the delivery programme's architecture repository".to_owned()),
+            document_id: Some(document),
             contract_id: None,
             meta: None,
             author_id: Some(f.seeded.user_id),
@@ -142,7 +152,7 @@ async fn a_legacy_row_is_retired_against_its_typed_replacement() {
     // gate; the legacy untyped row can only carry an approval from before conveyor#1575 P2, so
     // its approval is fixture state seeded directly.
     approve_legacy(&f, target).await;
-    arch::approve_artifact(&f.running, &replacement.to_string()).await;
+    arch::approve_artifact(&f, &replacement.to_string()).await;
     let replacement_before = artifact_row(&f, replacement).await;
     let count_before = artifact_count(&f).await;
 
@@ -223,9 +233,9 @@ async fn every_invalid_retirement_is_refused_without_a_write() {
     // The untyped rows carry approvals from before conveyor#1575 P2, so those are seeded
     // directly; the typed rows approve through the served gate.
     approve_legacy(&f, target).await;
-    arch::approve_artifact(&f.running, &typed.to_string()).await;
+    arch::approve_artifact(&f, &typed.to_string()).await;
     approve_legacy(&f, untyped).await;
-    arch::approve_artifact(&f.running, &foreign.to_string()).await;
+    arch::approve_artifact(&f, &foreign.to_string()).await;
 
     // The draft replacement and the draft target stay at version 1.
     let expected = [

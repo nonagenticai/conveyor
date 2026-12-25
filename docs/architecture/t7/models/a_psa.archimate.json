@@ -44,9 +44,9 @@
     {"key": "r-13", "kind": "serving", "source": "ac-console", "target": "ba-consumers"},
     {"key": "r-14", "kind": "access", "source": "ac-actions", "target": "do-incident"},
     {"key": "r-15", "kind": "access", "source": "ac-actions", "target": "do-postmortem"},
-    {"key": "r-16", "kind": "access", "source": "ac-gate", "target": "as-approval"},
-    {"key": "r-17", "kind": "access", "source": "ac-writes", "target": "node-k8s"},
-    {"key": "r-18", "kind": "access", "source": "ac-actions", "target": "node-db"},
+    {"key": "r-16", "kind": "serving", "source": "as-approval", "target": "ac-gate"},
+    {"key": "r-17", "kind": "association", "source": "ac-writes", "target": "node-k8s"},
+    {"key": "r-18", "kind": "association", "source": "ac-actions", "target": "node-db"},
     {"key": "r-19", "kind": "access", "source": "ac-console", "target": "do-incident"}
   ],
   "views": [

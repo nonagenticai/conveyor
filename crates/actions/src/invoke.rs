@@ -1421,6 +1421,85 @@ fn budget_exceeded(detail: String) -> ActionError {
     ActionError::new(429, "tool_budget_exceeded", detail)
 }
 
+/// The WP-CB campaign-programme budget refusal for one assessed budget, when it is crossed.
+///
+/// A call tied to a campaign run whose read-time spend has reached the effective ceiling is
+/// refused before dispatch unless a person-approved increase raised that ceiling; spend at or
+/// above the configured approval threshold with no approved increase is likewise refused until
+/// a person approves an increase (`campaign.budget_approval_request`). A pending approval is not
+/// an approval, and no action self-approves.
+pub(crate) fn campaign_budget_refusal(
+    assessment: &store::campaign_budget::BudgetAssessment,
+) -> Option<ActionError> {
+    use store::campaign_budget::BudgetBlock;
+    match assessment.block()? {
+        BudgetBlock::CeilingExceeded {
+            spent_usd,
+            effective_ceiling_usd,
+        } => Some(ActionError::new(
+            429,
+            "campaign_budget_exceeded",
+            format!(
+                "campaign {} has spent {spent_usd} USD of its {effective_ceiling_usd} USD \
+                 programme budget; the paid call was refused before dispatch — a person-approved \
+                 budget increase (campaign.budget_approval_request) is required to cross the \
+                 ceiling",
+                assessment.budget.campaign_id
+            ),
+        )),
+        BudgetBlock::ApprovalRequired {
+            spent_usd,
+            threshold_usd,
+        } => Some(ActionError::new(
+            429,
+            "campaign_budget_approval_required",
+            format!(
+                "campaign {} has spent {spent_usd} USD, at or above its {threshold_usd} USD \
+                 approval threshold; the paid call was refused before dispatch until a person \
+                 approves a budget increase (campaign.budget_approval_request)",
+                assessment.budget.campaign_id
+            ),
+        )),
+    }
+}
+
+/// Enforce any campaign-programme budget tied to `run_id` (WP-CB).
+///
+/// Reads the budget assessments for the run's campaigns at read time; an empty list (no campaign
+/// budget) leaves the existing run-budget behaviour unchanged. A refusal happens before any
+/// handler or destination is reached, and a read error fails closed as an internal error.
+async fn enforce_campaign_budget(
+    pool: &PgPool,
+    registry: &Registry,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<(), ActionError> {
+    let captured: Vec<String> = registry
+        .iter()
+        .filter(|spec| spec.captures_usage)
+        .map(|spec| spec.name.to_string())
+        .collect();
+    let mut tx = store::begin_scoped_read_only(pool, tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, run = %run_id, "scope the campaign budget read");
+            ActionError::internal()
+        })?;
+    let assessments =
+        store::campaign_budget::run_campaign_budgets_tx(&mut tx, tenant, run_id, &captured).await;
+    let _ = tx.rollback().await;
+    let assessments = assessments.map_err(|error| {
+        tracing::error!(%error, run = %run_id, "read the run's campaign spend budget");
+        ActionError::internal()
+    })?;
+    for assessment in &assessments {
+        if let Some(error) = campaign_budget_refusal(assessment) {
+            return Err(error);
+        }
+    }
+    Ok(())
+}
+
 /// The SPEC's typed tenant-quota refusal: nothing was dispatched, so nothing is charged.
 fn usage_quota_exceeded(detail: String) -> ActionError {
     ActionError::new(429, "usage_quota_exceeded", detail)
@@ -1548,6 +1627,8 @@ async fn enforce_run_budget(
             ActionError::internal()
         })?;
     let budget = store::inference::run_budget_tx(&mut tx, tenant, run_id, &captured).await;
+    let campaign_budgets =
+        store::campaign_budget::run_campaign_budgets_tx(&mut tx, tenant, run_id, &captured).await;
     let _ = tx.rollback().await;
     let budget = match budget {
         Ok(budget) => budget,
@@ -1559,6 +1640,10 @@ async fn enforce_run_budget(
             return Err(ActionError::internal());
         }
     };
+    let campaign_budgets = campaign_budgets.map_err(|error| {
+        tracing::error!(%error, run = %run_id, "read the run's campaign spend budget");
+        ActionError::internal()
+    })?;
     let Some(limit) = budget.limit_usd else {
         return Err(budget_exceeded(format!(
             "run {run_id} has no spend budget: declare `limits.cost_budget_usd` on the job \
@@ -1572,6 +1657,13 @@ async fn enforce_run_budget(
              refused before dispatch",
             budget.spent_usd
         )));
+    }
+    // WP-CB: a campaign-programme budget tied to this run is enforced beside the run ceiling;
+    // no budget row for the run's campaigns leaves the existing behaviour unchanged.
+    for assessment in &campaign_budgets {
+        if let Some(error) = campaign_budget_refusal(assessment) {
+            return Err(error);
+        }
     }
     Ok(())
 }
@@ -1914,6 +2006,15 @@ pub async fn precheck(
         && let Some(run_id) = request.usage.as_ref().and_then(|usage| usage.run_id)
     {
         enforce_run_budget(pool, registry, tenant, run_id).await?;
+    }
+
+    // WP-CB: a spend-effect call that does not capture usage still checks any campaign-programme
+    // budget tied to its run before dispatch. No campaign budget leaves the existing behaviour.
+    if matches!(spec.effect, crate::spec::Effect::Spend)
+        && !spec.captures_usage
+        && let Some(run_id) = request.usage.as_ref().and_then(|usage| usage.run_id)
+    {
+        enforce_campaign_budget(pool, registry, tenant, run_id).await?;
     }
 
     // The reserved `_version` member is stripped BEFORE validation (CONTRACT §6); the

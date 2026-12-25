@@ -693,8 +693,9 @@ async fn organisation_is_populated_for_a_seeded_tenant() {
             .expect("seed the organisation");
     assert_eq!(counts.len(), 1);
     assert_eq!(
-        counts[0].1.releases_published, 31,
-        "the sixteen described jobs and the fifteen business research jobs"
+        counts[0].1.releases_published, 36,
+        "the twenty-one base described jobs, the fifteen business research jobs and the five \
+         architecture jobs"
     );
 
     let dir = std::env::temp_dir().join(format!("conveyor-organisation-{}", Uuid::now_v7()));
@@ -738,12 +739,12 @@ async fn organisation_is_populated_for_a_seeded_tenant() {
     );
     assert_eq!(
         organisation["jobs"].as_array().map(Vec::len),
-        Some(52),
-        "thirty-one described jobs, the §4.6 drafts and the nine SAFe roles"
+        Some(57),
+        "thirty-six described jobs, the §4.6 drafts and the nine SAFe roles"
     );
     assert_eq!(
         organisation["releases"].as_array().map(Vec::len),
-        Some(31),
+        Some(36),
         "one compiled release per described job"
     );
     let backend = organisation["jobs"]

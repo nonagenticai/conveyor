@@ -1,4 +1,4 @@
-// The Modes destination (#2377 U2): the autonomy dial over the nine capability domains. Reads
+// The Modes destination (#2377 U2): the autonomy dial over the seven capability domains. Reads
 // `capability_domains.list`, `capabilities.list` and `authority.autonomy`; the ceiling write is
 // the schema sheet for `authority.autonomy_set`, never a second control.
 

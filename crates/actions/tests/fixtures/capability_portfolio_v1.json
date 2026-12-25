@@ -1,0 +1,425 @@
+{
+  "schema_version": "capability-portfolio/v1",
+  "noise_band": "N/A (deterministic read; frozen fixture set per R-12)",
+  "domains": [
+    {
+      "id": "10000000-0000-4000-8000-000000000001",
+      "code": "strategy_architecture",
+      "label": "Strategy & architecture"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000002",
+      "code": "programme_benefits",
+      "label": "Programme & benefits"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000003",
+      "code": "organisation_governance",
+      "label": "Organisation & governance"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000004",
+      "code": "delivery_operations",
+      "label": "Delivery & operations"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000005",
+      "code": "market_content",
+      "label": "Market & content"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000006",
+      "code": "measurement_data",
+      "label": "Measurement & data"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000007",
+      "code": "platform_tools",
+      "label": "Platform & tools"
+    }
+  ],
+  "programme": {
+    "id": "20000000-0000-4000-8000-000000000001",
+    "name": "Portfolio fixture programme"
+  },
+  "projects": [
+    {
+      "id": "30000000-0000-4000-8000-000000000001",
+      "key": "PROJ-A",
+      "name": "Project A",
+      "status": "active"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000002",
+      "key": "PROJ-B",
+      "name": "Project B",
+      "status": "active"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000003",
+      "key": "PROJ-UNLINKED",
+      "name": "Unlinked project",
+      "status": "active"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "40000000-0000-4000-8000-00000000000a",
+      "code": "C-10",
+      "label": "Marketing",
+      "domain_code": "market_content",
+      "meta": {
+        "catalogue_id": "business",
+        "catalogue_version": "2026-12-19",
+        "owner_role": "M4 accountable seat",
+        "value_streams": [
+          "ST-09",
+          "ST-10"
+        ],
+        "goals": [
+          "GO-08"
+        ],
+        "principles": [
+          "AP-01"
+        ],
+        "projects": [
+          "PROJ-B"
+        ]
+      }
+    },
+    {
+      "id": "40000000-0000-4000-8000-000000000014",
+      "code": "C-20",
+      "label": "Capability-based planning",
+      "domain_code": "programme_benefits",
+      "meta": {
+        "catalogue_id": "business",
+        "catalogue_version": "2026-12-19",
+        "owner_role": "programme manager + programme architect",
+        "value_streams": [
+          "ST-01",
+          "ST-02"
+        ],
+        "goals": [
+          "GO-09",
+          "GO-04"
+        ],
+        "principles": [
+          "AP-09",
+          "AP-16"
+        ],
+        "projects": [
+          "30000000-0000-4000-8000-000000000001"
+        ],
+        "consumer": "capabilities.list|get"
+      }
+    },
+    {
+      "id": "40000000-0000-4000-8000-000000000016",
+      "code": "C-22",
+      "label": "Data architecture and ownership",
+      "domain_code": "measurement_data",
+      "meta": {
+        "catalogue_id": "business",
+        "catalogue_version": "2026-12-19",
+        "owner_role": "data owner/steward",
+        "value_streams": [
+          "ST-02"
+        ],
+        "goals": [
+          "GO-02"
+        ],
+        "principles": [
+          "AP-13"
+        ],
+        "projects": []
+      }
+    }
+  ],
+  "contracts": [
+    {
+      "id": "50000000-0000-4000-8000-000000000001",
+      "project_id": "30000000-0000-4000-8000-000000000001",
+      "kind": "delivery_contract",
+      "phase_code": "f",
+      "title": "Contract A",
+      "status": "live"
+    },
+    {
+      "id": "50000000-0000-4000-8000-000000000002",
+      "project_id": "30000000-0000-4000-8000-000000000002",
+      "kind": "delivery_contract",
+      "phase_code": "f",
+      "title": "Contract B",
+      "status": "live"
+    },
+    {
+      "id": "50000000-0000-4000-8000-000000000003",
+      "project_id": "30000000-0000-4000-8000-000000000003",
+      "kind": "delivery_contract",
+      "phase_code": "f",
+      "title": "Unlinked contract",
+      "status": "draft"
+    }
+  ],
+  "benefits": [
+    {
+      "id": "60000000-0000-4000-8000-000000000001",
+      "reference": "BEN-A",
+      "status": "active",
+      "project_id": "30000000-0000-4000-8000-000000000001",
+      "capabilities": []
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000002",
+      "reference": "BEN-B",
+      "status": "active",
+      "project_id": "30000000-0000-4000-8000-000000000002",
+      "capabilities": []
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000003",
+      "reference": "BEN-UNLINKED",
+      "status": "active",
+      "project_id": "30000000-0000-4000-8000-000000000003",
+      "capabilities": []
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000004",
+      "reference": "BEN-LINK",
+      "status": "active",
+      "project_id": null,
+      "capabilities": []
+    }
+  ],
+  "benefit_links": [
+    {
+      "benefit_id": "60000000-0000-4000-8000-000000000004",
+      "capability_ref": "C-20"
+    }
+  ],
+  "runs": [
+    {
+      "id": "70000000-0000-4000-8000-000000000001",
+      "project_id": "30000000-0000-4000-8000-000000000001"
+    }
+  ],
+  "proofs": [
+    {
+      "id": "80000000-0000-4000-8000-000000000001",
+      "subject_type": "run",
+      "subject_id": "70000000-0000-4000-8000-000000000001",
+      "spec_name": "portfolio.spec",
+      "verdict": "proven",
+      "certificate": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "facts": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "key": "portfolio-proof-1"
+    },
+    {
+      "id": "80000000-0000-4000-8000-000000000002",
+      "subject_type": "programme",
+      "subject_id": "20000000-0000-4000-8000-000000000001",
+      "spec_name": "programme.spec",
+      "verdict": "proven",
+      "certificate": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "facts": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "key": "portfolio-proof-2"
+    }
+  ],
+  "trace_links": [
+    {
+      "id": "90000000-0000-4000-8000-000000000001",
+      "from_type": "project",
+      "from_id": "30000000-0000-4000-8000-000000000001",
+      "to_type": "architecture_artifact",
+      "to_id": "a0000000-0000-4000-8000-000000000001",
+      "kind": "traces"
+    }
+  ],
+  "expected": {
+    "schema_version": "capability-portfolio/v1",
+    "capabilities": [
+      {
+        "capability_id": "40000000-0000-4000-8000-00000000000a",
+        "code": "C-10",
+        "label": "Marketing",
+        "status": "active",
+        "domain_id": "10000000-0000-4000-8000-000000000005",
+        "domain_code": "market_content",
+        "domain_label": "Market & content",
+        "owner_role": "M4 accountable seat",
+        "value_stream_stages": [
+          "ST-09",
+          "ST-10"
+        ],
+        "goals": [
+          "GO-08"
+        ],
+        "principles": [
+          "AP-01"
+        ],
+        "projects": [
+          {
+            "id": "30000000-0000-4000-8000-000000000002",
+            "key": "PROJ-B",
+            "name": "Project B",
+            "status": "active"
+          }
+        ],
+        "contracts": [
+          {
+            "id": "50000000-0000-4000-8000-000000000002",
+            "project_id": "30000000-0000-4000-8000-000000000002",
+            "kind": "delivery_contract",
+            "phase_code": "f",
+            "title": "Contract B",
+            "status": "live"
+          }
+        ],
+        "benefits": [
+          {
+            "id": "60000000-0000-4000-8000-000000000002",
+            "reference": "BEN-B",
+            "status": "active",
+            "project_id": "30000000-0000-4000-8000-000000000002"
+          }
+        ],
+        "evidence": [],
+        "trace_links": []
+      },
+      {
+        "capability_id": "40000000-0000-4000-8000-000000000014",
+        "code": "C-20",
+        "label": "Capability-based planning",
+        "status": "active",
+        "domain_id": "10000000-0000-4000-8000-000000000002",
+        "domain_code": "programme_benefits",
+        "domain_label": "Programme & benefits",
+        "owner_role": "programme manager + programme architect",
+        "value_stream_stages": [
+          "ST-01",
+          "ST-02"
+        ],
+        "goals": [
+          "GO-09",
+          "GO-04"
+        ],
+        "principles": [
+          "AP-09",
+          "AP-16"
+        ],
+        "projects": [
+          {
+            "id": "30000000-0000-4000-8000-000000000001",
+            "key": "PROJ-A",
+            "name": "Project A",
+            "status": "active"
+          }
+        ],
+        "contracts": [
+          {
+            "id": "50000000-0000-4000-8000-000000000001",
+            "project_id": "30000000-0000-4000-8000-000000000001",
+            "kind": "delivery_contract",
+            "phase_code": "f",
+            "title": "Contract A",
+            "status": "live"
+          }
+        ],
+        "benefits": [
+          {
+            "id": "60000000-0000-4000-8000-000000000001",
+            "reference": "BEN-A",
+            "status": "active",
+            "project_id": "30000000-0000-4000-8000-000000000001"
+          },
+          {
+            "id": "60000000-0000-4000-8000-000000000004",
+            "reference": "BEN-LINK",
+            "status": "active"
+          }
+        ],
+        "evidence": [
+          {
+            "id": "80000000-0000-4000-8000-000000000001",
+            "subject_type": "run",
+            "subject_id": "70000000-0000-4000-8000-000000000001",
+            "spec_name": "portfolio.spec",
+            "verdict": "proven"
+          }
+        ],
+        "trace_links": [
+          {
+            "id": "90000000-0000-4000-8000-000000000001",
+            "from_type": "project",
+            "from_id": "30000000-0000-4000-8000-000000000001",
+            "to_type": "architecture_artifact",
+            "to_id": "a0000000-0000-4000-8000-000000000001",
+            "kind": "traces"
+          }
+        ]
+      },
+      {
+        "capability_id": "40000000-0000-4000-8000-000000000016",
+        "code": "C-22",
+        "label": "Data architecture and ownership",
+        "status": "active",
+        "domain_id": "10000000-0000-4000-8000-000000000006",
+        "domain_code": "measurement_data",
+        "domain_label": "Measurement & data",
+        "owner_role": "data owner/steward",
+        "value_stream_stages": [
+          "ST-02"
+        ],
+        "goals": [
+          "GO-02"
+        ],
+        "principles": [
+          "AP-13"
+        ],
+        "projects": [],
+        "contracts": [],
+        "benefits": [],
+        "evidence": [],
+        "trace_links": []
+      }
+    ],
+    "unlinked": {
+      "projects": [
+        {
+          "id": "30000000-0000-4000-8000-000000000003",
+          "key": "PROJ-UNLINKED",
+          "name": "Unlinked project",
+          "status": "active"
+        }
+      ],
+      "contracts": [
+        {
+          "id": "50000000-0000-4000-8000-000000000003",
+          "project_id": "30000000-0000-4000-8000-000000000003",
+          "kind": "delivery_contract",
+          "phase_code": "f",
+          "title": "Unlinked contract",
+          "status": "draft"
+        }
+      ],
+      "benefits": [
+        {
+          "id": "60000000-0000-4000-8000-000000000003",
+          "reference": "BEN-UNLINKED",
+          "status": "active",
+          "project_id": "30000000-0000-4000-8000-000000000003"
+        }
+      ],
+      "evidence": [
+        {
+          "id": "80000000-0000-4000-8000-000000000002",
+          "subject_type": "programme",
+          "subject_id": "20000000-0000-4000-8000-000000000001",
+          "spec_name": "programme.spec",
+          "verdict": "proven"
+        }
+      ]
+    }
+  }
+}

@@ -12,8 +12,8 @@
 //! would otherwise insert cleanly (CONTRACT §2). The module writes no event: the action layer
 //! appends the one `portfolio.changed` row per mutation in the same transaction.
 //!
-//! `business_capability` (0145) is retained for one release as the prior release's rollback path;
-//! the new store reads and writes only `capability`.
+//! `business_capability` (0145) was retained for one release as the prior release's rollback path;
+//! DU4 #3165's migration 0284 drops it (live-pending); the new store reads and writes only `capability`.
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::{TenantId, Version};

@@ -6,24 +6,26 @@ Checks:
     phase_code a, DRAFT title/description, elements/relationships/views lists)
   * unique element / relationship / view keys
   * element and relationship kinds are in the repo profile
-    (crates/domain/src/profile/archimate.rs: 30 element kinds, 11 relationship kinds;
-    parsed from that file where present, otherwise the exact 30/11 embedded below)
+    (crates/domain/src/profile/archimate.rs: 61 element kinds, 11 relationship kinds;
+    parsed from that file where present, otherwise the exact 61/11 embedded below)
   * forbidden kind strings rejected: constraint, stage, restricts, serves
   * ID bounds: AP 1-20, C 1-22 excluding C-11 (DEFERRED, not active), VS 1-3, ST 1-14,
     COA 1-7; plus the inventory families SH 1-8, DR 1-10, AS 1-8, GO 1-12, RQ 1-14,
     CON 1-8 (requirement tagged meta.type='constraint'), RES 1-14; OUT ids only from the
-    four documented chain labels {out-04, out-05, out-07, out-10}
+    confirmed OUT catalogue {out-04, out-05, out-07, out-10} with meta.catalogue_status
+    CONFIRMED and its operational outcome; undefined OUT ids stay explicit GAP and are
+    rejected (never modelled)
   * stage convention: st-xx is a value_stream element with meta.type='stage' and
     meta.key='st-xx' (there is no stage kind)
   * relationship endpoints exist, no duplicate (kind, source, target) edge, meta.source present
-  * SameLayer rule for composition, aggregation, specialization and association
+  * the ArchiMate 3.2 registry relationship matrix (11,443 allowed triples)
   * views: 3-4 archimate_view objects, meta.viewpoint + meta.metamodel 'ArchiMate 3.2',
     every view object references an existing element, every connection references an
     existing relationship whose endpoints are both placed in that view
 
 Scope: profile + reference legality only; not ArchiMate certification, render, hash,
-DB or publish. The profile is deliberately permissive (only four structural kinds have
-a layer rule; the 30x11x30 standard table is not enforced).
+DB or publish. The profile enforces the ArchiMate 3.2 registry relationship matrix
+(11,443 allowed triples over the 61 x 11 x 61 grid).
 """
 from __future__ import annotations
 
@@ -44,35 +46,104 @@ PROFILE_CANDIDATES = [
 # Exact profile lists from crates/domain/src/profile/archimate.rs (2026-12-19), used only
 # if the Rust source cannot be parsed (e.g. the file was copied out of the repo).
 ELEMENT_KINDS_FALLBACK = {
-    "business_actor": "Business", "business_role": "Business",
-    "business_process": "Business", "business_function": "Business",
-    "business_service": "Business", "business_object": "Business",
-    "application_component": "Application", "application_service": "Application",
-    "application_interface": "Application", "data_object": "Application",
-    "node": "Technology", "system_software": "Technology",
-    "technology_service": "Technology", "artifact": "Technology",
-    "resource": "Strategy", "capability": "Strategy",
-    "course_of_action": "Strategy", "value_stream": "Strategy",
-    "stakeholder": "Motivation", "driver": "Motivation", "assessment": "Motivation",
-    "goal": "Motivation", "outcome": "Motivation", "requirement": "Motivation",
+    "resource": "Strategy",
+    "capability": "Strategy",
+    "value_stream": "Strategy",
+    "course_of_action": "Strategy",
+    "business_actor": "Business",
+    "business_role": "Business",
+    "business_collaboration": "Business",
+    "business_interface": "Business",
+    "business_process": "Business",
+    "business_function": "Business",
+    "business_interaction": "Business",
+    "business_event": "Business",
+    "business_service": "Business",
+    "business_object": "Business",
+    "contract": "Business",
+    "representation": "Business",
+    "product": "Business",
+    "application_component": "Application",
+    "application_collaboration": "Application",
+    "application_interface": "Application",
+    "application_function": "Application",
+    "application_interaction": "Application",
+    "application_process": "Application",
+    "application_event": "Application",
+    "application_service": "Application",
+    "data_object": "Application",
+    "node": "Technology",
+    "device": "Technology",
+    "system_software": "Technology",
+    "technology_collaboration": "Technology",
+    "technology_interface": "Technology",
+    "path": "Technology",
+    "communication_network": "Technology",
+    "technology_function": "Technology",
+    "technology_process": "Technology",
+    "technology_interaction": "Technology",
+    "technology_event": "Technology",
+    "technology_service": "Technology",
+    "artifact": "Technology",
+    "equipment": "Physical",
+    "facility": "Physical",
+    "distribution_network": "Physical",
+    "material": "Physical",
+    "stakeholder": "Motivation",
+    "driver": "Motivation",
+    "assessment": "Motivation",
+    "goal": "Motivation",
+    "outcome": "Motivation",
     "principle": "Motivation",
-    "work_package": "Implementation", "deliverable": "Implementation",
-    "gap": "Implementation", "grouping": "Composite", "location": "Composite",
+    "requirement": "Motivation",
+    "constraint": "Motivation",
+    "meaning": "Motivation",
+    "value": "Motivation",
+    "work_package": "Implementation",
+    "deliverable": "Implementation",
+    "implementation_event": "Implementation",
+    "plateau": "Implementation",
+    "gap": "Implementation",
+    "location": "Composite",
+    "grouping": "Composite",
+    "junction": "Composite",
 }
 RELATIONSHIP_KINDS_FALLBACK = {
-    "composition": "SameLayer", "aggregation": "SameLayer", "assignment": "Any",
-    "realization": "Any", "serving": "Any", "access": "Any", "influence": "Any",
-    "triggering": "Any", "flow": "Any", "specialization": "SameLayer",
-    "association": "SameLayer",
+    "composition": "Matrix",
+    "aggregation": "Matrix",
+    "assignment": "Matrix",
+    "realization": "Matrix",
+    "serving": "Matrix",
+    "access": "Matrix",
+    "influence": "Matrix",
+    "triggering": "Matrix",
+    "flow": "Matrix",
+    "specialization": "Matrix",
+    "association": "Matrix",
 }
 
 ELEMENT_KINDS = dict(ELEMENT_KINDS_FALLBACK)
 RELATIONSHIP_KINDS = dict(RELATIONSHIP_KINDS_FALLBACK)
-PROFILE_SOURCE = "embedded exact copy of crates/domain/src/profile/archimate.rs (30/11)"
+PROFILE_SOURCE = "embedded exact copy of crates/domain/src/profile/archimate.rs (61/11)"
+
+
+MATRIX_TARGETS: list[str] = []
+RELATIONSHIP_MATRIX: dict[tuple[str, str], int] = {}
+
+
+def matrix_legal(relationship: str, source_kind: str, target_kind: str) -> bool:
+    if not MATRIX_TARGETS:
+        return False
+    try:
+        bit = MATRIX_TARGETS.index(target_kind)
+    except ValueError:
+        return False
+    mask = RELATIONSHIP_MATRIX.get((source_kind, relationship))
+    return mask is not None and bool((mask >> bit) & 1)
 
 
 def load_profile() -> None:
-    global ELEMENT_KINDS, RELATIONSHIP_KINDS, PROFILE_SOURCE
+    global ELEMENT_KINDS, RELATIONSHIP_KINDS, PROFILE_SOURCE, MATRIX_TARGETS, RELATIONSHIP_MATRIX
     for candidate in PROFILE_CANDIDATES:
         if not candidate.is_file():
             continue
@@ -86,10 +157,22 @@ def load_profile() -> None:
             rels = re.findall(
                 r'kind:\s*"([a-z_]+)",\s*rule:\s*RelationshipRule::([A-Za-z]+)', rel_block
             )
-            if len(els) == 30 and len(rels) == 11:
+            if len(els) == 61 and len(rels) == 11:
                 ELEMENT_KINDS = {k: layer for k, layer in els}
                 RELATIONSHIP_KINDS = {k: rule for k, rule in rels}
-                PROFILE_SOURCE = f"parsed from {candidate} (30 element kinds / 11 relationship kinds)"
+                try:
+                    targets_block = text.split("pub static MATRIX_TARGETS", 1)[1].split("];", 1)[0]
+                    MATRIX_TARGETS = re.findall(r'"([a-z_]+)"', targets_block)
+                    matrix_block = text.split("pub static RELATIONSHIP_MATRIX", 1)[1].split("];", 1)[0]
+                    RELATIONSHIP_MATRIX = {
+                        (s, r): int(mask, 16)
+                        for s, r, mask in re.findall(
+                            r'\("([a-z_]+)",\s*"([a-z_]+)",\s*(0x[0-9a-fA-F]+)\)', matrix_block
+                        )
+                    }
+                except IndexError:
+                    MATRIX_TARGETS, RELATIONSHIP_MATRIX = [], {}
+                PROFILE_SOURCE = f"parsed from {candidate} (61 element kinds / 11 relationship kinds)"
                 return
         except (IndexError, ValueError):
             continue
@@ -113,12 +196,23 @@ FAMILIES = {
     "res": ("resource", 1, 14, set(), "resources RES-01..RES-14"),
 }
 OUT_ALLOWED = {"out-04", "out-05", "out-07", "out-10"}
+# Confirmed OUT catalogue (05-model/OUT-CATALOGUE.md; package sources 01-prior/02 §4 chains and
+# 00-decisions/02 §3b). Undefined OUT ids stay explicit GAP and are not modelled.
+OUT_CONFIRMED = {
+    "out-04": "O3 Every decision is auditable",
+    "out-05": "O5 The conveyor develops and operates itself",
+    "out-07": "O8 Marketing and sales run on governed runs",
+    "out-10": "O11 Configuration changes are measured and adopted on evidence",
+}
+OUT_GAP_IDS = {"OUT-02", "OUT-03", "OUT-08", "OUT-09"}
 KEY_RE = re.compile(r"^(ap|c|vs|st|coa|sh|dr|as|go|rq|con|res|out)-(\d{2})$")
 
 
 def main() -> int:
     load_profile()
     errors: list[str] = []
+    if not MATRIX_TARGETS or not RELATIONSHIP_MATRIX:
+        errors.append("the ArchiMate 3.2 relationship matrix was not parsed from the profile source")
 
     def err(msg: str) -> None:
         errors.append(msg)
@@ -185,7 +279,7 @@ def main() -> int:
         if kind in FORBIDDEN_KINDS:
             err(f"element {key}: forbidden kind string {kind!r} (use value_stream for stages, requirement with meta.type='constraint' for constraints, no restricts/serves)")
         elif kind not in ELEMENT_KINDS:
-            err(f"element {key}: kind {kind!r} is not in the 30-kind repo profile")
+            err(f"element {key}: kind {kind!r} is not in the 61-kind repo profile")
         if not isinstance(name, str) or not name.strip():
             err(f"element {key}: missing name")
         meta = e.get("meta")
@@ -203,10 +297,17 @@ def main() -> int:
         num = int(num_s)
         if fam == "out":
             if key not in OUT_ALLOWED:
-                err(f"element {key}: OUT id has no documented definition in the inventory (allowed only {sorted(OUT_ALLOWED)})")
+                err(f"element {key}: undefined OUT id stays explicit GAP and is not modelled (confirmed catalogue only: {sorted(OUT_ALLOWED)})")
             out_seen.add(key)
             if kind != "outcome":
                 err(f"element {key}: OUT id must have kind 'outcome', got {kind!r}")
+            status = meta.get("catalogue_status")
+            if not isinstance(status, str) or not status.startswith("CONFIRMED"):
+                err(f"element {key}: OUT element must carry meta.catalogue_status starting 'CONFIRMED' from the authored OUT catalogue")
+            if meta.get("operational_outcome") != OUT_CONFIRMED.get(key):
+                err(f"element {key}: meta.operational_outcome must be {OUT_CONFIRMED.get(key)!r} (confirmed OUT catalogue label)")
+            if not isinstance(meta.get("source"), str) or not meta["source"].strip():
+                err(f"element {key}: OUT element must cite its catalogue source in meta.source")
             continue
         exp_kind, lo, hi, excluded, desc = FAMILIES[fam]
         if not (lo <= num <= hi):
@@ -236,8 +337,22 @@ def main() -> int:
         if missing:
             labels = ", ".join(f"{fam}-{n:02d}" for n in missing)
             err(f"ID bounds: missing expected {desc}: {labels}")
-    if not out_seen:
-        err("ID bounds: no OUT element present (expected the documented OUT-04/05/07/10 labels)")
+    missing_out = sorted(OUT_ALLOWED - out_seen)
+    if missing_out:
+        err("ID bounds: the full confirmed OUT catalogue is not present; missing " + ", ".join(missing_out))
+    catalogue_path = HERE / "OUT-CATALOGUE.md"
+    if not catalogue_path.is_file():
+        err("OUT catalogue: 05-model/OUT-CATALOGUE.md is missing")
+    else:
+        catalogue_text = catalogue_path.read_text(encoding="utf-8")
+        for key in sorted(OUT_ALLOWED):
+            if key.upper() not in catalogue_text:
+                err(f"OUT catalogue: OUT-CATALOGUE.md does not name confirmed {key.upper()}")
+        for gap_id in sorted(OUT_GAP_IDS):
+            if gap_id not in catalogue_text:
+                err(f"OUT catalogue: OUT-CATALOGUE.md does not record undefined id {gap_id} as an explicit GAP")
+        if "GAP" not in catalogue_text:
+            err("OUT catalogue: OUT-CATALOGUE.md must record the undefined OUT ids as explicit GAP")
 
     # ---- relationships ----
     rel_by_key: dict[str, dict] = {}
@@ -274,14 +389,15 @@ def main() -> int:
         if triple in rel_triples:
             err(f"relationship {key}: duplicate edge {source} -[{kind}]-> {target}")
         rel_triples.add(triple)
-        if kind in RELATIONSHIP_KINDS and RELATIONSHIP_KINDS[kind] == "SameLayer":
+        if kind in RELATIONSHIP_KINDS and RELATIONSHIP_KINDS[kind] == "Matrix":
             if source in el_by_key and target in el_by_key:
                 sk = el_by_key[source].get("kind")
                 tk = el_by_key[target].get("kind")
-                sl = ELEMENT_KINDS.get(sk)
-                tl = ELEMENT_KINDS.get(tk)
-                if sl and tl and sl != tl:
-                    err(f"relationship {key}: SameLayer violation for {kind}: {source} ({sk}/{sl}) -> {target} ({tk}/{tl})")
+                if sk in ELEMENT_KINDS and tk in ELEMENT_KINDS and not matrix_legal(kind, sk, tk):
+                    err(
+                        f"relationship {key}: illegal {kind} under the ArchiMate 3.2 matrix: "
+                        f"{source} ({sk}) -> {target} ({tk})"
+                    )
 
     # ---- views ----
     if not (3 <= len(views) <= 4):
@@ -384,8 +500,8 @@ def main() -> int:
     print(f"relationships: {len(relationships)} (kinds: {', '.join(f'{k}={v}' for k, v in sorted(rel_kinds.items()))})")
     print(f"views: {len(views)} (objects/connections: " + ", ".join(f"{v['key']}={len(v['objects'])}/{len(v['connections'])}" for v in views) + ")")
     print("forbidden kind strings constraint/stage/restricts/serves: none present")
-    print("ID bounds and exclusions: AP 1-20, C 1-22 excluding C-11 (deferred), VS 1-3, ST 1-14, COA 1-7, SH/DR/AS/GO/RQ/CON/RES within inventory bounds; OUT limited to documented labels")
-    print("SameLayer rule (composition/aggregation/specialization/association): satisfied on every edge")
+    print("ID bounds and exclusions: AP 1-20, C 1-22 excluding C-11 (deferred), VS 1-3, ST 1-14, COA 1-7, SH/DR/AS/GO/RQ/CON/RES within inventory bounds; OUT catalogue confirmed 4 labels (OUT-04, OUT-05, OUT-07, OUT-10); undefined OUT ids stay explicit GAP")
+    print("ArchiMate 3.2 registry matrix: satisfied on every edge")
     print("Scope: profile + reference legality only; not ArchiMate certification, render, hash, DB or publish")
     return 0
 

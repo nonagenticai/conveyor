@@ -1,0 +1,229 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.artifacts_create",
+  "subject_gap": "ADM-C-GAP-05",
+  "request": {
+    "phase_code": "c",
+    "plateau": "hld",
+    "artifact_kind": "diagram",
+    "title": "Conveyor — Data Dissemination Diagram (Phase C, HLD)",
+    "purpose": "A Phase C data dissemination view: the seven external stores outside the record DB and the integration, dissemination, storage-lifecycle and ownership rules that govern exchange and provenance.",
+    "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type data_dissemination (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; every store field comes from data-entities.json external_stores",
+    "stakeholders": [
+      "Architecture Board",
+      "Programme governance seats",
+      "Data owners and stewards"
+    ],
+    "entries": [
+      {
+        "axis_a": "DD-01",
+        "axis_b": "apps/research",
+        "value": {
+          "category": "external_store",
+          "name": "apps/research",
+          "store_kind": "service-database",
+          "owner": "research-service-owner",
+          "boundary": "The research service's own Postgres store under apps/research: media collections/items/download jobs and the discovery graph (10 tables); outside the conveyor record DB, reached only through typed actions and transports.",
+          "retention_class": "external-policy",
+          "access_path": "External actions webscraper.*, media_discovery.* and discovery.*; internal research.* transports.",
+          "description": "The research service's own Postgres store under apps/research: media collections/items/download jobs and the discovery graph (10 tables); outside the conveyor record DB, reached only through typed actions and transports.",
+          "source": "docs/design/architecture/data-entities.json external_stores"
+        },
+        "position": 0
+      },
+      {
+        "axis_a": "DD-02",
+        "axis_b": "apps/licenses",
+        "value": {
+          "category": "external_store",
+          "name": "apps/licenses",
+          "store_kind": "service-database",
+          "owner": "licensing-service-owner",
+          "boundary": "The licensing service's own store under apps/licenses: apps, bundles, licences, plans, regions, tenants, tokens and grants (22 public tables); conveyor holds only the app_licence snapshot.",
+          "retention_class": "external-policy",
+          "access_path": "HTTP licence sync client, machine licence introspect and bundle-token mint.",
+          "description": "The licensing service's own store under apps/licenses: apps, bundles, licences, plans, regions, tenants, tokens and grants (22 public tables); conveyor holds only the app_licence snapshot.",
+          "source": "docs/design/architecture/data-entities.json external_stores"
+        },
+        "position": 1
+      },
+      {
+        "axis_a": "DD-03",
+        "axis_b": "apps/inference-router",
+        "value": {
+          "category": "external_store",
+          "name": "apps/inference-router",
+          "store_kind": "service-database",
+          "owner": "inference-router-owner",
+          "boundary": "The inference router's own store under apps/inference-router: prompt canary routing, replay log, tenant inference policy/audit, the router inference_call ledger and laya shadow (9 tables); the record inference_call ledger keeps a pinned copy.",
+          "retention_class": "external-policy",
+          "access_path": "completions.create and inference.chat actions -> POST /api/chat/completions on the inference router.",
+          "description": "The inference router's own store under apps/inference-router: prompt canary routing, replay log, tenant inference policy/audit, the router inference_call ledger and laya shadow (9 tables); the record inference_call ledger keeps a pinned copy.",
+          "source": "docs/design/architecture/data-entities.json external_stores"
+        },
+        "position": 2
+      },
+      {
+        "axis_a": "DD-04",
+        "axis_b": "apps/scientific",
+        "value": {
+          "category": "external_store",
+          "name": "apps/scientific",
+          "store_kind": "service-database",
+          "owner": "scientific-service-owner",
+          "boundary": "The scientific client's store under apps/scientific: reviews, corpus versions, deduplication runs/clusters/resolutions, screening, extraction datasets, observations, assertions, evidence snapshots, outbox and jobs (47 tables); referenced from the record by pinned ids.",
+          "retention_class": "external-policy",
+          "access_path": "scientific_stats.* and scientific_formal.* actions.",
+          "description": "The scientific client's store under apps/scientific: reviews, corpus versions, deduplication runs/clusters/resolutions, screening, extraction datasets, observations, assertions, evidence snapshots, outbox and jobs (47 tables); referenced from the record by pinned ids.",
+          "source": "docs/design/architecture/data-entities.json external_stores"
+        },
+        "position": 3
+      },
+      {
+        "axis_a": "DD-05",
+        "axis_b": "strata",
+        "value": {
+          "category": "external_store",
+          "name": "strata",
+          "store_kind": "knowledge-store",
+          "owner": "strata-owner",
+          "boundary": "The shared strata knowledge store (strata_rag/strata_ingest): documents, chunks, stores, packs and embeddings; conveyor stores only pins and ledgers (capability_knowledge, procedure.knowledge_pack_ref, process.knowledge_pack_ref, document.external_ref, knowledge_retrieval, work_package_memory) and never copies strata rows.",
+          "retention_class": "external-policy",
+          "access_path": "crates/actions/src/integrations/strata.rs: knowledge.query, capabilities.bind_knowledge, memory.consolidate, memory.recall, documents.ingest and procedures.ingest_*.",
+          "description": "The shared strata knowledge store (strata_rag/strata_ingest): documents, chunks, stores, packs and embeddings; conveyor stores only pins and ledgers (capability_knowledge, procedure.knowledge_pack_ref, process.knowledge_pack_ref, document.external_ref, knowledge_retrieval, work_package_memory) and never copies strata rows.",
+          "source": "docs/design/architecture/data-entities.json external_stores"
+        },
+        "position": 4
+      },
+      {
+        "axis_a": "DD-06",
+        "axis_b": "minio",
+        "value": {
+          "category": "external_store",
+          "name": "minio",
+          "store_kind": "object-store",
+          "owner": "platform-storage-owner",
+          "boundary": "Object storage written directly by the conveyor storage adapter (D57, SPEC_V2 §11.10): mandatory tenant/<tenant_id>/ prefix, SSE-S3 AES256, SHA-256 on write and verified on read, capped objects; default bucket conveyor-documents; referenced by document.object_key/content_hash and runner_artefact.object_key/sha256.",
+          "retention_class": "tenant-lifetime",
+          "access_path": "crates/actions/src/integrations/objects.rs and crates/actions/src/storage.rs through the storage adapter's S3 API; no bucket administration and no S3 key in a job.",
+          "description": "Object storage written directly by the conveyor storage adapter (D57, SPEC_V2 §11.10): mandatory tenant/<tenant_id>/ prefix, SSE-S3 AES256, SHA-256 on write and verified on read, capped objects; default bucket conveyor-documents; referenced by document.object_key/content_hash and runner_artefact.object_key/sha256.",
+          "source": "docs/design/architecture/data-entities.json external_stores"
+        },
+        "position": 5
+      },
+      {
+        "axis_a": "DD-07",
+        "axis_b": "served-record",
+        "value": {
+          "category": "external_store",
+          "name": "served-record",
+          "store_kind": "served-record",
+          "owner": "record-publisher-owner",
+          "boundary": "The served record snapshot and design pack: record_snapshot, record_state, record_refresh and record_page (written by the record worker from record rows), the published design pack docs/design/data/*.json and generated standards pages; a dissemination projection, never a second system of record.",
+          "retention_class": "snapshot-window",
+          "access_path": "crates/store/src/record.rs record worker and publish-record.py write; crates/api/src/record.rs and design.rs read live; docs/design/scripts/publish-data.sh publishes the committed pack.",
+          "description": "The served record snapshot and design pack: record_snapshot, record_state, record_refresh and record_page (written by the record worker from record rows), the published design pack docs/design/data/*.json and generated standards pages; a dissemination projection, never a second system of record.",
+          "source": "docs/design/architecture/data-entities.json external_stores"
+        },
+        "position": 6
+      },
+      {
+        "axis_a": "DD-08",
+        "axis_b": "§3.8",
+        "value": {
+          "category": "dissemination_rule",
+          "name": "Integration and dissemination",
+          "section": "§3.8",
+          "counts": {
+            "rule": "One system of record per fact; exchange by typed action or outbox event, never by joining another service's tables (AP-21, AP-24). External service stores and strata are behind typed actions/tool broker; MinIO under the tenant prefix with hash and cap; the served record/design pack is conveyor's dissemination view and must record provenance (AP-32). Published outputs and record pages carry a doc id/hash/version and a snapshot version; the public pack is a projection, never a second owner."
+          },
+          "description": "One system of record per fact; exchange by typed action or outbox event, never by joining another service's tables (AP-21, AP-24). External service stores and strata are behind typed actions/tool broker; MinIO under the tenant prefix with hash and cap; the served record/design pack is conveyor's dissemination view and must record provenance (AP-32). Published outputs and record pages carry a doc id/hash/version and a snapshot version; the public pack is a projection, never a second owner.",
+          "source": "docs/plans/architecture/data-architecture-review.md §3.8"
+        },
+        "position": 7
+      },
+      {
+        "axis_a": "DD-09",
+        "axis_b": "§3.3",
+        "value": {
+          "category": "dissemination_rule",
+          "name": "Storage classes and lifecycle",
+          "section": "§3.3",
+          "counts": {
+            "classification_counts": {
+              "internal": 244,
+              "confidential": 112,
+              "restricted": 12,
+              "public": 1
+            },
+            "retention_counts": {
+              "tenant_lifetime": 258,
+              "permanent": 99,
+              "operational": 10,
+              "snapshot_window": 2
+            },
+            "rule": "Storage classes: record mutable aggregate, record append-only fact, history, served snapshot and pages, object bytes, knowledge (strata), external service DBs and execution references; classification classes public, internal, confidential and restricted (measured: public 1, internal 244, confidential 113, restricted 12 at committed HEAD 3ac1bab42d); retention classes permanent, tenant-lifetime, operational, snapshot-window and external-policy (tenant-lifetime 258, permanent 100, operational 10, snapshot-window 2)."
+          },
+          "description": "Storage classes: record mutable aggregate, record append-only fact, history, served snapshot and pages, object bytes, knowledge (strata), external service DBs and execution references; classification classes public, internal, confidential and restricted (measured: public 1, internal 244, confidential 113, restricted 12 at committed HEAD 3ac1bab42d); retention classes permanent, tenant-lifetime, operational, snapshot-window and external-policy (tenant-lifetime 258, permanent 100, operational 10, snapshot-window 2).",
+          "source": "docs/plans/architecture/data-architecture-review.md §3.3; docs/design/architecture/data-entities.json"
+        },
+        "position": 8
+      },
+      {
+        "axis_a": "DD-10",
+        "axis_b": "§3.2",
+        "value": {
+          "category": "dissemination_rule",
+          "name": "Domain map and ownership registry",
+          "section": "§3.2",
+          "counts": {
+            "domains": 11,
+            "rule": "The domain map names eleven domains with system of record, consumer, integration seam and master entities: tenancy/identity/permissions; programme/portfolio/delivery; work/runs/decisions/approvals; architecture/governance artefacts; documents and bytes; domain knowledge; model calls; licensing and charging; research and scientific evidence; tool execution/coding/cluster; served record and design pack. The data-entities.json catalogue carries one owner per table and per column."
+          },
+          "description": "The domain map names eleven domains with system of record, consumer, integration seam and master entities: tenancy/identity/permissions; programme/portfolio/delivery; work/runs/decisions/approvals; architecture/governance artefacts; documents and bytes; domain knowledge; model calls; licensing and charging; research and scientific evidence; tool execution/coding/cluster; served record and design pack. The data-entities.json catalogue carries one owner per table and per column.",
+          "source": "docs/plans/architecture/data-architecture-review.md §3.2; docs/design/architecture/data-entities.json"
+        },
+        "position": 9
+      }
+    ],
+    "meta": {
+      "viewpoint": "Data"
+    }
+  },
+  "proposed": [
+    {
+      "field": "project_id",
+      "placeholder": "PLACEHOLDER — live project id that owns the artefact (hint: programme architecture practice); resolve via projects.list; not invented"
+    },
+    {
+      "field": "artifact_type_id",
+      "placeholder": "PLACEHOLDER — artifact_type row id for seeded key 'data_dissemination'; resolve via architecture.profile_get; not invented"
+    },
+    {
+      "field": "document_id",
+      "placeholder": "PLACEHOLDER — published document id (documents.publish) for the rendered diagram document; not invented"
+    },
+    {
+      "field": "meta.model_id",
+      "placeholder": "PLACEHOLDER — live model id once models.create has run (see the model publish payloads); not invented"
+    },
+    {
+      "field": "meta.view_id",
+      "placeholder": "PLACEHOLDER — live model_view id for this diagram; not invented"
+    },
+    {
+      "field": "meta.graph_hash",
+      "placeholder": "PLACEHOLDER — published graph content_hash of the model revision; not invented"
+    },
+    {
+      "field": "meta.render_sha256",
+      "placeholder": "PLACEHOLDER — render hash returned by models.render; not invented"
+    }
+  ],
+  "notes": "Prepared architecture.artifacts_create payload from docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_c.artefacts[2]. No live row, no approval and no content_hash is claimed. Live act: resolve the proposed ids (project_id, artifact_type_id; document_id and model/view hashes for a diagram) and call architecture.artifacts_create, then architecture.artifacts_approve by a distinct approver and Architecture Board decision (architecture.board_decide, subject_kind artifact) as prepared in this pack.",
+  "sources": [
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_c.artefacts[2]",
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md"
+  ]
+}

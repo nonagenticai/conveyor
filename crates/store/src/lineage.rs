@@ -21,14 +21,223 @@ use uuid::Uuid;
 const GAP_REGISTER_JSON: &str =
     include_str!("../../../docs/design/architecture/data-lineage-gaps.json");
 
+/// The knowledge-retrieval leaf ledger write path (0251, gap
+/// `fetched_not_persisted_leaf_ids`). Declared from this module because
+/// `crates/store/src/lib.rs` is outside this work package's edit allowlist; the ledger stays
+/// in its own module rather than inside the read model (AP-28: lineage writes nothing).
+#[path = "knowledge.rs"]
+pub mod knowledge;
+
+/// How one loose ledger reference is closed by the schema and/or validated by the read model.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ReferenceClosure {
+    /// A tenant-composite foreign key added by 0251 (the named constraint).
+    ForeignKey(&'static str),
+    /// A check constraint added by 0251 or an earlier migration (the named constraint).
+    CheckConstraint(&'static str),
+    /// A polymorphic reference: it cannot be a single-table FK; the discriminator column names
+    /// the target node kind and the read model validates both against its node registry.
+    Polymorphic(&'static str),
+    /// A correlation id resolved through the recorded correlation columns named here.
+    Correlation(&'static str),
+    /// An external store/reference pinned by content identity or external id; never a table FK.
+    External(&'static str),
+    /// A deliberately unconstrained lifecycle boundary, documented in the migration.
+    Deliberate(&'static str),
+}
+
+/// One loose ledger reference and its closure.
+#[derive(Clone, Copy, Debug)]
+pub struct ReferenceSpec {
+    pub table: &'static str,
+    pub column: &'static str,
+    pub closure: ReferenceClosure,
+    pub target: &'static str,
+}
+
+/// The typed reference registry for gap `loose_ledger_references` (0251). Every reference the
+/// gap register names is declared once with the real constraint or read-model boundary that
+/// closes it; the lineage loaders validate polymorphic and correlation references against this
+/// registry and never claim a foreign key that does not exist in `migrations/`.
+pub const REFERENCE_REGISTRY: [ReferenceSpec; 18] = [
+    ReferenceSpec {
+        table: "event",
+        column: "aggregate_id",
+        closure: ReferenceClosure::Polymorphic("aggregate_type"),
+        target: "typed aggregate row",
+    },
+    ReferenceSpec {
+        table: "event",
+        column: "aggregate_type",
+        closure: ReferenceClosure::CheckConstraint("event_aggregate_type_not_blank"),
+        target: "reference discriminator",
+    },
+    ReferenceSpec {
+        table: "audit_event",
+        column: "resource_id",
+        closure: ReferenceClosure::Polymorphic("resource_type"),
+        target: "typed resource row",
+    },
+    ReferenceSpec {
+        table: "action_invocation",
+        column: "trace_id",
+        closure: ReferenceClosure::Correlation(
+            "inference_call.trace_id, conversation_turn.trace_id, run:<uuid>",
+        ),
+        target: "correlation peer rows",
+    },
+    ReferenceSpec {
+        table: "inference_call",
+        column: "run_id",
+        closure: ReferenceClosure::Deliberate(
+            "caller-supplied UsageContext attribution; the append-only ledger records calls whose run row is absent or pruned, so no FK is enforced; lineage names a missing run",
+        ),
+        target: "run",
+    },
+    ReferenceSpec {
+        table: "eval_trace",
+        column: "eval_run_id",
+        closure: ReferenceClosure::ForeignKey("eval_trace_eval_run_fk"),
+        target: "eval_run",
+    },
+    ReferenceSpec {
+        table: "runner_artefact",
+        column: "object_key",
+        closure: ReferenceClosure::External(
+            "runner_artefact_key_shape; content identity runner_artefact.sha256; MinIO object",
+        ),
+        target: "minio_object",
+    },
+    ReferenceSpec {
+        table: "document",
+        column: "external_ref",
+        closure: ReferenceClosure::External(
+            "document_external_ref_shape; strata pack key or external URL",
+        ),
+        target: "strata_pack or external_url",
+    },
+    ReferenceSpec {
+        table: "knowledge_retrieval",
+        column: "capability_id",
+        closure: ReferenceClosure::Deliberate(
+            "0104 deliberate no-FK: the metric ledger outlives a retired capability",
+        ),
+        target: "capability",
+    },
+    ReferenceSpec {
+        table: "knowledge_retrieval",
+        column: "run_id",
+        closure: ReferenceClosure::ForeignKey("knowledge_retrieval_run_fk"),
+        target: "run",
+    },
+    ReferenceSpec {
+        table: "development_project",
+        column: "issue_ref",
+        closure: ReferenceClosure::CheckConstraint("development_project_issue_ref_shape"),
+        target: "github_issue",
+    },
+    ReferenceSpec {
+        table: "development_step",
+        column: "evidence",
+        closure: ReferenceClosure::CheckConstraint(
+            "development_step_evidence_is_object; conveyor_domain::development::validate_evidence",
+        ),
+        target: "pinned delivery evidence",
+    },
+    ReferenceSpec {
+        table: "development_closure",
+        column: "pr_url",
+        closure: ReferenceClosure::CheckConstraint("development_closure_reference_shape"),
+        target: "github_pull_request",
+    },
+    ReferenceSpec {
+        table: "development_closure",
+        column: "ci_run_id",
+        closure: ReferenceClosure::CheckConstraint("development_closure_reference_shape"),
+        target: "github_check_run",
+    },
+    ReferenceSpec {
+        table: "development_closure",
+        column: "merge_sha",
+        closure: ReferenceClosure::CheckConstraint("development_closure_reference_shape"),
+        target: "git_commit",
+    },
+    ReferenceSpec {
+        table: "development_closure",
+        column: "deployed_digest",
+        closure: ReferenceClosure::CheckConstraint("development_closure_reference_shape"),
+        target: "deployed_image_digest",
+    },
+    ReferenceSpec {
+        table: "development_closure",
+        column: "live_check",
+        closure: ReferenceClosure::CheckConstraint("development_closure_live_check_is_object"),
+        target: "live_probe_observation",
+    },
+    ReferenceSpec {
+        table: "development_closure",
+        column: "closure",
+        closure: ReferenceClosure::CheckConstraint("development_closure_document_is_object"),
+        target: "closure_document",
+    },
+];
+
+/// The registry entry for one loose reference, when the gap register names it.
+pub fn reference_spec(table: &str, column: &str) -> Option<&'static ReferenceSpec> {
+    REFERENCE_REGISTRY
+        .iter()
+        .find(|spec| spec.table == table && spec.column == column)
+}
+
+/// Whether a polymorphic discriminator names a node kind the read model can resolve. A
+/// discriminator outside this list is not a registered reference type.
+pub fn is_registered_reference_kind(kind: &str) -> bool {
+    matches!(
+        kind,
+        "card"
+            | "document"
+            | "run"
+            | "run_step"
+            | "project"
+            | "board"
+            | "governed_asset"
+            | "architecture_artifact"
+            | "architecture_contract"
+            | "feature"
+            | "runner_artefact"
+            | "tool_call"
+            | "list"
+            | "process"
+            | "workflow"
+            | "procedure"
+            | "capability"
+            | "knowledge_retrieval"
+            | "approval"
+            | "development_project"
+            | "tool"
+            | "model_element"
+            | "benefit_profile"
+            | "programme"
+            | "value_stream"
+            | "nonfunctional_requirement"
+            | "strategy_set"
+            | "campaign"
+    )
+}
+
 /// The subject kinds `data.lineage_query` accepts.
-pub const SUBJECT_TYPES: [&str; 7] = [
+pub const SUBJECT_TYPES: [&str; 12] = [
     "document",
     "output_page",
     "record_page",
     "card",
     "run",
     "strata_pack",
+    "action_invocation",
+    "event",
+    "audit_event",
+    "knowledge_retrieval",
+    "knowledge_leaf",
     "gaps",
 ];
 
@@ -426,6 +635,38 @@ async fn resolve_subject(
     query: &LineageQuery,
 ) -> Result<LineageNode, LineageStoreError> {
     let raw = query.subject_id.as_deref().unwrap_or("").trim().to_owned();
+    let ledger_subject = match query.subject_type.as_str() {
+        "action_invocation" => Some((
+            "action_invocation",
+            "action_invocation",
+            "action invocation",
+        )),
+        "event" => Some(("event", "event", "event")),
+        "audit_event" => Some(("audit_event", "audit_event", "audit event")),
+        "knowledge_retrieval" => Some((
+            "knowledge_retrieval",
+            "knowledge_retrieval",
+            "knowledge retrieval",
+        )),
+        "knowledge_leaf" => Some((
+            "knowledge_leaf",
+            "knowledge_retrieval_leaf",
+            "knowledge leaf",
+        )),
+        _ => None,
+    };
+    if let Some((kind, table, what)) = ledger_subject {
+        if raw.is_empty() {
+            return Err(LineageStoreError::MissingSubjectId);
+        }
+        let id = Uuid::parse_str(&raw).map_err(|_| {
+            LineageStoreError::InvalidSubjectId(format!("{raw:?} is not a {what} id"))
+        })?;
+        return loader
+            .exists_subject(kind, table, id)
+            .await?
+            .ok_or(LineageStoreError::NotFound(what));
+    }
     match query.subject_type.as_str() {
         "document" => {
             if raw.is_empty() {
@@ -570,6 +811,38 @@ async fn resolve_subject(
 }
 
 impl Loader<'_> {
+    /// Resolve a ledger row subject by its primary key inside the caller's tenant. The table
+    /// name comes from a fixed list of lineage ledger tables, never from input.
+    async fn exists_subject(
+        &mut self,
+        kind: &str,
+        table: &str,
+        id: Uuid,
+    ) -> Result<Option<LineageNode>, sqlx::Error> {
+        let sql = match table {
+            "action_invocation" => {
+                "SELECT EXISTS(SELECT 1 FROM action_invocation WHERE tenant_id = $1 AND id = $2)"
+            }
+            "event" => "SELECT EXISTS(SELECT 1 FROM event WHERE tenant_id = $1 AND id = $2)",
+            "audit_event" => {
+                "SELECT EXISTS(SELECT 1 FROM audit_event WHERE tenant_id = $1 AND id = $2)"
+            }
+            "knowledge_retrieval" => {
+                "SELECT EXISTS(SELECT 1 FROM knowledge_retrieval WHERE tenant_id = $1 AND id = $2)"
+            }
+            "knowledge_retrieval_leaf" => {
+                "SELECT EXISTS(SELECT 1 FROM knowledge_retrieval_leaf WHERE tenant_id = $1 AND id = $2)"
+            }
+            _ => return Ok(None),
+        };
+        let exists: bool = sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+            .bind(self.tenant)
+            .bind(id)
+            .fetch_one(&mut *self.conn)
+            .await?;
+        Ok(exists.then(|| LineageNode::row(kind, table, id)))
+    }
+
     async fn neighbors(&mut self, node: &LineageNode) -> Result<Neighbors, sqlx::Error> {
         let mut neighbors = match node.node_type.as_str() {
             "document" => self.load_document(node).await?,
@@ -591,6 +864,7 @@ impl Loader<'_> {
             "strata_pack" => self.load_strata_pack(node).await?,
             "capability" => self.load_capability(node).await?,
             "knowledge_retrieval" => self.load_knowledge_retrieval(node).await?,
+            "knowledge_leaf" => self.load_knowledge_leaf(node).await?,
             "procedure" => self.load_procedure(node).await?,
             "process" => self.load_process(node).await?,
             "runner_artefact" => self.load_runner_artefact(node).await?,
@@ -604,6 +878,7 @@ impl Loader<'_> {
             | "tool"
             | "governed_asset"
             | "architecture_artifact"
+            | "architecture_contract"
             | "feature"
             | "workflow"
             | "capability_agent"
@@ -753,6 +1028,24 @@ impl Loader<'_> {
                     let mut node = LineageNode::row(
                         "architecture_artifact",
                         "architecture_artifact",
+                        row.get("id"),
+                    );
+                    node.label = Some(row.get::<String, _>("title"));
+                    node
+                }))
+            }
+            "architecture_contract" => {
+                let row = sqlx::query(
+                    "SELECT id, title FROM architecture_contract WHERE tenant_id = $1 AND id = $2",
+                )
+                .bind(self.tenant)
+                .bind(id)
+                .fetch_optional(&mut *self.conn)
+                .await?;
+                Ok(row.map(|row| {
+                    let mut node = LineageNode::row(
+                        "architecture_contract",
+                        "architecture_contract",
                         row.get("id"),
                     );
                     node.label = Some(row.get::<String, _>("title"));
@@ -1040,6 +1333,7 @@ impl Loader<'_> {
             "document" => "document",
             "feature" => "feature",
             "architecture_artifact" => "architecture_artifact",
+            "architecture_contract" => "architecture_contract",
             "run" => "run",
             "step" => "run_step",
             "artefact" => "runner_artefact",
@@ -1072,6 +1366,7 @@ impl Loader<'_> {
             "governed_asset" => "governed_asset",
             "feature" => "feature",
             "architecture_artifact" => "architecture_artifact",
+            "architecture_contract" => "architecture_contract",
             "model_element" => "model_element",
             "benefit_profile" => "benefit_profile",
             "programme" => "programme",
@@ -1343,8 +1638,17 @@ impl Loader<'_> {
             .clone()
             .filter(|value| !value.trim().is_empty())
         {
-            let pack = LineageNode {
-                node_type: "strata_pack".to_owned(),
+            // document.external_ref is an external reference (typed registry: External): a
+            // strata pack key (`store/job`) or an external URL captured as a source document.
+            // No single-table FK exists or is claimed; the edge cites the recorded ref.
+            let is_url = reference.starts_with("http://") || reference.starts_with("https://");
+            let (node_type, relation) = if is_url {
+                ("external_url", "cites_external_url")
+            } else {
+                ("strata_pack", "ingested_to_pack")
+            };
+            let target = LineageNode {
+                node_type: node_type.to_owned(),
                 id: reference.clone(),
                 table: Some("document".to_owned()),
                 label: Some(reference.clone()),
@@ -1355,8 +1659,8 @@ impl Loader<'_> {
             };
             neighbors.outgoing(edge(
                 current.clone(),
-                pack,
-                "ingested_to_pack",
+                target,
+                relation,
                 LineageEvidence::column("document", "external_ref", reference.clone())
                     .with_sha(content_hash.as_deref()),
             ));
@@ -2571,7 +2875,9 @@ impl Loader<'_> {
                     "inference_call",
                     &current.id,
                     "run_id",
-                    format!("inference_call.run_id names run {run_id}, which does not exist"),
+                    format!(
+                        "inference_call.run_id names run {run_id}, which does not exist in this tenant (deliberate no-FK attribution boundary; typed reference registry)"
+                    ),
                     "inference",
                 )),
             }
@@ -2682,16 +2988,61 @@ impl Loader<'_> {
             ));
         }
         if let Some(trace_id) = trace_id.filter(|value| !value.trim().is_empty()) {
-            neighbors.gap(open_gap(
-                "loose_trace_id_reference",
-                "action_invocation",
-                &current.id,
-                "trace_id",
-                format!(
-                    "action_invocation.trace_id = {trace_id:?} is a loose text reference with no FK; resolve through the correlation columns"
-                ),
-                "platform",
-            ));
+            // Typed reference registry (`action_invocation.trace_id` is Correlation): the id
+            // is not an FK; resolve it through the recorded correlation columns
+            // (`inference_call.trace_id`, `conversation_turn.trace_id`) and the `run:<uuid>`
+            // convention the process/workflow steps record.
+            let calls = sqlx::query(
+                "SELECT id, model FROM inference_call
+                  WHERE tenant_id = $1 AND trace_id = $2
+                  ORDER BY created_at DESC, id LIMIT 100",
+            )
+            .bind(self.tenant)
+            .bind(&trace_id)
+            .fetch_all(&mut *self.conn)
+            .await?;
+            for call in calls {
+                let mut call_node =
+                    LineageNode::row("inference_call", "inference_call", call.get("id"));
+                call_node.label = Some(call.get::<String, _>("model"));
+                neighbors.outgoing(edge(
+                    current.clone(),
+                    call_node,
+                    "correlates_trace",
+                    LineageEvidence::column("action_invocation", "trace_id", trace_id.clone()),
+                ));
+            }
+            let turns = sqlx::query(
+                "SELECT id, role FROM conversation_turn
+                  WHERE tenant_id = $1 AND trace_id = $2
+                  ORDER BY seq, id LIMIT 100",
+            )
+            .bind(self.tenant)
+            .bind(&trace_id)
+            .fetch_all(&mut *self.conn)
+            .await?;
+            for turn in turns {
+                let mut turn_node =
+                    LineageNode::row("conversation_turn", "conversation_turn", turn.get("id"));
+                turn_node.label = Some(turn.get::<String, _>("role"));
+                neighbors.outgoing(edge(
+                    current.clone(),
+                    turn_node,
+                    "correlates_trace",
+                    LineageEvidence::column("action_invocation", "trace_id", trace_id.clone()),
+                ));
+            }
+            if let Some(raw_run) = trace_id.strip_prefix("run:")
+                && let Ok(run_id) = Uuid::parse_str(raw_run)
+                && let Some(run) = self.run_node(run_id).await?
+            {
+                neighbors.outgoing(edge(
+                    current.clone(),
+                    run,
+                    "trace_run",
+                    LineageEvidence::column("action_invocation", "trace_id", trace_id.clone()),
+                ));
+            }
         }
         Ok(neighbors)
     }
@@ -2717,6 +3068,8 @@ impl Loader<'_> {
         let resource_id: Option<Uuid> = row.get("resource_id");
         current.label = Some(action);
         let mut neighbors = Neighbors::default();
+        let registry_validated = reference_spec("audit_event", "resource_id")
+            .is_some_and(|spec| matches!(spec.closure, ReferenceClosure::Polymorphic(_)));
         match (resource_type.as_deref(), resource_id) {
             (Some(kind), Some(resource_id)) if !kind.trim().is_empty() => {
                 match self.resolve_node(kind, resource_id).await? {
@@ -2736,7 +3089,12 @@ impl Loader<'_> {
                         &current.id,
                         "resource_id",
                         format!(
-                            "audit_event {id} names resource {kind}:{resource_id}, which is not resolvable in this tenant"
+                            "audit_event {id} names resource {kind}:{resource_id}, which is not resolvable in this tenant (polymorphic discriminator {} against the typed reference registry {registry_validated})",
+                            if is_registered_reference_kind(kind) {
+                                "registered"
+                            } else {
+                                "unregistered"
+                            }
                         ),
                         "audit",
                     )),
@@ -2779,23 +3137,36 @@ impl Loader<'_> {
         let aggregate_id: Uuid = row.get("aggregate_id");
         current.label = Some(format!("{topic}: {kind}"));
         let mut neighbors = Neighbors::default();
-        match self.resolve_node(&aggregate_type, aggregate_id).await? {
-            Some(aggregate) => neighbors.incoming(edge(
-                aggregate,
-                current.clone(),
-                "emits_event",
-                LineageEvidence::column("event", "aggregate_id", aggregate_id.to_string()),
-            )),
-            None => neighbors.gap(open_gap(
-                "event_aggregate_missing",
+        if !is_registered_reference_kind(&aggregate_type) {
+            neighbors.gap(open_gap(
+                "event_aggregate_type_unregistered",
                 "event",
                 &current.id,
                 "aggregate_id",
                 format!(
-                    "event {id} names aggregate {aggregate_type}:{aggregate_id}, which is not resolvable — the outbox reference is loose"
+                    "event {id} names aggregate type {aggregate_type:?}, which is not in the typed reference registry (event.aggregate_id is polymorphic; no single-table FK)"
                 ),
                 "platform",
-            )),
+            ));
+        } else {
+            match self.resolve_node(&aggregate_type, aggregate_id).await? {
+                Some(aggregate) => neighbors.incoming(edge(
+                    aggregate,
+                    current.clone(),
+                    "emits_event",
+                    LineageEvidence::column("event", "aggregate_id", aggregate_id.to_string()),
+                )),
+                None => neighbors.gap(open_gap(
+                    "event_aggregate_missing",
+                    "event",
+                    &current.id,
+                    "aggregate_id",
+                    format!(
+                        "event {id} names aggregate {aggregate_type}:{aggregate_id}, which does not exist in this tenant (typed reference validated by the registry)"
+                    ),
+                    "platform",
+                )),
+            }
         }
         Ok(neighbors)
     }
@@ -3037,6 +3408,36 @@ impl Loader<'_> {
             ));
         }
 
+        // The persisted fetched leaf evidence (0251): leaf -> pack edges from
+        // knowledge_retrieval_leaf, so a pack's ancestors include the leaves knowledge.query
+        // actually fetched and sent for it.
+        let leaves = sqlx::query(
+            "SELECT DISTINCT leaf_id, pack_version
+               FROM knowledge_retrieval_leaf
+              WHERE tenant_id = $1 AND pack_key = $2
+                AND ($3::bigint IS NULL OR pack_version = $3)
+              ORDER BY pack_version, leaf_id LIMIT 200",
+        )
+        .bind(self.tenant)
+        .bind(&pack_key)
+        .bind(node.version)
+        .fetch_all(&mut *self.conn)
+        .await?;
+        for leaf in leaves {
+            let leaf_id: Uuid = leaf.get("leaf_id");
+            let pack_version: i32 = leaf.get("pack_version");
+            let mut leaf_node =
+                LineageNode::row("knowledge_leaf", "knowledge_retrieval_leaf", leaf_id);
+            leaf_node.label = Some(format!("{pack_key}@{pack_version}"));
+            leaf_node.version = Some(i64::from(pack_version));
+            neighbors.incoming(edge(
+                leaf_node,
+                node.clone(),
+                "leaf_in_pack",
+                LineageEvidence::column("knowledge_retrieval_leaf", "pack_key", pack_key.clone()),
+            ));
+        }
+
         let bindings = sqlx::query(
             "SELECT capability_id, pack_version FROM capability_knowledge
               WHERE tenant_id = $1 AND pack_key = $2
@@ -3219,7 +3620,7 @@ impl Loader<'_> {
                 &current.id,
                 "capability_id",
                 format!(
-                    "knowledge_retrieval.capability_id names capability {capability_id}, which does not exist"
+                    "knowledge_retrieval.capability_id names capability {capability_id}, which does not exist in this tenant (deliberate no-FK boundary in 0104; the ledger outlives a retired capability)"
                 ),
                 "capabilities",
             )),
@@ -3242,16 +3643,116 @@ impl Loader<'_> {
                 )),
             }
         }
-        neighbors.gap(LineageGap {
-            code: "fetched_not_persisted_leaf_ids".to_owned(),
-            subject_type: "knowledge_retrieval".to_owned(),
-            subject_id: current.id.clone(),
-            relation: "knowledge_retrieval_leaf_ids".to_owned(),
-            detail: "knowledge.query fetches leaf_ids live from strata_rag and never persists them; knowledge_retrieval records only pack and hit counts".to_owned(),
-            owner: "capabilities".to_owned(),
-            status: "open".to_owned(),
-            evidence: None,
-        });
+        // The fetched leaf ids persisted with this retrieval (0251): every contributing pack's
+        // leaves become knowledge_leaf nodes with retrieval -> leaf evidence. The old open
+        // `fetched_not_persisted_leaf_ids` gap is gone; a pre-0251 row with counts but no
+        // persisted leaf rows is named as a data gap instead.
+        let leaves = sqlx::query(
+            "SELECT leaf_id, pack_key, pack_version
+               FROM knowledge_retrieval_leaf
+              WHERE tenant_id = $1 AND retrieval_id = $2
+              ORDER BY pack_key, pack_version, leaf_id LIMIT 500",
+        )
+        .bind(self.tenant)
+        .bind(id)
+        .fetch_all(&mut *self.conn)
+        .await?;
+        let mut seen_leaves: HashSet<String> = HashSet::new();
+        for leaf in leaves {
+            let leaf_id: Uuid = leaf.get("leaf_id");
+            let pack_key: String = leaf.get("pack_key");
+            let pack_version: i32 = leaf.get("pack_version");
+            let leaf_key = leaf_id.to_string();
+            if !seen_leaves.insert(leaf_key) {
+                continue;
+            }
+            let mut leaf_node =
+                LineageNode::row("knowledge_leaf", "knowledge_retrieval_leaf", leaf_id);
+            leaf_node.label = Some(format!("{pack_key}@{pack_version}"));
+            leaf_node.version = Some(i64::from(pack_version));
+            neighbors.outgoing(edge(
+                current.clone(),
+                leaf_node,
+                "fetched_leaf",
+                LineageEvidence::column("knowledge_retrieval_leaf", "leaf_id", leaf_id.to_string()),
+            ));
+        }
+        if packs > 0 && seen_leaves.is_empty() {
+            neighbors.gap(open_gap(
+                "knowledge_retrieval_leaf_ids_unrecorded",
+                "knowledge_retrieval",
+                &current.id,
+                "knowledge_retrieval_leaf_ids",
+                format!(
+                    "knowledge_retrieval {} recorded {packs} contributing pack(s) with no persisted knowledge_retrieval_leaf rows (written before 0251)",
+                    current.id
+                ),
+                "capabilities",
+            ));
+        }
+        Ok(neighbors)
+    }
+
+    async fn load_knowledge_leaf(&mut self, node: &LineageNode) -> Result<Neighbors, sqlx::Error> {
+        let Ok(leaf_id) = Uuid::parse_str(&node.id) else {
+            return Ok(Neighbors::default());
+        };
+        let rows = sqlx::query(
+            "SELECT retrieval_id, pack_key, pack_version
+               FROM knowledge_retrieval_leaf
+              WHERE tenant_id = $1 AND leaf_id = $2
+              ORDER BY pack_key, pack_version, retrieval_id LIMIT 200",
+        )
+        .bind(self.tenant)
+        .bind(leaf_id)
+        .fetch_all(&mut *self.conn)
+        .await?;
+        let mut neighbors = Neighbors::default();
+        let mut seen_packs: HashSet<String> = HashSet::new();
+        let mut seen_retrievals: HashSet<Uuid> = HashSet::new();
+        let leaf_key = leaf_id.to_string();
+        for row in rows {
+            let retrieval_id: Uuid = row.get("retrieval_id");
+            let pack_key: String = row.get("pack_key");
+            let pack_version: i32 = row.get("pack_version");
+            if seen_packs.insert(pack_key.clone()) {
+                let pack = LineageNode {
+                    node_type: "strata_pack".to_owned(),
+                    id: pack_key.clone(),
+                    table: Some("knowledge_retrieval_leaf".to_owned()),
+                    label: Some(pack_key.clone()),
+                    sha256: None,
+                    path: None,
+                    version: Some(i64::from(pack_version)),
+                    source_sha: None,
+                };
+                neighbors.outgoing(edge(
+                    node.clone(),
+                    pack,
+                    "leaf_in_pack",
+                    LineageEvidence::column(
+                        "knowledge_retrieval_leaf",
+                        "pack_key",
+                        pack_key.clone(),
+                    ),
+                ));
+            }
+            if seen_retrievals.insert(retrieval_id) {
+                let mut retrieval =
+                    LineageNode::row("knowledge_retrieval", "knowledge_retrieval", retrieval_id);
+                retrieval.label = Some(format!("fetched leaf {leaf_key}"));
+                neighbors.incoming(edge(
+                    retrieval,
+                    node.clone(),
+                    "fetched_leaf",
+                    LineageEvidence::column(
+                        "knowledge_retrieval_leaf",
+                        "leaf_id",
+                        leaf_key.clone(),
+                    ),
+                ));
+            }
+        }
         Ok(neighbors)
     }
 

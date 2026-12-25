@@ -50,7 +50,7 @@
     {"key": "r-18", "kind": "composition", "source": "ac-conveyor", "target": "ac-render"},
     {"key": "r-19", "kind": "composition", "source": "ac-conveyor", "target": "ac-api"},
     {"key": "r-20", "kind": "composition", "source": "ac-conveyor", "target": "ac-jobs"},
-    {"key": "r-21", "kind": "access", "source": "ac-store", "target": "node-postgres"}
+    {"key": "r-21", "kind": "association", "source": "ac-store", "target": "node-postgres"}
   ],
   "views": [
     {

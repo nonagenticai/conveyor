@@ -1,0 +1,987 @@
+{
+  "schema": "merqi/tenant-a-strategy-set/v1",
+  "version": 1,
+  "status": "prepared-live-pending",
+  "title": "conveyor — strategy and brand set (tenant A)",
+  "subject": {
+    "name": "conveyor",
+    "tenant_role": "A",
+    "tenant_slug": "nonagentic",
+    "market_position": "the organisational operating model and multi-agent framework for conveyor's own estate and the tenant product applications it serves"
+  },
+  "package": {
+    "path": "docs/plans/merqi/M8/tenant-a",
+    "manifest": "docs/plans/merqi/M8/tenant-a/manifest.json",
+    "brand_facts": "docs/plans/merqi/M8/tenant-a/brand-facts.json",
+    "evidence": "docs/plans/merqi/M8/tenant-a/evidence.json",
+    "evidence_markdown": "docs/plans/merqi/M8/tenant-a/evidence.md"
+  },
+  "live_status": {
+    "authoring": "live-pending",
+    "person_approval": "live-pending",
+    "agent_self_approval": "not claimed",
+    "approval_rows_claimed": false,
+    "note": "No live document, strategy set, claim, brand identity or approval row exists for this package; the owner acts are recorded in evidence.json and evidence.md."
+  },
+  "positioning": {
+    "statement": "conveyor is the one multi-agent framework and organisational operating model that carries a real outcome from strategy to a completed work package for conveyor's own estate and the tenant product applications it serves, on one record and one gate set.",
+    "market": "Owner-operated product estates and tenants that run strategy, architecture, project delivery, content and marketing inside one governed system: the recorded current tenants are nonagentic (software), AHTAPol (health-technology-assessment) and w2v (media), serving conveyor itself, merqi.nl, raisemytickets.com and the w2v media estate.",
+    "category": "organisational operating model / multi-agent work framework with executable TOGAF ADM, SAFe cadence and PMP artefacts",
+    "value_proposition": "Carry strategy → completed work package on positions, gates, baselines and evidence; measure benefits against frozen baselines; run the CMMI-5 improvement loop standing.",
+    "differentiator": "The differentiator is not multi-agent conversation — it is that every handoff, decision and claim is a durable row with an owner, a state and a proof; work becomes auditable at the level of a single decision.",
+    "derived_from_claims": [
+      "C-03",
+      "C-04",
+      "C-05",
+      "C-06",
+      "C-10",
+      "C-11",
+      "C-20",
+      "C-24",
+      "C-25",
+      "C-26",
+      "C-28"
+    ],
+    "live_pending": [
+      "External market sizing and buyer titles are not recorded in published repository sources; no segment size or buyer title is invented."
+    ]
+  },
+  "icp": {
+    "label": "conveyor's own GTM first — tenant A (nonagentic) — then commonpractice (tenant C) through the same actions",
+    "first_subject": {
+      "subject": "conveyor",
+      "tenant_role": "A",
+      "tenant_slug": "nonagentic",
+      "claim_refs": ["C-17", "C-18"]
+    },
+    "current_tenants": [
+      {
+        "slug": "nonagentic",
+        "industry": "software",
+        "claim_refs": ["C-20"]
+      },
+      {
+        "slug": "AHTAPol",
+        "industry": "health-technology-assessment",
+        "claim_refs": ["C-20"]
+      },
+      {
+        "slug": "w2v",
+        "industry": "media",
+        "claim_refs": ["C-20"]
+      }
+    ],
+    "product_applications": [
+      {
+        "name": "conveyor itself",
+        "claim_refs": ["C-20"]
+      },
+      {
+        "name": "merqi.nl",
+        "claim_refs": ["C-20"]
+      },
+      {
+        "name": "raisemytickets.com",
+        "claim_refs": ["C-20"]
+      },
+      {
+        "name": "w2v media estate",
+        "claim_refs": ["C-20"]
+      }
+    ],
+    "fit_signals": [
+      {
+        "signal": "Work must be auditable at the level of a single decision — option, confidence, policy, person and evidence.",
+        "claim_refs": ["C-11"]
+      },
+      {
+        "signal": "Delivery must carry strategy to a completed work package on one record and one gate set, with no second store per layer.",
+        "claim_refs": ["C-03", "C-04"]
+      },
+      {
+        "signal": "Pull-based marketing and content run inside the same governed system — strategy and brand set, prospecting, content plan, placement, lead qualification and handover.",
+        "claim_refs": ["C-19", "C-21", "C-27"]
+      },
+      {
+        "signal": "Multiple tenants and product applications share one operating model and one action registry while staying tenant-isolated.",
+        "claim_refs": ["C-02", "C-17", "C-20", "C-22"]
+      },
+      {
+        "signal": "The organisation wants executable rigour — TOGAF ADM, SAFe cadence and PMP artefacts — and evidence-backed claims with person approval.",
+        "claim_refs": ["C-13", "C-14", "C-25"]
+      }
+    ],
+    "live_pending": [
+      "External ICP firmographics, segment sizing and buyer titles beyond the programme roles recorded in ARCHITECTURE-VISION.md §2 and BUSINESS-ARCHITECTURE.md §3 are not recorded in published sources and remain a live-pending owner act.",
+      "No pricing, revenue or unit-cost model is recorded: BUSINESS-ARCHITECTURE.md §2 records the commercial model as GAP."
+    ]
+  },
+  "personas": [
+    {
+      "id": "PER-01",
+      "name": "Programme owner / SRO",
+      "role_basis": "SH-01 in ARCHITECTURE-VISION §2; BA-04 Programme owner in BUSINESS-ARCHITECTURE §3.1",
+      "needs": [
+        "Coherent capability and benefit realisation across the estate.",
+        "Authorise the mandate, brief and tranches with a recorded decision.",
+        "See that work and claims are auditable at the level of a single decision."
+      ],
+      "message_claims": ["C-09", "C-11", "C-14", "C-18", "C-24"],
+      "evidence": {
+        "path": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md",
+        "section": "2. Stakeholders and concerns `[S]` (inventory `01-prior/02 §3.1`; concern mapping `[N]`)",
+        "quotes": ["Accountable for coherent capability and benefits; authorises mandate, brief, tranches"]
+      }
+    },
+    {
+      "id": "PER-02",
+      "name": "BCM (Business Change Manager)",
+      "role_basis": "SH-02 in ARCHITECTURE-VISION §2",
+      "needs": [
+        "Benefit profile, measurement and realisation transition.",
+        "Baselines and measures that show whether an outcome improved rather than asserting it."
+      ],
+      "message_claims": ["C-09", "C-11", "C-12", "C-24"],
+      "evidence": {
+        "path": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md",
+        "section": "2. Stakeholders and concerns `[S]` (inventory `01-prior/02 §3.1`; concern mapping `[N]`)",
+        "quotes": ["Owns benefit profile, measurement and realisation transition"]
+      }
+    },
+    {
+      "id": "PER-03",
+      "name": "Architecture Board",
+      "role_basis": "SH-03 in ARCHITECTURE-VISION §2; BA-07 in BUSINESS-ARCHITECTURE §3.1",
+      "needs": [
+        "Approve the principles catalogue, contracts, compliance and waivers under a charter and decision limits.",
+        "Review a profile-scoped architecture record and a strategy + brand set whose claims cite sources."
+      ],
+      "message_claims": ["C-06", "C-08", "C-09", "C-10", "C-13", "C-25"],
+      "evidence": {
+        "path": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md",
+        "section": "2. Stakeholders and concerns `[S]` (inventory `01-prior/02 §3.1`; concern mapping `[N]`)",
+        "quotes": ["Approves principles catalogue, contracts, compliance, waivers; charter + decision limits"]
+      }
+    },
+    {
+      "id": "PER-04",
+      "name": "Programme office / PMO and governance seats",
+      "role_basis": "SH-04 in ARCHITECTURE-VISION §2; BA-08 in BUSINESS-ARCHITECTURE §3.1",
+      "needs": [
+        "Programme board, PMO lead, programme manager/architect and quality manager planning and traceability.",
+        "Registers, change control, assurance calendar and the unit protocol's mechanics."
+      ],
+      "message_claims": ["C-10", "C-13", "C-14", "C-15", "C-25"],
+      "evidence": {
+        "path": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md",
+        "section": "2. Stakeholders and concerns `[S]` (inventory `01-prior/02 §3.1`; concern mapping `[N]`)",
+        "quotes": ["Programme board, PMO lead, programme manager/architect, quality manager"]
+      }
+    },
+    {
+      "id": "PER-05",
+      "name": "Delivery teams and agent sessions",
+      "role_basis": "SH-05 in ARCHITECTURE-VISION §2; BA-09 in BUSINESS-ARCHITECTURE §3.1",
+      "needs": [
+        "Implementers bound via job_binding, claiming units as issues and lanes.",
+        "The target graph and unit waves, with actions exposed through one typed registry and MCP.",
+        "Person approval that keeps agents from self-approving."
+      ],
+      "message_claims": ["C-02", "C-07", "C-10", "C-14", "C-22"],
+      "evidence": {
+        "path": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md",
+        "section": "2. Stakeholders and concerns `[S]` (inventory `01-prior/02 §3.1`; concern mapping `[N]`)",
+        "quotes": ["Implementers bound via `job_binding`; claim units as issues/lanes"]
+      }
+    },
+    {
+      "id": "PER-06",
+      "name": "Tenant operators and client tenants",
+      "role_basis": "SH-06 in ARCHITECTURE-VISION §2; BA-01..BA-03 in BUSINESS-ARCHITECTURE §3.1",
+      "needs": [
+        "Tenant-scoped defaults and catalogue rows across nonagentic, AHTAPol and w2v.",
+        "Auditable, licensed work that does not fail silently; marketing and sales work inside the same record.",
+        "A boundary where conveyor authors website content but does not own the shared harness or product runtime."
+      ],
+      "message_claims": ["C-03", "C-04", "C-07", "C-17", "C-20", "C-21", "C-23"],
+      "evidence": {
+        "path": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md",
+        "section": "2. Stakeholders and concerns `[S]` (inventory `01-prior/02 §3.1`; concern mapping `[N]`)",
+        "quotes": ["Tenants (`nonagentic`, `AHTAPol`, `w2v`) and `app_user` seats"]
+      }
+    },
+    {
+      "id": "PER-07",
+      "name": "Operations / on-call",
+      "role_basis": "SH-07 in ARCHITECTURE-VISION §2; BA-10 in BUSINESS-ARCHITECTURE §3.1",
+      "needs": [
+        "Incident, runbook, postmortem and andon; the release gate.",
+        "Fail-closed configuration and a decision record that reaches the single decision.",
+        "Measured process rigour rather than proclamation."
+      ],
+      "message_claims": ["C-07", "C-09", "C-12", "C-25", "C-26"],
+      "evidence": {
+        "path": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md",
+        "section": "2. Stakeholders and concerns `[S]` (inventory `01-prior/02 §3.1`; concern mapping `[N]`)",
+        "quotes": ["Incident, runbook, postmortem, andon; release gate"]
+      }
+    },
+    {
+      "id": "PER-08",
+      "name": "Marketing/sales staff and product-application audiences",
+      "role_basis": "SH-08 in ARCHITECTURE-VISION §2; BA-11 in BUSINESS-ARCHITECTURE §3.1",
+      "needs": [
+        "Pull-based marketing and content: study the target, build a relevant hyper-personal asset, place it where the target spends time.",
+        "Campaign, lead and pipeline work on the existing Portfolio & plan destinations, plus walk role presets and no new room.",
+        "Strategy claims and the brand identity approved by a person before use."
+      ],
+      "message_claims": ["C-16", "C-19", "C-22", "C-27", "C-28"],
+      "evidence": {
+        "path": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md",
+        "section": "2. Stakeholders and concerns `[S]` (inventory `01-prior/02 §3.1`; concern mapping `[N]`)",
+        "quotes": ["Operating staff and target audiences of merqi.nl, raisemytickets.com, w2v"]
+      }
+    }
+  ],
+  "claims": [
+    {
+      "id": "C-01",
+      "text": "conveyor is one repo, one service, one Postgres database and one binary, in safe Rust.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/SPEC.md",
+        "section": "2. What this spec proposes",
+        "evidence_quotes": [
+          "One repo, one service, one Postgres database, one binary"
+        ]
+      },
+      "source_ref": "docs/SPEC.md § 2. What this spec proposes"
+    },
+    {
+      "id": "C-02",
+      "text": "conveyor absorbs fr, requirements_management and Planka's used features, and collapses the n8n node packages into one in-app action registry exposed over HTTP and MCP.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/SPEC.md",
+        "section": "2. What this spec proposes",
+        "evidence_quotes": [
+          "**fr entirely**",
+          "**All of RM**",
+          "**The Planka features actually used**",
+          "collapsed into one in-app",
+          "exposed over HTTP and MCP"
+        ]
+      },
+      "source_ref": "docs/SPEC.md § 2. What this spec proposes"
+    },
+    {
+      "id": "C-03",
+      "text": "conveyor is one multi-agent framework that carries a real outcome from strategy to a completed work package, for conveyor's own estate and for the tenant product applications it serves.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/SPEC_V2.md",
+        "section": "0. Scope and capability envelope",
+        "evidence_quotes": [
+          "The conveyor is one **multi-agent framework** that carries a real outcome from strategy to completed work package, for the conveyor's own estate and for the tenant product applications it serves."
+        ]
+      },
+      "source_ref": "docs/SPEC_V2.md § 0. Scope and capability envelope"
+    },
+    {
+      "id": "C-04",
+      "text": "Strategy, tactical programme/architecture management, operational project execution and operational work-package completion are carried on one record and one gate set, and a layer never invents a second store of the layer above.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/SPEC_V2.md",
+        "section": "0.1 The outcome chain",
+        "evidence_quotes": [
+          "One record and one gate set carry four layers; a layer never invents a second store of the layer above."
+        ]
+      },
+      "source_ref": "docs/SPEC_V2.md § 0.1 The outcome chain"
+    },
+    {
+      "id": "C-05",
+      "text": "The differentiator is not multi-agent conversation: every handoff, decision and claim is a durable row with an owner, a state and a proof.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/SPEC_V2.md",
+        "section": "2. The thesis",
+        "evidence_quotes": [
+          "The differentiator is not multi-agent conversation",
+          "every handoff, decision and claim is a durable row with an owner, a state and a proof."
+        ]
+      },
+      "source_ref": "docs/SPEC_V2.md § 2. The thesis"
+    },
+    {
+      "id": "C-06",
+      "text": "An organisation is a set of positions making decisions and doing work under governance.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/SPEC_V2.md",
+        "section": "2. The thesis",
+        "evidence_quotes": [
+          "An organisation is a set of positions making decisions and doing work under governance."
+        ]
+      },
+      "source_ref": "docs/SPEC_V2.md § 2. The thesis"
+    },
+    {
+      "id": "C-07",
+      "text": "There are exactly three interaction surfaces — Leptos web UI, the Bevy game UI (Gemba Walk) and MCP — and a conversation product is an MCP client, not a fourth surface.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/SPEC_V2.md",
+        "section": "0.3 Interaction surfaces",
+        "evidence_quotes": [
+          "There are exactly three ways a user reaches the conveyor",
+          "Leptos web UI",
+          "Bevy game UI",
+          "A conversation product (the agent platform) is an MCP client, not a fourth surface."
+        ]
+      },
+      "source_ref": "docs/SPEC_V2.md § 0.3 Interaction surfaces"
+    },
+    {
+      "id": "C-08",
+      "text": "The decision ladder is rule → laya → generation → human, and an LLM never selects, routes, classifies or approves.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/SPEC_V2.md",
+        "section": "3. Principles — PF-1 v5 (AP-01…AP-33)",
+        "evidence_quotes": [
+          "Rule → laya → generation → human: an LLM never selects, routes, classifies or approves."
+        ]
+      },
+      "source_ref": "docs/SPEC_V2.md § 3. Principles — PF-1 v5 (AP-01…AP-33)"
+    },
+    {
+      "id": "C-09",
+      "text": "The executor never approves its own work; dual control applies to every gate, with the sole-holder exception recorded on the decision.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/SPEC_V2.md",
+        "section": "3. Principles — PF-1 v5 (AP-01…AP-33)",
+        "evidence_quotes": [
+          "The executor never approves its own work; dual control applies to every gate, with D77's sole-holder exception recorded on the decision."
+        ]
+      },
+      "source_ref": "docs/SPEC_V2.md § 3. Principles — PF-1 v5 (AP-01…AP-33)"
+    },
+    {
+      "id": "C-10",
+      "text": "conveyor builds itself under its own gates: development projects change conveyor and dependency repos through the same lane, PR, CI, review, merge and deploy gates.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/SPEC_V2.md",
+        "section": "3. Principles — PF-1 v5 (AP-01…AP-33)",
+        "evidence_quotes": [
+          "Development projects change conveyor and dependency repos through the same lane, PR, CI, review, merge and deploy gates."
+        ]
+      },
+      "source_ref": "docs/SPEC_V2.md § 3. Principles — PF-1 v5 (AP-01…AP-33)"
+    },
+    {
+      "id": "C-11",
+      "text": "The organisation's work becomes auditable at the level of a single decision — which option, confidence, policy, person and evidence.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/SPEC_V2.md",
+        "section": "13. What this buys",
+        "evidence_quotes": [
+          "the organisation's work becomes auditable at the level of a single decision",
+          "which option, which confidence, which policy, which person, which evidence"
+        ]
+      },
+      "source_ref": "docs/SPEC_V2.md § 13. What this buys"
+    },
+    {
+      "id": "C-12",
+      "text": "Trust comes from instruments, not from confidence: a change is adopted because a held-out eval or benchmark moved, not because an agent says it improved.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/SPEC_V2.md",
+        "section": "2. The thesis",
+        "evidence_quotes": [
+          "Trust comes from instruments, not from confidence.",
+          "A change is adopted because a held-out eval or benchmark moved, not because an agent says it improved."
+        ]
+      },
+      "source_ref": "docs/SPEC_V2.md § 2. The thesis"
+    },
+    {
+      "id": "C-13",
+      "text": "Every strategy claim must cite an approved source (an existing governed document or evidence record in the tenant); saving a claim without a source is refused with 422 naming the missing source.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M8/strategy-capability.md",
+        "section": "Evidence citation",
+        "evidence_quotes": [
+          "Every claim must cite an approved source (an existing governed document or evidence record in the tenant).",
+          "Saving a claim without a source is refused with **422** naming the missing source."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M8/strategy-capability.md § Evidence citation"
+    },
+    {
+      "id": "C-14",
+      "text": "A person approves every claim and the brand identity, and an agent cannot self-approve either; the approver must be a human principal and the requester must differ from the approver.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M8/strategy-capability.md",
+        "section": "Person approval",
+        "evidence_quotes": [
+          "A person approves every claim and the identity",
+          "an agent cannot self-approve either.",
+          "The approver must be a human principal (`ctx.actor_kind == \"user\"`) and the requester must differ from the approver; an agent principal is refused as approver."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M8/strategy-capability.md § Person approval"
+    },
+    {
+      "id": "C-15",
+      "text": "An unapproved claim or brand identity cannot be used or published; the publish path and consuming strategy actions refuse a claim or identity without a current person approval for its version.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M8/strategy-capability.md",
+        "section": "Person approval",
+        "evidence_quotes": [
+          "An unapproved claim cannot be used or published",
+          "the publish path (`documents.request_publish` / `documents.publish`) and any consuming strategy action refuse a claim or identity without a current person approval for its version."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M8/strategy-capability.md § Person approval"
+    },
+    {
+      "id": "C-16",
+      "text": "The brand identity (name, voice, visuals, narrative and Perceived Value Index candidate identity) is grounded in BrandFacts from analyse.brand or caller-recorded brand facts, with provenance stored alongside so it can be traced to its input.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M8/strategy-capability.md",
+        "section": "Brand identity and brand facts",
+        "evidence_quotes": [
+          "The brand identity (name, voice, visuals, narrative, Perceived Value Index candidate identity) is grounded in `BrandFacts` supplied by **`analyse.brand` (#2435)** — palette, typography and voice vocabulary — or brand facts recorded by the caller.",
+          "The brand facts and their provenance (the analysed document, the action/source and the recorded facts) are stored alongside the identity so the identity can be traced to its input."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M8/strategy-capability.md § Brand identity and brand facts"
+    },
+    {
+      "id": "C-17",
+      "text": "The first subject is conveyor (tenant A), authored and approved in tenant nonagentic; the second is commonpractice (tenant C) through the same actions, and all strategy data is isolated by row-level security.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M8/strategy-capability.md",
+        "section": "Tenant isolation and subjects",
+        "evidence_quotes": [
+          "The **first subject is conveyor (tenant A)**, authored and approved in tenant `nonagentic`.",
+          "The **second subject is commonpractice (tenant C)**, authored through the **same actions** — no fork, no separate procedure.",
+          "All strategy data is isolated by row-level security"
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M8/strategy-capability.md § Tenant isolation and subjects"
+    },
+    {
+      "id": "C-18",
+      "text": "The first proving ground is conveyor's own GTM — tenant A (nonagentic) — with client tenants reusing the same procedures afterwards; M8's first delivery is the strategy + brand set.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/V2-ROADMAP.md",
+        "section": "Rulings 25–36",
+        "evidence_quotes": [
+          "First proving ground is conveyor's own GTM — tenant A (`nonagentic`)",
+          "client tenants (B, C) reuse the same procedures afterwards",
+          "M8 first delivery = the strategy + brand set"
+        ]
+      },
+      "source_ref": "docs/plans/merqi/V2-ROADMAP.md § Rulings 25–36"
+    },
+    {
+      "id": "C-19",
+      "text": "The merqi motion is pull-based: study the target, build a relevant hyper-personal asset, place it where the target already spends time; consent at capture with no bought lists and no bulk spam; diagnostics grade the loop, while Sales is deferred in V1 at lead capture, qualification and a handover record.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/V2-ROADMAP.md",
+        "section": "Vision",
+        "evidence_quotes": [
+          "study the target, build a relevant hyper-personal asset, place it where the target already spends time; consent at capture, no bought lists, no bulk spam; diagnostics grade the loop.",
+          "**Sales is deferred** (ruling 26): V1 stops at **lead capture + qualification + a handover record** to a manual sales process."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/V2-ROADMAP.md § Vision"
+    },
+    {
+      "id": "C-20",
+      "text": "The current tenants are nonagentic (software), AHTAPol (health-technology-assessment) and w2v (media); the product applications conveyor serves are conveyor itself, merqi.nl, raisemytickets.com and the w2v media estate.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md",
+        "section": "2. Business model and operating model",
+        "evidence_quotes": [
+          "`nonagentic` (software), `AHTAPol` (health-technology-assessment), `w2v` (media)",
+          "conveyor itself, merqi.nl (marketing), raisemytickets.com (ticketing sales, conversation runtime is the separate agent platform), w2v media estate"
+        ]
+      },
+      "source_ref": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md § 2. Business model and operating model"
+    },
+    {
+      "id": "C-21",
+      "text": "conveyor authors, reviews and versions website content and publishes it into a shared website harness; it owns neither the harness nor the product runtime.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/web-presence.md",
+        "section": "The boundary",
+        "evidence_quotes": [
+          "the conveyor authors, reviews and versions website content and publishes it into the shared website harness; the harness owns scaffolding, hosting and serving, and the conveyor owns neither the harness nor the product runtime."
+        ]
+      },
+      "source_ref": "docs/plans/web-presence.md § The boundary"
+    },
+    {
+      "id": "C-22",
+      "text": "Marketing and Sales exist as work and walk role presets, not line-management departments, with no Marketing or Sales rooms in the walk; campaign, lead and pipeline work rides the existing Portfolio & plan destinations.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md",
+        "section": "Decision",
+        "evidence_quotes": [
+          "**No line-management structure.**",
+          "**Marketing and Sales exist as work and as walk role presets.**",
+          "**No Marketing or Sales rooms in the walk.** Campaign, lead and pipeline work rides the existing Portfolio & plan destinations"
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md § Decision"
+    },
+    {
+      "id": "C-23",
+      "text": "The merqi increment's drivers include duplicated drifting surfaces and distrust of the current code; its answer is one application and one operating model reusing conveyor's existing cards, runs, approvals, documents, procedures, knowledge, licensing and metering.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M0/mandate.md",
+        "section": "2. Drivers",
+        "evidence_quotes": [
+          "**Duplicated and drifting surfaces.**",
+          "**Distrust of the current code.**",
+          "**One application, one operating model.** Cards, runs, approvals, documents, procedures, knowledge, licensing and metering already exist in conveyor."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M0/mandate.md § 2. Drivers"
+    },
+    {
+      "id": "C-24",
+      "text": "The target value proposition is to carry strategy to a completed work package on positions, gates, baselines and evidence; measure benefits against frozen baselines; and run the CMMI-5 improvement loop standing.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md",
+        "section": "2. Business model and operating model",
+        "evidence_quotes": [
+          "Carry strategy → completed work package on positions, gates, baselines and evidence; measure benefits against frozen baselines; run the CMMI-5 improvement loop standing"
+        ]
+      },
+      "source_ref": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md § 2. Business model and operating model"
+    },
+    {
+      "id": "C-25",
+      "text": "conveyor's process rigour is executable: TOGAF ADM, SAFe cadence and PMP artefacts.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/SPEC_V2.md",
+        "section": "13. What this buys",
+        "evidence_quotes": [
+          "TOGAF ADM, SAFe cadence, PMP artefacts — executable"
+        ]
+      },
+      "source_ref": "docs/SPEC_V2.md § 13. What this buys"
+    },
+    {
+      "id": "C-26",
+      "text": "The V1 consolidation target is one application, zero node packages, one Postgres plus one Redis, one typed registry plus OpenAPI, and Rust plus SQL.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/SPEC.md",
+        "section": "10. What this buys",
+        "evidence_quotes": [
+          "**0** (action registry)",
+          "**1 Postgres + 1 Redis** (the bus; never the record)",
+          "one typed registry + OpenAPI",
+          "**Rust** (+ SQL)"
+        ]
+      },
+      "source_ref": "docs/SPEC.md § 10. What this buys"
+    },
+    {
+      "id": "C-27",
+      "text": "The M4 marketing capability outcome is that a tenant's pull-based marketing runs inside conveyor: targets are discovered and enriched, campaigns and sequences engage through governed runs, leads are scored and handed to sales as typed cards with evidence and linked contact/company cards, and every step is metered and auditable.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M0/briefs/M4-marketing-capability.md",
+        "section": "Outcome",
+        "evidence_quotes": [
+          "A tenant's pull-based marketing runs inside conveyor: targets are discovered and enriched, campaigns and sequences engage them through governed runs, leads are scored and handed to sales as typed cards with the evidence and the linked contact/company cards attached, and every step is metered and auditable."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M0/briefs/M4-marketing-capability.md § Outcome"
+    },
+    {
+      "id": "C-28",
+      "text": "The strategy + brand set carries positioning, ICP, personas, evidence-backed claims, messaging and brand identity (name, voice, visuals, narrative and Perceived Value Index candidate identity), each as a governed conveyor document with a version.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M8/strategy-capability.md",
+        "section": "The strategy + brand set",
+        "evidence_quotes": [
+          "the subject's place in its market and the value it claims",
+          "the ideal customer profile the motion targets",
+          "the human roles inside the ICP and what each needs",
+          "the claims the subject makes, each citing an approved source",
+          "the message hierarchy per persona and placement, derived from the approved claims",
+          "**name**, **voice**, **visuals**, **narrative** and the **Perceived Value Index candidate identity**",
+          "Each element is a governed conveyor document with a version"
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M8/strategy-capability.md § The strategy + brand set"
+    }
+  ],
+  "messaging": {
+    "hierarchy": {
+      "primary": {
+        "message": "conveyor is the multi-agent framework and organisational operating model that carries a real outcome from strategy to a completed work package, with every handoff, decision and claim a durable row with an owner, a state and a proof.",
+        "derived_from_claims": ["C-03", "C-04", "C-05", "C-06", "C-24"]
+      },
+      "supporting": [
+        {
+          "message": "One repo, one service, one Postgres database and one binary in safe Rust, with one in-app action registry instead of a package fleet.",
+          "derived_from_claims": ["C-01", "C-02", "C-26"]
+        },
+        {
+          "message": "The decision ladder is rule → laya → generation → human; an LLM never selects, routes, classifies or approves, and the executor never approves its own work.",
+          "derived_from_claims": ["C-08", "C-09"]
+        },
+        {
+          "message": "conveyor builds itself under the same gates it imposes on any work, and adopts a change because a held-out eval or benchmark moved.",
+          "derived_from_claims": ["C-10", "C-12"]
+        },
+        {
+          "message": "Every strategy claim cites an approved source and is refused without one; a person approves every claim and the brand identity, and an agent cannot self-approve either.",
+          "derived_from_claims": ["C-13", "C-14", "C-15", "C-16"]
+        },
+        {
+          "message": "Pull-based marketing and content run inside conveyor: study the target, build a relevant hyper-personal asset, place it where the target already spends time; consent at capture, no bought lists, no bulk spam.",
+          "derived_from_claims": ["C-19", "C-21", "C-23", "C-27"]
+        },
+        {
+          "message": "The first proving ground is conveyor's own GTM in tenant A (nonagentic); the same tenant-isolated actions serve commonpractice (tenant C) through the same strategy + brand set.",
+          "derived_from_claims": ["C-17", "C-18", "C-20", "C-28"]
+        },
+        {
+          "message": "Process rigour is executable — TOGAF ADM, SAFe cadence and PMP artefacts — and the organisation's work is auditable at the level of a single decision.",
+          "derived_from_claims": ["C-11", "C-25"]
+        }
+      ]
+    },
+    "placements": [
+      {
+        "id": "MP-01",
+        "placement": "design_site",
+        "surface": "the public programme site at conveyor.nonagentic.ai/design/ (visible signed out)",
+        "persona_ids": ["PER-01", "PER-03", "PER-04", "PER-05", "PER-08"],
+        "message": "A working programme, not a brochure: every handoff, decision and claim is a durable row with an owner, a state and a proof — and pending states are shown as pending.",
+        "derived_from_claims": ["C-05", "C-09", "C-10", "C-11", "C-13", "C-14", "C-15"],
+        "placement_evidence": [
+          {
+            "path": "docs/plans/merqi/V2-ROADMAP.md",
+            "section": "Rulings 25–36",
+            "quotes": ["visible signed out at `conveyor.nonagentic.ai/design/`"]
+          }
+        ]
+      },
+      {
+        "id": "MP-02",
+        "placement": "product_site",
+        "surface": "conveyor's own product pages — nonagentic.ai and conveyor.nonagentic.ai — planned in Wave B",
+        "persona_ids": ["PER-01", "PER-03", "PER-06", "PER-08"],
+        "message": "One multi-agent framework carries strategy to a completed work package for conveyor's own estate and the tenant product applications it serves — on one record, one gate set and one typed action registry.",
+        "derived_from_claims": ["C-01", "C-02", "C-03", "C-04", "C-20", "C-24", "C-26", "C-28"],
+        "placement_evidence": [
+          {
+            "path": "docs/plans/merqi/V2-ROADMAP.md",
+            "section": "The waves (WBS milestones)",
+            "quotes": ["produce conveyor's own pages (`nonagentic.ai`, `conveyor.nonagentic.ai`), the first article and the deck/still assets."]
+          }
+        ]
+      },
+      {
+        "id": "MP-03",
+        "placement": "blog_article",
+        "surface": "one article through the blog pipeline — Wave D D2",
+        "persona_ids": ["PER-03", "PER-05", "PER-06", "PER-08"],
+        "message": "Why the differentiator is not multi-agent conversation: every handoff, decision and claim is a durable row with an owner, a state and a proof; decisions run rule → laya → generation → human and the work is auditable at the level of a single decision.",
+        "derived_from_claims": ["C-05", "C-06", "C-08", "C-09", "C-11", "C-12", "C-25"],
+        "placement_evidence": [
+          {
+            "path": "docs/plans/merqi/V2-ROADMAP.md",
+            "section": "Wave D (the following pull marketing wave, not this lane) — acceptance, one row each",
+            "quotes": ["One article through the blog pipeline"]
+          }
+        ]
+      },
+      {
+        "id": "MP-04",
+        "placement": "deck_still",
+        "surface": "one produced asset through produce.* / decks.* (deck, still or audio) — Wave D D3",
+        "persona_ids": ["PER-01", "PER-02", "PER-03", "PER-06"],
+        "message": "conveyor consolidates the estate into one Rust application and one typed action registry, and carries strategy to completed work with evidence-backed claims and person-approved brand identity.",
+        "derived_from_claims": ["C-01", "C-02", "C-13", "C-14", "C-16", "C-23", "C-24", "C-26"],
+        "placement_evidence": [
+          {
+            "path": "docs/plans/merqi/V2-ROADMAP.md",
+            "section": "Wave D (the following pull marketing wave, not this lane) — acceptance, one row each",
+            "quotes": ["One asset produced through `produce.*`/`decks.*`"]
+          }
+        ]
+      },
+      {
+        "id": "MP-05",
+        "placement": "existing_destinations",
+        "surface": "existing Portfolio & plan destinations in the operator app and Gemba Walk — no new walk room (D5)",
+        "persona_ids": ["PER-04", "PER-05", "PER-08"],
+        "message": "Marketing and sales run as work and walk role presets on the existing Portfolio & plan destinations, not new departments or rooms; every strategy claim and the brand identity is approved by a person.",
+        "derived_from_claims": ["C-14", "C-15", "C-17", "C-21", "C-22", "C-27"],
+        "placement_evidence": [
+          {
+            "path": "docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md",
+            "section": "Decision",
+            "quotes": ["Campaign, lead and pipeline work rides the existing Portfolio & plan destinations"]
+          }
+        ]
+      },
+      {
+        "id": "MP-06",
+        "placement": "product_surfaces",
+        "surface": "the three interaction surfaces — Leptos web UI (apps/web), Bevy game UI / Gemba Walk (apps/walk), and MCP — plus the website-harness boundary",
+        "persona_ids": ["PER-05", "PER-06", "PER-07"],
+        "message": "Exactly three ways in — Leptos web UI, Bevy game UI (Gemba Walk) and MCP; a conversation product is an MCP client, not a fourth surface. Website content is authored and published into a shared harness the conveyor does not own.",
+        "derived_from_claims": ["C-07", "C-21"],
+        "placement_evidence": [
+          {
+            "path": "docs/SPEC_V2.md",
+            "section": "0.3 Interaction surfaces",
+            "quotes": ["There are exactly three ways a user reaches the conveyor", "Leptos web UI", "Bevy game UI"]
+          },
+          {
+            "path": "docs/plans/web-presence.md",
+            "section": "The boundary",
+            "quotes": ["the conveyor authors, reviews and versions website content and publishes it into the shared website harness"]
+          }
+        ]
+      },
+      {
+        "id": "MP-07",
+        "placement": "operator_ui",
+        "surface": "the operator app (apps/web) and Gemba Walk (apps/walk) tenant surfaces",
+        "persona_ids": ["PER-05", "PER-06", "PER-07", "PER-08"],
+        "message": "Work under governance: decisions are rule → laya → generation → human, the executor never approves its own work, and the audit trail reaches the single decision; missing configuration refuses before the first model call or action.",
+        "derived_from_claims": ["C-07", "C-08", "C-09", "C-10", "C-12", "C-25"],
+        "placement_evidence": [
+          {
+            "path": "docs/SPEC_V2.md",
+            "section": "0.3 Interaction surfaces",
+            "quotes": ["Leptos web UI", "Bevy game UI"]
+          },
+          {
+            "path": "docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md",
+            "section": "Decision",
+            "quotes": ["**Marketing and Sales exist as work and as walk role presets.**"]
+          }
+        ]
+      }
+    ],
+    "live_pending": [
+      "No campaign copy, offer, price, CTA or placement schedule is published; offers, pricing and campaign runs are Wave D or later owner acts."
+    ]
+  },
+  "brand_identity": {
+    "name": "conveyor",
+    "name_recorded_variants": ["conveyor", "Conveyor"],
+    "voice": {
+      "attributes": [
+        {
+          "rule_id": "V-01",
+          "attribute": "Evidence-first: state the source or mark unverified; never make an as-is claim without a source."
+        },
+        {
+          "rule_id": "V-02",
+          "attribute": "Honest pending states: no invented metrics, no placeholder success, no \"completed\" without the acceptance output."
+        },
+        {
+          "rule_id": "V-03",
+          "attribute": "Separation of duties: the role that builds a gate's subject never certifies it, and the human signs."
+        },
+        {
+          "rule_id": "V-04",
+          "attribute": "Person approval: a person approves every claim and the brand identity; an agent cannot self-approve either."
+        },
+        {
+          "rule_id": "V-05",
+          "attribute": "Published copy carries no private host, credential or repository path."
+        },
+        {
+          "rule_id": "V-06",
+          "attribute": "Fail closed on missing configuration: refuse before the first model call or action, naming what is missing."
+        }
+      ],
+      "brand_voice_terms": {
+        "required_terms": [],
+        "forbidden_terms": []
+      },
+      "note": "The repository records no term allow-list or deny-list; both BrandVoice term lists are left empty rather than invented (live-pending owner act).",
+      "source": "brand-facts.json#facts.voice_rules"
+    },
+    "visuals": {
+      "palette_light": {
+        "--bg": "#FBF9F3",
+        "--sunk": "#EFEBDF",
+        "--ink": "#1C1E19",
+        "--line": "#D9D4C5",
+        "--accent": "#B5432B",
+        "--orange": "#4F5C3A",
+        "--amber": "#8E3320",
+        "--nav-muted": "#B9B5A6"
+      },
+      "palette_dark": {
+        "--bg": "#14170F",
+        "--panel": "#1F2318",
+        "--ink": "#F3EFE4",
+        "--muted": "#B9B5A6",
+        "--line": "#343A2B",
+        "--accent": "#E9C9BC",
+        "--orange": "#B8C88B"
+      },
+      "brand_mark": {
+        "background": "#D9552F",
+        "app_shell_letter": "C",
+        "design_pack_icon": "layers"
+      },
+      "typography": ["IBM Plex Sans", "IBM Plex Mono"],
+      "tagline": {
+        "status": "recorded variants; canonical selection live-pending owner act",
+        "variants": [
+          "the work, not the workflow",
+          "THE OPERATING SYSTEM FOR WORK",
+          "WORK, WITH INTENT",
+          "FROM INTENT TO EVIDENCE"
+        ],
+        "primary_app_shell": "the work, not the workflow",
+        "source": "brand-facts.json#facts.tagline"
+      },
+      "source": "brand-facts.json#facts.visuals"
+    },
+    "narrative": "conveyor exists because a tenant's strategy and work spread across applications and silent contract mismatches cannot be trusted. It is one Rust application and one record: strategy, tactical architecture, project execution and work-package completion on one gate set, where an organisation is a set of positions making decisions and doing work under governance and the differentiator is that every handoff, decision and claim is a durable row with an owner, a state and a proof. Its work is auditable at the level of a single decision; it builds itself under the same gates it imposes on any work; its claims cite approved sources and a person approves them. The first proving ground is conveyor's own GTM in tenant A (nonagentic), with pull-based marketing and content running inside conveyor.",
+    "narrative_derived_from_claims": [
+      "C-03",
+      "C-04",
+      "C-05",
+      "C-06",
+      "C-10",
+      "C-11",
+      "C-13",
+      "C-14",
+      "C-17",
+      "C-18",
+      "C-19",
+      "C-23",
+      "C-24",
+      "C-27",
+      "C-28"
+    ],
+    "perceived_value_index": {
+      "candidate": true,
+      "status": "candidate identity — live-pending owner approval",
+      "candidate_identity": {
+        "subject": "conveyor",
+        "name": "conveyor",
+        "value_proposition": "Carry strategy → completed work package on positions, gates, baselines and evidence; measure benefits against frozen baselines; run the CMMI-5 improvement loop standing.",
+        "differentiator": "Every handoff, decision and claim is a durable row with an owner, a state and a proof.",
+        "proof_claims": [
+          "C-01",
+          "C-04",
+          "C-08",
+          "C-09",
+          "C-10",
+          "C-11",
+          "C-13",
+          "C-14",
+          "C-24",
+          "C-25",
+          "C-26"
+        ]
+      },
+      "scoring": {
+        "status": "live-pending",
+        "definition": null,
+        "score": null,
+        "note": "No published Perceived Value Index definition, dimensions, formula or score exists in the repository; the candidate identity is authored and scoring is a live-pending owner act. No score is invented."
+      },
+      "approval_status": "live-pending"
+    },
+    "brand_facts": {
+      "palette": [
+        "#FBF9F3",
+        "#EFEBDF",
+        "#1C1E19",
+        "#D9D4C5",
+        "#B5432B",
+        "#4F5C3A",
+        "#8E3320",
+        "#B9B5A6",
+        "#14170F",
+        "#1F2318",
+        "#F3EFE4",
+        "#343A2B",
+        "#E9C9BC",
+        "#B8C88B",
+        "#D9552F"
+      ],
+      "typography": ["IBM Plex Sans", "IBM Plex Mono"],
+      "voice": {
+        "required_terms": [],
+        "forbidden_terms": []
+      }
+    },
+    "brand_facts_provenance": {
+      "source": "caller",
+      "document_id": null,
+      "note": "Caller-recorded facts from published repository sources: docs/design/studio.css, apps/web/public/shell.css, apps/web/public/assets/plex-sans.css, apps/web/public/assets/plex-mono.css, docs/SPEC.md, README.md, apps/web/src/app.rs, docs/design/v2.js, docs/design/enterprise.js, docs/design/studio.js, docs/design/legacy/workspace.js, docs/plans/merqi/M0/governance.md, docs/plans/merqi/M0/mandate.md, docs/plans/merqi/M8/strategy-capability.md, docs/SPEC_V2.md. No analyse.brand extraction has run; see brand-facts.json."
+    },
+    "approval_status": "live-pending"
+  }
+}

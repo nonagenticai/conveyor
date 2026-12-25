@@ -78,9 +78,9 @@ Feature: the remaining w2v services retire with evidence, not a parity claim
     And the release receipt names the deployed revision
 ```
 
-Verify: `docs/plans/merqi/M7/retirement-parity.md` (to create) — M7.1
-Verify: `docs/plans/merqi/M7/untouched-evidence.md` (to create) — M7.2
-Verify: `docs/plans/merqi/M7/release-receipt.md` (to create) — M7.3
+Verify: `docs/plans/merqi/M7/retirement-parity.md` — M7.1
+Verify: `docs/plans/merqi/M7/untouched-evidence.md` — M7.2
+Verify: `docs/plans/merqi/M7/release-receipt.md` — M7.3
 
 ## Capabilities
 

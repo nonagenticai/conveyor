@@ -111,6 +111,11 @@ set -euo pipefail
 echo "ok: fixture stub"
 SH
   done
+  cat >"$dir/scripts/ci/tests/check-principles.sh" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+echo "ok: fixture stub"
+SH
   mkdir -p "$dir/.claude/hooks/tests"
   cat >"$dir/.claude/hooks/tests/test-unfinished-push-range.py" <<'PY'
 print("ok")

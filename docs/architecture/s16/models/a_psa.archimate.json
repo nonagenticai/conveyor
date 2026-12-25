@@ -48,9 +48,9 @@
     {"key": "r-16", "kind": "serving", "source": "ac-store-audit", "target": "ac-actions"},
     {"key": "r-17", "kind": "serving", "source": "ac-scan", "target": "ac-worker"},
     {"key": "r-18", "kind": "serving", "source": "ac-prompt", "target": "ac-worker"},
-    {"key": "r-19", "kind": "access", "source": "ac-store-inference", "target": "node-postgres"},
-    {"key": "r-20", "kind": "access", "source": "ac-store-audit", "target": "node-postgres"},
-    {"key": "r-21", "kind": "access", "source": "ac-invoke", "target": "node-router"}
+    {"key": "r-19", "kind": "association", "source": "ac-store-inference", "target": "node-postgres"},
+    {"key": "r-20", "kind": "association", "source": "ac-store-audit", "target": "node-postgres"},
+    {"key": "r-21", "kind": "association", "source": "ac-invoke", "target": "node-router"}
   ],
   "views": [
     {

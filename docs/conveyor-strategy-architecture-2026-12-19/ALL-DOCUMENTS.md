@@ -24,15 +24,16 @@ Concatenation in reading order of the markdown documents in this package. `INDEX
 |---|---|
 | Principle catalogue PF-1 v5 — `AP-01…AP-20` in a fresh namespace, carried by `architecture_artifact(type='principles_catalog')` with `SPEC_V2 §3` as a checked projection | `01 §1`, `§3` |
 | Capability catalogue `C-01…C-22` (22 defined, 21 active seeded; `C-11` DEFERRED), 7 L1 default domains, value streams `VS-01…VS-03` + stages `ST-01…ST-14`, courses of action `COA-01…COA-07` | `02 §1`, `§3`, `§7` |
-| Data architecture: one `models.*` Motivation/Strategy graph; typed rows authoritative and bound by `trace_link`; `architecture_artifact` as ADM deliverable layer; migrations `0226`/`0227`/`0228`; no new tables | `03 §1`, `§3`, `§4` |
+| Data architecture: one `models.*` Motivation/Strategy graph; typed rows authoritative and bound by `trace_link` (trace meta column added by owner decision R-17 via `0233_trace_link_meta.sql`; `END_TYPES` 19 incl. `architecture_contract`); `architecture_artifact` as ADM deliverable layer; landed on the lane: C-U1 `0288_capability_domain_vocabulary.sql`, C-U2 `0233_trace_link_meta.sql`; C-U4 join anchors proposed, renumbered at pickup (not landed); DU4 drop `business_capability` not landed; no new tables | `03 §1`, `§3`, `§4`; `DECISION-REGISTER.md` R-17; `migrations/0288_capability_domain_vocabulary.sql`; `migrations/0233_trace_link_meta.sql` |
 | 14 canonical delivery units in waves 1–4; parallel programme tracks `PT-1`/`PT-2` | `UNITS.md`; `06 §1`; `04 §9 MF-4` |
 
 | Out of scope / excluded | Source |
 |---|---|
-| No new per-kind Motivation/Strategy tables; no second capability or value-stream store; no new `trace_link` meta column or `architecture_artifact_entry` end; no FK rewrite of `benefit_link` text columns; **no new tables at all** | `03 §1` |
-| Profile expansion: the profile stays **30 element kinds / 11 relationship kinds**, permissive (no 30×11×30 matrix). `constraint` is a `requirement` tagged `meta.type='constraint'`; each stage `ST-xx` is a `value_stream` element with `meta.key='st-xx'` (there is no `stage` kind, no `restricts` kind); `outcome` stays Motivation | `03 §3.1`, `02 §3d`, `04 §6` |
+| No new per-kind Motivation/Strategy tables; no second capability or value-stream store; no `architecture_artifact_entry` trace end (D-8; the trace meta column is added by owner decision R-17 via `0233_trace_link_meta.sql`); no FK rewrite of `benefit_link` text columns; **no new tables at all** | `03 §1`; `DECISION-REGISTER.md` R-17 |
+| Profile expansion: owner decision 2026-12-22 lifted the 2026-12-19 deferral — the profile now carries **all 61 ArchiMate 3.2 element kinds** (including `plateau` and `implementation_event` from Table B #7, the physical layer, `constraint`, `meaning`, `value`, `junction`) and the **registry relationship matrix** (11,443 allowed triples; ruleset version 2). `constraint` stays a `requirement` tagged `meta.type='constraint'` in the package model; each stage `ST-xx` is a `value_stream` element with `meta.key='st-xx'` (there is no `stage` kind, no `restricts` kind); `outcome` stays Motivation | `03 §3.1`, `02 §3d`, `04 §6` |
 | No new service or product runtime (AP-20); no full ArchiMate 3.2 certification or full TOGAF conformance claim — the claim is profile-scoped legality | `01 §2a`, `§6`; `04 §5` |
 | Deferred: `C-11` Sales is DEFERRED and **not seeded active** until M3 opens (catalogue defines 22; active seed is 21; `c-11` element absent) | `02 §3`, `§3d`, `§7` O-11; `03 §3.1` |
+| TOGAF standard's own evolution (The Open Group Architecture Forum, how TOGAF's own artefacts change) — conveyor implements the ADM, Architecture Board and governance for the enterprise's own architecture records; the framework's governance does not transfer and is deliberately out of scope. Expected scope, not a gap: "If you expect TOGAF's governance — that the framework controls how its own artefacts evolve — you will find the ADM structure in conveyor, but no mechanism for the standard's own evolution. The artefacts are there; the framework's governance is missing." | owner direction 2026-12-20 |
 
 ## 2. Stakeholders and concerns `[S]` (inventory `01-prior/02 §3.1`; concern mapping `[N]`)
 
@@ -49,11 +50,11 @@ Stakeholders are the `SH-01…SH-08` inventory from `01-prior/02 §3.1` (source:
 | SH-07 | Operations / on-call | Incident, runbook, postmortem, andon; release gate | C-09 Software delivery → §6 |
 | SH-08 | Marketing/sales staff and product-application audiences | Operating staff and target audiences of merqi.nl, raisemytickets.com, w2v | VS-03 and C-10…C-15 → §6 |
 
-**GAP (from `01-prior/02` §4; findings-method Trace-chain gap 4):** `SH-01…SH-08` carry zero graph edges in all four prior trace chains; the skill pin `stakeholder -[influence]-> goal` is not yet applied. No `stakeholder_map` edges are planned in C-U9/C-U6. Recorded as a GAP row in `TRACEABILITY.md`; not filled here.
+**GAP (from `01-prior/02` §4; findings-method Trace-chain gap 4):** `SH-01…SH-08` carry zero graph edges in all four prior trace chains; the skill pin `stakeholder -[influence]-> goal` is not yet applied. No `stakeholder_map` edges are planned in C-U9/C-U6. Recorded as a GAP row in `TRACEABILITY.md`; not filled here. **Status after #3157:** `05-model/ADM-PHASES.md` §4.2 authors the `stakeholder_map` matrix content (8 entries). **Status after session 19 (2026-12-22):** eleven `stakeholder -[influence]-> goal` edges were authored into the DRAFT model from the concern→view framing and the goal definitions (`ADM-A-GAP-02` closed; `TRACEABILITY.md` GAP-11 resolution 2026-12-22).
 
 ## 3. Baseline architecture (as-is) `[S]`
 
-**Tool and record today (`02 §2`, `03 §2`, verified at `origin/main` `719bff5352`):** the profile `conveyor-archimate-3.2-v1` admits 30 element kinds and 11 relationship kinds (`crates/domain/src/profile/archimate.rs`); `models.*` has 7 FORCE-RLS tables and `models.publish` freezes a graph to a `revision` with `content_hash`; `architecture_artifact` is the deliverable layer with 44 `architecture.*` actions; the P0 model `docs/architecture/p0/models/preliminary_psa.archimate.json` carries 10 principle elements `p1…p10` citing a stale row id (`01 §7` item 3; `03 §2`).
+**Tool and record today (`02 §2`, `03 §2`, verified at `origin/main` `719bff5352`):** the profile `conveyor-archimate-3.2-v1` admits all 61 ArchiMate 3.2 element kinds and 11 relationship kinds with the registry relationship matrix at head (`crates/domain/src/profile/archimate.rs`; the 29-kind deferral lifted by owner decision 2026-12-22); `models.*` has 7 FORCE-RLS tables and `models.publish` freezes a graph to a `revision` with `content_hash`; `architecture_artifact` is the deliverable layer with 44 `architecture.*` actions; the P0 model `docs/architecture/p0/models/preliminary_psa.archimate.json` carries 10 principle elements `p1…p10` citing a stale row id (`01 §7` item 3; `03 §2`).
 
 **Gaps that matter (`01-prior/02 §5` — G-01…G-12; `02 §2`; `03 §2`):**
 
@@ -224,21 +225,21 @@ flowchart LR
 
 | ADM item / phase | Covered by (in this pack) | Status; not in this pack — proposed follow-up |
 |---|---|---|
-| Preliminary — establishment | `01` AP-01…AP-20, §2–§4; `02 §3` C-18/C-19/C-02, `§4B` Preliminary; `06 §1` waves | Partial — principles covered; tailored `adm_profile` content, terminology register and architecture capability project plan not in this pack — proposed follow-up |
+| Preliminary — establishment | `01` AP-01…AP-20, §2–§4; `02 §3` C-18/C-19/C-02, `§4B` Preliminary; `06 §1` waves; `05-model/ADM-PHASES.md` §8 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157): tailored `adm_profile` content (`conveyor-software-delivery` v3 cited), 34-term terminology register (`TERM-01…TERM-34`), architecture capability project plan (5 ARCH projects, 11 milestones, 28 work packages, 6 roles, 2 capabilities) | Authored (#3157; 2026-12-22) — tailored `adm_profile` content cites the live adopted profile `conveyor-software-delivery` v3 from the read-only 2026-12-10 `profile_get` receipt (phase set preliminary–h, four contract kinds, artifact_requirements for a/b/c/d/preliminary) with no new profile row claimed; the 34-term terminology register and the architecture capability project plan are prepared package content (no seeded `artifact_type` key for a terminology register and no live row/approval claimed; `ADM-P-GAP-01…03` closed). Live-pending (`ADM-P-GAP-04…07`): `architecture.types_create` + `architecture.artifacts_create`/`architecture.artifacts_approve` for a determined register/plan type, the project-brief outputs, a Board-adopted `architecture.profile_tailor` recording the e/f/g/h requirement sets and the 64-row standard read-back, and `architecture.artifacts_create`/`architecture.artifacts_approve` for the two principle diagrams |
 | Architecture Board | `02 §3` C-19; `02 §7` O-6 Board `subject_kind='model'`; `01 §3` approval actors; C-U3 | Partial — mechanics; owner decided 2026-12-19 to adopt Board charter, Design Board and decision limits in C-19/C-02/C-U3 (P-BA-06) |
 | Architecture compliance & waivers | `02 §3b` C-19, G-07; `01 §3` waiver owner/review date; `06 §3` row 3 | Partial — owner decided 2026-12-19 to adopt the six compliance categories and the waiver/PDCA cycle in C-19/C-02 (P-BA-06) |
 | Architecture contracts | `02 §4B` names `statement_of_architecture_work` and `delivery_contract` per phase | Partial — owner decided 2026-12-19 to adopt the full four-contract chain in C-19/C-02/C-U3 (P-BA-06) |
 | Architecture maturity model | prior AS-06 (`01-prior/02 §3.3`) names 9 maturity dimensions (0–5) | DECIDED 2026-12-19 — adopt the 9-dimension maturity model under Preliminary (follow-up; deconflict AS-06) |
 | Architecture Skills Framework | prior AS-06 names 7 skill categories; `02 §3` C-U7 `strategy-architect` skill; O-8 | DECIDED 2026-12-19 — adopt the 7-category Skills Framework under Preliminary (follow-up) |
-| Phase A — Architecture Vision | this `ARCHITECTURE-VISION.md`; `02 §4B` (stakeholder_map, driver_goal_objective, requirements_catalog, solution_concept, SoAW); `01-prior/02 §3` inventory | Partial — no SoAW content/approval, populated stakeholder-map edges or requirements catalogue content in this pack — proposed follow-up |
+| Phase A — Architecture Vision | this `ARCHITECTURE-VISION.md`; `02 §4B` (stakeholder_map, driver_goal_objective, requirements_catalog, solution_concept, SoAW); `01-prior/02 §3` inventory; `05-model/ADM-PHASES.md` §4 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157) | Authored (#3157) — Statement of Architecture Work prepared (prepared, live-pending approval — approval is an owner/Board act, not claimed); `stakeholder_map` populated (8 entries, 11 authored `influence` edges to goals, §4.2), `requirements_catalog` populated (RQ-01…RQ-14 typed, CON-01…CON-08 typed `constraint`, 8 constraint edges, §4.3), `driver_goal_objective` (12 entries, §4.5) and `solution_concept` (8 entries, §4.6) authored 2026-12-22 (session 19; `ADM-A-GAP-02…05, 07` closed); live artefact rows and approval (`ADM-A-GAP-01, 06`) live-pending |
 | Phase B — Business Architecture | `02 §3` C-01…C-22, `§3b` VS/stages; C-U9; `BUSINESS-ARCHITECTURE.md` (decided 2026-12-19) + `docs/architecture/conveyor-strategy/` | DECIDED 2026-12-19 — actors/roles/services/functions/processes/objects, capability×stage matrix, RACI and 5 model views adopted (`P-BA-01…P-BA-08`); extend C-U9/C-U6; model stays offline draft until the DB-created `artifact_type` rows and units land; KPI set, Board charter, compliance/waiver cycle, contract chain, RCDA and Business Model Canvas adopted as follow-ups |
-| Phase C — Data Architecture | `03` §2 as-is, §3 target, §4 migrations, §5 contents, §6 phases, §7 units; `04 §6` | Covered — strongest phase; conceptual/logical/dissemination views beyond the ER diagram not planned — proposed follow-up |
-| Phase D — Technology Architecture | `02 §4B` one row (`technology_standards`); C-08/C-09 | GAP / thin — no technology baseline/target, standards catalogue or technology-layer elements in this pack — proposed follow-up |
-| Phase E — Opportunities & Solutions | `02 §4B`; G-01…G-12 `01-prior/02 §5`; COA-01…COA-07 `01-prior/02 §3.11`; prior COA-N1…N6 | Partial — gap analysis and COA content live only in prior analysis; two COA schemes not reconciled in this pack; no `gap_analysis`/`candidate_solutions` artefact content — proposed follow-up |
-| Phase F — Migration Planning | `03 §6` phases 0–4; `03 §7` DU units; `UNITS.md`; `06 §1` | Covered — waves, dependency order and migration plan specified; plateau profile extension decided 2026-12-19 (Table B #7); `implementation_migration_plan` artefact remains a follow-up |
-| Phase G — Implementation Governance | `02 §4B` compliance review, waiver, `pm.route_gate`; C-U3 staleness; P-U3 | Partial — compliance categories/waiver cycle adopted 2026-12-19 as follow-up (P-BA-06); G-07's 100 live contracts is parallel track `PT-2` (`06 §3`; `02 §7`) |
-| Phase H — Architecture Change Management | `02 §4B` (`project_register_item(kind='change')` or kata, `request_for_architecture`, end-of-tranche review) | Partial — one table row; no change triggers, Request for Architecture Work contract or phase-H artefact/unit in this pack — proposed follow-up |
-| Requirements management (continuous) | `02 §4B` (`governed_asset(kind='requirement')`, `requirements.*`, types condition/constraint/assumption/delta); prior RQ-01…14, CON-01…08 | Partial — mechanisms BUILT; no requirements catalogue content in this pack; only 7 of 14 RQs appear in chains and constraints are unconnected — see `TRACEABILITY.md` GAP |
+| Phase C — Data Architecture | `03` §2 as-is, §3 target, §4 migrations, §5 contents, §6 phases, §7 units; `04 §6`; `docs/design/architecture/data-architecture.md` §3–§12; `05-model/ADM-PHASES.md` §9 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157): prepared `conceptual_data` (10 entries `CD-01…CD-10`), `logical_data` (12 entries `LD-01…LD-12`) and `data_dissemination` (10 entries `DD-01…DD-10`) views under the seeded c/hld diagram types; measured committed-HEAD `3ac1bab42d` state (370 tables, 13 contexts, 4612 columns, 28 core entities, 1753 glossary terms, 912 FK relationships on 332 entities, 284 committed migration files ending `0289_produce_qc_result.sql`) | Authored (#3157; 2026-12-22) — conceptual, logical and dissemination views prepared as package content (draft, live-pending; no live artefact row or approval claimed); `ADM-C-GAP-01…04` closed. Live-pending: `ADM-C-GAP-05` (`architecture.artifacts_create`/`architecture.artifacts_approve` for the three seeded diagram types), `ADM-C-GAP-06` (closed locally 2026-12-23 by the organisation-context conceptual description in `data-architecture.md` §3.11), and `ADM-C-GAP-07` (live `data_entity_catalog` artefact row/approval and the open data-architecture review findings `DA-R01…DA-R10` / C2 units) |
+| Phase D — Technology Architecture | `02 §4B` one row (`technology_standards`); C-02/C-08; `05-model/ADM-PHASES.md` §1 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157): 18-item technology baseline, 12-item technology target, populated `technology_standards` catalogue (20 entries), `technology_portfolio` catalog (30 entries), `application_technology_matrix` (17 cells) and `system_technology_matrix` (13 cells), and the `CONVEYOR-TECHNOLOGY` model (`docs/architecture/conveyor-technology/`, 37 elements / 17 relationships / 3 views) | Authored (#3157; session 19 2026-12-22) — technology baseline, technology target, `technology_standards` catalogue, the `technology_portfolio` catalog, the two matrices and the three Phase D views (`platform_decomposition`, `processing`, `environments_locations`) prepared as package content (draft, live-pending); the six Phase D `artifact_type` rows are seeded by migration 0285 (2026-12-22; `ADM-D-GAP-01/02` closed); the Technology-layer model is the `CONVEYOR-TECHNOLOGY` project (2026-12-22; `ADM-D-GAP-03` closed); the live artefact rows and approval (`ADM-D-GAP-04`) stay open live-pending |
+| Phase E — Opportunities & Solutions | `02 §4B`; G-01…G-12 `01-prior/02 §5`; COA-01…COA-07 `01-prior/02 §3.11`; prior COA-N1…N6; `05-model/ADM-PHASES.md` §2 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157): one COA reconciliation, populated `gap_analysis` (G-01…G-12) and `candidate_solutions` (COA-01…COA-07) | Authored (#3157; session 19 2026-12-22) — 6 prior COA-N rows CLOSED (disposition: not a course of action, related canonical COA named), gap analysis and candidate solutions populated; COA-03/04/05/07 realization edges authored (24 `realization` edges, model 143/270/4); `project_context_diagram` (14 entries) and `benefits_diagram` (14 entries) authored; `ADM-E-GAP-01…08` closed; live artefact rows (`ADM-E-GAP-09`) pending |
+| Phase F — Migration Planning | `03 §6` phases 0–4; `03 §7` DU units; `UNITS.md`; `06 §1`; `05-model/ADM-PHASES.md` §6 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157): prepared `implementation_migration_plan` catalogue (26 entries: evolution phases 0–4, waves 1–4, measured migration files, programme/tranche/project plateaus) and measured migration ledger | Authored (#3157; session 20 2026-12-22) — prepared implementation and migration plan content for the seeded type `implementation_migration_plan` (catalog/f/hld, mandatory); highest committed migration `0289_produce_qc_result.sql` (migrate.rs pin 289); `ADM-F-GAP-01/02` closed; typed plateau rows, live artefact row and Phase-F `delivery_contract` live-pending (`ADM-F-GAP-03/04`) |
+| Phase G — Implementation Governance | `02 §4B` compliance review, waiver, `pm.route_gate`; C-U3 staleness; P-U3; `05-model/ADM-PHASES.md` §7 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157): prepared `compliance_review` catalogue (13 entries: six compliance levels, review/waiver/PDCA review calendar, Phase-G gate refusals, adopted governance baseline, prepared #3185 acts, contract chain) | Authored (#3157; session 20 2026-12-22) — prepared implementation governance content citing `COMPLIANCE_LEVELS`, the `migrations/0054_architecture.sql` review/waiver tables, the `0280`/`0283` PDCA review calendar, the gate refusals (`architecture_soi_missing`, `architecture_review_missing`, `architecture_artifact_model_stale`), `governance-baseline.md` status adopted and the read-only 2026-12-22 PT-2 measurement (100 of 153 live contracts without a compliance review); `ADM-G-GAP-01…04` closed; live G-07 coverage, live Design Board/waiver/SoI proofs, artefact rows and approvals live-pending (`ADM-G-GAP-05…07`) |
+| Phase H — Architecture Change Management | `02 §4B` (`project_register_item(kind='change')` or kata, `request_for_architecture`, end-of-tranche review); `05-model/ADM-PHASES.md` §3 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157): 7 change triggers, change unit CHG-01 with `architecture_change_request`/`architecture_requirement`, prepared `request_for_architecture` contract | Authored (#3157; session 19 2026-12-22) — change triggers, change unit/artefacts, Request for Architecture Work and the nine-block Lean Canvas (7 blocks sourced, 2 GAP) prepared; `ADM-H-GAP-03` closed; no live recording or approval claimed (`ADM-H-GAP-01, 02, 04` live-pending) |
+| Requirements management (continuous) | `02 §4B` (`governed_asset(kind='requirement')`, `requirements.*`, types condition/constraint/assumption/delta); prior RQ-01…14, CON-01…08; `05-model/ADM-PHASES.md` §4.3 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157): populated `requirements_catalog` (RQ-01…RQ-14, CON-01…CON-08) | Authored (#3157; session 19 2026-12-22) — requirements catalogue content populated; constraints typed `constraint`; every RQ typed from its definition with a `type_basis`; 8 constraint edges and the `RQ-04`, `RQ-11`, `RQ-12` edges authored (`ADM-A-GAP-03/04/05` closed) — see `TRACEABILITY.md` |
 | Architecture KPIs | `02 §3b` C-19 refusal counts, G-07 coverage | DECIDED 2026-12-19 — author the KPI set and heat-map criteria as follow-up under C-07/C-19/C-20 (P-BA-05); no targets invented |
 | Enterprise/domain/solution levels, RCDA | `02 §3` C-02/C-19/C-03 | DECIDED 2026-12-19 — adopt RCDA under C-02/C-19 (P-BA-07); level split not mapped |
 
@@ -311,7 +312,7 @@ flowchart LR
 | Re-issue integrity of the approved artefact | `01 §6` | v4 immutable; v5 is a new version + fresh verifier + receipt/measure + supersession via sanctioned action; re-author page via `documents.publish`; keep v4 evidence/test |
 | Retroactive traceability | `01 §6` | Old designs were not authored against AP; the crosswalk is the record; facts snapshots regenerate from source |
 | Governance theatre (approved row/model with no consequence) | `01 §6`; `02 §7`; `03 §8` | Snapshot↔SPEC↔model↔views↔evidence CI check; phase-advance refusal on stale binding; strict `campaign.create` refusal; refusal-count instrument; waiver owner+date; Board decision names revision hash |
-| Standards cosplay / profile expansion | `01 §6`; `02 §7` | Profile-scoped claim (30 kinds / 11 relationships); constraints = requirement tagged `constraint`; stages = `value_stream` elements; no `constraint`/`stage` element kinds or `restricts` relationship kind invented; owner decided 2026-12-19 (Table B #7) to extend the profile with the `plateau` kind and transition/Implementation & Migration elements (follow-up); §8.6 wording stands |
+| Standards cosplay / profile expansion | `01 §6`; `02 §7` | Profile-scoped claim (61 kinds / 11 relationships with the registry matrix since the 2026-12-22 decision); constraints = requirement tagged `constraint` in the package model; stages = `value_stream` elements; no `stage` element kind or `restricts` relationship kind invented; owner decided 2026-12-19 (Table B #7) to extend the profile with the `plateau` kind and transition/Implementation & Migration elements, and 2026-12-22 to lift the 29-kind deferral and transcribe the registry matrix; §8.6 wording stands |
 | Catalogue bloat / executive wallpaper | `02 §7` | 22 defined / 21 active (`C-11` DEFERRED); every active capability names a real consumer (AP-09); zero-use report retires; no L3 decomposition yet |
 | Capability vs process/value-stream conflation | `02 §7` | Capability = enduring ability; stages on `value_stream` elements; procedures in `procedure`; only 11 profile relationship kinds |
 | Capability vs AI-capability confusion | `02 §7` | `meta.catalogue_id` marks the business catalogue; one definition two usages; domain migration documented |
@@ -331,7 +332,7 @@ flowchart LR
 
 ## 12. Decisions recorded and adoption path `[N]` (from `06 §3`; owner decisions 2026-12-19)
 
-**Decisions recorded.** `DECISION-REGISTER.md` carries the **17 canonical owner decisions** as register rows `R-01…R-17` (a new register ID, not an owner numbering) and the eight Phase B positions `P-BA-01…P-BA-08`. **All 17 are signed by the owner on 2026-12-19; decision date and adoption date are 2026-12-19** (`DECISION-REGISTER.md` §1a, §2a, §2b, §3). Deviations and directions recorded: `DP-1…DP-13` folded into v5 now (R-02); no waiver — commitment to refactor from written reports that become GitHub issues (R-03); full catalogue adoption with a GitHub issue (R-04); SAFe value stream (project) and ArchiMate value stream (enterprise/domain, BMC-linked) as distinct concepts (R-05); TOGAF capability-based planning operating model (R-06); no seed import — the database is the truth (R-12, R-14); drop and refactor `business_capability` (R-15); add the trace meta column (R-17); Business layer adopted by extending C-U9/C-U6 (P-BA-01); 3 `artifact_type` rows via DB/migration (P-BA-08); Table B #2/#3/#6/#7 and Table C adopted; OUT catalogue authored now; OUT-04 keeps both goal edges; disconnected families get a source-grounded follow-up pass. Two non-blocking prior decisions — the profile stays permissive and content provenance is deferred — are recorded as "answered/deferred — not blocking", with the `plateau` profile extension noted (Table B #7).
+**Decisions recorded.** `DECISION-REGISTER.md` carries the **17 canonical owner decisions** as register rows `R-01…R-17` (a new register ID, not an owner numbering) and the eight Phase B positions `P-BA-01…P-BA-08`. **All 17 are signed by the owner on 2026-12-19; decision date and adoption date are 2026-12-19** (`DECISION-REGISTER.md` §1a, §2a, §2b, §3). Deviations and directions recorded: `DP-1…DP-13` folded into v5 now (R-02); no waiver — commitment to refactor from written reports that become GitHub issues (R-03); full catalogue adoption with a GitHub issue (R-04); SAFe value stream (project) and ArchiMate value stream (enterprise/domain, BMC-linked) as distinct concepts (R-05); TOGAF capability-based planning operating model (R-06); no seed import — the database is the truth (R-12, R-14); drop and refactor `business_capability` (R-15); add the trace meta column (R-17); Business layer adopted by extending C-U9/C-U6 (P-BA-01); 3 `artifact_type` rows via DB/migration (P-BA-08); Table B #2/#3/#6/#7 and Table C adopted; OUT catalogue authored now; OUT-04 keeps both goal edges; disconnected families get a source-grounded follow-up pass. Two non-blocking prior decisions — the profile stays permissive and content provenance is deferred — were recorded as "answered/deferred — not blocking", with the `plateau` profile extension noted (Table B #7); the owner's 2026-12-22 decision supersedes the permissive stance: all 61 element kinds and the registry relationship matrix are adopted (ruleset version 2).
 
 **Authority.** The Architecture Board approves the artefact under `SPEC_V2 §8.1`; the owner signs the decision record and adoption date. The session recorded the owner's answers; Architecture Board approval of the artefact remains under C-19 / `SPEC_V2 §8.1` and no Board approval row is claimed.
 
@@ -366,11 +367,13 @@ flowchart LR
 **Status:** **DECIDED — owner, 2026-12-19.** The owner signed the 17 canonical decisions and
 decided the Phase B positions (`P-BA-01…P-BA-08`) on 2026-12-19 (decision date and adoption date
 2026-12-19; `DECISION-REGISTER.md` §1a, §2a, §2b). The Business-layer content, its catalogues and
-matrices are adopted as the Phase B baseline. The ArchiMate model stays an offline draft (no
-`content_hash`, model_id, view_id, render, database row or live
-`models.*`/`architecture.artifacts_*` apply) until the C-U9/C-U6 extension and the DB-created
-`artifact_type` rows land; this page is not an ArchiMate certification or full TOGAF conformance
-claim.
+matrices are adopted as the Phase B baseline. BA1.1–BA1.2 (catalogues, capability × stage matrix,
+new roles BR-39/BR-40 and the 21-capability RACI) **landed locally in WP-8 (#3111, C-U9 session)**
+— prepared-only, no live/DB claim. BA1.3 — the C-U6/model-binding/DB half — **landed locally in WP-14 (#3164)**: migration 0282
+creates the DB `artifact_type` rows and 5 view bindings are declared. The ArchiMate model stays
+an offline draft (no `content_hash`, model_id, view_id, render, database row or live
+`models.*`/`architecture.artifacts_*` apply) until a live publish; this page is not an ArchiMate
+certification or full TOGAF conformance claim.
 
 **Shorthand used in this page.** `01`–`06` = `00-decisions/01-principles-authoritative.md` …
 `00-decisions/06-final-review-readiness.md`; `prior` = `01-prior/02-strategy-motivation-analysis.md`;
@@ -389,7 +392,10 @@ the sources; **UNVERIFIED** = named but not measurable offline.
 in the conveyor-tool project `docs/architecture/conveyor-strategy/` (manifest, model, bindings — one declared binding plus four unbound draft views;
 checked offline by `scripts/model-artefacts.py --check --project CONVEYOR-STRATEGY`). Mermaid
 viewpoints mirrored from that model are in `05-model/BUSINESS-VIEWPOINTS.md`. The Motivation +
-Strategy model is unchanged in `05-model/conveyor-target.archimate.json`.
+Strategy model is unchanged in `05-model/conveyor-target.archimate.json`. The Phase B baseline
+RACI (21 active capabilities + new programme roles BR-39/BR-40) is machine-checkable in
+`docs/architecture/programme/models/business_layer_raci.json` (`business-layer-raci/v1`,
+prepared locally in WP-8, live-pending).
 
 ---
 
@@ -505,7 +511,12 @@ BA-04 → BR-38 owner signatory; BA-05 → BR-01 SRO, BR-02 BCM, BR-31 Sponsorin
 BA-06 → BR-32 Programme Board seat; BA-07 → BR-16 Board chair, BR-17 Board member, BR-34 asset
 owner; BA-08 → BR-02, BR-03, BR-04, BR-05, BR-06, BR-19, BR-25; BA-09 → BR-11, BR-14, BR-24,
 BR-36, BR-37; BA-10 → BR-10, BR-23, BR-35; BA-11 → BR-26…BR-30. The model carries every edge with
-`meta.source`; no unsourced assignment is drawn.
+`meta.source`; no unsourced assignment is drawn. The WP-8 BA1.2 programme roles BR-39 and BR-40
+are model elements (`br-39`, `br-40`), catalogue entries in §3.2 and RACI seats in §3.3; their
+only edges are the source-stated assignment role→process (BR-39 → BP-14, BR-40 → BP-19) and
+business service→role serving edges (BS-16 → BR-39, BS-22 → BR-40); no actor→role edge is drawn
+because the §3.1 assignment facts name none. Model (BA1.1): 164 elements / 318 relationships /
+5 views, 40 business roles; the model-binding/DB half landed locally in BA1.3, WP-14 #3164.
 
 ### 3.2 Business roles `BR-nn`
 
@@ -549,6 +560,15 @@ BR-36, BR-37; BA-10 → BR-10, BR-23, BR-35; BA-11 → BR-26…BR-30. The model 
 | **BR-36** Solution architect | Delivery-level design and architecture inception; definition expert panel | `seed/definition-panel.json`; `CLAUDE.md` role table |
 | **BR-37** Business analyst | Project brief and analysis/architecture inception; always on the definition expert panel | `seed/definition-panel.json`; `CLAUDE.md` role table |
 | **BR-38** Owner (decision record signatory) | Signs the decision record and adoption date | `01 §3`; `SPEC V2 §6.8` |
+| **BR-39** T8 knowledge job seat | Pins knowledge packs, queries domain knowledge and maintains memory records under the knowledge owner (BR-21) | `02 §3a` C-16; §3.3 C-16; `future-state §2.2` BS-16 (S15/T8/T16); new in WP-8 BA1.2 (2026-12-21) |
+| **BR-40** C2 data-architecture owner seat | Holds the C2 data-architecture delivery seat for the data entity catalogue, ownership, classification, retention, lineage and quality rules with the data owner/steward (BR-19) | `02 §3a` C-22; §3.3 C-22; §4 C-22; §6 BS-22; §9 BO-18; new in WP-8 BA1.2 (2026-12-21) |
+
+**New programme roles (WP-8 BA1.2, 2026-12-21).** Two named source seats lacked a BR id and are
+added from the owner-role column: **BR-39** T8 knowledge job seat (`02 §3a` C-16; `future-state §2.2`
+BS-16) and **BR-40** C2 data-architecture owner seat (`02 §3a` C-22). They are model elements
+(`br-39`, `br-40`), catalogue entries and RACI seats; the model carries 164 elements / 318
+relationships / 5 views with 40 business roles, and the model-binding/DB half landed locally in
+BA1.3 (WP-14 #3164).
 
 **Role naming/source GAPS.** `seed/organisation.json` has 56 jobs (16 active, 40 draft; software
 37, HTA 9, media 10), while older `current-state §2.1` measured 50 jobs / 5 active; there is no
@@ -561,42 +581,52 @@ These are recorded, not resolved.
 
 **Reading rule.** No input seeds a live `raci_assignment` row per capability, and an owner role in
 `02 §3a` is **not** a RACI `A` cell (`SPEC V2 §4.7`; `02 §3d` business accountability is
-`capability.meta.owner_role`). The **target** accountable seat below is from `future-state §2.2`
-(applies P2-04…P2-08 as target accountability; the edit to `capability-model.md` is the Board's)
-for C-01…C-17 only; C-18…C-22 have no target row. **R and C/I are `not stated in source` for every
-capability** — no per-capability `R`/`C`/`I` seat is named; by `SPEC V2 §4.7` every subject needs
-≥1 `R`, so each blank is a real GAP to assign, not an implicit value.
+`capability.meta.owner_role`). The matrix below is the **assigned Phase B baseline RACI**, landed
+locally in WP-8 (#3111 BA1.2, C-U9 session) and machine-checkable in
+`docs/architecture/programme/models/business_layer_raci.json` (`business-layer-raci/v1`, the same
+21 rows and BR ids). The `A` seat follows the target accountable seat in `future-state §2.2` for
+C-01…C-17 (which applies P2-04…P2-08 as target accountability; the edit to `capability-model.md`
+is the Board's); where the target names a group (`C-01`) one `A` is chosen and its basis recorded
+in the JSON, and where the target is `accountable seat (R-H12)` the `A` seat is BR-12 with the
+specific owner-role seat as `R`. For C-18…C-22 the `A` seat is assigned from the owner-role
+column with its basis recorded in the JSON. Every active row has exactly one `A`, ≥1 `R` with
+`R ≠ A` (`SPEC V2 §4.7`; no D77 sole-holder exception is needed or assigned), and `C`/`I` seats
+where grounded in the sources. **Live `raci_assignment` rows are NOT written or claimed —
+live-pending** (no database row, approval or authority row is written here).
 
 **Owner decision (2026-12-19, P-BA-04).** Adopt the RACI matrix and assign the seats now: derive
 and create new roles and RACI as part of the business architecture of the conveyor development
 programme — fill the R/C/I cells and the C-18…C-22 target accountable seats from the existing
-owner roles and new roles where needed. The cells below remain the as-authored baseline until
-that follow-up unit lands.
+owner roles and new roles where needed. **Assigned locally in WP-8 (#3111 BA1.2, C-U9 session,
+2026-12-21):** the RACI rows and new roles BR-39/BR-40 in §3.2 are part of the Phase B baseline,
+prepared-only; live `raci_assignment` rows remain live-pending.
 
-| Capability | Owner role (`02 §3a`) | Target accountable seat `[T, not live]` (`future-state §2.2`) | R | C / I |
+| Capability | Owner role (`02 §3a`) | Accountable seat `A` `[T, not live]` | R | C / I |
 |---|---|---|---|---|
-| C-01 | SRO, BCM, programme manager | SRO/BCM/programme manager (R-H01–R-H03) | GAP (not stated) | GAP (not stated) |
-| C-02 | programme architect; Board chair | programme architect (R-H04); Board chair seat at the sitting | GAP | GAP |
-| C-03 | project manager; PM job | project manager / PM job (R-H06) | GAP | GAP |
-| C-04 | bound job; implementer seat | implementer / bound job (R-H10) | GAP | GAP |
-| C-05 | meeting chair; `governance_body` | accountable seat (R-H12); `governance_body` is convener, not the seat | GAP | GAP |
-| C-06 | accountable seat (RACI `A`); position holder | RACI `A` (R-H12) | GAP | GAP |
-| C-07 | quality manager; kata owner | quality manager / kata owner (R-H05, R-H08) | GAP | GAP |
-| C-08 | toolkit owner per service | accountable seat (R-H12) | GAP | GAP |
-| C-09 | development job; release gate | release-manager seat (R-H12), not the gate | GAP | GAP |
-| C-10 | M4 accountable seat | accountable seat (R-H12); M4 | GAP | GAP |
-| C-11 | M3 accountable seat (DEFERRED) | — deferred, not seeded active (`O-11`) | — | — |
-| C-12 | M5A/M5T/M5V/ASSET seat | accountable seat (R-H12); M5A/M5T/M5V | GAP | GAP |
-| C-13 | M5B seat | accountable seat (R-H12); M5B | GAP | GAP |
-| C-14 | M5C seat | accountable seat (R-H12); M5C | GAP | GAP |
-| C-15 | W1 seat | accountable seat (R-H12); W1 | GAP | GAP |
-| C-16 | knowledge owner; T8 job | accountable seat (R-H12); S15/T8/T16 | GAP | GAP |
-| C-17 | A1/channel owner | accountable seat (R-H12); S06b–d, A1 | GAP | GAP |
-| C-18 | programme architect (lead); strategy-architect; Board approves | no target row (C-18 new) | GAP | GAP |
-| C-19 | Architecture Board; programme architect staffs; independent approver | no target row | GAP | GAP |
-| C-20 | programme manager + programme architect; SRO/BCM; Board | no target row | GAP | GAP |
-| C-21 | BCM owns; SRO accepts realisation | no target row | GAP | GAP |
-| C-22 | data owner/steward; C2 owner; programme architect | no target row | GAP | GAP |
+| C-01 | SRO, BCM, programme manager | BR-01 SRO | BR-03 programme manager | C: BR-02 BCM; I: BR-31 Sponsoring Group seat, BR-32 Programme Board seat |
+| C-02 | programme architect; Board chair | BR-04 programme architect | BR-05 PMO lead, BR-25 Strategy architect, BR-36 Solution architect, BR-37 Business analyst | C: BR-16 Architecture Board chair, BR-17 Architecture Board member |
+| C-03 | project manager; PM job | BR-07 project manager | BR-33 PM job | C: BR-14 Independent approver |
+| C-04 | bound job; implementer seat | BR-11 Implementer / bound job | BR-24 Development job | C: BR-14 Independent approver |
+| C-05 | meeting chair; `governance_body` | BR-12 Accountable seat (RACI A) | BR-15 Meeting chair | C: BR-16 Architecture Board chair, BR-17 Architecture Board member |
+| C-06 | accountable seat (RACI `A`); position holder | BR-12 Accountable seat (RACI A) | BR-13 Position holder / tenant seat holder | C: BR-07 Project manager |
+| C-07 | quality manager; kata owner | BR-06 Quality manager | BR-08 Kanban coach, BR-09 Kata owner | C: BR-10 Operations / on-call engineer |
+| C-08 | toolkit owner per service | BR-12 Accountable seat (RACI A) | BR-20 Toolkit owner (per service) | — |
+| C-09 | development job; release gate | BR-23 Release manager / release gate | BR-10 Operations / on-call engineer, BR-24 Development job | C: BR-35 Incident commander |
+| C-10 | M4 accountable seat | BR-12 Accountable seat (RACI A) | BR-26 M4 marketing accountable seat | C: BR-25 Strategy architect; I: BR-27 Content production seats |
+| C-12 | M5A/M5T/M5V/ASSET seat | BR-12 Accountable seat (RACI A) | BR-27 Content production seats | C: BR-26 M4 marketing accountable seat |
+| C-13 | M5B seat | BR-12 Accountable seat (RACI A) | BR-28 Content analysis seat | C: BR-26 M4 marketing accountable seat |
+| C-14 | M5C seat | BR-12 Accountable seat (RACI A) | BR-29 Website review seat | C: BR-30 Web presence seat |
+| C-15 | W1 seat | BR-12 Accountable seat (RACI A) | BR-30 Web presence seat | — |
+| C-16 | knowledge owner; T8 job | BR-12 Accountable seat (RACI A) | BR-21 Knowledge owner, BR-39 T8 knowledge job seat | C: BR-09 Kata owner |
+| C-17 | A1/channel owner | BR-12 Accountable seat (RACI A) | BR-22 Channel owner / A1 seat | — |
+| C-18 | programme architect (lead); strategy-architect; Board approves | BR-04 programme architect | BR-25 Strategy architect | C: BR-16 Architecture Board chair, BR-17 Architecture Board member |
+| C-19 | Architecture Board; programme architect staffs; independent approver | BR-16 Architecture Board chair | BR-04 programme architect | C: BR-14 Independent approver, BR-17 Architecture Board member, BR-34 Asset owner (waiver accepting owner) |
+| C-20 | programme manager + programme architect; SRO/BCM; Board | BR-03 programme manager | BR-04 programme architect | C: BR-01 SRO, BR-02 BCM, BR-16 Architecture Board chair |
+| C-21 | BCM owns; SRO accepts realisation | BR-02 BCM | BR-18 Benefit owner | C: BR-01 SRO |
+| C-22 | data owner/steward; C2 owner; programme architect | BR-19 Data owner / steward | BR-04 programme architect, BR-40 C2 data-architecture owner seat | — |
+
+**Deferred capability.** `C-11` (Sales) is DEFERRED (`O-11`) and has no RACI row here (`BS-11` is
+deferred with it); it is not an active capability and no RACI `A`/`R`/`C`/`I` seat is assigned.
 
 **Architecture-process accountability facts (sourced).**
 
@@ -719,7 +749,10 @@ blank = no trace line in the source. `C-11` is excluded (DEFERRED). `ST-14` is d
 
 Sources by row: `02 §3b` (all rows); `ST-xx` names `prior §3.10`. Gaps: the matrix has no
 `C-11` row (deferred) and no `ST-14` mark; the earlier `02 §4B` claim that a matrix existed was a
-GAP (now supplied as PROPOSED from the existing text, not a new trace).
+GAP (now supplied as PROPOSED from the existing text, not a new trace). The machine-readable copy
+is `docs/architecture/programme/models/business_layer_raci.json` (`capability_stage_matrix`, WP-8
+BA1.1) and is cross-checked against this table and the model by
+`scripts/ci/tests/business_layer_extension.sh BA1.1`.
 
 ---
 
@@ -906,7 +939,11 @@ coverage/evidence rows, compliance-review coverage (G-07: 100 of 151 live contra
 review, measured 2026-12-16), refusal counts and metering/billing rows (`02 §4B`; `02 §3b` C-19;
 `SPEC V2 §8.3`). The owner decided on 2026-12-19 to author the architecture KPI set / indicator
 catalogue (frequency, method, target) and the capability heat-map criteria as follow-ups under
-C-07/C-19/C-20 (P-BA-05); no KPI target is invented here.
+C-07/C-19/C-20 (P-BA-05); no KPI target is invented here. Both are **authored (#3121,
+2026-12-21)** in `05-model/KPI-HEATMAP-VIEW.md` §1–§2: the seven slide-49 indicators carry
+indicator, frequency, method and target columns with every unsourced value explicit GAP, and the
+heat-map cost/importance/maturity criteria and required data are recorded with their gaps
+(`KPI-GAP-01…KPI-GAP-08`).
 
 **Escalation and governance.** Decisions follow `AP-01` (rule → laya → generation → human), gates
 enforce dual control (`AP-03`), an unmet authority resolves through the position chain
@@ -929,8 +966,8 @@ the owner decided the PROPOSED items on 2026-12-19 (see §13).
 | Architecture process: adapted ADM and RCDA | ADM process represented (BP-02, BP-03); RCDA **DECIDED 2026-12-19** — adopt under C-02/C-19 (follow-up; unit and procedure map to be named) | §8; `03-sources/06-framework-application.md` Table B #1 |
 | Stakeholder viewpoints and views | Business-layer Mermaid views + model views supplied as DRAFT; stakeholder-map edges remain GAP | §14; `05-model/BUSINESS-VIEWPOINTS.md`; `docs/architecture/conveyor-strategy/` |
 | Architecture framework: adapted TOGAF and RCDA | TOGAF ADM applied (Phase A–H map in `ARCHITECTURE-VISION.md` §8); RCDA **DECIDED 2026-12-19** — adopt under C-02/C-19 | `ARCHITECTURE-VISION.md` §8; `03-sources/06-framework-application.md` |
-| RACI accountability matrix | Supplied from existing owner seats/roles; **DECIDED 2026-12-19** — adopt and derive/create new roles and RACI in the conveyor development programme; unknown cells filled by the follow-up | §3 |
-| Architecture performance metrics and KPIs | Existing measures named in §10; KPI set **DECIDED 2026-12-19** — author as follow-up under C-07/C-19/C-20 (P-BA-05) | §10; `03-sources/06-framework-application.md` Table B #8 |
+| RACI accountability matrix | **DECIDED 2026-12-19** — adopt and derive/create new roles and RACI in the conveyor development programme; **assigned 2026-12-21 in WP-8 (#3111 BA1.2, C-U9 session):** 21 active capabilities + new roles BR-39/BR-40 in §3.3 and `docs/architecture/programme/models/business_layer_raci.json`; prepared-only, live `raci_assignment` rows live-pending | §3; `docs/architecture/programme/models/business_layer_raci.json` |
+| Architecture performance metrics and KPIs | Existing measures named in §10; KPI set **authored** (#3121, 2026-12-21) in `05-model/KPI-HEATMAP-VIEW.md` §1 (targets GAP — no target invented) | §10; `05-model/KPI-HEATMAP-VIEW.md` §1; `03-sources/06-framework-application.md` Table B #8 |
 | Governance framework incl. governance and escalation processes | Mechanisms exist (decision ladder AP-01, Board, compliance review, waiver, position-chain escalation); Board charter, compliance categories/waiver cycle and contract chain **DECIDED 2026-12-19** — adopt all in C-19/C-02/C-U3 (P-BA-06) | §8; `ARCHITECTURE-VISION.md` §8; `03-sources/06-framework-application.md` Table B #4/#5 |
 
 ---
@@ -952,7 +989,7 @@ no invented artefact.
 | Catalog | Business Capabilities | Covered | §4 `C-01…C-22` |
 | Catalog | Value Stream Stages | Covered | §5 `ST-01…ST-14` |
 | Catalog | Driver/Goal/Objective | Covered in the package | `ARCHITECTURE-VISION.md` §2, §4; `05-model/conveyor-target.archimate.json` |
-| Catalog | Contract/Measure | Partial (decided 2026-12-19; KPI set follow-up) | §10 |
+| Catalog | Contract/Measure | Partial — KPI set **authored** (#3121, 2026-12-21) in `05-model/KPI-HEATMAP-VIEW.md` §1 (frequency/method/target GAP — no target invented) | §10; `05-model/KPI-HEATMAP-VIEW.md` §1 |
 | Matrix | Business Interaction | Partial | process↔actor interactions in §8/§14 views; no separate interaction kind |
 | Matrix | Actor/Role | Covered (decided 2026-12-19) | §3; model view `view-actor-role-process` |
 | Matrix | Value Stream/Capability | Covered | §5 capability × stage matrix |
@@ -962,10 +999,10 @@ no invented artefact.
 | Diagram | Business Service/Information | Partial (decided 2026-12-19) | service→object coupling shown by process access in §8/§9 and `view-business-footprint`; no dedicated service-information view authored |
 | Diagram | Functional Decomposition | Covered as DRAFT model view; **DECIDED 2026-12-19** — `artifact_type` row via DB/migration (P-BA-08), then view bound | `view-functional-decomposition`; §7 |
 | Diagram | Product Lifecycle | **GAP** — no lifecycle states for products in sources; not invented | — |
-| Diagram | Business Model (Canvas) | **DECIDED 2026-12-19** — adopted (Table C flip); author as follow-up | `03-sources/06-framework-application.md` Table C |
+| Diagram | Business Model (Canvas) | **DECIDED 2026-12-19** — adopted (Table C flip); authored as package content (#3116) in `05-model/STRATEGY-ARTEFACTS.md` §1 (cells GAP) | `05-model/STRATEGY-ARTEFACTS.md` §1; `03-sources/06-framework-application.md` Table C |
 | Diagram | Business Capability Map | Covered as DRAFT model view (bound) | `business_capability_map` binding; §4 |
 | Diagram | Value Stream Map | Covered as DRAFT view | §5; model view `view-value-stream-process` (viewpoint "Value Stream") |
-| Diagram | Goal/Objective/Service | **DECIDED 2026-12-19** — adopt as follow-up (P-BA-05); service metric per goal not yet authored | — |
+| Diagram | Goal/Objective/Service | **ADOPTED 2026-12-19** (`P-BA-05`); **authored** (#3121, 2026-12-21) as package view `05-model/KPI-HEATMAP-VIEW.md` §3 and `05-model/VIEWPOINTS.md` (h) — 12 goals ↔ 21 active services, 37 derived links; service metric per goal GAP | `05-model/KPI-HEATMAP-VIEW.md` §3; `05-model/VIEWPOINTS.md` (h) |
 | Diagram | Business Use Case | **Not adopted** — UML subject (`business_use_case` is a UML key), outside this ArchiMate Phase B | `archimate-modeller` skill |
 | Diagram | Organization Decomposition / Organization maps | Partial | §3 actor/role; department structure from `seed/organisation.json` only (as-is measurement `current-state §2.1`) |
 | Diagram | Process Flow | Partial — Mermaid process map in §8/§14; no BPMN process flow authored | — |
@@ -979,16 +1016,32 @@ All eight positions were PROPOSED in this draft; the owner decided them on 2026-
 date and adoption date 2026-12-19; `DECISION-REGISTER.md` §2a). Nothing decided in
 `00-decisions/01–03` is changed.
 
-| ID | Position | Owner decision (2026-12-19) | Follow-up / affects | Source |
-|---|---|---|---|---|
-| **P-BA-01** | Adopt the Business layer in the programme architecture | **DECIDED** — adopt the Business layer; extend C-U9 and C-U6 scopes with Business-layer elements | C-U9, C-U6; model split (256 KiB cap) | `03-sources/06-framework-application.md` Table B #10; `02` addendum B; §14 |
-| **P-BA-02** | Adopt business-service catalogue `BS-01…BS-22` | **DECIDED** — adopt 21 active; `BS-11` deferred with `C-11`; BS-18…BS-22 included | C-18…C-22; service-catalogue draft | `service-catalogue §2`; `02 §3a`; §6 |
-| **P-BA-03** | Adopt actor/role/function/process/object catalogues | **DECIDED** — adopt all five catalogues (BA, BR, BF, BP, BO) as baseline; owner-seat names confirmed | C-06, C-19; §3, §7–§9 | §3–§9 |
-| **P-BA-04** | Adopt the RACI matrix and capability × stage matrix | **DECIDED** — adopt both and assign seats now: derive and create new roles and RACI as part of the business architecture of the conveyor development programme (fill R/C/I and C-18…C-22 accountable seats) | C-06, C-20; §3, §5 | `02 §3b`; `SPEC V2 §4.7` |
-| **P-BA-05** | KPI/measure set, capability heat-map criteria, Goal/Objective/Service view | **DECIDED** — adopt all three as follow-ups under C-07/C-19/C-20; no invented targets | C-07, C-19, C-20 | Table B #8/#9; §10 |
-| **P-BA-06** | Board charter, compliance categories + waiver cycle, contract chain | **DECIDED** — adopt all in C-19/C-02/C-U3 | C-19; `ARCHITECTURE-VISION.md` §8 | Table B #4/#5; `deck 1 slide 11, 13, 14–16` |
-| **P-BA-07** | RCDA solution-architecture decision cycle and runway | **DECIDED** — adopt under C-02/C-19; name the unit and procedure map | C-02, C-19 | Table B #1; `deck 1 slide 4, 32–35` |
-| **P-BA-08** | Publication route, binding ownership, missing Phase B `artifact_type` rows | **DECIDED** — keep the separate Phase B draft; create the 3 `artifact_type` rows (`business_footprint`, `functional_decomposition`, `value_stream_stages`) via DB/migration, not a seed file; bind the 4 other views; no live publish/hash until C-U9/C-U6 | C-U9, C-U6; model 256 KiB cap; `artifact_type` standard | `03 §3.1`; `archimate-modeller` skill; `crates/store/src/architecture.rs` |
+| ID | Position | Owner decision (2026-12-19) | Follow-up / affects | Landing status (prepared locally, 2026-12-21) | Source |
+|---|---|---|---|---|---|
+| **P-BA-01** | Adopt the Business layer in the programme architecture | **DECIDED** — adopt the Business layer; extend C-U9 and C-U6 scopes with Business-layer elements | C-U9, C-U6; model split (256 KiB cap) | **BA1.1/BA1.2 landed locally in WP-8 (C-U9 session, #3111):** Business-layer content is extended in the Phase B `docs/architecture/conveyor-strategy/models/business_hld.archimate.json` (164 elements / 318 relationships / 5 views, 40 BR roles incl. `br-39`/`br-40`) + §3–§9 catalogues and §5 matrix; the programme strategy model `docs/architecture/programme/models/programme_strategy.archimate.json` (WP-8, #3151 C-U9) references this Business-layer model via `meta.business_layer.model` and does not absorb the Business layer under the 256 KiB `revision.content` cap. **BA1.3 — the C-U6/model-binding/DB half — landed locally in WP-14 (#3164):** migration 0282 creates the three `artifact_type` rows and the four remaining views are bound (5 bound views); no live publish/hash/DB row. | `03-sources/06-framework-application.md` Table B #10; `02` addendum B; §14 |
+| **P-BA-02** | Adopt business-service catalogue `BS-01…BS-22` | **DECIDED** — adopt 21 active; `BS-11` deferred with `C-11`; BS-18…BS-22 included | C-18…C-22; service-catalogue draft | **BA1.1/BA1.2 landed locally in WP-8 (C-U9 session, #3111):** §6 catalogue BS-01…BS-22 with 21 active and `BS-11` deferred/absent from the model; §3.3 RACI assigns the service seats. **BA1.3 (model-binding/DB half) landed locally in WP-14 (#3164):** migration 0282 and 5 bound views; no live publish/hash/DB row. | `service-catalogue §2`; `02 §3a`; §6 |
+| **P-BA-03** | Adopt actor/role/function/process/object catalogues | **DECIDED** — adopt all five catalogues (BA, BR, BF, BP, BO) as baseline; owner-seat names confirmed | C-06, C-19; §3, §7–§9 | **BA1.1/BA1.2 landed locally in WP-8 (C-U9 session, #3111):** §3.1 BA 11, §3.2 BR-01…BR-40 (new programme roles BR-39/BR-40), §7 BF 14, §8 BP 19, §9 BO 21; §3.3 RACI assigned. **BA1.3 (model-binding/DB half) landed locally in WP-14 (#3164):** migration 0282 and 5 bound views; no live publish/hash/DB row. | §3–§9 |
+| **P-BA-04** | Adopt the RACI matrix and capability × stage matrix | **DECIDED** — adopt both and assign seats now: derive and create new roles and RACI as part of the business architecture of the conveyor development programme (fill R/C/I and C-18…C-22 accountable seats) | C-06, C-20; §3, §5 | **BA1.1/BA1.2 landed locally in WP-8 (C-U9 session, #3111):** §3.3 RACI assigned for all 21 active capabilities (one `A`, ≥1 `R` with `R ≠ A`, `C`/`I` where grounded), new roles BR-39/BR-40, machine-checkable `docs/architecture/programme/models/business_layer_raci.json` (`business-layer-raci/v1`: RACI 21 rows + `capability_stage_matrix` 21 rows matching §5); §5 matrix verified (21 active rows, no C-11 row, no ST-14 mark). Live `raci_assignment` rows are NOT written — **live-pending**. **BA1.3 landed locally in WP-14 (#3164):** migration 0282 and 5 bound views; live `raci_assignment` rows stay live-pending. | `02 §3b`; `SPEC V2 §4.7` |
+| **P-BA-05** | KPI/measure set, capability heat-map criteria, Goal/Objective/Service view | **DECIDED** — adopt all three as follow-ups under C-07/C-19/C-20; no invented targets | C-07, C-19, C-20 | Not changed by WP-8 BA1.1–BA1.2; KPI set authored (#3121, 2026-12-21) in `05-model/KPI-HEATMAP-VIEW.md`. | Table B #8/#9; §10 |
+| **P-BA-06** | Board charter, compliance categories + waiver cycle, contract chain | **DECIDED** — adopt all in C-19/C-02/C-U3 | C-19; `ARCHITECTURE-VISION.md` §8 | Not changed by WP-8 BA1.1–BA1.2. | Table B #4/#5; `deck 1 slide 11, 13, 14–16` |
+| **P-BA-07** | RCDA solution-architecture decision cycle and runway | **DECIDED** — adopt under C-02/C-19; name the unit and procedure map | C-02, C-19 | Not changed by WP-8 BA1.1–BA1.2. | Table B #1; `deck 1 slide 4, 32–35` |
+| **P-BA-08** | Publication route, binding ownership, missing Phase B `artifact_type` rows | **DECIDED** — keep the separate Phase B draft; create the 3 `artifact_type` rows (`business_footprint`, `functional_decomposition`, `value_stream_stages`) via DB/migration, not a seed file; bind the 4 other views; no live publish/hash until C-U9/C-U6 | C-U9, C-U6; model 256 KiB cap; `artifact_type` standard | **BA1.1/BA1.2 landed locally in WP-8 (C-U9 session, #3111):** catalogues/matrix/RACI prepared; no live publish/hash/DB claim. **BA1.3 landed locally in WP-14 (#3164):** the 3 `artifact_type` rows (`business_footprint`, `functional_decomposition`, `value_stream_stages`) are created by DB/migration 0282 and the 4 remaining view bindings (5 views bound total) are declared in the manifest; no live publish/hash/DB claim. | `03 §3.1`; `archimate-modeller` skill; `crates/store/src/architecture.rs` |
+
+**WP-8 landing (prepared locally, 2026-12-21).** #3111 BA1.1–BA1.2 (C-U9 session) landed locally
+in the shared lane: the Business-layer content is extended in the Phase B
+`docs/architecture/conveyor-strategy/models/business_hld.archimate.json` (164 elements / 318
+relationships / 5 views, 40 business roles incl. `br-39`/`br-40`) with this page's §3–§9
+catalogues and §5 matrix; the programme strategy model
+`docs/architecture/programme/models/programme_strategy.archimate.json` (WP-8, #3151 C-U9)
+references this Business-layer model via `meta.business_layer.model` and does not absorb the
+Business layer under the 256 KiB `revision.content` cap; the new roles BR-39/BR-40, the 21-row
+RACI and the `capability_stage_matrix` are recorded in §3.2–§3.3 and
+`docs/architecture/programme/models/business_layer_raci.json`. **BA1.3 — the C-U6/model-binding/DB
+half — landed locally in WP-14 (#3164):** migration 0282 creates the 3 `artifact_type` rows
+(`business_footprint`, `functional_decomposition`, `value_stream_stages`) and the 4 remaining
+view bindings (5 views bound total) are declared in `docs/architecture/conveyor-strategy/`. No
+live `models.*`/`architecture.artifacts_*` create, validate, publish, render or hash and no live
+`raci_assignment` row is written or claimed — prepared-only, live-pending.
 
 **Other decisions and directions recorded 2026-12-19.**
 
@@ -1012,30 +1065,39 @@ date and adoption date 2026-12-19; `DECISION-REGISTER.md` §2a). Nothing decided
   management.
 
 **Remaining carried gaps.** `C-11`/`BS-11` and `ST-14` deferred; benefit baselines mostly
-unmeasured (G-06); 100 of 151 live contracts lack a compliance review (G-07); the Business-layer
-model is not yet published (no `content_hash`; bindings and views after the DB-created
-`artifact_type` rows and the C-U9/C-U6 extension); department-level capability→organisation
-mapping, Product Lifecycle, Event/Product kinds and Business Use Case remain GAP/not adopted.
+unmeasured (G-06); 100 of 151 live contracts lack a compliance review (G-07); BA1.1–BA1.2 landed
+locally in WP-8 (#3111, C-U9 session) and BA1.3 landed locally in WP-14 (#3164) — migration
+0243 and 5 bound views — but the Business-layer model is not yet published (no `content_hash`,
+live-pending); live `raci_assignment` rows are live-pending; department-level
+capability→organisation mapping, Product Lifecycle, Event/Product kinds and Business Use Case
+remain GAP/not adopted.
 
 ## 14. Phase B model, views and verification
 
 **Source of record.** `docs/architecture/conveyor-strategy/` — `manifest.json`,
-`models/business_hld.archimate.json`, one artefact binding (`business_capability_map`), `README.md` (conveyor-tool layout read by `scripts/model-artefacts.py`).
+`models/business_hld.archimate.json`, five artefact bindings (`business_capability_map`,
+`business_footprint`, `functional_decomposition`, `actor_role_process`, `value_stream_stages`),
+`README.md` (conveyor-tool layout read by `scripts/model-artefacts.py`).
 
-- **Model:** DRAFT ArchiMate 3.2 `phase_code: b`, `plateau: hld`; **162 elements** — 21 active
+- **Model:** DRAFT ArchiMate 3.2 `phase_code: b`, `plateau: hld`; **164 elements** — 21 active
   capabilities `c-01…c-10`, `c-12…c-22` (Strategy reference slice; `c-11` absent), 3 value streams
-  `vs-01…vs-03`, 14 stages `st-01…st-14`, 11 business actors `ba-01…ba-11`, 38 business roles
-  `br-01…br-38`, 14 business functions `bf-01…bf-14`, 19 business processes `bp-01…bp-19`,
-  21 business services `bs-01…bs-10`, `bs-12…bs-22` (`bs-11` absent), 21 business objects
-  `bo-01…bo-21` — and **314 relationships** (`assignment`, `realization`, `serving`, `access`,
-  `triggering`, plus the Strategy reference `composition`/`flow`), every one carrying `meta.source`.
+  `vs-01…vs-03`, 14 stages `st-01…st-14`, 11 business actors `ba-01…ba-11`, 40 business roles
+  `br-01…br-40` (BA1.1 adds `br-39` T8 knowledge job seat and `br-40` C2 data-architecture owner
+  seat with assignment edges to BP-14/BP-19 and serving edges from BS-16/BS-22; no actor→role
+  edge is stated in the sources), 14 business functions `bf-01…bf-14`, 19 business processes
+  `bp-01…bp-19`, 21 business services `bs-01…bs-10`, `bs-12…bs-22` (`bs-11` absent), 21 business
+  objects `bo-01…bo-21` — and **318 relationships** (`assignment`, `realization`, `serving`,
+  `access`, `triggering`, plus the Strategy reference `composition`/`flow`), every one carrying
+  `meta.source`. The machine-readable `capability_stage_matrix` and RACI live in
+  `docs/architecture/programme/models/business_layer_raci.json`; the model-binding/DB half landed
+  locally in BA1.3 (WP-14 #3164): migration 0282 and the five bound views; no live publish.
 - **Model views (5 `archimate_view` objects):** `view-business-capability-map` (Capability Map),
   `view-business-footprint` (Business Footprint), `view-functional-decomposition` (Functional
   Decomposition), `view-actor-role-process` (Business Footprint), `view-value-stream-process`
-  (Value Stream). One binding is declared: `business_capability_map` (`entries_from_view: true`);
-  the other four views are unbound draft views because the seeded `artifact_type` standard has
-  only `business_capability_map` for Phase B (creating the `business_footprint`,
-  `functional_decomposition` and `value_stream_stages` rows is part of P-BA-08, owner-decided
+  (Value Stream). Five bindings are declared (one per view, `entries_from_view: true`):
+  `business_capability_map`, `business_footprint` (two views: the footprint and
+  `actor_role_process`), `functional_decomposition` and `value_stream_stages`; the three missing
+  Phase B `artifact_type` rows are created by DB/migration 0282 (P-BA-08, owner-decided
   2026-12-19: via DB/migration, not a seed file).
 - **Mermaid companion:** `05-model/BUSINESS-VIEWPOINTS.md` — 8 diagrams mirroring the model
   (capability map by 7 domains, service→capability, actor→role, functional decomposition,
@@ -1048,8 +1110,10 @@ mapping, Product Lifecycle, Event/Product kinds and Business Use Case remain GAP
 - **Not claimed:** no live `models.validate`/`models.publish`/`models.render`, no
   `architecture.artifacts_*` row, no `content_hash`/`model_id`/`view_id`/`graph_hash`/
   `render_sha256`, no database row. The Phase B positions are owner-decided 2026-12-19 (`P-BA-01`,
-  `P-BA-08`); the model stays an offline draft until the C-U9/C-U6 extension and the DB-created
-  `artifact_type` rows land; profile legality only, not full ArchiMate/TOGAF certification.
+  `P-BA-08`); BA1.1–BA1.2 landed locally in WP-8 (#3111, C-U9 session); BA1.3 landed locally in WP-14
+  (#3164): migration 0282 creates the DB `artifact_type` rows and five view bindings are
+  declared; the model remains an offline draft with no live publish/hash; profile legality
+  only, not full ArchiMate/TOGAF certification.
 
 **Carried source conflicts (owner direction 2026-12-19).** Campaign/lead service presence,
 `W1` acceptance status and `ops.host_*` availability are not resolved as paper edits: the new
@@ -1126,7 +1190,7 @@ These two prior-report decisions (`01-prior/01` §10, report decision numbers 9 
 
 | Legacy ID | Decision | Disposition | Blocks | Source |
 |---|---|---|---|---|
-| Report decision 9 (profile legality) | Keep the profile permissive (same-layer structural rule only) and `constraint`/`meaning`/`value`/junctions/`plateau` deferred; do not invest in the full 30×11 validity matrix. | **answered/deferred — not blocking** (recommended: keep permissive; `06 §3` note). Owner decision 2026-12-19 (Table B #7): **extend the profile with the `plateau` kind** and transition/Implementation & Migration elements; the rest of the permissive stance stands. | none | `01-prior/01 §10` item 9; `06 §3` note; `04 §6`; `03-sources/06-framework-application.md` Table B #7 |
+| Report decision 9 (profile legality) | Keep the profile permissive (same-layer structural rule only) and `constraint`/`meaning`/`value`/junctions/`plateau` deferred; do not invest in the full 30×11 validity matrix. | **answered/deferred — not blocking** (recommended: keep permissive; `06 §3` note). Owner decision 2026-12-19 (Table B #7): **extend the profile with the `plateau` kind** and transition/Implementation & Migration elements; the rest of the permissive stance stood. Superseded by the owner decision 2026-12-22: all 61 ArchiMate 3.2 element kinds and the registry relationship-legality matrix are adopted (`ARCHITECTURE-VISION.md` §/8.6, `05-model/README.md`). | none | `01-prior/01 §10` item 9; `06 §3` note; `04 §6`; `03-sources/06-framework-application.md` Table B #7 |
 | Report decision 10 (content provenance) | Defer whether `site.plan`, `blog.start`, `produce.brief` accept `campaign_id`; card→campaign metadata is enough for now. | **answered/deferred — not blocking** (recommended: defer; revisit later) | none | `01-prior/01 §10` item 10; `06 §3` note |
 
 ## 2a. Business architecture positions (owner-decided 2026-12-19)
@@ -1203,6 +1267,8 @@ Recorded from the owner's decision interview on 2026-12-19. Authority: the Archi
 
 **How to read.** A skeleton in `00-decisions` is a **unit proposal, not an issue body** (`06 §2`): every story must carry the literal `so that`, Gherkin `@verify` scenarios with routed `Verify:`, INVEST evidence and a per-`@verify` DoD row before `python3 scripts/ci/board.py --contract-body <body>` / `--dor` passes (`06 §2`, `§3`). `CU#` is a prior-report alias with a **different** meaning from `C-U#` (not identity); the "Absorbs / aliases" column is the crosswalk.
 
+**Scope boundary (expected, not a gap).** The 14 units build conveyor's ADM and governance for the enterprise's own architecture records; they do not govern the TOGAF standard's own evolution (The Open Group Architecture Forum, how TOGAF's own artefacts change). The artefacts are there; the framework's governance is missing.
+
 ## 1. The 14 canonical units
 
 | Unit | Scope (one line) | Absorbs / aliases (prior CU#, DU1–6, merged units) | Depends on | Wave | Migration | Source § | Remaining contract gaps (`06 §2` codes where known) |
@@ -1258,6 +1324,8 @@ Recorded from the owner's decision interview on 2026-12-19. Authority: the Archi
 
 **How to read.** Source shorthand: `01` = `00-decisions/01-principles-authoritative.md`, `02` = `00-decisions/02-capability-catalogue-decision.md`, `03` = `00-decisions/03-data-architecture-evolution.md`, `04`/`05`/`06` = audit and final reviews, `prior` = `01-prior/02-strategy-motivation-analysis.md` (§3 inventory, §4 chains, §5 gaps), `report-plan` = `01-prior/01-strategy-motivation-report-plan.md`.
 **Verified vs claimed.** "Verified" below means **stated with a section citation in a decision or review doc in this package** (line citations in those docs are pinned to `origin/main` `719bff5352` / `d1e3b86951` and are to be refreshed at pickup, NT-1). "Claimed" means stated only in a prior analysis, or labelled `CLAIMED`/`PROPOSED`/`NEW` in the docs; status labels in the source tables are quoted as printed. **No database or repository was re-queried for this file.** Where a family is incomplete or disconnected, an explicit **GAP** row says so; no missing edge was filled by guesswork.
+
+**Scope boundary (expected, not a GAP).** The matrices trace conveyor's ADM and governance for the enterprise's own architecture records; they do not trace the TOGAF standard's own evolution (The Open Group Architecture Forum, how TOGAF's own artefacts change). The artefacts are there; the framework's governance is missing.
 
 ## (a) AP-01…AP-20 ↔ capability citations (`02 §3b`)
 
@@ -1394,9 +1462,23 @@ These are measured observations recorded in the authoring method review of this 
 
 **Owner dispositions (2026-12-19).** GAP-06: author the full OUT catalogue from sources now before C-U9 publishes (four labels confirmed; undefined ids stay explicit GAP). GAP-08: keep both edges `OUT-04 → GO-01` and `OUT-04 → GO-04`. GAP-01…05 and 09…11: source-grounded follow-up pass — author edges only from stated sources; no invented edges; the rest stays GAP. GAP-12: the Business layer is adopted (`P-BA-01`; extend C-U9/C-U6). GAP-13: the capability × stage matrix is owner-decided (`P-BA-04`). Source conflicts (C-10 campaign/lead, W1, `ops.host_*`): resolved under the architecture reshape — the new architecture reshapes parts of the implemented programme and surfaces issues for the programme; architecture governance joins the governance & compliance capability developed 2026-12-18, alongside risk management.
 
+**Resolution (#3119, 2026-12-21).** GAP-06: the OUT catalogue is authored in `05-model/OUT-CATALOGUE.md`; the four documented labels (`OUT-04`, `OUT-05`, `OUT-07`, `OUT-10`) are confirmed with sources and operational-outcome labels, and the undefined ids named only by an inventory/narrative range (`OUT-02`, `OUT-03`, `OUT-08`, `OUT-09`) stay explicit GAP with no element or edge. GAP-08: both `OUT-04 → GO-01` (chain 1) and `OUT-04 → GO-04` (chain 3) are in the model. GAP-01…05, 09…11: the source-grounded edge pass added only source-stated pairs — 71 resource → capability `assignment` edges from `docs/plans/architecture/capability-model.md` §4 via `01-prior/02` §3.8, plus `dr-02 → go-01` and `as-03 → go-01` (P0 model `d1`, `d2`) and `dr-08 → go-11` (`00-decisions/01-principles-authoritative.md` §2b structural tenant-isolation derivation cell) — and leaves the rest GAP with the reason recorded in `05-model/README.md`. The model then had 143 elements and 217 relationships (263 after the 2026-12-22 session-19 edge pass).
+
+**Resolution (#3116, 2026-12-21).** The Table C strategy artefacts (Business Model Canvas by planning horizon; three-horizon planning, SWOT and Balanced Scorecard; strategic-workshop sequence; Enterprise Continuum and industry capability templates) are authored in `05-model/STRATEGY-ARTEFACTS.md` as reference package content — no model element or edge, table, migration or profile change; every unsourced cell is an explicit GAP `TC-GAP-01…TC-GAP-09`; the `C-01…C-22` capability vocabulary is unchanged. Matrices are in (i).
+
+**Resolution (#3157, 2026-12-21) — GAP-01, GAP-03, GAP-05.** (State at 2026-12-21; for GAP-01/GAP-03/GAP-05/GAP-10 superseded by the session-19 resolution at the end of this section.) The ADM phase coverage content is authored in `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157; DRAFT package content, not live; prepared items live-pending; model was 143 elements / 217 relationships / 4 views; no element or edge added at that pass).
+
+| GAP | Resolution (#3157, 2026-12-21) | Status after |
+|---|---|---|
+| GAP-01 | `stakeholder_map` matrix content authored in `05-model/ADM-PHASES.md` §4.2: all 8 entries `SH-01…SH-08` with their `01-prior/02 §3.1` definitions and the `ARCHITECTURE-VISION.md` §2 concern→view `[N]` framing. No source states a stakeholder relationship pair (the skill pin `stakeholder -[influence]-> goal` is a legal kind, not a pair), so every edge cell is an explicit GAP and no graph edge is added; `sh-01…sh-08` remain edge-less in the model | GAP-01 remains an explicit edge GAP; the `stakeholder_map` content is populated with explicit sourced GAPs |
+| GAP-03 | (state at 2026-12-21; superseded 2026-12-22: RQ types assigned, 8 constraint edges authored) `requirements_catalog` content authored in `05-model/ADM-PHASES.md` §4.3: 14 requirements `RQ-01…RQ-14` plus 8 constraints `CON-01…CON-08` typed `constraint` (`01-prior/02 §3.7`); no source assigns one of `SPEC_V2.md` §8.1's four types to an RQ (RQ types explicit GAP); no source states a constraint→goal/principle pair, so `con-01…con-08` stay edge-less in the model | GAP-03 remains an explicit edge GAP; the requirements catalog is populated |
+| GAP-05 | (state at 2026-12-21; superseded 2026-12-22: 24 realization edges, COA-N rows CLOSED) Phase E COA content authored in `05-model/ADM-PHASES.md` §2: prior `COA-N1…COA-N6` reconciled to canonical `COA-01…COA-07` or explicit GAP (6 explicit GAP rows, `ADM-E-GAP-01…06`); populated `gap_analysis` (`G-01…G-12`) and `candidate_solutions` (`COA-01…COA-07`, realizing capabilities/goals recomputed from the model); `COA-03`, `COA-04`, `COA-05` and `COA-07` still have no realization edge | GAP-05 remains for `COA-03`/`COA-04`/`COA-05`/`COA-07` (explicit GAP in `candidate_solutions`, `ADM-E-GAP-07`); the two COA schemes are reconciled and Phase E content is populated |
+
+**Resolution (session 19, 2026-12-22) — GAP-01, GAP-03, GAP-05, GAP-10 closed.** Owner decision 2026-12-22: close the offline ADM gaps by authored content. The DRAFT model `05-model/conveyor-target.archimate.json` is 143 elements / 270 relationships / 4 views (24 COA realization edges, 11 stakeholder `influence` edges, 8 constraint `influence` edges and 3 requirement edges added; 7 further resource `assignment` edges per `capability-model.md` §4 complete RES-03 → C-13/C-14/C-15 and RES-07 → C-10/C-12/C-13/C-14). GAP-01: eleven `stakeholder -[influence]-> goal` edges (`SH-01`→`GO-04`, `GO-09`; `SH-02`→`GO-04`; `SH-03`→`GO-01`; `SH-04`→`GO-09`, `GO-12`; `SH-05`→`GO-03`, `GO-05`; `SH-06`→`GO-11`; `SH-07`→`GO-05`; `SH-08`→`GO-08`). GAP-03: eight `CON → goal/principle` `influence` edges and the RQ types (`ADM-A-GAP-03` closed). GAP-05: `COA-03`, `COA-04`, `COA-05`, `COA-07` now have capability and goal realization edges (`ADM-E-GAP-07` closed); the six prior `COA-N` rows are CLOSED dispositions (`ADM-E-GAP-01…06`). GAP-10: `RQ-04`→`GO-01`, `RQ-11`→`GO-11`, `RQ-12`→`AP-14` added (`ADM-A-GAP-05` closed). The Lean Canvas (`ADM-H-GAP-03`), the Phase E `project_context_diagram` / `benefits_diagram` (`ADM-E-GAP-08`) and the Phase A `driver_goal_objective` / `solution_concept` (`ADM-A-GAP-07`) are authored. Seven rows remain live-pending (`ADM-A-GAP-01`, `ADM-A-GAP-06`, `ADM-D-GAP-04`, `ADM-E-GAP-09`, `ADM-H-GAP-01`, `ADM-H-GAP-02`, `ADM-H-GAP-04`).
+
 ## (h) Business architecture trace matrices (owner-decided 2026-12-19; `BUSINESS-ARCHITECTURE.md`; `docs/architecture/conveyor-strategy/`)
 
-Derived only from the Phase B business model (`models/business_hld.archimate.json`: 162 elements, 314 relationships, 5 views). These matrices are adopted by the owner on 2026-12-19 (decision date and adoption date 2026-12-19; `DECISION-REGISTER.md` §2a; `P-BA-01…P-BA-08`); the model stays an offline draft until the follow-up units land. `C-11`/`BS-11` and `ST-14` are deferred and absent.
+Derived only from the Phase B business model (`models/business_hld.archimate.json`: 164 elements, 318 relationships, 5 views). These matrices are adopted by the owner on 2026-12-19 (decision date and adoption date 2026-12-19; `DECISION-REGISTER.md` §2a; `P-BA-01…P-BA-08`); the model stays an offline draft until the follow-up units land. `C-11`/`BS-11` and `ST-14` are deferred and absent.
 
 ### (h.1) Business service `BS-nn` ↔ capability `C-nn` (realization; 21 active)
 
@@ -1538,6 +1620,194 @@ Derived only from the Phase B business model (`models/business_hld.archimate.jso
 
 Actor→role assignments are in the model (`ba-nn -[assignment]-> br-nn`, 31 edges).
 
+---
+
+## (i) Table C strategy artefacts — decision → authored artefact → source (owner-decided 2026-12-19; authored #3116)
+
+Derived from `DECISION-REGISTER.md` §2b and `03-sources/06-framework-application.md` Table C; authored in `05-model/STRATEGY-ARTEFACTS.md` (DRAFT package content, not a live `architecture_artifact`; no schema change, no model element or edge). Profile facts: `conveyor-archimate-3.2-v1`, 61 element kinds / 11 relationships with the registry matrix; `application_function` is a profile kind since the 2026-12-22 decision (`TC-GAP-07` closed).
+
+### (i.1) Table C decision → authored artefact
+
+| Table C row | Decision (2026-12-19) | Scenario | Authored in | Gaps |
+|---|---|---|---|---|
+| Business Model Canvas by planning horizon | ADOPTED | `TABC.1` | `STRATEGY-ARTEFACTS.md` §1 — 3 canvases `H1…H3` × 9 blocks; slide 55 prompts; `key_activities` → `capability` (articles §4) | TC-GAP-01, TC-GAP-02 |
+| Three-horizon planning | ADOPTED | `TABC.2` | `STRATEGY-ARTEFACTS.md` §2.1 — 3 horizons × Shared/Department strategy (cells blank in deck, GAP) | TC-GAP-01 |
+| SWOT and Balanced Scorecard | ADOPTED | `TABC.2` | `STRATEGY-ARTEFACTS.md` §2.2–§2.3 — 4+4 `[T]` template slots, all content/targets GAP | TC-GAP-03, TC-GAP-04 |
+| Strategic-workshop sequence | ADOPTED | `TABC.3` | `STRATEGY-ARTEFACTS.md` §3 — 4 inputs, 3 workshops × 3 items, BMC spans Workshops 1 and 2, notes blank | TC-GAP-05 |
+| Enterprise Continuum: ABB, SBB, deployed solutions | ADOPTED | `TABC.4` | `STRATEGY-ARTEFACTS.md` §4.1–§4.2 — 3 levels, 3 ArchiMate approaches | TC-GAP-06, TC-GAP-07 |
+| Industry capability templates — BIAN, Business Architecture Guild | ADOPTED (reference) | `TABC.4` | `STRATEGY-ARTEFACTS.md` §4.3 — 2 references, 5-step method; vocabulary unchanged | TC-GAP-08 |
+
+### (i.2) Source → artefact matrix
+
+| Source evidence | Artefact use |
+|---|---|
+| deck 1/2 slide 53; `04-originals/` slide 53 shape columns (x = 685800 / 3448050 / 6210300 / 8972550) | workshop sequence: 4 inputs, 3 workshops × 3 items; BMC spans Workshops 1 and 2 |
+| deck 1/2 slide 54 | three horizons `H1`/`H2`/`H3`; Shared strategy / Department strategy columns (cells blank) |
+| deck 1/2 slide 55 + slide note | 9 Canvas blocks with 9 prompts; "Use one canvas for each planning horizon." |
+| deck 1/2 slide 56 | workshop notes blank |
+| articles §3 | Canvas built on ArchiMate with element labels; assessments (Balanced Scorecards, SWOT analyses, scenario analyses) as starting point |
+| articles §4 | `key_activities` box → key capabilities (`capability`) |
+| articles §5 | BIAN and Business Architecture Guild generic/industry capability templates; 5-step method |
+| articles §7 | Enterprise Continuum ABB / SBB / deployed solutions; 3 ArchiMate approaches; "plateaus" not used |
+| `DECISION-REGISTER.md` §2b; `03-sources/06-framework-application.md` Table C | adoption of every Table C row on 2026-12-19 |
+| `BUSINESS-ARCHITECTURE.md` §2 | source-stated conveyor inputs (value proposition, tenants/product applications, three surfaces, commercial-model GAP) — `[N]` candidates only, not horizon-allocated |
+
+### (i.3) Horizon × Canvas block matrix (27 cells, all GAP)
+
+| Block key | `H1` | `H2` | `H3` |
+|---|---|---|---|
+| `key_partners` | GAP | GAP | GAP |
+| `key_activities` | GAP (anchor `capability`; cell content not invented) | GAP | GAP |
+| `value_propositions` | GAP | GAP | GAP |
+| `customer_relationships` | GAP | GAP | GAP |
+| `customer_segments` | GAP | GAP | GAP |
+| `key_resources` | GAP | GAP | GAP |
+| `channels` | GAP | GAP | GAP |
+| `cost_structure` | GAP | GAP | GAP |
+| `revenue_streams` | GAP | GAP | GAP |
+
+No source assigns conveyor content to a horizon cell; nothing is invented.
+
+### (i.4) Strategic-workshop sequence matrix
+
+| Stage | Items | Source |
+|---|---|---|
+| Inputs | Ambition; Vision; Public policy; Market | slides 53 |
+| Workshop 1 | Three horizons; Business Model Canvas; Power grid | slides 53 |
+| Workshop 2 | Business Model Canvas; Target operating model; Business blueprint | slides 53 |
+| Workshop 3 | Adaptive architecture; Value stream map; Capability map | slides 53 |
+| Rule | The Business Model Canvas spans Workshops 1 and 2. | slides 53 |
+| Notes | blank | slide 56 |
+
+### (i.5) Enterprise Continuum: levels × ArchiMate approaches (articles §7)
+
+| Approach | ABB / SBB modelling | Conveyor profile fit |
+|---|---|---|
+| 1 New architectures | physical `application_component` assigned to logical `application_component` modelled as `application_function` | profile-compatible since 2026-12-22 — `application_function` is a kind of the 61-kind profile (TC-GAP-07 closed) |
+| 2 An additional layer | logical `application_component` realized by physical application components modelled as `artifact` | profile-compatible (`application_component`, `artifact`, `realization`) |
+| 3 Separate models | logical and physical `application_component` as two specializations (IT4IT) | profile-compatible (`application_component`, `specialization`) |
+| Deployed solutions | third Continuum level; modelling approach promised in a final article not in the sources | GAP (TC-GAP-06) |
+
+### (i.6) Industry capability template references
+
+| Reference | Source | Status |
+|---|---|---|
+| BIAN | articles §5 step 2 (banking industry template) | reference only — no content copied; no banking tenant (TC-GAP-08) |
+| Business Architecture Guild | articles §5 step 2 (generic and industry capability templates) | reference only — no content copied; no mapping to `C-01…C-22` (TC-GAP-08) |
+
+---
+
+## (j) Architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (owner-decided 2026-12-19; authored #3121)
+
+Derived from `DECISION-REGISTER.md` §2a (`P-BA-05`) and §2b (Table B #8/#9); `03-sources/06-framework-application.md` Table B #8/#9; `BUSINESS-ARCHITECTURE.md` §10, §12, §13; deck 1/2 slide 49; articles §4, §5; authored in `05-model/KPI-HEATMAP-VIEW.md` (DRAFT package content, not a live `architecture_artifact`; no schema change, no model element, edge or view). Both models: the Motivation/Strategy model 143 elements / 270 relationships / 4 views after the 2026-12-22 edge passes (263 after session 19; 217 at the #3121 pass), the Phase B model 164 elements / 318 relationships / 5 views.
+
+### (j.1) Decision → authored artefact
+
+| Decision (2026-12-19) | Scenario | Authored in | Gaps |
+|---|---|---|---|
+| Table B #8 — Architecture KPI set (D1 S49; D2 S49) | `KPI.1` | `KPI-HEATMAP-VIEW.md` §1 — 1 objective, 8 critical success factors, 7 example indicators `KPI-01…KPI-07`, 5 grounded measures; every frequency/method/target GAP (no target invented) | KPI-GAP-01, KPI-GAP-02 |
+| Table B #9 / articles §4, §5 — Capability heat-map assessment | `KPI.2` | `KPI-HEATMAP-VIEW.md` §2 — cost (colour), strategic importance (line width), maturity + efficiency/priority/complexity/adaptability; 9 required-data items; five-step method | KPI-GAP-03…KPI-GAP-06 |
+| `P-BA-05` — Goal/Objective/Service view (`BUSINESS-ARCHITECTURE.md` §12 diagram) | `KPI.3` | `KPI-HEATMAP-VIEW.md` §3; `VIEWPOINTS.md` (h) — 12 goals `GO-01…GO-12` ↔ 21 active business services, 37 derived links; service metric per goal GAP | KPI-GAP-07, KPI-GAP-08 |
+
+### (j.2) Goal → business services matrix (derived: `business_service -[realization]-> capability`, capability `meta.goals`)
+
+| Goal | Name | Serving business services (via capability) |
+|---|---|---|
+| `GO-01` | GO-01 Auditable decisions (B1) | `BS-02`, `BS-04`, `BS-05`, `BS-06`, `BS-16`, `BS-18`, `BS-19`, `BS-21`, `BS-22` |
+| `GO-02` | GO-02 One model, one store; jobs not code paths (B5, B6) | `BS-22` |
+| `GO-03` | GO-03 Governed delivery-item completion | `BS-04`, `BS-09` |
+| `GO-04` | GO-04 Benefits realised against frozen baselines | `BS-03`, `BS-20`, `BS-21` |
+| `GO-05` | GO-05 Self-development under own gates (B3) | `BS-07`, `BS-09` |
+| `GO-06` | GO-06 CMMI-5 loop standing (B11) | `BS-07`, `BS-16` |
+| `GO-07` | GO-07 Tool estate governed through one broker (B2) | `BS-08` |
+| `GO-08` | GO-08 Pull-based marketing and sales on governed runs (B8) | `BS-10`, `BS-12`, `BS-13`, `BS-14`, `BS-15` |
+| `GO-09` | GO-09 Strategy-to-completed-work-package outcome chain | `BS-01`, `BS-02`, `BS-03`, `BS-05`, `BS-06`, `BS-18`, `BS-20` |
+| `GO-10` | GO-10 Public, reviewable design record (B4) | `BS-15` |
+| `GO-11` | GO-11 Tenant-owned model and three surfaces; agent platform MCP-only (B12) | `BS-17` |
+| `GO-12` | GO-12 Predictable delivery (B6) | `BS-01`, `BS-17`, `BS-22` |
+
+37 links; all 12 goals and all 21 active services covered; `BS-11` Sales deferred with `C-11` and excluded. No direct `business_service → goal` edge is stated in any source; the view link is the derivation only (no invented edge).
+
+### (j.3) Capability heat-map criteria → required data (articles §4, §5)
+
+| Criterion | Required data | Status in conveyor today |
+|---|---|---|
+| Cost (articles §4 fill colour) | operational cost of existing systems (run); investment in new IT (change); system → capability allocation; customer-usage allocation factor | GAP — no IT cost per capability in any source (KPI-GAP-03) |
+| Strategic importance (articles §4 line width) | company strategic long-term goals; capability → goal relevance weights; weighted-average method | PARTIAL — `GO-01…GO-12` and capability `meta.goals` exist (`00-decisions/02` §3b); five-goal selection and weights GAP (KPI-GAP-04) |
+| Maturity (articles §5) | as-is maturity; required (to-be) level; evidence across people, processes, technology, and information | PARTIAL — capability `meta.maturity:{as_is,to_be}` 0–5 (`00-decisions/03` §3.3); `00-decisions/02` §3a as-is→to-be column; four-dimension breakdown GAP (KPI-GAP-05) |
+| Efficiency / priority / complexity (articles §5) | assessment data | GAP — criteria named only (KPI-GAP-05) |
+| Adaptability (articles §5) | changes in demand, regulation, or customer needs | GAP — approach named only (KPI-GAP-05) |
+
+**Resolution (#3121, 2026-12-21).** The three `P-BA-05` follow-ups are authored as package content in `05-model/KPI-HEATMAP-VIEW.md`: the KPI set under `C-07`/`C-19`/`C-20` (no target invented; every unsourced frequency, method and target is GAP), the capability heat-map criteria with the required data named, and the Goal/Objective/Service view derived from the stated service→capability realization and capability→goal trace. 8 gaps `KPI-GAP-01…KPI-GAP-08` remain; no model, schema, migration or live call is added.
+
+---
+
+## (k) ADM phase coverage content — Phase A/D/E/H (authored #3157, 2026-12-21)
+
+Derived from `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157; DRAFT package content, not live; prepared items live-pending; model was 143 elements / 217 relationships / 4 views at that pass and is 143/270/4 after the edge passes below). Validated by `05-model/check_adm_phases.py`; scenarios `bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1…ADMC.3`.
+
+### (k.1) Phase D — technology baseline/target and `technology_standards` catalogue
+
+| Part | Count | Gaps |
+|---|---:|---|
+| Technology baseline (`phase_d.technology_baseline`, Technology-layer kinds) | 18 items | — |
+| Technology target (`phase_d.technology_target`, Technology-layer kinds) | 12 items | — |
+| `technology_standards` catalogue artefact (`catalog`, phase d, plateau hld) | 20 entries `TS-01…TS-20` | `ADM-D-GAP-04` (live row/approval) |
+| `technology_portfolio` catalog artefact (`catalog`, phase d, plateau hld) | 30 entries `TECH-B-01…18`, `TECH-T-01…12` (§1.5) | — |
+| `application_technology_matrix` (`matrix`, phase d, plateau hld) | 17 cells `AT-01…AT-17` (§1.6) | — |
+| `system_technology_matrix` (`matrix`, phase d, plateau hld) | 13 cells `ST-01…ST-13` (§1.7) | — |
+| `CONVEYOR-TECHNOLOGY` model (`docs/architecture/conveyor-technology/`) | 37 elements / 17 relationships / 3 views: `platform_decomposition`, `processing`, `environments_locations` (§1.4) | `ADM-D-GAP-03` closed 2026-12-22 (session 19) |
+
+### (k.2) Phase E — COA-N reconciliation and `gap_analysis` / `candidate_solutions` content
+
+| Prior COA | Canonical id | Status | Gap id | Related canonical (content only) |
+|---|---|---|---|---|
+| `COA-N1` | — | explicit GAP | `ADM-E-GAP-01` | none (related capability `C-02`) |
+| `COA-N2` | — | explicit GAP | `ADM-E-GAP-02` | `COA-02` |
+| `COA-N3` | — | explicit GAP | `ADM-E-GAP-03` | `COA-06` |
+| `COA-N4` | — | explicit GAP | `ADM-E-GAP-04` | none |
+| `COA-N5` | — | explicit GAP | `ADM-E-GAP-05` | `COA-04`, `COA-05`, `COA-06` |
+| `COA-N6` | — | explicit GAP | `ADM-E-GAP-06` | none |
+
+6 rows: 0 mapped to a canonical COA, 6 CLOSED dispositions (2026-12-22). `gap_analysis` matrix: 12 entries `G-01…G-12` (each with its package disposition/status). `candidate_solutions` catalogue: 7 entries `COA-01…COA-07` with realizing capabilities/goals recomputed from the model (24 realization edges authored 2026-12-22; `ADM-E-GAP-07` closed). 9 gaps `ADM-E-GAP-01…ADM-E-GAP-09` (E-01…08 closed, E-09 live-pending).
+
+### (k.3) Phase H and Phase A — change triggers/unit, Request for Architecture Work, SoAW, stakeholder_map, requirements_catalog
+
+| Phase | Content | Count | Gaps |
+|---|---|---|---|
+| H | change triggers | 7 (`CT-01…CT-07`) | — |
+| H | change unit `CHG-01`; artefacts `architecture_change_request` / `architecture_requirement` | 1 unit; 2 artefact types (1 + 2 entries) | `ADM-H-GAP-01…ADM-H-GAP-04` |
+| H | `request_for_architecture` contract (prepared, live-pending; Lean Canvas authored 2026-12-22: 9 blocks, 7 sourced) | 1 | |
+| A | Statement of Architecture Work (prepared, live-pending approval; no approval claimed) | 1 | `ADM-A-GAP-01…ADM-A-GAP-07` |
+| A | `stakeholder_map` matrix | 8 entries `SH-01…SH-08` (11 authored `influence` edges to goals, 2026-12-22) | `ADM-A-GAP-02` closed |
+| A | `requirements_catalog` | 22 entries (14 RQ typed with `type_basis`, 8 CON typed `constraint`; 8 constraint edges) | `ADM-A-GAP-03`, `ADM-A-GAP-04` closed |
+
+### (k.4) Phase F and Phase G — `implementation_migration_plan` and `compliance_review` content (authored #3157, 2026-12-22)
+
+| Phase | Content | Count | Gaps |
+|---|---|---|---|
+| F | `implementation_migration_plan` catalogue (`catalog`, phase f, plateau hld; seeded mandatory) | 26 entries: `IMP-00…IMP-04` (`03 §6` phases 0–4), `WAVE-1…WAVE-4` (`UNITS.md` §3), `MIG-01…MIG-08` (measured migrations), `PL-01…PL-09` (plateau roadmap) | `ADM-F-GAP-01/02` closed 2026-12-22; `ADM-F-GAP-03/04` live-pending |
+| F | Measured migration ledger at HEAD `3ac1bab42d` | committed highest `0289_produce_qc_result.sql` (284 committed migration files; migrate.rs vector 287, next free 0288); planned 0226 → 0281, 0227 → 0288, 0228 → 0284 | `ADM-F-GAP-02` closed |
+| G | `compliance_review` catalogue (`catalog`, phase g, plateau hld; seeded mandatory) | 13 entries `CR-01…CR-13`: six `COMPLIANCE_LEVELS`, review record, waiver, PDCA review calendar (0280/0283), gate refusals, governance baseline, prepared #3185 acts, contract chain | `ADM-G-GAP-01…04` closed 2026-12-22; `ADM-G-GAP-05…07` live-pending |
+| G | PT-2 read-only measurement 2026-12-22 (tenant `nonagentic`) | 153 live contracts, 175 reviews, 53 covered, 100 uncovered, 127 projects, 73 without a live contract, 0 waivers, 0 self-reviews; prepared 100-row and 73-project plans unexecuted | `ADM-G-GAP-07` live-pending |
+
+**Resolution (session 20, 2026-12-22) — Phase F and Phase G ADM coverage authored; 11 gap rows added.** The Phase F `implementation_migration_plan` catalogue (26 entries) and the Phase G `compliance_review` catalogue (13 entries) are authored in `05-model/ADM-PHASES.md` §6–§7 and `05-model/ADM-PHASE-ARTEFACTS.json` (`phase_f`, `phase_g`; scenario `ADMC.4`) from the package and repository sources: `03 §6–§7`, `UNITS.md` §3, `docs/plans/architecture/plateau-plan.md` §2–§5, `migrations/README.md` and `crates/store/src/migrate.rs` (measured ledger at HEAD `6b56c67aa7`: highest committed migration `0285_phase_d_technology_artifact_types.sql`), `crates/domain/src/architecture.rs` `COMPLIANCE_LEVELS`, `migrations/0054_architecture.sql`, `migrations/0280_waiver_review_calendar.sql`, `migrations/0283_waiver_review_calendar_tenant_fk.sql`, `docs/plans/architecture/preliminary/governance-baseline.md`, `crates/store/src/architecture.rs`, `crates/actions/src/architecture.rs`, `crates/store/src/snapshot.rs` and the #3185 evidence pack under `docs/evidence/architecture-buildout/phase-g-compliance-coverage/`. Six rows are closed by the authored content (`ADM-F-GAP-01/02`, `ADM-G-GAP-01…04`) and five stay live-pending (`ADM-F-GAP-03/04`, `ADM-G-GAP-05…07`, including G-07's 100 of 153 live contracts without a compliance review); no live artefact row, contract, approval, review, waiver, migration or content_hash is claimed. Validated by `05-model/check_adm_phases.py` (53 gap rows: 33 closed, 20 live-pending; 49 at that session, plus the later Preliminary/Phase C and Phase B additions) and `bash scripts/ci/tests/adm_phase_coverage.sh ADMC.4`.
+
+### (k.5) Preliminary and Phase C — tailored `adm_profile`, terminology register, capability project plan and data views (authored #3157, 2026-12-22)
+
+| Part | Content | Count | Gaps |
+|---|---|---|---|
+| Preliminary `adm_profile` (§8.1) | live adopted `conveyor-software-delivery` v3 cited from the 2026-12-10 `profile_get` receipt (`01a1f2c1-14c1-74c5-a078-eef117c4f82c`, adopted 2026-11-19, board decision `01a1f2c8-e26f-79ce-a082-5526648a47c5`, phase set preliminary–h, four contract kinds a/f/g/h, artifact_requirements a/b/c/d/preliminary); `adm_profile` schema from migration 0054; per-phase seeded mandatory set comparison (36-row receipt vs 64-row `seed_standard_tx`) | 9 phase rows; no new profile row claimed | `ADM-P-GAP-01` closed; `ADM-P-GAP-06` live-pending |
+| Preliminary terminology register (§8.2) | 34 terms `TERM-01…TERM-34` grounded in `GLOSSARY.md`, `SPEC_V2.md` §8.1–§8.2, `governance-baseline.md`, `rcda-practice.md`, `artifact-taxonomy-and-metadata.md` and `03 §3.1`; every row has a definition and a verbatim quote found in its cited source | 34 terms | `ADM-P-GAP-02` closed; `ADM-P-GAP-04` live-pending (no seeded `artifact_type` key) |
+| Preliminary capability project plan (§8.3) | five ARCH projects (`ARCH-PRELIM`, `ARCH-PRINCIPLES`, `ARCH-DATA`, `ARCH-MODEL`, `ARCH-BIZ`), 11 milestones `MS-01…MS-11`, 28 work packages `WP-01…WP-28`, 6 roles, 2 capabilities, 6 foundations from `PROGRAMME.md` (2026-12-21 read-only snapshot), `preliminary-phase-assessment.md` and `architecture-roles-and-capabilities.md` | 5 / 11 / 28 | `ADM-P-GAP-03` closed; `ADM-P-GAP-05` live-pending (project-brief outputs 0) |
+| Phase C measured state (§9.1) | committed HEAD `3ac1bab42d`: 370 tables, 13 contexts, 4612 columns, 28 core entities, 1753 glossary terms, 13 tenancy_allowlist (357 force-RLS), 912 FK relationships on 332 entities, lifecycle 249/110/11, 284 committed migration files ending 0289 (migrate.rs pin 289) | — | `ADM-C-GAP-04` closed |
+| Phase C `conceptual_data` (§9.2) | seeded diagram c/hld non-mandatory; 10 entries `CD-01…CD-10` from `data-architecture.md` §3.1–§3.10 (12 of 13 contexts; organisation context absent) | 10 entries | `ADM-C-GAP-01` closed; `ADM-C-GAP-06` live-pending |
+| Phase C `logical_data` (§9.3) | seeded diagram c/hld non-mandatory; 12 entries `LD-01…LD-12` from `data-architecture.md` §4.1–§4.4, §5–§12 | 12 entries | `ADM-C-GAP-02` closed |
+| Phase C `data_dissemination` (§9.4) | seeded diagram c/hld non-mandatory; 10 entries `DD-01…DD-10`: 7 external stores from `data-entities.json` `external_stores` and 3 rules from `data-architecture-review.md` §3.2, §3.3, §3.8 | 10 entries | `ADM-C-GAP-03` closed |
+| Phase C live rows and review findings | no live artefact row/approval claimed for the three diagram types; mandatory `data_entity_catalog` live row and open `DA-R01…DA-R10` findings unclaimed | — | `ADM-C-GAP-05`, `ADM-C-GAP-07` live-pending |
+
+**Resolution (2026-12-22) — Preliminary and Phase C ADM coverage authored; 14 gap rows added.** The tailored `adm_profile` content, 34-term terminology register and architecture capability project plan are authored in `05-model/ADM-PHASES.md` §8 and `05-model/ADM-PHASE-ARTEFACTS.json` (`phase_preliminary`; scenario `ADMC.5`); the Phase C `conceptual_data`, `logical_data` and `data_dissemination` views and the committed-HEAD measured state are authored in §9 and `phase_c` (scenario `ADMC.5`). Sources: `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json` (`profile_get`), `migrations/0054_architecture.sql`, `crates/store/src/architecture.rs` `seed_standard_tx`, `docs/plans/architecture/preliminary/*.md`, `docs/plans/architecture/architecture-roles-and-capabilities.md`, `docs/plans/architecture-buildout/PROGRAMME.md`, `docs/design/architecture/data-architecture.md`, `docs/design/architecture/data-entities.json` (committed HEAD `6b56c67aa7`), `docs/plans/architecture/data-architecture-review.md` and `crates/store/src/migrate.rs`. Seven Preliminary gaps (`ADM-P-GAP-01…03` closed 2026-12-22; `ADM-P-GAP-04…07` live-pending) and seven Phase C gaps (`ADM-C-GAP-01…04` closed 2026-12-22; `ADM-C-GAP-05…07` live-pending) bring the register to 49 rows at that session (53 rows after the later Preliminary/Phase C and Phase B additions: 33 closed, 20 live-pending). Validated by `05-model/check_adm_phases.py` and `bash scripts/ci/tests/adm_phase_coverage.sh ADMC.5`.
+
 
 ---
 
@@ -1559,12 +1829,15 @@ Actor→role assignments are in the model (`ba-nn -[assignment]-> br-nn`, 31 edg
 | Value streams | `VS-NN` (element `vs-nn`) | `value_stream` element in `models.*` — enterprise/domain level related to the Business Model Canvas; the SAFe `value_stream` row is a separate project-level concept (R-05/R-10, owner 2026-12-19) | 3 (`VS-01…VS-03`) |
 | Value-stream stages | `ST-NN` (element `meta.key='st-nn'`) | each stage is a `value_stream` element with `meta.key='st-xx'`; **not** an ArchiMate kind | 14 (`ST-01…ST-14`) |
 | Courses of action | `COA-NN` (element `coa-nn`) | `course_of_action` element; model-only, no table | 7 (`COA-01…COA-07`) |
-| Motivation / Strategy inventory | `SH-NN`, `DR-NN`, `AS-NN`, `GO-NN`, `OUT-xx`, `RQ-NN`, `RES-NN`, `CON-NN` | `model_element.meta.key`; constraints are `requirement` tagged `meta.type='constraint'` | SH-01…08 (8), DR-01…10 (10), AS-01…08 (8), GO-01…12 (12), RQ-01…14 (14), RES-01…14 (14), CON-01…08 (8); `OUT-xx` catalogue to be authored from sources (owner 2026-12-19); four labels documented (`OUT-04`, `OUT-05`, `OUT-07`, `OUT-10`), undefined ids stay GAP |
+| Motivation / Strategy inventory | `SH-NN`, `DR-NN`, `AS-NN`, `GO-NN`, `OUT-xx`, `RQ-NN`, `RES-NN`, `CON-NN` | `model_element.meta.key`; constraints are `requirement` tagged `meta.type='constraint'` | SH-01…08 (8), DR-01…10 (10), AS-01…08 (8), GO-01…12 (12), RQ-01…14 (14), RES-01…14 (14), CON-01…08 (8); `OUT-xx` catalogue authored from package sources (#3119) in `05-model/OUT-CATALOGUE.md`: four labels confirmed (`OUT-04`, `OUT-05`, `OUT-07`, `OUT-10`), undefined ids (`OUT-02`, `OUT-03`, `OUT-08`, `OUT-09` and unnoted ids) stay explicit GAP |
+| Table C strategy-artefact gaps | `TC-GAP-NN` | `05-model/STRATEGY-ARTEFACTS.md` §5 gap register (#3116) | 9 (`TC-GAP-01…TC-GAP-09`) |
+| Architecture KPI set and view gaps | `KPI-NN`; `KPI-GAP-NN` | `05-model/KPI-HEATMAP-VIEW.md` §1, §4 (#3121) | 7 KPI ids (`KPI-01…KPI-07`); 8 gaps (`KPI-GAP-01…KPI-GAP-08`) |
+| ADM phase coverage gaps | `ADM-D-GAP-NN`, `ADM-E-GAP-NN`, `ADM-F-GAP-NN`, `ADM-G-GAP-NN`, `ADM-H-GAP-NN`, `ADM-A-GAP-NN`, `ADM-P-GAP-NN`, `ADM-B-GAP-NN`, `ADM-C-GAP-NN` | `05-model/ADM-PHASES.md` §5 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157) | 53 gaps: P 7, B 4, C 7, D 4, E 9, F 4, G 7, H 4, A 7 (33 closed, 20 live-pending) |
 | Migrations | `NNNN_<name>.sql` | `migrations/` + `crates/store/src/migrate.rs` vector + `scripts/check-migration-ledger.py --check` | proposed `0226` = C-U4, `0227` = C-U1, `0228` = DU4; recheck at pickup (`0217`–`0222` memory lane; main ends `0225`) |
 | Delivery units | `P-U#`, `C-U#`, `DU#` (`DU4` only) | `UNITS.md` | 14: P-U1…P-U3, C-U0…C-U9, DU4; `CU#` retired |
 | Decision register | `R-NN` | `DECISION-REGISTER.md` (new register ID, **not an owner numbering**) | 17 (`R-01…R-17`) |
 | Business actors (Phase B draft) | `BA-NN` | Business-layer `business_actor` element `ba-nn` in `docs/architecture/conveyor-strategy/models/business_hld.archimate.json` (decided 2026-12-19; model offline draft) | 11 (`BA-01…BA-11`) |
-| Business roles (Phase B draft) | `BR-NN` | Business-layer `business_role` element `br-nn` (decided 2026-12-19; model offline draft) | 38 (`BR-01…BR-38`) |
+| Business roles (Phase B draft) | `BR-NN` | Business-layer `business_role` element `br-nn` (decided 2026-12-19; model offline draft) | 40 (`BR-01…BR-40`) |
 | Business services (Phase B draft) | `BS-NN` | Business-layer `business_service` element `bs-nn`; draft `service-catalogue` BS-01…BS-17 + new BS-18…BS-22 | 21 active (`BS-01…BS-10`, `BS-12…BS-22`); `BS-11` deferred with C-11 |
 | Business functions (Phase B draft) | `BF-NN` | Business-layer `business_function` element `bf-nn` | 14 (`BF-01…BF-14`) |
 | Business processes (Phase B draft) | `BP-NN` | Business-layer `business_process` element `bp-nn` | 19 (`BP-01…BP-19`) |
@@ -1576,7 +1849,7 @@ Actor→role assignments are in the model (`ba-nn -[assignment]-> br-nn`, 31 edg
 
 | Term | Expansion / definition (one sentence) | Canonical ID form | Where defined / owned | Do-not-confuse-with |
 |---|---|---|---|---|
-| **laya** | **Not defined in this package.** Appears only as the second rung of the decision ladder `Rule → laya → generation → human` (`AP-01`, `01 §2a`; legacy `PR-02`) and as a named service in RES-05 (`inference-router, laya, strata`, `prior §3.8`). | — (no ID) | not defined; appears `01 §2a`, `01 §2b` AP-01, `prior §3.5`, `§3.8` | an ArchiMate kind or element; no `laya` element exists in the 30-kind profile |
+| **laya** | **Not defined in this package.** Appears only as the second rung of the decision ladder `Rule → laya → generation → human` (`AP-01`, `01 §2a`; legacy `PR-02`) and as a named service in RES-05 (`inference-router, laya, strata`, `prior §3.8`). | — (no ID) | not defined; appears `01 §2a`, `01 §2b` AP-01, `prior §3.5`, `§3.8` | an ArchiMate kind or element; no `laya` element exists in the profile (61 kinds since 2026-12-22) |
 | **AP-##** | Architecture principle / system invariant entry of PF-1 v5: `AP-01…AP-10` system invariants from `SPEC_V2 §3`, `AP-11…AP-20` architecture principles from PF-1 (`AP-11` merges SPEC P1 + PF-1 P1). | `AP-NN`; `AP-NN@v5`; element key `ap-nn` | `01 §2a` (statement), `§2b` (rationale/enforcement), `§3`; governed `principles_catalog` + snapshot `docs/architecture/principles/catalogue.v5.json` | legacy `P#` (SPEC P1–P11, PF-1 P1–P10); prior `PR-##`; `DP-*`; design fixture `P-01…P-06` |
 | **ap-NN** | `model_element.meta.key` of a principle element `ap-01…ap-20` carrying `meta.pf1_entry_uid` and `meta.pf1_version='v5'`. | `ap-01`…`ap-20` (lower case) | `01 §3`; `03 §3.2` | the normative citation `AP-##`; the P0 model's old `p1…p10` |
 | **DP-1…DP-13** | Data principles — a subordinate domain extension crosswalked to AP-11/13/15/16/17; owner decision R-02 (2026-12-19): folded into v5 now. | `DP-1…DP-13` (as printed in `01 §4a`) | `01 §3`, `§4a`; `03 §8` D-1 | `AP-##`; legacy data principles P1–P6 (`data-architecture.md`) and P7–P13 (review) |
@@ -1589,9 +1862,9 @@ Actor→role assignments are in the model (`ba-nn -[assignment]-> br-nn`, 31 edg
 | **value_stream (ArchiMate element)** | Strategy-layer `value_stream` element `vs-01…vs-03` with stage elements composed by `composition` and sequenced by `flow`; bound to the SAFe row by `trace_link`. | `meta.key='vs-nn'`, kind `value_stream` | `02 §3d`; `03 §3.1`, `§3.3` | SAFe row; a `stage` kind (none exists); `ST-##` are `value_stream` elements with `meta.key='st-nn'` |
 | **ST-##** | Value-stream stage identifier `ST-01…ST-14`; each is a `value_stream` element with `meta.key='st-xx'` (a stage is not an ArchiMate kind; BIZBOK maps Value Stream + Stage to `value_stream`). | `ST-NN`; `meta.key='st-nn'`; kind `value_stream` | `prior §3.10`; `02 §3d`; `03 §3.1` | a `stage` element kind; `VS-##`; the `flow` relationship kind |
 | **course_of_action** | Strategy-layer `course_of_action` element: `COA-01…COA-07` (`coa-01…coa-07`), model-only (no table), read through `benefits.trace`/`capabilities.portfolio` via `trace_link` and model relationships. | `COA-NN`; `meta.key='coa-nn'` | `prior §3.11`; `02 §3d`; `03 §3.1`, `§3.3` | prior `COA-N1…COA-N6` plan items; a `campaign` row (activity row, not a COA); a `course_of_action` table (does not exist) |
-| **GO/OUT/DR/AS/RQ/SH/RES-##** | Prior inventory IDs for Motivation/Strategy elements (stakeholders, drivers, assessments, goals, outcomes, requirements, resources); constraints `CON-01…CON-08` are `requirement` tagged `meta.type='constraint'`; `OUT-xx` has no catalogue table in this package. | two-digit element key in `model_element.meta.key` | `prior §3.1–§3.8`; `03 §3.1` | ArchiMate kinds; `OUT-xx` is not enumerated (see GAP in `TRACEABILITY.md`) |
+| **GO/OUT/DR/AS/RQ/SH/RES-##** | Prior inventory IDs for Motivation/Strategy elements (stakeholders, drivers, assessments, goals, outcomes, requirements, resources); constraints `CON-01…CON-08` are `requirement` tagged `meta.type='constraint'`; `OUT-xx` catalogue is `05-model/OUT-CATALOGUE.md` (four confirmed labels; undefined ids explicit GAP). | two-digit element key in `model_element.meta.key` | `prior §3.1–§3.8`; `03 §3.1` | ArchiMate kinds; undefined `OUT-xx` ids (see `05-model/OUT-CATALOGUE.md` GAP table) |
 | **model** | A `models.*` row holding one ArchiMate graph: `language='archimate'`, `language_version='3.2'`, anchored by **at most one** of `project_id \| programme_id \| portfolio_id`; `models.publish` freezes the graph to a `revision` with `content_hash`. | `model.id`; anchors nullable | `03 §2`, `§3.1`; `04 §9 MF-3` | a per-kind Motivation/Strategy table (none); `architecture_artifact` (deliverable layer); `model_element` |
-| **model_element / meta.key** | `model_element` row of one of the 30 profile kinds, carrying `name` (human label) and `meta.key` (canonical model-scoped key such as `c-01`, `ap-01`, `vs-01`, `st-01`, `coa-01`); uniqueness of `meta.key` per model is test/constraint-enforced. | `meta.key` per model | `03 §3.1`, `§3.3`; `02 §3d`; `04 §9 SF-6` | typed rows (capability, value_stream, governed_asset); `architecture_artifact_entry`; the P0 snapshot |
+| **model_element / meta.key** | `model_element` row of one of the 32 profile kinds, carrying `name` (human label) and `meta.key` (canonical model-scoped key such as `c-01`, `ap-01`, `vs-01`, `st-01`, `coa-01`); uniqueness of `meta.key` per model is test/constraint-enforced. | `meta.key` per model | `03 §3.1`, `§3.3`; `02 §3d`; `04 §9 SF-6` | typed rows (capability, value_stream, governed_asset); `architecture_artifact_entry`; the P0 snapshot |
 | **trace_link** | Polymorphic edge table `(from_type, from_id, to_type, to_id, kind)` binding typed rows, model elements and operational records; append-only in place (UPDATE revoked; `trace_links.delete` allows delete + recreate), FORCE RLS, unique per `(tenant, from, to, kind)`; only `kind` has a CHECK (`0002_domain.sql:303-315`). | `(tenant_id, from, to, kind)` | `03 §2`; `04 §9 SF-8` | `model_relationship` (ArchiMate edges inside a model); `architecture_artifact_link` (artefact↔artefact only); a foreign key |
 | **END_TYPES** | Rust whitelist of `trace_link` end types in `crates/store/src/trace_link.rs`; today 10, widened 10→18 by C-U2 (adds `model_element`, `benefit_profile`, `programme`, `capability`, `value_stream`, `nonfunctional_requirement`, `strategy_set`, `campaign`); code-only, no migration. | list of end-type strings | `02 §5`; `03 §4.4`; `02 §6` C-U2 | `end_table` arms; `architecture_artifact_entry` end (explicitly not added, D-8); `stakeholder_profile` end (does not exist, SF-4) |
 | **trace_link kinds** | The `kind` values naming an edge's meaning; those named in the decisions are `traces` (capability row↔element, value_stream row↔element), `realises` (campaign→COA, outcome→benefit_profile, project→capability) and `derives` (strategy_set→goal); the CHECK has 5 values, not all enumerated in this package. | lower-case kind string (`traces`, `realises`, `derives`) | `02 §6` C-U2/C-U4/C-U6; `03 §3.3`, `§3.4` | ArchiMate relationship kinds (`realization`, `serving`, `influence`, `flow`, …) |
@@ -1616,7 +1889,7 @@ Actor→role assignments are in the model (`ba-nn -[assignment]-> br-nn`, 31 edg
 | **plateau** | A TOGAF transition-architecture timeframe state; in this package it appears only as the `architecture_artifact` field (`plateau='psa'` on the principles artefact) and as `plateau-plan.md` (repo doc, not in this package); there is no `plateau` ArchiMate element kind. | `plateau` field value (e.g. `psa`) | `01 §3`; `03 §3.2`; `02 §4B`; `02 §7` risk row | ArchiMate element kind; `phase_code`; the "plateau" deferred concept in `prior` decision 9 |
 | **nonagentic** | The tenant slug for conveyor's own enterprise model (tenant `nonagentic`), alongside tenants `AHTAPol` and `w2v`; C-U9 publishes and C-U6 binds the programme model for tenant `nonagentic`. | tenant slug `nonagentic` | `02 §1`, `§4B`, `§5`; `03 §5`; `prior §3.1` SH-06 | the GitHub org `nonagenticai` (`nonagenticai/conveyor`); product applications merqi.nl/raisemytickets.com (not tenants); `commonpractice` (second strategy subject, not a seeded tenant) |
 | **merqi ruling 26** | An external ruling cited for the DEFERRED status of `C-11` Sales and the M3 deferral; **not defined in this package**. | — | appears `02 §2`, `§3a` C-11, `§3b`; `prior §3.9` CAP-10 | owner decision R-11 (O-11/D-11), which adopts excluding `C-11` from the active seed until M3 opens |
-| **profile (30 kinds / 11 relationships)** | `conveyor-archimate-3.2-v1` in `crates/domain/src/profile/archimate.rs`: 30 element kinds, 11 relationship kinds (`composition`, `aggregation`, `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow`, `specialization`, `association`); four structural kinds are SameLayer, seven Any; no 30×11×30 matrix enforced; permissive, profile-scoped legality claim only (not ArchiMate certification). | profile name `conveyor-archimate-3.2-v1` | `04 §6`; `05 §3.10`; `03 §3.1`; `prior §1` | the full ArchiMate 3.2 metamodel; `constraint`/`stage`/`restricts`/`serves` (none exists — the kind is `serving`) |
+| **profile (61 kinds / 11 relationships)** | `conveyor-archimate-3.2-v1` in `crates/domain/src/profile/archimate.rs`: all 61 ArchiMate 3.2 registry element kinds across 8 layers (the 32 first admitted plus the 29 admitted by owner decision 2026-12-22) and 11 relationship kinds (`composition`, `aggregation`, `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow`, `specialization`, `association`); relationship legality is the transcribed ArchiMate 3.2 registry matrix (`RELATIONSHIP_MATRIX`, 11,443 allowed triples, ruleset version 2); profile-scoped legality claim (not ArchiMate certification). | profile name `conveyor-archimate-3.2-v1` | `04 §6`; `05 §3.10`; `03 §3.1`; `prior §1` | the full ArchiMate 3.2 metamodel; `constraint`/`stage`/`restricts`/`serves` (none exists — the kind is `serving`) |
 | **tenant-composite FK** | A foreign key `(tenant_id, x) REFERENCES table (tenant_id, id)` requiring `UNIQUE (tenant_id, id)` on the target, so a foreign-tenant anchor id is refused by the constraint even with RLS bypassed; added by `0226` for `model`, `strategy_set`, `campaign` (`strategy_set_tenant_id_key` already existed in `0200`). | `FOREIGN KEY (tenant_id, x)` + `UNIQUE (tenant_id, id)` | `03 §4.1`; `04 §9 MF-3` | single-column FK `REFERENCES programme(id)` (the rejected form); RLS alone |
 | **content_hash / graph_hash** | `content_hash`: identity of a published model `revision` produced by `models.publish`, frozen graph hash; the committed mirror `manifest.json` must equal the published revision `content_hash` (C-U6/DU6). `graph_hash`: the published-graph hash named in an artefact binding `meta.model_id/view_id/graph_hash` validated by `architecture.artifacts_create` (C-U3). | hex hash strings | `03 §2`, `§4.4`; `02 §6` C-U3/C-U6/C-U9; `03 §7` DU6 | render hashes (`render_sha256` for SVG/PNG/PDF, out of scope here); a hand-written hash; `content_hash` equality cannot be re-derived offline (Rust canonical hashing) |
 | **skeleton vs issue-contract body** | A decision-doc unit skeleton (story + `@verify` bullets) is a **unit proposal, not an issue body**; an issue-contract body carries the contract sections (Goal · Programme · References · Baseline · User story · Parts and acceptance criteria · Dependencies · Definition of ready · Definition of done, plus Plan/audit source, Current state measured, Out of scope, Deployment prerequisite, Open questions, Evidence at completion), a literal `so that` story, `### P<n>` Gherkin with own-line `@verify=<id>` and routed `Verify:` per scenario, INVEST six rows, a per-`@verify` DoD table, and passes `python3 scripts/ci/board.py --contract-body <body>` / `--dor`. | — | `06 §2`, `§3`; `docs/plans/03-DELIVERY.md`; `.github/ISSUE_TEMPLATE/unit.md` | the 14 unit skeletons in `00-decisions`; a draft PR; a verbal status |
@@ -1631,12 +1904,34 @@ Actor→role assignments are in the model (`ba-nn -[assignment]-> br-nn`, 31 edg
 | **business object** | Passive business information read or changed by behaviour (e.g. benefit profile, architecture artifact, card, position, tool call); held in existing record tables. | `BO-NN`; `business_object` element `bo-nn` | `BUSINESS-ARCHITECTURE.md` §9 | a `data_object` Application-layer element; a new table (none created) |
 | **BIZBOK → ArchiMate mapping** | Definition-based mapping used here: Organization/Business Unit → `business_actor`; Stakeholder → `stakeholder` (general) or `business_role` (operational); Value Stream/Stage → `value_stream`; Business Process realizes a value-stream stage; Business Function realizes a capability (articles §6). | — | `BUSINESS-ARCHITECTURE.md` §1; `03-sources/03-articles-digest.md` §6 | one-to-one name mapping (mapping is explicitly not one-to-one) |
 | **operating model** | Concrete way of delivering the value proposition and running the business: conveyor's one `position` graph (line and change chains), three surfaces, outcome chain and gate set. | — | `BUSINESS-ARCHITECTURE.md` §2; `SPEC V2 §0.1`, `§0.3`, `§4.7` | business model (value creation/sustainment framing); BIZBOK canvas |
-| **Business Model Canvas (BMC)** | Strategy/operating-model canvas by planning horizon (deck D1 slide 55); adopted by the owner 2026-12-19 (Table C) as a follow-up. | — | `03-sources/06-framework-application.md` Table C | the business model itself; an artefact already existing in the pack |
+| **Business Model Canvas (BMC)** | Strategy/operating-model canvas by planning horizon (deck 1/2 slide 55; nine blocks: Key partners, Key activities, Value propositions, Customer relationships, Customer segments, Key resources, Channels, Cost structure, Revenue streams); adopted by the owner 2026-12-19 (Table C) and **authored** (#3116, 2026-12-21) in `05-model/STRATEGY-ARTEFACTS.md` §1 (three canvases `H1…H3`; `key_activities` → `capability`; canvas cells stay GAP). | — | `03-sources/06-framework-application.md` Table C; `05-model/STRATEGY-ARTEFACTS.md` §1 | the business model itself; an artefact already existing in the pack; a live `architecture_artifact` row (none created) |
 | **capability-based planning (TOGAF)** | Architecture capability practice: assessment / roadmapping / plateaus; architecture decides the enterprise capabilities; process = Strategy (BMC/GTM etc.) + strategic architecture → TOGAF ADM A–E → project start request → MSP programme with SAFe projects. | — | owner direction 2026-12-19 (R-06); `DECISION-REGISTER.md` §1a | a capability maturity score alone; project planning |
 | **plateau** | A stable state for a period aggregating elements/relationships; currently an `architecture_artifact` field, not a kind — owner decided 2026-12-19 (Table B #7) to extend the profile with the `plateau` kind and transition/Implementation & Migration elements. | — | owner decision 2026-12-19; `03-sources/06-framework-application.md` Table B #7 | a `stage` element; a phase gate |
 | **continuous vs non-continuous organisation** | Owner direction 2026-12-19 (R-15): line management (continuous) beside the architecture/portfolio/programme/project change machine (non-continuous); strategic architecture + BMC/operating model/capability analysis as strategic/tactical levels of the continuous organisation — future concern. | — | `DECISION-REGISTER.md` §1a (R-15) | the change chain's positions/programmes/projects |
 | **trace meta column** | Owner decided 2026-12-19 (R-17) to add the trace meta column (D-8 reversed); no `architecture_artifact_entry` trace end. | `trace_link` meta | `DECISION-REGISTER.md` §1a (R-17) | an `architecture_artifact_entry` trace end; a new table |
-| **strategic-workshop sequence** | Facilitated strategy workshop sequence (deck D1 S52–S56); adopted by the owner 2026-12-19 (Table C) as a follow-up. | — | `03-sources/06-framework-application.md` Table C | a TOGAF ADM phase gate |
+| **strategic-workshop sequence** | Facilitated strategy workshop sequence (deck 1/2 slides 52–56); adopted by the owner 2026-12-19 (Table C) and **authored** (#3116, 2026-12-21) in `05-model/STRATEGY-ARTEFACTS.md` §3: inputs (Ambition, Vision, Public policy, Market), Workshop 1 (Three horizons, Business Model Canvas, Power grid), Workshop 2 (Business Model Canvas, Target operating model, Business blueprint), Workshop 3 (Adaptive architecture, Value stream map, Capability map); the BMC spans Workshops 1 and 2; slide 56 notes blank. | — | `03-sources/06-framework-application.md` Table C; `05-model/STRATEGY-ARTEFACTS.md` §3 | a TOGAF ADM phase gate |
+| **three-horizon planning** | Planning table with horizons `H1` Horizon 1 — Improvements to the current situation, `H2` Horizon 2 — Renewal and new business, `H3` Horizon 3 — Innovation and future developments and columns Shared strategy / Department strategy (deck 1/2 slide 54); adopted by the owner 2026-12-19 (Table C) and **authored** (#3116) in `05-model/STRATEGY-ARTEFACTS.md` §2.1; body cells blank in the deck and GAP. | `H1`, `H2`, `H3` | `05-model/STRATEGY-ARTEFACTS.md` §2.1 | a delivery wave or tranche mapping (none stated in sources); a plateau |
+| **SWOT analysis** | One of the assessments named with envisaged business models as the starting point of business architecture (articles §3); authored as a `[T]` template (Strengths, Weaknesses, Opportunities, Threats; all GAP) in `05-model/STRATEGY-ARTEFACTS.md` §2.2; no conveyor SWOT assessment exists in `AS-01…AS-08`. | — | `03-sources/03-articles-digest.md` §3; `05-model/STRATEGY-ARTEFACTS.md` §2.2 | a recorded assessment element in the package (none); an invented strength/weakness |
+| **Balanced Scorecard** | One of the assessments named with envisaged business models as the starting point of business architecture (articles §3); authored as a `[T]` template (Financial, Customer, Internal business processes, Learning and growth; all GAP, no target invented) in `05-model/STRATEGY-ARTEFACTS.md` §2.3; the KPI/measure set is the separate `P-BA-05` follow-up (#3121). | — | `03-sources/03-articles-digest.md` §3; `05-model/STRATEGY-ARTEFACTS.md` §2.3 | a KPI target (none invented); the KPI/measure set (`P-BA-05`) |
+| **Enterprise Continuum (ABB / SBB / deployed solutions)** | TOGAF classification scheme with three levels — Architecture Building Blocks (ABB), Solution Building Blocks (SBB) and deployed solutions — visualised with ArchiMate's three approaches (articles §7); **authored** (#3116) as a reference table in `05-model/STRATEGY-ARTEFACTS.md` §4.1–§4.2; "plateaus" is not used for this distinction. | ABB, SBB, deployed solutions | `03-sources/03-articles-digest.md` §7; `05-model/STRATEGY-ARTEFACTS.md` §4 | a `plateau` (separate Implementation & Migration construct); a new profile kind or table |
+| **industry capability templates** | External reference libraries named for capability identification — BIAN (banking) and Business Architecture Guild (generic and industry templates; articles §5 step 2); **authored** (#3116) as reference-only entries in `05-model/STRATEGY-ARTEFACTS.md` §4.3; the `C-01…C-22` catalogue stays the decided vocabulary. | — | `03-sources/03-articles-digest.md` §5; `05-model/STRATEGY-ARTEFACTS.md` §4.3 | the `C-01…C-22` capability vocabulary (unchanged); copied external template content (none) |
+| **architecture KPI set** | The slide-49 architecture performance measure set: 1 objective ("Business and IT configurations that support current and future strategies"), 8 critical success factors and 7 example indicators `KPI-01…KPI-07`, each with indicator, frequency, method and target; adopted as a follow-up under `C-07`/`C-19`/`C-20` (`P-BA-05`) and **authored** (#3121, 2026-12-21) in `05-model/KPI-HEATMAP-VIEW.md` §1; every unsourced frequency, method and target is GAP — no target is invented. | `KPI-NN` | deck 1/2 slide 49; `DECISION-REGISTER.md` §2a `P-BA-05`; `05-model/KPI-HEATMAP-VIEW.md` §1 | a benefit-profile target (`SPEC V2 §8.3`); an invented target; the Balanced Scorecard template (`STRATEGY-ARTEFACTS.md` §2.3) |
+| **capability heat map** | A visual tool relating capabilities to factors such as goals, processes and organisational structures; articles §4 sets fill colour = total IT cost per capability (run + change rolled up) and line width = weighted strategic importance; articles §5 names the criteria efficiency, priority, complexity, maturity, strategic importance and adaptability; **authored** (#3121, 2026-12-21) as criteria and required data in `05-model/KPI-HEATMAP-VIEW.md` §2 (cost/importance/maturity data stays GAP); adopted under `C-07`/`C-19`/`C-20` (`P-BA-05`). | — | `03-sources/03-articles-digest.md` §4, §5; `05-model/KPI-HEATMAP-VIEW.md` §2; `03-sources/06-framework-application.md` Table B #9 | a capability map (`business_capability_map`, a rendered view); a per-capability maturity score alone; a rendered heat map (none authored) |
+| **Goal/Objective/Service view** | TOGAF Phase B diagram linking goals to the services that serve them; **authored** (#3121, 2026-12-21) in `05-model/KPI-HEATMAP-VIEW.md` §3 and `05-model/VIEWPOINTS.md` (h) as a package derivation: 12 goals `GO-01…GO-12` ↔ 21 active business services, 37 links through `business_service -[realization]-> capability` and capability `meta.goals`; the service metric per goal is GAP. | `GO-NN`; `BS-NN` | `BUSINESS-ARCHITECTURE.md` §12; `DECISION-REGISTER.md` §2a `P-BA-05`; `05-model/KPI-HEATMAP-VIEW.md` §3 | a live `archimate_view` or model edge (models unchanged); a direct `business_service -> goal` edge (none stated; derived only) |
+
+| **ADM phase coverage content** | DRAFT package content (#3157) closing the Phase A/B/C/D/E/F/G/H and Preliminary gaps of `ARCHITECTURE-VISION.md` §8: tailored `adm_profile` content, 34-term terminology register and architecture capability project plan (Preliminary); conceptual, logical and data-dissemination views (Phase C); technology baseline/target and `technology_standards` catalogue (Phase D); COA-N reconciliation and `gap_analysis`/`candidate_solutions` (Phase E); `implementation_migration_plan` catalogue with phases 0–4, waves 1–4, measured migrations and plateau roadmap (Phase F); `compliance_review` catalogue with six compliance levels, review/waiver/PDCA calendar, gate refusals, governance baseline and prepared #3185 acts (Phase G); change triggers, change unit and `request_for_architecture` (Phase H); prepared Statement of Architecture Work, `stakeholder_map` and `requirements_catalog` (Phase A); 53 gaps (33 closed, 20 live-pending); prepared/live-pending, model unchanged | — | `05-model/ADM-PHASES.md`; `05-model/ADM-PHASE-ARTEFACTS.json` | a live `architecture_artifact` or contract row or an approval (none recorded) |
+| **technology_standards catalogue** | Phase D catalogue artefact (`catalog`, phase d, plateau hld, 20 entries `TS-01…TS-20`) authored in `05-model/ADM-PHASES.md` §1.3 (#3157) and grounded in repository files; prepared package content | `TS-NN` entry `axis_a` | `05-model/ADM-PHASES.md` §1; `crates/store/src/architecture.rs` `seed_standard_tx` | a live artefact row |
+| **CONVEYOR-TECHNOLOGY model** | Phase D technology architecture model (`docs/architecture/conveyor-technology/`, project_key `CONVEYOR-TECHNOLOGY`, 37 elements / 17 relationships / 3 views `platform_decomposition`, `processing`, `environments_locations`); DRAFT offline model, `ADM-D-GAP-03` closed 2026-12-22 | `tech-b-01…tech-b-18`, `tech-t-01…tech-t-12`, view keys | `05-model/ADM-PHASES.md` §1.4; `docs/architecture/conveyor-technology/README.md` | a live `models.publish` / `models.render` or artefact row; `ADM-D-GAP-04` |
+| **COA reconciliation** | Mapping of prior `COA-N1…COA-N6` (`01-prior/02 §7`) to canonical `COA-01…COA-07` or a disposition, authored in `05-model/ADM-PHASES.md` §2.1 (#3157): 6 rows, 0 mapped, 6 CLOSED dispositions (not a course of action, 2026-12-22 session 19) citing prior §7 and the unit crosswalk | `COA-N#` / `COA-NN` | `05-model/ADM-PHASES.md` §2.1; `01-prior/02` §3.11, §7 | the canonical `COA-01…COA-07` set; a unit id (`C-U#`) |
+| **Statement of Architecture Work (SoAW)** | Phase A contract kind (`statement_of_architecture_work`): assignment, scope, responsibilities and acceptance criteria; authored prepared in `05-model/ADM-PHASES.md` §4.1 (#3157), live-pending approval (owner/Board act; no approval claimed) | contract kind `statement_of_architecture_work` | `migrations/0054_architecture.sql`; `00-decisions/02` §4B; `governance-baseline.md` §5; `05-model/ADM-PHASES.md` §4.1 | a live/approved contract (prepared only); the delivery contract; the compliance subject |
+| **Request for Architecture Work** | Phase H contract kind (`request_for_architecture`): business request and Lean Canvas reviewed by the Design Board; authored prepared in `05-model/ADM-PHASES.md` §3.3 (#3157) for the G-07 change unit; nine-block Lean Canvas authored 2026-12-22 (7 blocks sourced, revenue/cost GAP); live-pending | contract kind `request_for_architecture` | `migrations/0054_architecture.sql`; `governance-baseline.md` §5; Deck 1 Slide 15–16; `05-model/ADM-PHASES.md` §3.3 | a live/approved request; an invented Lean Canvas |
+| **stakeholder_map (Phase A content)** | Phase A matrix artefact authored in `05-model/ADM-PHASES.md` §4.2 (#3157): 8 entries `SH-01…SH-08`; 11 `stakeholder -[influence]-> goal` edges authored 2026-12-22 (session 19; `ADM-A-GAP-02` closed) | `SH-NN` | `05-model/ADM-PHASES.md` §4.2; `01-prior/02` §3.1; `05-model/conveyor-target.archimate.json` | a live artefact row |
+| **requirements_catalog (Phase A content)** | Phase A catalogue artefact authored in `05-model/ADM-PHASES.md` §4.3 (#3157): 22 entries (`RQ-01…RQ-14` + `CON-01…CON-08`); CON typed `constraint`, every RQ typed from its definition with a `type_basis` and 8 constraint `influence` edges authored 2026-12-22 (session 19; `ADM-A-GAP-03/04` closed) | `RQ-NN`, `CON-NN` | `05-model/ADM-PHASES.md` §4.3; `01-prior/02` §3.6–§3.7; `docs/SPEC_V2.md` §8.1 | a live artefact row |
+| **implementation_migration_plan (Phase F content)** | Phase F catalogue artefact authored in `05-model/ADM-PHASES.md` §6 (#3157, session 20 2026-12-22): 26 entries `IMP-00…IMP-04`, `WAVE-1…WAVE-4`, `MIG-01…MIG-08`, `PL-01…PL-09`; measured committed migration ledger ends at `0289_produce_qc_result.sql` at HEAD `3ac1bab42d`; prepared package content | entry `axis_a` | `05-model/ADM-PHASES.md` §6; `00-decisions/03-data-architecture-evolution.md` §6; `UNITS.md` §3; `docs/plans/architecture/plateau-plan.md`; `crates/store/src/migrate.rs` | a live artefact row, Phase-F contract or approval |
+| **compliance_review (Phase G content)** | Phase G catalogue artefact authored in `05-model/ADM-PHASES.md` §7 (#3157, session 20 2026-12-22): 13 entries `CR-01…CR-13` — six `COMPLIANCE_LEVELS`, review/waiver/PDCA review calendar, Phase-G gate refusals, adopted governance baseline, prepared #3185 live acts, contract chain; prepared package content | entry `axis_a` | `05-model/ADM-PHASES.md` §7; `crates/domain/src/architecture.rs`; `migrations/0054_architecture.sql`; `migrations/0280_waiver_review_calendar.sql`; `docs/plans/architecture/preliminary/governance-baseline.md` | a live artefact row, compliance review, waiver or approval |
+| **Preliminary terminology register** | 34-term register `TERM-01…TERM-34` authored in `05-model/ADM-PHASES.md` §8.2 and `05-model/ADM-PHASE-ARTEFACTS.json` `phase_preliminary.terminology_register` (#3157, 2026-12-22): every term has a definition and a verbatim quote in its cited committed source; no seeded `artifact_type` key exists for it, so it is package content with no live artefact row (`ADM-P-GAP-04` live-pending) | `TERM-NN` | `05-model/ADM-PHASES.md` §8.2; `GLOSSARY.md`; `docs/SPEC_V2.md` §8.1 | a live `architecture_artifact` row or a seeded `artifact_type` key (none invented) |
+| **architecture capability project plan** | Prepared plan content authored in `05-model/ADM-PHASES.md` §8.3 and `phase_preliminary.capability_project_plan` (#3157, 2026-12-22) from `docs/plans/architecture-buildout/PROGRAMME.md` (tranche 17, five ARCH projects, 11 milestones `MS-01…MS-11`, 28 work packages `WP-01…WP-28`), the six Preliminary foundations and the six architecture roles in two capabilities; no live project, WBS, artefact or approval row is claimed (`ADM-P-GAP-05` live-pending) | `ARCH-*`, `MS-NN`, `WP-NN` | `05-model/ADM-PHASES.md` §8.3; `docs/plans/architecture-buildout/PROGRAMME.md`; `docs/plans/architecture/architecture-roles-and-capabilities.md` | the live project/WBS rows recorded in PROGRAMME.md (cited, not claimed here) |
+| **Phase C data views (`conceptual_data`, `logical_data`, `data_dissemination`)** | Prepared Phase C diagram artefacts authored in `05-model/ADM-PHASES.md` §9 and `phase_c` (#3157, 2026-12-22) under the seeded c/hld non-mandatory types: 10 `CD` entries, 12 `LD` entries and 10 `DD` entries (7 external stores + 3 rules) with the measured committed-HEAD `3ac1bab42d` state (370 tables, 13 contexts, 4612 columns, 1753 glossary terms, 284 committed migration files ending 0289) | `CD-NN`, `LD-NN`, `DD-NN` | `05-model/ADM-PHASES.md` §9; `docs/design/architecture/data-architecture.md` §3–§12; `docs/design/architecture/data-entities.json`; `docs/plans/architecture/data-architecture-review.md` | a live `architecture_artifact` row, approval or content_hash; the ER diagram alone |
 
 ## 3. Do-not-confuse pairs
 
@@ -1650,9 +1945,16 @@ Actor→role assignments are in the model (`ba-nn -[assignment]-> br-nn`, 31 edg
 - **`PR-##` / `CAP-##` / `COA-N1…COA-N6`** (prior-analysis namespaces) ≠ **`AP-##` / `C-##` / `COA-01…COA-07`** (canonical; translate chains via `01 §4a` for `PR-##` and `01-prior/02 §3.9` for `CAP-##` — see `TRACEABILITY.md` GAP-14).
 - **`serving`** (the relationship kind) ≠ `serves` (not a kind; fixed in `04 §2 M-9`); **`restricts`** is not a kind (use influence/association); **`constraint`** is a `requirement` tagged `meta.type='constraint'`, not a kind; **`outcome`** is Motivation, not Strategy; **`plateau`** is an `architecture_artifact` field today; the owner decided 2026-12-19 (Table B #7) to extend the profile with the `plateau` kind (follow-up unit).
 - **`trace_link`** (polymorphic row↔element/record edges) ≠ **`model_relationship`** (ArchiMate graph edges) ≠ **`architecture_artifact_link`** (artefact↔artefact only).
+- **Enterprise Continuum ABB / SBB / deployed solutions** (TOGAF abstraction levels; articles §7) ≠ **`plateau`** (Implementation & Migration construct; Table B #7) — the continuum article explicitly does not use "plateaus".
+- **Table C strategy artefacts** (reference package content, `05-model/STRATEGY-ARTEFACTS.md`) ≠ a **live `architecture_artifact` row** or a **model element** — no schema change, no `content_hash`, no published binding.
+- **Goal/Objective/Service view** (derived package view, `05-model/KPI-HEATMAP-VIEW.md` §3; `VIEWPOINTS.md` (h)) ≠ a **live `archimate_view` or model edge** — the links are derived through `business_service -[realization]-> capability` and capability `meta.goals`; no direct service→goal edge is stated and both models are unchanged.
+- **Architecture KPI set** (slide-49 indicators `KPI-01…KPI-07`, `05-model/KPI-HEATMAP-VIEW.md` §1) ≠ a **benefit-profile target** (`benefit_profile` measurement row) — the architecture KPI register has no invented target, and the per-benefit target lives in the benefit profile (`SPEC V2 §8.3`).
 - **`content_hash`** (published model revision identity, mirrored by C-U6/DU6) ≠ **`graph_hash`** (artefact binding to a published graph, validated by C-U3) ≠ render hash (`render_sha256`, not modelled here).
 - **`B1–B12`** (benefit labels) ≠ **`BL-01…BL-05`** (merqi baselines, unmeasured) ; the `B1–B6` derivation benefits in `01 §2b` are a subset of `B1–B12`.
 - **`nonagentic`** (tenant slug) ≠ **`nonagenticai`** (GitHub org, `nonagenticai/conveyor`).
+- **ADM phase coverage content** (`05-model/ADM-PHASES.md`, prepared package content, #3157) ≠ a **live `architecture_artifact` or `architecture_contract` row** — statuses are prepared/live-pending, no approval or `content_hash` is claimed, and the DRAFT model is 143 elements / 270 relationships / 4 views after the 2026-12-22 edge passes.
+- **Preliminary terminology register / architecture capability project plan / Phase C data views** (prepared package content, #3157) ≠ a **live `architecture_artifact` row** or a **seeded `adm_profile` row** — the `adm_profile` content only cites the live adopted `conveyor-software-delivery` v3; the register, plan and views are draft package content and no approval is claimed.
+- **prior `COA-N1…COA-N6`** ≠ **canonical `COA-01…COA-07`** — the #3157 reconciliation records 6 CLOSED dispositions (2026-12-22 session 19; no equivalent canonical COA, none mapped); the canonical COAs are the current courses of action (`01-prior/02` §3.11).
 - **`P` / `C` / `D` / `R`** (old source-doc shorthand) — retired; cite file + § instead.
 
 
@@ -1790,6 +2092,148 @@ extension; Table C artefacts; DB-not-seed refactor and drops; governance integra
 catalogue and graph edges; R-03 refactor issues; R-17 trace meta column; R-02 DP fold; R-04 full
 adoption issue). Live `models.*` publish/render/approval is not performed (model stays an offline
 draft).
+
+## Architecture buildout slice #3119 (2026-12-21)
+
+- **`05-model/OUT-CATALOGUE.md`** (NEW) — DRAFT OUT catalogue authored from the package sources.
+  Confirmed labels: `OUT-04` (O3 every decision auditable), `OUT-05` (O5 conveyor runs itself),
+  `OUT-07` (O8 marketing and sales run on governed runs), `OUT-10` (O11 configuration changes
+  measured). Undefined ids (`OUT-02`, `OUT-03`, `OUT-08`, `OUT-09`; `OUT-01`/`OUT-06`/`OUT-11`+
+  unnamed) stay explicit GAP and are not modelled; the 12 `seed/programme-definition.json`
+  operational outcomes are mapped only where a source states the id.
+- **`05-model/conveyor-target.archimate.json`** — the four OUT elements carry confirmed
+  `meta.catalogue_status`, `meta.operational_outcome` and `meta.label_source`; both `OUT-04` goal
+  edges are added (`out-04 -[realization]-> go-01`, `out-04 -[realization]-> go-04`, GAP-08); the
+  source-grounded edge pass adds 71 `resource -[assignment]-> capability` edges (RES-01…10,
+  RES-14 via `capability-model.md` §4 + `01-prior/02` §3.8) and `dr-02→go-01`, `as-03→go-01` (P0
+  model `d1`, `d2`) and `dr-08→go-11` (`01-principles-authoritative.md` §2b structural tenant-isolation derivation cell).
+  Model: 143 elements, 217 relationships (was 141); views updated (motivation 56, strategy 115
+  connections).
+- **`05-model/check_model.py`** — requires the full confirmed OUT catalogue (four elements with
+  CONFIRMED status/operational outcome/source) and `OUT-CATALOGUE.md`; rejects any undefined
+  `out-*` id as explicit GAP (never modelled).
+- **`05-model/README.md`**, **`05-model/VIEWPOINTS.md`**, **`TRACEABILITY.md`**, **`GLOSSARY.md`** —
+  counts, relationship table, resolved GAP-06/GAP-08 and remaining GAP reasons updated.
+- **`scripts/ci/tests/out_catalogue_edges.sh`** (NEW) — `OUTG.1` OUT catalogue, `OUTG.2` both
+  `OUT-04` goal edges, `OUTG.3` source-grounded edge pass and no-invented-pair checks.
+
+Verification: `bash scripts/ci/tests/out_catalogue_edges.sh OUTG.1|OUTG.2|OUTG.3`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py`.
+
+## Architecture buildout slice #3116 (2026-12-21)
+
+- **`05-model/STRATEGY-ARTEFACTS.md`** (NEW) — DRAFT Table C strategy artefacts authored from
+  the package sources (owner decision 2026-12-19, `DECISION-REGISTER.md` §2b; Table C):
+  `TABC.1` Business Model Canvas by planning horizon (3 canvases `H1…H3` × 9 blocks, slide 55
+  prompts, `key_activities` → `capability` from articles §4; cells stay GAP); `TABC.2`
+  three-horizon planning (slide 54 table) plus SWOT and Balanced Scorecard `[T]` templates
+  (4+4 slots, all GAP; no invented targets); `TABC.3` strategic-workshop sequence (4 inputs,
+  3 workshops × 3 items, BMC spans Workshops 1 and 2, slide 56 notes blank; slide 53 column
+  geometry confirmed from `04-originals/`); `TABC.4` Enterprise Continuum (ABB / SBB /
+  deployed solutions; 3 ArchiMate approaches; `application_function` TC-GAP-07) and industry
+  capability templates (BIAN, Business Architecture Guild references; 5-step method;
+  `C-01…C-22` unchanged). 9 gaps `TC-GAP-01…TC-GAP-09`; reference package content only — no
+  model element or edge, table or migration.
+- **`05-model/check_strategy_artefacts.py`** (NEW) — offline checker (structure, counts,
+  source-sourced wording, no-invented-content GAP rule, profile facts 32 kinds / 11
+  relationships, no legacy principle ids; optional path argument for negative fixtures).
+- **`check_package.py`** — runs `05-model/check_strategy_artefacts.py` as part of the package
+  check.
+- **`05-model/README.md`**, **`05-model/VIEWPOINTS.md`** (new section (g)), **`TRACEABILITY.md`**
+  (new section (i)), **`GLOSSARY.md`** (ID format, terms, do-not-confuse pairs), **`INDEX.md`**
+  (document map) and **`BUSINESS-ARCHITECTURE.md`** §12 — counts, pointers and gaps updated.
+- **`scripts/ci/tests/table_c_artefacts.sh`** (NEW) — `TABC.1`–`TABC.4` harness with negative
+  fixtures.
+
+Verification: `bash scripts/ci/tests/table_c_artefacts.sh TABC.1|TABC.2|TABC.3|TABC.4`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_strategy_artefacts.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py`.
+
+## Architecture buildout slice #3121 (2026-12-21)
+
+- **`05-model/KPI-HEATMAP-VIEW.md`** (NEW) — DRAFT package content authored from the package
+  sources for the three `P-BA-05` follow-ups the owner adopted on 2026-12-19 (`DECISION-REGISTER.md`
+  §2a, §2b; Table B #8/#9; `BUSINESS-ARCHITECTURE.md` §10, §12, §13):
+  - `KPI.1` **architecture KPI/measure set** under `C-07`/`C-19`/`C-20` — deck 1/2 slide 49
+    objective, 8 critical success factors, 7 example indicators `KPI-01…KPI-07` with indicator,
+    frequency, method and target columns (every unsourced value explicit GAP — no target
+    invented), plus 5 grounded measures present today (`BUSINESS-ARCHITECTURE.md` §10).
+  - `KPI.2` **capability heat-map criteria** (articles §4, §5) — fill colour = rolled-up total IT
+    cost (operational run cost + change investment, customer-usage allocation); line width =
+    weighted strategic importance; assessment criteria cost, strategic importance, maturity,
+    efficiency, priority, complexity, adaptability; 9 named required-data items; five-step method
+    cross-referenced to `STRATEGY-ARTEFACTS.md` §4.3.
+  - `KPI.3` **Goal/Objective/Service view** — 12 goals `GO-01…GO-12` linked to the 21 active
+    business services through the stated `business_service -[realization]-> capability` edges
+    (`BUSINESS-ARCHITECTURE.md` §6) and capability `meta.goals` (`00-decisions/02` §3b): 37
+    derived links, `BS-11` deferred and excluded, service metric per goal GAP; no direct
+    service→goal edge invented.
+  - 8 gaps `KPI-GAP-01…KPI-GAP-08`; reference package content only — no model element, edge,
+    view, table, migration or live `models.*` call (both models unchanged: 143/217/4 and
+    162/314/5).
+- **`05-model/check_kpi_heatmap_view.py`** (NEW) — offline checker (structure, counts, source
+  wording, no-invented-target GAP rule, required-data names, the Goal↔Service matrix recomputed
+  from the two models, unchanged model counts, no legacy principle ids; optional path argument
+  for negative fixtures).
+- **`check_package.py`** — runs `05-model/check_kpi_heatmap_view.py` as part of the package check.
+- **`05-model/README.md`**, **`05-model/VIEWPOINTS.md`** (new section (h) Goal/Objective/Service
+  view), **`TRACEABILITY.md`** (new section (j)), **`GLOSSARY.md`** (ID family, terms,
+  do-not-confuse pairs), **`BUSINESS-ARCHITECTURE.md`** §10–§12, **`INDEX.md`** — counts, pointers
+  and gaps updated.
+- **`scripts/ci/tests/arch_kpi_heatmap_view.sh`** (NEW) — `KPI.1`–`KPI.3` harness with negative
+  fixtures.
+
+Verification: `bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1|KPI.2|KPI.3`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_kpi_heatmap_view.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_business_model.py`.
+
+## Architecture buildout slice #3157 (2026-12-21)
+
+- **`05-model/ADM-PHASES.md`** (NEW) — DRAFT ADM phase coverage content authored from the
+  package and repository sources (`ADMC.1`–`ADMC.3`):
+  - `ADMC.1` **Phase D** — technology baseline (18 items) and technology target (12 items) in the
+    profile's four Technology kinds; populated `technology_standards` catalogue artefact
+    (`catalog`, phase `d`, plateau `hld`, 20 entries `TS-01…TS-20`) grounded in `Cargo.toml`,
+    `rust-toolchain.toml`, `Dockerfile`, `compose.yaml`, `migrations/README.md`, ADRs and
+    `crates/domain/src/profile/archimate.rs`; 4 gaps `ADM-D-GAP-01…ADM-D-GAP-04`.
+  - `ADMC.2` **Phase E** — one reconciliation mapping every prior `COA-N1…COA-N6` to canonical
+    `COA-01…COA-07` or explicit GAP (6 explicit GAP, sources cited); populated `gap_analysis`
+    matrix (`G-01…G-12`) and `candidate_solutions` catalogue (`COA-01…COA-07`, realizing
+    capabilities/goals recomputed from the model; four COAs explicit GAP-05); 9 gaps
+    `ADM-E-GAP-01…ADM-E-GAP-09`.
+  - `ADMC.3` **Phase H** — 7 change triggers, change unit `CHG-01` with populated
+    `architecture_change_request` and `architecture_requirement` artefacts, prepared
+    `request_for_architecture` contract (prepared, live-pending; Lean Canvas content GAP); 4 gaps
+    `ADM-H-GAP-01…ADM-H-GAP-04`. **Phase A** — prepared Statement of Architecture Work
+    (prepared, live-pending approval; no approval claimed), populated `stakeholder_map` matrix
+    (8 entries `SH-01…SH-08`, every edge cell explicit GAP — GAP-01) and `requirements_catalog`
+    (22 entries: 14 RQ with type GAP, 8 CON typed `constraint` — GAP-03); 7 gaps
+    `ADM-A-GAP-01…ADM-A-GAP-07`.
+  - 24 gap rows `ADM-D/E/H/A-GAP-*`; prepared package content only — no model element or edge
+    (model unchanged 143 elements / 217 relationships / 4 views; `sh-`/`con-` edge-less), no
+    live row, contract, approval, table or migration.
+- **`05-model/ADM-PHASE-ARTEFACTS.json`** (NEW) — DRAFT machine-readable companion
+  (`schema: adm-phase-artefacts/v1`) for the page.
+- **`05-model/check_adm_phases.py`** (NEW) — offline checker (seeded artefact standard, contract
+  kinds, source resolution, model-edge recomputation, version grounding, unchanged model counts,
+  no-invented-content and prepared/live-pending rules, no legacy principle ids; optional JSON
+  path argument for negative fixtures).
+- **`check_package.py`** — runs `05-model/check_adm_phases.py` as part of the package check.
+- **`ARCHITECTURE-VISION.md`** §8 rows for Phase A, D, E, H and Requirements management updated
+  to the authored status; §2 GAP-01 note updated. **`TRACEABILITY.md`** Resolution (#3157) rows
+  for GAP-01/GAP-03/GAP-05 and new section (k). **`05-model/README.md`**, **`GLOSSARY.md`**,
+  **`INDEX.md`** — pointers, ID family, terms and do-not-confuse pairs updated.
+- **`scripts/ci/tests/adm_phase_coverage.sh`** (NEW) — `ADMC.1`, `ADMC.2`, `ADMC.3` harness with
+  negative fixtures.
+
+Verification: `bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1|ADMC.2|ADMC.3`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_adm_phases.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py`.
 
 
 ---
@@ -2938,7 +3382,7 @@ All columns nullable, no defaults, no backfill; existing rows stay unanchored; t
 | Latest migration 0216; 213 `.sql` | `migrations/0216_process_step_wait_kind.sql`; 214 tree entries incl. README (at `d1e3b86951`; **at `719bff5352`: latest `0225_autonomy_ceiling.sql`, 216 `.sql`, vector ends 225**) | CONFIRMED at `d1e3b86951` |
 | `migrate.rs` vector ends `(216,"process step wait kind")` | `crates/store/src/migrate.rs:905` | CONFIRMED (doc range 902-905) |
 | `trace_link` has no from/to CHECK; kind 5 values | `0002_domain.sql:303-315` | CONFIRMED |
-| Profile 30 kinds / 11 relationships; `constraint` deferred | `crates/domain/src/profile/archimate.rs` (30 ElementKind, 11 RelationshipKind; Motivation 7/10, no `constraint`) | CONFIRMED |
+| Profile 30 kinds / 11 relationships; `constraint` deferred (at `d1e3b86951`; superseded 2026-12-22: 61 kinds, registry matrix) | `crates/domain/src/profile/archimate.rs` (30 ElementKind, 11 RelationshipKind; Motivation 7/10, no `constraint`) | CONFIRMED at `d1e3b86951` |
 | `PRINCIPLE_KEYS = p1..p10` in `scripts/ci/check-p0-notation.py:30` | Content yes; it is **line 27** | WRONG line (27 not 30) |
 | `scripts/ci/check-principles.py` does not exist | `git ls-tree` | CONFIRMED |
 | `DOMAIN_CODES` 9 | `crates/store/src/capability_domain.rs:21-31` | CONFIRMED |
@@ -2977,9 +3421,15 @@ All columns nullable, no defaults, no backfill; existing rows stay unanchored; t
 
 ## 6. ArchiMate-legality findings
 
-- **Elements:** every proposed kind is in the 30-kind profile — Strategy: `resource`, `capability`, `course_of_action`, `value_stream`; Motivation: `stakeholder`, `driver`, `assessment`, `goal`, `outcome`, `requirement`, `principle`; plus `application_component`/`system_software`/`artifact`/`business_service` for realization. `outcome` is `Layer::Motivation` (`archimate.rs:113-116`) ✔. No `constraint` kind (constraints = `requirement` tagged `meta.type='constraint'`) ✔.
+> **Profile update (2026-12-22).** The profile now carries all 61 registry element kinds in eight
+> layers (including Physical) and enforces the ArchiMate 3.2 registry relationship matrix
+> (`ruleset_version` `2`). The findings below were audited against the 2026-12-19 32-kind
+> permissive profile; statements naming that profile are historical. `constraint`, `meaning` and
+> `value` are profile kinds now; every relationship edge must be legal in the registry matrix.
+
+- **Elements:** every proposed kind is in the 61-kind profile — Strategy: `resource`, `capability`, `course_of_action`, `value_stream`; Motivation: `stakeholder`, `driver`, `assessment`, `goal`, `outcome`, `requirement`, `principle`; plus `application_component`/`system_software`/`artifact`/`business_service` for realization. `outcome` is `Layer::Motivation` (`archimate.rs:113-116` at `d1e3b86951`) ✔. At 2026-12-19 there was no `constraint` kind (constraints = `requirement` tagged `meta.type='constraint'`); `constraint` is a profile kind since 2026-12-22 ✔.
 - **Relationships:** all proposed kinds are in the 11-kind profile — `composition`, `flow`, `assignment`, `realization`, `serving`, `influence`. No `restricts` ✔. Directions legal: `capability -[realization]-> course_of_action`; `outcome -[realization]-> goal`; `value_stream -[realization]-> outcome`; `requirement -[realization]-> principle`; `resource -[assignment]-> capability`; `course_of_action -[realization]-> goal|outcome`; `driver|assessment|principle -[influence]-> goal|outcome`; application/technology `-[realization]-> capability|principle` ✔.
-- **Same-layer rule (`archimate.rs:152-157`):** `composition` is SameLayer; stages are modelled as `value_stream` elements (no `stage` kind), so `value_stream -[composition]-> stage` and `stage -[flow]-> stage` are profile-legal; note a stage is not an ArchiMate 3.2 concept — keep the `meta.key='st-xx'` convention and do not claim a `stage` kind (§8.6 wording stands).
+- **Relationship rule (registry matrix):** every relationship carries `RelationshipRule::Matrix`; an edge is legal only where `relationship_allowed(relationship, source_kind, target_kind)` says so. Stages are modelled as `value_stream` elements (no `stage` kind), so `value_stream -[composition]-> stage` and `stage -[flow]-> stage` are legal only if the matrix allows those cells; note a stage is not an ArchiMate 3.2 concept — keep the `meta.key='st-xx'` convention and do not claim a `stage` kind (§8.6 wording stands).
 - **P0 view rules (`check-p0-notation.py:89-100,106-116`):** derivation-view connections must be driver/assessment `influence→goal`, outcome `realization→goal`, or principle `influence→goal|outcome`; realization-view connections must be core element (`application_component|system_software|artifact|business_service`) `-[realization]-> principle`. The v5 plan (all 20 principles influence→goal/outcome; core realization→principle) satisfies both provided no other edge is put in those two views.
 - **One defect:** C:114 writes `capability -[serves]-> value_stream` — must be `serving` (M-9).
 
@@ -3727,8 +4177,8 @@ Decisions 1–2 block Phase 0; 3–6 block CU3; 7 touches CU1/CU3 naming; 8 is C
 
 ## 1. Source synthesis — Motivation & Strategy elements and legal relationships
 
-- **Two adjacent layers.** ArchiMate 3.2 Motivation (why: Stakeholder, Driver, Assessment, Goal, Outcome, Principle, Requirement, Constraint, Meaning, Value) and Strategy (Resource, Capability, Course of Action, Value Stream). The conveyor profile `conveyor-archimate-3.2-v1` takes **30 of 61** concepts: Strategy 4/4; Motivation **7/10** (`stakeholder, driver, assessment, goal, outcome, requirement, principle`); **`constraint`, `meaning`, `value` deferred** (`crates/domain/src/profile/archimate.rs:1–14, 79–124`). `outcome` is a **Motivation** kind (`archimate.rs:113–116`), not Strategy.
-- **11 relationships, two rules.** `composition, aggregation, assignment, realization, serving, access, influence, triggering, flow, specialization, association`. Structural four (`composition, aggregation, specialization, association`) are **SameLayer**; the other seven **Any** (`archimate.rs:150–199`). There is **no `restricts`** kind and no junction; cross-layer `association` is a validation finding.
+- **Two adjacent layers.** ArchiMate 3.2 Motivation (why: Stakeholder, Driver, Assessment, Goal, Outcome, Principle, Requirement, Constraint, Meaning, Value) and Strategy (Resource, Capability, Course of Action, Value Stream). The conveyor profile `conveyor-archimate-3.2-v1` now takes **all 61 of 61** registry concepts across eight layers (including Physical; ruleset version `2`, owner decision 2026-12-22); `constraint`, `meaning` and `value` are Motivation kinds now. When this analysis was written on 2026-12-19 the profile took 30 of its 61 concepts (Strategy 4/4; Motivation 7/10; `constraint`, `meaning`, `value` deferred; `crates/domain/src/profile/archimate.rs:1–14, 79–124` at `d1e3b86951`). `outcome` is a **Motivation** kind (then `archimate.rs:113–116`), not Strategy.
+- **11 relationships, one rule: the registry matrix.** `composition, aggregation, assignment, realization, serving, access, influence, triggering, flow, specialization, association`. Every relationship carries `RelationshipRule::Matrix`: legality is the transcribed ArchiMate 3.2 registry matrix (`archimate-3.2/archi-5.10.0`, 671 `(source, relationship)` rows, 11,443 allowed triples) consulted by `relationship_allowed`. On 2026-12-19 the permissive 32-kind profile split the structural four into a layer-scoped rule and the other seven into an any-layer rule (`archimate.rs:150–199` at `d1e3b86951`); owner decision 2026-12-22 lifted that deferral. There is still **no `restricts`** kind; `junction` is now a profile kind; cross-layer `association` is legal only where the matrix allows the cell.
 - **Relationship semantics.** NILUS: structure→behaviour→passive-structure; Association is "the most abused line" (<20% of lines heuristic); no formal matrix in the articles. Realization = concrete achieves abstract; Assignment = responsibility holder→held; Serving = provider→consumer; Influence = motivation affects motivation (+/-); Flow = transfer between behaviour.
 - **Motivation chain (ArchiMate 3.2 + conveyor pins).** `archimate-modeller/SKILL.md` fixes: `driver|assessment|stakeholder -[influence]-> goal`; **`outcome -[realization]-> goal`**; `principle -[influence]-> goal|outcome`; `requirement -[realization]-> principle`; `work_package|deliverable|application_component|business_service -[realization]-> outcome`. The committed P0 model uses these (`docs/architecture/p0/models/preliminary_psa.archimate.json` relationships `d1–d3`, `r1–r10`). Requirement→realization→Goal and Stakeholder→influence→Goal are standard; Constraint restricts via Influence/Association.
 - **Strategy relationships (ArchiMate 3.2).** Resource **assigned to** Capability; **Capability realizes Course of Action** (reverse is a common error); **Capability serves Value Stream / stage**; **Value Stream realizes Outcome**; Course of Action realizes/influences Goal or Outcome; Value Stream **composes** stages with **flow** between them; business/application/technology elements **realize** Capability or Resource; Strategy elements realize/influence Requirements and Outcomes.
@@ -4163,7 +4613,7 @@ flowchart TB
 | Goal, Outcome | none as rows; `benefit_link.strategic_objective` and `operational_outcome` are TEXT; `strategic_theme` is a portfolio tag | none — `strategy_set` is positioning/ICP/messaging, not Goal/Outcome |
 | Principle | `governed_asset(kind='principle')` + `principles.*`; PF-1 `architecture_artifact(type=principles_catalog)` | none |
 | Requirement | `governed_asset(kind='requirement')` + `requirements.*`; Requirements Catalog entries typed `condition\|constraint\|assumption\|delta` | claim evidence only (document citation); no requirement |
-| Constraint | requirements typed constraint (no `constraint` kind) | consent/suppression checks (code), no constraint element |
+| Constraint | requirements typed constraint (at 2026-12-19 no `constraint` kind; `constraint` is a profile kind since 2026-12-22) | consent/suppression checks (code), no constraint element |
 | Capability | `capability` (merged 0187) + `capabilities.*`; `capability-model.md` C-01…C-17 | none (M4/M3 are projects/work packages, not capabilities) |
 | Resource | no Strategy `resource` rows; catalogue in `capability-model.md` §3 | strategy documents/claims are content, not modelled resources |
 | Course of Action | none | none (campaign is an activity row, not a COA linking Goal→Capability) |
@@ -8644,7 +9094,7 @@ unit issue is opened; no follow-up is delivered by this package.
 | 7 | Plateau, roadmap and transition scenarios (articles §8, §2, §6; D1 S44) | Plateau = stable state for a period aggregating elements/relationships; sub-plateau time alignment; alternative transition scenarios; increments/releases; Implementation & Migration elements. | `plateau` kind deferred by the profile guardrail; `plateau-plan.md` and artefact field names only. | **ADOPTED — extend the profile** with the `plateau` kind and transition/Implementation & Migration elements; model plateaus in ArchiMate. | Profile change (`crates/domain/src/profile/archimate.rs`) and model update in the follow-up unit. |
 | 8 | Architecture KPI set (D1 S49; D2 S49) | Objective; 8 critical success factors; 7 example indicators; for each KPI indicator, frequency, method and target. | Only C-19 refusal counts and G-07 coverage; no KPI set. | **ADOPTED** — follow-up under C-07/C-19/C-20 (`P-BA-05`). | No targets invented in this pack. |
 | 9 | Capability heat-map assessment (articles §4, §5) | Heat map colour = rolled-up IT run+change cost; line width = weighted strategic importance; assessment criteria (efficiency, priority, complexity, maturity, strategic importance, adaptability); five-step method. | Capability catalogue C-01…C-22 with maturity/owner/consumer and value streams/goals/principles; no heat map or criteria. | **ADOPTED** — follow-up under C-07/C-19/C-20 (`P-BA-05`). | Fund cost/importance data; author criteria in the follow-up unit. |
-| 10 | Business-layer elements and BIZBOK mappings beyond value stream (articles §6, §3) | Business Actor/Role/Process/Function/Service/Object; Organization/Business Unit → Business Actor; Business Process realizes Value Stream stage; Business Function realizes Capability; Application Process performed by Application Component; Value Stream as whole value chain. | `BUSINESS-ARCHITECTURE.md`; `docs/architecture/conveyor-strategy/` (162-element Phase B model, 21 active BS, 14 BF, 19 BP, 21 BO, 314 relationships, 5 views); programme model (C-U9) lists Motivation + Strategy only. | **ADOPTED** — extend C-U9/C-U6 with the Business layer (`P-BA-01`); separate Phase B draft and DB-created `artifact_type` rows (`P-BA-08`). | Follow-up unit; no live publish/hash until C-U9/C-U6. |
+| 10 | Business-layer elements and BIZBOK mappings beyond value stream (articles §6, §3) | Business Actor/Role/Process/Function/Service/Object; Organization/Business Unit → Business Actor; Business Process realizes Value Stream stage; Business Function realizes Capability; Application Process performed by Application Component; Value Stream as whole value chain. | `BUSINESS-ARCHITECTURE.md`; `docs/architecture/conveyor-strategy/` (164-element Phase B model, 21 active BS, 14 BF, 19 BP, 21 BO, 318 relationships, 5 views); programme model (C-U9) lists Motivation + Strategy only. | **ADOPTED** — extend C-U9/C-U6 with the Business layer (`P-BA-01`); separate Phase B draft and DB-created `artifact_type` rows (`P-BA-08`). | Follow-up unit; no live publish/hash until C-U9/C-U6. |
 
 ## Table C — Considered concepts: owner dispositions (2026-12-19)
 
@@ -8664,11 +9114,1508 @@ nothing here is delivered by this package.
 
 ---
 
+# ===== FILE: 05-model/ADM-PHASES.md =====
+
+# DRAFT — ADM phase coverage content: Phase D, Phase E, Phase F, Phase G, Phase H, Phase A, Phase B, Preliminary and Phase C (authored #3157)
+
+**Package:** `docs/conveyor-strategy-architecture-2026-12-19/` · **Issue:** #3157 ·
+**Status:** **DRAFT package content, authored 2026-12-21 (Phases D, E, H, A) and expanded 2026-12-22
+(session 20; Phases F, G; Preliminary and Phase C; session 21; Phase B and the mandatory
+Preliminary and Phase C catalogue artefacts)** — closes the ADM phase coverage gaps recorded in
+`ARCHITECTURE-VISION.md` §8 (Phases A, B, C, D, E, F, G, H and Preliminary). This is **not a published
+`architecture_artifact`** and **not a live contract**: no `content_hash`, no `model_id`, no
+`view_id`, no `graph_hash`, no `render_sha256`, no database row, no approval row, no new table, no
+new migration, no new `artifact_type` row and no live `models.*` / `architecture.artifacts_*` /
+`architecture.contracts_*` call. Every prepared item is **live-pending**; approval is an owner or
+Architecture Board act and is never claimed here.
+
+**Scope boundary.** These artefacts are package content for the conveyor programme's own
+architecture records only; they do not govern the TOGAF standard's own evolution (The Open Group
+Architecture Forum and how TOGAF's own artefacts change). That absence is expected scope, not a
+gap (`ARCHITECTURE-VISION.md` §1).
+
+**Tags.** **`[S]`** = stated in a cited package or repository source; **`[N]`** = new framing or
+consolidation wording authored here with no new decision; **`GAP`** = not evidenced in the package
+or repository sources, never invented. Prepared contract and artefact content is marked
+**prepared — live-pending**.
+
+**Companion payload.** `05-model/ADM-PHASE-ARTEFACTS.json` (`schema: adm-phase-artefacts/v1`)
+carries the same content in structured form — the technology baseline and target, the populated
+catalogue and matrix entries, the COA reconciliation rows, the change triggers, the prepared
+contracts and artefacts, the tailored `adm_profile` content, the terminology register, the
+architecture capability project plan and the Phase C conceptual, logical and dissemination views.
+`05-model/check_adm_phases.py` validates both files offline
+(`python3 -I 05-model/check_adm_phases.py`), including Phase B (`ADMC.6`), the mandatory seeded
+artefact-type coverage of all 18 mandatory keys, and the consistent model counts (143 elements /
+270 relationships / 4 views).
+
+**Model counts.** `05-model/conveyor-target.archimate.json` is **143 elements / 270 relationships / 4 views**
+(DRAFT; 24 `realization` edges added 2026-12-22 session 19 for the COA realization pass §2.3;
+no element added by #3157). The Phase D technology architecture model is a separate project
+(`CONVEYOR-TECHNOLOGY`, `docs/architecture/conveyor-technology/`, §1.4, 37 elements / 17
+relationships / 3 views, added 2026-12-22 session 19).
+
+**Sources.** `00-decisions/02-capability-catalogue-decision.md` §4B (ADM cycle) and §6 (prior CU
+crosswalk); `00-decisions/03-data-architecture-evolution.md` §3.1, §3.3, §4.1; `01-prior/02-strategy-motivation-analysis.md`
+§3.1, §3.6, §3.7, §3.11, §4, §5, §7; `01-prior/01-strategy-motivation-report-plan.md` §7;
+`docs/plans/architecture/preliminary/governance-baseline.md` §1–§7;
+`docs/plans/T9-architecture-capability.md` §4.3–§4.4; `docs/SPEC_V2.md` §8.1, §8.2, §10.1, §10.2, §10.6;
+`03-sources/01-deck-togaf-adm-non-agentic.md` Slides 5, 6, 7, 15, 16, 40; repository files named
+per row; `crates/store/src/architecture.rs` (`seed_standard_tx`, the seeded artefact standard);
+`migrations/0054_architecture.sql` (the four contract kinds and the `adm_profile` table); `00-decisions/03-data-architecture-evolution.md`
+§3.1, §6–§7; `UNITS.md`; `docs/plans/architecture/plateau-plan.md` §1–§5;
+`docs/evidence/architecture-buildout/phase-g-compliance-coverage/` (the #3185 prepared evidence
+pack); `migrations/0280_waiver_review_calendar.sql`; `migrations/0283_waiver_review_calendar_tenant_fk.sql`;
+`crates/domain/src/architecture.rs` (`COMPLIANCE_LEVELS`); `crates/actions/src/architecture.rs`;
+`crates/store/src/migrate.rs`; `migrations/README.md`;
+`docs/plans/architecture/preliminary/preliminary-phase-assessment.md`;
+`docs/plans/architecture/preliminary/governance-baseline.md`;
+`docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md`;
+`docs/plans/architecture/preliminary/design-board-charter.md`;
+`docs/plans/architecture/preliminary/architecture-maturity-model.md`;
+`docs/plans/architecture/preliminary/architecture-skills-framework.md`;
+`docs/plans/architecture/preliminary/rcda-practice.md`;
+`docs/plans/architecture/architecture-roles-and-capabilities.md`;
+`docs/plans/architecture-buildout/PROGRAMME.md`; `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json`
+(`profile_get`); `docs/design/architecture/data-architecture.md`;
+`docs/design/architecture/data-entities.json`; `docs/plans/architecture/data-architecture-review.md`;
+`docs/evidence/architecture-buildout/t17-activation/journal.md`.
+
+## 0. Authored artefacts — counts
+
+| Part | Scenario | Authored content | Counts |
+|---|---|---|---|
+| 1 — Phase D, Technology Architecture | `ADMC.1` | Technology baseline (§1.1), technology target (§1.2), populated `technology_standards` catalogue artefact (§1.3), the `CONVEYOR-TECHNOLOGY` model and three views (§1.4), the `technology_portfolio` catalog (§1.5) and the `application_technology_matrix` / `system_technology_matrix` matrices (§1.6–§1.7) | 18 baseline items; 12 target items; 20 `technology_standards` entries; 37 model elements / 17 relationships / 3 views; 30 `technology_portfolio` entries; 17 application and 13 system matrix entries; 4 gaps: `ADM-D-GAP-01…03` closed (`ADM-D-GAP-01/02` by migration 0285, `ADM-D-GAP-03` by the model 2026-12-22), `ADM-D-GAP-04` open (live-pending) |
+| 2 — Phase E, Opportunities and Solutions | `ADMC.2` | COA-N reconciliation (§2.1), populated `gap_analysis` matrix (§2.2), `candidate_solutions` catalogue (§2.3), `project_context_diagram` (§2.5) and `benefits_diagram` (§2.6) | 6 COA-N rows (0 mapped to a canonical COA, 6 CLOSED dispositions); `gap_analysis` 12 entries `G-01…G-12`; `candidate_solutions` 7 entries `COA-01…COA-07` with 24 realization edges; `project_context_diagram` 14 entries; `benefits_diagram` 14 entries; 9 gaps `ADM-E-GAP-01…ADM-E-GAP-09` (E-01…08 closed, E-09 live-pending) |
+| 3 — Phase H and Phase A | `ADMC.3` | Change triggers, change unit `CHG-01` and artefacts, prepared `request_for_architecture` contract and the Lean Canvas (§3); prepared Statement of Architecture Work, populated `stakeholder_map`, `requirements_catalog`, `driver_goal_objective` and `solution_concept` (§4) | 7 change triggers; 1 change unit `CHG-01`; 2 change artefacts; 1 `request_for_architecture` contract (prepared, live-pending); 9 Lean Canvas blocks (7 sourced, 2 GAP); 1 Statement of Architecture Work (prepared, live-pending approval); `stakeholder_map` 8 entries (11 authored edges); `requirements_catalog` 22 entries (14 typed RQ + 8 CON); `driver_goal_objective` 12 entries; `solution_concept` 8 entries; 4 Phase H gaps `ADM-H-GAP-01…ADM-H-GAP-04` (H-03 closed); 7 Phase A gaps `ADM-A-GAP-01…ADM-A-GAP-07` (A-02…05, 07 closed) |
+| 4 — Phase F, Migration Planning | `ADMC.4` | Prepared `implementation_migration_plan` catalogue (§6): evolution phases 0–4, waves 1–4, measured migration files and plateau roadmap; measured migration ledger at HEAD `3ac1bab42d` | 26 entries (`IMP-00…IMP-04` 5; `WAVE-1…WAVE-4` 4; `MIG-01…MIG-08` 8; `PL-01…PL-09` 9); highest committed migration `0289_produce_qc_result.sql` (284 committed migration files, vector ends 283); 4 gaps `ADM-F-GAP-01…ADM-F-GAP-04` (F-01/02 closed, F-03/04 live-pending) |
+| 5 — Phase G, Implementation Governance | `ADMC.4` | Prepared `compliance_review` catalogue (§7): six compliance levels, review/waiver/PDCA review calendar, Phase-G gate refusals, adopted governance baseline, prepared #3185 coverage acts and contract chain | 13 entries `CR-01…CR-13`; 7 gaps `ADM-G-GAP-01…ADM-G-GAP-07` (G-01…04 closed, G-05…07 live-pending, incl. G-07 live coverage 100 of 153) |
+| 6 — Preliminary, establishment | `ADMC.5` | Tailored `adm_profile` content (§8.1), terminology register (§8.2), architecture capability project plan (§8.3) and the three seeded mandatory artefacts `principles_catalog`, `principle_derivation` and `principle_realization` (§8.5) | Live adopted profile `conveyor-software-delivery` v3 cited (9 phases, 4 contract kinds, artifact_requirements for a/b/c/d/preliminary; 36-row receipt vs 64-row seeded standard); 34 terminology terms `TERM-01…TERM-34`, each with a verbatim source quote; 5 ARCH projects, 11 milestones `MS-01…MS-11`, 28 work packages `WP-01…WP-28`, 6 roles, 2 capabilities, 6 foundations; 33 + 33 + 33 mandatory-artefact entries (catalogue v5 and P0 views); 7 gaps `ADM-P-GAP-01…ADM-P-GAP-07` (P-01…03 closed, P-04…07 live-pending) |
+| 7 — Phase C, Data Architecture | `ADMC.5` | Prepared diagram artefacts under the seeded c/hld types: `conceptual_data` (§9.2), `logical_data` (§9.3), `data_dissemination` (§9.4) and the mandatory `data_entity_catalog` bounded-context catalogue (§9.5), with the measured state at committed HEAD `3ac1bab42d` | 10 + 12 + 10 + 13 entries (`CD-01…CD-10`, `LD-01…LD-12`, `DD-01…DD-10`: 7 external stores + 3 rules; 13 bounded contexts); 370 tables / 13 contexts / 4612 columns / 28 core entities / 1753 glossary terms / 912 FK on 332 entities / 284 committed migration files ending `0289_produce_qc_result.sql`; 7 gaps `ADM-C-GAP-01…ADM-C-GAP-07` (C-01…04 closed, C-06 closed locally 2026-12-23 by the organisation §3.11 conceptual description, C-05 and C-07 live-pending) |
+| 8 — Phase B, Business Architecture | `ADMC.6` | Prepared `business_capability_map` over the 21 active capabilities (§10.1), the optional Business-layer view bindings `business_footprint`, `functional_decomposition`, `value_stream_stages` (§10.2), and the optional notation keys `business_use_case` and `process_flow` recorded GAP/not authored (§10.3) | 21 capability entries (`C-01…C-10`, `C-12…C-22`; `C-11` deferred); 4 view-binding entries over 5 bound views (2 + 1 + 1); 2 notation keys GAP (no prepared content); 4 gaps `ADM-B-GAP-01…ADM-B-GAP-04` (B-01, B-03 closed; B-02, B-04 live-pending) |
+
+**Remaining gaps:** 53 recorded GAP rows across the nine phases, **33 closed and 20 open — live-pending**. Closed (33): `ADM-D-GAP-01…02` by migration 0285; by authored content on 2026-12-22 — `ADM-D-GAP-03` by the `CONVEYOR-TECHNOLOGY` model, `ADM-E-GAP-01…06` by the CLOSED COA-N dispositions, `ADM-E-GAP-07` by 24 realization edges, `ADM-E-GAP-08` by the two Phase E artefacts, `ADM-H-GAP-03` by the Lean Canvas, `ADM-A-GAP-02` by 11 stakeholder edges, `ADM-A-GAP-03` by the RQ types, `ADM-A-GAP-04` by 8 constraint edges, `ADM-A-GAP-05` by the RQ chain edges, `ADM-A-GAP-07` by the `driver_goal_objective` and `solution_concept` artefacts, `ADM-F-GAP-01` by the `implementation_migration_plan` catalogue, `ADM-F-GAP-02` by the measured migration ledger, `ADM-G-GAP-01…04` by the `compliance_review` catalogue, mechanics, gate refusals/governance baseline and the prepared #3185 acts, `ADM-P-GAP-01…03` by the tailored `adm_profile` content, terminology register and architecture capability project plan, `ADM-C-GAP-01…04` by the `conceptual_data`, `logical_data` and `data_dissemination` content and the committed-HEAD measurement, and `ADM-B-GAP-01`/`ADM-B-GAP-03` by the prepared `business_capability_map` content and the existing authored Business-layer view bindings; and closed locally 2026-12-23 — `ADM-C-GAP-06` by the organisation-context conceptual description in `docs/design/architecture/data-architecture.md` §3.11 (a documentation change, no live act). Live-pending (20): `ADM-D-GAP-04`, `ADM-E-GAP-09`, `ADM-H-GAP-01`, `ADM-H-GAP-02`, `ADM-H-GAP-04`, `ADM-A-GAP-01`, `ADM-A-GAP-06`, `ADM-F-GAP-03`, `ADM-F-GAP-04`, `ADM-G-GAP-05`, `ADM-G-GAP-06`, `ADM-G-GAP-07`, `ADM-P-GAP-04…07`, `ADM-C-GAP-05`, `ADM-C-GAP-07`, `ADM-B-GAP-02`, `ADM-B-GAP-04`. No target, COA mapping, edge, type, Lean Canvas cell, migration id, compliance level, profile row, live review or approval is invented.
+
+---
+
+## 1. Phase D — Technology Architecture (`ADMC.1`)
+
+**Source framing `[S]`.** `00-decisions/02-capability-catalogue-decision.md` §4B Phase D row:
+facilitating capabilities **C-02** and **C-08**; artefacts `technology_standards`; tool and
+technology service rows; phase D advance BUILT. `docs/SPEC_V2.md` §8.1 Phase D names the mandatory
+artefacts: Technology Standards and Technology Portfolio catalogs; Application/Technology and
+System/Technology matrices; Platform Decomposition, Processing, Environments and Locations
+diagrams; contract: technology contract. Deck 1 Slide 5: "D Technology architecture — Document the
+technology used to support architecture work. Align these definitions with ADM and RCDA. Examples
+include modeling tools, a shared repository, presentation tools and document editors."
+
+**Seeded standard `[S]`.** The seeded `artifact_type` standard carries `technology_standards` — Technology Standards Catalog, `catalog`, phase `d`, plateau `hld`, mandatory (`crates/store/src/architecture.rs` `seed_standard_tx`). On 2026-12-22 (session 18) migration `0285_phase_d_technology_artifact_types.sql` and `seed_standard_tx` added the other six Phase D types named by `SPEC_V2.md` §8.1, all non-mandatory at `d`/`hld`: `technology_portfolio` (catalog), `application_technology_matrix` and `system_technology_matrix` (matrices), and `platform_decomposition`, `processing` and `environments_locations` (diagrams — the TOGAF standard's "Environments and Locations" is one diagram; the earlier "four diagrams" count is corrected to three). `ADM-D-GAP-01` and `ADM-D-GAP-02` are therefore closed; the seeded rows are standard rows, not authored artefacts, so no live artefact row is claimed.
+
+### 1.1 Technology baseline (as-is) `[S]`
+
+The 18 baseline items are grounded in the repository files named in the Source column and are
+carried as `phase_d.technology_baseline` in `ADM-PHASE-ARTEFACTS.json`. The ArchiMate technology
+kind column uses the four Technology-layer kinds of the profile (`node`, `system_software`,
+`technology_service`, `artifact`; `crates/domain/src/profile/archimate.rs`).
+
+| ID | Kind | Baseline item | Source-grounded state | Source |
+|---|---|---|---|---|
+| TECH-B-01 | `node` | Kubernetes cluster — conveyor namespace | `conveyor` namespace, ingress `conveyor.nonagentic.ai`, PgBouncer pool entry, gitops `rust-service.yml` CI archetype; runtime pods serve the single binary on port 8930 | `docs/SPEC.md` 5.9 Deployment; `docs/design/STUDIO-SPEC.md`; `docs/SPEC_V2.md` §10.6 |
+| TECH-B-02 | `node` | Local docker compose proof environment | `db` 5439 (`pgvector/pgvector:0.8.7-pg19`), `pgbouncer` 6439, `redis` 6380, `app` 8930, `worker`, `strata-db`, `strata-rag`; proof environment only | `compose.yaml`; `docs/SPEC.md` 5.9 Deployment |
+| TECH-B-03 | `system_software` | PostgreSQL 19 + pgvector 0.8.7 record database | image `pgvector/pgvector:0.8.7-pg19`; one record database; `sqlx::migrate!` embeds `migrations/`; an applied migration is never edited; expand/contract mandatory | `compose.yaml`; `migrations/README.md` |
+| TECH-B-04 | `system_software` | PgBouncer v1.26.1-p0 transaction pooler | image `edoburu/pgbouncer:v1.26.1-p0`; `POOL_MODE transaction`; SCRAM auth; `SERVER_RESET_QUERY` resets `row_security`, `default_transaction_read_only`, `app.current_tenant`, `app.current_user` | `compose.yaml`; `docs/SPEC.md` 5.9 Deployment |
+| TECH-B-05 | `system_software` | Redis 8.10.1-alpine event bus | image `library/redis:8.10.1-alpine`; nudge only, no persistence; Postgres remains the only system of record | `compose.yaml`; `docs/SPEC_V2.md` §10.6 |
+| TECH-B-06 | `technology_service` | MinIO object storage | S3 API to tenant-prefixed keys, server-side encryption, content hash, size cap; bucket administration is never a job action | `docs/SPEC_V2.md` §10.1, §10.2, §11.10 |
+| TECH-B-07 | `technology_service` | inference-router | OpenAI-compatible inference router: captured contract, provider routing and inference ledger (`conveyor-inference-router`) | `apps/inference-router/Cargo.toml`; `docs/SPEC_V2.md` §10.1 |
+| TECH-B-08 | `technology_service` | laya System-1 decision service | `POST /v1/systemone`; 1500 ms default / 3 s hard budget; fail policy per decision policy; estate laya behind a Jev-compatible bridge on the DGX host | `docs/SPEC_V2.md` §7.2, §10.2 |
+| TECH-B-09 | `technology_service` | strata knowledge and memory service | `strata_rag` / `strata_ingest` via `knowledge.query`, `ingest.*`, `memory.consolidate`; never the system of record | `docs/SPEC_V2.md` §10.1, §10.2; `compose.yaml` |
+| TECH-B-10 | `system_software` | conveyor-server binary | `serve \| migrate \| worker \| admin`; Axum/Tokio/sqlx composition root; `BIND_ADDR 0.0.0.0:8930` | `apps/server/Cargo.toml`; `compose.yaml`; `Cargo.toml` |
+| TECH-B-11 | `system_software` | Rust 1.100.0 toolchain on Debian 12 slim | Rust 1.100.0 (edition 2024; rustfmt, clippy) on `mirror.gcr.io/library/debian:12-slim` pinned by digest; `ARG RUST_TOOLCHAIN=1.100.0` | `rust-toolchain.toml`; `Cargo.toml`; `Dockerfile` |
+| TECH-B-12 | `technology_service` | MCP surface `/mcp` | `rmcp 3.9.0` streamable HTTP server/client; agent platform acts as an MCP consumer; licence bearer; MCP tasks | `Cargo.toml`; `docs/SPEC_V2.md` §0.3, §10.2 |
+| TECH-B-13 | `artifact` | Leptos web UI bundle (`apps/web`) | `conveyor-web`, Leptos `0.9.0-rc1` csr/WASM; `cargo-leptos 0.3.11`; `wasm-bindgen 0.2.130`; binaryen `version_123`; static site at `/out/site` | `docs/decisions/0001-ui-stack.md`; `apps/web/Cargo.toml`; `Cargo.toml`; `Dockerfile` |
+| TECH-B-14 | `artifact` | Gemba Walk client and game UI target | `apps/walk` static sub-site at `/walk/`; Bevy-only game UI decided (ADR 0027); `bevy_ecs =0.20.1` in `crates/walk-world` built to `wasm32-unknown-unknown` | `docs/decisions/0021-gemba-walk-client.md`; `docs/decisions/0027-bevy-game-ui.md`; `crates/walk-world/Cargo.toml`; `Dockerfile` |
+| TECH-B-15 | `technology_service` | Auxiliary workspace service binaries | `licenses`; `billing-shim`; `host-agent`; `media`; `research`; `scientific` | `apps/licenses/Cargo.toml`; `apps/billing-shim/Cargo.toml`; `apps/host-agent/Cargo.toml`; `apps/media/Cargo.toml`; `apps/research/Cargo.toml`; `apps/scientific/Cargo.toml` |
+| TECH-B-16 | `technology_service` | In-process tool broker | registered destination aliases, sealed credential profiles, closed input schema, effect classes, one `tool_call` ledger row; no sidecar, no new port | `docs/SPEC_V2.md` §10.2, §10.6, §11.3 |
+| TECH-B-17 | `artifact` | ArchiMate profile `conveyor-archimate-3.2-v1` | 61 element kinds / 11 relationship kinds including `plateau` and `implementation_event` and the ArchiMate 3.2 registry relationship matrix (11,443 allowed triples); profile-scoped legality only; Technology kinds `node`, `system_software`, `technology_service`, `artifact`, `device`, `technology_collaboration`, `technology_interface`, `path`, `communication_network`, `technology_function`, `technology_process`, `technology_interaction`, `technology_event` | `crates/domain/src/profile/archimate.rs`; `05-model/check_model.py` |
+| TECH-B-18 | `artifact` | Embedded Postgres migration set | `sqlx::migrate!` embeds `migrations/`; an applied migration is never edited; expand/contract mandatory; ledger `scripts/check-migration-ledger.py --check` | `migrations/README.md`; `scripts/check-migration-ledger.py`; `Dockerfile`; `docs/SPEC_V2.md` §8.1 |
+
+### 1.2 Technology target (to-be) `[S]`
+
+The 12 target items are carried as `phase_d.technology_target`. They restate only the decided
+target architecture and the repository standards; where the target needs an artefact or document
+that no source states, the item or §1.8 records GAP.
+
+| ID | Kind | Target item | Source-grounded state | Source |
+|---|---|---|---|---|
+| TECH-T-01 | `system_software` | One Postgres record database, one schema | the only system of record; one service = one database = one database user (CON-07); no new table; landed on the lane: C-U1 `0288_capability_domain_vocabulary.sql` and C-U2 `0233_trace_link_meta.sql` (trace meta column, R-17), both expand-only; C-U4 join anchors proposed, renumbered at pickup (not landed); DU4 drop `business_capability` not landed | `00-decisions/03-data-architecture-evolution.md` §1, §4; `ARCHITECTURE-VISION.md` §7; `migrations/0288_capability_domain_vocabulary.sql`; `migrations/0233_trace_link_meta.sql` |
+| TECH-T-02 | `technology_service` | One `models.*` Motivation/Strategy graph and `architecture_artifact` deliverable layer | `models.publish` freezes a revision with `content_hash`; typed rows authoritative and bound by `trace_link`; `architecture_artifact` as the typed ADM deliverable layer; no second store | `00-decisions/03-data-architecture-evolution.md` §3.1, §3.2; `ARCHITECTURE-VISION.md` §4 |
+| TECH-T-03 | `technology_service` | Three interaction surfaces only | Leptos web UI (`apps/web`), Bevy Gemba Walk (`apps/walk`), MCP (`/mcp`); the agent platform is an MCP client, not a fourth surface | `00-decisions/02-capability-catalogue-decision.md` §3b; `docs/SPEC_V2.md` §0.3 |
+| TECH-T-04 | `artifact` | Profile `conveyor-archimate-3.2-v1` (61 kinds / 11 relationships) | profile-scoped legality only; no full ArchiMate 3.2 certification claim; Technology kinds `node`, `system_software`, `technology_service`, `artifact`, `device`, `technology_collaboration`, `technology_interface`, `path`, `communication_network`, `technology_function`, `technology_process`, `technology_interaction`, `technology_event` | `crates/domain/src/profile/archimate.rs`; `05-model/README.md` |
+| TECH-T-05 | `technology_service` | Single service image on port 8930 | same binary (`serve \| migrate \| worker \| admin`), same Postgres, same namespace, no new port; the static web bundle is served by the same image | `docs/SPEC_V2.md` §10.6; `Dockerfile`; `apps/server/Cargo.toml` |
+| TECH-T-06 | `system_software` | MinIO storage adapter for document bytes | S3 API to tenant-prefixed keys, server-side encryption, content hash, size cap; bucket administration never a job action | `docs/SPEC_V2.md` §10.2, §11.10 |
+| TECH-T-07 | `system_software` | Redis bus as nudge, never the record | outbox relay; Postgres remains the only system of record; no additional datastore | `docs/SPEC_V2.md` §10.6 |
+| TECH-T-08 | `technology_service` | One governed tool boundary (broker and MCP) | every service a versioned toolkit; zero-call toolkits retired or justified; registered destination alias, effect class, `tool_call` ledger; agent platform via `/mcp` only | `00-decisions/02-capability-catalogue-decision.md` §3b; `docs/SPEC_V2.md` §10.2, §11.3 |
+| TECH-T-09 | `technology_service` | Inference and knowledge services | `inference-router` for text; `laya` on the DGX host for System-1; `strata_rag`/`strata_ingest` for knowledge; the conveyor hosts no model; every model call ledgered and budgeted | `docs/SPEC_V2.md` §7.2, §10.1, §10.2 |
+| TECH-T-10 | `artifact` | Deterministic render and publish path | `crates/render` deterministic SVG/PNG/PDF; publish-time Markdown to HTML via `pulldown-cmark 0.13.6` with raw HTML neutralised; documents byte-backed in MinIO under tenant prefixes | `Cargo.toml`; `crates/render/src/lib.rs`; `docs/SPEC_V2.md` §10.1 |
+| TECH-T-11 | `technology_service` | In-process agent loop and Executor seam | one internal agent loop (`agent.run`) configured by `capability_agent`; Executor seam (T0, D61); tools only through the broker; no external runtime dependency | `docs/SPEC_V2.md` §10.6, §10.2 |
+| TECH-T-12 | `artifact` | Technology standards catalogue (Phase D, HLD) | this `technology_standards` artefact is the applied standard set for build and runtime (Rust 1.100.0, PostgreSQL 19, PgBouncer, Redis, MinIO, Leptos, Bevy, rmcp, Debian 12 slim, port 8930) | `05-model/ADM-PHASES.md` §1; `crates/store/src/architecture.rs` `seed_standard_tx` |
+
+### 1.3 `technology_standards` catalogue artefact (populated) `[S]`
+
+**Artefact binding.** `artifact_type_key: technology_standards` · `artifact_kind: catalog` ·
+`phase_code: d` · `plateau: hld` · status **draft — prepared package content** (no live row, no
+approval, no `content_hash`). Because `technology_standards` is a catalog, `axis_b` is empty on
+every entry and the category lives in the entry value.
+
+| Entry | Category | Standard | Applied value | Source |
+|---|---|---|---|---|
+| TS-01 | language-toolchain | Rust toolchain pinned 1.100.0 | channel 1.100.0; edition 2024; workspace `rust-version` 1.100.0; components rustfmt, clippy | `rust-toolchain.toml`; `Cargo.toml`; `Dockerfile` |
+| TS-02 | server-runtime | Axum on Tokio | `axum 0.8.9`; `tokio 1.53.3`; `tower 0.5`; `tower-http 0.7.1`; single binary `conveyor` | `Cargo.toml`; `apps/server/Cargo.toml` |
+| TS-03 | database | PostgreSQL 19 with pgvector and sqlx 0.9.0 | `pgvector/pgvector:0.8.7-pg19`; `sqlx 0.9.0` (runtime-tokio, tls-rustls, postgres, migrate, macros, json, uuid, chrono, rust_decimal); `sqlx::migrate!` | `compose.yaml`; `Cargo.toml`; `migrations/README.md` |
+| TS-04 | pooling | PgBouncer v1.26.1-p0 transaction pooling | `edoburu/pgbouncer:v1.26.1-p0`; transaction mode; SCRAM; reset query per release | `compose.yaml`; `docs/SPEC.md` 5.9 Deployment |
+| TS-05 | event-bus | Redis 8.10.1-alpine nudge bus | `library/redis:8.10.1-alpine`; no persistence; Postgres is the only system of record | `compose.yaml`; `docs/SPEC_V2.md` §10.6 |
+| TS-06 | object-storage | MinIO S3 API | tenant-prefixed keys, server-side encryption, content hash, size cap; storage adapter only | `docs/SPEC_V2.md` §10.1, §10.2, §11.10 |
+| TS-07 | web-ui | Leptos CSR/WASM (`apps/web`) | `leptos 0.9.0-rc1` (csr); `leptos_router 0.9.0-rc1`; `wasm-bindgen 0.2.130`; `cargo-leptos 0.3.11`; `wasm-bindgen-cli 0.2.130`; binaryen `version_123` | `docs/decisions/0001-ui-stack.md`; `Cargo.toml`; `apps/web/Cargo.toml`; `Dockerfile` |
+| TS-08 | game-ui | Bevy-only game UI; `bevy_ecs =0.20.1` | Bevy-only game UI (ADR 0027); normal web UI stays Leptos; `bevy_ecs =0.20.1` in `crates/walk-world` built to wasm32; `apps/walk` static sub-site at `/walk/` | `docs/decisions/0027-bevy-game-ui.md`; `docs/decisions/0021-gemba-walk-client.md`; `crates/walk-world/Cargo.toml`; `Dockerfile` |
+| TS-09 | mcp | rmcp 3.9.0 streamable HTTP | `rmcp 3.9.0` server/client; surface `/mcp`; agent platform is an MCP consumer | `Cargo.toml`; `docs/SPEC_V2.md` §0.3, §10.2 |
+| TS-10 | api-schema | utoipa and schemars ActionSpec projection | `utoipa 6.0.0`; `utoipa-axum 0.3.0`; `schemars 1.2.3`; `inventory 0.3.25`; `sha2 0.11.1` | `Cargo.toml`; `docs/SPEC_V2.md` §10.4 |
+| TS-11 | tls-crypto | rustls with aws-lc-rs | `tokio-rustls 0.26.6` (aws_lc_rs); `reqwest 0.13.5` (rustls); sqlx tls-rustls; webpki-roots deliberately absent | `Cargo.toml`; `Dockerfile` |
+| TS-12 | auth-tokens | jsonwebtoken 12.0.0 (aws_lc_rs) | `jsonwebtoken 12.0.0`; auth-code + PKCE S256; access token in memory | `Cargo.toml`; `docs/decisions/0001-ui-stack.md` |
+| TS-13 | markdown-publish | pulldown-cmark 0.13.6 | one publish-time Markdown to HTML renderer; raw HTML neutralised | `Cargo.toml` |
+| TS-14 | observability | tracing and metrics | `tracing 0.1.44`; `tracing-subscriber 0.3.23`; `metrics 0.25.1`; `metrics-exporter-prometheus 0.19.0` | `Cargo.toml` |
+| TS-15 | serialization-config | serde, serde_json, serde-saphyr, toml | `serde 1.0.229`; `serde_json 1.0.157`; `serde-saphyr =3.0.0`; `toml 1.2.1` | `Cargo.toml` |
+| TS-16 | identifiers-math-time | uuid, chrono, rust_decimal, statrs | `uuid 1.28.0` (v7, v5); `chrono 0.4.45`; `rust_decimal 1.43.0`; `statrs 0.19.1` | `Cargo.toml` |
+| TS-17 | container-runtime | Debian 12 slim multi-stage image on port 8930 | base `mirror.gcr.io/library/debian:12-slim` pinned by digest; one image serves API + static web + walk wasm; port 8930 | `Dockerfile`; `docs/SPEC_V2.md` §10.6; `compose.yaml` |
+| TS-18 | migrations | `sqlx::migrate!` embedded migrations; expand/contract mandatory | migrations embedded at compile time; applied files never edited; ledger check | `migrations/README.md`; `scripts/check-migration-ledger.py`; `Dockerfile` |
+| TS-19 | archimate-profile | `conveyor-archimate-3.2-v1` | 61 element kinds / 11 relationship kinds; the ArchiMate 3.2 registry relationship matrix (11,443 allowed triples; ruleset version 2); profile-scoped legality only; constraints in the package model are `requirement` with `meta.type='constraint'`; stages are `value_stream` elements `meta.key='st-xx'` | `crates/domain/src/profile/archimate.rs`; `05-model/check_model.py` |
+| TS-20 | ci-gate | `preflight.yml` compile/lint verdict; no local Rust compilation | GitHub-hosted `.github/workflows/preflight.yml`; local static gate `scripts/ci/early-gate.sh`; CON-08 | `.github/workflows/preflight.yml`; `scripts/ci/early-gate.sh`; `01-prior/02-strategy-motivation-analysis.md` §3.7 |
+
+### 1.4 Technology architecture model `[N]`
+
+**Model binding.** `project_key: CONVEYOR-TECHNOLOGY` · `docs/architecture/conveyor-technology/models/technology_hld.archimate.json`
+· `phase_code: d` · `plateau: hld` · status **DRAFT offline model** (no `models.validate`, `models.publish`
+or `models.render`; no live `content_hash`). Authored 2026-12-22 (session 19) to close `ADM-D-GAP-03`;
+`scripts/model-artefacts.py --check --project CONVEYOR-TECHNOLOGY` exits 0.
+
+The model carries **37 elements / 17 relationships / 3 views**: one element per baseline row
+(`TECH-B-01`…`TECH-B-18`, keys `tech-b-01`…`tech-b-18`) and one per target row (`TECH-T-01`…`TECH-T-12`,
+keys `tech-t-01`…`tech-t-12`) of the kind the row names, plus one `technology_function` (`tf-01`,
+the conveyor-server runtime functions serve | migrate | worker | admin), four `technology_process`
+elements (`tp-01` database migration run, `tp-02` outbox relay publish, `tp-03` publish-time
+Markdown to HTML rendering, `tp-04` deterministic diagram render) and two `location` elements
+(`loc-01` production runtime environment, `loc-02` local docker compose proof environment), each
+derived from the baseline/target text. Every edge is legal under the ArchiMate 3.2 registry
+relationship matrix (`relationship_allowed`).
+
+| View key | Diagram key (`artifact_type_key`) | `meta.viewpoint` | Drawn |
+|---|---|---|---|
+| `view-platform-decomposition` | `platform_decomposition` | Technology | 8 edges: `tech-b-02` composition of `tech-b-03`, `tech-b-04`, `tech-b-05`, `tech-b-10`; `tech-b-01` composition of `tech-b-10`; `tech-b-02` serving `tech-b-09`; `tech-b-10` serving `tech-b-12` and `tech-b-16` |
+| `view-processing` | `processing` | Technology Usage | 7 edges: `tf-01` triggering `tp-01`…`tp-04`; `tech-b-01` and `tech-b-02` assignment of `tp-01`; `tp-01` access `tech-b-18` |
+| `view-environments-locations` | `environments_locations` | Implementation and Deployment | 2 edges: `loc-01` aggregation `tech-b-01`; `loc-02` aggregation `tech-b-02` |
+
+The three bindings are `docs/architecture/conveyor-technology/artefacts/platform_decomposition.json`,
+`artefacts/processing.json` and `artefacts/environments_locations.json` (manifest
+`docs/architecture/conveyor-technology/manifest.json`). The model publishes nothing: prepared
+package content, live-pending. The Motivation/Strategy model `conveyor-target.archimate.json` is
+143 elements / 270 relationships / 4 views).
+
+### 1.5 `technology_portfolio` catalogue artefact content (populated)
+
+**Artefact binding.** `artifact_type_key: technology_portfolio` · `artifact_kind: catalog` ·
+`phase_code: d` · `plateau: hld` · status **draft — prepared package content**. Thirty entries:
+the 18 baseline rows `TECH-B-01`…`TECH-B-18` and the 12 target rows `TECH-T-01`…`TECH-T-12`, each
+with its `name`, `kind`, `set` (`baseline` | `target`), `description`, `model_element` key
+(`tech-b-01`…, `tech-t-01`…) in the `CONVEYOR-TECHNOLOGY` model and its cited `source` (the same
+content as the §1.1 and §1.2 tables above); catalog `axis_b` is empty.
+
+### 1.6 `application_technology_matrix` artefact content (populated)
+
+**Artefact binding.** `artifact_type_key: application_technology_matrix` · `artifact_kind: matrix` ·
+`phase_code: d` · `plateau: hld` · status **draft — prepared package content**. Seventeen entries
+`AT-01`…`AT-17` (each entry's `axis_a` is the unique cell id, `axis_b` the technology element);
+the value carries the application element (`TECH-B-10` conveyor-server binary, `TECH-B-13` Leptos
+web UI bundle, `TECH-B-14` Gemba Walk client, `TECH-B-15` auxiliary workspace service binaries), the
+technology, the relationship and its evidence.
+
+| Application | Technology (`axis_b`) | Relationship | Evidence |
+|---|---|---|---|
+| `TECH-B-10` | `TECH-B-01` | runs on | runtime pods serve the single conveyor binary on port 8930 |
+| `TECH-B-10` | `TECH-B-03` | uses | the only system of record; `sqlx::migrate!` embeds migrations/ |
+| `TECH-B-10` | `TECH-B-04` | uses | PgBouncer pool entry; `POOL_MODE transaction`; SCRAM auth |
+| `TECH-B-10` | `TECH-B-05` | publishes to | outbox relay publishes here; Postgres remains the only system of record |
+| `TECH-B-10` | `TECH-B-06` | uses | documents byte-backed in MinIO under tenant prefixes |
+| `TECH-B-10` | `TECH-B-07` | calls | inference-router for text |
+| `TECH-B-10` | `TECH-B-08` | calls | laya on the DGX host for System-1 |
+| `TECH-B-10` | `TECH-B-09` | calls | `strata_rag` / `strata_ingest` for knowledge |
+| `TECH-B-10` | `TECH-B-11` | built with | Rust 1.100.0 on Debian 12 slim; one image serves API + static web + walk wasm |
+| `TECH-B-10` | `TECH-B-12` | exposes | MCP surface `/mcp`; rmcp 3.9.0 streamable HTTP server/client |
+| `TECH-B-10` | `TECH-B-16` | hosts | in-process tool broker; no sidecar, no new port |
+| `TECH-B-10` | `TECH-B-18` | applies | `sqlx::migrate!` embeds migrations/; an applied migration is never edited |
+| `TECH-B-13` | `TECH-B-01` | served by | static site copied to `/out/site`; the static web bundle is served by the same image |
+| `TECH-B-13` | `TECH-B-11` | built with | Leptos 0.9.0-rc1 csr/WASM; cargo-leptos 0.3.11; wasm-bindgen 0.2.130 |
+| `TECH-B-14` | `TECH-B-01` | served by | `apps/walk` static sub-site at `/walk/`; one image serves API + static web + walk wasm |
+| `TECH-B-14` | `TECH-B-11` | built with | `bevy_ecs =0.20.1` in `crates/walk-world` built to wasm32-unknown-unknown |
+| `TECH-B-15` | `TECH-B-01` | deployed beside | auxiliary workspace service binaries (deployment target GAP) |
+
+Every entry cites its source in `ADM-PHASE-ARTEFACTS.json`; a cell with no source stays GAP.
+
+### 1.7 `system_technology_matrix` artefact content (populated)
+
+**Artefact binding.** `artifact_type_key: system_technology_matrix` · `artifact_kind: matrix` ·
+`phase_code: d` · `plateau: hld` · status **draft — prepared package content**. Thirteen entries
+`ST-01`…`ST-13` (each entry's `axis_a` is the unique cell id, `axis_b` the technology element);
+the value names the system (`SYS-01` conveyor platform, `SYS-02` strata knowledge and memory
+service, `SYS-03` inference-router, `SYS-04` laya System-1 decision service, `SYS-05` MCP surface
+`/mcp`, `SYS-06` in-process tool broker), the technology and its evidence.
+
+| System | Technology (`axis_b`) | Evidence |
+|---|---|---|
+| `SYS-01` | `TECH-B-03` | the only system of record; `sqlx::migrate!` embeds migrations/ |
+| `SYS-01` | `TECH-B-04` | PgBouncer pool entry; `POOL_MODE transaction` |
+| `SYS-01` | `TECH-B-05` | outbox relay publishes here; a nudge only, no persistence |
+| `SYS-01` | `TECH-B-06` | documents byte-backed in MinIO under tenant prefixes |
+| `SYS-01` | `TECH-B-17` | the ArchiMate profile `conveyor-archimate-3.2-v1` (61 element kinds / 11 relationship kinds) |
+| `SYS-01` | `TECH-B-18` | `sqlx::migrate!` embeds migrations/ |
+| `SYS-02` | `TECH-B-02` | `strata-db` and `strata-rag` services in the compose proof environment |
+| `SYS-02` | `TECH-B-01` | deployment target GAP (no source states the cluster placement) |
+| `SYS-03` | `TECH-B-01` | deployment target GAP (no source states the cluster placement) |
+| `SYS-04` | `TECH-B-01` | estate laya behind a Jev-compatible bridge on the DGX host (location GAP) |
+| `SYS-05` | `TECH-B-01` | runtime pods serve the single conveyor binary on port 8930; MCP surface `/mcp` |
+| `SYS-06` | `TECH-B-01` | in-process tool broker; no sidecar, no new port |
+| `SYS-06` | `TECH-B-03` | one `tool_call` ledger row |
+
+### 1.8 Phase D gaps
+
+| Gap | What is missing | Why it stays a gap | Source |
+|---|---|---|---|
+| `ADM-D-GAP-01` | Technology Portfolio catalog | **closed 2026-12-22**: `technology_portfolio` is a seeded `artifact_type` row (migration 0285, catalog/d/hld, non-mandatory); no authored artefact row yet (prepared only) | `docs/SPEC_V2.md` §8.1; `migrations/0285_phase_d_technology_artifact_types.sql`; `crates/store/src/architecture.rs` `seed_standard_tx` |
+| `ADM-D-GAP-02` | Application/Technology and System/Technology matrices; Platform Decomposition, Processing, Environments and Locations diagrams | **closed 2026-12-22**: `application_technology_matrix`, `system_technology_matrix`, `platform_decomposition`, `processing` and `environments_locations` are seeded `artifact_type` rows (migration 0285, d/hld, non-mandatory); no authored artefact row yet (prepared only) | `docs/SPEC_V2.md` §8.1; `migrations/0285_phase_d_technology_artifact_types.sql`; `crates/store/src/architecture.rs` `seed_standard_tx` |
+| `ADM-D-GAP-03` | Technology-layer model elements | **closed 2026-12-22 (session 19)**: the Phase D Technology Architecture model is authored as the `CONVEYOR-TECHNOLOGY` project (`docs/architecture/conveyor-technology/models/technology_hld.archimate.json`; 37 elements — the 18 baseline items `TECH-B-01…TECH-B-18`, the 12 target items `TECH-T-01…TECH-T-12` and the processing/location elements derived from them — 17 matrix-legal relationships and the three Phase D views, §1.4); the DRAFT Motivation/Strategy model is 143 elements / 270 relationships / 4 views; offline draft, no live publish | `docs/architecture/conveyor-technology/manifest.json`; `docs/architecture/conveyor-technology/models/technology_hld.archimate.json`; `05-model/ADM-PHASES.md`; `crates/domain/src/profile/archimate.rs` |
+| `ADM-D-GAP-04` | Live `technology_standards` artefact row and Board approval | **open — live-pending**: no live `technology_standards` or other Phase D artefact row and no Architecture Board approval are recorded (the same holds for `technology_portfolio`, the two matrices and the three diagram views); prepared package content only, and the DRAFT `CONVEYOR-TECHNOLOGY` model publishes nothing. The standard's common metadata (owner, reviewer, review date, version, published document) is resolved only when the rows are created through `architecture.artifacts_create` and approved by the Board | `migrations/0054_architecture.sql`; `docs/plans/architecture/preliminary/preliminary-phase-assessment.md` §2 |
+
+---
+
+## 2. Phase E — Opportunities and Solutions (`ADMC.2`)
+
+**Source framing `[S]`.** `00-decisions/02-capability-catalogue-decision.md` §4B Phase E row:
+facilitating capabilities **C-20**, **C-21**, **C-02**; artefacts `gap_analysis`,
+`candidate_solutions`, `project_context_diagram`, `benefits_diagram`, `solution_concept`; phase E
+advance BUILT. `docs/SPEC_V2.md` §8.1 Phase E: gap analysis, candidate solutions, work packages;
+Project Context Diagram; Benefits Diagram. Deck 1 Slide 6 names the Phase E concerns
+(organisational change, architect roles and development paths, meeting and decision forums,
+review points and consequences for non-compliance).
+
+### 2.1 COA reconciliation — prior `COA-N1…COA-N6` to canonical `COA-01…COA-07`
+
+**Rule.** Every prior `COA-N1…COA-N6` proposal of `01-prior/02` §7 (and its unit mapping in
+`01-prior/01` §7) is mapped to exactly one canonical `COA-01…COA-07` id of `01-prior/02` §3.11 or
+to an explicit GAP. The prior report plan §7 states that the COA-N proposals "are courses of
+action (Strategy concepts); they map onto phases and units, not onto a second unit numbering". The
+prior→canonical unit crosswalk is in `00-decisions/02-capability-catalogue-decision.md` §6
+(`CU1`→C-U2, `CU2`→C-U3, `CU3`→C-U4, `CU4`→C-U5, `CU5`→C-U8, `CU6`→C-U7, `CU7`→C-U6, `CU8`
+merged into C-U5; `C-U9` and `C-U1` are new).
+
+| Prior id | Prior proposal (`01-prior/02` §7) | Canonical id | Gap id | Related canonical (content only) | Prior-mapped canonical units | Rationale and source |
+|---|---|---|---|---|---|---|
+| COA-N1 | Connect the strategy spine (Motivation + Strategy as linkable rows, not a new store) | — CLOSED 2026-12-22 (not a course of action) | `ADM-E-GAP-01` | none (related capability C-02) | C-U2, C-U3, C-U5, C-U7 | architecture-buildout action (gaps G-01, G-05, G-10), realised by CAP-02 -> C-02 (`01-prior/02` §3.9); report plan §7 `CU1+CU2+CU6 (+CU8)`; no canonical COA equivalent |
+| COA-N2 | Finish D1 in the schema: campaign as programme, strategy set linked to goal/outcome/capability/benefit | — CLOSED 2026-12-22 (not a course of action) | `ADM-E-GAP-02` | COA-02 (the VS-03 chain it makes traceable; not equivalent) | C-U4, C-U5 | D1/D5 schema join (gaps G-02, G-03, G-11); report plan §7 `CU3 (+CU8)`; related to COA-02 but not equivalent |
+| COA-N3 | Measure before expanding the funnel; close benefits and Phase-G evidence gaps | — CLOSED 2026-12-22 (not a course of action) | `ADM-E-GAP-03` | COA-06 (measurement intent only; not equivalent) | C-U5 (+ tracks PT-1, PT-2) | benefit baselines BL-01…BL-05 and the 100 live contracts without review (G-06, G-07); report plan §7 `parallel track + CU4/CU8`; not canonical COA-06 (CMMI-5 configuration loop) |
+| COA-N4 | Publish one programme-level ArchiMate 3.2 Motivation+Strategy model through the existing `models.*` / `architecture.artifacts_*` path | — CLOSED 2026-12-22 (not a course of action) | `ADM-E-GAP-04` | none | C-U6, C-U9 | programme-model publication and capability-model drift closure (G-09, G-10); report plan §7 `CU7` -> C-U6 plus C-U9 (model core, `04` §9 MF-4); no canonical COA equivalent |
+| COA-N5 | Register current courses of action and value-stream stages as rows that steer the portfolio and tranche review | — CLOSED 2026-12-22 (not a course of action) | `ADM-E-GAP-05` | COA-04, COA-05, COA-06 (the content it names) | C-U5, C-U6, C-U8 | registration mechanism (gap G-05), not a course of action; report plan §7 `CU4/CU5 + CU7 read`; names V2-ROADMAP waves, C2 data governance, T20, M7, CMMI-5, which belong to COA-04/05/06 |
+| COA-N6 | Keep the strategic boundary explicit as the model grows (deferred kinds stay deferred; non-goals hold) | — CLOSED 2026-12-22 (not a course of action) | `ADM-E-GAP-06` | none | none | guardrail and non-goal boundary (CON-01…CON-06); report plan §7 maps COA-N6 to guardrails §9; not a course of action |
+
+**Canonical `COA-01…COA-07` (current, from `01-prior/02` §3.11)** — with realizing capabilities
+and realized goals recomputed from the DRAFT model (`conveyor-target.archimate.json`):
+
+| Canonical COA | Definition | Status (as printed) | Realizing capabilities (model `realization`) | Goals realized (model `realization`) |
+|---|---|---|---|---|
+| COA-01 | Strategy-first closure (M8 strategy + brand set) | BUILT (PR #2849 merged; receipt pending) | C-01 | GO-04, GO-08 |
+| COA-02 | Pull demand generation (Wave D) | CLAIMED (not delivered) | C-10, C-12, C-13, C-14, C-15 | GO-08 |
+| COA-03 | Content & web publishing (Wave B) | CLAIMED/BUILT partial (receipts pending; web-presence gaps 2026-12-13) | C-12, C-13, C-14, C-15 | GO-08, GO-10 |
+| COA-04 | Organisation & governance spine continuation | CLAIMED/BUILT partial | C-01, C-06, C-07, C-22 | GO-01, GO-02, GO-05, GO-06, GO-09, GO-12 |
+| COA-05 | Retire legacy w2v services; keep old marketing/sales/growth/Twenty input-only | CLAIMED | C-09 | GO-03, GO-05 |
+| COA-06 | Run the CMMI-5 measurement loop standing | CLAIMED (C1 closed/pending receipt) | C-07 | GO-06 |
+| COA-07 | Governed tool estate and single MCP boundary | BUILT/ongoing | C-08, C-17 | GO-07, GO-11, GO-12 |
+
+**Result (2026-12-22, session 19):** 6 prior rows, **0 mapped to a canonical COA and 6 CLOSED** —
+each prior proposal is disposed as *not a course of action* (an architecture-buildout action, a
+schema join, a measurement programme, a model publication, a registration mechanism, or a
+guardrail boundary) with its related canonical COA named where the content matches
+(`ADM-E-GAP-01…06` closed); no canonical COA is equivalent to any prior COA-N proposal, no mapping
+is invented. All 7 canonical COAs are covered in §2.3 with realization edges
+(`ADM-E-GAP-07` closed 2026-12-22, below).
+
+### 2.2 `gap_analysis` matrix artefact content (populated) `[S]`
+
+**Artefact binding.** `artifact_type_key: gap_analysis` · `artifact_kind: matrix` ·
+`phase_code: e` · `plateau: hld` · status **draft — prepared package content**. Twelve entries
+`G-01…G-12` (the prior gap analysis `01-prior/02` §5), each with its package disposition and
+status; matrix `axis_b` names the disposition owner or track.
+
+| Gap | Target / disposition (`axis_b`) | Gap and package disposition | Status |
+|---|---|---|---|
+| G-01 | C-U9 / C-U6 (models.* graph) | Motivation/Strategy no first-class rows -> one `models.*` graph; typed rows authoritative and bound by `trace_link`; C-U9 publishes the programme model core and C-U6 binds it | DECIDED — delivery pending |
+| G-02 | C-U4 (join anchors, proposed) | strategy_set, campaign, lead unanchored -> C-U4 join anchors (proposed; renumbered at pickup — not landed at head) add nullable scope anchors with tenant-composite FKs; strict `campaign.create` requires a published COA element; `campaign.get\|list` | DECIDED — delivery pending |
+| G-03 | C-U5 (benefits.trace) | benefit_link text columns -> `benefits.trace` resolves `capability_ref`, `strategic_objective`, `operational_outcome` at read time with `unlinked[]`; no FK rewrite; C-U5 merges prior CU8 | DECIDED — delivery pending |
+| G-04 | P-U1 / P-U2 (PF-1 v5) | two conflicting principle catalogues -> one PF-1 v5 catalogue in a fresh namespace, crosswalk and duplicate guard; P-U1 snapshot, P-U2 re-key and lint; owner decisions R-01/R-02 | DELIVERED — #3146; snapshot `docs/architecture/principles/catalogue.v5.json` present |
+| G-05 | C-U9 (stages and COA elements) | flat SAFe value_stream and no COA table -> stages are `value_stream` elements `meta.key='st-xx'`; COAs are model-only `course_of_action` elements; C-U9 publishes; C-U4 join anchors (proposed; renumbered at pickup — not landed at head) provide the anchors | DECIDED — delivery pending |
+| G-06 | PT-1 (benefit baselines) | baselines mostly unmeasured (seed B1–B12; BL-01…BL-05) -> PT-1 measures them; `benefits.trace` states `unlinked`; no benefit target invented | OPEN — parallel programme track PT-1 |
+| G-07 | PT-2 / CHG-01 (compliance review coverage) | 100 of 151 live contracts carry no compliance review (measured 2026-12-16) -> PT-2; six compliance categories and waiver/PDCA cycle (P-BA-06); change unit CHG-01 and a `request_for_architecture` prepared in §3 (live-pending) | OPEN — parallel programme track PT-2; prepared change unit CHG-01 |
+| G-08 | COA-02 / COA-03 / COA-05 | marketing/content value stream incomplete (M2 paused ADR 0037; M3 deferred ruling 26; W1 partial; newsletter/nurture absent; M7 draft) -> carried by current canonical COA-02, COA-03, COA-05; no new unit | OPEN — carried by canonical COA-02/03/05 |
+| G-09 | C-U0 / C-U1 (capability catalogue) | capability catalogue drift (static 17-capability model; 0187 merge vs D79/§8.2) -> one capability definition, two usages; C-U0 reconciles docs and re-points; C-U1 domain vocabulary (migration `0288_capability_domain_vocabulary.sql` present on the lane) | DECIDED — C-U1 migration present; C-U0 pending |
+| G-10 | C-U9 / C-U6 (programme model) | model layer underused for the programme's own strategy -> C-U9 publishes the programme model core; C-U6 binds and mirrors; the package drafts `conveyor-target.archimate.json` (143 elements, 270 relationships, 4 views, DRAFT) | DECIDED — draft authored; live publish pending |
+| G-11 | C-U4 (join anchors, proposed) | tenant/product-application subject identity unmodelled -> C-U4 join anchors (proposed; renumbered at pickup — not landed at head) add nullable programme/portfolio/project anchors with tenant-composite FKs on `strategy_set` and `campaign` | DECIDED — delivery pending |
+| G-12 | build product (`coverage.json`) | `docs/design/data/coverage.json` not tracked -> gitignored build product (`.gitignore` `docs/design/data/*`), built and checked by `scripts/build-coverage.py --check`; not a missing file or gap | RESOLVED — package explanation |
+
+Sources for every row are the corresponding `01-prior/02` §5 entry plus the decision/unit record
+named in the disposition (`00-decisions/02` §6–§7, `00-decisions/03` §3–§4, `UNITS.md`,
+`DECISION-REGISTER.md` §1a, `migrations/0288_capability_domain_vocabulary.sql`, `.gitignore`,
+`scripts/build-coverage.py`); the exact source string per entry is in
+`ADM-PHASE-ARTEFACTS.json` `phase_e.artefacts[0].entries[*].value.source`.
+
+### 2.3 `candidate_solutions` catalogue artefact content (populated) `[S]`
+
+**Artefact binding.** `artifact_type_key: candidate_solutions` · `artifact_kind: catalog` ·
+`phase_code: e` · `plateau: hld` · status **draft — prepared package content**. Seven entries
+`COA-01…COA-07` (the canonical current courses of action, `01-prior/02` §3.11); catalog `axis_b`
+is empty. The realizing capabilities and realized goals are recomputed from the DRAFT model's
+`capability -[realization]-> course_of_action` and `course_of_action -[realization]-> goal` edges
+so an invented pair is refused. On 2026-12-22 (session 19) the four courses that had no realization
+edge (COA-03, COA-04, COA-05, COA-07) were given capability and goal realization edges authored
+from the COA definitions (`01-prior/02` §3.11) and the capability `meta.goals` — 24 `realization`
+edges in `conveyor-target.archimate.json`; the table below is recomputed from the model.
+
+| Entry | Name | Status | Realizing capabilities | Goals realized | Realization gap |
+|---|---|---|---|---|---|
+| COA-01 | Strategy-first closure (M8 strategy + brand set) | BUILT (PR #2849 merged; receipt pending) | C-01 | GO-04, GO-08 | — |
+| COA-02 | Pull demand generation (Wave D) | CLAIMED (not delivered) | C-10, C-12, C-13, C-14, C-15 | GO-08 | — |
+| COA-03 | Content & web publishing (Wave B) | CLAIMED/BUILT partial | C-12, C-13, C-14, C-15 | GO-08, GO-10 | — |
+| COA-04 | Organisation & governance spine continuation | CLAIMED/BUILT partial | C-01, C-06, C-07, C-22 | GO-01, GO-02, GO-05, GO-06, GO-09, GO-12 | — |
+| COA-05 | Retire legacy w2v services; keep old marketing/sales/growth/Twenty input-only | CLAIMED | C-09 | GO-03, GO-05 | — |
+| COA-06 | Run the CMMI-5 measurement loop standing | CLAIMED (C1 closed/pending receipt) | C-07 | GO-06 | — |
+| COA-07 | Governed tool estate and single MCP boundary | BUILT/ongoing | C-08, C-17 | GO-07, GO-11, GO-12 | — |
+
+Definitions, evidence strings and per-entry sources are in `01-prior/02` §3.11 and
+`ADM-PHASE-ARTEFACTS.json` `phase_e.artefacts[1].entries`.
+
+### 2.4 Phase E gaps
+
+| Gap | What is missing | Why it stays a gap | Source |
+|---|---|---|---|
+| `ADM-E-GAP-01` | COA-N1 canonical equivalent | **closed 2026-12-22**: disposition CLOSED — not a course of action (architecture-buildout action mapped to units C-U2/C-U3/C-U7 (+C-U5), realised by CAP-02 -> C-02); no canonical COA equivalent | `01-prior/02` §7 item 1; `01-prior/01` §7 |
+| `ADM-E-GAP-02` | COA-N2 canonical equivalent | **closed 2026-12-22**: disposition CLOSED — not a course of action (D1/D5 schema join delivered by C-U4 (+C-U5); related to COA-02, not equivalent) | `01-prior/02` §7 item 2; `01-prior/01` §7 |
+| `ADM-E-GAP-03` | COA-N3 canonical equivalent | **closed 2026-12-22**: disposition CLOSED — not a course of action (benefit-baseline and compliance-coverage programme PT-1/PT-2; related to COA-06, not equivalent) | `01-prior/02` §7 item 3; `UNITS.md` §3 |
+| `ADM-E-GAP-04` | COA-N4 canonical equivalent | **closed 2026-12-22**: disposition CLOSED — not a course of action (programme-model publication delivered by C-U6/C-U9) | `01-prior/02` §7 item 4; `UNITS.md` §1 |
+| `ADM-E-GAP-05` | COA-N5 canonical equivalent | **closed 2026-12-22**: disposition CLOSED — not a course of action (registration mechanism delivered by C-U5/C-U6/C-U8; content names COA-04/05/06) | `01-prior/02` §7 item 5, §3.11 |
+| `ADM-E-GAP-06` | COA-N6 canonical equivalent | **closed 2026-12-22**: disposition CLOSED — not a course of action (guardrail/non-goal boundary CON-01…CON-06) | `01-prior/02` §7 item 6, §3.7 |
+| `ADM-E-GAP-07` | Capability/goal realization edges for COA-03, COA-04, COA-05, COA-07 | **closed 2026-12-22 (session 19)**: 24 `realization` edges added to `conveyor-target.archimate.json` (COA-03: C-12, C-13, C-14, C-15 → GO-08, GO-10; COA-04: C-01, C-06, C-07, C-22 → GO-01, GO-02, GO-05, GO-06, GO-09, GO-12; COA-05: C-09 → GO-03, GO-05; COA-07: C-08, C-17 → GO-07, GO-11, GO-12), authored from the definitions and capability `meta.goals`; candidate_solutions recomputed from the model | `TRACEABILITY.md`; `05-model/conveyor-target.archimate.json` |
+| `ADM-E-GAP-08` | Other Phase E artefacts | **closed 2026-12-22 (session 19)**: `project_context_diagram` (§2.5) and `benefits_diagram` (§2.6) authored; `solution_concept` is the seeded Phase A type (phase a / plateau psa) authored in §4.5–§4.6 (`ADM-A-GAP-07` closed) | `00-decisions/02` §4B; `crates/store/src/architecture.rs` `seed_standard_tx` |
+| `ADM-E-GAP-09` | Live artefact rows and Board approval | **open — live-pending**: no live `gap_analysis` / `candidate_solutions` row or approval is recorded; prepared package content only | `migrations/0054_architecture.sql`; `preliminary-phase-assessment.md` §2 |
+
+
+### 2.5 `project_context_diagram` artefact content (populated)
+
+**Artefact binding.** `artifact_type_key: project_context_diagram` · `artifact_kind: diagram` ·
+`phase_code: e` · `plateau: hld` · status **draft — prepared package content**. Fourteen entries
+`P-U1`, `C-U1`, `C-U2`, `C-U3`, `C-U0`, `P-U2`, `C-U9`, `C-U4`, `C-U5`, `C-U7`, `C-U8`, `P-U3`,
+`C-U6`, `DU4` — the 14 canonical delivery units of `UNITS.md` §1 as the work package, each
+against the organisation, functions, services, applications, data and technology it touches; the
+definitions are `UNITS.md` §1 and `00-decisions/02` §6, `00-decisions/03` §3–§4.
+
+| Work package | Scope (one line) | Organisation | Services / applications | Data / technology |
+|---|---|---|---|---|
+| `P-U1` | Publish PF-1 v5 principles catalogue and SPEC §3 projection | Programme governance seats; Architecture Board | `architecture.artifacts_*`, `check-principles` lint | principle rows of the catalogue; PostgreSQL 19 record database |
+| `C-U1` | Domain vocabulary 9→7 and DB-truth 21-capability catalogue (`0288_capability_domain_vocabulary.sql`) | Programme governance seats; delivery teams and agent sessions | `capabilities.portfolio`, capability actions | capability rows; PostgreSQL 19 record database |
+| `C-U2` | Trace bridge `trace_link` END_TYPES 10→18 and trace meta column (`0233_trace_link_meta.sql`) | Programme governance seats; delivery teams and agent sessions | `trace_links.create/list/view` | `trace_link` rows; PostgreSQL 19 record database |
+| `C-U3` | Model-backed ADM artefacts, phase-gate staleness and Board `subject_kind='model'` | Architecture Board; programme governance seats | `architecture.artifacts_*`, `architecture.board_decide` | `architecture_artifact` rows; PostgreSQL 19 record database |
+| `C-U0` | Capability definition reconciliation docs, SPEC §8.2/D79 and framework map re-point | Programme governance seats; Architecture Board | capability definitions in SPEC §8.2 | `docs/SPEC_V2.md`; `seed/output-standard.json` (docs/governance) |
+| `P-U2` | `AP-##` namespace/ID migration + `check-principles` lint | Programme governance seats | `check-principles` lint | principle identifiers `AP-##` (v5 catalogue); docs/model/code |
+| `C-U9` | Publish programme Motivation/Strategy model core | Architecture Board; programme governance seats | `models.validate/publish/render`, `models.traceability` | model element/relationship/view rows; PostgreSQL 19 record database |
+| `C-U4` | Join anchors (`0281_strategy_architecture_join.sql`) + strict `campaign.create` + `campaign.get\|list` | Programme governance seats; marketing/sales staff and product-application audiences | `campaign.create`, `campaign.get\|list` | `strategy_set`, `campaign`, `lead` anchor columns; PostgreSQL 19 record database |
+| `C-U5` | `benefits.trace` read incl. `benefit_link` text-ref resolution | BCM; programme governance seats | `benefits.trace` | `benefit_link`, `benefit_profile` rows; PostgreSQL 19 record database |
+| `C-U7` | `strategy-architect` skill + viewpoints + allowlist tests | Architecture Board; delivery teams and agent sessions | skill allowlists; `models.*` viewpoint edges | strategy viewpoint keys; skill/docs |
+| `C-U8` | Console Motivation & Strategy tab + benefit rail + Playwright | Programme governance seats; marketing/sales staff and product-application audiences | `apps/web` `/design/adm` tab | benefit rail and strategy views; Leptos 0.9.0-rc1 csr/WASM bundle (port 8930) |
+| `P-U3` | Derivation/realization refresh, phase-gate refusal, evidence truth | Architecture Board; programme governance seats | `architecture.phases_advance` refusal; derivation checks | derivation and realization entries; docs/code |
+| `C-U6` | Bind published model to campaigns/benefits/strategy sets with live authoring, mirror and binding check | Programme governance seats; delivery teams and agent sessions | `models.traceability` bindings; mirror check | bindings and mirror `content_hash`; PostgreSQL 19 record database |
+| `DU4` | Contract migration drop `business_capability` (`0284_drop_business_capability.sql`) | Programme governance seats; delivery teams and agent sessions | migrations contract step | `business_capability` dropped; PostgreSQL 19 record database |
+
+Every entry's full field set and source is in `ADM-PHASE-ARTEFACTS.json`
+`phase_e.artefacts[*].entries` (`project_context_diagram`).
+
+### 2.6 `benefits_diagram` artefact content (populated)
+
+**Artefact binding.** `artifact_type_key: benefits_diagram` · `artifact_kind: diagram` ·
+`phase_code: e` · `plateau: hld` · status **draft — prepared package content**. Fourteen entries:
+the four outcomes the package defines (`OUT-04`, `OUT-05`, `OUT-07`, `OUT-10`) realizing their
+goals in the DRAFT model; the benefit labels the goal names carry (`B1`, `B2`, `B3`, `B4`, `B5`,
+`B6`, `B8`, `B11`, `B12`); and the `benefits.trace` measurement path (`C-U5`). `B7`, `B9`, `B10`
+are not defined in any package source and stay GAP; `BL-01…BL-05` baselines are unmeasured
+(`G-06`) — no target or measurement is invented (`ARCHITECTURE-VISION.md` §10).
+
+| Entry | Kind | Name / goal | Measurement |
+|---|---|---|---|
+| `OUT-04` | outcome | OUT-04 Every decision auditable (O3) | `outcome -[realization]-> GO-01` in the DRAFT model |
+| `OUT-05` | outcome | OUT-05 Conveyor runs itself (O5) | `outcome -[realization]-> GO-05` |
+| `OUT-07` | outcome | OUT-07 Marketing and sales run on governed runs (O8) | `outcome -[realization]-> GO-08` |
+| `OUT-10` | outcome | OUT-10 Configuration changes measured (O11) | `outcome -[realization]-> GO-06` |
+| `B1` | benefit | B1 Auditable decisions (GO-01) | baseline measurement GAP (`G-06`) |
+| `B2` | benefit | B2 Less bespoke tooling (GO-07) | baseline measurement GAP (`G-06`) |
+| `B3` | benefit | B3 Self-development (GO-05) | baseline measurement GAP (`G-06`) |
+| `B4` | benefit | B4 Public collaboration (GO-10) | baseline measurement GAP (`G-06`) |
+| `B5` | benefit | B5 One model (GO-02) | baseline measurement GAP (`G-06`) |
+| `B6` | benefit | B6 Predictable delivery (GO-12) | baseline measurement GAP (`G-06`) |
+| `B8` | benefit | B8 Pull-based marketing and sales on governed runs (GO-08) | baseline measurement GAP (`G-06`) |
+| `B11` | benefit | B11 CMMI-5 loop standing (GO-06) | baseline measurement GAP (`G-06`) |
+| `B12` | benefit | B12 Tenant-owned model and three surfaces; agent platform MCP-only (GO-11) | baseline measurement GAP (`G-06`) |
+| `MEASURE` | measurement | `benefits.trace` measurement path (C-U5) | resolves `capability_ref`, `strategic_objective`, `operational_outcome`; `unlinked[]`; BL-01…BL-05 unmeasured |
+
+Every entry's full field set and source is in `ADM-PHASE-ARTEFACTS.json`
+`phase_e.artefacts[*].entries` (`benefits_diagram`).
+
+---
+
+## 3. Phase H — Architecture Change Management (`ADMC.3`)
+
+**Source framing `[S]`.** `00-decisions/02-capability-catalogue-decision.md` §4B Phase H row:
+facilitating capabilities **C-19**, **C-07**, **C-04**; `project_register_item(kind='change')` or
+kata; `request_for_architecture`; end-of-tranche review; phase H advance records exactly one
+outcome (BUILT). `docs/SPEC_V2.md` §8.1 Phase H: monitoring, new requests, lessons; exactly one
+typed outcome — a change request with impact, or a kata candidate; a Request for Architecture Work
+when the architecture no longer meets its purpose. Deck 1 Slide 7: "H Architecture Change
+Management — Establish continuous improvement. Monitor whether the architecture practice continues
+to fit the organization." `docs/plans/T9-architecture-capability.md` §4.4: a Phase-H review
+records exactly one typed outcome; a review with no recorded verdict cannot close the phase.
+
+### 3.1 Change triggers
+
+The 7 change triggers are carried as `phase_h.change_triggers`.
+
+| Trigger | Trigger | Instrument | Source |
+|---|---|---|---|
+| CT-01 | A Phase-H review records exactly one typed outcome — a change request (`project_register_item(kind='change')` with its impact block and the change gate) or a kata candidate routed to the kata lane; a review with no recorded verdict cannot close the phase | `project_register_item(kind='change')` and change gate; kata lane | `docs/plans/T9-architecture-capability.md` §4.4; `docs/SPEC_V2.md` §8.1 Phase H; `00-decisions/02` §4B |
+| CT-02 | The current architecture no longer meets its purpose — raise a Request for Architecture Work | `architecture_contract(kind='request_for_architecture', phase_code='h')`; `architecture.contracts_request` | `docs/plans/T9-architecture-capability.md` §4.3–§4.4; Deck 1 Slide 15, Slide 16; `governance-baseline.md` §5 |
+| CT-03 | A compliance review records a deviation (`non_conformant` or `irrelevant`) or a waiver reaches its reassessment date — reject, mitigate or date a waiver with an accepting owner; the PDCA review calendar drives reassessment | `architecture.reviews_record`; `architecture.reviews_waive`; `architecture.waivers_renew`; `architecture.waivers_close`; `architecture_review_calendar` | `governance-baseline.md` §3, §4; `docs/SPEC_V2.md` §8.1 |
+| CT-04 | End-of-tranche review | tranche review gate; `project_register_item(kind='change')` or kata outcome | `00-decisions/02` §4B Phase H row; Deck 1 Slide 7 |
+| CT-05 | Recorded architecture gap G-07 — 100 of 151 live contracts carry no compliance review (measured 2026-12-16) — the trigger for change unit CHG-01 | prepared `architecture_change_request`; `project_register_item(kind='change')` route (prepared, not recorded live) | `01-prior/02` §5 G-07; `governance-baseline.md` §3, §7; `UNITS.md` §3 |
+| CT-06 | A new or amended architecture requirement (Phase H artefact `architecture_requirement`) or a monitoring finding and lesson from the architecture practice | `architecture_artifact(artifact_type_key='architecture_requirement')` | `docs/SPEC_V2.md` §8.1 Phase H; `crates/store/src/architecture.rs` `seed_standard_tx` |
+| CT-07 | An approved change is developed by the Architecture Board into a solution architecture and submitted to the Design Board before implementation | Design Board (`governance_body` kind `design_board` — prepared, not live) reviews the `request_for_architecture` and `delivery_contract` | `governance-baseline.md` §2; Deck 1 Slide 11, Slide 16 |
+
+### 3.2 Phase H change unit `CHG-01` and artefacts (prepared — live-pending)
+
+**Change unit `CHG-01`.** Title: "Close the recorded compliance-review coverage gap (G-07)".
+Trigger: G-07 / CT-05. Outcome kind: change request — `project_register_item(kind='change')` with
+its impact block and the change gate (`docs/plans/T9-architecture-capability.md` §4.4). Status:
+**prepared — live-pending**; no `project_register_item` row is recorded, no Phase-H verdict is
+recorded and no approval is claimed. Source: `01-prior/02` §5 G-07; `governance-baseline.md`
+§3, §7; `docs/plans/T9-architecture-capability.md` §4.4.
+
+| Artefact | `artifact_type_key` | Kind / phase / plateau | Entries |
+|---|---|---|---|
+| Architecture Change Request | `architecture_change_request` | catalog / `h` / `hld` | `CHG-01`: change, trigger, gap (100 of 151 live contracts without a review), evidence, impact (scope, governance, risk), proposed outcome, route, source |
+| Architecture Requirements | `architecture_requirement` | catalog / `h` / `hld` | `AR-01` every live `architecture_contract` row carries one recorded `architecture_compliance_review` level; `AR-02` each active waiver has a stored `architecture_review_calendar` row driven through PDCA `plan -> do -> check -> act` |
+
+Both artefacts are **draft — prepared package content** (no live row, no approval, no
+`content_hash`); seeded types verified against `crates/store/src/architecture.rs`
+`seed_standard_tx` (`architecture_change_request` and `architecture_requirement` are seeded
+catalog artefacts at phase `h`, plateau `hld`, mandatory).
+
+### 3.3 Request for Architecture Work — prepared contract (prepared — live-pending)
+
+**Contract binding.** `kind: request_for_architecture` · `phase_code: h` · status **draft
+(prepared — not live, not approved)**. The contract kind exists in
+`migrations/0054_architecture.sql` (`architecture_contract.kind` CHECK includes
+`request_for_architecture`) and the live profile maps phase `h` to `request_for_architecture`
+(`governance-baseline.md` §5).
+
+| Field | Content | Source |
+|---|---|---|
+| Title | Request for Architecture Work — compliance-review coverage gap (G-07) | Derived from G-07 |
+| Business request | Request for Architecture Work for the recorded gap: 100 of 151 live `architecture_contract` rows carry no recorded compliance review (measured 2026-12-16); opens further architecture work when the current architecture no longer meets its purpose | `01-prior/02` §5 G-07; `docs/plans/T9-architecture-capability.md` §4.4; Deck 1 Slide 15 |
+| Driver | G-07; PT-2 | `01-prior/02` §5; `UNITS.md` §3 |
+| Scope | the 100 live `architecture_contract` rows without a compliance review; review via `architecture.reviews_record` with one compliance level per contract | `governance-baseline.md` §3 |
+| Lean Canvas | **authored 2026-12-22 (session 19)** — nine blocks in §3.4: seven sourced, `revenue_streams` and `cost_structure` explicit GAP (no source states them) | Deck 1 Slide 16; §3.4; `ADM-H-GAP-03` closed |
+| Reviewer | Design Board — **prepared, live-pending** (`governance-baseline.md` §2; `design-board-charter.md`; no Design Board row is recorded) | `governance-baseline.md` §2; `03-sources/01-deck-togaf-adm-non-agentic.md` Slide 16 |
+| Chain | `request_for_architecture -> statement_of_architecture_work -> delivery_contract -> statement_of_intent` (approved-contract trace chain) | `governance-baseline.md` §5; `docs/plans/T9-architecture-capability.md` §4.3 |
+
+**Approval: prepared — live-pending.** Review belongs to the Design Board (prepared, live-pending);
+no approval row, `approved_by` or `approved_at` is claimed.
+
+### 3.4 Lean Canvas content — authored 2026-12-22 (`ADM-H-GAP-03` closed)
+
+**Lean Canvas binding.** The business request named by deck 1 Slide 16 carries a nine-block Lean
+Canvas authored 2026-12-22 (session 19, owner decision) from the package and repository sources;
+it is `phase_h.lean_canvas` in `ADM-PHASE-ARTEFACTS.json`. Seven blocks cite a source; two
+(`revenue_streams`, `cost_structure`) stay explicit **GAP** because no source states them — no
+cell is invented.
+
+| Block | Content | Source |
+|---|---|---|
+| Problem | High-level work (programme management, architecture, analysis, project management) happens between positions of different departments and the record is thin: an approval row records the decision, not the trade-offs, conditions, dissent and commitments; every handoff, decision and claim is not a durable row with an owner, a state and a proof | `SPEC_V2.md` §2, §6.8 |
+| Customer segments | The organisation itself — programme governance seats, Architecture Board, delivery teams and agent sessions (SH-01…SH-08); the tenants `nonagentic`, `AHTAPol`, `w2v`; the product-application audiences of merqi.nl, raisemytickets.com, w2v | `ARCHITECTURE-VISION.md` §2; `GLOSSARY.md` |
+| Unique value proposition | An organisation that is a decision system, not a chat system: every handoff, decision and claim is a durable row with an owner, a state and a proof | `SPEC_V2.md` §2 |
+| Solution | TOGAF/SAFe/PMP/PMI artefacts as rows, gates and evidence; jobs as configured positions; generation is the LLM's only job, configured choices use laya; trust from instruments not confidence; the conveyor builds and runs itself under its own gates | `SPEC_V2.md` §2, §6, §8 |
+| Channels | Three interaction surfaces only — `apps/web` (Leptos), `apps/walk` (Bevy), `/mcp`; the agent platform is an MCP client | `SPEC_V2.md` §2; `ARCHITECTURE-VISION.md` §4 |
+| Key metrics | Benefit profiles measured against frozen baselines (GO-04); 21 active capabilities; `benefits.trace` full path or `unlinked`; measured configuration change (CMMI-5 loop, GO-06); KPI-01…KPI-07 with targets GAP | `KPI-HEATMAP-VIEW.md`; `ARCHITECTURE-VISION.md` §10; `SPEC_V2.md` §8.3 |
+| Unfair advantage | The conveyor develops and operates itself under the same gates it imposes on any work (GO-05); one governed tool boundary (GO-07, single MCP boundary) | `SPEC_V2.md` §2; `05-model/conveyor-target.archimate.json` |
+| Revenue streams | **GAP** — no package or repository source states a revenue model, pricing or revenue stream | no source states it |
+| Cost structure | **GAP** — no source states a cost model; no IT cost per capability exists in any source (`KPI-GAP-03`) | `KPI-HEATMAP-VIEW.md`; no source states it |
+
+### 3.5 Phase H gaps
+
+| Gap | What is missing | Why it stays a gap | Source |
+|---|---|---|---|
+| `ADM-H-GAP-01` | live Phase-H change outcome | **open — live-pending**: the phase-H review verdict, `project_register_item(kind='change')` row or kata candidate is an owner/Board act; CHG-01 is prepared only | `docs/plans/T9-architecture-capability.md` §4.4; `governance-baseline.md` §1 |
+| `ADM-H-GAP-02` | Request for Architecture Work live/approved; Design Board row | not requested, approved or live; the Design Board charter is prepared, live-pending | `governance-baseline.md` §2, §5; `design-board-charter.md` |
+| `ADM-H-GAP-03` | Lean Canvas content | **closed 2026-12-22 (session 19)**: the nine-block Lean Canvas is authored in §3.4 and `phase_h.lean_canvas` — problem, customer_segments, unique_value_proposition, solution, channels, key_metrics and unfair_advantage each cite a source; `revenue_streams` and `cost_structure` stay explicit GAP (no source states them) | Deck 1 Slide 16; §3.4 |
+| `ADM-H-GAP-04` | live `architecture_change_request` / `architecture_requirement` artefact rows and approval | **open — live-pending**: prepared package content only | `migrations/0054_architecture.sql`; `preliminary-phase-assessment.md` §2 |
+
+---
+
+## 4. Phase A — Architecture Vision (`ADMC.3`)
+
+**Source framing `[S]`.** `00-decisions/02-capability-catalogue-decision.md` §4B Phase A row:
+facilitating capabilities **C-18**, **C-20**, **C-21**; artefacts `stakeholder_map`,
+`driver_goal_objective`, `requirements_catalog`, `solution_concept`,
+`statement_of_architecture_work`; phase A advance BUILT; model-backed binding (CU2). Deck 1 Slide
+3: "Stakeholders, concerns, drivers, assessments and business requirements; ... Statement of
+Architecture Work and approval". Slide 15: "Phase A — Statement of Architecture Work: Agree the
+assignment, scope, responsibilities and acceptance criteria." Slide 40: "Develop the architecture
+capability to support future enterprise ambitions... Record this scope in the Statement of
+Architecture Work and the initial project architecture." `ARCHITECTURE-VISION.md` is the Phase-A
+style consolidation of this package.
+
+### 4.1 Statement of Architecture Work — prepared, live-pending approval
+
+**Contract binding.** `kind: statement_of_architecture_work` · `phase_code: a` · status **draft
+(prepared — live-pending approval; not live)**. The contract kind exists in
+`migrations/0054_architecture.sql`; the live profile maps phase `a` to
+`statement_of_architecture_work` (`governance-baseline.md` §5). **Approval is an owner/Architecture
+Board act**: `architecture.contracts_request -> architecture.board_decide ->
+architecture.contracts_approve` by a distinct approver (never the requester; `T9` §4.3;
+`governance-baseline.md` §1, §5). **No approval row, `approved_by` or `approved_at` is claimed**;
+the status is prepared and the approval is live-pending.
+
+| SoAW field | Prepared content | Source |
+|---|---|---|
+| Assignment | Phase-A assignment for the conveyor programme's own architecture capability: the #3100 decision package (owner-signed 2026-12-19) and the 14 canonical delivery units; records assignment, scope, responsibilities and acceptance criteria | `ARCHITECTURE-VISION.md` §1; `UNITS.md`; Deck 1 Slide 15; `docs/SPEC_V2.md` §8.1 Phase A; `docs/plans/T9-architecture-capability.md` §4.3 |
+| Scope — in | principle catalogue PF-1 v5 in one fresh namespace (re-keyed by #3146) with `SPEC_V2.md` §3 projection; capability catalogue `C-01…C-22` (21 active; C-11 DEFERRED), `VS-01…VS-03` with `ST-01…ST-14`, `COA-01…COA-07`; one `models.*` Motivation/Strategy graph, typed rows bound by `trace_link` (END_TYPES 19 incl. `architecture_contract`; trace meta column added by owner decision R-17 via `0233_trace_link_meta.sql`), `architecture_artifact` deliverable layer; landed on the lane: C-U1 `0288_capability_domain_vocabulary.sql` and C-U2 `0233_trace_link_meta.sql`; C-U4 join anchors proposed, renumbered at pickup (not landed); DU4 drop `business_capability` not landed; no new tables; 14 canonical delivery units in waves 1–4 and tracks PT-1/PT-2 | `ARCHITECTURE-VISION.md` §1, §6, §7, §9; `DECISION-REGISTER.md` R-17; `crates/store/src/trace_link.rs`; `migrations/0288_capability_domain_vocabulary.sql`; `migrations/0233_trace_link_meta.sql`; `UNITS.md` |
+| Scope — out | no new per-kind Motivation/Strategy tables, no second capability or value-stream store, no `architecture_artifact_entry` trace end (D-8; the trace meta column is added by owner decision R-17 via `0233_trace_link_meta.sql`), no FK rewrite of `benefit_link` text columns, no new tables at all; profile expansion limited to the owner decision Table B #7 (plateau and transition elements; #3115 added `plateau` and `implementation_event`; owner decision 2026-12-22 lifted the 29-kind deferral to 61 kinds / 11 relationships with the registry matrix), profile-scoped legality only (no full ArchiMate 3.2 certification or full TOGAF conformance claim); C-11 DEFERRED; TOGAF standard evolution out of scope | `ARCHITECTURE-VISION.md` §1, §4; `DECISION-REGISTER.md` R-17 |
+| Responsibilities | Programme owner / SRO (SH-01): accountable, authorises mandate/brief/tranches, signs the decision record and adoption date; Architecture Board (SH-03): approves catalogue, contracts, compliance, waivers, reviews the SoAW in the architecture forum; programme architect (SH-04): prepares artefacts and contract, never signs its own contract; BCM (SH-02): benefit profile, measurement, realisation transition; programme governance seats (SH-04): planning/reporting and traceability; delivery teams and agent sessions (SH-05): bound implementers claiming units as issues/lanes; operations / on-call (SH-07): incident, runbook, postmortem, andon, release gate | `ARCHITECTURE-VISION.md` §2; `01-prior/02` §3.1; `governance-baseline.md` §1; Deck 1 Slide 16; `docs/plans/T9-architecture-capability.md` §4.3; `00-decisions/01-principles-authoritative.md` §3 |
+| Acceptance criteria | one principle catalogue with `SPEC_V2.md` §3 projection equal to the snapshot; 21 active capability rows, 22 defined, 7 default domains, C-11 excluded; published model core (`COA-01…COA-07`, `VS-01…VS-03` + `ST-01…ST-14`, 21 active capability elements, Motivation spine) with `models.validate` 0 errors and `content_hash`; all 21 active capability rows and 3 SAFe value-stream rows bound with zero unbound and mirror hash equal to the revision; stale/unpublished binding refused; strict `campaign.create`; `benefits.trace` full path or `unlinked`; each mandatory phase artefact and contract resolves per the seeded standard and `adm_profile`, phase advance on approved artefacts and a live contract | `ARCHITECTURE-VISION.md` §10; `docs/SPEC_V2.md` §8.1; `docs/plans/T9-architecture-capability.md` §4.3 |
+| Deliverables | the #3100 decision package (`ARCHITECTURE-VISION.md`, `DECISION-REGISTER.md`, `UNITS.md`, `TRACEABILITY.md`, `GLOSSARY.md`, `00-decisions/01–03`, `05-model`); PF-1 v5 snapshot `docs/architecture/principles/catalogue.v5.json`; capability rows and domains; published model core (C-U9); bindings and mirror (C-U6); ADM phase content `05-model/ADM-PHASES.md` | `ARCHITECTURE-VISION.md` §1, §4, §7, §9, §13; `05-model/README.md` |
+
+**Approval: prepared — live-pending approval.** No live contract row, Board decision or approval
+is recorded; the approval is an owner/Architecture Board act.
+
+### 4.2 `stakeholder_map` matrix artefact content (populated) — edges authored 2026-12-22
+
+**Artefact binding.** `artifact_type_key: stakeholder_map` · `artifact_kind: matrix` ·
+`phase_code: a` · `plateau: psa` · status **draft — prepared package content**. Eight entries
+`SH-01…SH-08` (the prior inventory, `01-prior/02` §3.1). No source stated a stakeholder
+relationship pair before; on 2026-12-22 (session 19, owner decision) **eleven
+`stakeholder -[influence]-> goal` edges** were authored into `conveyor-target.archimate.json`
+from each stakeholder's concern (`ARCHITECTURE-VISION.md` §2) and the goal definitions — matrix
+`axis_b` names the goals; `ADM-A-GAP-02` closed.
+
+| Stakeholder | Name (`01-prior/02` §3.1) | Definition | Concern → view `[N]` (`ARCHITECTURE-VISION.md` §2) | Edge status |
+|---|---|---|---|---|
+| SH-01 | Programme owner / sponsoring group / SRO | Accountable for coherent capability and benefits; authorises mandate, brief, tranches | Capability and benefit realisation → this vision, roadmap, benefits | `GO-04`, `GO-09` (`influence`, authored 2026-12-22) |
+| SH-02 | BCM (Business Change Manager) | Owns benefit profile, measurement and realisation transition | Benefit traceability → `benefits.trace` (C-U5), C-21 | `GO-04` (`influence`, authored 2026-12-22) |
+| SH-03 | Architecture Board | Approves principles catalogue, contracts, compliance, waivers; charter + decision limits | Principles, phase gates, compliance → §5, §8, `DECISION-REGISTER.md` | `GO-01` (`influence`, authored 2026-12-22) |
+| SH-04 | Programme governance seats | Programme board, PMO lead, programme manager/architect, quality manager | Planning/reporting unit and traceability → §6, `TRACEABILITY.md` | `GO-09`, `GO-12` (`influence`, authored 2026-12-22) |
+| SH-05 | Delivery teams and agent sessions | Implementers bound via `job_binding`; claim units as issues/lanes | Target graph and unit waves → §4, §9, `UNITS.md` | `GO-03`, `GO-05` (`influence`, authored 2026-12-22) |
+| SH-06 | Tenant operators and client tenants | Tenants `nonagentic`, `AHTAPol` (health-technology-assessment), `w2v` (media); `app_user` seats | Tenant-scoped defaults and catalogue rows → §6, §7 | `GO-11` (`influence`, authored 2026-12-22) |
+| SH-07 | Operations / on-call | Incident, runbook, postmortem, andon; release gate | C-09 Software delivery → §6 | `GO-05` (`influence`, authored 2026-12-22) |
+| SH-08 | Marketing/sales staff and product-application audiences | Operating staff and target audiences of merqi.nl, raisemytickets.com, w2v | VS-03 and C-10…C-15 → §6 | `GO-08` (`influence`, authored 2026-12-22) |
+
+Status and evidence per stakeholder are carried verbatim from `01-prior/02` §3.1 in
+`ADM-PHASE-ARTEFACTS.json` `phase_a.artefacts[0].entries`. **Result (2026-12-22): 8 entries, 11
+authored `influence` edges (`SH-01`→`GO-04`, `GO-09`; `SH-02`→`GO-04`; `SH-03`→`GO-01`;
+`SH-04`→`GO-09`, `GO-12`; `SH-05`→`GO-03`, `GO-05`; `SH-06`→`GO-11`; `SH-07`→`GO-05`;
+`SH-08`→`GO-08`)**; `ADM-A-GAP-02` closed.
+
+### 4.3 `requirements_catalog` catalogue artefact content (populated)
+
+**Artefact binding.** `artifact_type_key: requirements_catalog` · `artifact_kind: catalog` ·
+`phase_code: a` · `plateau: psa` · status **draft — prepared package content**. Twenty-two
+entries: the 14 requirements `RQ-01…RQ-14` (`01-prior/02` §3.6) and the 8 constraints
+`CON-01…CON-08` (`01-prior/02` §3.7). `SPEC_V2.md` §8.1 types every requirement as
+`condition | constraint | assumption | delta`; the package inventory did not assign one of the
+four types to any `RQ`. On 2026-12-22 (session 19, owner decision) every `RQ` is typed from its
+own definition (basis per entry in `value.type_basis`; `type_source` = `docs/SPEC_V2.md` §8.1)
+and every `CON` carries **type `constraint`** (`01-prior/02` §3.7). Eight
+`constraint/requirement -[influence]-> goal/principle` edges were authored for `CON-01…08` from
+the constraint texts (`ADM-A-GAP-04` closed): `CON-01`→`AP-09`, `CON-02`→`GO-11`, `CON-03`→`AP-20`,
+`CON-04`→`GO-11`, `CON-05`→`AP-13`, `CON-06`→`AP-18`, `CON-07`→`AP-11`, `CON-08`→`AP-06`.
+`RQ-04`→`GO-01`, `RQ-11`→`GO-11` and `RQ-12`→`AP-14` edges were added (2026-12-22) so every
+`RQ-04`, `RQ-05`, `RQ-07`, `RQ-08`, `RQ-10`, `RQ-11`, `RQ-12` is in a chain (`ADM-A-GAP-05`
+closed; `RQ-05`→`AP-01`, `RQ-07`→`AP-07`, `RQ-08`→`AP-08`, `RQ-10`→`AP-10` already existed).
+
+| Entry | Type | Name | Status (`01-prior/02`) | Source § |
+|---|---|---|---|---|
+| RQ-01 | `constraint` | Delivery-item standard (D69) | BUILT | §3.6 |
+| RQ-02 | `constraint` | Typed ADM artefacts and phase gates (D63) | BUILT | §3.6 |
+| RQ-03 | `constraint` | Benefit profile six field groups | BUILT | §3.6 |
+| RQ-04 | `constraint` | Requirements Catalog types and trace links | BUILT | §3.6 |
+| RQ-05 | `constraint` | Decision ladder enforcement | BUILT (T2 closed) | §3.6 |
+| RQ-06 | `constraint` | Dual control on gates | BUILT | §3.6 |
+| RQ-07 | `condition` | Fail closed on missing configuration | BUILT | §3.6 |
+| RQ-08 | `constraint` | Every model call ledgered and budgeted | BUILT | §3.6 |
+| RQ-09 | `condition` | Measured configuration change | BUILT (instruments) / CLAIMED (standing) | §3.6 |
+| RQ-10 | `constraint` | Tenant policy rows over code | BUILT | §3.6 |
+| RQ-11 | `constraint` | Three interaction surfaces only | BUILT | §3.6 |
+| RQ-12 | `constraint` | Strategy claim evidence and person approval (M8) | BUILT | §3.6 |
+| RQ-13 | `delta` | Campaign is a regular MSP programme with SAFe projects | CLAIMED (not built) | §3.6 |
+| RQ-14 | `constraint` | Tenant isolation structural | BUILT | §3.6 |
+| CON-01 | `constraint` | Video/render deferred | CLAIMED | §3.7 |
+| CON-02 | `constraint` | Agent platform not absorbed | CLAIMED | §3.7 |
+| CON-03 | `constraint` | Web harness not owned | CLAIMED | §3.7 |
+| CON-04 | `constraint` | Customer care stays agent-platform work | CLAIMED | §3.7 |
+| CON-05 | `constraint` | Tenant provisioning outside conveyor | CLAIMED | §3.7 |
+| CON-06 | `constraint` | SAFe Large Solution excluded | CLAIMED | §3.7 |
+| CON-07 | `constraint` | One service = one database = one database user | CLAIMED | §3.7 |
+| CON-08 | `constraint` | No local Rust compilation | BUILT | §3.7 |
+
+Full definitions and evidence strings are carried verbatim from `01-prior/02` §3.6/§3.7 in
+`ADM-PHASE-ARTEFACTS.json` `phase_a.artefacts[1].entries`. **Result (2026-12-22): 22 entries
+(14 RQ + 8 CON); RQ types assigned (11 `constraint`, 2 `condition`, 1 `delta`); CON typed
+`constraint`; 11 constraint/requirement edges authored (`CON-01…08`, `RQ-04`, `RQ-11`, `RQ-12`).**
+
+### 4.4 Phase A gaps
+
+| Gap | What is missing | Why it stays a gap | Source |
+|---|---|---|---|
+| `ADM-A-GAP-01` | SoAW approval | live-pending: no `architecture_contract` row, Board decision or approval is recorded; approval is an owner/Architecture Board act | `governance-baseline.md` §1, §5; `docs/plans/T9-architecture-capability.md` §4.3 |
+| `ADM-A-GAP-02` | `stakeholder_map` edges | **closed 2026-12-22 (session 19)**: eleven `stakeholder -[influence]-> goal` edges authored into `conveyor-target.archimate.json` from the concern→view framing and the goal definitions (§4.2); the `stakeholder_map` entries name their goal pairs | `05-model/ADM-PHASES.md` §4.2; `05-model/conveyor-target.archimate.json` |
+| `ADM-A-GAP-03` | `requirements_catalog` RQ types | **closed 2026-12-22 (session 19)**: every `RQ-01…RQ-14` typed from its definition (11 `constraint`, `RQ-07`/`RQ-09` `condition`, `RQ-13` `delta`) with a `type_basis` per entry (§4.3) | `docs/SPEC_V2.md` §8.1; `01-prior/02` §3.6, §3.7 |
+| `ADM-A-GAP-04` | constraint → goal/principle edges | **closed 2026-12-22 (session 19)**: eight `influence` edges authored (`CON-01`→`AP-09`, `CON-02`→`GO-11`, `CON-03`→`AP-20`, `CON-04`→`GO-11`, `CON-05`→`AP-13`, `CON-06`→`AP-18`, `CON-07`→`AP-11`, `CON-08`→`AP-06`) from the constraint texts (§4.3) | `05-model/ADM-PHASES.md` §4.3; `05-model/conveyor-target.archimate.json` |
+| `ADM-A-GAP-05` | requirements in no chain | **closed 2026-12-22 (session 19)**: `RQ-04`→`GO-01`, `RQ-11`→`GO-11` and `RQ-12`→`AP-14` authored (`RQ-05`→`AP-01`, `RQ-07`→`AP-07`, `RQ-08`→`AP-08`, `RQ-10`→`AP-10` already existed); all seven requirements are in a chain | `05-model/ADM-PHASES.md` §4.3; `05-model/conveyor-target.archimate.json` |
+| `ADM-A-GAP-06` | live `stakeholder_map` / `requirements_catalog` artefact rows and Board approval | **open — live-pending**: prepared package content only | `migrations/0054_architecture.sql`; `preliminary-phase-assessment.md` §2 |
+| `ADM-A-GAP-07` | other Phase A artefacts (`driver_goal_objective`, `solution_concept`) | **closed 2026-12-22 (session 19)**: `driver_goal_objective` (catalog, 12 goal entries `GO-01…GO-12`, §4.5) and `solution_concept` (diagram, 8 concept entries `SC-01…SC-08`, §4.6) authored | `00-decisions/02` §4B; `crates/store/src/architecture.rs` `seed_standard_tx` |
+
+
+### 4.5 `driver_goal_objective` catalogue artefact content (populated)
+
+**Artefact binding.** `artifact_type_key: driver_goal_objective` · `artifact_kind: catalog` ·
+`phase_code: a` · `plateau: psa` · status **draft — prepared package content**. Twelve entries
+`GO-01…GO-12`, each with its goal name and objective (the goal documentation), and the drivers
+and assessments that influence it, the outcomes that realize it and the courses of action that
+realize it, recomputed from the DRAFT model's `driver|assessment -[influence]-> goal`, `outcome
+-[realization]-> goal` and `course_of_action -[realization]-> goal` edges; an empty list means
+no source states such an edge (no edge invented).
+
+| Goal | Drivers (`influence`) | Assessments (`influence`) | Outcomes (`realization`) | Courses of action (`realization`) |
+|---|---|---|---|---|
+| `GO-01` | DR-02, DR-07 | AS-03 | OUT-04 | — |
+| `GO-02` | — | — | — | — |
+| `GO-03` | — | — | — | — |
+| `GO-04` | DR-02 | AS-08 | OUT-04 | COA-01 |
+| `GO-05` | DR-04 | — | OUT-05 | — |
+| `GO-06` | DR-04 | — | OUT-10 | COA-06 |
+| `GO-07` | — | — | — | — |
+| `GO-08` | DR-05 | AS-04 | OUT-07 | COA-01, COA-02 |
+| `GO-09` | — | — | — | — |
+| `GO-10` | — | — | — | — |
+| `GO-11` | DR-08 | — | — | — |
+| `GO-12` | — | — | — | — |
+
+Full fields are in `ADM-PHASE-ARTEFACTS.json` `phase_a.artefacts[*].entries`
+(`driver_goal_objective`).
+
+### 4.6 `solution_concept` diagram artefact content (populated)
+
+**Artefact binding.** `artifact_type_key: solution_concept` · `artifact_kind: diagram` ·
+`phase_code: a` · `plateau: psa` · status **draft — prepared package content**. Eight entries
+`SC-01…SC-08`: one record (`SC-01`), three interaction surfaces (`SC-02`), the Strategy→work
+package chain (`SC-03`), the capability catalogue (`SC-04`), governance (`SC-05`), benefits
+(`SC-06`), the 14 delivery units (`SC-07`) and the governed tool estate (`SC-08`). Phase E names
+`solution_concept` too (`00-decisions/02` §4B); its seeded type is phase a / plateau psa and this
+artefact is that type (§2.6 `ADM-E-GAP-08` closed).
+
+| Entry | Name |
+|---|---|
+| `SC-01` | One record: one Postgres record database, one models.* graph, one action registry |
+| `SC-02` | Three interaction surfaces: apps/web, apps/walk, /mcp |
+| `SC-03` | The chain: Strategy -> Tactical -> Project -> Work package |
+| `SC-04` | The capability catalogue: 21 active capabilities, 3 value streams, 7 courses of action |
+| `SC-05` | Governance: Architecture Board, contracts and phase gates |
+| `SC-06` | Benefits: benefit profiles, baselines, transitions and benefits.trace |
+| `SC-07` | Delivery: 14 canonical units in four waves |
+| `SC-08` | Governed tool estate and one MCP boundary |
+
+Descriptions and sources per entry are in `ADM-PHASE-ARTEFACTS.json`
+`phase_a.artefacts[*].entries` (`solution_concept`).
+
+---
+
+## 5. Gap register and verification
+
+**Gap register (53 rows):** `ADM-D-GAP-01…ADM-D-GAP-04` (§1.8), `ADM-E-GAP-01…ADM-E-GAP-09`
+(§2.4), `ADM-H-GAP-01…ADM-H-GAP-04` (§3.5), `ADM-A-GAP-01…ADM-A-GAP-07` (§4.4),
+`ADM-F-GAP-01…ADM-F-GAP-04` (§6.4), `ADM-G-GAP-01…ADM-G-GAP-07` (§7.6),
+`ADM-P-GAP-01…ADM-P-GAP-07` (§8.4), `ADM-C-GAP-01…ADM-C-GAP-07` (§9.6),
+`ADM-B-GAP-01…ADM-B-GAP-04` (§10.4). No target, COA mapping, edge, type, Lean Canvas cell,
+migration id, compliance level, profile row, live review or approval is invented; every prepared
+item is live-pending.
+
+**Closure state (53 rows):** **33 closed** — 2 by migration 0285 (`ADM-D-GAP-01/02`), 30 by
+authored content on 2026-12-22 (`ADM-D-GAP-03`, `ADM-E-GAP-01…08`, `ADM-H-GAP-03`,
+`ADM-A-GAP-02…05/07`, `ADM-F-GAP-01/02`, `ADM-G-GAP-01…04`, `ADM-P-GAP-01…03`,
+`ADM-C-GAP-01…04`, `ADM-B-GAP-01`, `ADM-B-GAP-03`), and 1 closed locally on 2026-12-23
+(`ADM-C-GAP-06`, the organisation-context conceptual description in
+`docs/design/architecture/data-architecture.md` §3.11 — a documentation change, no live act) —
+and **20 open — live-pending** (`ADM-D-GAP-04`, `ADM-E-GAP-09`, `ADM-H-GAP-01/02/04`,
+`ADM-A-GAP-01/06`, `ADM-F-GAP-03/04`, `ADM-G-GAP-05/06/07`, `ADM-P-GAP-04…07`,
+`ADM-C-GAP-05`, `ADM-C-GAP-07`, `ADM-B-GAP-02`, `ADM-B-GAP-04`).
+
+**Verification (offline, no network, no database, no cargo compile):**
+
+```sh
+python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_adm_phases.py
+python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py
+python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py
+bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1
+bash scripts/ci/tests/adm_phase_coverage.sh ADMC.2
+bash scripts/ci/tests/adm_phase_coverage.sh ADMC.3
+bash scripts/ci/tests/adm_phase_coverage.sh ADMC.4
+bash scripts/ci/tests/adm_phase_coverage.sh ADMC.5
+bash scripts/ci/tests/adm_phase_coverage.sh ADMC.6
+```
+
+`05-model/check_adm_phases.py` checks this page and `ADM-PHASE-ARTEFACTS.json`: the seeded
+artefact standard (`crates/store/src/architecture.rs` `seed_standard_tx`), the contract kinds
+(`migrations/0054_architecture.sql`), every source citation resolving to a repository or package
+file, the technology baseline/target kinds, the populated `technology_standards` entries and
+version grounding, the six-row COA reconciliation, the 12-row `gap_analysis` and 7-row
+`candidate_solutions` content against the model edges, the change triggers and prepared contracts
+(no false approval), the 8-row `stakeholder_map` plus 22-row `requirements_catalog` against the
+model (the 2026-12-22 authored `sh-`/`con-`/RQ/COA edges), the 26-entry
+`implementation_migration_plan` catalogue, measured migration ledger and phase-F gate, the
+13-entry `compliance_review` catalogue, six compliance levels, review/waiver/PDCA calendar, gate
+refusals, adopted governance baseline, prepared #3185 acts and contract chain, the tailored
+`adm_profile` content checked field-by-field against the read-only `profile_get` receipt and the
+`adm_profile` schema, the 34-term terminology register (each quote found in its cited source), the
+architecture capability project plan (5 projects / 11 milestones / 28 work packages against
+`PROGRAMME.md`), the three mandatory Preliminary artefacts (`principles_catalog`,
+`principle_derivation`, `principle_realization`) and the three Phase C diagram artefacts under the
+seeded `conceptual_data`, `logical_data` and `data_dissemination` types plus the mandatory
+`data_entity_catalog`, the committed-HEAD measured state, the Phase B `business_capability_map`,
+the optional Business-layer view bindings and notation keys, the mandatory seeded key coverage
+(every mandatory `artifact_type_key` has prepared content or a named `ADM-*-GAP-NN` row) and the
+gap-register closure state (53 rows: 33 closed, 20 live-pending). `scripts/ci/tests/adm_phase_coverage.sh`
+runs one scenario per `@verify` id (`ADMC.1…ADMC.6`) and includes negative fixtures proving the
+checker refuses tampered content.
+
+---
+
+## 6. Phase F — Migration Planning (`ADMC.4`)
+
+**Source framing `[S]`.** `00-decisions/02-capability-catalogue-decision.md` §4B Phase F row:
+facilitating capabilities **C-20**, **C-01**, **C-02**; artefacts `implementation_migration_plan`,
+`business_capability_map`; `delivery_contract` (after F); `plateau-plan.md`; phase F advance +
+delivery_contract (BUILT). `docs/SPEC_V2.md` §8.1 Phase F: roadmap, increments, dependencies,
+cost/benefit; the migration and delivery contracts; contract: migration contract. Deck 1 Slide 7:
+"F Migration Planning — Plan the organizational transformation. Report progress. Define the
+project plan, milestones, stakeholder agreements and requirements." `03 addendum A` §A: Phase F
+is Migration Planning — "plan the organizational transformation; report progress; define the
+project plan, milestones, stakeholder agreements and requirements". `ARCHITECTURE-VISION.md` §8
+Phase F row.
+
+**Seeded standard `[S]`.** `implementation_migration_plan` — "Implementation and Migration Plan",
+`catalog`, phase `f`, plateau `hld`, mandatory (`crates/store/src/architecture.rs`
+`seed_standard_tx`). The Phase B `business_capability_map` is the other artefact named by
+`02 §4B`; the Phase-F contract kind is `delivery_contract`
+(`docs/plans/architecture/preliminary/governance-baseline.md` §5; the live `adm_profile`
+`conveyor-software-delivery` v3 maps `f` → `delivery_contract`). The phase gate requires the
+mandatory approved artefact and a live contract and refuses `architecture_artifact_missing` /
+`architecture_contract_not_live` (`crates/store/src/architecture.rs`;
+`crates/actions/src/architecture.rs`).
+
+### 6.1 `implementation_migration_plan` catalogue artefact content (populated)
+
+**Artefact binding.** `artifact_type_key: implementation_migration_plan` ·
+`artifact_kind: catalog` · `phase_code: f` · `plateau: hld` · status **draft — prepared package
+content** (no live row, no approval, no `content_hash`). Twenty-six entries in
+`ADM-PHASE-ARTEFACTS.json` `phase_f.artefact.entries`: five evolution phases (`IMP-00`…`IMP-04`),
+four delivery waves (`WAVE-1`…`WAVE-4`), eight measured migration files (`MIG-01`…`MIG-08`) and
+nine plateau roadmap entries (`PL-01`…`PL-09`). Every entry cites its source path and section in
+`ADM-PHASE-ARTEFACTS.json`; an unsourced cell is explicit GAP.
+
+#### 6.1.1 Evolution phases 0–4 (`00-decisions/03-data-architecture-evolution.md` §6)
+
+| Entry | Phase | Units | Schema change | Content change | Acceptance check |
+|---|---|---|---|---|---|
+| `IMP-00` | Phase 0 — Authority and reconciliation | P-U1; C-U0; DU5; owner decisions | none | PF-1 v5 artefact + snapshot + receipt (live); capability-model projection data | check-principles.py; receipt test; check-p0-notation.py; build-coverage.py --check; owner decision row |
+| `IMP-01` | Phase 1 — Graph bridge and join schema | C-U2; C-U1 (DU1, DU2); C-U3 | 0226 composite tenant anchors; 0227 seven default domains and remap; code-only END_TYPES 18; board model | seven default domains per tenant; legacy nine deleted when unreferenced; principles_catalog v5 keys | check-migration-ledger.py --check; preflight; trace_link end tests; capabilities tests; check-data-architecture.py --check; composite-FK foreign-tenant tests |
+| `IMP-02` | Phase 2 — Catalogue, model core, strategy join | C-U1; DU3; C-U9; C-U4; C-U5; CU8; C-U7; C-U6 | none new | 21 active C rows (22 defined); published model core (COA/VS/ST/21 C/Motivation/AP) before strict campaign; anchors set on strategy sets/campaigns; trace links; benefits.trace reads resolved or unlinked | capabilities.list\|get 21 active rows + 7 default domains; campaign/benefit-trace tests; skill allowlist test |
+| `IMP-03` | Phase 3 — Conveyor's own model bindings and mirror | C-U6; C-U7; DU6; C-U5 | none | bindings of the published model to campaigns/benefits/strategy sets; 21+3+14+7+20 elements; model-backed Phase A/B artefacts; committed snapshot | models.validate 0 errors; models.traceability all 21 active bound; one active traces per row and element; unique meta.key per model; phases_advance(a,b); snapshot hash equals revision; Playwright spec |
+| `IMP-04` | Phase 4 — Contract | DU4 | 0228 DROP business_capability | catalogue entry removed (295 tables) | migration apply; check-data-architecture --check; framework_targets test + output-standard concept check; rollback plan backward_compatible=false |
+
+#### 6.1.2 Waves 1–4 (`UNITS.md` §3; `00-decisions/06-final-review-readiness.md` §1)
+
+| Entry | Wave | Units | Parallel / sequential precondition |
+|---|---|---|---|
+| `WAVE-1` | Wave 1 | P-U1 · C-U1 · C-U2 · C-U3 | none (owner sign-off signed 2026-12-19 in `DECISION-REGISTER.md`) |
+| `WAVE-2` | Wave 2 | C-U0 · P-U2 · C-U9 · C-U4 | C-U0 after P-U1; P-U2 after C-U0; C-U9 after C-U1, C-U2, C-U3, P-U1; C-U4 after C-U2, C-U1, C-U9; C-U1 and C-U4 share `crates/store/src/migrate.rs`, `data-entities.json` and `data-architecture.md` so they cannot be parallel PRs |
+| `WAVE-3` | Wave 3 | C-U5 · C-U7 · C-U8 · P-U3 | C-U5 after C-U4; C-U7 after C-U5; C-U8 after C-U3, C-U4, C-U5; P-U3 after P-U2 |
+| `WAVE-4` | Wave 4 | C-U6 · DU4 | C-U6 after C-U7 and last of the code chain; DU4 later release after C-U1/C-U4 shipped and one release |
+
+#### 6.1.3 Measured migration files (`migrations/`; `crates/store/src/migrate.rs`)
+
+| Entry | Migration id | File | Unit | State |
+|---|---|---|---|---|
+| `MIG-01` | `0233` | `migrations/0233_trace_link_meta.sql` | C-U2 | present; vector `(233, trace link meta)`; nullable `trace_link.meta` jsonb, no entry-level trace end (R-17/D-8) |
+| `MIG-02` | `0288` | `migrations/0288_capability_domain_vocabulary.sql` | C-U1 (absorbs DU2) | present; vector `(288, capability domain vocabulary)`; renumbered from 0232 then 0240 to 0268, then to 0284, to 0285 at the 2026-12-23 merge over main's 0269_tool_timeout_bound_1500.sql, to 0287 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0288 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; seven default domains and 9→7 remap |
+| `MIG-03` | `0280` | `migrations/0280_waiver_review_calendar.sql` | conveyor#3153 | present; vector `(280, waiver review calendar)`; renumbered from 0235 then 0241 to 0269 and to 0270 at the 2026-12-23 merge, to 0272 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0280 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; `architecture_review_calendar` with PDCA stages `plan | do | check | act` |
+| `MIG-04` | `0281` | `migrations/0281_strategy_architecture_join.sql` | C-U4 (absorbs DU1) | present; vector `(281, strategy architecture join)`; renumbered from planned 0226 then 0239 to 0242, to 0270 and to 0271 at the 2026-12-23 merge, to 0280 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0281 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; tenant-composite scope anchors |
+| `MIG-05` | `0282` | `migrations/0282_phase_b_business_artifact_types.sql` | #3111 WP-14 BA1.3 | present; vector `(282, phase b business artifact types)`; three Phase B artifact_type rows |
+| `MIG-06` | `0283` | `migrations/0283_waiver_review_calendar_tenant_fk.sql` | #3339 WFK.1–WFK.2 | present; vector `(283, waiver review calendar tenant fk)`; renumbered from planned 0240 then 0244, to 0272 and to 0280 at the 2026-12-23 merge, to 0282 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0283 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; `(tenant_id, waiver_id)` composite FK |
+| `MIG-07` | `0284` | `migrations/0284_drop_business_capability.sql` | DU4 / R-15 | present; vector `(284, drop business capability)`; renumbered at pickup from planned 0228 then 0245, to 0280 and to 0281 at the 2026-12-23 merge, to 0283 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0284 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; contract, `backward_compatible=false`, not executed |
+| `MIG-08` | `0285` | `migrations/0285_phase_d_technology_artifact_types.sql` | #3157 follow-up | present; vector `(285, phase d technology artifact types)`; six Phase D artifact_type rows; renumbered from 0246 to 0281 and to 0282 at the 2026-12-23 merge, to 0284 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0285 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql (after `0257_locale_catalog.sql`); at HEAD `3ac1bab42d` the highest committed migration is `0289_produce_qc_result.sql` (284 committed migration files, vector ends 283; next free 0290) |
+
+#### 6.1.4 Plateau roadmap (`docs/plans/architecture/plateau-plan.md` §1–§5)
+
+| Entry | Plateau key | Tranches | Projects | Views fixed / exit evidence |
+|---|---|---|---|---|
+| `PL-01` | `P-programme-2026` | none (as-is) | none (reads every seed row) | as-is business, application, data, technology; coverage record committed (81 rows) |
+| `PL-02` | `P-programme-D1-spine` | 0–3 | 16 | organisation/plan spine, decision ledger, action registry, tool platform, PM job; seed exits T0–T3, coverage regenerated (G-04) |
+| `PL-03` | `P-programme-D2-governance` | 4–6 | 20 | ADM/artefacts, forums, cadence, board/card, requirements, documents, operations, agent direct interface, procedures; seed exits T4–T6 |
+| `PL-04` | `P-programme-D3-knowledge` | 7–9 | 9 | knowledge and memory, MCP tasks, connectors, procedure engine, eval/benchmark/hillclimb, compiled prompt; seed exits T7–T9; G-05 one-run-path evidence |
+| `PL-05` | `P-programme-D4-loop` | 10–13 | 9 | accountability/RACI, kata, development project, organisational memory, tool authoring/BYO, one-organisation loop, agent layer record; seed exits T10–T13; T12 acceptance (G-03) |
+| `PL-06` | `P-programme-D5-product` | 14–15 | 20 | merqi definition/audit/design, web presence, sales/marketing services, content, content tool estate and video, CMMI-5 loop, blog and asset registers; seed exits T14–T15; licences/metering (TS-09) |
+| `PL-07` | `P-programme-TARGET` | 16 | 1 | retirement with parity evidence; four product applications untouched (D4); seed exit T16 parity per service, signed drop register, live probes pass |
+| `PL-08` | `P-tranche-00` … `P-tranche-16` | 0–16 | seed `meta.tranche` membership | architecture at exit (`state-by-tranche.md` §2–§3) and declared artefact set; seed exit plus artefact set; no typed artefact row (`plateau-plan.md` §5.2 item 3) |
+| `PL-09` | 6 declared project plateaus; 69 of 75 projects declare none | GEMBA-WALK, T19, T19F, T20, M5T (PSA + HLD); W1 (HLD proposed) | 6 of 75 | PSA-set + HLD-set per `plateau-plan.md` §1.4; no project declares SD; project acceptance; no typed artefact row |
+
+### 6.2 Measured migration ledger
+
+At the committed HEAD `3ac1bab42d` (re-measured 2026-12-24) the committed `migrations/` tree ends at
+`migrations/0289_produce_qc_result.sql` (284 committed migration files; version 289), and the expected vector in
+`crates/store/src/migrate.rs` ends at `(289, "produce qc result")` (it pins `(285, "phase d technology artifact types")`). The highest
+version is **289**; the next free id is **0290** (re-check `migrations/README.md` and
+`migrate.rs` at pickup). Main's `0267_tenant_service_endpoint_contract_drop.sql`,
+`0268_dev_gate_set.sql`, `0269_tool_timeout_bound_1500.sql` and `0270_tool_row_timeout_backfill.sql` kept their numbers at the 2026-12-23 and 2026-12-24 merges, and the lane's old 0267/0268 were
+renumbered to `0287_skill_assessment_links.sql` and `0288_capability_domain_vocabulary.sql` (its whole block moved to `0280`–`0289` at the 2026-12-24 third merge). The decisions' planned ids renumbered to real landed files: planned
+`0226` (C-U4) → `migrations/0281_strategy_architecture_join.sql`, planned `0227` (C-U1) →
+`migrations/0288_capability_domain_vocabulary.sql`, planned `0228` (DU4) →
+`migrations/0284_drop_business_capability.sql`; the related landed files are `0233`,
+`0280`, `0281`, `0282`, `0283`, `0284`, `0285`, `0286`, `0287`, `0288`, `0289` and `0247`–`0257`. The later `0247`–`0250` migrations (sales pipeline, SDR conversation, GTM engine and improvement baseline) and `0251`–`0257` (lineage gap closure, data maturity improvement, proposals pricing contracts, demand sequences, campaign diagnostics, CRM typed links and locale catalog) , `0258`–`0261`, `0263`–`0272` and `0280`–`0289` (campaign budget, ICP/GTM/campaign management, pricing acceptance, campaign performance and discovery, artifact-type chart extent, ICP document composite FKs and append-only, tenant-composite document FKs and board/list FKs, campaign budget FK and role check, tenant service endpoint contract drop, dev gate set, tool timeout bound 1500 (main), tool row timeout backfill (main), tool row timeout backfill RLS (main), slot sync secret trigger (main), waiver review calendar, strategy architecture join, Phase B business artifact types, waiver review calendar tenant FK, drop business capability, Phase D technology artifact types, architecture standard diagram types, skill assessment links, capability domain vocabulary, produce QC result) are committed at HEAD; migration id `0262` was never committed (the ids skip 0262). `migrations/README.md`: an applied migration is never edited,
+expand/contract is mandatory, and a new file moves the `migrate.rs` vector checked by
+`scripts/check-migration-ledger.py --check`. No
+migration is executed by this package.
+
+### 6.3 Plateau roadmap summary
+
+`docs/plans/architecture/plateau-plan.md` defines 7 programme plateaus (`P-programme-2026`,
+`P-programme-D1-spine`…`P-programme-D5-product`, `P-programme-TARGET`), 17 tranche plateaus
+(`P-tranche-00`…`P-tranche-16`) and 6 declared project plateaus (GEMBA-WALK, T19, T19F, T20, M5T
+PSA + HLD; W1 HLD proposed); 69 of 75 seed projects declare no plateau and no project declares
+SD. All are documents only: no programme or tranche plateau has a typed `architecture_artifact`
+row (`plateau-plan.md` §5.2 items 1–3); no delivery status or baseline is claimed (§7).
+
+### 6.4 Phase F gaps
+
+| Gap | What is missing | Why it stays a gap | Source |
+|---|---|---|---|
+| `ADM-F-GAP-01` | `implementation_migration_plan` artefact content | **closed 2026-12-22**: seeded type (catalog/f/hld, mandatory) and this 26-entry prepared catalogue (`IMP-00…IMP-04`, `WAVE-1…WAVE-4`, `MIG-01…MIG-08`, `PL-01…PL-09`); prepared only, no live artefact row | `00-decisions/03-data-architecture-evolution.md` §6; `UNITS.md` §3; `docs/plans/architecture/plateau-plan.md` §2; `crates/store/src/architecture.rs` `seed_standard_tx` |
+| `ADM-F-GAP-02` | Migration id mapping and highest migration measurement | **closed 2026-12-22** (re-measured 2026-12-24): planned 0226/0227/0228 landed as 0281/0288/0284; committed ledger at HEAD `3ac1bab42d` ends at `0289_produce_qc_result.sql` (284 committed migration files; vector pin 289, next free 0290); migrations 0251–0257, 0258–0261, 0263–0272 and 0284–0289 are committed and included | `migrations/README.md`; `crates/store/src/migrate.rs`; `migrations/0289_produce_qc_result.sql` |
+| `ADM-F-GAP-03` | Transition plateau typed rows | **open — live-pending**: the 7 programme and 17 tranche plateaus are documents only; 69 of 75 projects declare no plateau and no project declares SD; the live act is typed `architecture_artifact` rows through `architecture.artifacts_create` / `architecture.artifacts_approve` after the Board answers `plateau-plan.md` Q5/Q8 | `docs/plans/architecture/plateau-plan.md` §5.2 |
+| `ADM-F-GAP-04` | Live `implementation_migration_plan` artefact row, Board approval and Phase-F `delivery_contract` | **open — live-pending**: no live artefact row, no `delivery_contract` row for phase `f` and no Board approval are recorded; the live acts are `architecture.artifacts_create` / `architecture.artifacts_approve` and `architecture.contracts_request` / `architecture.contracts_approve` (with `architecture.board_decide` for the delivery contract), then `architecture.phases_advance` | `migrations/0054_architecture.sql`; `docs/plans/architecture/preliminary/governance-baseline.md` §5; `crates/actions/src/architecture.rs`; `docs/plans/architecture/preliminary/preliminary-phase-assessment.md` §2 |
+
+---
+
+## 7. Phase G — Implementation Governance (`ADMC.4`)
+
+**Source framing `[S]`.** `00-decisions/02-capability-catalogue-decision.md` §4B Phase G row:
+facilitating capabilities **C-19**, **C-03**, **C-09**; `architecture_compliance_review` per
+delivery project (`architecture.reviews_record`), `architecture_waiver`, design gate
+`pm.route_gate`; one compliance level; waiver owner + date (BUILT). `docs/SPEC_V2.md` §8.1
+Phase G: a per-delivery compliance review against the governing contract, its compliance level
+and its waivers; per-delivery compliance. Deck 1 Slide 7: "G Implementation Governance — Execute
+the transformation." `03 addendum A` §A: Phase G is Implementation Governance.
+`ARCHITECTURE-VISION.md` §8 Phase G row.
+
+**Seeded standard `[S]`.** `compliance_review` — "Phase-G Compliance Review", `catalog`,
+phase `g`, plateau `hld`, mandatory (`crates/store/src/architecture.rs` `seed_standard_tx`).
+Phase-G contract kind: `statement_of_intent` (`docs/plans/architecture/preliminary/governance-baseline.md`
+§5; the live `adm_profile` `conveyor-software-delivery` v3 maps `g` → `statement_of_intent`); the
+compliance-review subject is the live `delivery_contract` (after F). `assert_phase_g_tx` requires
+a live `delivery_contract`, its one compliance review, an active unexpired waiver when the level
+is `non_conformant` or `irrelevant`, and a live `statement_of_intent`
+(`crates/store/src/architecture.rs`; `docs/plans/T9-architecture-capability.md` §4.4).
+
+### 7.1 `compliance_review` catalogue artefact content (populated)
+
+**Artefact binding.** `artifact_type_key: compliance_review` · `artifact_kind: catalog` ·
+`phase_code: g` · `plateau: hld` · status **draft — prepared package content** (no live row, no
+approval, no `content_hash`). Thirteen entries `CR-01`…`CR-13` in `ADM-PHASE-ARTEFACTS.json`
+`phase_g.artefact.entries`.
+
+#### 7.1.1 Six compliance levels
+
+`crates/domain/src/architecture.rs` `COMPLIANCE_LEVELS`; `migrations/0054_architecture.sql`
+`architecture_compliance_review.level` CHECK; `docs/plans/architecture/preliminary/governance-baseline.md` §3.
+
+| Entry | Level | TOGAF compliance category definition |
+|---|---|---|
+| `CR-01` | `irrelevant` | Irrelevant — no features in common; the question of conformance does not arise. |
+| `CR-02` | `consistent` | Consistent — common features follow the specification; some specified features missing, extra features exist. |
+| `CR-03` | `compliant` | Compliant — some specified features missing, but all implemented features are covered by and in accordance with the specification. |
+| `CR-04` | `conformant` | Conformant — all specified features implemented in accordance with the specification, but some more features are implemented not in accordance with it. |
+| `CR-05` | `fully_conformant` | Fully Conformant — full correspondence; all specified features implemented in accordance, no uncovered features. |
+| `CR-06` | `non_conformant` | Non-conformant — any of the above where some specified features are implemented not in accordance; needs an active unexpired waiver at the Phase-G gate. |
+
+#### 7.1.2 Review, waiver, calendar, gate, baseline, prepared acts and chain
+
+| Entry | Content |
+|---|---|
+| `CR-07` | Compliance review record: `architecture_compliance_review` — one review per `(tenant, project, contract)` (`UNIQUE (tenant_id, project_id, contract_id)`), one typed level, `findings`, `evidence`, optional `outcome` kind `change` or `kata`, `reviewed_by`; `architecture.reviews_record` / `architecture.reviews_list`; `architecture.reviews_record` refuses `409 requester_is_reviewer` when the reviewer is the contract requester and requires `delegation_ref`; RLS enabled and forced (`migrations/0054_architecture.sql`; `governance-baseline.md` §3; `crates/actions/src/architecture.rs`). |
+| `CR-08` | Waiver record: `architecture_waiver` — `review_id`, accepting `owner_user_id`, `reason`, `cost_impact`, `risk_impact`, `reassessment_at`, status `active | expired | closed`; `architecture.reviews_waive`, `architecture.waivers_list`, `architecture.waivers_renew`, `architecture.waivers_close`; refuses `requester_is_waiver_owner` and `reviewer_is_waiver_owner`; high or unrecognised risk requires an approved `architecture_board` decision about the review (`board_approval_required`); a waiver without an owner and a reassessment date is refused (`migrations/0054_architecture.sql`; `governance-baseline.md` §4; `crates/actions/src/architecture.rs`; `crates/store/src/architecture.rs`). |
+| `CR-09` | PDCA review calendar: `architecture_review_calendar` (`migrations/0280_waiver_review_calendar.sql`) — `waiver_id`, `next_review_at`, `pdca_stage` CHECK `plan | do | check | act`, `cadence`, `owner_user_id`, `reviewer_user_id`, `status` `scheduled | active | completed | cancelled`; tenant-composite FK in `migrations/0283_waiver_review_calendar_tenant_fk.sql`; lifecycle: `architecture.reviews_waive` records the row at stage `plan` (scheduled) and advances to `do` (active), `architecture.waivers_renew` advances to `check` with the new reassessment date, `architecture.waivers_close` advances to `act` as completed; read by `list_review_calendar_tx`; `governance.dashboard` commitments kind `waiver_reassessment` (`governance-baseline.md` §4; `crates/store/src/architecture.rs`). |
+| `CR-10` | Phase G design gate: requires a live `delivery_contract`, its one compliance review, an active unexpired waiver when the level is `non_conformant` or `irrelevant`, and a live `statement_of_intent`; refusals `architecture_contract_missing`, `architecture_review_missing`, `architecture_review_non_conformant`, `architecture_soi_missing`, `architecture_artifact_missing`, `architecture_contract_not_live`, `architecture_artifact_model_stale` (`crates/store/src/architecture.rs`; `crates/actions/src/architecture.rs`; `crates/store/src/snapshot.rs`; `docs/plans/T9-architecture-capability.md` §4.4). |
+| `CR-11` | Adopted governance baseline: `docs/plans/architecture/preliminary/governance-baseline.md` version 2, status `adopted`, adopted 2026-12-19 (`P-BA-06`; Table B #4 and #5) — Architecture Board charter, Design Board hand-off (prepared, live-pending), six compliance categories, waiver and PDCA cycle, contract chain, governance & compliance integration; five open gaps recorded in §7. |
+| `CR-12` | Prepared live acts (#3185): `docs/evidence/architecture-buildout/phase-g-compliance-coverage/` status `prepared-live-pending`; read-only measurement of 2026-12-22 (153 live contracts, 175 compliance reviews, 53 live contracts with a review, 100 live contracts without a review, 127 projects, 54 with a live contract, 73 without a live contract, 0 waivers, 0 self-reviews); prepared 100-row review/disposition plan and 73-project contract plan (16 `request_and_approve_contract`, 57 `record_explicit_reason_no_live_contract_required`); seven blockers in `evidence.json`; no live write claimed. |
+| `CR-13` | Contract chain: the four contract kinds `statement_of_architecture_work`, `delivery_contract`, `statement_of_intent`, `request_for_architecture`; approved order `request_for_architecture` → `statement_of_architecture_work` → `delivery_contract` → `statement_of_intent`; `approve_contract_tx` writes a `trace_link` `derives` edge between `architecture_contract` ends; `assert_phase_g_tx` requires a live `statement_of_intent` (`governance-baseline.md` §5; `migrations/0054_architecture.sql`; `docs/plans/T9-architecture-capability.md` §4.3–§4.4). |
+
+### 7.2 Compliance review, waiver and PDCA review calendar mechanics
+
+- **Review record** `architecture_compliance_review` (`migrations/0054_architecture.sql`):
+  `tenant_id`, `project_id`, `contract_id`, `level` (six-value CHECK), `findings`, `evidence`,
+  `outcome` (JSON object kind `change | kata` when present), `reviewed_by`, `reviewed_at`,
+  `version`; one review per `(tenant, project, contract)`; RLS enabled and forced.
+- **Waiver record** `architecture_waiver` (`migrations/0054_architecture.sql`): `review_id`
+  attached to an existing compliance review, `owner_user_id` NOT NULL, `reason` NOT NULL,
+  `cost_impact`, `risk_impact`, `reassessment_at` NOT NULL, status `active | expired | closed`;
+  RLS enabled and forced.
+- **Review calendar** `architecture_review_calendar` (`migrations/0280_waiver_review_calendar.sql`;
+  tenant-composite FK `migrations/0283_waiver_review_calendar_tenant_fk.sql`): one row per
+  `(tenant_id, waiver_id)`, `next_review_at`, `pdca_stage` CHECK **plan | do | check | act**,
+  `cadence`, `owner_user_id`, `reviewer_user_id`, `status` `scheduled | active | completed |
+  cancelled`; due index `(tenant_id, next_review_at, id)`; RLS enabled and forced.
+- **PDCA lifecycle:** `architecture.reviews_waive` → `waive_tx` records the calendar row at stage
+  `plan` (scheduled) and advances it to `do` (active) as the waiver is recorded; `architecture.waivers_renew`
+  → `renew_waiver_tx` advances it to `check` with the new reassessment date; `architecture.waivers_close`
+  → `close_waiver_tx` advances it to `act` as `completed`; `list_review_calendar_tx` returns the
+  tenant-scoped calendar; `governance.dashboard` commitments carry the rows as kind
+  `waiver_reassessment`. Source: `docs/plans/architecture/preliminary/governance-baseline.md` §4;
+  `crates/actions/src/architecture.rs`; `crates/store/src/architecture.rs`.
+- **Refusals:** `architecture.reviews_record` refuses `409 requester_is_reviewer`; `architecture.reviews_waive`
+  refuses `requester_is_waiver_owner` and `reviewer_is_waiver_owner` and requires
+  `board_approval_required` for high or unrecognised risk; `architecture.contracts_approve` refuses
+  `requester_is_approver` and `board_approval_required`; `architecture.reviews_record` requires
+  `delegation_ref`. Source: `crates/actions/src/architecture.rs`; `governance-baseline.md` §3–§4.
+
+### 7.3 Phase-G gate refusals
+
+The one Phase-G design gate is shared by `architecture.phases_advance(g)` and the PM's design
+gate (`pm.route_gate`); it evaluates `evaluate_design_gate_g` / `assert_phase_g_tx`
+(`crates/store/src/architecture.rs`).
+
+| Refusal code | Trigger | Where |
+|---|---|---|
+| `architecture_contract_missing` | no live `delivery_contract` for the project (`DesignContractMissing`) | `crates/store/src/architecture.rs` `GateRefusal`; `crates/actions/src/architecture.rs` |
+| `architecture_review_missing` | the live delivery contract has no compliance review (`ComplianceReviewMissing`) | `crates/store/src/architecture.rs`; `crates/actions/src/architecture.rs` |
+| `architecture_review_non_conformant` | the review is `non_conformant` or `irrelevant` and no active unexpired waiver covers it (`ComplianceWaiverMissing`) | `crates/store/src/architecture.rs`; `crates/actions/src/architecture.rs` |
+| `architecture_soi_missing` | no live `statement_of_intent` for the project (`StatementOfIntentMissing`) | `crates/store/src/architecture.rs`; `crates/actions/src/architecture.rs`; `docs/plans/T9-architecture-capability.md` §4.4 |
+| `architecture_artifact_missing` | a mandatory approved artefact for the phase is missing (`MissingMandatory`) | `crates/store/src/architecture.rs`; `crates/actions/src/architecture.rs` |
+| `architecture_contract_not_live` | a required contract is not live (`ContractNotLive`) | `crates/store/src/architecture.rs`; `crates/actions/src/architecture.rs` |
+| `architecture_artifact_model_stale` | a model-backed artefact binding is stale or superseded (409 `ArchitectureRule::ArtifactModelSuperseded`; `artifact_model_stale` 422 on create/update) | `crates/actions/src/architecture.rs`; `crates/store/src/snapshot.rs` |
+
+### 7.4 Adopted governance baseline
+
+`docs/plans/architecture/preliminary/governance-baseline.md` version 2, status `adopted`,
+adopted by the owner on 2026-12-19 (`P-BA-06`; Table B #4 and #5): the Architecture Board charter
+(live `governance_body(kind='architecture_board')` row `conveyor-architecture-board`, version 2),
+the Design Board hand-off (prepared, live-pending; `docs/plans/architecture/preliminary/design-board-charter.md`),
+the six compliance categories mapped to the review level, the waiver/PDCA cycle, the four-kind
+contract chain (`statement_of_architecture_work` A, `delivery_contract` after F,
+`statement_of_intent` G, `request_for_architecture` H) and the integration in the governance &
+compliance capability (#2983). Open gaps recorded in §7: no live Design Board
+`governance_body` row, no live waiver receipt (`architecture.waivers_close` and
+`architecture.waivers_renew` UNPROVEN), the contract-chain trace_link and SoI gate live proof
+pending (`docs/evidence/governance-baseline/soi-gate-live-proof-prepared.md`), G-07 coverage and
+the governance procedures not published.
+
+### 7.5 Prepared PT-2 coverage acts (#3185, read-only)
+
+`docs/evidence/architecture-buildout/phase-g-compliance-coverage/` is a prepared evidence and
+decision pack (issue #3185), status **prepared — live-pending**. Its read-only measurement of
+2026-12-22 (tenant `nonagentic`, PostgreSQL 19 primary, image digest recorded in `evidence.json`)
+found **153 live contracts**, 175 compliance reviews, **53** live contracts with a compliance
+review, **100 of 153** live contracts without a compliance review, 127 projects (54 with a live
+contract, **73** without), 0 waivers and 0 self-reviews; uncovered contracts by phase: `a` 98,
+`f` 1, `h` 1; review levels: `compliant` 128, `consistent` 40, `conformant` 4, `non_conformant` 3;
+projects by `meta.adm_phase`: G 55, none 50, A 12, Preliminary 8, B 1, C 1. The historical
+2026-12-16 study (173 reviews covering 51 of 151 live contracts; 100 uncovered) is superseded.
+The prepared plans are a 100-row review/disposition plan (`architecture.reviews_record`,
+`architecture.reviews_waive`, `architecture.contracts_supersede`) and a 73-project contract plan
+(16 `request_and_approve_contract`, 57 `record_explicit_reason_no_live_contract_required`); seven
+blockers are recorded in `evidence.json` (three review-plan and four project-plan). **No live
+write, contract, compliance review, waiver, project meta, owner, approval or signature row was
+written**; every live act in `prepared-live-acts.md` is `live-pending`.
+
+### 7.6 Phase G gaps
+
+| Gap | What is missing | Why it stays a gap | Source |
+|---|---|---|---|
+| `ADM-G-GAP-01` | Phase-G `compliance_review` artefact content | **closed 2026-12-22**: seeded type (catalog/g/hld, mandatory) and this 13-entry prepared catalogue (`CR-01…CR-13`: six levels, review/waiver/calendar, gate refusals, governance baseline, prepared #3185 acts, contract chain); no live review claimed | `crates/store/src/architecture.rs` `seed_standard_tx`; `crates/domain/src/architecture.rs`; `migrations/0054_architecture.sql`; `governance-baseline.md` §3; `docs/evidence/architecture-buildout/phase-g-compliance-coverage/README.md` |
+| `ADM-G-GAP-02` | Review, waiver and PDCA calendar mechanics | **closed 2026-12-22**: six levels (`COMPLIANCE_LEVELS` and `migrations/0054_architecture.sql` CHECK); `architecture_compliance_review`, `architecture_waiver`; `architecture_review_calendar` (0280) with tenant-composite FK (0283); PDCA stage `plan | do | check | act` wired through `reviews_waive`, `waivers_renew`, `waivers_close`; read `list_review_calendar_tx` and governance dashboard commitments | `crates/domain/src/architecture.rs`; `migrations/0054_architecture.sql`; `migrations/0280_waiver_review_calendar.sql`; `migrations/0283_waiver_review_calendar_tenant_fk.sql`; `governance-baseline.md` §3–§4; `crates/store/src/architecture.rs`; `crates/actions/src/architecture.rs` |
+| `ADM-G-GAP-03` | Adopted governance baseline and Phase-G gate refusals | **closed 2026-12-22**: `governance-baseline.md` version 2 status `adopted` (2026-12-19, `P-BA-06`); refusals `architecture_soi_missing`, `architecture_review_missing`, `architecture_artifact_model_stale`, `architecture_review_non_conformant`, `architecture_contract_missing`, `architecture_artifact_missing`, `architecture_contract_not_live` recorded from code | `docs/plans/architecture/preliminary/governance-baseline.md` §1–§7; `crates/store/src/architecture.rs`; `crates/actions/src/architecture.rs`; `crates/store/src/snapshot.rs`; `docs/plans/T9-architecture-capability.md` §4.4 |
+| `ADM-G-GAP-04` | Prepared #3185 coverage acts recorded | **closed 2026-12-22**: read-only measurement 2026-12-22 (153 live contracts, 175 reviews, 53 covered, 100 uncovered, 127 projects, 54 with live, 73 without, 0 waivers, 0 self-reviews), 100-row review plan, 73-project contract plan, status `prepared-live-pending`; no live write claimed | `docs/evidence/architecture-buildout/phase-g-compliance-coverage/README.md`; `evidence.json`; `prepared-live-acts.md` |
+| `ADM-G-GAP-05` | Live Design Board, waiver lifecycle and SoI gate live proof | **open — live-pending**: no live `design_board` `governance_body` row; no live waiver receipt (`waivers_close`/`waivers_renew` UNPROVEN); SoI gate live proof pending; governance procedures unpublished; live acts are `architecture.board_open`, the waiver cycle with read-back and the prepared SoI proof | `governance-baseline.md` §2, §4, §5, §7; `docs/evidence/governance-baseline/soi-gate-live-proof-prepared.md`; `docs/evidence/governance-baseline/waiver-pdca-live-proof-prepared.md`; `docs/plans/architecture/preliminary/design-board-charter.md` |
+| `ADM-G-GAP-06` | Live `compliance_review` artefact row and approvals | **open — live-pending**: no live `compliance_review` artefact row, Board approval or live review/waiver is recorded; live acts are `architecture.artifacts_create` / `architecture.artifacts_approve`, `architecture.reviews_record` by an actor distinct from the requester, `architecture.reviews_waive` when needed and read-back via `architecture.reviews_list` / `architecture.waivers_list` | `migrations/0054_architecture.sql`; `governance-baseline.md` §3–§4, §7; `crates/actions/src/architecture.rs`; `docs/plans/architecture/preliminary/preliminary-phase-assessment.md` §2 |
+| `ADM-G-GAP-07` | G-07 live compliance-review coverage | **open — live-pending**: read-only measurement 2026-12-22 found 100 of 153 live contracts without a compliance review (53 with; 175 reviews; 0 waivers; 0 self-reviews) and 73 of 127 projects without a live contract; historical 2026-12-16 study 100 of 151 is superseded; prepared review-plan and project-plan live acts are unexecuted; live act is one `architecture.reviews_record` per uncovered contract by a distinct actor, or an owned waiver/superseded disposition with recorded reason; no live review is claimed | `docs/evidence/architecture-buildout/phase-g-compliance-coverage/README.md`; `evidence.json`; `prepared-live-acts.md`; `governance-baseline.md` §3, §7; `ARCHITECTURE-VISION.md` §3, §8 |
+
+---
+
+## 8. Preliminary — establishment (`ADMC.5`)
+
+**Source framing `[S]`.** `docs/SPEC_V2.md` §8.1: the Preliminary phase establishes the architecture capability before architecture work starts — six things: the architecture principles, the tailored ADM (`adm_profile`), the repository and artefact standard, the Architecture Board, governance/contracts/waivers, and the maturity and skills baseline. `docs/plans/T9-architecture-capability.md` §4.4: a phase advance needs the phase's mandatory approved artefacts and a live contract. Deck 1 Slide 40: "Develop the architecture capability to support future enterprise ambitions". `docs/plans/architecture/preliminary/preliminary-phase-assessment.md` §2 measures the six foundations; `docs/plans/architecture-buildout/PROGRAMME.md` §2–§3 records the tranche-17 architecture capability projects (five ARCH projects, 11 milestones, 28 work packages); `docs/plans/architecture/architecture-roles-and-capabilities.md` §1–§5 splits the architecture roles into two capabilities.
+
+**Seeded standard `[S]`.** The three seeded `artifact_type` rows at phase `preliminary` / plateau `psa` are `principles_catalog` (Principles Catalog, `principles_catalog`, mandatory), `principle_derivation` (Principle Derivation Diagram, `diagram`, mandatory) and `principle_realization` (Principle Realization Diagram, `diagram`, mandatory) (`crates/store/src/architecture.rs` `seed_standard_tx`, 64 rows; 47 before migration 0286). `ADM-P-GAP-07` records that the two diagrams are not claimed as live/typed artefacts. By owner decision 2026-12-23 the two further Preliminary seeded types exist locally in the standard through migration 0286 / `seed_standard_tx`: `terminology_register` (Terminology Register, `catalog`, `preliminary`/`psa`) and `project_plan` (Architecture Capability Project Plan, `catalog`, `preliminary`/`psa`); `ADM-P-GAP-04` and `ADM-P-GAP-05` stay open — live-pending because no live artefact row or approval is claimed.
+
+### 8.1 Tailored `adm_profile` content — live-adopted profile cited, no new row
+
+**Live-adopted profile (cited from the read-only receipt, `profile_get`).** `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json` records the adopted profile:
+
+| Field | Cited value | Source |
+|---|---|---|
+| key | `conveyor-software-delivery` | `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get` |
+| name | Conveyor software delivery — tailored ADM | `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get` |
+| id | `01a1f2c1-14c1-74c5-a078-eef117c4f82c` | `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get` |
+| version | 3 | `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get` |
+| status | `adopted` | `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get` |
+| adopted_at | `2026-11-19T07:50:26.220655Z` | `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get` |
+| board_decision_id | `01a1f2c8-e26f-79ce-a082-5526648a47c5` | `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get` |
+| phase_set | preliminary, a, b, c, d, e, f, g, h | `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get` |
+| contract_kinds | `a` → `statement_of_architecture_work`; `f` → `delivery_contract`; `g` → `statement_of_intent`; `h` → `request_for_architecture` | `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get` |
+
+The live `adm_profile` table (`migrations/0054_architecture.sql` §2 lines 48–72) holds `id`, `tenant_id`, `key`, `name`, `phase_set`, `artifact_requirements`, `contract_kinds`, `status` CHECK `draft | adopted | retired`, `adopted_at`, `board_decision_id`, `version`, `created_at`, `updated_at`; RLS is enabled and forced. The package claims no new profile row and no approval; the live-adopted values are cited, the comparison is prepared.
+
+**Per-phase requirement summary (prepared comparison).** The receipt's `artifact_requirements` covers a/psa, b/hld, c/hld, d/hld and preliminary/psa only; the seeded mandatory set from `seed_standard_tx` is listed beside it. e, f, g and h have no receipt entry (`ADM-P-GAP-06`), so none is invented.
+
+| Phase | Plateau | Receipt `artifact_requirements` | Seeded mandatory (`seed_standard_tx`) | Contract kind (live `contract_kinds`) |
+|---|---|---|---|---|
+| preliminary | psa | `principles_catalog`, `principle_derivation`, `principle_realization` | `principles_catalog`, `principle_derivation`, `principle_realization` | — (none) |
+| a | psa | `stakeholder_map`, `driver_goal_objective`, `requirements_catalog`, `solution_concept` | `stakeholder_map`, `driver_goal_objective`, `requirements_catalog`, `solution_concept` | `statement_of_architecture_work` |
+| b | hld | `business_capability_map` | `business_capability_map` | — (none) |
+| c | hld | `data_entity_catalog` | `data_entity_catalog` | — (none) |
+| d | hld | `technology_standards` | `technology_standards` | — (none) |
+| e | hld | — (none in receipt) | `gap_analysis`, `candidate_solutions`, `project_context_diagram`, `benefits_diagram` | — (none) |
+| f | hld | — (none in receipt) | `implementation_migration_plan` | `delivery_contract` |
+| g | hld | — (none in receipt) | `compliance_review` | `statement_of_intent` |
+| h | hld | — (none in receipt) | `architecture_change_request`, `architecture_requirement` | `request_for_architecture` |
+
+The 2026-12-10 receipt's `profile_get.standard` reads 36 rows because it predates `class_diagram`/`sequence_diagram` (migration 0168); the committed standard is 64 rows in `seed_standard_tx` (47 before migration 0286 added 17) (`docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md` §1). `ADM-P-GAP-06` records the live tail: the receipt has no e/f/g/h requirement entry and a 36-row standard read.
+
+### 8.2 Terminology register
+
+The **terminology register** is prepared package content. By owner decision 2026-12-23 the standard `artifact_type` row exists locally in migration 0286 / `seed_standard_tx`: key `terminology_register` (Terminology Register, `artifact_kind: catalog`, phase `preliminary`, plateau `psa`); the committed seeded standard now reads 64 rows (47 rows before migration 0286's 17 diagram and Preliminary rows, which add this row and `project_plan`). The register content carries no live artefact row, publish or approval — `ADM-P-GAP-04` stays open — live-pending; the live act is `architecture.artifacts_create` then `architecture.artifacts_approve` by a distinct approver for the seeded type. Every term has a definition and a verbatim `quote` validated against its cited committed source (`ADM-P-GAP-02` closed 2026-12-22). The register carries 34 terms `TERM-01…TERM-34`.
+
+| Term id | Term | Definition | Source |
+|---|---|---|---|
+| `TERM-01` | ADM phases | TOGAF ADM phases: Preliminary, A Architecture Vision, B Business Architecture, C Data Architecture, D Technology Architecture, E Opportunities & Solutions, F Migration Planning, G Implementation Governance, H Architecture Change Management, plus continuous Requirements Management. | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-02` | Preliminary phase | The ADM phase that establishes the architecture capability before architecture work starts: six foundations (principles, tailored ADM, repository and artefact standard, Architecture Board, governance/contracts/waivers, maturity and skills). | `docs/SPEC_V2.md §8.1` |
+| `TERM-03` | Tailored ADM / adm_profile | The tenant's tailored ADM stored in adm_profile: phase_set, artifact_requirements (which artefacts are mandatory per phase and plateau) and contract_kinds (which contract closes each phase); the Board adopts the profile. | `docs/SPEC_V2.md §8.1` |
+| `TERM-04` | Architecture Board | The Architecture Board is a position set with authority rows (governance_body kind architecture_board) carrying membership, charter, commissioning authority and decision limits. | `docs/SPEC_V2.md §8.1` |
+| `TERM-05` | Design Board | The body that receives the Architecture Board's approved change as a solution architecture before implementation, reviews a Request for Architecture Work and owns solution design and delivery commitments on the delivery_contract (charter prepared, live-pending). | `docs/plans/architecture/preliminary/governance-baseline.md §2` |
+| `TERM-06` | architecture_artifact | The ADM deliverable layer table (0054): a typed artefact with phase_code, plateau, entries (architecture_artifact_entry) and links (architecture_artifact_link). | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-07` | artifact_type | The standard of seeded artefact types (per tenant): key, name, artifact_kind, phase_code, plateau, mandatory and position; 64 rows in seed_standard_tx. | `docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1` |
+| `TERM-08` | principles_catalog | architecture_artifact.artifact_kind='principles_catalog' — the governed §8.1 form of the principle catalogue (PF-1 v5 on project PLATFORM, phase preliminary, plateau psa). | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-09` | AP-## | Architecture principle / system invariant entry of PF-1 v5; legacy P# and PR-## ids are retired. | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-10` | architecture_contract | architecture_contract carries the four TOGAF contract kinds across the ADM (statement_of_architecture_work, delivery_contract, statement_of_intent, request_for_architecture). | `docs/SPEC_V2.md §8.1` |
+| `TERM-11` | statement_of_architecture_work | Phase A contract: Statement of Architecture Work — assignment, scope, responsibilities, acceptance criteria; distinct from the designs produced under it. | `docs/SPEC_V2.md §8.1` |
+| `TERM-12` | delivery_contract | Delivery contract (after Phase F): delivery commitments and the method for assessing compliance; the compliance-review subject and its gate. | `docs/SPEC_V2.md §8.1` |
+| `TERM-13` | statement_of_intent | Statement of intent / business usage agreement (Phase G): implementation governance; intended use, ownership, measures of effectiveness. | `docs/SPEC_V2.md §8.1` |
+| `TERM-14` | request_for_architecture | Request for Architecture Work (Phase H): further architecture work, reviewed by the Design Board; the business request with its Lean Canvas. | `docs/SPEC_V2.md §8.1` |
+| `TERM-15` | architecture_compliance_review | architecture_compliance_review records one typed compliance review per (tenant, project, contract): a review records exactly one of the standard's relationships between the project and the architecture specification. | `docs/SPEC_V2.md §8.1` |
+| `TERM-16` | compliance levels | The six compliance levels: irrelevant, consistent, compliant, conformant, fully_conformant and non_conformant. | `docs/SPEC_V2.md §8.1` |
+| `TERM-17` | architecture_waiver | architecture_waiver accepts a deviation for a defined period: naming the accepting asset owner, the reason, the additional cost and risk, and the reassessment date. | `docs/SPEC_V2.md §8.1` |
+| `TERM-18` | PDCA governance cycle | The PDCA governance cycle (Plan, Do, Check, Act) driving waiver review and reassessment; stored in architecture_review_calendar with pdca_stage plan\|do\|check\|act. | `docs/plans/architecture/preliminary/governance-baseline.md §4` |
+| `TERM-19` | RCDA | RCDA — Risk and Cost Driven Architecture — drives solution-architecture decisions by prioritising risk and cost. | `docs/plans/architecture/preliminary/rcda-practice.md §1` |
+| `TERM-20` | architecture runway | The architecture runway practice: the unit of runway is an enabler feature, with a measurable nonfunctional_requirement and a trace_link to the architecture_artifact. | `docs/plans/architecture/preliminary/rcda-practice.md §3` |
+| `TERM-21` | nonfunctional_requirement | A nonfunctional_requirement row carries an ISO/IEC 25010 quality attribute, a measurable target and its measurement, scoped to exactly one programme, project or enabler feature. | `docs/SPEC_V2.md §8.2` |
+| `TERM-22` | architecture maturity model | The architecture maturity model: an assessment scoring nine dimensions on 0–5 (none, initial, under development, defined, managed, measured), with a baseline and milestones. | `docs/SPEC_V2.md §8.1` |
+| `TERM-23` | Architecture Skills Framework | The Architecture Skills Framework assesses seven categories (general; business; architecture; programme_management; it_knowledge; technical; legal) at a proficiency level per role. | `docs/SPEC_V2.md §8.1` |
+| `TERM-24` | plateau | A TOGAF transition-architecture timeframe state; in this package the architecture_artifact field plateau (psa\|hld\|sd), now also a profile kind. | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-25` | content_hash / graph_hash | content_hash: identity of a published model revision produced by models.publish, frozen graph hash; graph_hash: the published-graph hash named in an artefact binding. | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-26` | trace_link | trace_link: polymorphic edge table (from_type, from_id, to_type, to_id, kind) binding typed rows, model elements and operational records; append-only in place. | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-27` | model_element / meta.key | model_element / meta.key: a model element's canonical key in model_element.meta.key and human label in name; unique per model. | `docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3.1` |
+| `TERM-28` | capability (row) | capability (row): authoritative definition of an active catalogue capability — one row in capability (0187) with code, portfolio_id, domain_id and meta.catalogue_id='business'. | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-29` | capability_domain | capability_domain: L1 capability domain table holding 7 seeded per-tenant default codes, tenant-editable labels and extension. | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-30` | value_stream (ArchiMate element) | value_stream (ArchiMate element): Strategy-layer element vs-01…vs-03 with stage elements composed by composition and sequenced by flow; bound to the SAFe row by trace_link. | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-31` | course_of_action | course_of_action: Strategy-layer element COA-01…COA-07, model-only (no table), read through benefits.trace and capabilities.portfolio. | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-32` | governed_asset | governed_asset: generic governed row (0002; kinds include principle, requirement) with revision history. | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-33` | architecture_artifact_entry | architecture_artifact_entry: the row form of an artefact's entries — (axis_a, axis_b, value) — so a catalogue is queryable and a matrix is joinable. | `docs/SPEC_V2.md §8.1` |
+| `TERM-34` | architecture_artifact_link | architecture_artifact_link: artefact-to-artefact dependency edges (derivation \| realization \| reuse \| dependency). | `docs/SPEC_V2.md §8.1` |
+
+Every row's verbatim `quote` is carried in `ADM-PHASE-ARTEFACTS.json` `phase_preliminary.terminology_register.terms[*].quote`; the checker requires the quote to occur in the cited file.
+
+### 8.3 Architecture capability project plan
+
+The **architecture capability project plan** is prepared package content from the read-only snapshot `docs/plans/architecture-buildout/PROGRAMME.md` (verified 2026-12-21) and the Preliminary assessment and role documents: programme `conveyor buildout` (`01a1d039-0d24-7d16-ae52-4841e96ccfac`, tenant `nonagentic`), tranche `17` `Tranche 17 — Architecture buildout` (`01a29281-cf55-7e8a-82bb-903f1b6a28e5`), five ARCH projects, 11 milestones `MS-01…MS-11` and 28 work packages `WP-01…WP-28`. The PROGRAMME snapshot note records that the #3184 activation ran 2026-12-21 (`docs/evidence/architecture-buildout/t17-activation/journal.md`); this package claims no live project, WBS, artefact or approval row (`ADM-P-GAP-03` closed; `ADM-P-GAP-05` live-pending). By owner decision 2026-12-23 the standard `artifact_type` row for the plan exists locally in migration 0286 / `seed_standard_tx`: key `project_plan` (Architecture Capability Project Plan, `artifact_kind: catalog`, phase `preliminary`, plateau `psa`); the plan content remains prepared package content and `ADM-P-GAP-05` stays open — live-pending, with no live artefact row or approval claimed.
+
+| Project | Project id | ADM phase | Milestones | Work packages | Project-brief output (2026-12-21 snapshot) |
+|---|---|---|---:|---:|---|
+| `ARCH-PRELIM` | `01a29281-ea0a-765f-8ef6-2b5f0d015b7e` | Preliminary | 2 | 6 | absent: 0 docs / 0 artefacts / 0 deliverables / 0 baselines [Q8] |
+| `ARCH-PRINCIPLES` | `01a29282-42d1-725f-b781-b520b50b6b6b` | Preliminary | 2 | 3 | absent: 0 / 0 / 0 / 0 [Q8] |
+| `ARCH-DATA` | `01a29282-637c-76e6-8ce2-c2f8c39a71f4` | C | 2 | 5 | absent: 0 / 0 / 0 / 0 [Q8] |
+| `ARCH-MODEL` | `01a29282-86e1-788b-8aaf-0b0dae1aa37d` | A | 3 | 7 | absent: 0 / 0 / 0 / 0 [Q8] |
+| `ARCH-BIZ` | `01a29282-a9f9-7212-8798-0311e8be4fc7` | B | 2 | 7 | absent: 0 / 0 / 0 / 0 [Q8] |
+
+| Milestone id | Project | Milestone | Work packages |
+|---|---|---|---|
+| `MS-01` | `ARCH-PRELIM` | M1 — Preliminary governance and capability baseline complete | `P1.M1.1`, `P1.M1.2`, `P1.M1.3`, `P1.M1.4` |
+| `MS-02` | `ARCH-PRELIM` | M2 — Artefact metadata and ADM phase coverage enforced | `P1.M2.1`, `P1.M2.2` |
+| `MS-03` | `ARCH-PRINCIPLES` | M1 — PF-1 v5 published and citations re-keyed | `P2.M1.1`, `P2.M1.2` |
+| `MS-04` | `ARCH-PRINCIPLES` | M2 — Derivation, realization and evidence truth | `P2.M2.1` |
+| `MS-05` | `ARCH-DATA` | M1 — Capability catalogue and data truth live | `P3.M1.1`, `P3.M1.2`, `P3.M1.3` |
+| `MS-06` | `ARCH-DATA` | M2 — Strategy anchors and legacy contract convergence | `P3.M2.1`, `P3.M2.2` |
+| `MS-07` | `ARCH-MODEL` | M1 — Model-backed ADM artefacts and trace bridge | `P4.M1.1`, `P4.M1.2` |
+| `MS-08` | `ARCH-MODEL` | M2 — Programme Motivation/Strategy model core and benefit trace | `P4.M2.1`, `P4.M2.2` |
+| `MS-09` | `ARCH-MODEL` | M3 — Strategy skill, console and model binding | `P4.M3.1`, `P4.M3.2`, `P4.M3.3` |
+| `MS-10` | `ARCH-BIZ` | M1 — Phase B business layer and strategy artefacts authored | `P5.M1.1`, `P5.M1.2`, `P5.M1.3`, `P5.M1.4`, `P5.M1.5` |
+| `MS-11` | `ARCH-BIZ` | M2 — Live ADM gate enforced and T9 closure findings delivered | `P5.M2.1`, `P5.M2.2` |
+
+| WP id | WBS id | Project | Milestone | Title | Issue(s) |
+|---|---|---|---|---|---|
+| `WP-01` | `P1.M1.1` | `ARCH-PRELIM` | M1 — Preliminary governance and capability baseline complete | complete the architecture governance baseline — Design Board, procedures, contract chain and waiver PDCA | #3153 |
+| `WP-02` | `P1.M1.2` | `ARCH-PRELIM` | M1 — Preliminary governance and capability baseline complete | harden the maturity and skills assessment surface — duplicate group, maturity plan, job linkage and owner | #3154 |
+| `WP-03` | `P1.M1.3` | `ARCH-PRELIM` | M1 — Preliminary governance and capability baseline complete | publish the RCDA procedure drafts and exercise the architecture runway backlog | #3155 |
+| `WP-04` | `P1.M1.4` | `ARCH-PRELIM` | M1 — Preliminary governance and capability baseline complete | give the Preliminary foundations their Claude Code harness skills and runtime agent-layer wiring | #3156 |
+| `WP-05` | `P1.M2.1` | `ARCH-PRELIM` | M2 — Artefact metadata and ADM phase coverage enforced | enforce the mandatory artefact metadata in the C-02/C-U3 artefact unit | #3152 |
+| `WP-06` | `P1.M2.2` | `ARCH-PRELIM` | M2 — Artefact metadata and ADM phase coverage enforced | close the ADM phase coverage gaps — Phase D, Phase E, Phase H and Phase A content | #3157 |
+| `WP-07` | `P2.M1.1` | `ARCH-PRINCIPLES` | M1 — PF-1 v5 published and citations re-keyed | P-U1 re-author PF-1 v5 principles catalogue (the full PF-1 v5 range; see PROGRAMME.md) with repo re-key | #3146 (primary), #3158 |
+| `WP-08` | `P2.M1.2` | `ARCH-PRINCIPLES` | M1 — PF-1 v5 published and citations re-keyed | refactor compliance reviews that cite old P# IDs from written reports into GitHub issues (R-03) | #3120 |
+| `WP-09` | `P2.M2.1` | `ARCH-PRINCIPLES` | M2 — Derivation, realization and evidence truth | P-U3 derivation/realization refresh, phase-gate refusal and evidence truth | #3161 |
+| `WP-10` | `P3.M1.1` | `ARCH-DATA` | M1 — Capability catalogue and data truth live | C-U1 domain vocabulary 9→7 and DB-truth 21-capability catalogue (0232) | #3147 |
+| `WP-11` | `P3.M1.2` | `ARCH-DATA` | M1 — Capability catalogue and data truth live | database-is-the-truth refactor — drop the capability seed import, add the trace meta column, drop business_capability, archive the retired seed script and fold the retired data principles (R-02/R-04/R-12/R-14/R-15/R-16/R-17) | #3117 |
+| `WP-12` | `P3.M1.3` | `ARCH-DATA` | M1 — Capability catalogue and data truth live | C-U0 capability definition reconciliation docs, SPEC §8.2/D79 and framework map re-point | #3150 |
+| `WP-13` | `P3.M2.1` | `ARCH-DATA` | M2 — Strategy anchors and legacy contract convergence | C-U4 0226 join anchors, strict campaign.create and campaign.get\|list | #3159 |
+| `WP-14` | `P3.M2.2` | `ARCH-DATA` | M2 — Strategy anchors and legacy contract convergence | DU4 contract migration 0228 drop business_capability | #3165 |
+| `WP-15` | `P4.M1.1` | `ARCH-MODEL` | M1 — Model-backed ADM artefacts and trace bridge | C-U2 trace_link END_TYPES 10→18 and trace meta column (0233) | #3148 |
+| `WP-16` | `P4.M1.2` | `ARCH-MODEL` | M1 — Model-backed ADM artefacts and trace bridge | C-U3 model-backed ADM artefacts, phase-gate staleness and Board subject_kind=model | #3149 |
+| `WP-17` | `P4.M2.1` | `ARCH-MODEL` | M2 — Programme Motivation/Strategy model core and benefit trace | C-U9 publish the programme Motivation/Strategy model core (COA/VS/ST/21 capabilities/AP-01…AP-20) | #3151 |
+| `WP-18` | `P4.M2.2` | `ARCH-MODEL` | M2 — Programme Motivation/Strategy model core and benefit trace | C-U5 benefits.trace read and benefit_link text-ref resolution | #3160 |
+| `WP-19` | `P4.M3.1` | `ARCH-MODEL` | M3 — Strategy skill, console and model binding | C-U7 strategy-architect skill, viewpoints and allowlist tests | #3162 |
+| `WP-20` | `P4.M3.2` | `ARCH-MODEL` | M3 — Strategy skill, console and model binding | C-U8 console Motivation & Strategy tab, benefit rail and Playwright | #3163 |
+| `WP-21` | `P4.M3.3` | `ARCH-MODEL` | M3 — Strategy skill, console and model binding | C-U6 bind published model to campaigns, benefits and strategy sets with live authoring, mirror and binding check | #3164 |
+| `WP-22` | `P5.M1.1` | `ARCH-BIZ` | M1 — Phase B business layer and strategy artefacts authored | adopt the Phase B Business layer in C-U9/C-U6 with new roles, RACI and bound views (P-BA-01/02/03/04/08) | #3111 |
+| `WP-23` | `P5.M1.2` | `ARCH-BIZ` | M1 — Phase B business layer and strategy artefacts authored | extend the profile with the plateau kind and transition/Implementation & Migration elements (Table B #7) | #3115 |
+| `WP-24` | `P5.M1.3` | `ARCH-BIZ` | M1 — Phase B business layer and strategy artefacts authored | author the adopted Table C strategy artefacts — BMC, three-horizon, SWOT/Balanced Scorecard, workshop sequence, Enterprise Continuum and industry templates | #3116 |
+| `WP-25` | `P5.M1.4` | `ARCH-BIZ` | M1 — Phase B business layer and strategy artefacts authored | author the OUT catalogue, keep both OUT-04 goal edges and run the source-grounded edge pass (GAP-06/GAP-08) | #3119 |
+| `WP-26` | `P5.M1.5` | `ARCH-BIZ` | M1 — Phase B business layer and strategy artefacts authored | author the architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (P-BA-05) | #3121 |
+| `WP-27` | `P5.M2.1` | `ARCH-BIZ` | M2 — Live ADM gate enforced and T9 closure findings delivered | apply the ADM phase gate and Preliminary approval on the programme's architecture-governed projects | #3137 |
+| `WP-28` | `P5.M2.2` | `ARCH-BIZ` | M2 — Live ADM gate enforced and T9 closure findings delivered | T9 board and contracts owns the four P1 findings v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4 | #3067 |
+
+**Roles and capabilities** (`docs/plans/architecture/architecture-roles-and-capabilities.md` §1–§3).
+
+| Role | Runtime key | Capability | Skill | Mandate |
+|---|---|---|---|---|
+| Strategic architect | `strategic_architect` | Line-management (strategic) | `strategic-architect` | Turns strategic intent into the strategic architecture: drivers→capabilities→value streams→target; business model, operating model, go-to-market, three-horizon and enterprise-continuum artefacts |
+| Enterprise architect | `enterprise_architect` | Line-management (strategic + tactical) | `enterprise-architect` | Owns the enterprise architecture baseline and target, the gap closure, the plateau/tranche roadmap, the tailored ADM profile, the taxonomy and artefact standard, the repository, the governance calendar, maturity/skills and Board support |
+| Programme architect | `programme_architect` | Change-management (programme, MSP) | `programme-architect` | Runs the architecture contract chain inside a programme/tranche: Statement of Architecture Work, Request for Architecture Work, delivery contract, phase advance, Phase-G compliance review, waiver/PDCA, just-in-time architecture decisions and the runway at programme level |
+| Solution (project) architect | `solution_architect` | Change-management (project, SAFe) | `solution-architect` | Designs one delivery: analysis and architecture inception, options, typed artefacts, delivery contract request, RCDA decision cycle, just-in-time architecture in the sprint/PI, architecture-runway enabler intake |
+| Domain architect | `domain_architect` | Line-management (strategic + tactical) | — | a bounded domain's baseline/target and standards conformance, under the enterprise architect |
+| System architect | `system_architect` | Change-management (project, SAFe) | — | a system's architecture inside a delivery, under the solution architect |
+
+| Capability | Key | Definition | Role owners |
+|---|---|---|---|
+| Line-management architecture (continuous) | `line-management-architecture` | The organisation's standing architecture practice at the strategic and tactical levels. It is always on: it does not wait for a project; it sets and maintains the strategic architecture, the enterprise baseline/target, the standards and the roadmap that projects consume. | `strategic_architect`, `enterprise_architect`, `domain_architect` |
+| Change-management architecture (non-continuous) | `change-management-architecture` | The architecture working inside the change machine — programmes (MSP) and projects/sprints/PIs (SAFe) — following their processes and procedures. It delivers the architecture just in time for the change and feeds the runway enablers that keep the change machine fed. | `programme_architect`, `solution_architect`, `system_architect` |
+
+**Six Preliminary foundations** (`docs/plans/architecture/preliminary/preliminary-phase-assessment.md` §2).
+
+| Foundation | State (as measured 2026-12-19) |
+|---|---|
+| Principles catalogue | BUILT: architecture_artifact(type='principles_catalog'), entries, Board approval; PF-1 v5 full range adopted 2026-12-19 (R-01/R-02) and re-authored by #3146: snapshot docs/architecture/principles/catalogue.v5.json |
+| Tailored ADM profile | BUILT: adm_profile (migrations/0054_architecture.sql:48-72), architecture.profile_get/profile_tailor; live adopted profile conveyor-software-delivery v3, adopted 2026-11-19, phase set preliminary–h, contract kinds a→SoAW, f→delivery_contract, g→statement_of_intent, h→request_for_architecture |
+| Artefact standard + repository | BUILT: artifact_type seeded rows (crates/store/src/architecture.rs seed_standard_tx), architecture_artifact* tables, 11 architecture.artifacts_* actions + types_create + repository_search; taxonomy and mandatory metadata standard adopted 2026-12-19 (Table B #6, artifact-taxonomy-and-metadata.md) |
+| Architecture Board | BUILT: governance_body(kind=architecture_board); live row conveyor-architecture-board active v2; Design Board kind permitted, charter prepared (design-board-charter.md) |
+| Governance, compliance, contracts, waivers | BUILT: architecture_contract (4 kinds), architecture_compliance_review (6 levels), architecture_waiver; governance-baseline.md adopted 2026-12-19 (P-BA-06); review calendar migration 0280/0283 |
+| Maturity + Skills Framework + capability project plan | INSTRUMENTS BUILT: architecture_maturity (9 dims 0–5), architecture_skill_assessment (7 categories); recorded baseline in docs/evidence/t9-live/architecture-reads-20261210T194140Z.json; maturity model and Skills Framework adopted 2026-12-19 (Table B #2/#3); the capability project plan is the tranche-17 WBS (five ARCH projects, 11 milestones, 28 work packages) |
+
+### 8.4 Preliminary gaps
+
+| Gap | Closure state and content | Source |
+|---|---|---|
+| `ADM-P-GAP-01` | Tailored adm_profile content: closed 2026-12-22 — authored in ADM-PHASES.md §8.1 and phase_preliminary.adm_profile: the live adopted profile conveyor-software-delivery v3 (id 01a1f2c1-14c1-74c5-a078-eef117c4f82c, status adopted, version 3, adopted_at 2026-11-19T07:50:26.220655Z, board_decision_id 01a1f2c8-e26f-79ce-a082-5526648a47c5, phase_set preliminary–h, contract_kinds a→statement_of_architecture_work / f→delivery_contract / g→statement_of_intent / h→request_for_architecture, artifact_requirements for a/b/c/d/preliminary) is cited from the read-only receipt; the adm_profile schema is grounded in migration 0054; the per-phase mandatory artefact summary comes from seed_standard_tx; no new profile row or approval is claimed. | docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get; migrations/0054_architecture.sql; crates/store/src/architecture.rs seed_standard_tx; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1 |
+| `ADM-P-GAP-02` | Terminology register: closed 2026-12-22 — 34 terms TERM-01…TERM-34 authored in ADM-PHASES.md §8.2 and phase_preliminary.terminology_register, each with a definition, a verbatim quote and a committed source citation; no definition is invented and no new decision is made; no seeded artifact_type key exists for a terminology register (ADM-P-GAP-04). | docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/SPEC_V2.md §8.1, §8.2; docs/plans/architecture/preliminary/governance-baseline.md; docs/plans/architecture/preliminary/rcda-practice.md; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3.1 |
+| `ADM-P-GAP-03` | Architecture capability project plan: closed 2026-12-22 — prepared plan content authored in ADM-PHASES.md §8.3 and phase_preliminary.capability_project_plan from PROGRAMME.md (tranche 17, five ARCH projects, 11 milestones MS-01…MS-11, 28 work packages WP-01…WP-28) and the preliminary-phase-assessment foundations and roles (6 roles, 2 capabilities); prepared package content only, no live row claimed (ADM-P-GAP-05). | docs/plans/architecture-buildout/PROGRAMME.md; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2, §4; docs/plans/architecture/architecture-roles-and-capabilities.md §1–§5 |
+| `ADM-P-GAP-04` | Terminology register seeded type exists locally; live artefact row and approval open — live-pending. By owner decision 2026-12-23 the standard artifact_type row exists locally in migration 0286 / seed_standard_tx: key `terminology_register`, name Terminology Register, catalog / preliminary / psa. The register content (34 terms, §8.2) is prepared only: no live architecture_artifact row, publish or Board approval is recorded. Live act: architecture.artifacts_create for the seeded type (artifact_type_id resolved through architecture.profile_get) with the 34 prepared entries, then architecture.artifacts_approve by a distinct approver; no live row or approval is claimed. | crates/store/src/architecture.rs seed_standard_tx; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1, §2; migrations/0054_architecture.sql |
+| `ADM-P-GAP-05` | Project plan seeded type exists locally; project-brief outputs absent and live artefact row open — live-pending. By owner decision 2026-12-23 the standard artifact_type row exists locally in migration 0286 / seed_standard_tx: key `project_plan`, name Architecture Capability Project Plan, catalog / preliminary / psa. PROGRAMME.md §2 records 0 documents / 0 artefacts / 0 deliverables / 0 baselines for each ARCH project in the 2026-12-21 snapshot; the plan content (§8.3) is prepared only. Live act: record the project-brief outputs through the unit paths and architecture.artifacts_create then architecture.artifacts_approve by a distinct approver for the project_plan type; no live row is claimed. | docs/plans/architecture-buildout/PROGRAMME.md §2; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §4; crates/store/src/architecture.rs seed_standard_tx |
+| `ADM-P-GAP-06` | Live profile coverage for phases e, f, g, h and the 64-row standard: open — live-pending. The live profile conveyor-software-delivery v3 receipt (2026-12-10) carries artifact_requirements for a, b, c, d and preliminary only (no e, f, g, h entry) and its profile_get.standard reads 36 rows because it predates migration 0168 and the later 0282/0289/0288 additions; the committed standard is 64 rows in seed_standard_tx. Live act: a Board-adopted architecture.profile_tailor version recording the e/f/g/h requirement sets and a profile_get read-back of the 64-row standard; no new profile row is claimed. | docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1; crates/store/src/architecture.rs seed_standard_tx; migrations/0054_architecture.sql |
+| `ADM-P-GAP-07` | Principle Derivation and Principle Realization typed artefacts: open — live-pending. The seeded Preliminary mandatory types are principles_catalog, principle_derivation and principle_realization; the PF-1 v5 principles_catalog is recorded in the committed snapshot docs/architecture/principles/catalogue.v5.json and successor page (SPEC_V2 §3), and the prepared package artefacts (principles_catalog 33 entries, principle_derivation 33 entries, principle_realization 33 entries; §8.5) are authored in `phase_preliminary.artefacts` citing the PF-1 v5 catalogue and the P0 preliminary derivation and realization views (docs/architecture/p0/models/preliminary_psa.archimate.json); no live or typed artefact row is claimed in this package. Live act: architecture.artifacts_create then architecture.artifacts_approve for the two diagram types by a distinct approver (each diagram requires a published document and meta.viewpoint); no live artefact row is claimed. | crates/store/src/architecture.rs seed_standard_tx; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §3; docs/SPEC_V2.md §8.1; docs/architecture/principles/catalogue.v5.json; docs/architecture/principles/successor-page.v5.md; docs/architecture/p0/models/preliminary_psa.archimate.json; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/p0/artefacts/principle_realization.json |
+
+### 8.5 Mandatory Preliminary artefacts — `principles_catalog`, `principle_derivation`, `principle_realization` (prepared)
+
+**Artefact bindings (prepared package content — live-pending).** The three seeded mandatory
+Preliminary types (`preliminary`/`psa`, `crates/store/src/architecture.rs` `seed_standard_tx`) are
+prepared in `phase_preliminary.artefacts` from the committed PF-1 v5 catalogue snapshot and the
+existing authored P0 preliminary derivation and realization views. No live artefact row, publish
+or approval is claimed; `ADM-P-GAP-07` stays open — live-pending.
+
+| `artifact_type_key` | Kind / phase / plateau | Entries | Source |
+|---|---|---|---|
+| `principles_catalog` | `principles_catalog` / `preliminary` / `psa`, mandatory | 33 entries (the PF-1 v5 catalogue sequence: `AP-01` through `AP-20` core principles plus the 13 data principles; categories `system_invariant` 10, `architecture_principle` 10, `data_principle` 13), each with its short name, category, statement and derivation list | `docs/architecture/principles/catalogue.v5.json`; `docs/architecture/principles/successor-page.v5.md` (cites the governed principles_catalog artefact id `01a29265-dc42-7a32-9421-fda93f18518e`; no live row claimed) |
+| `principle_derivation` | `diagram` / `preliminary` / `psa`, mandatory | 33 entries from the catalogue derivation lists, each citing the P0 preliminary view `view-principle-derivation`; P0 artefact binding `docs/architecture/p0/artefacts/principle_derivation.json`; second authored instance `docs/architecture/gemba-walk/models/preliminary_psa.archimate.json` | `docs/architecture/principles/catalogue.v5.json`; `docs/architecture/p0/models/preliminary_psa.archimate.json`; `docs/architecture/p0/artefacts/principle_derivation.json`; `docs/architecture/gemba-walk/artefacts/principle_derivation.json` |
+| `principle_realization` | `diagram` / `preliminary` / `psa`, mandatory | 33 entries from the catalogue realization evidence lists, each citing the P0 preliminary view `view-principle-realization`; P0 artefact binding `docs/architecture/p0/artefacts/principle_realization.json`; second authored instance `docs/architecture/gemba-walk/models/preliminary_psa.archimate.json` | `docs/architecture/principles/catalogue.v5.json`; `docs/architecture/p0/models/preliminary_psa.archimate.json`; `docs/architecture/p0/artefacts/principle_realization.json`; `docs/architecture/gemba-walk/artefacts/principle_realization.json` |
+
+Every entry carries a `source` citation; the P0 preliminary model has 47 elements and 76
+relationships across 2 views and the GEMBA-WALK preliminary model is a second existing instance,
+not a live row. No live artefact row, content hash or approval is claimed.
+
+---
+
+## 9. Phase C — Data Architecture (`ADMC.5`)
+
+**Source framing `[S]`.** `docs/SPEC_V2.md` §8.1 Phase C: Data Entity/Data Component Catalog; Data Entity/Business Function and Application/Data matrices; Conceptual, Logical and Data Dissemination diagrams. `00-decisions/03-data-architecture-evolution.md` §A (enhancement addendum): Phase C is Data Architecture (with application architecture); its content is the as-is catalogue/counts (§2), target graph/identifiers/readers (§3), migrations `0226`/`0227`/`0228` (§4), contents and governance acts (§5) — and the GAP was that only an ER `erDiagram` exists and no conceptual, logical or data-dissemination view is produced. `docs/design/architecture/data-architecture.md` §3 (conceptual model), §4 (logical model), §10 (generated physical catalogue) and §11 (external stores — the dissemination view) are the source document; `docs/plans/architecture/data-architecture-review.md` measures the full-scope landscape.
+
+**Seeded standard `[S]`.** Phase C seeded `artifact_type` rows from `seed_standard_tx` (64 rows; 47 before migration 0286): `data_entity_catalog` (Data Entity/Data Component Catalog, `catalog`, c/hld, mandatory); `data_entity_business_function`, `application_data` (matrices, c/hld, non-mandatory); `conceptual_data` (Conceptual Data Diagram, `diagram`, c/hld, non-mandatory); `logical_data` (Logical Data Diagram, `diagram`, c/hld, non-mandatory); `data_dissemination` (Data Dissemination Diagram, `diagram`, c/hld, non-mandatory). The three views below use exactly those seeded keys; no new `artifact_type_key`, table or migration is added. `ADM-C-GAP-07` records the mandatory `data_entity_catalog` live row and the open review findings.
+
+### 9.1 Measured state at committed HEAD `3ac1bab42d`
+
+All counts are measured from the committed tree at HEAD `3ac1bab42d` (committed `docs/design/architecture/data-entities.json`, `docs/plans/architecture/data-architecture-review.md` §1–§2.1 and the committed `crates/store/src/migrate.rs` pin). Migrations `0251`–`0289` are committed at this HEAD and included, with `0262` never committed (`ADM-C-GAP-04` closed 2026-12-22).
+
+| Measure | Value |
+|---|---|
+| tables | 370 |
+| bounded contexts | 13 |
+| columns | 4612 |
+| core entities | 28 |
+| glossary terms | 1753 |
+| tenancy allowlist tables | 13 |
+| force-RLS tables | 357 |
+| FK relationships / entities with FK | 912 on 332 |
+| lifecycle | mutable 249, append-only 110, configuration 11 |
+| classification | internal 244, confidential 113, restricted 12, public 1 |
+| retention | tenant-lifetime 258, permanent 100, operational 10, snapshot-window 2 |
+| external stores | 7 |
+| committed migration files | 277 |
+| highest committed migration | `migrations/0289_produce_qc_result.sql` (version 287; committed `migrate.rs` pin 287; next free committed id `0289`) |
+| measured head | `3ac1bab42d` |
+
+Context table counts: `delivery` 57, `spine` 46, `work` 87, `knowledge` 50, `architecture` 39, `inference` 28, `organisation` 21, `eval` 12, `operations` 10, `kata` 7, `benefits` 6, `benchmark` 4, `licensing` 3 (sum 370).
+
+Recorded note: Context counts are measured from the committed data-entities.json at HEAD `3ac1bab42d` and match docs/plans/architecture/data-architecture-review.md §2.1 (delivery 57, spine 46, work 87, knowledge 50, architecture 39, inference 28, organisation 21, eval 12, operations 10, kata 7, benefits 6, benchmark 4, licensing 3; sum 370). The conceptual model §3 of data-architecture.md now describes all 13 bounded contexts: §3.1–§3.10 describe 12 and §3.11 (added 2026-12-23) describes the organisation context (21 tables), closing `ADM-C-GAP-06` locally (a documentation change, no live act).
+
+### 9.2 `conceptual_data` diagram artefact content (prepared)
+
+**Artefact binding.** `artifact_type_key: conceptual_data` · `artifact_kind: diagram` · `phase_code: c` · `plateau: hld` · seeded non-mandatory · status **draft — prepared package content** (no live row, no approval, no `content_hash`). Ten entries `CD-01…CD-10` follow the ten conceptual-model sections of `docs/design/architecture/data-architecture.md` §3.1–§3.10. Twelve of the thirteen bounded contexts are described in §3.1–§3.10; the `organisation` context (21 tables) has its own §3.11 subsection added 2026-12-23 (`ADM-C-GAP-06` closed locally); the ten `conceptual_data` entries `CD-01…CD-10` follow the ten original sections and do not invent an organisation entry.
+
+| Entry | Contexts | Section | Name | Concepts | Measured tables |
+|---|---|---|---|---|---|
+| `CD-01` | `spine` (46) | §3.1 | Tenancy and identity | tenant, app_user, membership, platform_admin, invite, tenant_role_scope, secret, host_registry | 46 |
+| `CD-02` | `delivery` (57) | §3.2 | Programme and delivery | programme, programme_tranche, project, development_project, programme_tranche_review, programme_baseline, project_baseline, project_dependency, project_register_item, wbs_node, proof_policy, proof, repository, project_repository, stakeholder_profile, project_stakeholder, lesson | 57 |
+| `CD-03` | `architecture` (39) | §3.3 | Architecture | artifact_type, adm_profile, architecture_artifact, architecture_contract, architecture_compliance_review, architecture_waiver, architecture_maturity, model, model_element, model_relationship, model_validation_run, model_view, view_connection, view_object, governed_asset, revision, principle_conflict, quality_evaluation, governance_body, trace_link | 39 |
+| `CD-04` | `work` (87) | §3.4 | Work and execution | board, list, card, card_type, card_ledger, run, run_step, process, process_step, workflow, task, task_list, conversation, conversation_turn | 87 |
+| `CD-05` | `spine` (46) | §3.5 | Governance and decisions | approval, approval_decision, approval_policy, decision, gate_refusal | 46 |
+| `CD-06` | `knowledge` (50) | §3.6 | Knowledge and procedures | document, authoring_asset, authoring_intake, knowledge_retrieval, procedure, process | 50 |
+| `CD-07` | `benefits` (6) | §3.7 | Benefits | benefit_profile, benefit_link, benefit_measurement, benefit_transition | 6 |
+| `CD-08` | `inference` (28) | §3.8 | Inference and tools | tenant_inference_endpoint, laya_inference_config, inference_call, prompt, tool, toolkit, tool_source, tool_binding, tool_call, runner_run, runner_artefact, capability | 28 |
+| `CD-09` | `kata` (7), `eval` (12), `benchmark` (4) | §3.9 | Improvement and evaluation | kata, eval, benchmark_* | 23 |
+| `CD-10` | `operations` (10), `licensing` (3) | §3.10 | Operations and licensing | andon_state, coach_interruption, coach_remedy, feedback, metric_threshold, metric_reconciliation, app_licence, commercial_price | 13 |
+
+### 9.3 `logical_data` diagram artefact content (prepared)
+
+**Artefact binding.** `artifact_type_key: logical_data` · `artifact_kind: diagram` · `phase_code: c` · `plateau: hld` · seeded non-mandatory · status **draft — prepared package content** (no live row, no approval, no `content_hash`). Twelve entries `LD-01…LD-12` follow `docs/design/architecture/data-architecture.md` §4.1–§4.4 and §5–§12 with the measured counts above.
+
+| Entry | Section | Name | Rule / measured facts |
+|---|---|---|---|
+| `LD-01` | §4.1 | Keys, scope and versioning | Every table has a uuidv7() primary key unless it is a natural-key table; a tenant-scoped row carries tenant_id uuid NOT NULL DEFAULT app_current_tenant() and the RLS policy enforces it; a mutable aggregate carries version bigint with If-Match; a foreign key is the relationship of record. |
+| `LD-02` | §4.2 | Cardinalities the schema enforces | One membership per (tenant, user); one platform-admin grant per user; one published process per (tenant, card type, key); one live root run per card and one live child run per (parent run, step) with run depth capped at 3; one schedule per (tenant_id, kind, name); one live job per (tenant, kind, dedupe_key); one governance body membership per (tenant, body, user); one approval decision per gate and user. |
+| `LD-03` | §4.3 | The core ERD | diagrams/er-canonical.mmd is generated from the catalogue's core entities and their foreign keys: the readable backbone of tenancy, delivery hierarchy, work and execution, architecture record, governance, benefits and the tool ledger (28 core entities). |
+| `LD-04` | §4.4 | Ownership: the bounded contexts | Each table belongs to exactly one bounded context; the catalogue is grouped by the 13 contexts: spine 46, architecture 39, delivery 57, organisation 21, work 87, knowledge 50, inference 28, benefits 6, kata 7, operations 10, benchmark 4, eval 12, licensing 3 (measured at committed HEAD 3ac1bab42d). |
+| `LD-05` | §5 | Tenancy and the RLS boundary | Every tenant-scoped table enables and forces RLS with one tenant_isolation policy; 13 tables are deliberately global and named in tenancy_allowlist: app_user, commercial_price, data_classification_class, data_retention_class, dependency_registry, gate_kind, host_registry, master_entity, platform_admin, signup_approvals, source_of_truth_matrix, tenant, worker_heartbeat (357 force-RLS, 13 none at committed HEAD). |
+| `LD-06` | §6 | Lifecycle, retention and deletion | Every table carries a declared lifecycle_class (mutable 249, append-only 110, configuration 11 at committed HEAD; 0 soft-delete); retention_class is permanent, tenant-lifetime, operational, snapshot-window or external-policy; classifications are internal, confidential, restricted and public; --check refuses a declaration that contradicts its columns. |
+| `LD-07` | §7 | Invariants the schema holds | A state transition passes through a gate (decision and approval, dual control); an approved architecture_artifact diagram carries a document and a viewpoint and a catalogue carries entries; the outbox event is the only fan-out; migrations are forward-only with the ledger checked before every push. |
+| `LD-08` | §8 | Lineage and provenance | The record carries its own evidence chain through card_ledger, decision and approval, run/run_step and tool_call, revision, audit_event, eval_trace and event; trace_link is the one many-to-many across governed assets, cards and model elements; a provenance question is answered by joining those ledgers, never by a second shadow history. |
+| `LD-09` | §9 | The canonical ERD | The canonical ERD is generated from the catalogue's core entities and foreign keys (er-canonical.mmd, rendered to light and dark SVGs by docs/design/scripts/build-architecture-diagrams.sh). |
+| `LD-10` | §10 | Physical catalogue (generated) | The generated physical catalogue: 370 tables in 13 bounded contexts, 4612 columns, 28 core entities, 1753 glossary terms, 912 foreign-key relationships on 332 entities, 13 tenancy_allowlist tables (357 force-RLS, 13 none), 284 committed migration files ending 0289_produce_qc_result.sql at HEAD 3ac1bab42d. |
+| `LD-11` | §11 | External stores (the dissemination view) | The catalogue's external_stores inventory names the seven persistent stores outside the record DB: the four apps/* service stores (research, licenses, inference-router, scientific), strata, MinIO and the served record; each carries owner, boundary, retention_class and access_path. |
+| `LD-12` | §12 | How this stays true | A schema change is a new migrations/*.sql file; scripts/check-data-architecture.py --check derives the new table and column set and fails unless the catalogue documents every table and column and its glossary and external-store inventory are complete; --write regenerates the physical catalogue and ERD; the gate runs in scripts/ci/design-pack.sh and the policy job of .github/workflows/ci-public.yml. |
+
+### 9.4 `data_dissemination` diagram artefact content (prepared)
+
+**Artefact binding.** `artifact_type_key: data_dissemination` · `artifact_kind: diagram` · `phase_code: c` · `plateau: hld` · seeded non-mandatory · status **draft — prepared package content** (no live row, no approval, no `content_hash`). Ten entries `DD-01…DD-10`: seven external stores from `data-entities.json` `external_stores` and three dissemination/storage/ownership rules from `docs/plans/architecture/data-architecture-review.md` §3.2, §3.3, §3.8.
+
+| Entry | Store / axis | Category | Owner / rule | Retention |
+|---|---|---|---|---|
+| `DD-01` | `apps/research` | `external_store` · `service-database` | research-service-owner — The research service's own Postgres store under apps/research: media collections/items/download jobs and the discovery graph (10 tables); outside the conveyor record DB, reached only through typed actions and transports. | `external-policy` |
+| `DD-02` | `apps/licenses` | `external_store` · `service-database` | licensing-service-owner — The licensing service's own store under apps/licenses: apps, bundles, licences, plans, regions, tenants, tokens and grants (22 public tables); conveyor holds only the app_licence snapshot. | `external-policy` |
+| `DD-03` | `apps/inference-router` | `external_store` · `service-database` | inference-router-owner — The inference router's own store under apps/inference-router: prompt canary routing, replay log, tenant inference policy/audit, the router inference_call ledger and laya shadow (9 tables); the record inference_call ledger keeps a pinned copy. | `external-policy` |
+| `DD-04` | `apps/scientific` | `external_store` · `service-database` | scientific-service-owner — The scientific client's store under apps/scientific: reviews, corpus versions, deduplication runs/clusters/resolutions, screening, extraction datasets, observations, assertions, evidence snapshots, outbox and jobs (47 tables); referenced from the record by pinned ids. | `external-policy` |
+| `DD-05` | `strata` | `external_store` · `knowledge-store` | strata-owner — The shared strata knowledge store (strata_rag/strata_ingest): documents, chunks, stores, packs and embeddings; conveyor stores only pins and ledgers (capability_knowledge, procedure.knowledge_pack_ref, process.knowledge_pack_ref, document.external_ref, knowledge_retrieval, work_package_memory) and never copies strata rows. | `external-policy` |
+| `DD-06` | `minio` | `external_store` · `object-store` | platform-storage-owner — Object storage written directly by the conveyor storage adapter (D57, SPEC_V2 §11.10): mandatory tenant/<tenant_id>/ prefix, SSE-S3 AES256, SHA-256 on write and verified on read, capped objects; default bucket conveyor-documents; referenced by document.object_key/content_hash and runner_artefact.object_key/sha256. | `tenant-lifetime` |
+| `DD-07` | `served-record` | `external_store` · `served-record` | record-publisher-owner — The served record snapshot and design pack: record_snapshot, record_state, record_refresh and record_page (written by the record worker from record rows), the published design pack docs/design/data/*.json and generated standards pages; a dissemination projection, never a second system of record. | `snapshot-window` |
+| `DD-08` | `§3.8` | `dissemination_rule` | One system of record per fact; exchange by typed action or outbox event, never by joining another service's tables (see the data principles in `docs/design/architecture/data-architecture.md` §2). External service stores and strata are behind typed actions/tool broker; MinIO under the tenant prefix with hash and cap; the served record/design pack is conveyor's dissemination view and must record provenance (see the data principles in `docs/design/architecture/data-architecture.md` §2). Published outputs and record pages carry a doc id/hash/version and a snapshot version; the public pack is a projection, never a second owner. | — |
+| `DD-09` | `§3.3` | `dissemination_rule` | Storage classes: record mutable aggregate, record append-only fact, history, served snapshot and pages, object bytes, knowledge (strata), external service DBs and execution references; classification classes public, internal, confidential and restricted (measured: public 1, internal 244, confidential 113, restricted 12 at committed HEAD 3ac1bab42d); retention classes permanent, tenant-lifetime, operational, snapshot-window and external-policy (tenant-lifetime 258, permanent 100, operational 10, snapshot-window 2). | — |
+| `DD-10` | `§3.2` | `dissemination_rule` | The domain map names eleven domains with system of record, consumer, integration seam and master entities: tenancy/identity/permissions; programme/portfolio/delivery; work/runs/decisions/approvals; architecture/governance artefacts; documents and bytes; domain knowledge; model calls; licensing and charging; research and scientific evidence; tool execution/coding/cluster; served record and design pack. The data-entities.json catalogue carries one owner per table and per column. | — |
+
+### 9.5 `data_entity_catalog` catalogue artefact content (prepared, mandatory)
+
+**Artefact binding.** `artifact_type_key: data_entity_catalog` · `artifact_kind: catalog` ·
+`phase_code: c` · `plateau: hld` · seeded mandatory · status **draft — prepared package content**
+(no live row, no approval, no `content_hash`). The catalogue content is 13 entries, one per bounded
+context, carrying the pinned table count and the core entity list from the committed catalogue at
+`3ac1bab42d`; `docs/design/architecture/data-architecture.md` §1.1 names the
+`docs/design/architecture/data-entities.json` catalogue as the data family's one owner and §4.4 and
+§10 are the context and physical-catalogue source. No live `data_entity_catalog` row or approval is
+claimed (`ADM-C-GAP-07` live-pending).
+
+| Context (`axis_a`) | Owns | Tables | Core entities |
+|---|---|---:|---|
+| `spine` | Tenancy, identity, the control plane, messaging and the approval ladder | 46 | `app_user`, `approval`, `approval_decision`, `decision`, `membership`, `tenant` |
+| `architecture` | ADM artefacts, models, governance, requirements and their revisions | 39 | `architecture_artifact`, `artifact_type`, `model` |
+| `delivery` | Programme, tranche, project and unit delivery records | 57 | `development_project`, `programme`, `programme_tranche`, `project`, `project_register_item`, `wbs_node` |
+| `organisation` | Jobs, departments, positions, authority and decision forums | 21 | — |
+| `work` | Boards, cards, runs, processes and conversations | 87 | `board`, `card`, `list`, `process`, `process_step`, `run` |
+| `knowledge` | Documents, authoring, procedures (SOPs) and knowledge retrieval | 50 | `document`, `procedure` |
+| `inference` | Model providers, prompts, tools, runners and agent capabilities | 28 | `tool`, `tool_call` |
+| `benefits` | Benefit profiles, links, measurements and transitions | 6 | `benefit_profile` |
+| `kata` | Continuous-improvement cycles and their measurements | 7 | `kata`, `kata_revert` |
+| `operations` | Andon, coaching, feedback and operational metrics | 10 | — |
+| `benchmark` | Benchmark suites, cases and runs | 4 | — |
+| `eval` | Evaluation cases, runs, grades and traces | 12 | — |
+| `licensing` | App licences and commercial pricing | 3 | — |
+
+The 13 contexts sum to 370 tables (the pinned measured state in §9.1); the core entity lists total
+28 core entities. Sources: `docs/design/architecture/data-architecture.md` §4.4, §10;
+`docs/design/architecture/data-entities.json` `contexts`; `crates/store/src/architecture.rs`
+`seed_standard_tx`; `ADM-C-GAP-07`.
+
+### 9.6 Phase C gaps
+
+| Gap | Closure state and content | Source |
+|---|---|---|
+| `ADM-C-GAP-01` | Conceptual data view: closed 2026-12-22 — authored as the conceptual_data diagram artefact content in ADM-PHASES.md §9.2 and phase_c.artefacts[0] (seeded type conceptual_data, diagram/c/hld, non-mandatory; 10 entries CD-01…CD-10 from data-architecture.md §3.1–§3.10 with measured context table counts); prepared package content only, no live artefact row claimed. | docs/design/architecture/data-architecture.md §3; docs/design/architecture/data-entities.json; crates/store/src/architecture.rs seed_standard_tx |
+| `ADM-C-GAP-02` | Logical data view: closed 2026-12-22 — authored as the logical_data diagram artefact content in ADM-PHASES.md §9.3 and phase_c.artefacts[1] (seeded type logical_data, diagram/c/hld, non-mandatory; 12 entries LD-01…LD-12 from data-architecture.md §4–§12 with measured counts); prepared package content only, no live artefact row claimed. | docs/design/architecture/data-architecture.md §4, §5, §6, §7, §8, §9, §10, §11, §12; docs/design/architecture/data-entities.json; crates/store/src/architecture.rs seed_standard_tx |
+| `ADM-C-GAP-03` | Data dissemination view: closed 2026-12-22 — authored as the data_dissemination diagram artefact content in ADM-PHASES.md §9.4 and phase_c.artefacts[2] (seeded type data_dissemination, diagram/c/hld, non-mandatory; 10 entries DD-01…DD-10: 7 external stores from data-entities.json external_stores and 3 rules from data-architecture-review.md §3.2, §3.3, §3.8); prepared package content only, no live artefact row claimed. | docs/design/architecture/data-entities.json external_stores; docs/plans/architecture/data-architecture-review.md §3.2, §3.3, §3.8; docs/design/architecture/data-architecture.md §11; crates/store/src/architecture.rs seed_standard_tx |
+| `ADM-C-GAP-04` | Measured data-architecture state at committed HEAD: closed 2026-12-22 — re-measured 2026-12-24 from the committed tree at HEAD 3ac1bab42d in phase_c.measured_state: 370 tables, 13 contexts (delivery 57, spine 46, work 87, knowledge 50, architecture 39, inference 28, organisation 21, eval 12, operations 10, kata 7, benefits 6, benchmark 4, licensing 3), 4612 columns, 28 core entities, 1753 glossary terms, 13 tenancy_allowlist (357 force-RLS, 13 none), 912 foreign-key relationships on 332 entities, lifecycle 249 mutable / 110 append-only / 11 configuration, 284 committed migration files ending 0289_produce_qc_result.sql (committed migrate.rs pin 289); migrations 0251–0289 committed and included (0262 never committed). | docs/design/architecture/data-entities.json; docs/plans/architecture/data-architecture-review.md §1, §2.1; docs/design/architecture/data-architecture.md §4.4, §10; migrations/0289_produce_qc_result.sql; crates/store/src/migrate.rs |
+| `ADM-C-GAP-05` | Live conceptual_data, logical_data and data_dissemination artefact rows and Board approval: open — live-pending. All three seeded types are diagram/c/hld and non-mandatory; no live artefact row, approval, content_hash or publish is claimed. Live act: architecture.artifacts_create for each typed diagram (with artifact_type_id of the seeded type, a published document_id and meta.viewpoint) then architecture.artifacts_approve by a distinct approver. | crates/store/src/architecture.rs seed_standard_tx; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §3; migrations/0054_architecture.sql; docs/design/architecture/data-architecture.md |
+| `ADM-C-GAP-06` | Conceptual model coverage of the organisation bounded context: closed-locally 2026-12-23 — `docs/design/architecture/data-architecture.md` §3.11 authors the `organisation` bounded context (21 tables, measured in committed data-entities.json) strictly from `data-entities.json` and the migration comments: industry, department, job/job_catalogue/job_department/job_release/job_binding, organisation_layer/organisation_layer_setting, job_authority, position/position_authority/position_delegation, raci_assignment, meeting/meeting_type/meeting_agenda_item/meeting_attendance/meeting_position, collaboration_request and message_thread. This is a documentation change with no live act; the live Phase C artefact rows remain live-pending under `ADM-C-GAP-05`. | docs/design/architecture/data-architecture.md §3, §4.4; docs/design/architecture/data-entities.json |
+| `ADM-C-GAP-07` | Live data_entity_catalog artefact row and open data-architecture review findings: open — live-pending. The seeded mandatory Phase C type is data_entity_catalog (catalog/c/hld) and docs/design/architecture/data-architecture.md §1.1 names the data-entities.json catalogue as the data family's one owner; the prepared 13-entry bounded-context catalogue content is authored in §9.5 and `phase_c.artefacts` (370 tables in 13 bounded contexts at committed HEAD `3ac1bab42d`), but this package claims no live data_entity_catalog row or Board approval; data-architecture-review.md §4 records the open findings DA-R01…DA-R10 (metadata, lineage, governance, master data, full scope, doc drift, maturity, lifecycle, provenance, quality). Live acts: architecture.artifacts_create / architecture.artifacts_approve for data_entity_catalog and the C2 roadmap units #2781–#2784 plus the H3 owner decision; no live row is claimed. | crates/store/src/architecture.rs seed_standard_tx; docs/design/architecture/data-architecture.md §1.1, §4.4, §10; docs/design/architecture/data-entities.json; docs/plans/architecture/data-architecture-review.md §4, §5, §7 |
+
+---
+
+## 10. Phase B — Business Architecture (`ADMC.6`)
+
+**Source framing `[S]`.** `00-decisions/02-capability-catalogue-decision.md` §4B Phase B row:
+facilitating capabilities **C-20**, **C-18**, **C-02**; artefacts `business_capability_map`
+(22 defined / 21 active C-IDs + VS/stages + capability↔stage matrix), capability/value_stream/COA
+elements; phase B advance requires `business_capability_map` (BUILT). `docs/SPEC_V2.md` §8.1
+Phase B names the Business Service/Function, Process/Event/Control/Product, Value Stream, Business
+Capabilities, Value Stream Stages, Contract/Measure catalogs; the Business Interaction,
+Actor/Role, Value Stream/Capability, Strategy/Capability, Capability/Organization matrices; and
+the Business Footprint, Business Service/Information, Functional Decomposition, Product Lifecycle,
+Business Model Canvas, Business Capability Map, Value Stream Map, Goal/Objective/Service, Business
+Use Case, Process Flow and Event diagrams. Deck 1 Slide 4, Slide 41 and Slide 42 name the Phase B
+deliverables (architecture terminology and definitions; adapted ADM and RCDA; stakeholder
+viewpoints and views; architecture framework; RACI accountability matrix; architecture performance
+metrics and KPIs; governance framework). `BUSINESS-ARCHITECTURE.md` §1–§14 is the Phase B source
+of record (`P-BA-01…P-BA-08` owner-decided 2026-12-19); `05-model/BUSINESS-VIEWPOINTS.md` mirrors
+the Business-layer model views; the companion DRAFT model and bindings are in
+`docs/architecture/conveyor-strategy/`.
+
+**Seeded standard `[S]`.** `crates/store/src/architecture.rs` `seed_standard_tx` (64 rows) seeds
+`business_capability_map` — Business Capability Map, `diagram`, phase `b`, plateau `hld`,
+**mandatory**; and the optional `b`/`hld` diagram types `business_use_case`, `process_flow`,
+`business_footprint`, `functional_decomposition` and `value_stream_stages` (the three view types
+are seeded by `migrations/0282_phase_b_business_artifact_types.sql`;
+`crates/actions/tests/architecture_phase_review.rs` pins the mandatory preliminary/a/b/c sets).
+The live profile `conveyor-software-delivery` v3 maps no contract kind to phase `b` (§8.1 table).
+No new table, migration or live artefact row is added by this section; every item is
+**prepared — live-pending**.
+
+### 10.1 `business_capability_map` artefact content (prepared)
+
+**Artefact binding.** `artifact_type_key: business_capability_map` · `artifact_kind: diagram` ·
+`phase_code: b` · `plateau: hld` · seeded mandatory · status **draft — prepared package content**
+(no live row, no approval, no `content_hash`). Twenty-one entries `C-01…C-10`, `C-12…C-22` over the
+seven canonical domains (`programme_benefits`, `strategy_architecture`, `organisation_governance`,
+`delivery_operations`, `market_content`, `measurement_data`, `platform_tools`); `C-11` Sales is
+DEFERRED and excluded. **Model companion:**
+`docs/architecture/conveyor-strategy/models/business_hld.archimate.json` (DRAFT Business-layer
+model: 164 elements / 318 relationships / 5 views, view `view-business-capability-map`, viewpoint
+"Capability Map"; binding `docs/architecture/conveyor-strategy/artefacts/business_capability_map.json`;
+manifest `docs/architecture/conveyor-strategy/manifest.json`). Sources:
+`docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md` §4, §6, §7;
+`docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md` (a), (b);
+`docs/architecture/conveyor-strategy/models/business_hld.archimate.json`.
+
+| Capability | Domain | Business service | Function | Definition |
+|---|---|---|---|---|
+| `C-01` | `programme_benefits` | `BS-01` | `BF-03` | Hold the portfolio, programme, tranche, WBS and baseline rows that set what is in flight and how it is reviewed. |
+| `C-02` | `strategy_architecture` | `BS-02` | `BF-01` | Run the tailored TOGAF ADM (Preliminary, A-H) over the profile-legal models.* graph and architecture_artifact repository, producing model-backed artefacts, plateaus and architecture contracts. |
+| `C-03` | `delivery_operations` | `BS-03` | `BF-05` | Charter, plan, baseline, gate and close a project of any project type. |
+| `C-04` | `delivery_operations` | `BS-04` | `BF-06` | Carry a §5.8 work package (story, Gherkin, INVEST, DoD) through card, run, approval and evidence. |
+| `C-05` | `organisation_governance` | `BS-05` | `BF-07` | Convene a typed meeting resolving agenda items into approvals with quorum, rule and minutes; Board sittings. |
+| `C-06` | `organisation_governance` | `BS-06` | `BF-07` | Name one accountable and >=1 responsible seat per subject with authority solver and delegation. |
+| `C-07` | `measurement_data` | `BS-07` | `BF-08` | Baseline process performance, analyse measured deviation, version a configuration change and record the adoption decision (CMMI-5 loop). |
+| `C-08` | `platform_tools` | `BS-08` | `BF-09` | Own the tool estate (toolkit versions, bindings, credential profiles, effect classes, tool_call ledger) through one broker. |
+| `C-09` | `delivery_operations` | `BS-09` | `BF-10` | Run a development project lane -> PR -> CI -> review -> merge -> deploy -> live verify with rollback; operate incidents/runbooks/postmortems. |
+| `C-10` | `market_content` | `BS-10` | `BF-11` | Turn a tenant brief into pull-based campaign and content work whose leads are typed cards. |
+| `C-12` | `market_content` | `BS-12` | `BF-11` | Produce text, documents, stills, audio and website content and the asset/editing studio. |
+| `C-13` | `market_content` | `BS-13` | `BF-11` | Analyse content for QC, performance and research as evidence for a gate. |
+| `C-14` | `market_content` | `BS-14` | `BF-11` | Review a site/application and produce a redesign without owning the runtime. |
+| `C-15` | `market_content` | `BS-15` | `BF-11` | Author a page spec, review it and publish versioned content into the shared website harness. |
+| `C-16` | `measurement_data` | `BS-16` | `BF-12` | Pin knowledge packs, query domain knowledge, promote lessons into reviewed memory. |
+| `C-17` | `platform_tools` | `BS-17` | `BF-13` | Serve the agent platform as an MCP consumer and bind agent capabilities through channels without absorbing its runtime. |
+| `C-18` | `strategy_architecture` | `BS-18` | `BF-01` | Author, validate and publish the Motivation + Strategy layers in one profile-legal models.* graph, and trace each element to the operational record it governs. |
+| `C-19` | `strategy_architecture` | `BS-19` | `BF-02` | Decide and enforce architecture: Board sittings, phase gates, Phase-G compliance reviews, waivers with owner + review date, principle conformance to AP-01..AP-20. |
+| `C-20` | `strategy_architecture` | `BS-20` | `BF-03` | Hold the capability catalogue, value streams and courses of action as the planning unit and trace COA -> architecture contract -> work package -> delivery unit -> evidence -> benefit. |
+| `C-21` | `programme_benefits` | `BS-21` | `BF-04` | Define benefit profiles and the benefits map, measure baselines and targets, plan transitions and record whether operational improvement was realised. |
+| `C-22` | `measurement_data` | `BS-22` | `BF-14` | Hold the canonical data entity catalogue, ownership matrix, classification, retention, lineage, master-data identity and quality rules as one governed Phase-C model. |
+
+The entries trace each capability to its realizing business service and function from
+`BUSINESS-ARCHITECTURE.md` §4, §6 and §7; every entry's full field set (including model element
+`c-xx`, value streams, stages, owner role and `source`) is carried in `ADM-PHASE-ARTEFACTS.json`
+`phase_b.artefacts[0].entries`. `C-11` is DEFERRED and has no entry; no target or edge is invented.
+
+### 10.2 Business-layer view bindings (prepared, optional)
+
+**Artefact bindings.** The seeded optional `b`/`hld` diagram types `business_footprint`,
+`functional_decomposition` and `value_stream_stages` are recorded from the existing authored DRAFT
+CONVEYOR-STRATEGY bindings and all five bound model views (status **draft — prepared package
+content**, no live row or publish; `ADM-B-GAP-03` closed 2026-12-22, `ADM-B-GAP-04` live-pending).
+Sources: `docs/architecture/conveyor-strategy/manifest.json`; `docs/architecture/conveyor-strategy/README.md`;
+`docs/architecture/conveyor-strategy/models/business_hld.archimate.json`;
+`docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md` (c)–(h).
+
+| `artifact_type_key` | View | Viewpoint | Binding | Objects / connections |
+|---|---|---|---|---|
+| `business_footprint` | `view-business-footprint` | Business Footprint | `docs/architecture/conveyor-strategy/artefacts/business_footprint.json` | 110 / 216 |
+| `business_footprint` | `view-actor-role-process` | Business Footprint | `docs/architecture/conveyor-strategy/artefacts/actor_role_process.json` | 68 / 103 |
+| `functional_decomposition` | `view-functional-decomposition` | Functional Decomposition | `docs/architecture/conveyor-strategy/artefacts/functional_decomposition.json` | 92 / 127 |
+| `value_stream_stages` | `view-value-stream-process` | Value Stream | `docs/architecture/conveyor-strategy/artefacts/value_stream_stages.json` | 36 / 56 |
+
+### 10.3 Optional Phase B notation keys (GAP — not authored)
+
+`business_use_case` (Business Use Case Diagram) and `process_flow` (Process Flow Diagram) are
+seeded optional `diagram`/`b`/`hld` non-mandatory keys. Neither has prepared content and none is
+invented: Business Use Case is a UML subject outside this ArchiMate Phase B (`BUSINESS-ARCHITECTURE.md`
+§12); Process Flow is partial — the process map lives in `BUSINESS-ARCHITECTURE.md` §8 and §14 and
+`BUSINESS-VIEWPOINTS.md` mirrors it, but no BPMN process flow is authored (§12). Both are recorded in
+`phase_b.notation` with status **GAP — optional notation key; not authored** (no entries);
+`ADM-B-GAP-02` stays open — live-pending. No use-case or BPMN content is fabricated.
+
+### 10.4 Phase B gaps
+
+| Gap | What is missing | Why it stays a gap | Source |
+|---|---|---|---|
+| `ADM-B-GAP-01` | `business_capability_map` prepared content | **closed 2026-12-22**: seeded mandatory type `business_capability_map` (diagram/b/hld) and the prepared 21-entry capability map in §10.1 and `phase_b.artefacts[0]` over the 21 active capabilities `C-01…C-10`, `C-12…C-22` (`C-11` DEFERRED, excluded), sourced from `BUSINESS-ARCHITECTURE.md` §4, §6, §7, `BUSINESS-VIEWPOINTS.md` (a) and the DRAFT CONVEYOR-STRATEGY model (164 elements / 318 relationships / 5 views); prepared package content only, no live artefact row claimed | `docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md` §4, §6, §7; `docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md`; `docs/architecture/conveyor-strategy/models/business_hld.archimate.json`; `crates/store/src/architecture.rs` `seed_standard_tx` |
+| `ADM-B-GAP-02` | Optional Phase B notation keys `business_use_case` and `process_flow` prepared content | **open — live-pending** (optional, not authored): both keys are seeded diagram/b/hld non-mandatory types; no prepared use-case or BPMN process-flow content exists and none is invented — Business Use Case is a UML subject outside this ArchiMate Phase B and Process Flow has only the Mermaid process map (`BUSINESS-ARCHITECTURE.md` §8, §12, §14; `BUSINESS-VIEWPOINTS.md`); authoring either optional key is an owner decision; no live row or prepared content is claimed | `docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md` §8, §12, §14; `docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md`; `crates/store/src/architecture.rs` `seed_standard_tx` |
+| `ADM-B-GAP-03` | Business-layer view bindings `business_footprint`, `functional_decomposition` and `value_stream_stages` | **closed 2026-12-22**: recorded from the existing authored DRAFT CONVEYOR-STRATEGY bindings `artefacts/business_footprint.json` (`view-business-footprint`) and `artefacts/actor_role_process.json` (`view-actor-role-process`, bound as `business_footprint`), `artefacts/functional_decomposition.json` (`view-functional-decomposition`) and `artefacts/value_stream_stages.json` (`view-value-stream-process`); migration 0282 creates the three `artifact_type` rows and all five model views are bound; prepared package content only, no live row, publish or approval claimed | `docs/architecture/conveyor-strategy/manifest.json`; `docs/architecture/conveyor-strategy/README.md`; `docs/architecture/conveyor-strategy/artefacts/`; `migrations/0282_phase_b_business_artifact_types.sql` |
+| `ADM-B-GAP-04` | Live Phase B artefact rows, published Business-layer model and Board approval | **open — live-pending**: the Phase B model `docs/architecture/conveyor-strategy/models/business_hld.archimate.json` is a DRAFT (164 elements / 318 relationships / 5 views; no content hash, model id, view id or render) and no live `business_capability_map`, `business_footprint`, `functional_decomposition` or `value_stream_stages` artefact row or Architecture Board approval is recorded; prepared package content only. Live acts: `models.validate` / `models.publish` of the Business-layer model and `architecture.artifacts_create` / `architecture.artifacts_approve` by a distinct approver; no live row or approval is claimed | `docs/architecture/conveyor-strategy/README.md`; `migrations/0054_architecture.sql`; `docs/plans/architecture/preliminary/preliminary-phase-assessment.md` §2 |
+
+
+---
+
 # ===== FILE: 05-model/BUSINESS-VIEWPOINTS.md =====
 
 # DRAFT — Business-layer viewpoints (conveyor Phase B)
 
-**Status:** DRAFT model, owner-decided 2026-12-19 (`P-BA-01…P-BA-08`; `../DECISION-REGISTER.md` §2a); mirrors `docs/architecture/conveyor-strategy/models/business_hld.archimate.json` (162 elements, 314 relationships, 5 views; Phase B model, not published, no content_hash). Mermaid node ids drop the hyphen (`BA-01` -> `ba01`); every label starts with its canonical ID. Relationship labels are the model kind; the model direction is `source -> target` (`realization` realizer -> realized; `serving` provider -> consumer; `assignment` holder -> held; `access` user -> object; `triggering` predecessor -> successor; `composition` whole -> part; `flow` sequence).
+**Status:** DRAFT model, owner-decided 2026-12-19 (`P-BA-01…P-BA-08`; `../DECISION-REGISTER.md` §2a); mirrors `docs/architecture/conveyor-strategy/models/business_hld.archimate.json` (164 elements, 318 relationships, 5 views; Phase B model, not published, no content_hash). Mermaid node ids drop the hyphen (`BA-01` -> `ba01`); every label starts with its canonical ID. Relationship labels are the model kind; the model direction is `source -> target` (`realization` realizer -> realized; `serving` provider -> consumer; `assignment` holder -> held; `access` user -> object; `triggering` predecessor -> successor; `composition` whole -> part; `flow` sequence).
 
 **Source:** `BUSINESS-ARCHITECTURE.md`; `00-decisions/02` §3, §3b, §4B; `SPEC V2 §0.1`, `§4.7`, `§8.1`, `§8.3`, `§10.3`; `prior §3.10`; `service-catalogue`; `capability-model`.
 
@@ -9464,6 +11411,429 @@ flowchart LR
 
 ---
 
+# ===== FILE: 05-model/KPI-HEATMAP-VIEW.md =====
+
+# DRAFT — Architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (#3121)
+
+**Package:** `docs/conveyor-strategy-architecture-2026-12-19/` · **Issue:** #3121 ·
+**Status:** **DRAFT package content, authored 2026-12-21** from the owner decisions recorded
+2026-12-19 (`DECISION-REGISTER.md` §2a `P-BA-05`; §2b Table B #8/#9; decision date and adoption
+date 2026-12-19; `03-sources/06-framework-application.md` Table B #8/#9;
+`BUSINESS-ARCHITECTURE.md` §10, §12, §13). This is **not a published `architecture_artifact`**: no
+`content_hash`, no `model_id`, no `view_id`, no `graph_hash`, no `render_sha256`, no database row,
+no new table, no new migration, no new `artifact_type` row and no live `models.*` /
+`architecture.artifacts_*` call. The schema and the profile are unchanged, and neither ArchiMate
+model changes: `05-model/conveyor-target.archimate.json` stays 143 elements / 270 relationships /
+4 views and `docs/architecture/conveyor-strategy/models/business_hld.archimate.json` stays 164
+elements / 318 relationships / 5 views.
+
+**Scope boundary.** The KPI set, the heat-map criteria and the Goal/Objective/Service view are
+authored as package content under `C-07` Measurement and improvement, `C-19` Architecture
+governance and compliance and `C-20` Capability-based planning, as the owner decision `P-BA-05`
+directs. The owner rule is **no target is invented**: a frequency, method or target is recorded only
+where a cited package source states it, and every absent value stays an explicit **GAP** (issue
+#3121 open question 2). The `C-01…C-22` capability vocabulary and the `BS-01…BS-22` business-service
+catalogue are unchanged. The page also does not govern the TOGAF standard's own evolution (The
+Open Group Architecture Forum and how TOGAF's own artefacts change): conveyor implements the ADM
+and governance for the enterprise's own architecture records only — the absence of a
+standard-evolution mechanism is expected scope, not a gap.
+
+**Tags.** **`[S]`** = stated in a cited package source; **`[T]`** = standard framework template
+slot, where the package source names the technique only; **`GAP`** = not evidenced in the package
+sources (never filled by guesswork).
+
+**Sources.** `03-sources/01-deck-togaf-adm-non-agentic.md` and
+`03-sources/02-deck-adm-applied-architecture-capability.md` slide 49 (identical text in both
+decks); `03-sources/03-articles-digest.md` §4 and §5; `DECISION-REGISTER.md` §2a (`P-BA-05`) and
+§2b; `03-sources/06-framework-application.md` Table B #8/#9; `BUSINESS-ARCHITECTURE.md` §5, §6,
+§10, §12, §13; `00-decisions/02-capability-catalogue-decision.md` §3a, §3b;
+`00-decisions/03-data-architecture-evolution.md` §3.3; `01-prior/02-strategy-motivation-analysis.md`
+§3.4, §5; `05-model/OUT-CATALOGUE.md`; `05-model/STRATEGY-ARTEFACTS.md` §4.3; the two model files
+named above and `05-model/README.md`.
+
+## 0. Authored artefacts — counts
+
+| Part | Scenario | Authored artefact | Counts |
+|---|---|---|---|
+| Part 1 | `KPI.1` | Architecture KPI/measure set (§1) | 1 objective; 8 critical success factors; 7 example indicators (`KPI-01…KPI-07`); 5 grounded measures; 0 targets filled (all GAP) |
+| Part 2 | `KPI.2` | Capability heat-map criteria (§2) | 3 heat-map criteria (cost, strategic importance, maturity); 7 assessment criteria; 9 required-data items; 5-step method referenced |
+| Part 3 | `KPI.3` | Goal/Objective/Service view (§3) | 1 objective statement; 12 goals `GO-01…GO-12`; 21 active business services `BS-01…BS-22` (`BS-11` deferred); 37 derived goal↔service links; service metric per goal GAP |
+
+**Remaining gaps:** 8 (`KPI-GAP-01…KPI-GAP-08`, §4). No target, frequency, method, cost, weight
+or metric is filled without a source.
+
+---
+
+## 1. Architecture KPI/measure set (Part 1 — `KPI.1`)
+
+**Owner decision.** Table B #8 "Architecture KPI set (D1 S49; D2 S49)": **ADOPTED** — follow-up
+under `C-07`/`C-19`/`C-20` (`P-BA-05`; `DECISION-REGISTER.md` §2a, §2b;
+`03-sources/06-framework-application.md` Table B #8). **No targets invented in this pack.**
+
+**Source.** Deck 1 slide 49 and deck 2 slide 49 "Architecture performance measures" (both decks
+carry the same text); `BUSINESS-ARCHITECTURE.md` §10 "Measures and KPIs";
+`00-decisions/02` §3b (per-capability consumer procedure / metric column).
+
+### 1.1 Objective `[S]`
+
+> **Objective:** Business and IT configurations that support current and future strategies.
+
+Verbatim from deck 1 slide 49 and deck 2 slide 49. It is the single architecture objective the
+KPI set serves. The package sources define no separate objective ID family: the Driver/Goal/Objective
+catalog in this package is the goals `GO-01…GO-12` (§3; `01-prior/02` §3.4), so separate objective
+ids stay GAP (`KPI-GAP-07`).
+
+### 1.2 Critical success factors (8) `[S]`
+
+Deck 1/2 slide 49 names eight critical success factors; the slide note cites the ResearchGate
+review "A Review of Critical Success Factors of Enterprise Architecture Implementation", which
+emphasises planning, governance, management, communication and support as key factors.
+
+| # | Critical success factor (slide 49) | Area |
+|---:|---|---|
+| 1 | Planning: schedule architecture work and runway | Planning |
+| 2 | Governance: apply principles and waiver controls | Governance |
+| 3 | Management: identify IT opportunities using ROI | Management |
+| 4 | Communication and support across ADM and RCDA | Communication and support |
+| 5 | Documentation and reuse of patterns and blocks | Documentation and reuse |
+| 6 | Stakeholder participation in the process | Stakeholder participation |
+| 7 | Process adoption and continuous improvement | Process adoption |
+| 8 | Architect skills aligned with business needs | Architect skills |
+
+### 1.3 Example indicators — KPI register (7) `[S]`
+
+Slide 49 states the required fields: **"For each KPI: indicator, measurement frequency,
+measurement method and target."** It supplies the seven example indicator names only; no package
+source states a measurement frequency, a measurement method or a target for any of them, so every
+such cell is an explicit **GAP** and no value is invented (`DECISION-REGISTER.md` §2a `P-BA-05`;
+issue #3121 open question 2). The register carries all four fields for every KPI.
+
+| KPI | Indicator `[S]` | Frequency | Method | Target |
+|---|---|---|---|---|
+| `KPI-01` | Application compliance with standards | GAP — no measurement frequency stated | GAP — no measurement method stated | GAP — no target stated in any source |
+| `KPI-02` | Application total cost of ownership | GAP — no measurement frequency stated | GAP — no measurement method stated | GAP — no target stated in any source |
+| `KPI-03` | Application strategic fit | GAP — no measurement frequency stated | GAP — no measurement method stated | GAP — no target stated in any source |
+| `KPI-04` | Application value contribution | GAP — no measurement frequency stated | GAP — no measurement method stated | GAP — no target stated in any source |
+| `KPI-05` | Degree of standardization | GAP — no measurement frequency stated | GAP — no measurement method stated | GAP — no target stated in any source |
+| `KPI-06` | Functional redundancy | GAP — no measurement frequency stated | GAP — no measurement method stated | GAP — no target stated in any source |
+| `KPI-07` | Total number of applications | GAP — no measurement frequency stated | GAP — no measurement method stated | GAP — no target stated in any source |
+
+### 1.4 Grounded measures present today `[S]`
+
+`BUSINESS-ARCHITECTURE.md` §10 names the measures grounded in the package today; `00-decisions/02`
+§3b also carries a per-capability consumer procedure / metric column. They are recorded here in
+the same four-field register without inventing a frequency or a target.
+
+| Measure | Indicator / reading `[S]` | Frequency | Method (source-stated) | Target | Source |
+|---|---|---|---|---|---|
+| Benefit-profile measurements | benefit profile six mandatory field groups: identification & purpose; performance/baseline/target/method/value; cost; conditions; uncertainty & dependencies; responsibility & attribution | GAP — no measurement frequency stated | benefit-profile measurement fields (performance, baseline, target, method, value) | GAP — no architecture KPI target invented; per-benefit targets live in `benefit_profile` rows | `BUSINESS-ARCHITECTURE.md` §10; `SPEC V2` §8.3 |
+| Coverage/evidence rows | coverage and evidence rows (the coverage record is a gitignored build product checked by `scripts/build-coverage.py --check`) | GAP — no measurement frequency stated | coverage and evidence rows recorded per row | GAP — no target stated in any source | `BUSINESS-ARCHITECTURE.md` §10; `DECISION-REGISTER.md` §1a R-16 |
+| Compliance-review coverage | 100 of 151 live delivery contracts lack a compliance review (measured 2026-12-16; G-07) | GAP — no measurement frequency stated | count of live delivery contracts lacking a compliance review over live delivery contracts | GAP — no target stated in any source | `BUSINESS-ARCHITECTURE.md` §10; `01-prior/02` §5 G-07; `00-decisions/02` §3b C-19 |
+| Refusal counts | gate refusal counts | GAP — no measurement frequency stated | count of gate refusals (`00-decisions/02` §3b C-19) | GAP — no target stated in any source | `BUSINESS-ARCHITECTURE.md` §10; `00-decisions/02` §3b C-19 |
+| Metering/billing rows | metering and billing rows (RES-05, TS-09) | GAP — no measurement frequency stated | metering and billing rows | GAP — no target stated in any source | `BUSINESS-ARCHITECTURE.md` §10, §2 |
+
+### 1.5 Capability frame (`C-07` / `C-19` / `C-20`) `[S]`
+
+The owner adopted the KPI set as a follow-up under `C-07`, `C-19` and `C-20`
+(`DECISION-REGISTER.md` §2a `P-BA-05`; `BUSINESS-ARCHITECTURE.md` §13). Each capability's
+consumer procedure / metric is named in `00-decisions/02` §3b.
+
+| Capability | Role in the KPI set | Consumer procedure / metric (`00-decisions/02` §3b) |
+|---|---|---|
+| `C-07` Measurement and improvement | Owns the measurement loop that baselines activity, measures deviation and records the adoption decision (CMMI-5 loop) | `metrics.*`, `evals.*`, `kata.*`, `coach.*`; B11 measurement-before-adoption |
+| `C-19` Architecture governance and compliance | Owns governance readings: compliance-review coverage and refusal counts | `architecture.reviews_record`, `architecture.waivers_*`, `board_decide`, `phases_advance`; compliance-review coverage (100 of 151 live contracts lack one — G-07) + refusal counts |
+| `C-20` Capability-based planning | Owns the planning-unit readings (capability catalogue, value streams, courses of action) and the capability→project/benefit read | `capabilities.list`, `capabilities.get`, `capability_domains.list`, `value_streams.*`, `portfolio.in_flight`; `capabilities.portfolio` (NEW) |
+
+No target is invented for any KPI; every frequency, method and target cell without a source is an
+explicit **GAP** (`KPI-GAP-01`, `KPI-GAP-02`).
+
+---
+
+## 2. Capability heat-map criteria (Part 2 — `KPI.2`)
+
+**Owner decision.** Table B #9 "Capability heat-map assessment (articles §4, §5)": **ADOPTED** —
+follow-up under `C-07`/`C-19`/`C-20` (`P-BA-05`; `DECISION-REGISTER.md` §2a, §2b;
+`03-sources/06-framework-application.md` Table B #9). Note: fund cost/importance data; author
+criteria in the follow-up unit.
+
+**Source.** `03-sources/03-articles-digest.md` §4 "Relating Capabilities to Strategy and Business
+Model" and §5 "Business Capabilities Guide: What They Are and How to Map Them";
+`BUSINESS-ARCHITECTURE.md` §4, §5; `00-decisions/02` §3a, §3b;
+`00-decisions/03-data-architecture-evolution.md` §3.3; `05-model/STRATEGY-ARTEFACTS.md` §4.3
+(five-step method).
+
+### 2.1 Heat-map channels (articles §4) `[S]`
+
+| Channel | Source-stated rule (articles §4) | Required data | Conveyor status today |
+|---|---|---|---|
+| Fill colour | Total IT cost per capability (dark blue high, light blue low): a roll-up of operational cost of existing systems (run) plus investment in new IT (change), allocated across capabilities according to how much the customer uses those systems | operational cost of existing systems (run); investment in new IT (change); system → capability allocation; customer-usage allocation factor | GAP — no IT run/change cost per capability in any source; existing cost measures are benefit-profile cost groups, metering/billing rows and `B10 BL-04 cost per deliverable` (`00-decisions/02` §3b C-12); the Application and Technology layers are an open gap (`05-model/README.md` gap 4) (`KPI-GAP-03`) |
+| Line width | Strategic importance = a weighted average of a capability's relevance against the company's five strategic, long-term goals | the company's strategic long-term goals; a relevance weight per capability and goal; weighted-average method | PARTIAL — goals `GO-01…GO-12` exist and capability→goal traces are stored as `capability.meta.goals` (`00-decisions/02` §3b); the article's five-goal selection and any relevance weights are not in any source — GAP (`KPI-GAP-04`) |
+| Use | Used by the company's program portfolio board in IT investment planning | portfolio-board review consumer | GAP — no conveyor heat map or portfolio-board review is authored; this page is package content only (`KPI-GAP-06`) |
+
+### 2.2 Assessment criteria (articles §4, §5) `[S]`
+
+Articles §5: capabilities are assessed using criteria such as **efficiency, priority, complexity,
+maturity, strategic importance, and adaptability**. The articles §5 heat-map approach: colour
+scores capabilities against a criterion such as maturity or strategic importance; comparing views
+finds capabilities critical to a goal with the largest gaps. Suggested approach: (i) ask how
+important each capability is to a specific business goal; (ii) compare current maturity with the
+required level across people, processes, technology, and information; (iii) assess how readily the
+capability adapts to changes in demand, regulation, or customer needs. Airport baggage-delay
+example: a maturity gap identifies a concrete issue before investing.
+
+| Criterion | Source-stated definition / approach | Required data | Conveyor status today |
+|---|---|---|---|
+| Cost | articles §4 fill colour: total IT cost per capability = operational cost of existing systems (run) + investment in new IT (change), allocated by how much the customer uses those systems | run cost per existing system; change investment per new IT; system → capability allocation; customer-usage allocation factor | GAP — no IT cost per capability in any source (`KPI-GAP-03`) |
+| Strategic importance | articles §4 line width: weighted average of a capability's relevance against the company's five strategic, long-term goals; articles §5: ask how important each capability is to a specific business goal | goal set; relevance weight per capability and goal; weighted-average method | PARTIAL — goals `GO-01…GO-12` and capability→goal traces exist (`capability.meta.goals`, `00-decisions/02` §3b); no five-goal selection or relevance weights — GAP (`KPI-GAP-04`) |
+| Maturity | articles §5: compare current maturity with the required level across people, processes, technology, and information | as-is maturity; required (to-be) level; four-dimension evidence (people, processes, technology, information) | PARTIAL — per-capability `meta.maturity:{as_is,to_be}` 0–5 (`00-decisions/03` §3.3) and the as-is→to-be column in `00-decisions/02` §3a (target 3, 4 or 5 per active capability); the four-dimension breakdown is GAP (`KPI-GAP-05`) |
+| Efficiency | named in articles §5 (criteria list; step 5: assess capabilities by priority, complexity, and efficiency); no definition stated | assessment data | GAP — no definition or data in any source (`KPI-GAP-05`) |
+| Priority | named in articles §5 (criteria list; step 5); no definition stated | assessment data | GAP — no definition or data in any source (`KPI-GAP-05`) |
+| Complexity | named in articles §5 (criteria list; step 5); no definition stated | assessment data | GAP — no definition or data in any source (`KPI-GAP-05`) |
+| Adaptability | articles §5: assess how readily the capability adapts to changes in demand, regulation, or customer needs | changes in demand, regulation, or customer needs | GAP — approach named only; no data in any source (`KPI-GAP-05`) |
+
+### 2.3 Required data named
+
+| # | Required data item | Required for | Source stating it | Status in conveyor today |
+|---:|---|---|---|---|
+| 1 | Operational cost of existing systems (run) per system | cost / fill colour | articles §4 | GAP — no IT run cost per capability in any source (`KPI-GAP-03`) |
+| 2 | Investment in new IT (change) per system | cost / fill colour | articles §4 | GAP — no change investment per capability in any source (`KPI-GAP-03`) |
+| 3 | System → capability allocation and customer-usage allocation factor | cost / fill colour | articles §4 | GAP — Application layer is an open gap; no system-usage allocation exists (`KPI-GAP-03`) |
+| 4 | The company's strategic long-term goals (the article's five-goal example) | strategic importance / line width | articles §4 | PARTIAL — goals `GO-01…GO-12` exist (`01-prior/02` §3.4); a five-goal subset for conveyor is not stated in any source — GAP (`KPI-GAP-04`) |
+| 5 | Capability → goal relevance weights | strategic importance / line width | articles §4 | GAP — capability→goal trace exists as a list (`capability.meta.goals`, `00-decisions/02` §3b); no relevance weight is stated (`KPI-GAP-04`) |
+| 6 | As-is maturity and required (to-be) level per capability | maturity | articles §5; `00-decisions/02` §3a; `00-decisions/03` §3.3 | PRESENT at capability level — as-is→to-be column in `00-decisions/02` §3a; `meta.maturity:{as_is,to_be}` 0–5 in `00-decisions/03` §3.3 (21 active capabilities) |
+| 7 | Maturity evidence across people, processes, technology, and information | maturity | articles §5 | GAP — not in any source (`KPI-GAP-05`) |
+| 8 | Efficiency, priority and complexity assessments | efficiency / priority / complexity | articles §5 (criterion list; step 5) | GAP — criteria named only; no measure or data (`KPI-GAP-05`) |
+| 9 | Adaptability inputs — changes in demand, regulation, or customer needs | adaptability | articles §5 | GAP — approach named only; no data (`KPI-GAP-05`) |
+
+### 2.4 Five-step method `[S]`
+
+Articles §5 gives the five-step capability identification method (define the scope; identify
+capabilities; organize into levels; validate with business owners; link supporting applications),
+authored in `05-model/STRATEGY-ARTEFACTS.md` §4.3 and not duplicated here. Heat-map assessment
+applies at steps 3–5: connect applications to capabilities and analyse, with indicators such as
+application lifecycle and business criticality supporting portfolio decisions; validate with
+business owners; link supporting applications — assess capabilities by priority, complexity and
+efficiency, identify projects that create or transform capabilities, and place them on a strategic
+roadmap. Articles §5 FAQ describes the heat map as "a visual tool showing relationships between
+capabilities and factors such as goals, processes, and organizational structures, highlighting
+high- and low-performance areas for resource focus". No heat-map render, colour scale or published
+artefact is authored here — GAP (`KPI-GAP-06`).
+
+---
+
+## 3. Goal/Objective/Service view (Part 3 — `KPI.3`)
+
+**Owner decision.** `P-BA-05` — adopt the Goal/Objective/Service view as a follow-up under
+`C-07`/`C-19`/`C-20` (`DECISION-REGISTER.md` §2a; `BUSINESS-ARCHITECTURE.md` §13).
+`BUSINESS-ARCHITECTURE.md` §12 records the TOGAF Phase B Diagram Goal/Objective/Service as
+**DECIDED 2026-12-19** — adopt as follow-up; **service metric per goal not yet authored**.
+
+**Source.** `05-model/conveyor-target.archimate.json` goal elements `GO-01…GO-12`
+(`01-prior/02` §3.4); `docs/architecture/conveyor-strategy/models/business_hld.archimate.json`
+business-service elements `BS-01…BS-22` (21 active; `BS-11` deferred) and their 21
+`business_service -[realization]-> capability` edges (`BUSINESS-ARCHITECTURE.md` §6; `TRACEABILITY.md`
+(h.1)); `00-decisions/02-capability-catalogue-decision.md` §3b capability→goal trace
+(`capability.meta.goals`); deck 1/2 slide 49 objective; `05-model/VIEWPOINTS.md` (h).
+
+### 3.1 Objective `[S]`
+
+The objective is the slide 49 statement "Business and IT configurations that support current and
+future strategies" (§1.1). No separate Objective ID family is defined in the package sources; the
+Driver/Goal/Objective catalog in this package is the goals `GO-01…GO-12` plus drivers, and
+separate objective ids stay GAP (`KPI-GAP-07`).
+
+### 3.2 Trace rule — derived only, never an invented edge `[S]`
+
+- **Service → capability:** each active business service `BS-nn` realizes its capability `C-nn`
+  (`BUSINESS-ARCHITECTURE.md` §6; the business model carries 21 `realization` edges;
+  `TRACEABILITY.md` (h.1)). `BS-11` Sales and `C-11` are DEFERRED and excluded.
+- **Capability → goal:** each active capability traces to the goals in `00-decisions/02` §3b
+  (`Motivation (GO / OUT)` column, the GO list before the semicolon; stored as
+  `capability.meta.goals` on each capability element in both models).
+- **View link:** a goal is linked to a service in this view **when the service realizes a
+  capability whose `meta.goals` names the goal**. The view states no direct
+  `business_service → goal` edge in any source, and none is invented. The view is a derivation over the two stated links.
+  It adds no ArchiMate element, relationship or view to either model (`KPI-GAP-08`).
+
+The derivation links all 12 goals and all 21 active services — 37 goal↔service links.
+
+### 3.3 Goal → services matrix `[S]`
+
+| Goal | Goal name (`01-prior/02` §3.4) | Serving business services (via capability) | Capabilities | Service metric per goal |
+|---|---|---|---|---|
+| `GO-01` | GO-01 Auditable decisions (B1) | `BS-02`, `BS-04`, `BS-05`, `BS-06`, `BS-16`, `BS-18`, `BS-19`, `BS-21`, `BS-22` | `C-02`, `C-04`, `C-05`, `C-06`, `C-16`, `C-18`, `C-19`, `C-21`, `C-22` | GAP — service metric per goal not yet authored |
+| `GO-02` | GO-02 One model, one store; jobs not code paths (B5, B6) | `BS-22` | `C-22` | GAP — service metric per goal not yet authored |
+| `GO-03` | GO-03 Governed delivery-item completion | `BS-04`, `BS-09` | `C-04`, `C-09` | GAP — service metric per goal not yet authored |
+| `GO-04` | GO-04 Benefits realised against frozen baselines | `BS-03`, `BS-20`, `BS-21` | `C-03`, `C-20`, `C-21` | GAP — service metric per goal not yet authored |
+| `GO-05` | GO-05 Self-development under own gates (B3) | `BS-07`, `BS-09` | `C-07`, `C-09` | GAP — service metric per goal not yet authored |
+| `GO-06` | GO-06 CMMI-5 loop standing (B11) | `BS-07`, `BS-16` | `C-07`, `C-16` | GAP — service metric per goal not yet authored |
+| `GO-07` | GO-07 Tool estate governed through one broker (B2) | `BS-08` | `C-08` | GAP — service metric per goal not yet authored |
+| `GO-08` | GO-08 Pull-based marketing and sales on governed runs (B8) | `BS-10`, `BS-12`, `BS-13`, `BS-14`, `BS-15` | `C-10`, `C-12`, `C-13`, `C-14`, `C-15` | GAP — service metric per goal not yet authored |
+| `GO-09` | GO-09 Strategy-to-completed-work-package outcome chain | `BS-01`, `BS-02`, `BS-03`, `BS-05`, `BS-06`, `BS-18`, `BS-20` | `C-01`, `C-02`, `C-03`, `C-05`, `C-06`, `C-18`, `C-20` | GAP — service metric per goal not yet authored |
+| `GO-10` | GO-10 Public, reviewable design record (B4) | `BS-15` | `C-15` | GAP — service metric per goal not yet authored |
+| `GO-11` | GO-11 Tenant-owned model and three surfaces; agent platform MCP-only (B12) | `BS-17` | `C-17` | GAP — service metric per goal not yet authored |
+| `GO-12` | GO-12 Predictable delivery (B6) | `BS-01`, `BS-17`, `BS-22` | `C-01`, `C-17`, `C-22` | GAP — service metric per goal not yet authored |
+
+### 3.4 Service → goal matrix `[S]`
+
+| Service | Business service (`BUSINESS-ARCHITECTURE.md` §6) | Capability | Goals served | Source |
+|---|---|---|---|---|
+| `BS-01` | Portfolio and programme management | `C-01` | `GO-09`, `GO-12` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
+| `BS-02` | Enterprise architecture design (ADM) | `C-02` | `GO-01`, `GO-09` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
+| `BS-03` | Project delivery | `C-03` | `GO-04`, `GO-09` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
+| `BS-04` | Work-package completion | `C-04` | `GO-01`, `GO-03` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
+| `BS-05` | Decision forums | `C-05` | `GO-01`, `GO-09` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
+| `BS-06` | Accountability assignment (RACI) | `C-06` | `GO-01`, `GO-09` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
+| `BS-07` | Measurement and improvement | `C-07` | `GO-05`, `GO-06` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
+| `BS-08` | Tool governance | `C-08` | `GO-07` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
+| `BS-09` | Software delivery and operations | `C-09` | `GO-03`, `GO-05` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
+| `BS-10` | Marketing | `C-10` | `GO-08` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
+| `BS-12` | Content production | `C-12` | `GO-08` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
+| `BS-13` | Content analysis | `C-13` | `GO-08` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
+| `BS-14` | Website review and redesign | `C-14` | `GO-08` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
+| `BS-15` | Web presence | `C-15` | `GO-08`, `GO-10` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
+| `BS-16` | Knowledge and memory | `C-16` | `GO-01`, `GO-06` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
+| `BS-17` | Agent integration | `C-17` | `GO-11`, `GO-12` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
+| `BS-18` | Strategy and motivation modelling | `C-18` | `GO-01`, `GO-09` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
+| `BS-19` | Architecture governance and compliance | `C-19` | `GO-01` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
+| `BS-20` | Capability-based planning | `C-20` | `GO-04`, `GO-09` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
+| `BS-21` | Benefits realisation management | `C-21` | `GO-01`, `GO-04` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
+| `BS-22` | Data architecture and ownership | `C-22` | `GO-01`, `GO-02`, `GO-12` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
+
+### 3.5 Boundaries, deferred elements and gaps
+
+- **Deferred, excluded:** `BS-11` Sales / `C-11` Sales / `ST-14` Sales are DEFERRED and absent
+  from the active model (`DECISION-REGISTER.md` R-11; `BUSINESS-ARCHITECTURE.md` §6); no service
+  or goal link exists for them.
+- **Coverage:** all 12 goals `GO-01…GO-12` have at least one serving business service and all 21
+  active business services serve at least one goal — 37 goal↔service links (§3.3–§3.4).
+- **Service metric per goal:** GAP — `BUSINESS-ARCHITECTURE.md` §12 records "service metric per
+  goal not yet authored"; no metric is invented (`KPI-GAP-07`).
+- **Model boundary:** the Phase B business model carries no `goal` elements and the
+  Motivation/Strategy model carries no Business-layer elements (`05-model/README.md` gap 4), so
+  the view is package content — no new model element, edge, view, hash or database row
+  (`KPI-GAP-08`).
+
+---
+
+## 4. Gap register and verification
+
+| Gap | Artefact | What is missing | Why it stays a gap |
+|---|---|---|---|
+| KPI-GAP-01 | `KPI.1` | frequency, method and target for the 7 slide-49 example indicators `KPI-01…KPI-07` | slide 49 names the four required fields but supplies the indicator names only; no source states the rest; owner decision: no target invented |
+| KPI-GAP-02 | `KPI.1` | frequency and target for the 5 grounded measures present today (compliance-review coverage has one measured reading, 100 of 151 on 2026-12-16) | `BUSINESS-ARCHITECTURE.md` §10 names the measures only; no source states a measurement frequency or target |
+| KPI-GAP-03 | `KPI.2` | cost data: operational cost of existing systems (run), investment in new IT (change), and customer-usage allocation per capability | articles §4 states the roll-up method; conveyor has no IT cost per capability and the Application/Technology layers are an open gap |
+| KPI-GAP-04 | `KPI.2` | strategic-importance data: the company's five strategic long-term goals and capability→goal relevance weights | articles §4 describes a weighted average; conveyor has goals `GO-01…GO-12` and capability→goal traces but no five-goal selection or weights |
+| KPI-GAP-05 | `KPI.2` | maturity evidence across people, processes, technology, and information; efficiency, priority, complexity and adaptability assessments | articles §5 names the criteria and approach only; no data exists in any source |
+| KPI-GAP-06 | `KPI.2` | a rendered/published heat map and portfolio-board review | package content only; no heat-map view, render, hash, database row or live `models.*` / `architecture.artifacts_*` call |
+| KPI-GAP-07 | `KPI.3` | separate Objective ID family; service metric per goal | no objective inventory outside `GO-01…GO-12`; `BUSINESS-ARCHITECTURE.md` §12 records "service metric per goal not yet authored" |
+| KPI-GAP-08 | `KPI.3` | a live model-backed Goal/Objective/Service view (new ArchiMate elements/edges/view) | the Phase B model has no goal elements and the Motivation/Strategy model has no Business-layer elements; the view is a package derivation only — no model or schema change |
+
+**Verification (offline, no network, no database, no cargo compile):**
+
+```sh
+python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_kpi_heatmap_view.py
+python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py
+python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py
+python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_business_model.py
+bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1
+bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.2
+bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.3
+```
+
+`05-model/check_kpi_heatmap_view.py` checks this page's structure, counts, source citations, the
+no-invented-target rule, the required-data names, the derived Goal↔Service matrix recomputed from
+the two models, and that no legacy principle id appears; `arch_kpi_heatmap_view.sh` checks each
+scenario id and runs a negative fixture that proves the checker refuses a tampered copy.
+
+
+---
+
+# ===== FILE: 05-model/OUT-CATALOGUE.md =====
+
+# DRAFT — OUT catalogue authored from the package sources (#3119)
+
+**Status:** DRAFT machine-readable-input companion to `conveyor-target.archimate.json` (input to
+C-U9). It is **not** a published artefact and creates no `content_hash`, `model_id`, `view_id`,
+`graph_hash` or database row.
+
+**Owner decision (2026-12-19; `../DECISION-REGISTER.md` §2b, GAP-06):** author the full OUT
+catalogue from the package sources now before C-U9 publishes; the four documented labels are
+confirmed; undefined ids stay explicit GAP.
+
+## Rule
+
+The catalogue is authored only from the package sources:
+
+- `01-prior/02-strategy-motivation-analysis.md` §4 chains 1–4 (the four chain diagrams and their text);
+- `00-decisions/02-capability-catalogue-decision.md` §3b (the capability trace table's `Motivation (GO / OUT)` column);
+- `00-decisions/03-data-architecture-evolution.md` §3.1 (the target graph's `outcome -[realization]-> goal` pin);
+- `01-prior/01-strategy-motivation-report-plan.md` §4 inventory and key chains (the only place the wider `OUT-xx` range is named);
+- `seed/programme-definition.json` `links` (the 15 benefit links that carry operational-outcome labels `O1…O12`);
+- `../BUSINESS-ARCHITECTURE.md` §5 (the value-stream outcome column).
+
+No label, element or edge is invented. An id with no label or definition in a source is recorded
+below as an explicit **GAP**, not modelled, and gets no `out_*` element.
+
+## Confirmed OUT catalogue (four documented labels)
+
+| OUT id | Confirmed label | Operational outcome label (`seed/programme-definition.json`) | Goal edge(s) in the model | Source |
+|---|---|---|---|---|
+| `OUT-04` | Every decision auditable | `O3 Every decision is auditable` | `out-04 -[realization]-> go-01` (chain 1) and `out-04 -[realization]-> go-04` (chain 3) — both kept per `DECISION-REGISTER.md` §2b GAP-08 | `01-prior/02` §4 chain 1 and chain 3; `00-decisions/02` §3b (C-01, C-02, C-03, C-18, C-19, C-21 `OUT-04 → GO-01`, C-21 conflict); `../BUSINESS-ARCHITECTURE.md` §5 |
+| `OUT-05` | Conveyor runs itself | `O5 The conveyor develops and operates itself` | `out-05 -[realization]-> go-05` (chain 2); no value stream realizes `OUT-05` (GAP-07) | `01-prior/02` §4 chain 2; `00-decisions/02` §3b (C-09 `OUT-05 → GO-05`) |
+| `OUT-07` | Marketing and sales run on governed runs | `O8 Marketing and sales run on governed runs` | `out-07 -[realization]-> go-08` (chain 4) | `01-prior/02` §4 chain 4; `00-decisions/02` §3b (C-10, C-11, C-12 `OUT-07 → GO-08`); `../BUSINESS-ARCHITECTURE.md` §5 |
+| `OUT-10` | Configuration changes measured | `O11 Configuration changes are measured and adopted on evidence` | `out-10 -[realization]-> go-06` (chain 2) | `01-prior/02` §4 chain 2; `00-decisions/02` §3b (C-07 `OUT-10 → GO-06`); `../BUSINESS-ARCHITECTURE.md` §5 |
+
+Each confirmed element in `conveyor-target.archimate.json` carries
+`meta.catalogue_status` starting `CONFIRMED`, `meta.operational_outcome` with the exact
+`seed/programme-definition.json` label above, and `meta.source` citing the label source.
+
+## Explicit GAP — OUT ids with no definition in any source
+
+`01-prior/01-strategy-motivation-report-plan.md` §4 lists `OUT-xx (in chains: OUT-02…05, 07…10)`
+and its key-chain sentence (same section) says `VS-03` "realizes `OUT-07…09` → `GO-08`". Those
+are range/narrative mentions only: no label, definition, value stream or goal binding is stated
+for the ids below anywhere in the package or in `seed/programme-definition.json`.
+
+| OUT id | Why it stays GAP | No element? |
+|---|---|---|
+| `OUT-02` | Named only in the `OUT-02…05` inventory range (`01-prior/01` §4); no label or definition in any source | yes — not modelled |
+| `OUT-03` | Named only in the `OUT-02…05` inventory range (`01-prior/01` §4); no label or definition in any source | yes — not modelled |
+| `OUT-08` | Named only in the `OUT-07…09` narrative line (`01-prior/01` §4) "`OUT-07…09` → `GO-08`"; no label or definition in any source | yes — not modelled |
+| `OUT-09` | Named only in the `OUT-07…09` narrative line (`01-prior/01` §4) "`OUT-07…09` → `GO-08`"; no label or definition in any source | yes — not modelled |
+
+`OUT-01`, `OUT-06`, `OUT-11` and higher are not named by any package source; they are undefined
+and excluded (also explicit GAP, with no element). `check_model.py` rejects any `out-*` element
+outside the four confirmed keys so an undefined id can never be added by guesswork.
+
+## Operational outcomes in `seed/programme-definition.json` (no invented OUT mapping)
+
+The 15 `links` rows carry 12 distinct operational-outcome labels `O1…O12`. Only four have a
+documented `OUT-xx` id in the package sources (the confirmed table above). The other eight have
+no `OUT-xx` id assigned by any source; they are **not** mapped by guesswork:
+
+| Operational outcome label (source) | Documented OUT id |
+|---|---|
+| `O1 One model, one store` | none in any source — GAP |
+| `O2 Jobs, not code paths` | none in any source — GAP |
+| `O3 Every decision is auditable` | `OUT-04` (`01-prior/02` §4 chains 1 and 3) |
+| `O4 Every tool is governed` | none in any source — GAP |
+| `O5 The conveyor develops and operates itself` | `OUT-05` (`01-prior/02` §4 chain 2) |
+| `O6 The public can see and challenge the design` | none in any source — GAP |
+| `O7 Meetings decide with the affected departments` | none in any source — GAP |
+| `O8 Marketing and sales run on governed runs` | `OUT-07` (`01-prior/02` §4 chain 4) |
+| `O9 Website content is authored, reviewed and published through one governed path` | none in any source — GAP |
+| `O10 Content production is registered, metered and budgeted` | none in any source — GAP |
+| `O11 Configuration changes are measured and adopted on evidence` | `OUT-10` (`01-prior/02` §4 chain 2) |
+| `O12 The agent platform integrates through one governed boundary` | none in any source — GAP |
+
+`seed/programme-definition.json` stays frozen (`00-decisions/03-data-architecture-evolution.md`
+§3.3); `benefits.trace` resolves `operational_outcome` text to model element `meta.key`/`name`
+at read time and returns `unlinked[]` for an unresolved reference, never guessing (C-U5).
+
+
+---
+
 # ===== FILE: 05-model/README.md =====
 
 # DRAFT — conveyor target Motivation & Strategy ArchiMate model and viewpoints
@@ -9478,18 +11848,32 @@ this directory stays an offline draft until C-U9 picks it up and publishes the p
 
 | File | What it is |
 |---|---|
-| `conveyor-target.archimate.json` | DRAFT ArchiMate 3.2 model (`model-artefacts/v1`, `language="archimate"`, `language_version="3.2"`, `phase_code="a"`): 143 elements, 141 relationships, 4 `archimate_view` objects |
+| `conveyor-target.archimate.json` | DRAFT ArchiMate 3.2 model (`model-artefacts/v1`, `language="archimate"`, `language_version="3.2"`, `phase_code="a"`): 143 elements, 270 relationships, 4 `archimate_view` objects |
+| `OUT-CATALOGUE.md` | DRAFT **OUT catalogue** authored from the package sources (#3119): four confirmed labels with sources and goal edges; undefined `OUT-xx` ids stay explicit GAP; the `seed/programme-definition.json` operational outcomes are mapped only where a source states the id |
+| `STRATEGY-ARTEFACTS.md` | DRAFT **Table C strategy artefacts** authored from the package sources (#3116): Business Model Canvas by planning horizon (3 canvases `H1…H3` × 9 blocks), three-horizon planning + SWOT/Balanced Scorecard `[T]` templates, strategic-workshop sequence (4 inputs, 3 workshops), Enterprise Continuum (ABB/SBB/deployed solutions; 3 approaches) and industry capability templates (BIAN, Business Architecture Guild); 9 `TC-GAP-01…TC-GAP-09` rows; reference package content only — no model element, edge, table or migration |
+| `check_strategy_artefacts.py` | Offline stdlib Python checker for `STRATEGY-ARTEFACTS.md` (`python3 05-model/check_strategy_artefacts.py`; exit 0 = PASS, exit 1 = errors). Optional path argument (negative fixtures); verifies structure, counts, source citations, the no-invented-content GAP rule and the profile facts (61 kinds / 11 relationships) |
+| `KPI-HEATMAP-VIEW.md` | DRAFT **architecture KPI set, capability heat-map criteria and Goal/Objective/Service view** authored from the package sources (#3121): the slide-49 KPI/measure set under `C-07`/`C-19`/`C-20` (1 objective, 8 critical success factors, 7 example indicators `KPI-01…KPI-07`, 5 grounded measures; every frequency/method/target GAP — no target invented), the capability heat-map criteria (cost, strategic importance, maturity + efficiency/priority/complexity/adaptability; 9 required-data items; five-step method) and the Goal/Objective/Service view (12 goals `GO-01…GO-12` ↔ 21 active business services via capability, 37 derived links; service metric per goal GAP); 8 `KPI-GAP-01…KPI-GAP-08` rows; reference package content only — no model element, edge, view, table or migration |
+| `check_kpi_heatmap_view.py` | Offline stdlib Python checker for `KPI-HEATMAP-VIEW.md` (`python3 05-model/check_kpi_heatmap_view.py`; exit 0 = PASS, exit 1 = errors). Optional path argument (negative fixtures); verifies structure, counts, source citations, the no-invented-target GAP rule, required data names, the derived Goal↔Service matrix recomputed from the two models, model counts unchanged and no legacy principle ids |
+| `ADM-PHASES.md` | DRAFT **ADM phase coverage content** authored from the package and repository sources (#3157; session 19 2026-12-22, session 20 2026-12-22, expanded 2026-12-22 Preliminary, Phase C and Phase B): Phase D technology baseline (18 items) and technology target (12 items), `technology_standards` (20 entries), `technology_portfolio` (30 entries), the two matrices and the `CONVEYOR-TECHNOLOGY` model (37/17/3); Phase E reconciliation of prior `COA-N1…COA-N6` (6 CLOSED dispositions), `gap_analysis` (`G-01…G-12`), `candidate_solutions` (`COA-01…COA-07`, 24 realization edges), `project_context_diagram` (14) and `benefits_diagram` (14); Phase F `implementation_migration_plan` catalogue (26 entries: evolution phases 0–4 `IMP-00…04`, waves 1–4 `WAVE-1…4`, measured migration files `MIG-01…08`, plateau roadmap `PL-01…09`; highest committed migration 0289 at HEAD `3ac1bab42d`); Phase G `compliance_review` catalogue (13 entries `CR-01…CR-13`: six compliance levels, review/waiver/PDCA calendar, gate refusals, adopted governance baseline, prepared #3185 live acts, contract chain); Phase H change triggers (7), `CHG-01` and artefacts, prepared `request_for_architecture`, nine-block Lean Canvas; Phase A prepared Statement of Architecture Work (prepared, live-pending approval), `stakeholder_map` (8 entries, 11 authored influence edges), `requirements_catalog` (22 entries, RQ types assigned), `driver_goal_objective` (12) and `solution_concept` (8); Phase B prepared `business_capability_map` (21 active capabilities `C-01…C-10`, `C-12…C-22`; `C-11` deferred), optional Business-layer view bindings `business_footprint`, `functional_decomposition`, `value_stream_stages` (4 entries / 5 bound views) and optional notation keys `business_use_case`/`process_flow` recorded GAP/not authored; Preliminary live-adopted `conveyor-software-delivery` v3 `adm_profile` content, 34-term terminology register (`TERM-01…TERM-34`), architecture capability project plan (5 ARCH projects, 11 milestones `MS-01…MS-11`, 28 work packages `WP-01…WP-28`, 6 roles, 2 capabilities) and the seeded mandatory `principles_catalog`, `principle_derivation` and `principle_realization` (33 entries each); Phase C `conceptual_data` (10 entries `CD-01…CD-10`), `logical_data` (12 entries `LD-01…LD-12`), `data_dissemination` (10 entries `DD-01…DD-10`) and the mandatory `data_entity_catalog` (13 bounded-context entries) with the measured committed-HEAD `3ac1bab42d` state (370 tables, 13 contexts, 4612 columns, 1753 glossary terms, 284 committed migration files ending 0289); 53 gap rows `ADM-P/C/D/E/F/G/H/A/B-GAP-*` (33 closed, 20 live-pending); prepared package content only — no live row, approval, table or migration; 26 authored model edges (model 143/270/4) |
+| `ADM-PHASE-ARTEFACTS.json` | DRAFT machine-readable companion (`schema: adm-phase-artefacts/v1`) for `ADM-PHASES.md` (#3157): technology baseline/target, populated artefact entries, COA reconciliation, change triggers, prepared contracts, `phase_b` (`business_capability_map` 21 entries, the optional Business-layer view bindings, notation keys, 4 gaps), `phase_f` (`implementation_migration_plan`, measured migration state, gate, 4 gaps), `phase_g` (`compliance_review`, 7 gaps), `phase_preliminary` (live-adopted `adm_profile` content, terminology register, capability project plan, the three mandatory principle artefacts, 7 gaps) and `phase_c` (measured state, `conceptual_data`/`logical_data`/`data_dissemination`, `data_entity_catalog` 13 entries, 7 gaps); no `content_hash`, no DB row or approval |
+| `check_adm_phases.py` | Offline stdlib Python checker for `ADM-PHASES.md` and `ADM-PHASE-ARTEFACTS.json` (`python3 05-model/check_adm_phases.py`; exit 0 = PASS, exit 1 = errors). Optional JSON path argument (negative fixtures); verifies the seeded artefact standard, contract kinds, source citations, model edges, Phase B (`ADMC.6`) artefact structure/view bindings/notation keys and gaps, Phase F/G artefact structure and grounded entries, measured migration state, COMPLIANCE_LEVELS, gate refusal codes, evidence.json counts, the Preliminary `adm_profile` content against the `profile_get` receipt and the `adm_profile` schema, the 34 terminology terms and their quotes, the capability project plan against `PROGRAMME.md`, the three mandatory Preliminary principle artefacts, the three Phase C seeded diagram types plus `data_entity_catalog` and committed-HEAD measured counts, 53-row closure state (33 closed, 20 live-pending), mandatory seeded artefact-type coverage (each mandatory key has prepared content or a named `ADM-*-GAP-NN` row), model-count prose consistency (143/270/4) and the no-invented-content / prepared-live-pending rules |
 | `check_model.py` | Offline stdlib Python checker (`python3 05-model/check_model.py`; exit 0 = PASS, exit 1 = errors). Optional path argument; default is `conveyor-target.archimate.json` beside the script |
-| `VIEWPOINTS.md` | 6 Mermaid viewpoints with legend and source lines: (a) Motivation overview, (b) Strategy capability map by the 7 domains, (c) value streams and stages, (d) outcome/benefit chain GO/OUT, (e) roadmap waves 1–4, (f) TOGAF ADM governance cycle with GAPs |
+| `VIEWPOINTS.md` | 8 Mermaid viewpoints with legend and source lines: (a) Motivation overview, (b) Strategy capability map by the 7 domains, (c) value streams and stages, (d) outcome/benefit chain GO/OUT, (e) roadmap waves 1–4, (f) TOGAF ADM governance cycle with GAPs, (g) Table C strategy artefacts (non-model template, `STRATEGY-ARTEFACTS.md`), (h) Goal/Objective/Service view (non-model derivation, `KPI-HEATMAP-VIEW.md` §3) |
 | `README.md` | This scope, verification, non-goals, gaps and provenance statement |
 
 **Phase B business model companion (separate source of record):** `docs/architecture/conveyor-strategy/` (manifest, `models/business_hld.archimate.json`, one artefact binding `business_capability_map` plus four unbound draft views, README) and the Mermaid viewpoints in `BUSINESS-VIEWPOINTS.md`. It is checked by `scripts/model-artefacts.py --check --project CONVEYOR-STRATEGY` and `05-model/check_business_model.py`.
 
+**Table C strategy artefacts companion (package content, #3116):** `STRATEGY-ARTEFACTS.md` authors the four Table C concepts the owner adopted on 2026-12-19 — Business Model Canvas by planning horizon (3 canvases `H1…H3` × 9 blocks; `key_activities` → `capability`), three-horizon planning with SWOT and Balanced Scorecard templates (3 horizons; 4+4 `[T]` slots), the strategic-workshop sequence (4 inputs, 3 workshops × 3 items), and the Enterprise Continuum (ABB/SBB/deployed solutions; 3 ArchiMate approaches) with industry capability templates (BIAN, Business Architecture Guild; 5-step method). It is reference package content only: the model stays 143 elements, 270 relationships, 4 views; no table, migration, profile kind or live `models.*` call; 9 gaps `TC-GAP-01…TC-GAP-09` are recorded. Checked by `05-model/check_strategy_artefacts.py` and `scripts/ci/tests/table_c_artefacts.sh TABC.1…TABC.4`.
+
+**Architecture KPI, heat-map and Goal/Objective/Service companion (package content, #3121):** `KPI-HEATMAP-VIEW.md` authors the three `P-BA-05` follow-ups the owner adopted on 2026-12-19 — the architecture KPI/measure set under `C-07`/`C-19`/`C-20` (objective; 8 critical success factors; 7 example indicators `KPI-01…KPI-07` and 5 grounded measures, every frequency/method/target GAP — no target invented), the capability heat-map criteria (cost, strategic importance, maturity plus efficiency/priority/complexity/adaptability; 9 required-data items; five-step method) and the Goal/Objective/Service view (12 goals `GO-01…GO-12` linked to the 21 active business services through the stated service→capability realization and capability→goal trace — 37 derived links; service metric per goal GAP). It is reference package content only: both models are at or above 143/270/4 and 164/318/5, no table, migration, profile kind, view or live `models.*` call; 8 gaps `KPI-GAP-01…KPI-GAP-08` are recorded. Checked by `05-model/check_kpi_heatmap_view.py` and `scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1…KPI.3`.
+
+**ADM phase coverage companion (package content, #3157):** `ADM-PHASES.md` and its structured companion `ADM-PHASE-ARTEFACTS.json` author the ADM phase coverage content for **Phase B** (prepared `business_capability_map` over the 21 active capabilities, optional Business-layer view bindings `business_footprint`/`functional_decomposition`/`value_stream_stages`, optional notation keys `business_use_case`/`process_flow` recorded GAP/not authored), **Preliminary** (live-adopted `conveyor-software-delivery` v3 `adm_profile` content, 34-term terminology register, architecture capability project plan, and the seeded mandatory `principles_catalog`, `principle_derivation` and `principle_realization` 33-entry prepared artefacts), **Phase C** (prepared `conceptual_data`, `logical_data` and `data_dissemination` diagram views under the seeded c/hld types, the mandatory `data_entity_catalog` 13 bounded-context catalogue, with the measured committed-HEAD state), **Phase D** (technology baseline, technology target, populated `technology_standards` catalogue), **Phase E** (one reconciliation of prior `COA-N1…COA-N6` to canonical `COA-01…COA-07` or explicit GAP, populated `gap_analysis` and `candidate_solutions`), **Phase F** (prepared `implementation_migration_plan` catalogue with evolution phases 0–4, waves 1–4, measured migration files and the plateau roadmap; measured migration ledger ending 0289 at HEAD `3ac1bab42d`), **Phase G** (prepared `compliance_review` catalogue with six compliance levels, review/waiver/PDCA calendar, gate refusals, adopted governance baseline, prepared #3185 live acts and contract chain), **Phase H** (change triggers, change unit `CHG-01` with artefacts, prepared `request_for_architecture`) and **Phase A** (prepared Statement of Architecture Work, populated `stakeholder_map` and `requirements_catalog`). It is prepared package content only: the model is 143 elements / 270 relationships / 4 views after the 2026-12-22 session-19 edge pass (24 COA realization edges, 11 stakeholder, 8 constraint, 3 requirement edges), no live row, approval, table or migration is added; 53 gaps `ADM-P/C/D/E/F/G/H/A/B-GAP-*` are recorded (33 closed, 20 live-pending). Checked by `05-model/check_adm_phases.py` and `scripts/ci/tests/adm_phase_coverage.sh ADMC.1…ADMC.6`.
+
 ## Scope and model contents
 
 One DRAFT Motivation + Strategy graph for the **conveyor programme**, using only the
-`conveyor-archimate-3.2-v1` profile (`crates/domain/src/profile/archimate.rs`: 30 element kinds,
-11 relationship kinds). No new element kind, no new table, no second store.
+`conveyor-archimate-3.2-v1` profile (`crates/domain/src/profile/archimate.rs`: 61 element kinds,
+11 relationship kinds; extended with `plateau` and `implementation_event` by #3115). No new element kind, no new table, no second store.
 
 **Elements (143):**
 
@@ -9507,7 +11891,7 @@ One DRAFT Motivation + Strategy graph for the **conveyor programme**, using only
 | Requirements | `rq-01`..`rq-14` | `requirement` (`meta.type="requirement"`) | 14 | analysis §3.6 |
 | Constraints | `con-01`..`con-08` | `requirement` + `meta.type="constraint"` | 8 | analysis §3.7; `00-decisions/03-...` §3.1 |
 | Resources | `res-01`..`res-14` | `resource` | 14 | analysis §3.8 |
-| Outcomes | `out-04`, `out-05`, `out-07`, `out-10` | `outcome` | 4 | labels from the documented chains only (see OUT gaps below) |
+| Outcomes | `out-04`, `out-05`, `out-07`, `out-10` | `outcome` | 4 | the four **confirmed** OUT catalogue labels (`OUT-CATALOGUE.md`; `01-prior/02` §4 chains 1–4, `00-decisions/02` §3b); undefined OUT ids stay explicit GAP |
 
 Every element also carries `meta.key` (its stable key), `meta.id` (the canonical uppercase ID) and
 documentation. Capability elements carry `meta.domain` (one of the 7 L1 default domain codes) and
@@ -9516,18 +11900,19 @@ documentation. Capability elements carry `meta.domain` (one of the 7 L1 default 
 `meta.outcomes` (no ArchiMate edge is invented for them). C-11 is absent from every list and from
 the model.
 
-**Relationships (141) — only profile kinds and only edges supported by a source line:**
+**Relationships (270) — only profile kinds and only edges supported by a source line:**
 
 | Kind | Count | Pairs / source |
 |---|---|---|
-| `influence` | 36 | drivers/assessments → goals per analysis §4 chains 1–4 (`dr-02→go-04`, `dr-07→go-01`, `dr-04→go-06`, `dr-04→go-05`, `dr-05→go-08`, `as-08→go-04`, `as-04→go-08`); principles → goals from chains + `00-decisions/01-principles-authoritative.md` §2b derivation mapped to `principle -[influence]-> goal` as `03-data-architecture-evolution.md` §3.1 and the P0 model use |
-| `realization` | 55 | requirement → principle (chains + analysis §3.6 evidence crosswalked by `01-...` §4a, 11 edges); requirement → goal (`rq-13→go-08`, chain 4); outcome → goal (`out-05→go-05`, `out-07→go-08`, `out-10→go-06`); value_stream → outcome (`vs-01→out-04`, `vs-02→out-10`, `vs-03→out-07`); course_of_action → goal (4); capability → course_of_action (7); capability → requirement (26) |
+| `influence` | 39 | drivers/assessments → goals per analysis §4 chains 1–4 (`dr-02→go-04`, `dr-07→go-01`, `dr-04→go-06`, `dr-04→go-05`, `dr-05→go-08`, `as-08→go-04`, `as-04→go-08`) **plus the source-grounded pass**: `dr-02→go-01` and `as-03→go-01` from the P0 model (`docs/architecture/p0/models/preliminary_psa.archimate.json` relationships `d1`, `d2`, mapped by `01-prior/02` §3.2–§3.4), and `dr-08→go-11` from `00-decisions/01-principles-authoritative.md` §2b (the Structural tenant isolation derivation cell: `DR-08 multi-tenant boundary (GO-11)`); principles → goals from chains + `00-decisions/01-principles-authoritative.md` §2b derivation mapped to `principle -[influence]-> goal` as `03-data-architecture-evolution.md` §3.1 and the P0 model use |
+| `realization` | 57 | requirement → principle (chains + analysis §3.6 evidence crosswalked by `01-...` §4a, 11 edges); requirement → goal (`rq-13→go-08`, chain 4); **outcome → goal (`out-04→go-01` chain 1, `out-04→go-04` chain 3 — both kept per owner GAP-08; `out-05→go-05`, `out-07→go-08`, `out-10→go-06`)**; value_stream → outcome (`vs-01→out-04`, `vs-02→out-10`, `vs-03→out-07`); course_of_action → goal (4); capability → course_of_action (7); capability → requirement (26) |
+| `assignment` | 78 | **resource → capability** from `docs/plans/architecture/capability-model.md` §4 (Capability → resource realization matrix) through the RES ↔ R map in `01-prior/02` §3.8: RES-01…RES-10 and RES-14 to the capabilities the matrix names (C-11 deferred, excluded); the pinned edge `resource -[assignment]-> capability` per `00-decisions/03-data-architecture-evolution.md` §3.1. RES-11, RES-12 and RES-13 have no R code or pair in that source and stay GAP |
 | `serving` | 25 | capability → value_stream, from `00-decisions/02-...` §3b VS/stage trace rows and the chains (mapping never uses `serves`) |
 | `composition` | 14 | value_stream → its stages (`vs-01→st-01..04`, `vs-02→st-05..08`, `vs-03→st-09..14`) |
 | `flow` | 11 | stage → next stage within each value stream (`st-01→02→03→04`, `st-05→06→07→08`, `st-09→10→11→12→13→14`) |
 
 Every relationship carries `meta.source` naming the document and section (or chain) that supports it.
-Source groups: `00-decisions/01-principles-authoritative.md` §§2a, 2b, 4a; `00-decisions/02-capability-catalogue-decision.md` §§3, 3a, 3b; `00-decisions/03-data-architecture-evolution.md` §3.1; `01-prior/02-strategy-motivation-analysis.md` §3.1–§3.11 and §4 chains 1–4.
+Source groups: `00-decisions/01-principles-authoritative.md` §§2a, 2b, 4a; `00-decisions/02-capability-catalogue-decision.md` §§3, 3a, 3b; `00-decisions/03-data-architecture-evolution.md` §3.1; `01-prior/02-strategy-motivation-analysis.md` §3.1–§3.11 and §4 chains 1–4; `docs/plans/architecture/capability-model.md` §4 (resources, via `01-prior/02` §3.8); `docs/architecture/p0/models/preliminary_psa.archimate.json` relationships `d1`, `d2` (mapped by `01-prior/02` §3.2–§3.4).
 
 **Explicit translations (never an invented edge):**
 
@@ -9546,13 +11931,28 @@ Source groups: `00-decisions/01-principles-authoritative.md` §§2a, 2b, 4a; `00
   inventory §3.6 evidence "PF-1 P3". This anomaly is a gap for C-U7/C-U9 to confirm.
 - `requirement -[realization]-> goal` is included only for `rq-13 → go-08`, which chain 4 draws
   explicitly; the pinned target graph in `03-...` §3.1 names `requirement -[realization]-> principle`.
+- **Resources (source-grounded pass, #3119):** the package inventory (`01-prior/02` §3.8) maps each
+  `RES-xx` to its `R-*` codes in `docs/plans/architecture/capability-model.md` §3; `capability-model.md`
+  §4 states which capabilities each `R-*` is related to. Those pairs are translated to the pinned
+  Strategy edge `resource -[assignment]-> capability` (`00-decisions/03` §3.1; `01-prior/01` §4
+  legal corrections). No pair is added for a `RES-xx` without an R code (RES-11, RES-12, RES-13 stay
+  GAP). Capabilities C-18…C-22 are not in the 17-capability draft matrix, so no assignment edge is
+  invented for them.
+- **P0 model influence edges (source-grounded pass, #3119):** the P0 exemplar
+  `docs/architecture/p0/models/preliminary_psa.archimate.json` states `d1` (`drv-benefits → goal-audit`)
+  and `d2` (`asm-record → goal-audit`), cited by `01-prior/02` §2.2 row 12 and mapped through the
+  inventory identities (§3.2 DR-02 = `drv-benefits`; §3.3 AS-03 = `asm-record`; §3.4 GO-01 = `goal-audit`).
+  The `DR-08 → GO-11` pair is stated in the `00-decisions/01-principles-authoritative.md` §2b
+  structural tenant-isolation derivation cell (`B1 + DR-08 multi-tenant boundary (GO-11)`). `d3` (`out-reviewed →
+  goal-audit`) needs no separate mapping: the confirmed `OUT-04 → GO-01` edge is already sourced
+  from chain 1.
 
 **Views (4 `archimate_view` objects, each `meta.viewpoint` + `meta.metamodel="ArchiMate 3.2"`):**
 
 | View | Objects | Connections | Viewpoint |
 |---|---|---|---|
-| `view-motivation-overview` | 84 (all Motivation + stakeholders + constraints) | 51 | Motivation |
-| `view-strategy-capability-map` | 61 (21 capabilities, 3 VS, 7 COA, 12 goals, 4 outcomes, 14 resources) | 42 | Strategy |
+| `view-motivation-overview` | 84 (all Motivation + stakeholders + constraints) | 56 | Motivation |
+| `view-strategy-capability-map` | 61 (21 capabilities, 3 VS, 7 COA, 12 goals, 4 outcomes, 14 resources) | 122 | Strategy |
 | `view-value-stream-stages` | 21 (3 VS, 14 stages, 4 outcomes) | 28 | Value Stream |
 | `view-principles-requirements` | 46 (20 principles, 14 requirements, 12 goals) | 41 | Motivation |
 
@@ -9567,8 +11967,8 @@ Run from the package directory:
 python3 05-model/check_model.py
 ```
 
-It parses the 30 element kinds + layers and the 11 relationship kinds + rules from
-`crates/domain/src/profile/archimate.rs` when the repo file is present (exact 30/11 fallback
+It parses the 61 element kinds + layers, the 11 relationship kinds + rules and the registry
+relationship matrix from `crates/domain/src/profile/archimate.rs` when the repo file is present (exact 61/11 fallback
 embedded otherwise) and verifies:
 
 - JSON shape and header: `schema="model-artefacts/v1"`, `language="archimate"`,
@@ -9582,7 +11982,7 @@ embedded otherwise) and verifies:
   `value_stream` with `meta.type="stage"` and `meta.key="st-xx"`; constraints must be `requirement`
   with `meta.type="constraint"`; capability elements must state a `meta.domain`;
 - relationship endpoints exist and every relationship has `meta.source`;
-- the **SameLayer** rule (both endpoints in the same layer) for `composition`, `aggregation`,
+- the **ArchiMate 3.2 registry matrix** rule (`relationship_allowed`; 11,443 allowed triples) for every relationship;
   `specialization`, `association`;
 - views: 3–4 `archimate_view` objects with `meta.viewpoint` and `meta.metamodel="ArchiMate 3.2"`;
   bounded objects with unique positions; connections exist and both endpoints are placed.
@@ -9592,56 +11992,75 @@ ArchiMate certification, render, hash, DB or publish."
 
 **Explicit non-goals:** no rendering/SVG/PNG/PDF, no `content_hash` or graph hash, no database row,
 no `models.publish` / `architecture.artifacts_*` call, no HTTP/MCP call, no ArchiMate 3.2
-certification, no full metamodel conformance. The repo profile is deliberately permissive: only
-the four structural kinds have a layer rule; the 30×11×30 standard relationship table, direction
+certification, no full metamodel conformance. The repo profile enforces the ArchiMate 3.2 registry
+relationship matrix (11,443 allowed triples over the 61 × 11 × 61 grid): the earlier permissive
+the four structural kinds have a layer rule; the 32×11×32 standard relationship table, direction
 rules and semantic viewpoint conformance are **not** enforced. Green means "profile + reference
 legality only", never "ArchiMate conformance certified".
 
 ## Unresolved gaps (carried forward, not invented away)
 
-1. **OUT catalogue missing.** The inventory (`01-prior/02-strategy-motivation-analysis.md` §3) has
-   **no outcome table**; `00-decisions/03-...` §3.1 writes `outcome OUT-xx (including OUT-04, OUT-07,
-   OUT-10)` without enumerating the catalogue. Only four OUT ids carry a label in the documented
-   chain diagrams (§4): **OUT-04** (O3 every decision auditable), **OUT-05** (O5 conveyor runs
-   itself), **OUT-07** (O8 marketing and sales run on governed runs), **OUT-10** (O11
-   configuration changes measured). These four are modelled as `out-04`, `out-05`, `out-07`,
-   `out-10` and marked `meta.catalogue_status="label from documented chain only; OUT catalogue
-   absent from inventory"`. All other OUT ids (OUT-01…OUT-03, OUT-06, OUT-08, OUT-09, OUT-11…)
-   are **undefined and excluded**; the full OUT catalogue must be authored/reconciled before C-U9
-   publishes (and the inventory wording for OUT-04/05/07/10 must be confirmed). **Owner decision
-   2026-12-19:** author the full OUT catalogue from sources now before C-U9 publishes; four labels
-   confirmed; undefined ids stay explicit GAP.
-2. **OUT-04 → GO-01 vs GO-04 conflict.** Chain 1 realizes `OUT-04` to `GO-01`; chain 3
-   realizes `OUT-04` to `GO-04`; `00-decisions/02-capability-catalogue-decision.md` §3b (C-21) marks
-   the conflict unresolved and assigns reconciliation to CU7. **Both conflicting edges are
-   omitted** from the model; only `vs-01 -[realization]-> out-04` is present. **Owner decision
-   2026-12-19:** keep both edges — `OUT-04 → GO-01` and `OUT-04 → GO-04`; `out-04` carries no goal
-   edge in this file until the follow-up unit re-authors the model.
-3. **Disconnected element families / elements** (present as elements, no relationship edge because
-   the sources state no specific pair; the pinned edge *kind* alone is not an edge):
-   - **Stakeholders SH-01…SH-08 (8)** — no stakeholder edge in the sources;
-   - **Constraints CON-01…CON-08 (8)** — `requirement` with `meta.type="constraint"`, no edges;
-   - **Resources RES-01…RES-14 (14)** — the pinned edge `resource -[assignment]-> capability` exists
-     as a kind, but neither the inventory nor the decision docs give a RES→C mapping line, so **no
-     assignment edge is invented**; resources are unconnected until a mapping is authored;
-   - **Courses of action COA-03, COA-04, COA-05, COA-07 (4)** — no explicit realization/realized-by
-     line in the chains (COA-01, COA-02, COA-06 are connected);
-   - **Drivers DR-01, DR-03, DR-06, DR-08, DR-09, DR-10 (6)** and **Assessments AS-01, AS-02,
-     AS-03, AS-05, AS-06, AS-07 (6)** — no explicit influence line in the sources;
-   - **Goals GO-09 (1)** — appears in the `d02 §3b` capability meta trace (`meta.goals`) but has no
-     relationship edge;
-   - **Requirements RQ-04 and RQ-11 (2)** — no principle/realization line in the chains or evidence
-     crosswalk;
-   - **OUT-04** — no goal edge (conflict above);
+1. **OUT catalogue — authored (#3119, 2026-12-21).** `05-model/OUT-CATALOGUE.md` records the four
+   documented labels confirmed from the package sources: **OUT-04** (O3 every decision auditable),
+   **OUT-05** (O5 conveyor runs itself), **OUT-07** (O8 marketing and sales run on governed runs),
+   **OUT-10** (O11 configuration changes measured). The ids named only by an inventory range or a
+   narrative range (`OUT-02`, `OUT-03`, `OUT-08`, `OUT-09`) have no label or definition in any
+   source and stay explicit **GAP**; `OUT-01`, `OUT-06`, `OUT-11`+ are named by no source and are
+   excluded. `seed/programme-definition.json`'s 12 operational outcomes `O1…O12` are matched to an
+   OUT id only where a source states it; the other eight are not mapped by guesswork. The checker
+   rejects any `out-*` element outside the four confirmed keys.
+2. **OUT-04 → GO-01 vs GO-04 — resolved by the owner decision (GAP-08, #3119).** Both edges are
+   now in the model: `out-04 -[realization]-> go-01` (chain 1) and
+   `out-04 -[realization]-> go-04` (chain 3), each with its chain citation in `meta.source`.
+3. **Disconnected element families — source-grounded edge pass (#3119, 2026-12-21).** Edges were
+   authored **only where a stated source names the pair**; the rest stays explicit GAP:
+   - **Connected by the pass:**
+     - Resources `RES-01…RES-10`, `RES-14` → capabilities `c-xx`, 78 `assignment` edges (71 at the #3119 pass; the 7 RES-03→C-13/C-14/C-15 and RES-07→C-10/C-12/C-13/C-14 edges complete the §4 matrix), from
+       `docs/plans/architecture/capability-model.md` §4 via the `RES ↔ R` map in `01-prior/02` §3.8
+       (C-11 deferred/excluded; C-18…C-22 absent from the 17-capability draft matrix);
+     - `dr-02 → go-01` and `as-03 → go-01` (`influence`) from the P0 model `d1`, `d2` as mapped in
+       `01-prior/02` §3.2–§3.4 and §2.2 row 12;
+     - `dr-08 → go-11` (`influence`) from `00-decisions/01-principles-authoritative.md` §2b
+       structural tenant-isolation derivation cell (`B1 + DR-08 multi-tenant boundary (GO-11)`).
+   - **Still GAP at the #3119 pass (2026-12-21) — no source states a pair (no edge invented); for the ADM gap families this list is superseded by the 2026-12-22 session-19 update below:**
+     - **Stakeholders SH-01…SH-08 (8)** — no source states a stakeholder → goal pair; the skill pin
+       `stakeholder -[influence]-> goal` is a legal kind, not a pair;
+     - **Constraints CON-01…CON-08 (8)** — `requirement` tagged `meta.type="constraint"`, no source
+       states a constraint → goal/principle edge;
+     - **Resources RES-11, RES-12, RES-13 (3)** — strategy/brand set, campaign/lead/sales rows and
+       procedures/knowledge/catalogue are not in the capability-model §3 R-code map and no other
+       source states a capability pair;
+     - **Courses of action COA-03, COA-04, COA-05, COA-07 (4)** — no explicit
+       realization/realized-by line in the chains or in the definitions;
+     - **Drivers DR-01, DR-03, DR-06, DR-09, DR-10 (5)** and **Assessments AS-01, AS-02, AS-05,
+       AS-06, AS-07 (5)** — no explicit influence line in the sources or P0 model for these ids;
+     - **Goal GO-09 (1)** — appears in the `02 §3b` capability meta trace (`meta.goals`) but no
+       source states a driver/outcome/COA relationship edge; goals GO-02, GO-03, GO-07, GO-10,
+       GO-12 also have no source-stated driver/outcome/COA edge (only principle influences / meta
+       traces), and GO-11 gains only the DR-08 edge;
+     - **Requirements RQ-04 and RQ-11 (2)** — no principle/realization line in the chains or
+       evidence crosswalk;
+     - **OUT-05** — `out-05 → go-05` exists but no value stream realizes `OUT-05` (GAP-07; no
+       source states the pair).
    - Every capability (21 active) is connected via `serving`; every principle (20), value stream
-     (3), stage (14), goal except GO-09 (11), requirement except RQ-04/RQ-11 (12), outcome (4) have
-     at least one relationship edge.
-   - **Owner decision 2026-12-19:** source-grounded follow-up pass — author edges only from stated
-     sources; no invented edges; the rest stays GAP.
+     (3), stage (14) and outcome (4) has at least one relationship edge; every goal except GO-09
+     (11) has at least one edge; requirements except RQ-04/RQ-11 (12) have at least one edge;
+     resources RES-01…10 and RES-14 have at least one `assignment` edge.
+
+   **Update 2026-12-22 (session 19, owner decision — close the offline ADM gaps).** The model is
+   now 143 elements / 270 relationships / 4 views. Authored edges: 11 `stakeholder -[influence]->
+   goal` edges for `SH-01…SH-08` (§4.2 of `ADM-PHASES.md`), 8 `constraint -[influence]->
+   goal/principle` edges for `CON-01…CON-08` and 14 RQ types (§4.3); the earlier `RQ-05`→`AP-01`,
+   `RQ-07`→`AP-07`, `RQ-08`→`AP-08`, `RQ-10`→`AP-10` edges were already present and `RQ-04`→`GO-01`,
+   `RQ-11`→`GO-11`, `RQ-12`→`AP-14` were added; 24 `realization` edges give `COA-03`, `COA-04`,
+   `COA-05`, `COA-07` capability and goal realization (§2.3). `GO-09` now has edges (`SH-01`,
+   `SH-04`). Still edge-less: `RES-11…13`, `DR-01/03/06/09/10`, `AS-01/02/05/06/07`, `OUT-05`
+   (no value stream realizes it), and the `sh`/`con`/`COA` gap rows of `TRACEABILITY.md` read
+   GAP-01/03/05/10 as resolved 2026-12-22.
 4. **Business layer moved to a separate Phase B draft (this file stays Motivation/Strategy).**
    The package's inventory in *this* model still defines only Motivation (7 kinds) and Strategy
    (4 kinds) elements; no Business-layer element is added here. The Phase B Business-layer draft is
-   in `../BUSINESS-ARCHITECTURE.md` and `docs/architecture/conveyor-strategy/` (162-element model
+   in `../BUSINESS-ARCHITECTURE.md` and `docs/architecture/conveyor-strategy/` (164-element model
    with `business_actor`, `business_role`, `business_process`, `business_function`,
    `business_service`, `business_object`; 5 views; decided by the owner 2026-12-19
    (`P-BA-01…P-BA-08`: adopt the Business layer, extend C-U9/C-U6; separate Phase B draft; 3
@@ -9661,7 +12080,7 @@ legality only", never "ArchiMate conformance certified".
    skill categories tables+actions exist, but AS-06 is CLAIMED and P0 baseline documents are only
    proposed — deck slides 19–23); Phase D/E facilitation is thin (D = C-02 + C-08
    `technology_standards`; E = C-20 + C-21 + C-02 artefacts; no dedicated capability/unit/artefact
-   chain — deck slides 5–6). **Owner decisions 2026-12-19:** Board charter, Design Board, the six
+   chain — deck slides 5–6; **authored #3157** in `ADM-PHASES.md`, see the addendum). **Owner decisions 2026-12-19:** Board charter, Design Board, the six
    compliance categories with waiver/PDCA cycle, the full contract chain, RCDA, the 9-dimension
    maturity model and the 7-category Skills Framework are adopted as follow-ups (`P-BA-06`,
    `P-BA-07`, Table B #2/#3/#4/#5).
@@ -9675,9 +12094,23 @@ legality only", never "ArchiMate conformance certified".
 10. **Other owner decisions 2026-12-19 (framework):** Table B #6 (TOGAF taxonomy + mandatory
    metadata standard), Table B #7 (extend the profile with the `plateau` kind and transition /
    Implementation & Migration elements), and Table C (Business Model Canvas, three-horizon + SWOT /
-   Balanced Scorecard, Enterprise Continuum + industry templates) adopted; rp-05/rp-07 uncited
-   principles remain a follow-up. `OUT-04`, OUT catalogue and disconnected-family follow-ups as
-   items 1–3 above.
+   Balanced Scorecard, Enterprise Continuum + industry templates) adopted — Table C is **authored
+   (#3116, 2026-12-21)** in `STRATEGY-ARTEFACTS.md` as reference package content (no model
+   element/edge, table or migration; 9 `TC-GAP` rows); rp-05/rp-07 uncited principles remain a
+   follow-up. `OUT-04`, OUT catalogue and disconnected-family follow-ups as items 1–3 above.
+11. **Architecture KPI set, capability heat-map criteria and Goal/Objective/Service view — authored
+   (#3121, 2026-12-21).** `KPI-HEATMAP-VIEW.md` authors the three `P-BA-05` follow-ups from the
+   package sources (owner decision 2026-12-19; Table B #8/#9): the 7 slide-49 indicators
+   `KPI-01…KPI-07` with indicator, frequency, method and target columns whose unsourced cells stay
+   explicit GAP (no target invented); the heat-map criteria (cost, strategic importance, maturity,
+   efficiency, priority, complexity, adaptability) with 9 named required-data items; and the
+   Goal/Objective/Service view (12 goals `GO-01…GO-12` ↔ 21 active business services, 37 derived
+   links via `business_service -[realization]-> capability` and capability `meta.goals`; `BS-11`
+   deferred). 8 gaps `KPI-GAP-01…KPI-GAP-08`: the KPI frequency/method/target values, the
+   cost/importance weights and four-dimension maturity data, a rendered heat map, the service
+   metric per goal and a live model-backed view all remain GAP. Neither model changes
+   (143/270/4; 164/318/5). Checked by `05-model/check_kpi_heatmap_view.py` and
+   `scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1…KPI.3`.
 
 ## Provenance
 
@@ -9692,12 +12125,428 @@ legality only", never "ArchiMate conformance certified".
   5. `INDEX.md` (canonical units, waves) and `00-decisions/06-final-review-readiness.md` §1 (wave table);
   6. `00-decisions/04-consistency-audit.md`, `00-decisions/05-final-review-adversarial.md` (profile legality, gaps G-07 etc.);
   7. `03-sources/01-deck-togaf-adm-non-agentic.md` and `03-sources/02-deck-adm-applied-architecture-capability.md` (ADM GAP sources);
-  8. `crates/domain/src/profile/archimate.rs` (profile 30 kinds / 11 relationships, parsed by the checker) and `docs/architecture/p0/models/preliminary_psa.archimate.json` (JSON shape).
+  8. `crates/domain/src/profile/archimate.rs` (profile 61 kinds / 11 relationships and the registry matrix, parsed by the checker) and `docs/architecture/p0/models/preliminary_psa.archimate.json` (JSON shape).
 - **Baseline noted in the package:** `origin/main` `719bff5352` (2026-12-19); docs originally
   measured at `d1e3b86951`. No file outside `05-model/` was edited by this authoring task.
 - **Verification:** `python3 05-model/check_model.py` exits 0; see its printed PASS summary for
   counts. The checker verifies profile + reference legality only, not certification, render, hash,
   DB or publish.
+- **#3119 addendum (2026-12-21):** the OUT catalogue (`OUT-CATALOGUE.md`), both `OUT-04` goal edges
+  and the source-grounded edge pass were authored from the package sources above (no invented
+  pairs; undefined ids and unsupported families remain explicit GAP). `check_model.py` now requires
+  the full confirmed OUT catalogue and rejects undefined OUT ids. Verification harness:
+  `bash scripts/ci/tests/out_catalogue_edges.sh OUTG.1|OUTG.2|OUTG.3`.
+
+- **#3116 addendum (2026-12-21):** the Table C strategy artefacts (Business Model Canvas by
+  planning horizon; three-horizon planning, SWOT and Balanced Scorecard; the strategic-workshop
+  sequence; the Enterprise Continuum and industry capability templates) are authored in
+  `STRATEGY-ARTEFACTS.md` from the package sources (no invented content; every unsourced cell is
+  a GAP `TC-GAP-01…TC-GAP-09`). The model is 143 elements, 270 relationships, 4 views (24 COA realization edges added 2026-12-22 session 19)
+  and no schema, migration or live call is added. Verification harness:
+  `bash scripts/ci/tests/table_c_artefacts.sh TABC.1|TABC.2|TABC.3|TABC.4`; checker:
+  `python3 05-model/check_strategy_artefacts.py`.
+
+- **#3121 addendum (2026-12-21):** the architecture KPI/measure set (`KPI.1`), capability
+  heat-map criteria (`KPI.2`) and Goal/Objective/Service view (`KPI.3`) are authored in
+  `KPI-HEATMAP-VIEW.md` from the package sources (no invented targets, weights or links; every
+  unsourced value is a GAP `KPI-GAP-01…KPI-GAP-08`). Both models are 143 elements, 270
+  relationships, 4 views; 164 elements, 318 relationships, 5 views) and no schema, migration or
+  live call is added. Verification harness:
+  `bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1|KPI.2|KPI.3`; checker:
+  `python3 05-model/check_kpi_heatmap_view.py`.
+
+- **#3157 addendum (2026-12-21, expanded 2026-12-22 session 20, Preliminary/Phase C and Phase B):**
+  the ADM phase coverage content for Phase B, Preliminary, Phase C, Phase D, Phase E, Phase F,
+  Phase G, Phase H and Phase A is authored in `ADM-PHASES.md` and `ADM-PHASE-ARTEFACTS.json` from
+  the package and repository sources (no invented target, COA mapping, edge, type, Lean Canvas
+  cell, migration id, compliance level, profile row, live review or approval; every prepared item
+  is live-pending; 53 recorded gaps `ADM-P/C/D/E/F/G/H/A/B-GAP-*`, 33 closed (2 by migration 0285,
+  30 by authored content 2026-12-22) and 20 live-pending). Phase B adds the prepared
+  `business_capability_map` (21 active capabilities) sourced from `BUSINESS-ARCHITECTURE.md` §1–§6,
+  `BUSINESS-VIEWPOINTS.md` and `docs/architecture/conveyor-strategy/` (164/318/5 DRAFT model), the
+  optional Business-layer view bindings `business_footprint`, `functional_decomposition` and
+  `value_stream_stages`, and the optional notation keys `business_use_case` and `process_flow`
+  recorded as GAP/not authored; `ADM-B-GAP-01/03` closed and `ADM-B-GAP-02/04` live-pending.
+  Preliminary adds the live-adopted
+  `conveyor-software-delivery` v3 `adm_profile` content grounded in the 2026-12-10 `profile_get`
+  receipt and migration 0054, the 34-term terminology register (`TERM-01…TERM-34`, each a verbatim
+  quote from a committed source; no seeded type, so no live row), the architecture capability
+  project plan from `PROGRAMME.md` (5 ARCH projects, 11 milestones, 28 work packages, roles and
+  capabilities) and the seeded mandatory `principles_catalog`, `principle_derivation` and
+  `principle_realization` prepared artefacts (33 entries each, grounded in the PF-1 v5 catalogue
+  snapshot and the P0 preliminary derivation/realization views). Phase C adds the prepared
+  `conceptual_data` (10), `logical_data` (12) and `data_dissemination` (10) diagram views under
+  seeded c/hld types, the mandatory `data_entity_catalog` (13 bounded-context entries) and the
+  measured committed-HEAD `3ac1bab42d` state (370 tables, 13 contexts, 4612 columns, 1753 glossary
+  terms, 284 committed migration files ending 0289). Phase F adds the 26-entry
+  `implementation_migration_plan` catalogue and the measured migration ledger (committed highest
+  0289 at HEAD `3ac1bab42d`); Phase G adds the 13-entry `compliance_review` catalogue with the six
+  `COMPLIANCE_LEVELS`, the 0054 review/waiver tables, the 0280/0283 PDCA review calendar, the
+  Phase-G gate refusals, the adopted governance baseline and the read-only 2026-12-22 PT-2
+  measurement (100 of 153 live contracts without a review). The model is 143 elements, 270
+  relationships, 4 views (24 COA realization edges and 26 motivation edges added 2026-12-22
+  session 19; 11 stakeholder, 8 constraint and 3 requirement edges authored) and no schema,
+  migration or live call is added. Verification harness:
+  `bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1|ADMC.2|ADMC.3|ADMC.4|ADMC.5|ADMC.6`; checker:
+  `python3 05-model/check_adm_phases.py`.
+
+
+---
+
+# ===== FILE: 05-model/STRATEGY-ARTEFACTS.md =====
+
+# DRAFT — Table C strategy artefacts (owner-decided 2026-12-19)
+
+**Package:** `docs/conveyor-strategy-architecture-2026-12-19/` · **Issue:** #3116 ·
+**Status:** **DRAFT package content, authored 2026-12-21** from the Table C dispositions the
+owner adopted on 2026-12-19 (`DECISION-REGISTER.md` §2b; `03-sources/06-framework-application.md`
+Table C; decision date and adoption date 2026-12-19). This is **not a published
+`architecture_artifact`**: no `content_hash`, no `model_id`, no `view_id`, no `graph_hash`, no
+`render_sha256`, no database row, no new table, no new migration, no new `artifact_type` row and
+no live `models.*` / `architecture.artifacts_*` call. This slice authors the adopted Table C
+concepts as package content; the schema and the profile are unchanged.
+
+**Scope boundary.** These artefacts are authored as strategy and reference content only. They do
+not adopt external content beyond reference and do not change the `C-01…C-22` capability
+vocabulary (the decided catalogue; `00-decisions/02-capability-catalogue-decision.md` §3).
+They also do not govern the TOGAF standard's own evolution (The Open Group Architecture Forum and
+how TOGAF's own artefacts change): conveyor implements the ADM and governance for the
+enterprise's own architecture records only — the absence of a standard-evolution mechanism is
+expected scope, not a gap.
+
+**Tags.** **`[S]`** = stated in a cited package source; **`[T]`** = standard framework template
+slot, where the package source names the technique only and does not transcribe its detail (the
+slot carries no invented conveyor content); **`[N]`** = authored workshop candidate (new framing,
+not a source claim); **`GAP`** = not evidenced in the package sources.
+
+**Sources.** `03-sources/01-deck-togaf-adm-non-agentic.md` (deck 1, slides 52–56) and
+`03-sources/02-deck-adm-applied-architecture-capability.md` (deck 2, slides 52–56) with the
+originals in `04-originals/`; `03-sources/03-articles-digest.md` §3, §4, §5, §6, §7, §8;
+`DECISION-REGISTER.md` §2b; `03-sources/06-framework-application.md` Table C;
+`BUSINESS-ARCHITECTURE.md` §1–§2, §13; `05-model/README.md`.
+
+**Output-standard mapping (added 2026-12-22).** The seven strategic-artefact categories this page
+grounds were added to `seed/output-standard.json` on 2026-12-22 as grounded templates (categories
+and templates only; `due: false`; no live rows, no approvals): `business-model-canvas` (§1),
+`target-operating-model` and `go-to-market` (`BUSINESS-ARCHITECTURE.md` §2; Workshop 2 in §3),
+`three-horizon-planning` (§2.1), `enterprise-continuum` (§4), `swot-balanced-scorecard`
+(§2.2–§2.3) and `strategic-workshop-sequence` (§3). The templates cite the authored cells and
+keep every unanswered horizon cell, SWOT slot, Balanced Scorecard target and workshop field as
+explicit GAP; the LMA-AS-1 recorded gap (#3116 Table C) is closed. TC-GAP-09 (live publication)
+stays open.
+
+## 0. Authored artefacts — counts
+
+| Part | Scenario | Authored artefact | Counts |
+|---|---|---|---|
+| Part 1 | `TABC.1` | Business Model Canvas by planning horizon (§1) | 3 canvases (`H1`, `H2`, `H3`), 9 Canvas blocks, 9 slide prompts |
+| Part 2 | `TABC.2` | Three-horizon planning, SWOT and Balanced Scorecard (§2) | 3 horizons, 2 horizon columns; 4 SWOT template slots; 4 Balanced Scorecard template perspectives |
+| Part 3 | `TABC.3` | Strategic-workshop sequence (§3) | 4 inputs, 3 workshops, 3 items per workshop, 1 cross-workshop rule |
+| Part 4 | `TABC.4` | Enterprise Continuum and industry capability templates (§4) | 3 Continuum levels, 3 ArchiMate approaches, 2 industry template references, 5 capability-identification steps |
+
+**Remaining gaps:** 9 (`TC-GAP-01…TC-GAP-09`, §5). No horizon cell, SWOT slot, Balanced Scorecard
+target or external template entry is filled without a source.
+
+---
+
+## 1. Business Model Canvas by planning horizon (Part 1 — `TABC.1`)
+
+**Owner decision.** Table C row "Business Model Canvas by planning horizon (D1 S55; D2 S55;
+articles §4)": **ADOPTED** — author the Business Model Canvas by planning horizon as a follow-up
+(`DECISION-REGISTER.md` §2b; `03-sources/06-framework-application.md` Table C).
+
+**Source.** Deck 1 slide 54 (three-horizon planning) and slide 55 (Business Model Canvas by
+horizon); deck 2 slides 54–55 (the same slides); both originals in `04-originals/` (slide 55
+shapes, nine Canvas boxes); slide 55 note; articles §3 (a Business Model Canvas built on
+ArchiMate, each Canvas element labelled with the ArchiMate element type used) and §4 (the
+"(Key) Activities" box recommendation; the ArchiMate model as backend capturing BMC and
+Capability Map concepts). Owner clarification R-05 (`DECISION-REGISTER.md` §1a): the ArchiMate
+`value_stream` element is the enterprise/domain value stream related to the Business Model
+Canvas.
+
+### 1.1 One canvas per planning horizon `[S]`
+
+Slide 55 note: **"Use one canvas for each planning horizon."** The three canvases are the three
+horizons of slide 54; the Business Model Canvas spans Workshops 1 and 2 (slide 53).
+
+| Canvas | Planning horizon (slide 54) | Shared strategy | Department strategy |
+|---|---|---|---|
+| `H1` | Horizon 1 — Improvements to the current situation | GAP — body cell blank in the deck | GAP — body cell blank in the deck |
+| `H2` | Horizon 2 — Renewal and new business | GAP — body cell blank in the deck | GAP — body cell blank in the deck |
+| `H3` | Horizon 3 — Innovation and future developments | GAP — body cell blank in the deck | GAP — body cell blank in the deck |
+
+The horizon labels and the two column headings (`Shared strategy`, `Department strategy`) are
+`[S]` from slide 54; every body cell is blank in the deck (`04-originals/` slide 54 table), so no
+content is invented here (TC-GAP-01).
+
+### 1.2 The nine Canvas building blocks `[S]`
+
+Slide 55 (both decks and originals) names the nine blocks; the slide 55 note names the prompts.
+Each canvas (`H1`, `H2`, `H3`) carries all nine blocks — 3 canvases × 9 blocks = 27 cells.
+
+| # | Block key | Canvas building block (slide 55) | Source prompt (slide 55 note) | ArchiMate anchor |
+|---:|---|---|---|---|
+| 1 | `key_partners` | Key partners | partners and suppliers | GAP — no canvas-to-element mapping transcribed (TC-GAP-02) |
+| 2 | `key_activities` | Key activities | activities | **`capability`** — articles §4: in the "(Key) Activities" box put the key capabilities needed for the business model instead of operational activities |
+| 3 | `value_propositions` | Value propositions | value | GAP — articles §6 maps BIZBOK Value Proposition → `Value`; `value` is not a conveyor profile kind (see TC-GAP-02) |
+| 4 | `customer_relationships` | Customer relationships | relationships | GAP — no canvas-to-element mapping transcribed (TC-GAP-02) |
+| 5 | `customer_segments` | Customer segments | customer segments | GAP — no canvas-to-element mapping transcribed (TC-GAP-02) |
+| 6 | `key_resources` | Key resources | resources | GAP — articles §4 links capability → ArchiMate `resource`; no canvas-to-element label is transcribed (TC-GAP-02) |
+| 7 | `channels` | Channels | channels | GAP — no canvas-to-element mapping transcribed (TC-GAP-02) |
+| 8 | `cost_structure` | Cost structure | cost structure | GAP — no canvas-to-element mapping transcribed (TC-GAP-02) |
+| 9 | `revenue_streams` | Revenue streams | revenue streams | GAP — no canvas-to-element mapping transcribed (TC-GAP-02) |
+
+Articles §3 records that the worked-example Canvas labels every Canvas element with the ArchiMate
+element type used, and that other mappings between ArchiMate concepts and Canvas elements are
+possible; the label table sits in an article figure and is not transcribed in the readable text,
+so only the `key_activities` → `capability` recommendation is stated as an anchor (TC-GAP-02).
+
+### 1.3 Canvas cells — no invented content
+
+No package source assigns conveyor-specific content to a horizon cell. The package's source
+inputs available to a workshop are recorded below as **`[N]` candidates only** (they are not
+entered into any horizon cell; a workshop or an owner decision fills a cell):
+
+| Block key | Source-stated conveyor input (not horizon-allocated) | Source | Status |
+|---|---|---|---|
+| `key_activities` | capabilities `C-01…C-22` (22 defined / 21 active, `C-11` deferred) and the canonical capability catalogue | `00-decisions/02-capability-catalogue-decision.md` §3; articles §4 | `[N]` candidate — horizon and cell content GAP |
+| `value_propositions` | "Carry strategy → completed work package on positions, gates, baselines and evidence; measure benefits against frozen baselines; run the CMMI-5 improvement loop standing" | `BUSINESS-ARCHITECTURE.md` §2 | `[S]` source-stated value proposition `[N]` candidate |
+| `customer_segments` | tenants `nonagentic` (software), `AHTAPol` (health-technology-assessment), `w2v` (media); product applications conveyor, merqi.nl, raisemytickets.com, w2v media estate | `BUSINESS-ARCHITECTURE.md` §2 | `[S]` source-stated consumers `[N]` candidate |
+| `channels` | exactly three surfaces: Leptos web UI (`apps/web`), Bevy game UI / Gemba Walk client (`apps/walk`), MCP (`/mcp`) | `BUSINESS-ARCHITECTURE.md` §2; `SPEC V2 §0.3` | `[S]` source-stated channels `[N]` candidate |
+| `cost_structure` | GAP — the commercial model (price, revenue, unit cost) is not stated as a business model in the sources | `BUSINESS-ARCHITECTURE.md` §2 commercial-model row | GAP |
+| `revenue_streams` | GAP — the commercial model (price, revenue, unit cost) is not stated as a business model in the sources | `BUSINESS-ARCHITECTURE.md` §2 commercial-model row | GAP |
+
+**Canvas invariants.** One canvas per horizon (`H1`, `H2`, `H3`); nine blocks per canvas; the
+Business Model Canvas spans Workshops 1 and 2; `key_activities` anchors the key capabilities
+(articles §4); cells stay GAP until a workshop or the owner fills them.
+
+---
+
+## 2. Three-horizon planning, SWOT and Balanced Scorecard (Part 2 — `TABC.2`)
+
+**Owner decision.** Table C rows "Three-horizon planning (D1 S54; D2 S54)" and "SWOT and
+Balanced Scorecard (articles §3)": **ADOPTED** as follow-ups (`DECISION-REGISTER.md` §2b;
+`03-sources/06-framework-application.md` Table C).
+
+### 2.1 Three-horizon planning `[S]`
+
+Source: deck 1 slide 54 and deck 2 slide 54 (`04-originals/` slide 54 table). The deck table
+carries the three horizons and the two strategy columns; every body cell is blank.
+
+| Horizon | Planning horizon (slide 54) | Shared strategy | Department strategy |
+|---|---|---|---|
+| `H1` | Horizon 1 — Improvements to the current situation | GAP — blank in deck | GAP — blank in deck |
+| `H2` | Horizon 2 — Renewal and new business | GAP — blank in deck | GAP — blank in deck |
+| `H3` | Horizon 3 — Innovation and future developments | GAP — blank in deck | GAP — blank in deck |
+
+The package's tranches and the canonical units' waves 1–4 (`UNITS.md` §3) are delivery
+sequencing, not three-horizon content; no source maps a tranche or wave to `H1`/`H2`/`H3`, so no
+such mapping is authored (TC-GAP-01). The horizon table is the same table the canvases use (§1.1).
+
+### 2.2 SWOT analysis artefact `[T]`
+
+**Source.** Articles §3: the starting point is strategic direction expressed in envisaged
+business models (e.g. Business Model Canvas) together with assessments such as Balanced
+Scorecards, SWOT analyses, and scenario analyses. The package's Motivation assessment inventory
+is `AS-01…AS-08` (`01-prior/02-strategy-motivation-analysis.md` §3.3); none of the eight is a
+SWOT assessment — no SWOT content is recorded in the package sources (TC-GAP-03).
+
+**Template.** Standard SWOT fields (`[T]` template slots — the package source names "SWOT
+analyses" only; it does not enumerate the fields, and no conveyor content is entered):
+
+| Template slot | Standard field `[T]` | Conveyor content | ArchiMate anchor |
+|---|---|---|---|
+| 1 | Strengths | GAP | `assessment` (Motivation) is the profile kind for assessments; no SWOT `assessment` element exists in `AS-01…AS-08` |
+| 2 | Weaknesses | GAP | `assessment` (Motivation) — no element |
+| 3 | Opportunities | GAP | `assessment` (Motivation) — no element |
+| 4 | Threats | GAP | `assessment` (Motivation) — no element |
+
+The companion assessment named in the same source sentence, **scenario analyses**, is recorded
+the same way: named by articles §3, no conveyor content in the package sources (GAP; no template
+structure is stated in the source).
+
+### 2.3 Balanced Scorecard artefact `[T]`
+
+**Source.** Articles §3 names Balanced Scorecards as one of the assessments that, with envisaged
+business models, form the starting point of business architecture. The readable source gives no
+further definition, perspectives or measures (TC-GAP-04).
+
+**Template.** Standard Balanced Scorecard perspectives (`[T]` template slots — the package
+source names "Balanced Scorecards" only; it does not enumerate the perspectives, and no
+conveyor content or target is entered):
+
+| Template slot | Standard perspective `[T]` | Conveyor content / target | Status |
+|---|---|---|---|
+| 1 | Financial | GAP — no target invented | GAP |
+| 2 | Customer | GAP — no target invented | GAP |
+| 3 | Internal business processes | GAP — no target invented | GAP |
+| 4 | Learning and growth | GAP — no target invented | GAP |
+
+The architecture KPI/measure set (indicator, frequency, method, target) is a separate adopted
+follow-up under `P-BA-05` (#3121); no target is invented here (`BUSINESS-ARCHITECTURE.md` §13;
+`05-model/README.md` gap list). No ArchiMate kind is named for the Scorecard by the sources: the
+package goals `GO-01…GO-12` and outcomes (`OUT-CATALOGUE.md`) are the motivation layer a future
+assignment could use, but no source states the mapping (GAP).
+
+---
+
+## 3. Strategic-workshop sequence (Part 3 — `TABC.3`)
+
+**Owner decision.** Table C row "Strategic-workshop sequence (D1 S52–S56; D2 S52–S56)":
+**ADOPTED** — author the workshop sequence as a follow-up (`DECISION-REGISTER.md` §2b;
+`03-sources/06-framework-application.md` Table C; original reason: "A facilitated exercise, not a
+decision artefact; notes blank in the deck").
+
+**Source.** Deck 1 slides 52–56 and deck 2 slides 52–56, with the originals in `04-originals/`
+(slides 52–56). The sequence is authored as a facilitated workshop sequence artefact: inputs,
+three workshops with their items, the cross-workshop rule, and the source-stated blank notes.
+
+### 3.1 Workshop sequence `[S]`
+
+| Stage | Items | Source |
+|---|---|---|
+| Inputs | Ambition; Vision; Public policy; Market | slides 53 (both decks and originals) |
+| Workshop 1 | Three horizons; Business Model Canvas; Power grid | slides 53 |
+| Workshop 2 | Business Model Canvas; Target operating model; Business blueprint | slides 53 |
+| Workshop 3 | Adaptive architecture; Value stream map; Capability map | slides 53 |
+| Rule | The Business Model Canvas spans Workshops 1 and 2. | slides 53 |
+| Notes | blank — slide 56 "Workshop notes" carries no content | slides 56; note text is the style reference only |
+
+**Transcript ordering note.** The deck 1 transcript (`03-sources/01-deck-…` slide 53) prints the
+items in shape order, which interleaves the columns; the grouping above follows the on-slide
+column geometry. The originals confirm it: in both
+`04-originals/TOGAF-ADM-Non-Agentic-English-Reviewed.pptx` and
+`04-originals/ADM-Applied-on-Architecture-Capability.pptx` slide 53 the shapes sit in four
+columns — Inputs (x = 685800), Workshop 1 (x = 3448050), Workshop 2 (x = 6210300), Workshop 3
+(x = 8972550) — matching the deck 2 transcript order. The two decks carry the same slide 53.
+
+**Facilitation fields.** Workshop duration, facilitator role, attendees, entry/exit criteria and
+outputs are not in the sources: slide 56 (workshop notes) is blank and Table C records "notes
+blank in the deck". They stay GAP and are not invented (TC-GAP-05).
+
+### 3.2 Workshop artefacts linked to other Table C artefacts
+
+- Workshop 1 carries **Three horizons** (§2.1) and the **Business Model Canvas** (`H1`…`H3`, §1).
+- Workshop 2 carries the **Business Model Canvas** again — the canvas spans Workshops 1 and 2.
+- Workshop 1 carries the **Power grid**; articles §3 describes a Stakeholder Power Grid as
+  stakeholder elements with influence arrows to a goal — a worked-example mapping, not a
+  conveyor instance (GAP; no conveyor power grid is authored).
+- Workshop 3 carries the **Value stream map** and **Capability map**; the package carries value
+  streams `VS-01…VS-03` with stages `ST-01…ST-14` and the capability catalogue `C-01…C-22`, but
+  no source assigns a specific workshop output to them (GAP; not invented).
+
+---
+
+## 4. Enterprise Continuum and industry capability templates (Part 4 — `TABC.4`)
+
+**Owner decision.** Table C rows "Enterprise Continuum: ABB, SBB, deployed solutions (articles
+§7)" and "Industry capability templates — BIAN, Business Architecture Guild (articles §5)":
+**ADOPTED** as reference/templates in the follow-up (`DECISION-REGISTER.md` §2b;
+`03-sources/06-framework-application.md` Table C).
+
+### 4.1 Enterprise Continuum — ABB, SBB, deployed solutions `[S]`
+
+**Source.** Articles §7 (Using ArchiMate to Visualize the TOGAF Enterprise Continuum). TOGAF
+provides the ADM and a classification scheme; ArchiMate supplies the modelling notation. The
+article distinguishes **three** levels — Architecture Building Blocks (ABBs), Solution Building
+Blocks (SBBs) and deployed solutions — and focuses on ABB and SBB rather than deployed
+solutions. The ABB/SBB distinction compares to TOGAF's logical-versus-physical application
+distinction; ArchiMate 3.0 §3.6 notes that at the enterprise-architecture abstraction level
+types and exemplars are more commonly modelled than instances. The article explicitly does not use "plateaus" for this distinction.
+
+| Continuum level | Source-stated meaning | Conveyor carrier | Status |
+|---|---|---|---|
+| Architecture Building Block (ABB) | logical/architecture level; compared to TOGAF's logical application distinction | reference level; modelled only through the approaches below — no conveyor instance authored | DRAFT reference |
+| Solution Building Block (SBB) | physical/solution level; compared to TOGAF's physical application distinction | reference level; modelled only through the approaches below — no conveyor instance authored | DRAFT reference |
+| Deployed solutions | the third continuum level; the readable article focuses on ABB/SBB rather than deployed solutions and promises a final article connecting approach 1 to deployed solutions | none — modelling approach not stated in the readable sources | GAP (TC-GAP-06) |
+
+**Plateaus are a separate abstraction.** The Enterprise Continuum levels are ABB, SBB and
+deployed solutions, not plateaus (articles §7; cross-source theme in `03-sources/03-articles-digest.md`);
+plateaus are the Implementation & Migration construct adopted separately (Table B #7; `plateau`
+profile extension in `docs/architecture/conveyor-plateau/`). The two abstractions are not merged.
+
+### 4.2 Three ArchiMate approaches to the ABB/SBB continuum `[S]`
+
+Articles §7 (illustrated through the application layer) gives three approaches. The profile
+column checks the approach against the conveyor `conveyor-archimate-3.2-v1` profile
+(`crates/domain/src/profile/archimate.rs`: 61 element kinds, 11 relationship kinds; Application
+layer kinds `application_component`, `application_service`, `application_interface`,
+`data_object`, `application_collaboration`, `application_function`, `application_interaction`,
+`application_process`, `application_event`).
+
+| # | Approach | How ABB/SBB are modelled (articles §7) | Conveyor profile fit |
+|---:|---|---|---|
+| 1 | New architectures | a physical `application_component` representing the SBB is **assigned** to a logical `application_component` representing the ABB, modelled as an `application_function` (the behaviour column); extendable with `application_service` reflecting architecture-context requirements (functions realize the services; functions grouped into the logical component by composition); suits new project/programme architectures | **profile-compatible since 2026-12-22** — `application_function` is now a profile kind (TC-GAP-07 closed by the 29-kind deferral lift); `application_component`, `application_service`, `assignment`, `realization` and `composition` exist |
+| 2 | An additional layer | the logical `application_component` is realized by physical application components modelled as `artifact` (Technology layer); reserves the Application layer for logical and the Technology layer for physical architecture; the author is not enthusiastic (artifacts typically represent files such as `.exe` or `.jar`) and recommends combining it with the other approaches to show which files realize described components and where they are deployed | **profile-compatible** — `application_component`, `artifact` (Technology) and `realization` are profile kinds/relationships |
+| 3 | Separate models | logical and physical applications are both modelled as `application_component`, understood as two specializations of the application component; used in the Open Group IT4IT reference model; useful for wholly separate logical/ABB and physical/SBB models; a reference architecture may use one umbrella "business applications" element | **profile-compatible** — `application_component` and `specialization` are profile kinds/relationships (specialization is same-layer) |
+
+**Conclusion (articles §7).** The three approaches are options; because ArchiMate is a framework,
+practitioners use what is useful for their situation. No package decision selects one approach
+for conveyor, so the choice stays open (GAP; not invented). The article's promised final
+installment on deployed solutions is not in the sources (TC-GAP-06).
+
+**Carrier.** Table C's original reason records that the continuum has no mapping to the profile
+kinds/relationships and that `architecture_artifact` rows carry deliverables instead; this
+artefact is a reference table only — no new table, no new profile kind, no new
+`architecture_artifact` row.
+
+### 4.3 Industry capability templates `[S]` (reference only)
+
+**Source.** Articles §5 (Business Capabilities Guide), five-step method step 2: "generic and
+industry-specific templates exist (BIAN for banking; Business Architecture Guild)". Table C:
+external reference libraries; the `C-01…C-22` catalogue is the decided vocabulary; **ADOPTED**
+as reference/templates.
+
+| Reference | Source-stated type | Source | Status |
+|---|---|---|---|
+| BIAN | industry capability template for banking | articles §5 step 2 | **reference only** — no BIAN content is copied; no package tenant is a bank (`nonagentic` software, `AHTAPol` health-technology-assessment, `w2v` media; `BUSINESS-ARCHITECTURE.md` §2) — no application authored (TC-GAP-08) |
+| Business Architecture Guild | generic and industry capability templates | articles §5 step 2 | **reference only** — no template content is copied; no mapping to `C-01…C-22` is stated in the sources — GAP (TC-GAP-08) |
+
+**Five-step capability identification method (articles §5):**
+
+| Step | Practice (articles §5) |
+|---:|---|
+| 1 | Define the scope — understand the organization's direction and executive strategic goals; use the business motivation model (mission, vision, strategy, tactics, objectives, goals); work with business leaders |
+| 2 | Identify capabilities — meet business leaders to agree the detail level and decompose into sub-capabilities; **generic and industry-specific templates exist (BIAN for banking; Business Architecture Guild)**; review with leaders and establish a regular review process |
+| 3 | Organize into levels — connect applications to capabilities and analyse; impact analysis from technology components up to business objectives; indicators such as application lifecycle and business criticality support portfolio decisions |
+| 4 | Validate with business owners — connect capabilities to customer experience; work with value-stream and product/marketing owners and customer journey maps |
+| 5 | Link supporting applications — assess capabilities by priority, complexity and efficiency; identify projects that create or transform capabilities; place them on a strategic roadmap and share it across the organization |
+
+**Boundary.** The `C-01…C-22` catalogue (21 active, `C-11` deferred; 7 L1 domains) is the decided
+capability vocabulary (`DECISION-REGISTER.md` R-04, R-11; `00-decisions/02-…` §3). The industry
+templates are reference libraries only: no external capability definition is adopted, no external
+id is mapped to a `C-NN`, and the vocabulary does not change (issue #3116 Out of scope).
+
+---
+
+## 5. Gap register and verification
+
+| Gap | Artefact | What is missing | Why it stays a gap |
+|---|---|---|---|
+| TC-GAP-01 | `TABC.1`, `TABC.2` | horizon canvas cells and shared/department strategy cells | blank in deck 1/2 slide 54; no package source assigns conveyor content to a horizon |
+| TC-GAP-02 | `TABC.1` | Canvas-block → ArchiMate element mapping for 8 of 9 blocks | articles §3 says the Canvas is built on ArchiMate with element labels and other mappings are possible; the label figure is not transcribed in the readable text; only `key_activities` → `capability` is stated (articles §4) |
+| TC-GAP-03 | `TABC.2` | SWOT content and detailed structure; scenario analysis content | articles §3 names the assessment types only; `AS-01…AS-08` contain no SWOT assessment |
+| TC-GAP-04 | `TABC.2` | Balanced Scorecard perspectives, measures and targets for conveyor | articles §3 names the assessment only; the KPI/measure set is the separate `P-BA-05` follow-up (#3121); no target is invented |
+| TC-GAP-05 | `TABC.3` | workshop duration, facilitator, attendees, entry/exit criteria, outputs | slide 56 "Workshop notes" is blank; Table C records notes blank in the deck |
+| TC-GAP-06 | `TABC.4` | modelling approach for deployed solutions | articles §7 focuses on ABB/SBB and promises a final article on deployed solutions not present in the sources |
+| TC-GAP-07 | `TABC.4` | approach 1 needs an `application_function` kind | closed 2026-12-22: `application_function` is an Application-layer kind of the 61-kind profile (`crates/domain/src/profile/archimate.rs`) |
+| TC-GAP-08 | `TABC.4` | BIAN / Business Architecture Guild template content and any mapping to `C-01…C-22` | reference-only adoption; no external content copied; no source mapping; no banking tenant |
+| TC-GAP-09 | all | live `architecture_artifact` / model publication of these artefacts | package content only; no schema change, no migration, no `artifact_type` row, no live `models.*` / `architecture.artifacts_*` call |
+
+**Verification (offline, no network, no database, no cargo compile):**
+
+```sh
+python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_strategy_artefacts.py
+python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py
+bash scripts/ci/tests/table_c_artefacts.sh TABC.1
+bash scripts/ci/tests/table_c_artefacts.sh TABC.2
+bash scripts/ci/tests/table_c_artefacts.sh TABC.3
+bash scripts/ci/tests/table_c_artefacts.sh TABC.4
+```
+
+`05-model/check_strategy_artefacts.py` checks this page's structure, counts, source citations
+and the no-invented-content rule; `table_c_artefacts.sh` checks each scenario id and runs a
+negative fixture that proves the checker refuses a tampered copy.
 
 
 ---
@@ -9706,9 +12555,14 @@ legality only", never "ArchiMate conformance certified".
 
 # DRAFT — Viewpoints and Mermaid diagrams (conveyor target architecture)
 
-**Status:** DRAFT input to C-U9 (not a published artefact; no content_hash). These diagrams mirror
-the relationships in `conveyor-target.archimate.json` (143 elements, 141 relationships) and the
-canonical unit set in `../INDEX.md`. Mermaid node ids drop the hyphen from the canonical id
+**Status:** DRAFT input to C-U9 (not a published artefact; no content_hash). Sections (a)–(f)
+mirror the relationships in `conveyor-target.archimate.json` (143 elements, 270 relationships) and
+the canonical unit set in `../INDEX.md`; section (g) mirrors the Table C strategy artefacts in
+`STRATEGY-ARTEFACTS.md` and is a non-model template; section (h) mirrors the Goal/Objective/Service
+view in `KPI-HEATMAP-VIEW.md` §3 and is a non-model derivation (the model is 143 elements, 270
+
+**Update 2026-12-22 (session 19):** authored edges were added to `conveyor-target.archimate.json` (24 COA realization, 11 stakeholder `influence`, 8 constraint `influence`, 3 requirement edges; `GO-09` now has edges). The GAP annotations in the diagrams below record the 2026-12-21 state of the #3116/#3121/#3119 passes and are kept as history; `TRACEABILITY.md` carries the session-19 resolution.
+relationships, 4 views after the 2026-12-22 session-19 edge pass and the RES-03/RES-07 assignment completion). Mermaid node ids drop the hyphen from the canonical id
 (`AP-01` -> `ap01`, `C-01` -> `c01`, `VS-01` -> `vs01`, `ST-01` -> `st01`, `COA-01` -> `coa01`,
 `GO-01` -> `go01`, `OUT-04` -> `out04`, `P-U1` -> `PU1`); every label starts with the canonical id.
 
@@ -9717,8 +12571,10 @@ canonical unit set in `../INDEX.md`. Mermaid node ids drop the hyphen from the c
 - `-->|influence|` = Motivation influence in the model direction `source -> target` (driver/assessment/principle -> goal).
 - `-->|realization|` = Motivation/Strategy realization in the model direction `source -> target` (requirement -> principle, outcome -> goal, capability -> requirement, capability -> course_of_action, course_of_action -> goal, value_stream -> outcome).
 - `-->|serving|` = Strategy serving in the model direction `capability -> value_stream`.
+- `-->|assignment|` = Strategy resource assignment in the model direction `resource -> capability` (78 edges from `capability-model.md` §4 via `01-prior/02` §3.8; not drawn in the diagrams below).
 - `-->|composition|` = Strategy composition in the model direction `value_stream -> stage` (a stage is a `value_stream` element with `meta.key='st-xx'`).
 - `-->|flow|` = Strategy flow between stages in the documented sequence.
+- In (h), `-->|via C-NN|` = the derived Goal/Objective/Service view link `business_service -> goal` through the stated `business_service -[realization]-> capability` (`BUSINESS-ARCHITECTURE.md` §6; 21 realization edges) and capability `meta.goals` (`00-decisions/02` §3b); no new ArchiMate relationship is added.
 - Dashed red nodes (`gap`) are **annotations only — not elements and not edges**; no ArchiMate relation is implied.
 - No Business-layer elements (business actor/role/process/function/service/object) are drawn: the package defines none. See `README.md` gap list.
 
@@ -9728,20 +12584,22 @@ canonical unit set in `../INDEX.md`. Mermaid node ids drop the hyphen from the c
 
 **Source:** `conveyor-target.archimate.json` Motivation elements and relationships; `00-decisions/01-principles-authoritative.md` §2a/§2b; `00-decisions/03-data-architecture-evolution.md` §3.1; `01-prior/02-strategy-motivation-analysis.md` §3–§4 (chains 1–4, crosswalk §4a).
 
-**Legend:** purple = Motivation elements; `influence` and `realization` arrows follow the model direction. The derivation edges `AP -> GO` are from `00-decisions/01-principles-authoritative.md` §2b (mapped to `principle -[influence]-> goal` as the P0 model uses); requirement/principle and goal edges from chains are marked in each relationship's `meta.source` in the JSON. SH-01..SH-08, CON-01..CON-08, RQ-04 and RQ-11 have no relationship edge in the model (gap box).
+**Legend:** purple = Motivation elements; `influence` and `realization` arrows follow the model direction. The derivation edges `AP -> GO` are from `00-decisions/01-principles-authoritative.md` §2b (mapped to `principle -[influence]-> goal` as the P0 model uses); requirement/principle and goal edges from chains are marked in each relationship's `meta.source` in the JSON. SH-01..SH-08, CON-01..CON-08, RQ-04, RQ-11 and GO-09 had no relationship edge at the 2026-12-21 state (gap box); the source-grounded pass (#3119) added `DR-02 -> GO-01`, `AS-03 -> GO-01` and `DR-08 -> GO-11` from the P0 model and the structural tenant-isolation derivation cell. **Update 2026-12-22 (session 19):** the authored edges of `ADM-PHASES.md` §2.3/§4.2/§4.3 were added (SH-01..SH-08, CON-01..CON-08, RQ-04, RQ-11, GO-09, COA-03/04/05/07 now have edges).
 
 ```mermaid
 flowchart TB
   classDef mot fill:#eee6f7,stroke:#6a3d9a,color:#111
   classDef gap fill:#fde8e8,stroke:#b33,stroke-dasharray:4 3,color:#111
 
-  subgraph DRV["Drivers (4 of 10 connected)"]
+  subgraph DRV["Drivers (5 of 10 connected)"]
     dr02["DR-02 Programme judged on realized benefits"]:::mot
     dr04["DR-04 CMMI-5 measurement-driven improvement by design"]:::mot
     dr05["DR-05 Duplicated marketing/sales/growth apps"]:::mot
     dr07["DR-07 Durable handoff, decision and claim row"]:::mot
+    dr08["DR-08 Multi-tenant and product-application scale"]:::mot
   end
-  subgraph ASM["Assessments (2 of 8 connected)"]
+  subgraph ASM["Assessments (3 of 8 connected)"]
+    as03["AS-03 The record is the programme\u2019s evidence"]:::mot
     as04["AS-04 Distrusted apps; baselines unmeasured"]:::mot
     as08["AS-08 Benefit measurement state (2026-12-16)"]:::mot
   end
@@ -9795,7 +12653,7 @@ flowchart TB
     go11["GO-11 Tenant-owned model, three surfaces, agent platform MCP-only"]:::mot
     go12["GO-12 Predictable delivery (B6)"]:::mot
   end
-  subgraph OUT["Outcomes (labels from chain diagrams only)"]
+  subgraph OUT["Outcomes (confirmed OUT catalogue — OUT-CATALOGUE.md)"]
     out04["OUT-04 Every decision auditable (O3)"]:::mot
     out05["OUT-05 Conveyor runs itself (O5)"]:::mot
     out07["OUT-07 Marketing and sales run on governed runs (O8)"]:::mot
@@ -9809,12 +12667,15 @@ flowchart TB
   end
 
   dr02 -->|influence| go04
+  dr02 -->|influence| go01
   dr07 -->|influence| go01
   dr04 -->|influence| go06
   dr04 -->|influence| go05
   dr05 -->|influence| go08
+  dr08 -->|influence| go11
   as08 -->|influence| go04
   as04 -->|influence| go08
+  as03 -->|influence| go01
 
   ap01 -->|influence| go01
   ap02 -->|influence| go01
@@ -9859,6 +12720,8 @@ flowchart TB
   rq14 -->|realization| ap13
   rq13 -->|realization| go08
 
+  out04 -->|realization| go01
+  out04 -->|realization| go04
   out05 -->|realization| go05
   out07 -->|realization| go08
   out10 -->|realization| go06
@@ -9870,7 +12733,7 @@ flowchart TB
 
 **Source:** `conveyor-target.archimate.json` capabilities `c-01..c-10, c-12..c-22` with `meta.domain` from `00-decisions/02-capability-catalogue-decision.md` §3 (L1 -> L2 map, §3a, §3b); serving edges from §3b and `01-prior/02-strategy-motivation-analysis.md` §4 chains.
 
-**Legend:** each subgraph is one of the 7 L1 default domains (`capability_domain` codes; tenant-editable defaults). `serving` arrows point capability -> value_stream in the model direction. C-11 (Sales, `market_content`) is DEFERRED and excluded (22 defined / 21 active). Goals, stages and AP citations from §3b are stored as `meta` on each capability (not drawn as edges here); capability -> course_of_action edges are shown in diagram (d).
+**Legend:** each subgraph is one of the 7 L1 default domains (`capability_domain` codes; tenant-editable defaults). `serving` arrows point capability -> value_stream in the model direction. C-11 (Sales, `market_content`) is DEFERRED and excluded (22 defined / 21 active). Goals, stages and AP citations from §3b are stored as `meta` on each capability (not drawn as edges here); capability -> course_of_action edges are shown in diagram (d). Resource -> capability `assignment` edges (78, RES-01..RES-10 and RES-14) are in the model; sources `docs/plans/architecture/capability-model.md` §4 via `01-prior/02` §3.8, not drawn here.
 
 ```mermaid
 flowchart LR
@@ -10031,7 +12894,7 @@ flowchart LR
 
 **Source:** `conveyor-target.archimate.json` realization edges among capabilities, courses of action, value streams, outcomes and goals; `01-prior/02-strategy-motivation-analysis.md` §4 chains 1–4; `00-decisions/02-capability-catalogue-decision.md` §3b (C-21).
 
-**Legend:** `realization` arrows follow the model direction (`capability -> course_of_action`, `course_of_action -> goal`, `value_stream -> outcome`, `outcome -> goal`). GAP boxes are annotations only. **OUT-04 -> GO-01 (chain 1) and OUT-04 -> GO-04 (chain 3) conflict: both edges are omitted**; resolve in C-U7. Chain 4's diagram labels "RQ-14" with RQ-12's M8 definition; the model translates that edge to RQ-12 by definition match (documented in README). COA-03/04/05/07 and GO-09 have no realization edge in the model.
+**Legend:** `realization` arrows follow the model direction (`capability -> course_of_action`, `course_of_action -> goal`, `value_stream -> outcome`, `outcome -> goal`). GAP boxes are annotations only. **Both OUT-04 edges are kept per the owner decision (GAP-08, 2026-12-19): `OUT-04 -> GO-01` (chain 1) and `OUT-04 -> GO-04` (chain 3)**. Chain 4's diagram labels "RQ-14" with RQ-12's M8 definition; the model translates that edge to RQ-12 by definition match (documented in README). COA-03/04/05/07 and GO-09 have no realization edge in the model.
 
 ```mermaid
 flowchart TB
@@ -10058,7 +12921,7 @@ flowchart TB
     vs02["VS-02 Telemetry-to-configuration improvement"]:::strat
     vs03["VS-03 Brief-to-published campaign/site"]:::strat
   end
-  subgraph OUTS["Outcomes (Motivation; labels from chain diagrams only)"]
+  subgraph OUTS["Outcomes (Motivation; confirmed OUT catalogue — OUT-CATALOGUE.md)"]
     out04["OUT-04 Every decision auditable (O3)"]:::mot
     out05["OUT-05 Conveyor runs itself (O5)"]:::mot
     out07["OUT-07 Marketing and sales run on governed runs (O8)"]:::mot
@@ -10076,7 +12939,6 @@ flowchart TB
     go12["GO-12 Predictable delivery (B6)"]:::mot
   end
   subgraph GAPS["GAP annotations (not ArchiMate elements or edges)"]
-    gapout04["GAP: OUT-04 -> GO-01 (chain 1) vs OUT-04 -> GO-04 (chain 3) conflict unresolved; both edges omitted (C-21, reconcile C-U7)"]:::gap
     gapcoa["GAP: COA-03, COA-04, COA-05, COA-07 have no realization edge in the model (no explicit chain line)"]:::gap
     gapgo09["GAP: GO-09 has no relationship edge (only capability meta traces in d02 §3b)"]:::gap
   end
@@ -10098,6 +12960,8 @@ flowchart TB
   vs02 -->|realization| out10
   vs03 -->|realization| out07
 
+  out04 -->|realization| go01
+  out04 -->|realization| go04
   out05 -->|realization| go05
   out07 -->|realization| go08
   out10 -->|realization| go06
@@ -10228,3 +13092,176 @@ flowchart LR
   RM --- G
   RM --- H
 ```
+
+---
+
+## (g) Table C strategy artefacts — horizons, canvas, workshop sequence, continuum
+
+**Source:** `STRATEGY-ARTEFACTS.md` §1–§4 (owner decision 2026-12-19, Table C: `DECISION-REGISTER.md` §2b; `03-sources/06-framework-application.md` Table C; deck 1/2 slides 52–56; articles §3–§7). **Not a model view:** no ArchiMate element or relationship is added to `conveyor-target.archimate.json` (143 elements at authoring; 143 elements, 270 relationships, 4 views after the 2026-12-22 edge passes). Dashed red nodes are GAP annotations, not elements or edges. Canvas cells, SWOT/BSC slots and unsourced fields stay GAP (`TC-GAP-01…TC-GAP-09`).
+
+```mermaid
+flowchart LR
+  classDef stage fill:#e6f0f7,stroke:#2a5d7a,color:#111
+  classDef gap fill:#fde8e8,stroke:#b33,stroke-dasharray:4 3,color:#111
+
+  IN["Inputs: Ambition, Vision, Public policy, Market"]:::stage
+  W1["Workshop 1: Three horizons, Business Model Canvas, Power grid"]:::stage
+  W2["Workshop 2: Business Model Canvas, Target operating model, Business blueprint"]:::stage
+  W3["Workshop 3: Adaptive architecture, Value stream map, Capability map"]:::stage
+  IN --> W1
+  W1 --> W2
+  W2 --> W3
+
+  subgraph CANVAS["Business Model Canvas by horizon — 3 canvases x 9 blocks"]
+    H1["H1 Improvements to the current situation"]:::stage
+    H2["H2 Renewal and new business"]:::stage
+    H3["H3 Innovation and future developments"]:::stage
+  end
+  W1 --> CANVAS
+  W2 --> CANVAS
+
+  SWOT["SWOT template: 4 slots [T] — conveyor content GAP"]:::gap
+  BSC["Balanced Scorecard template: 4 perspectives [T] — targets GAP"]:::gap
+  CONT["Enterprise Continuum: ABB / SBB / deployed solutions — 3 approaches; deployed-solution approach GAP"]:::gap
+  TPL["Industry capability templates: BIAN, Business Architecture Guild — reference only; mapping GAP"]:::gap
+
+  CANVAS --- CONT
+  SWOT --- BSC
+  CONT --- TPL
+```
+---
+
+## (h) Goal/Objective/Service view — goals `GO-01…GO-12` served by the 21 active business services
+
+**Source:** `KPI-HEATMAP-VIEW.md` §3 (owner decision 2026-12-19, `P-BA-05`);
+`conveyor-target.archimate.json` goals `GO-01…GO-12` (`01-prior/02` §3.4) and capability
+`meta.goals`; `docs/architecture/conveyor-strategy/models/business_hld.archimate.json`
+business services `BS-01…BS-22` and 21 `business_service -[realization]-> capability` edges
+(`BUSINESS-ARCHITECTURE.md` §6); deck 1/2 slide 49 objective. **Not a model view:** no
+ArchiMate element, relationship or view is added to either model (the Motivation/Strategy
+model stays 143 elements, 270 relationships, 4 views; the Phase B model stays at least 164 elements,
+318 relationships, 5 views). Arrows are the derived view link `service -> goal` through the
+stated `business_service -[realization]-> capability` and capability `meta.goals` trace — the
+view states no direct `business_service -> goal` edge in any source, and none is invented.
+`BS-11` Sales is deferred and excluded; the service metric per goal is GAP (`KPI-GAP-07`); a
+live model-backed view is GAP (`KPI-GAP-08`).
+
+```mermaid
+flowchart TB
+  classDef obj fill:#f6ecd2,stroke:#8a6d1f,color:#111
+  classDef goal fill:#eee6f7,stroke:#6a3d9a,color:#111
+  classDef svc fill:#e2f0d9,stroke:#3b7a2a,color:#111
+  classDef gap fill:#fde8e8,stroke:#b33,stroke-dasharray:4 3,color:#111
+
+  OBJ["Objective (slide 49): Business and IT configurations that support current and future strategies."]:::obj
+  subgraph GOALS["Goals GO-01..GO-12 (Motivation)"]
+    go01["GO-01 GO-01 Auditable decisions (B1)"]:::goal
+    go02["GO-02 GO-02 One model, one store; jobs not code paths (B5, B6)"]:::goal
+    go03["GO-03 GO-03 Governed delivery-item completion"]:::goal
+    go04["GO-04 GO-04 Benefits realised against frozen baselines"]:::goal
+    go05["GO-05 GO-05 Self-development under own gates (B3)"]:::goal
+    go06["GO-06 GO-06 CMMI-5 loop standing (B11)"]:::goal
+    go07["GO-07 GO-07 Tool estate governed through one broker (B2)"]:::goal
+    go08["GO-08 GO-08 Pull-based marketing and sales on governed runs (B8)"]:::goal
+    go09["GO-09 GO-09 Strategy-to-completed-work-package outcome chain"]:::goal
+    go10["GO-10 GO-10 Public, reviewable design record (B4)"]:::goal
+    go11["GO-11 GO-11 Tenant-owned model and three surfaces; agent platform MCP-only (B12)"]:::goal
+    go12["GO-12 GO-12 Predictable delivery (B6)"]:::goal
+  end
+  subgraph SVCS["Business services BS-01..BS-22 (21 active; BS-11 deferred and excluded)"]
+    bs01["BS-01 Portfolio and programme management (C-01)"]:::svc
+    bs02["BS-02 Enterprise architecture design (ADM) (C-02)"]:::svc
+    bs03["BS-03 Project delivery (C-03)"]:::svc
+    bs04["BS-04 Work-package completion (C-04)"]:::svc
+    bs05["BS-05 Decision forums (C-05)"]:::svc
+    bs06["BS-06 Accountability assignment (RACI) (C-06)"]:::svc
+    bs07["BS-07 Measurement and improvement (C-07)"]:::svc
+    bs08["BS-08 Tool governance (C-08)"]:::svc
+    bs09["BS-09 Software delivery and operations (C-09)"]:::svc
+    bs10["BS-10 Marketing (C-10)"]:::svc
+    bs12["BS-12 Content production (C-12)"]:::svc
+    bs13["BS-13 Content analysis (C-13)"]:::svc
+    bs14["BS-14 Website review and redesign (C-14)"]:::svc
+    bs15["BS-15 Web presence (C-15)"]:::svc
+    bs16["BS-16 Knowledge and memory (C-16)"]:::svc
+    bs17["BS-17 Agent integration (C-17)"]:::svc
+    bs18["BS-18 Strategy and motivation modelling (C-18)"]:::svc
+    bs19["BS-19 Architecture governance and compliance (C-19)"]:::svc
+    bs20["BS-20 Capability-based planning (C-20)"]:::svc
+    bs21["BS-21 Benefits realisation management (C-21)"]:::svc
+    bs22["BS-22 Data architecture and ownership (C-22)"]:::svc
+  end
+  gapbs11["GAP: BS-11 Sales is DEFERRED with C-11; absent from the view"]:::gap
+
+  bs01 -->|via C-01| go09
+  bs01 -->|via C-01| go12
+  bs02 -->|via C-02| go01
+  bs02 -->|via C-02| go09
+  bs03 -->|via C-03| go04
+  bs03 -->|via C-03| go09
+  bs04 -->|via C-04| go01
+  bs04 -->|via C-04| go03
+  bs05 -->|via C-05| go01
+  bs05 -->|via C-05| go09
+  bs06 -->|via C-06| go01
+  bs06 -->|via C-06| go09
+  bs07 -->|via C-07| go05
+  bs07 -->|via C-07| go06
+  bs08 -->|via C-08| go07
+  bs09 -->|via C-09| go03
+  bs09 -->|via C-09| go05
+  bs10 -->|via C-10| go08
+  bs12 -->|via C-12| go08
+  bs13 -->|via C-13| go08
+  bs14 -->|via C-14| go08
+  bs15 -->|via C-15| go08
+  bs15 -->|via C-15| go10
+  bs16 -->|via C-16| go01
+  bs16 -->|via C-16| go06
+  bs17 -->|via C-17| go11
+  bs17 -->|via C-17| go12
+  bs18 -->|via C-18| go01
+  bs18 -->|via C-18| go09
+  bs19 -->|via C-19| go01
+  bs20 -->|via C-20| go04
+  bs20 -->|via C-20| go09
+  bs21 -->|via C-21| go01
+  bs21 -->|via C-21| go04
+  bs22 -->|via C-22| go01
+  bs22 -->|via C-22| go02
+  bs22 -->|via C-22| go12
+```
+
+---
+
+## (i) Standard viewpoint catalogue — ArchiMate 3.2 registry (25 viewpoints)
+
+**Source snapshot:** `docs/evidence/architecture-buildout/archimate-viewpoints-2026-12-22/registry-viewpoints.json` (ruleset `archimate-3.2/archi-5.10.0`, source sha256 `8f4494b06d92ce480442bff506d8e08ecbe2a71bc62325cef350c12f758f0499`; README report in the same directory). **Authored catalogue:** `### Viewpoints — standard catalogue` in `.claude/skills/archimate-modeller/SKILL.md` (a harness skill outside the docs pack; the linked snapshot and report are the pack's record).
+
+**Counts and relation to the authored diagram keys (update 2026-12-23: 25 mapped, 0 GAP).** The registry carries **25 standard viewpoints**; all 25 are catalogued in the skill with their registry id, name and `allowed_concepts` (the union of allowed concepts is all 61 profile kinds). Every registry viewpoint has `allowed_relationships: []`; that snapshot limitation is unchanged and records no per-viewpoint edge list. All 25 standard viewpoints now map to a seeded conveyor diagram key and no explicit **GAP** remains: the 13 new diagram keys (`organization`, `business_process_cooperation`, `product`, `application_cooperation`, `application_structure`, `application_usage`, `service_realization`, `physical`, `requirements_realization`, `strategy`, `outcome_realization`, `resource`, `layered`) were seeded by migration 0285 (2026-12-23) and carry authored spec-grounded edge rows from the ArchiMate 3.2 specification viewpoint descriptions (Appendix C) and relationship definitions, while ten earlier diagram mappings and two seeded non-diagram mappings (`stakeholder_map` matrix, `driver_goal_objective` catalog) are unchanged and reuse their keys' authored edge rows or the profile-matrix rule. Every authored edge is matrix-legal under the 61-kind profile matrix (`relationship_allowed`); `scripts/ci/tests/archimate_viewpoints.sh` asserts 25 mapped / 0 GAP and rejects a tampered illegal edge. The diagrams (a)–(h) above are unchanged; the catalogue adds no model element, edge or view to `conveyor-target.archimate.json`.
+
+Feature: Standard ArchiMate 3.2 viewpoint catalogue
+
+  As the architecture programme,
+  I want every standard ArchiMate 3.2 registry viewpoint catalogued with profile-legal concepts and edges,
+  so that an archimate-modeller session can name any standard viewpoint without inventing kinds.
+
+  @verify=ARCHVP.1
+  Scenario: The snapshot and the skill name all 25 standard viewpoints
+    Given the registry viewpoint snapshot `docs/evidence/architecture-buildout/archimate-viewpoints-2026-12-22/registry-viewpoints.json`
+    When `bash scripts/ci/tests/archimate_viewpoints.sh ARCHVP.1` runs
+    Then the snapshot carries 25 viewpoints, `ruleset_id`, `license_notice`, source sha256 and fetch date
+    And the archimate-modeller standard catalogue names all 25 standard viewpoint ids and names with their allowed concepts, maps all 25 to seeded keys (0 GAP) and carries 13 authored spec-grounded edge rows
+
+  @verify=ARCHVP.2
+  Scenario: Every authored edge cell and standard allowed concept is matrix-legal
+    Given the 61-kind profile matrix and the 11 relationship kinds in `crates/domain/src/profile/archimate.rs`
+    When `bash scripts/ci/tests/archimate_viewpoints.sh ARCHVP.2` replays every edge cell in the modelling skills' `### Viewpoints` tables
+    Then every edge kind is a profile relationship kind, every endpoint is a profile element kind, every edge is matrix-legal, every standard allowed concept is a profile kind and the 13 authored standard rows are present
+    And a tampered copy with one illegal edge or unknown kind fails the checker (fail-closed)
+
+  @verify=ARCHVP.3
+  Scenario: The Rust viewpoint tests and the skill text agree
+    Given `crates/domain/tests/profile_viewpoints.rs` and the modelling skills
+    When `bash scripts/ci/tests/archimate_viewpoints.sh ARCHVP.3` checks the test names, the 25-entry catalogue and stale viewpoint counts
+    Then the standard catalogue test and existing viewpoint test names appear in both the test file and the skill text and no stale viewpoint count remains

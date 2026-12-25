@@ -1851,12 +1851,47 @@ async fn delivery_prune_keeps_live_states_and_the_other_tenant() {
     assert_eq!(count(foreign).await, 1, "B's old delivery is untouched");
 }
 
+/// One eval → eval_version → eval_run chain for a tenant, returning the run id a trace names.
+async fn seed_eval_run(pool: &PgPool, tenant: TenantId) -> Uuid {
+    let eval_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO eval (tenant_id, name, subject_kind, entry_action)
+         VALUES ($1, 'prune fixture', 'completions', 'eval.runs.start') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(pool)
+    .await
+    .expect("seed an eval");
+    let version_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO eval_version (tenant_id, eval_id, version, digest)
+         VALUES ($1, $2, 1, 'sha256:prune-fixture') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(eval_id)
+    .fetch_one(pool)
+    .await
+    .expect("seed an eval version");
+    sqlx::query_scalar(
+        "INSERT INTO eval_run (tenant_id, eval_id, version_id, variant)
+         VALUES ($1, $2, $3, 'baseline') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(eval_id)
+    .bind(version_id)
+    .fetch_one(pool)
+    .await
+    .expect("seed an eval run")
+}
+
 #[tokio::test]
 async fn eval_prune_removes_old_traces_and_keeps_fresh_ones_in_its_tenant_only() {
     let db = common::TestDb::fresh().await;
     let (a, b) = tenants(&db).await;
+    // Migration 0251 closed eval_trace.eval_run_id with a tenant-composite FK to eval_run:
+    // every trace now names a real run row.
+    let a_run = seed_eval_run(&db.super_pool, a).await;
+    let b_run = seed_eval_run(&db.super_pool, b).await;
 
-    let seed = |tenant: TenantId, age_days: i64, rep: i32| {
+    let seed = |tenant: TenantId, run_id: Uuid, age_days: i64, rep: i32| {
         let pool = db.super_pool.clone();
         async move {
             let id: Uuid = sqlx::query_scalar(
@@ -1866,7 +1901,7 @@ async fn eval_prune_removes_old_traces_and_keeps_fresh_ones_in_its_tenant_only()
                  RETURNING id",
             )
             .bind(tenant.as_uuid())
-            .bind(Uuid::now_v7())
+            .bind(run_id)
             .bind(Uuid::now_v7())
             .bind(rep)
             .bind(age_days as i32)
@@ -1876,9 +1911,9 @@ async fn eval_prune_removes_old_traces_and_keeps_fresh_ones_in_its_tenant_only()
             id
         }
     };
-    let a_old = seed(a, 91, 0).await;
-    let a_fresh = seed(a, 1, 1).await;
-    let b_old = seed(b, 91, 0).await;
+    let a_old = seed(a, a_run, 91, 0).await;
+    let a_fresh = seed(a, a_run, 1, 1).await;
+    let b_old = seed(b, b_run, 91, 0).await;
 
     worker::run_kind(&db.runtime, &config(), None, a, "eval.prune", &json!({}))
         .await

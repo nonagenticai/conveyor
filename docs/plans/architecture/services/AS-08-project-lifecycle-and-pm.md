@@ -68,10 +68,10 @@ Feature: Project lifecycle and PM
 
 | @verify | Verify |
 |---|---|
-| `svc-08.1` | `cargo test -p conveyor-actions --test project_types` |
-| `svc-08.2` | `cargo test -p conveyor-actions --test pm_gate_proof` |
-| `svc-08.3` | `cargo test -p conveyor-actions --test pm_gate_unit_proof` |
-| `svc-08.4` | `cargo test -p conveyor-actions --test close_gate` |
+| `svc-08.1` | `cargo test -p conveyor-actions --test integration project_types` |
+| `svc-08.2` | `cargo test -p conveyor-actions --test integration pm_gate_proof` |
+| `svc-08.3` | `cargo test -p conveyor-actions --test integration pm_gate_unit_proof` |
+| `svc-08.4` | `cargo test -p conveyor-actions --test integration close_gate` |
 
 ## INVEST
 
@@ -88,9 +88,9 @@ Feature: Project lifecycle and PM
 
 | @verify | Evidence | Verify passed at PR head |
 |---|---|---|
-| `svc-08.1` | one project row and a linked charter artefact | `cargo test -p conveyor-actions --test project_types` |
-| `svc-08.2` | 403/409, no approval row | `cargo test -p conveyor-actions --test pm_gate_proof` |
-| `svc-08.3` | 409, baseline unchanged | `cargo test -p conveyor-actions --test pm_gate_unit_proof` |
-| `svc-08.4` | 409 closure_open_items_present | `cargo test -p conveyor-actions --test close_gate` |
+| `svc-08.1` | one project row and a linked charter artefact | `cargo test -p conveyor-actions --test integration project_types` |
+| `svc-08.2` | 403/409, no approval row | `cargo test -p conveyor-actions --test integration pm_gate_proof` |
+| `svc-08.3` | 409, baseline unchanged | `cargo test -p conveyor-actions --test integration pm_gate_unit_proof` |
+| `svc-08.4` | 409 closure_open_items_present | `cargo test -p conveyor-actions --test integration close_gate` |
 
 Invariant proved: **INV-SVC-7** (the executor never approves its own work) and **INV-SVC-2**.

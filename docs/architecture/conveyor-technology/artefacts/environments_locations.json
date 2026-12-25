@@ -1,0 +1,24 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONVEYOR-TECHNOLOGY",
+  "model": "models/technology_hld.archimate.json",
+  "stakeholders": [
+    "Architecture Board",
+    "programme architect",
+    "delivery teams and agent sessions"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "entries_from_view": true,
+  "links": [],
+  "artifact_type_key": "environments_locations",
+  "authoring_key": "conveyor-technology-environments_locations-v1",
+  "view": "view-environments-locations",
+  "title": "Conveyor — Phase D environments and locations diagram",
+  "purpose": "Phase D environments and locations diagram: the production runtime environment (Kubernetes cluster conveyor namespace) aggregating the cluster node and the local docker compose proof environment aggregating the proof-environment node (TECH-B-01, TECH-B-02).",
+  "scope": "CONVEYOR-TECHNOLOGY Phase D / HLD offline draft (model-artefacts source of record); not published, no live row",
+  "viewpoint": "Implementation and Deployment"
+}

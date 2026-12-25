@@ -189,8 +189,10 @@ check_stud3() {
   cp "$ROOT/docs/design/architecture.js" "$fixture/docs/design/architecture.js"
   cp "$ROOT/scripts/ci/tests/data_architecture_review.sh" \
     "$fixture/scripts/ci/tests/data_architecture_review.sh"
+  cp "$ROOT/scripts/check-architecture-diagram-renders.py" \
+    "$fixture/scripts/check-architecture-diagram-renders.py"
   for key in data-full-scope data-lineage-chain data-master-metadata data-maturity-roadmap; do
-    for suffix in .mmd .light.svg .dark.svg .light.svg.sha256 .dark.svg.sha256; do
+    for suffix in .mmd .light.svg .dark.svg .light.svg.sha256 .dark.svg.sha256 .source.sha256; do
       cp "$ROOT/docs/design/architecture/diagrams/$key$suffix" \
         "$fixture/docs/design/architecture/diagrams/$key$suffix"
     done

@@ -1973,7 +1973,7 @@ fn m5t_p3_1_the_wbs_baseline_registers_and_change_control_are_published() {
     assert!(build_docs.contains("documents.json"));
     let registration = read_repo("scripts/ci/tests/merqi_m0_registration.sh");
     assert!(
-        registration.contains("build-docs.py && python3 docs/design/scripts/build-docs.py --check"),
+        registration.contains("build-docs.py --check >/dev/null 2>&1 || python3 docs/design/scripts/build-docs.py) && python3 docs/design/scripts/build-docs.py --check"),
         "the registration harness builds the pack before the --check gate"
     );
 }

@@ -1,11 +1,13 @@
 # merqi — programme pack index
 
 Status: active (M0 registration, issue #1513; envelope registration, issue #2450; studio roadmap
-and M8 registration, issue #2779) · Measured against `main@cb09be41de`, 2026-12-15: 72 projects in
-the seed, D1–D10 on main with D11 in flight on #1749, and SPEC_V2 D80–D86 stating the wider
-envelope. M0 is active with its definition set published; M1 is closed/delivered; M2 is **paused**
-in tranche 14 by ADR 0037 (2026-12-15), not closed; the M5A–M5C units are in flight; M3 and M4
-are gated by the owner's implementation decision after M2.
+and M8 registration, issue #2779) · Seed basis measured against `main@cb09be41de`, 2026-12-15:
+72 projects in the seed, D1–D10 on main with D11 in flight on #1749, and SPEC_V2 D80–D86 stating
+the wider envelope. M0 is active with its definition set published; M1 is closed/delivered;
+M2 is **paused** in tranche 14 by ADR 0037 (2026-12-15), not closed. Measured 2026-12-17 (roadmap
+standing queue) and in the repository at HEAD: the M5A–M5C units are delivered (acceptance
+receipt pending), M4 marketing surfaces and the M3 sales local build-out are present (M3 remains
+a seed row deferred under ruling 26, its closure deferred to tranche 15).
 
 This pack registers and defines the **merqi consolidation increment** of the `conveyor-buildout`
 programme: the marketing and sales capability, including the w2v production toolset it depends on,
@@ -87,15 +89,20 @@ track `merqi`:
   status `active`; definition set published); `M1` — the as-is audit, issue #2079, tranche 14,
   closed/delivered; `M2` — the full capability design, issue #2104, tranche 14, design published
   and **paused** by ADR 0037 (2026-12-15) pending M0's gate, not closed.
-- **Registered and in flight:** `M5T` — content tool estate, issue #1725, tranche 15 (D10);
-  `M5V` — video editing studio, issue #1749, tranche 15 (D11); `M5A`, `M5B` and `M5C` — content
-  creation, analysis and website review/redesign, their units open in tranche 15.
-- **Registered, tranche 15:** `M8` — strategy capability (the strategy + brand set), its own
-  merqi project row registered by issue #2779; its plan is
+- **Registered; units delivered (acceptance receipts pending):** `M5T` — content tool estate,
+  issue #1725, tranche 15 (D10; #2441 connections chunk open); `M5V` — video editing studio,
+  issue #1749, tranche 15 (D11); `M5A`, `M5B` and `M5C` — content creation, analysis and website
+  review/redesign.
+- **Registered and shipped (PR #2849 MERGED):** `M8` — strategy capability (the strategy + brand
+  set), its own merqi project row registered by issue #2779; its plan is
   [M8/strategy-capability.md](M8/strategy-capability.md) and the roadmap is
   [V2-ROADMAP.md](V2-ROADMAP.md).
-- **Registered, not started:** `M3` sales and `M4` marketing (tranche 15), `M6` growth/Twenty
-  (tranche 15, paused; reopens only on a measured M1 case) and `M7` cutover/retirement (tranche 16).
+- **Registered; delivered/local build-out:** `M4` marketing (campaign/lead, qualification and
+  handover, demand sequences and discovery surfaces, live-pending) and `M3` sales (seed row
+  deferred under ruling 26, closure deferred to tranche 15; sales-pipeline and
+  proposals/pricing/contracts families built locally, live-pending).
+- **Registered, not started:** `M6` growth/Twenty (tranche 15, paused; reopens only on a
+  measured M1 case) and `M7` cutover/retirement (tranche 16).
 - **Beside the increment:** `W1` — web presence (`docs/plans/web-presence.md`) carries website
   content authoring and publication into the shared harness (D82); `C1` — measurement and
   improvement (`docs/plans/maturity/C1-measurement-and-improvement.md`) carries the CMMI-5 loop

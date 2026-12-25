@@ -67,7 +67,7 @@ H3 is proposed; it needs the owner decision noted in `data-maturity-roadmap.md` 
 **Proposed actions (planned; no handler claimed).** `data.catalog_get|list`,
 `data.glossary_get|list`, `data.ownership_set|list`, `data.classification_set|list`,
 `data.retention_set|list`, `data.quality_rule_set|list|measure`, `data.incident_open|close|list`,
-`data.lineage_query`, `data.master_list`, `data.crosswalk_get|set`, `data.maturity_read`.
+`data.lineage_query`, `data.master_list`, `data.crosswalk_get`, `metrics.data_maturity`.
 
 ## Decisions
 
@@ -75,7 +75,7 @@ H3 is proposed; it needs the owner decision noted in `data-maturity-roadmap.md` 
   project in the maturity track at tranche 15, with plan
   `docs/plans/maturity/C2-data-governance-and-management.md`, the four data units #2781–#2784 and
   the application-surface unit #2796.
-- **Reuse the catalogue and the ledgers** (P7–P13 of the review): metadata is data; lineage is a
+- **Reuse the catalogue and the ledgers** (AP-27…AP-33 of the review): metadata is data; lineage is a
   derived read model; governance is rows; master data once with a pinned crosswalk; lifecycle is
   declared and verified; dissemination is evidenced; external stores are in the inventory.
 - **No second store, no second history** (D37; `data-architecture.md` §8).

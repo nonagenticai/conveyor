@@ -266,8 +266,8 @@ async fn strategy_set_carries_elements() {
         .collect();
     assert_eq!(
         strategy_actions.len(),
-        11,
-        "eleven strategy actions are registered (8 + the 3 research consumer actions, #3423)"
+        21,
+        "twenty-one strategy actions are registered (the strategy family plus the research consumer actions, #3423)"
     );
     let mut tx = store::begin_scoped(&pg.runtime, tenant)
         .await
@@ -756,6 +756,511 @@ async fn strategy_tenant_isolation() {
             .await
             .expect("count strategy sets as superuser");
     assert_eq!(rows, 2, "both tenants' strategy sets exist");
+}
+
+/// @verify=RPUB.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn request_publish_refused_while_claim_or_identity_unapproved() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let source_id = publish_source(&running, "Claim evidence").await;
+
+    let set = create_set(&running, TOKEN, "conveyor", "Conveyor strategy").await;
+    let set_id = set["id"].as_str().expect("set id").to_owned();
+    let set_doc_id = set["document_id"]
+        .as_str()
+        .expect("set document id")
+        .to_owned();
+    let (status, created) = running
+        .invoke(
+            "strategy.claim_add",
+            TOKEN,
+            json!({
+                "strategy_set_id": set_id,
+                "text": "Customers value speed",
+                "source_id": source_id,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "strategy.claim_add: {created}");
+    let claim_id = output(&created)["id"]
+        .as_str()
+        .expect("claim id")
+        .to_owned();
+
+    // A strategy-set document with an unapproved claim refuses the publish request.
+    let (status, before) = running
+        .invoke(
+            "documents.get",
+            TOKEN,
+            json!({"id": set_doc_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "documents.get: {before}");
+    assert!(
+        output(&before)["publish_requested_at"].is_null(),
+        "no publish request is open yet: {before}"
+    );
+    let set_doc_version = output(&before)["version"]
+        .as_i64()
+        .expect("set document version");
+    let events_before: i64 = sqlx::query_scalar(
+        "SELECT count(*)::bigint FROM event WHERE tenant_id = $1 AND topic = 'document:' || $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&set_doc_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the set document events");
+
+    let (status, refused) = running
+        .invoke(
+            "documents.request_publish",
+            TOKEN,
+            json!({"id": set_doc_id}),
+            Some(&format!("\"{set_doc_version}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "claim_unapproved", "{refused}");
+    assert!(
+        refused["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains(&claim_id),
+        "the refusal names the claim: {refused}"
+    );
+
+    // The refusal writes no request and no event, and leaves the document unchanged.
+    let (status, after) = running
+        .invoke(
+            "documents.get",
+            TOKEN,
+            json!({"id": set_doc_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "documents.get after refusal: {after}");
+    assert!(
+        output(&after)["publish_requested_at"].is_null(),
+        "a refused request writes no publish_requested_at: {after}"
+    );
+    assert_eq!(
+        output(&after)["version"],
+        json!(set_doc_version),
+        "a refused request leaves the document version unchanged: {after}"
+    );
+    let events_after: i64 = sqlx::query_scalar(
+        "SELECT count(*)::bigint FROM event WHERE tenant_id = $1 AND topic = 'document:' || $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&set_doc_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the set document events after refusal");
+    assert_eq!(
+        events_after, events_before,
+        "a refused request emits no document event"
+    );
+
+    // A brand-identity document whose identity is unapproved refuses the publish request too.
+    let page_id = compose_draft(&running, "Conveyor home page").await;
+    let brand_facts = json!({
+        "palette": ["#0b3d2e", "#f4f1e8"],
+        "typography": ["Inter"],
+        "voice": {
+            "required_terms": ["evidence"],
+            "forbidden_terms": ["hype"]
+        }
+    });
+    let (status, identity_created) = running
+        .invoke(
+            "strategy.brand_identity_set",
+            TOKEN,
+            json!({
+                "strategy_set_id": set_id,
+                "name": "Conveyor",
+                "voice": {"tone": "direct"},
+                "visuals": {"logo": "conveyor-mark"},
+                "narrative": "Governed delivery for owner-led product companies.",
+                "perceived_value_index": {"candidate": true, "score": 0.72},
+                "brand_facts": brand_facts,
+                "brand_facts_provenance": {
+                    "source": "analyse.brand",
+                    "document_id": page_id,
+                    "note": "extracted from the home page"
+                }
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 201,
+        "strategy.brand_identity_set: {identity_created}"
+    );
+    let identity_doc_id = output(&identity_created)["document_id"]
+        .as_str()
+        .expect("identity document id")
+        .to_owned();
+    let (status, identity_doc) = running
+        .invoke(
+            "documents.get",
+            TOKEN,
+            json!({"id": identity_doc_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "documents.get identity: {identity_doc}");
+    assert!(
+        output(&identity_doc)["publish_requested_at"].is_null(),
+        "no publish request is open yet: {identity_doc}"
+    );
+    let identity_version = output(&identity_doc)["version"]
+        .as_i64()
+        .expect("identity document version");
+    let identity_events_before: i64 = sqlx::query_scalar(
+        "SELECT count(*)::bigint FROM event WHERE tenant_id = $1 AND topic = 'document:' || $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&identity_doc_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the identity document events");
+
+    let (status, refused) = running
+        .invoke(
+            "documents.request_publish",
+            TOKEN,
+            json!({"id": identity_doc_id}),
+            Some(&format!("\"{identity_version}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "brand_identity_unapproved", "{refused}");
+
+    let (status, identity_after) = running
+        .invoke(
+            "documents.get",
+            TOKEN,
+            json!({"id": identity_doc_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "documents.get after refusal: {identity_after}");
+    assert!(
+        output(&identity_after)["publish_requested_at"].is_null(),
+        "a refused request writes no publish_requested_at: {identity_after}"
+    );
+    assert_eq!(
+        output(&identity_after)["version"],
+        json!(identity_version),
+        "a refused request leaves the identity document version unchanged: {identity_after}"
+    );
+    let identity_events_after: i64 = sqlx::query_scalar(
+        "SELECT count(*)::bigint FROM event WHERE tenant_id = $1 AND topic = 'document:' || $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&identity_doc_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the identity document events after refusal");
+    assert_eq!(
+        identity_events_after, identity_events_before,
+        "a refused request emits no document event"
+    );
+}
+
+/// @verify=RPUB.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn request_publish_succeeds_when_approved() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let source_id = publish_source(&running, "Claim evidence").await;
+
+    let set = create_set(&running, TOKEN, "conveyor", "Conveyor strategy").await;
+    let set_id = set["id"].as_str().expect("set id").to_owned();
+    let set_doc_id = set["document_id"]
+        .as_str()
+        .expect("set document id")
+        .to_owned();
+
+    // An approved claim and an approved brand identity for their current versions.
+    let (status, created) = running
+        .invoke(
+            "strategy.claim_add",
+            TOKEN,
+            json!({
+                "strategy_set_id": set_id,
+                "text": "Customers value speed",
+                "source_id": source_id,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "strategy.claim_add: {created}");
+    let claim_id = output(&created)["id"]
+        .as_str()
+        .expect("claim id")
+        .to_owned();
+    let claim_approval = request_gate(
+        &running,
+        "strategy.claim.approve",
+        format!("strategy_claim/{claim_id}"),
+    )
+    .await;
+    decide_as_person(&running, claim_approval).await;
+
+    let page_id = compose_draft(&running, "Conveyor home page").await;
+    let brand_facts = json!({
+        "palette": ["#0b3d2e", "#f4f1e8"],
+        "typography": ["Inter"],
+        "voice": {
+            "required_terms": ["evidence"],
+            "forbidden_terms": ["hype"]
+        }
+    });
+    let (status, identity_created) = running
+        .invoke(
+            "strategy.brand_identity_set",
+            TOKEN,
+            json!({
+                "strategy_set_id": set_id,
+                "name": "Conveyor",
+                "voice": {"tone": "direct"},
+                "visuals": {"logo": "conveyor-mark"},
+                "narrative": "Governed delivery for owner-led product companies.",
+                "perceived_value_index": {"candidate": true, "score": 0.72},
+                "brand_facts": brand_facts,
+                "brand_facts_provenance": {
+                    "source": "analyse.brand",
+                    "document_id": page_id,
+                    "note": "extracted from the home page"
+                }
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 201,
+        "strategy.brand_identity_set: {identity_created}"
+    );
+    let identity_id = output(&identity_created)["id"]
+        .as_str()
+        .expect("identity id")
+        .to_owned();
+    let identity_approval = request_gate(
+        &running,
+        "strategy.brand_identity.approve",
+        format!("strategy_brand_identity/{identity_id}"),
+    )
+    .await;
+    decide_as_person(&running, identity_approval).await;
+
+    let (status, before) = running
+        .invoke(
+            "documents.get",
+            TOKEN,
+            json!({"id": set_doc_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "documents.get: {before}");
+    assert!(
+        output(&before)["publish_requested_at"].is_null(),
+        "no publish request is open yet: {before}"
+    );
+    let set_doc_version = output(&before)["version"]
+        .as_i64()
+        .expect("set document version");
+
+    let (status, requested) = running
+        .invoke(
+            "documents.request_publish",
+            TOKEN,
+            json!({"id": set_doc_id}),
+            Some(&format!("\"{set_doc_version}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "documents.request_publish: {requested}");
+    let requested_out = output(&requested);
+    assert_eq!(requested_out["id"], json!(set_doc_id));
+    assert!(
+        requested_out["publish_requested_at"].is_string(),
+        "the publish request is recorded: {requested}"
+    );
+    assert_eq!(
+        requested_out["version"],
+        json!(set_doc_version),
+        "the request is a flag, not a content version bump: {requested}"
+    );
+
+    let (status, after) = running
+        .invoke(
+            "documents.get",
+            TOKEN,
+            json!({"id": set_doc_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "documents.get after request: {after}");
+    assert!(
+        output(&after)["publish_requested_at"].is_string(),
+        "the document row records the publish request: {after}"
+    );
+    assert_eq!(
+        output(&after)["version"],
+        requested_out["version"],
+        "the returned document is the stored update: {after}"
+    );
+
+    let events: i64 = sqlx::query_scalar(
+        "SELECT count(*)::bigint FROM event
+          WHERE tenant_id = $1 AND topic = 'document:' || $2
+            AND type = 'document.publish_requested'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&set_doc_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the publish request events");
+    assert_eq!(
+        events, 1,
+        "the request emits exactly one document.publish_requested"
+    );
+}
+
+/// @verify=M8-SET-LIST `strategy.set_list` pages the tenant's sets newest first, refuses unknown
+/// input fields and bad cursors, and never shows another tenant's sets.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn strategy_set_list_pages_and_scopes_tenant() {
+    let pg = support::Pg::fresh().await;
+    let _seeded_a = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let _seeded_b = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    let running = support::Running::start(&pg).await;
+
+    let first = create_set(&running, TOKEN, "conveyor", "First strategy set").await;
+    let second = create_set(&running, TOKEN, "conveyor", "Second strategy set").await;
+    let first_id = first["id"].as_str().expect("first set id").to_owned();
+    let second_id = second["id"].as_str().expect("second set id").to_owned();
+
+    let (status, page_body) = running
+        .invoke(
+            "strategy.set_list",
+            TOKEN,
+            json!({"limit": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "strategy.set_list: {page_body}");
+    let page = output(&page_body);
+    let items = page["items"].as_array().expect("items");
+    assert_eq!(items.len(), 1, "{page}");
+    assert!(
+        page["next_cursor"].is_string(),
+        "a second page cursor is returned: {page}"
+    );
+    assert!(items[0]["document_version"].is_i64(), "{page}");
+    let cursor = page["next_cursor"].as_str().expect("cursor").to_owned();
+
+    let (status, second_page_body) = running
+        .invoke(
+            "strategy.set_list",
+            TOKEN,
+            json!({"limit": 1, "cursor": cursor}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "strategy.set_list page 2: {second_page_body}");
+    let second_items = output(&second_page_body)["items"]
+        .as_array()
+        .expect("items")
+        .clone();
+    assert_eq!(second_items.len(), 1, "{second_page_body}");
+    assert_ne!(second_items[0]["id"], items[0]["id"], "pages do not repeat");
+    let seen = [first_id, second_id];
+    assert!(
+        seen.contains(
+            &second_items[0]["id"]
+                .as_str()
+                .unwrap_or_default()
+                .to_owned()
+        )
+    );
+
+    // Tenant B sees no tenant A sets.
+    let (status, foreign_body) = running
+        .invoke("strategy.set_list", "dev:bob", json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "tenant B strategy.set_list: {foreign_body}");
+    assert_eq!(output(&foreign_body)["items"], json!([]), "{foreign_body}");
+
+    // The input is closed: an unknown field is refused 422 unknown_field.
+    let (status, refused) = running
+        .invoke(
+            "strategy.set_list",
+            TOKEN,
+            json!({"subject": "conveyor"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    let errors = refused["errors"].as_array().expect("errors");
+    assert!(
+        errors
+            .iter()
+            .any(|error| error["field"] == json!("subject")
+                && error["code"] == json!("unknown_field")),
+        "unknown field refused: {refused}"
+    );
+
+    // A cursor this service did not issue is refused 422.
+    let (status, refused) = running
+        .invoke(
+            "strategy.set_list",
+            TOKEN,
+            json!({"cursor": "not-a-cursor"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
 }
 
 /// Seed one research claim row directly (the R3 acceptance gate itself is covered by the store

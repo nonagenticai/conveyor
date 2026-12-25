@@ -7,6 +7,7 @@ import {
   invoke,
   isDevAuth,
 } from "./helpers";
+import { claimPendingRunLease } from "./presence-fixture";
 
 const SELF_GATE_REASON = "You requested this gate; another person must decide it.";
 
@@ -147,6 +148,29 @@ test("a refused run start is reported while the queued run still appears", async
 }) => {
   const title = `e2e cockpit start refusal ${Date.now()}`;
   const fixture = await createBoardCard(request, title);
+  // The live worker claims a fresh run.execute job on its 1 s tick and starts the run. Hold the
+  // job's lease in the same seam presence-fixture uses, before the browser sees the created run,
+  // so this scenario deterministically observes the queued state the UI recovers from.
+  let createdRunId: string | undefined;
+  let claim: "won" | "lost" | "unavailable" = "unavailable";
+  await page.route("**/api/actions/runs.create/invocations", async (route) => {
+    const response = await route.fetch();
+    try {
+      const body = (await response.json()) as { output?: { id?: unknown } };
+      const id = body.output?.id;
+      if (typeof id === "string") {
+        createdRunId = id;
+        try {
+          claim = claimPendingRunLease(id) ? "won" : "lost";
+        } catch {
+          claim = "unavailable";
+        }
+      }
+    } catch {
+      // A body that is not the expected envelope is still fulfilled unchanged below.
+    }
+    await route.fulfill({ response });
+  });
   // Fail only the start half: `runs.create` hits the real API, so the run exists as `queued`.
   await page.route("**/api/actions/runs.start/invocations", (route) =>
     route.fulfill({
@@ -169,14 +193,27 @@ test("a refused run start is reported while the queued run still appears", async
   await expect(toast).toContainText("forced runs.start refusal", { timeout: 10_000 });
   await expect(toast).toContainText("created");
 
-  // The refetch still ran: the created row appears with its live status. The worker can claim
-  // the pending run.execute before this render (the same race the 409 test below names), so the
-  // row is `queued` or already `running`/finished; either way its status pill is shown.
+  // The refetch still ran: the created row and its recovery affordance are visible.
   const runs = page.locator(".cockpit section.panel", { hasText: "Runs" });
   await expect(runs.locator(".row-card")).toHaveCount(1, { timeout: 10_000 });
-  await expect(runs.locator(".row-card .pill")).toHaveCount(1);
-});
-
+  if (claim === "lost") {
+    // The worker won the create→claim gap and already started the run: the row still appears,
+    // truthfully as running, with no queued state left to recover.
+    await expect(runs.locator(".pill", { hasText: /running/i })).toBeVisible();
+  } else {
+    await expect(runs.locator(".pill", { hasText: /queued/i })).toBeVisible();
+    await expect(runs.getByRole("button", { name: "Start" })).toBeVisible();
+  }
+  if (createdRunId) {
+    try {
+      await invoke(request, "runs.cancel", {
+        id: createdRunId,
+        reason: "e2e cockpit start-refusal cleanup",
+      });
+    } catch {
+      // A run the worker already moved to a terminal state needs no cleanup.
+    }
+  }});
 test("a_start_refused_with_409_conflict_is_not_reported_as_a_failure", async ({
   page,
   request,

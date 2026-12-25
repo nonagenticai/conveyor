@@ -11,7 +11,8 @@
 //! release". A second run creates no row, bumps no version and leaves `updated_at` alone.
 //!
 //! Every tenant named in the document receives only its own rows: `nonagentic` gets the
-//! software industry, its five departments and thirty-seven jobs; `AHTAPol` gets the
+//! software industry, its nine departments and fifty-seven jobs (thirty-six described, including
+//! five architecture jobs, and twenty-one drafts); `AHTAPol` gets the
 //! `health-technology-assessment` industry with its four departments and fourteen described
 //! jobs (the nine research drafts activated with anatomy and five added: `research_lead`,
 //! `data_extractor`, `appraiser`, `legal_analyst`, `legal_governance_owner`); `w2v` gets the

@@ -60,6 +60,8 @@ mod approvals;
 mod approvals_null_approver_email;
 #[path = "arch_model_artefacts.rs"]
 mod arch_model_artefacts;
+#[path = "architecture_artifact_approval.rs"]
+mod architecture_artifact_approval;
 #[path = "architecture_artifact_type.rs"]
 mod architecture_artifact_type;
 #[path = "architecture_artifacts.rs"]
@@ -110,6 +112,8 @@ mod autonomy_enforcement;
 mod autonomy_read;
 #[path = "b023_pilot_defects.rs"]
 mod b023_pilot_defects;
+#[path = "b023_review_batch.rs"]
+mod b023_review_batch;
 #[path = "benchmark_parity.rs"]
 mod benchmark_parity;
 #[path = "benchmark_run_counts.rs"]
@@ -1098,6 +1102,81 @@ mod youtube_media;
 mod youtube_publish;
 #[path = "youtube_transport.rs"]
 mod youtube_transport;
+
+#[path = "campaign_diagnostics.rs"]
+mod campaign_diagnostics;
+#[path = "crm_typed_links.rs"]
+mod crm_typed_links;
+#[path = "deck_policy.rs"]
+mod deck_policy;
+#[path = "gtm.rs"]
+mod gtm;
+#[path = "improvements.rs"]
+mod improvements;
+#[path = "locales_i18n.rs"]
+mod locales_i18n;
+#[path = "merqi_tenant_bc.rs"]
+mod merqi_tenant_bc;
+#[path = "proposals_pricing_contracts.rs"]
+mod proposals_pricing_contracts;
+#[path = "sales_pipeline.rs"]
+mod sales_pipeline;
+#[path = "sdr.rs"]
+mod sdr;
+#[path = "sequences.rs"]
+mod sequences;
+// Session 23 (2026-12-22 local build-out): campaign budget and campaign management.
+#[path = "campaign_budget.rs"]
+mod campaign_budget;
+#[path = "campaign_management.rs"]
+mod campaign_management;
+#[path = "icp_gtm.rs"]
+mod icp_gtm;
+// Session 23 (2026-12-22 local build-out, second batch).
+#[path = "campaign_performance.rs"]
+mod campaign_performance;
+#[path = "coverage_family.rs"]
+mod coverage_family;
+// Session 23 (2026-12-22 local build-out): the 14 architecture procedure acceptance tests
+// (pr-arch-01..14, cited by docs/plans/procedures/architecture-and-pm-procedures.md).
+#[path = "discovery.rs"]
+mod discovery;
+#[path = "m6_m2_reads.rs"]
+mod m6_m2_reads;
+#[path = "pr-arch-01.rs"]
+mod pr_arch_01;
+#[path = "pr-arch-02.rs"]
+mod pr_arch_02;
+#[path = "pr-arch-03.rs"]
+mod pr_arch_03;
+#[path = "pr-arch-04.rs"]
+mod pr_arch_04;
+#[path = "pr-arch-05.rs"]
+mod pr_arch_05;
+#[path = "pr-arch-06.rs"]
+mod pr_arch_06;
+#[path = "pr-arch-07.rs"]
+mod pr_arch_07;
+#[path = "pr-arch-08.rs"]
+mod pr_arch_08;
+#[path = "pr-arch-09.rs"]
+mod pr_arch_09;
+#[path = "pr-arch-10.rs"]
+mod pr_arch_10;
+#[path = "pr-arch-11.rs"]
+mod pr_arch_11;
+#[path = "pr-arch-12.rs"]
+mod pr_arch_12;
+#[path = "pr-arch-13.rs"]
+mod pr_arch_13;
+#[path = "pr-arch-14.rs"]
+mod pr_arch_14;
+// Session 23 bug fix: data_maturity.rs was unregistered under autotests=false (it uses the
+// merged binary's crate::support layout, so it joins this binary).
+#[path = "data_maturity.rs"]
+mod data_maturity;
+#[path = "proposals_acceptance.rs"]
+mod proposals_acceptance;
 
 #[path = "../../api/tests/architecture_support/mod.rs"]
 mod arch;

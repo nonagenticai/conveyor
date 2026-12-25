@@ -53,6 +53,11 @@ pub mod build;
 pub mod capability;
 // conveyor#2719 (AS-31): marketing campaign and lead intake.
 pub mod campaign;
+// Session 23 (2026-12-22 local build-out): campaign-programme spend budget, usage roll-up and
+// crossing approval actions (migration 0258).
+pub mod campaign_budget;
+// conveyor#3160 (C-U5): `benefits.trace` — the motivation-to-benefit trace read.
+pub mod benefit_trace;
 // S06d: the connector standard — grants, compiled defaults, the machine floor and adapters.
 pub mod channel;
 pub mod coach;
@@ -102,6 +107,25 @@ pub mod fixtures;
 pub mod governance;
 pub mod handlers;
 pub mod sheets;
+// Wave E (owner-lifted ruling 26, 2026-12-22, local build-out): GTM engine, sales pipeline,
+// conversational SDR and C1-D1 improvement baseline action families.
+pub mod gtm;
+pub mod improvements;
+pub mod sales_pipeline;
+pub mod sdr;
+// Session 21 (owner-lifted ruling 26, 2026-12-22, local build-out): i18n locale catalogue
+// (E.5), proposals/pricing/contracts (E.3) and demand-generation sequences (C2).
+pub mod i18n;
+pub mod proposals;
+pub mod sequence;
+// Session 23 (2026-12-22 local build-out): pricing/acceptance, campaign performance + discovery,
+// M6 governance reads, M2 run lifecycle and coverage.* read family.
+pub mod campaign_performance;
+pub mod coverage;
+pub mod discovery;
+pub mod governance_reads;
+pub mod m6_reads;
+pub mod pricing;
 // Website authoring: `site.plan` folds a canonical snapshot into a deterministic plan before
 // `site.publish` renders it; W1 (conveyor#2652) adds the page spec, the site inventory and the
 // publish seam into the external shared website harness under `site.page_spec`.
