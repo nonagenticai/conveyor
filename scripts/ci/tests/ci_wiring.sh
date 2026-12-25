@@ -1159,8 +1159,6 @@ def sweep_gaps(exists, alarm_text: str, workflow_texts: list[tuple[str, str]]) -
             "github.event_name == 'workflow_run'",
             "github.event.workflow_run.event == 'merge_group'",
             "github.event.workflow_run.name == 'ci'",
-            "github.event.workflow_run.name == 'web'",
-            "github.event.workflow_run.name == 'walk'",
             "group: queue-sweep",
             "cancel-in-progress: false",
             "actions: write",
@@ -1177,10 +1175,12 @@ def sweep_gaps(exists, alarm_text: str, workflow_texts: list[tuple[str, str]]) -
             gaps.append("sweep job carries a write permission beyond actions: write")
         if "queue-sweep-${{" in sweep:
             gaps.append("sweep job concurrency is keyed per triggering run; use one global queue-sweep group")
-    if not re.search(r'workflows:\s*\["ci",\s*"web",\s*"walk"\]', active):
-        gaps.append("workflow_run.workflows does not list ci, web and walk")
-    if not re.search(r"types:\s*\[[^\]]*\brequested\b[^\]]*\bin_progress\b[^\]]*\]", active):
-        gaps.append("workflow_run.types is missing requested/in_progress")
+    if not re.search(r'workflows:\s*\["ci"\]', active):
+        gaps.append('workflow_run.workflows is not [\"ci\"] (#3646: web/walk completions are never actionable)')
+    if not re.search(r"types:\s*\[completed\]", active):
+        gaps.append("workflow_run.types is not [completed] (#3646: requested/in_progress fan-out)")
+    if re.search(r"workflow_run\.name == '(?:web|walk)'", active):
+        gaps.append("queue-alarm.yml still conditions on a web/walk workflow_run")
     if re.search(r"^  (push|merge_group):", active, re.M):
         gaps.append("queue-alarm.yml carries a direct push/merge_group trigger")
     for name, text in workflow_texts:
@@ -1237,6 +1237,24 @@ for mutant_name, mutant_gaps in (
     if not mutant_gaps:
         print(f"FAIL: ci-followup.queue-alarm.1 mutation control did not refuse {mutant_name}")
         failures.append("ci-followup.queue-alarm.1")
+
+# #3646: the sweep job keeps its ci merge_group guard now that the trigger is ci-completed only.
+_alarm_active = "\n".join(
+    l for l in alarm_text.splitlines() if not l.lstrip().startswith("#")
+)
+_sweep_job = _alarm_job(_alarm_active, "sweep")
+q14 = []
+if "github.event.workflow_run.name == 'ci'" not in (_sweep_job or ""):
+    q14.append("sweep job lost its ci workflow guard")
+if "github.event.workflow_run.event == 'merge_group'" not in (_sweep_job or ""):
+    q14.append("sweep job lost its merge_group event guard")
+if "workflow_run.name == 'web'" in _alarm_active or "workflow_run.name == 'walk'" in _alarm_active:
+    q14.append("queue-alarm.yml still conditions on web/walk workflow_run")
+report(
+    "QATRIG.1.4",
+    q14,
+    "the sweep job keeps its ci merge_group guard and queue-alarm no longer conditions on web/walk",
+)
 
 # ── concurrency helpers ─────────────────────────────────────────────────────────────────────
 def workflow_concurrency_gaps(text: str, wfname: str) -> list[str]:
