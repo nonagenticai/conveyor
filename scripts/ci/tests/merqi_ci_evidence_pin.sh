@@ -99,7 +99,7 @@ def write_fixture(base: Path, mutate_pin=None, mutate_tree=None, pin_calls: int 
     for name in ("architecture", "work", "msp", "artefacts"):
         (data / f"{name}.json").write_text("{}", encoding="utf-8")
     (data / "manifest.json").write_text(
-        json.dumps({"git_sha": "b" * 40, "generated_at": "2026-12-22T00:00:00Z"}),
+        json.dumps({"git_sha": HEAD_SHA, "generated_at": "2026-12-22T00:00:00Z"}),
         encoding="utf-8",
     )
     (snapshot / "docs" / "outputs.js").write_text(
