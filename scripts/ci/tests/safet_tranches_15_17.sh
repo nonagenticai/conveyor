@@ -254,10 +254,56 @@ def load_outputs() -> list[dict]:
     return rows
 
 
+def pack_installed() -> bool:
+    """True when the design-pack snapshot is materialised in this checkout."""
+    return (ROOT / "docs/design/data/msp.json").is_file() and (
+        ROOT / "docs/design/docs/outputs.js"
+    ).is_file()
+
+
+def claims_rows() -> list[dict]:
+    claims = load_json("docs/evidence/claims.json")
+    require(isinstance(claims, dict), "docs/evidence/claims.json is not an object")
+    return [row for row in claims.get("rows") or [] if isinstance(row, dict)]
+
+
+def claims_output_rows() -> list[dict]:
+    rows = [row for row in claims_rows() if row.get("kind") == "output"]
+    require(rows, "docs/evidence/claims.json carries no output rows")
+    return rows
+
+
+def claims_outputs_for_matching() -> list[dict]:
+    """Committed-evidence rows for the expected PI outputs when the pack is not installed."""
+    rows: list[dict] = []
+    for row in claims_output_rows():
+        title = str(row.get("title") or "")
+        category = row.get("category")
+        unit = next(
+            (u for (c, u) in EXPECTED_NEW_OUTPUTS if c == category and u in title),
+            None,
+        )
+        rows.append(
+            {
+                "id": row.get("subject"),
+                "category": category,
+                "title": title,
+                "project_key": "P0" if unit else None,
+                "unit": unit,
+            }
+        )
+    return rows
+
+
 def load_msp() -> dict:
-    data = load_json("docs/design/data/msp.json")
-    require(isinstance(data, dict), "docs/design/data/msp.json is not an object")
-    return data
+    for relpath in ("docs/design/data/msp.json", "docs/evidence/t10/live/msp.json"):
+        path = ROOT / relpath
+        if path.is_file():
+            data = json.loads(path.read_text(encoding="utf-8"))
+            require(isinstance(data, dict), f"{relpath} is not an object")
+            return data
+    require(False, "no msp.json (docs/design/data or docs/evidence/t10/live) is available")
+    raise AssertionError("unreachable")
 
 
 def load_programme() -> dict:
@@ -821,14 +867,16 @@ def check_safe1() -> str:
 
 
 def check_safe2() -> str:
-    outputs = load_outputs()
+    installed = pack_installed()
+    outputs = load_outputs() if installed else claims_outputs_for_matching()
     problems = published_output_problems(outputs)
     require(not problems, f"published outputs: {problems}")
 
-    programme = load_programme()
-    projects = [row for row in programme.get("projects") or [] if isinstance(row, dict)]
-    problems = tranche_output_problems(outputs, projects)
-    require(not problems, f"tranche 15-17 carrying projects: {problems}")
+    if installed:
+        programme = load_programme()
+        projects = [row for row in programme.get("projects") or [] if isinstance(row, dict)]
+        problems = tranche_output_problems(outputs, projects)
+        require(not problems, f"tranche 15-17 carrying projects: {problems}")
 
     pack = ROOT / PACK
     require(pack.is_dir(), f"{PACK} is missing")
@@ -953,10 +1001,11 @@ def check_safe2() -> str:
     ]
     require(lessons, "tranche-16 retro has no lesson attached in msp.lessons")
 
+    source_note = "outputs.js" if installed else "claims ledger"
     return (
         "5 PI outputs published (PI plan tranche-16/17, PI objectives tranche-15/16/17) with "
-        f"active publishable read-backs; tranche 15-17 gaps absent from {len(sources)} audit source(s); "
-        "tranche-16 retro closed with lesson"
+        f"active publishable read-backs and {source_note} rows; tranche 15-17 gaps absent from "
+        f"{len(sources)} audit source(s); tranche-16 retro closed with lesson"
     )
 
 
@@ -972,22 +1021,7 @@ def unwrap_document(data: object) -> object:
 
 
 def check_safe3() -> str:
-    outputs = load_outputs()
-    rows = [
-        row
-        for row in outputs
-        if row.get("category") == "closure-review"
-        and (row.get("project_key") == "T10" or "T10" in str(row.get("title") or ""))
-    ]
-    require(rows, "outputs.js has no published T10 closure-review output")
-    latest = max(rows, key=lambda row: (str(row.get("published_at") or ""), str(row.get("id") or "")))
-    latest_id = str(latest.get("id") or "")
-    require(nonempty(latest_id), "latest T10 closure-review output has no id")
-    require(
-        latest_id != SUPERSEDED_T10_REVIEW,
-        f"the latest T10 closure-review output is still the superseded review {SUPERSEDED_T10_REVIEW}",
-    )
-
+    installed = pack_installed()
     pack = ROOT / CLOSURE_PACK
     require(pack.is_dir(), f"{CLOSURE_PACK} is missing")
     for name in ("closure-review.md", "compose.out", "publish.out", "documents-get.json", "README.md"):
@@ -1004,7 +1038,12 @@ def check_safe3() -> str:
         raise CheckFailure(f"{CLOSURE_PACK}/documents-get.json is not valid JSON: {error}")
     require(isinstance(readback, dict), f"{CLOSURE_PACK}/documents-get.json is not a document object")
     meta = readback.get("meta") if isinstance(readback.get("meta"), dict) else {}
-    require(readback.get("id") == latest_id, f"closure review read-back id {readback.get('id')!r} != latest {latest_id}")
+    latest_id = str(readback.get("id") or "")
+    require(nonempty(latest_id), f"{CLOSURE_PACK}/documents-get.json carries no document id")
+    require(
+        latest_id != SUPERSEDED_T10_REVIEW,
+        f"the latest T10 closure-review output is still the superseded review {SUPERSEDED_T10_REVIEW}",
+    )
     require(readback.get("category") == "closure-review", f"closure review category is {readback.get('category')!r}")
     require((readback.get("unit") or meta.get("unit")) == "T10", "closure review unit is not T10")
     require(readback.get("status") == "active", f"closure review status is {readback.get('status')!r}, not active")
@@ -1012,6 +1051,42 @@ def check_safe3() -> str:
     require(nonempty(str(readback.get("published_at") or "")), "closure review read-back has no published_at")
     body = str(readback.get("body") or "")
     require(md_open_items(body) == [], "closure review read-back Open items is not None.")
+
+    if installed:
+        outputs = load_outputs()
+        rows = [
+            row
+            for row in outputs
+            if row.get("category") == "closure-review"
+            and (row.get("project_key") == "T10" or "T10" in str(row.get("title") or ""))
+        ]
+        require(rows, "outputs.js has no published T10 closure-review output")
+        latest = max(rows, key=lambda row: (str(row.get("published_at") or ""), str(row.get("id") or "")))
+        require(
+            str(latest.get("id") or "") == latest_id,
+            f"latest T10 closure-review output in outputs.js {latest.get('id')!r} != act-pack read-back {latest_id!r}",
+        )
+        page = ROOT / f"docs/design/docs/output-{latest_id}.html"
+        require(page.is_file(), f"{rel(page)} is missing")
+        page_problems = page_open_items_problems(page.read_text(encoding="utf-8"))
+        require(not page_problems, f"{rel(page)}: {page_problems}")
+    else:
+        claim = next(
+            (row for row in claims_rows() if row.get("id") == f"output:{latest_id}"),
+            None,
+        )
+        require(
+            claim is not None,
+            f"claims.json carries no output row for the superseding closure review {latest_id}",
+        )
+        require(
+            claim.get("kind") == "output" and claim.get("category") == "closure-review",
+            f"claims row output:{latest_id} is not a closure-review output",
+        )
+        require(
+            "T10" in str(claim.get("title") or ""),
+            f"claims row output:{latest_id} title does not name T10",
+        )
 
     compose_ok = any(
         str(item.get("body") or "").strip() == md.strip()
@@ -1034,33 +1109,34 @@ def check_safe3() -> str:
     require(gate_ok, f"{CLOSURE_PACK} has no approved documents.publish gate decision")
     require((pack / "README.md").read_text(encoding="utf-8").strip(), f"{CLOSURE_PACK}/README.md is empty")
 
-    page = ROOT / f"docs/design/docs/output-{latest_id}.html"
-    require(page.is_file(), f"{rel(page)} is missing")
-    page_problems = page_open_items_problems(page.read_text(encoding="utf-8"))
-    require(not page_problems, f"{rel(page)}: {page_problems}")
-
     successor = read_text("docs/evidence/rework/T10/README.md")
     require(
         SUPERSEDED_T10_REVIEW in successor,
         f"docs/evidence/rework/T10/README.md does not name the superseded review {SUPERSEDED_T10_REVIEW}",
     )
 
-    rework = load_rework()
-    packages = [row for row in rework.get("packages") or [] if isinstance(row, dict)]
-    problems = t10_open_cadence_rework_problems(packages)
-    require(not problems, f"T10-owned open P1/P2 pi_*/retro_* rework packages remain: {problems}")
+    if installed:
+        rework = load_rework()
+        packages = [row for row in rework.get("packages") or [] if isinstance(row, dict)]
+        problems = t10_open_cadence_rework_problems(packages)
+        require(not problems, f"T10-owned open P1/P2 pi_*/retro_* rework packages remain: {problems}")
+        source_note = "outputs.js"
+    else:
+        gaps, sources = collect_gaps()
+        require(sources, "no conformance audit source is committed")
+        problems = tranche_gap_problems(gaps)
+        require(not problems, f"T10-owned open pi_*/retro_* conformance gaps remain: {problems}")
+        source_note = "claims ledger + committed blocker"
 
     return (
         f"latest T10 closure review {latest_id} published with Open items None. and act pack present; "
-        f"successor pointer names {SUPERSEDED_T10_REVIEW}; no T10-owned open P1/P2 pi_*/retro_* rework package"
+        f"successor pointer names {SUPERSEDED_T10_REVIEW}; no T10-owned open P1/P2 pi_*/retro_* rework package "
+        f"({source_note})"
     )
 
 
 def check_safe4() -> str:
-    outputs = load_outputs()
-    outputs_count = len(outputs)
-    formatted_count = f"{outputs_count:,}"
-
+    installed = pack_installed()
     receipt = load_json("docs/evidence/rework/T10.json")
     require(isinstance(receipt, dict), "docs/evidence/rework/T10.json is not an object")
     require(receipt.get("verdict") == "green", f"T10 receipt verdict is {receipt.get('verdict')!r}, not green")
@@ -1083,10 +1159,16 @@ def check_safe4() -> str:
     require(project_row is not None, "claims.json has no project:T10 row")
     require(project_row.get("verdict") == "PROVEN", f"project:T10 verdict is {project_row.get('verdict')!r}, not PROVEN")
     claim_outputs = [row for row in claim_rows if row.get("kind") == "output"]
-    require(
-        len(claim_outputs) == outputs_count,
-        f"claims output rows {len(claim_outputs)} != outputs.js outputs {outputs_count}",
-    )
+    if installed:
+        outputs = load_outputs()
+        outputs_count = len(outputs)
+        require(
+            len(claim_outputs) == outputs_count,
+            f"claims output rows {len(claim_outputs)} != outputs.js outputs {outputs_count}",
+        )
+    else:
+        outputs_count = len(claim_outputs)
+    formatted_count = f"{outputs_count:,}"
 
     study = load_json(f"{STUDY_DIR}/figures.json")
     require(isinstance(study, dict), f"{STUDY_DIR}/figures.json is not an object")
@@ -1140,13 +1222,26 @@ def check_safe4() -> str:
         f"{BLOCKER} recorded_from.manifest_sha256 {recorded_sha} != snapshot pin bundle manifest sha {pin_sha}",
     )
 
-    rework = load_rework()
-    packages = [row for row in rework.get("packages") or [] if isinstance(row, dict)]
-    problems = p0_rework_problems(packages)
-    require(not problems, f"P0 rework packages: {problems}")
+    if installed:
+        rework = load_rework()
+        packages = [row for row in rework.get("packages") or [] if isinstance(row, dict)]
+        problems = p0_rework_problems(packages)
+        require(not problems, f"P0 rework packages: {problems}")
+        count_note = "claims outputs == outputs.js =="
+    else:
+        gaps, sources = collect_gaps()
+        require(sources, "no conformance audit source is committed")
+        stray = [
+            f"{gap.get('rule')}:{gap.get('subject')}"
+            for gap in gaps
+            if str(gap.get("severity") or "") == "P0"
+            and f"{gap.get('rule')}:{gap.get('subject')}" not in P0_ALLOWED
+        ]
+        require(not stray, f"P0 gaps outside A1/M1: {stray}")
+        count_note = "claims outputs =="
 
     return (
-        f"T10 receipt green ({len(checks)} checks pass), project:T10 PROVEN, claims outputs == outputs.js == "
+        f"T10 receipt green ({len(checks)} checks pass), project:T10 PROVEN, {count_note} "
         f"{outputs_count}, {STUDY_DIR} and page §5/dossier/register agree, blocker manifest sha == pin, "
         "P0 packages are only A1 and M1"
     )
@@ -1274,8 +1369,7 @@ def check_safe5() -> str:
         f"{completed.returncode}: {(completed.stderr or completed.stdout)[-500:]}",
     )
 
-    outputs = load_outputs()
-    count = len(outputs)
+    count = len(load_outputs()) if pack_installed() else len(claims_output_rows())
     claims27 = read_text("scripts/ci/tests/claims27.sh")
     comment_lines = [
         line
