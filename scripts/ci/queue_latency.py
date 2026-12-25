@@ -172,8 +172,8 @@ def run_report(run: dict[str, Any]) -> dict[str, Any]:
     starts = [t for t in starts if t is not None]
     ends = [t for t in ends if t is not None]
     run_start = parse_time(
-        meta.get("run_started_at") or meta.get("runStartedAt") or meta.get("created_at")
-        or meta.get("createdAt")
+        meta.get("run_started_at") or meta.get("runStartedAt") or meta.get("startedAt")
+        or meta.get("created_at") or meta.get("createdAt")
     )
     run_end = parse_time(meta.get("updated_at") or meta.get("updatedAt"))
     if run_start is None and starts:
@@ -308,7 +308,9 @@ def _fetch_latest_merge_group(repo: str) -> dict[str, Any]:
             "--limit",
             "10",
             "--json",
-            "databaseId,createdAt,updatedAt,runStartedAt,headSha,conclusion,url,event",
+            # `gh run list --json` does not accept `runStartedAt` (gh 2.108 rejects it); the
+            # list field is `startedAt`, while the REST run object spells it `run_started_at`.
+            "databaseId,createdAt,updatedAt,startedAt,headSha,conclusion,url,event",
         ]
     )
     if not isinstance(runs, list) or not runs:
