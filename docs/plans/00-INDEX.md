@@ -952,11 +952,11 @@ codec, the golden fixtures — plus the three actions that need it (`models.rend
 
 S08 Part B1 corrections worth carrying (all measured, all fixed):
 - ⛔ **A model revision is written at publish and import, never per mutation.** `revision.content` is capped at
-  **256 KiB** by the data architecture, and a full-model snapshot per `view_objects.create` would be O(N²),
-  serialise the model row and breach the cap. `models.publish` freezes the graph, refuses an oversized document
-  with `422 revision-too-large` (**never truncates**), and supersedes the previous published revision in the
-  same transaction. `store/src/model.rs`'s test drives a 200-element graph past the cap and proves nothing was
-  written.
+  **512 KiB** by the data architecture (raised from 256 KiB by owner direction 2026-12-25), and a full-model
+  snapshot per `view_objects.create` would be O(N²), serialise the model row and breach the cap.
+  `models.publish` freezes the graph, refuses an oversized document with `422 revision-too-large`
+  (**never truncates**), and supersedes the previous published revision in the same transaction.
+  `store/src/model.rs`'s test drives a graph past the cap and proves nothing was written.
 - ⛔ **There are two `content_hash` conventions in the store and they disagree.**
   `governance::write_snapshot_revision` stores `conveyor_domain::compare::content_hash` (SHA-256 of the
   canonical JSON); `revision::insert_revision_tx` stores `md5(content::text)`. The model path uses the canonical

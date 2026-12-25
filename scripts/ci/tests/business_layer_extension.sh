@@ -221,8 +221,8 @@ def model_errors(root):
         errs.append(f"Phase B business model relationships {len(relationships)} < required minimum {MIN_RELATIONSHIPS}")
     if len(views) < MIN_VIEWS:
         errs.append(f"Phase B business model views {len(views)} < required minimum {MIN_VIEWS}")
-    if len(model_raw.encode("utf-8")) > 256 * 1024:
-        errs.append("Phase B business model exceeds the 256 KiB revision.content cap")
+    if len(model_raw.encode("utf-8")) > 512 * 1024:
+        errs.append("Phase B business model exceeds the 512 KiB revision.content cap")
     by_key = {}
     for e in elements:
         k = e.get("key")

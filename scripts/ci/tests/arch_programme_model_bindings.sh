@@ -17,7 +17,7 @@
 #
 # @verify=CU6.1 the committed mirror `docs/architecture/programme/manifest.json` has schema
 #                 `programme-model-mirror/v1` with the model sha256 and the source model is
-#                 <= 256 KiB; `models.validate` and live authoring (`models.create`,
+#                 <= 512 KiB; `models.validate` and live authoring (`models.create`,
 #                 `model_elements.create`, `model_relationships.create`, `model_views.create`,
 #                 `models.publish`) exist in `crates/actions/src/model/` and the Rust test
 #                 `crates/actions/tests/arch_model_bindings.rs::cu6_live_authoring_and_committed_mirror`
@@ -254,8 +254,8 @@ if tag == "CU6.1":
         error(f"{MODEL} is missing")
     else:
         raw = model_path.read_bytes()
-        if len(raw) > 256 * 1024:
-            error(f"{MODEL} is {len(raw)} bytes, over the 256 KiB revision.content cap")
+        if len(raw) > 512 * 1024:
+            error(f"{MODEL} is {len(raw)} bytes, over the 512 KiB revision.content cap")
         if manifest.get("model_sha256") != hashlib.sha256(raw).hexdigest():
             error("manifest model_sha256 does not equal the committed model's sha256")
     actions = registered_actions()
