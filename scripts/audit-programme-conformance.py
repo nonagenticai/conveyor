@@ -1996,21 +1996,32 @@ def baseline_disposition(gap: dict[str, Any]) -> str:
     return "rework"
 
 
+def baseline_reason(disposition: str) -> str:
+    """The per-entry reason: the baseline this entry was accepted in, and its remediation route."""
+    return (
+        "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); "
+        f"disposition {disposition} under the remediation plan R1/R2/R8"
+    )
+
+
 def baseline_entries(gaps: list[dict[str, Any]], standard: dict[str, Any]) -> dict[str, Any]:
     expires = "2027-02-18"
-    entries = [
-        {
-            "rule": gap["rule"],
-            "subject": gap["subject"],
-            "severity": gap["severity"],
-            "disposition": baseline_disposition(gap),
-            "owner": "programme owner",
-            "expires": expires,
-            "reason": "proposed at the U1 baseline; accepted or amended in the authority-repair unit",
-        }
-        for gap in gaps
-        if gap["severity"] in {"P0", "P1"}
-    ]
+    entries = []
+    for gap in gaps:
+        if gap["severity"] not in {"P0", "P1"}:
+            continue
+        disposition = baseline_disposition(gap)
+        entries.append(
+            {
+                "rule": gap["rule"],
+                "subject": gap["subject"],
+                "severity": gap["severity"],
+                "disposition": disposition,
+                "owner": "programme owner",
+                "expires": expires,
+                "reason": baseline_reason(disposition),
+            }
+        )
     entries.sort(key=lambda row: (SEVERITY_ORDER[row["severity"]], row["rule"], row["subject"]))
     return {
         "version": 1,
