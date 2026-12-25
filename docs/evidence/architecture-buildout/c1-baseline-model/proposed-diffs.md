@@ -27,7 +27,7 @@ two sets below, authoring `docs/decisions/0042-c1-baseline-model-decision-record
 
 ### A2. `migrations/0245_improvement_baseline.sql` (proposed new file — NOT created)
 
-Migration 0245 is the next free number after `0281_waiver_review_calendar_tenant_fk.sql`; write it
+Migration 0245 is the next free number after `0283_waiver_review_calendar_tenant_fk.sql`; write it
 only after C1-D1's composition proof.
 
 ```sql

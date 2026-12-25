@@ -1037,7 +1037,7 @@ mod tests {
                 // alias rows (`inference`/`llm`/`laya`) and their legacy secret names, keeping
                 // the canonical `llm_medium`/`decision_model` rows and secrets
                 // (0267_tenant_service_endpoint_contract_drop.sql; main's number kept at the
-                // 2026-12-23 merge; the lane's old 0267/0268 moved to 0280/0281).
+                // 2026-12-23 merge; the lane's old 0267/0268 moved to 0282/0283).
                 (267, "tenant service endpoint contract drop".to_owned()),
                 // T6 (conveyor#3326): the tenant-scoped per-repository development gate set —
                 // protected paths, required checks and the explicit auto-merge policy
@@ -1074,47 +1074,53 @@ mod tests {
                 // Signup removal lifecycle SECURITY DEFINER delete helpers
                 // (0277_tenant_removal.sql).
                 (277, "tenant removal".to_owned()),
+                // conveyor#3563: generalise the published tool timeout backfill beyond
+                // media.generate_image to every action whose budget moved
+                // (0278_tool_row_timeout_backfill_general.sql; renumbered from 0272 over main's
+                // 0272-0277 at the 2026-12-24 merges).
+                (278, "tool row timeout backfill general".to_owned()),
+                // conveyor#3563: the capability_agent timeout bound moves with MAX_TIMEOUT_SECS
+                // to 1,500 s (0279_capability_agent_timeout_bound_1500.sql).
+                (279, "capability agent timeout bound 1500".to_owned()),
                 // conveyor#3153 (P3): the tenant-scoped waiver/PDCA review calendar
-                // (0278_waiver_review_calendar.sql; renumbered over main's
-                // 0271_tool_row_timeout_backfill_rls.sql at the 2026-12-24 second merge,
-                // shifted again over main's 0272_slot_sync_secret_trigger.sql at the third and
-                // over main's 0273_jeveration_price.sql at the fourth, and over main's 0274–0277
-                // at the 2026-12-24 fifth merge; originally 0269 at the 2026-12-23 merge).
-                (278, "waiver review calendar".to_owned()),
+                // (0280_waiver_review_calendar.sql; originally 0269 at the 2026-12-23 merges,
+                // shifted over main's later blocks to 0282 at the 2026-12-24 sixth merge over
+                // main's 0274-0279).
+                (280, "waiver review calendar".to_owned()),
                 // conveyor#3159 (C-U4, absorbs DU1): tenant-composite scope anchors on
-                // `model`, `strategy_set` and `campaign` (0279_strategy_architecture_join.sql).
-                (279, "strategy architecture join".to_owned()),
+                // `model`, `strategy_set` and `campaign` (0281_strategy_architecture_join.sql).
+                (281, "strategy architecture join".to_owned()),
                 // conveyor#3111 (WP-14, BA1.3): the three Phase B Business-layer artifact_type
                 // rows — business_footprint, functional_decomposition, value_stream_stages
-                // (0280_phase_b_business_artifact_types.sql).
-                (280, "phase b business artifact types".to_owned()),
+                // (0282_phase_b_business_artifact_types.sql).
+                (282, "phase b business artifact types".to_owned()),
                 // conveyor#3339 (WFK.1–WFK.2): the architecture review calendar's waiver
                 // reference becomes a tenant-composite FK
-                // (0281_waiver_review_calendar_tenant_fk.sql).
-                (281, "waiver review calendar tenant fk".to_owned()),
+                // (0283_waiver_review_calendar_tenant_fk.sql).
+                (283, "waiver review calendar tenant fk".to_owned()),
                 // conveyor#3165 (DU4, R-15): the retired duplicate `business_capability` table
                 // is dropped by a contract migration after one release with no reader; the
                 // merged `capability` aggregate is the one capability definition
-                // (0282_drop_business_capability.sql).
-                (282, "drop business capability".to_owned()),
+                // (0284_drop_business_capability.sql).
+                (284, "drop business capability".to_owned()),
                 // Phase D Technology Architecture artifact types (ADM-D-GAP-01/02; migration
-                // 0283_phase_d_technology_artifact_types.sql).
-                (283, "phase d technology artifact types".to_owned()),
+                // 0285_phase_d_technology_artifact_types.sql).
+                (285, "phase d technology artifact types".to_owned()),
                 // WP-2 / WP-3 seeds: the two remaining UML diagram families, the thirteen
                 // ArchiMate 3.2 standard viewpoints and the two Preliminary catalog types
-                // (0284_architecture_standard_diagram_types.sql).
-                (284, "architecture standard diagram types".to_owned()),
+                // (0286_architecture_standard_diagram_types.sql).
+                (286, "architecture standard diagram types".to_owned()),
                 // conveyor#3154 (WP-2 P2): the skill assessment job_catalogue link and the
                 // runtime owner role on both assessment tables
-                // (0285_skill_assessment_links.sql).
-                (285, "skill assessment links".to_owned()),
+                // (0287_skill_assessment_links.sql).
+                (287, "skill assessment links".to_owned()),
                 // conveyor#3151 (C-U1, absorbs DU2): the seven tenant-editable default capability
                 // domains and the 9→7 remap
-                // (0286_capability_domain_vocabulary.sql).
-                (286, "capability domain vocabulary".to_owned()),
+                // (0288_capability_domain_vocabulary.sql).
+                (288, "capability domain vocabulary".to_owned()),
                 // GTM G3: the append-only tenant-scoped read model for direct `produce.qc`
-                // invocation verdicts/findings/evidence (0287_produce_qc_result.sql).
-                (287, "produce qc result".to_owned()),
+                // invocation verdicts/findings/evidence (0289_produce_qc_result.sql).
+                (289, "produce qc result".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -107,7 +107,7 @@ Feature: QC findings are reachable from the campaign record
 - **Direct invocations are persisted in `produce_qc_result` (GTM G3).** When `produce.qc` runs
   outside a procedure step (`ctx.usage.run_step_id` is absent), the handler writes one append-only
   tenant-scoped `produce_qc_result` row
-  (`migrations/0287_produce_qc_result.sql`: `tenant_id`, optional `project_id`,
+  (`migrations/0289_produce_qc_result.sql`: `tenant_id`, optional `project_id`,
   `action = 'produce.qc'`, `request_id`, `actor_id`, `verdict`, `findings`, `evidence`, `decks`,
   `created_at`; RLS ENABLE + FORCE, tenant_isolation policy, tenant-composite FK to `project`,
   append-only trigger). The optional `project_id` input is validated tenant-scoped and anchors
@@ -125,7 +125,7 @@ Feature: QC findings are reachable from the campaign record
   ids). The response names its linkage basis explicitly, marks the source `unmeasured` with a
   reason when the campaign has no project anchor or a source has no rows. Direct `produce.qc`
   invocations outside a procedure run persist their verdict, findings, evidence and deck
-  evidence in the append-only `produce_qc_result` table (migration 0287) and are returned in
+  evidence in the append-only `produce_qc_result` table (migration 0289) and are returned in
   `direct_results` / `direct_result_count` / `direct_truncated` with the per-row source
   `produce_qc_result`; `status` is `measured` when a run step or a direct result exists.
   Foreign campaigns are refused 404 and every query binds `tenant_id`. No invented
@@ -153,7 +153,7 @@ Feature: QC findings are reachable from the campaign record
 - `crates/actions/tests/deck_output_quality.rs`
 - `crates/actions/tests/produce_phases.rs`
 - `crates/actions/tests/produce_procedures.rs`
-- `migrations/0287_produce_qc_result.sql`
+- `migrations/0289_produce_qc_result.sql`
 - `seed/content-produce-procedures.json`
 - `seed/content-stages.json`
 - `docs/plans/merqi/M1/procedure-inventory.md`

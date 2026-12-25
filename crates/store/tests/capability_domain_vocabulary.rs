@@ -2,7 +2,7 @@
 //! floor, the prior-release compatibility path and the store/provisioning mapping.
 //!
 //! The migration itself is proved through `TestDb::fresh_at(225)` — the prior release's schema —
-//! then `sqlx::raw_sql(include_str!(0285…))` executed as `conveyor_migrate` (the non-bypass
+//! then `sqlx::raw_sql(include_str!(0287…))` executed as `conveyor_migrate` (the non-bypass
 //! table owner), so the FORCE-RLS lift/restore and the per-tenant data move run exactly as in a
 //! deploy.
 //!
@@ -23,7 +23,7 @@ use serde_json::json;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-const MIGRATION: &str = include_str!("../../../migrations/0286_capability_domain_vocabulary.sql");
+const MIGRATION: &str = include_str!("../../../migrations/0288_capability_domain_vocabulary.sql");
 
 const SEVEN: [&str; 7] = [
     "strategy_architecture",
@@ -145,7 +145,7 @@ async fn migration_seeds_seven_defaults_and_remaps_every_capability_without_loss
     sqlx::raw_sql(MIGRATION)
         .execute(&db.owner)
         .await
-        .expect("apply 0285 as the non-bypass schema owner");
+        .expect("apply 0287 as the non-bypass schema owner");
 
     let after: i64 =
         sqlx::query_scalar("SELECT count(*)::bigint FROM capability WHERE tenant_id = $1")
@@ -223,7 +223,7 @@ async fn each_legacy_domain_maps_to_its_corrected_new_domain() {
     sqlx::raw_sql(MIGRATION)
         .execute(&db.owner)
         .await
-        .expect("apply 0285");
+        .expect("apply 0287");
 
     for (code, _) in LEGACY_NINE {
         let capability = format!("cap_{code}");
@@ -373,7 +373,7 @@ async fn prior_release_lazy_ensure_of_the_nine_codes_still_runs() {
     sqlx::raw_sql(MIGRATION)
         .execute(&db.owner)
         .await
-        .expect("apply 0285");
+        .expect("apply 0287");
 
     // The prior release's `ensure_capability_domains_tx` loops the nine legacy inserts with
     // `ON CONFLICT DO NOTHING`; it must still run without error against the new schema.
@@ -489,7 +489,7 @@ async fn custom_and_renamed_domains_survive_while_unreferenced_legacy_rows_are_d
     sqlx::raw_sql(MIGRATION)
         .execute(&db.owner)
         .await
-        .expect("apply 0285");
+        .expect("apply 0287");
 
     // Custom and renamed rows survive with their identity and label.
     let custom: (String, String) = sqlx::query_as(

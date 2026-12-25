@@ -602,7 +602,7 @@ def readme_problems(text):
         "deck_documents",
         "QcDeckRequirements",
         "produce_qc_result",
-        "0287_produce_qc_result.sql",
+        "0289_produce_qc_result.sql",
         "analyse.site",
         "audit.list",
         "audit_event",

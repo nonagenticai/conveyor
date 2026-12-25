@@ -119,7 +119,7 @@ NOTATION_BY_KEY = {
     "environments_locations": "archimate",
     "project_context_diagram": "archimate",
     "benefits_diagram": "archimate",
-    # The thirteen ArchiMate 3.2 standard viewpoints seeded by migration 0282 (registry ids).
+    # The thirteen ArchiMate 3.2 standard viewpoints seeded by migration 0286 (registry ids).
     "organization": "archimate",
     "business_process_cooperation": "archimate",
     "product": "archimate",

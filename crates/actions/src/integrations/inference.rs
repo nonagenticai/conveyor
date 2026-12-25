@@ -130,7 +130,7 @@ fn chat_spec(name: &'static str, timeout_ms: u32) -> ActionSpec {
         // The declaration is the deadline the engine grants a caller (`handlers.rs` passes
         // `spec.timeout_ms` through verbatim); there is no second caller input above it.
         // S10 §5.5 accepts 60 s for the copilot's call; the workflow loop keeps the agent
-        // row's `timeout_secs` 1..=1200 ceiling, which a shorter bound would make unreachable.
+        // row's `timeout_secs` 1..=1500 ceiling, which a shorter bound would make unreachable.
         timeout_ms,
         // An outbound, billable POST: declaring it `read` told every consumer it was free and
         // side-effect-free. When S16 lands it also writes the `inference_call` ledger row.
@@ -167,7 +167,7 @@ fn completions_create() -> ActionSpec {
 /// capped `agent.run` loop, which invokes this action — `validate_publish` refuses a node that names
 /// it directly (`crates/workflow/src/definition.rs`, `DirectModelCall`).
 fn inference_chat() -> ActionSpec {
-    // The agent row's own `timeout_secs` cap (1..=1200 since 2026-11-29, owner ruling); S13's
+    // The agent row's own `timeout_secs` cap (1..=1500 since 2026-12-24; was 1200 from 2026-11-29); S13's
     // loop reaches it through this declaration, so the bound stays at the cap rather than S10's
     // 60 s turn bound. A call above ~100 s only completes because the engine streams it (the
     // public path is behind a CDN that answers 524 to a silent origin; #972).

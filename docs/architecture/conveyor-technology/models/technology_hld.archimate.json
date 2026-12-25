@@ -211,10 +211,10 @@
       "key": "tech-t-01",
       "kind": "system_software",
       "name": "One Postgres record database, one schema",
-      "documentation": "the only system of record; one service = one database = one database user (CON-07); no new table; landed on the lane: C-U1 migration 0286_capability_domain_vocabulary.sql and C-U2 migration 0233_trace_link_meta.sql (trace meta column, R-17), both expand-only; C-U4 join anchors proposed, renumbered at pickup (not landed); DU4 drop business_capability not landed",
+      "documentation": "the only system of record; one service = one database = one database user (CON-07); no new table; landed on the lane: C-U1 migration 0288_capability_domain_vocabulary.sql and C-U2 migration 0233_trace_link_meta.sql (trace meta column, R-17), both expand-only; C-U4 join anchors proposed, renumbered at pickup (not landed); DU4 drop business_capability not landed",
       "meta": {
         "id": "TECH-T-01",
-        "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §1, §4; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §7; migrations/0286_capability_domain_vocabulary.sql; migrations/0233_trace_link_meta.sql; docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md §1a",
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §1, §4; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §7; migrations/0288_capability_domain_vocabulary.sql; migrations/0233_trace_link_meta.sql; docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md §1a",
         "set": "technology_target"
       }
     },

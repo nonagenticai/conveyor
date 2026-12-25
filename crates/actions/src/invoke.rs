@@ -3881,6 +3881,26 @@ fn drain_sse_lines(
 
 /// Send an UNMETERED request under the action timeout. A timeout abandons the call: there is no
 /// provider work already paid for, and a background spend is not wanted.
+/// Dispatch one prepared external request the way its action declares: metered (detached drain)
+/// or plain, streaming or not. Shared by the sync route and the async-job fallback.
+async fn send_sync_request(
+    builder: reqwest::RequestBuilder,
+    captures_usage: bool,
+    streams_completion: bool,
+    timeout: Duration,
+    progress_key: Option<crate::progress::ProgressKey>,
+) -> Result<ExternalResponse, ()> {
+    if captures_usage {
+        if streams_completion {
+            send_metered_stream(builder, timeout, progress_key).await
+        } else {
+            send_metered(builder, timeout).await
+        }
+    } else {
+        send_once(builder, timeout).await
+    }
+}
+
 async fn send_once(
     builder: reqwest::RequestBuilder,
     timeout: Duration,
@@ -4610,6 +4630,18 @@ async fn invoke_external(
                 && call.captures_usage
         }
     };
+    // Async job dialect for the long media calls: the model hosts answer them through
+    // POST/GET /v1/jobs with the sync body as `input`. A destination without the job surface
+    // (404/405/501, or 503 jobs_not_configured — a BYO vendor) takes the sync route below,
+    // whose request is built either way.
+    let job_kind: Option<&'static str> = match call.name {
+        "analyse.ocr" => Some("ocr"),
+        "media.generate_image" => Some("image"),
+        "produce.speech" => Some("speech"),
+        "media.transcribe" => Some("transcription"),
+        _ => None,
+    };
+    let mut job_input: Option<Value> = None;
     let mut builder = match upload {
         Some(upload) => {
             // One document's bytes, fetched under the caller's tenant and hash-verified by the
@@ -4643,6 +4675,13 @@ async fn invoke_external(
                 loaded
             };
             upload_units = crate::integrations::audio::wav_duration_secs(&loaded.bytes);
+            if job_kind == Some("transcription") {
+                job_input = Some(serde_json::json!({
+                    "audio_base64": crate::integrations::jobs::encode_base64(&loaded.bytes),
+                    "filename": crate::integrations::jobs::upload_filename(&loaded.content_type),
+                    "word_timestamps": false,
+                }));
+            }
             let part = reqwest::multipart::Part::bytes(loaded.bytes)
                 .file_name("upload")
                 .mime_str(&loaded.content_type)
@@ -4731,6 +4770,9 @@ async fn invoke_external(
                     object.insert("stream".to_owned(), Value::Bool(true));
                 }
             }
+            if job_kind.is_some() {
+                job_input = body.clone();
+            }
             match (method, body) {
                 ("POST", Some(body)) => client.post(url.as_str()).json(&body),
                 ("POST", None) => client.post(url.as_str()),
@@ -4744,12 +4786,15 @@ async fn invoke_external(
             }
         }
     };
+    // The headers the sync request carries, collected once so the async job legs (submit, poll,
+    // cancel) present the exact same credential and identity.
+    let mut headers: Vec<(String, String)> = Vec::new();
     if let Some(correlation) = &correlation {
-        builder = builder.header("X-Correlation-Id", correlation);
+        headers.push(("X-Correlation-Id".to_owned(), correlation.clone()));
     }
     if let Some(prepared) = &gateway_prepared {
         for (name, value) in &prepared.headers {
-            builder = builder.header(*name, *value);
+            headers.push(((*name).to_owned(), (*value).to_owned()));
         }
     }
     // The caller's tenant, for the external actions that scope themselves to it (every current
@@ -4773,18 +4818,18 @@ async fn invoke_external(
             (Some(token), Some(_)) if licence_gated_auth(auth) => format!("Bearer {token}"),
             _ => ctx.tenant.to_string(),
         };
-        builder = builder.header(TENANT_HEADER, tenant_header);
+        headers.push((TENANT_HEADER.to_owned(), tenant_header));
         // Model calls also carry the attribution identity. Without the actor the router books
         // the cost event with no actor at all (its fallback is the router's own service
         // account); without the project it books no project, which is exactly what the two
         // `service_key=inference-router` coverage floors fire on. The project value is the
         // tenant-level id the billing owner ruling defines for an app with no fr project.
         if call.captures_usage {
-            builder = builder.header(ACTOR_HEADER, ctx.actor_id.to_string());
-            builder = builder.header(
-                PROJECT_HEADER,
+            headers.push((ACTOR_HEADER.to_owned(), ctx.actor_id.to_string()));
+            headers.push((
+                PROJECT_HEADER.to_owned(),
                 tenant_level_project_id(ctx.tenant).to_string(),
-            );
+            ));
         }
     }
     // The strata_rag dependency rule sends the same identity headers as the `Strata` client:
@@ -4793,18 +4838,21 @@ async fn invoke_external(
     if let Some(dependency) = &strata_dependency
         && dependency.service == crate::integrations::strata_dependency::StrataService::Rag
     {
-        builder = builder.header("X-App-Id", crate::integrations::strata_dependency::APP_ID);
+        headers.push((
+            "X-App-Id".to_owned(),
+            crate::integrations::strata_dependency::APP_ID.to_owned(),
+        ));
         if let Some(actor) = dependency.actor
             && !call.captures_usage
         {
-            builder = builder.header(ACTOR_HEADER, actor.to_string());
+            headers.push((ACTOR_HEADER.to_owned(), actor.to_string()));
         }
     }
     // The caller's Idempotency-Key is the mutation's dedupe contract (CONTRACT §5). A declared
     // destination that implements the same contract (the coding service) refuses a call without
     // the header, so the engine forwards the key it already claimed.
     if let Some(key) = request.idempotency_key.as_deref() {
-        builder = builder.header("Idempotency-Key", key);
+        headers.push(("Idempotency-Key".to_owned(), key.to_owned()));
     }
     if let Some(token) = &bearer {
         match gateway_prepared
@@ -4813,13 +4861,13 @@ async fn invoke_external(
             .unwrap_or(crate::service_endpoint::gateway::AuthHeader::Bearer)
         {
             crate::service_endpoint::gateway::AuthHeader::Bearer => {
-                builder = builder.bearer_auth(token)
+                headers.push(("Authorization".to_owned(), format!("Bearer {token}")));
             }
             crate::service_endpoint::gateway::AuthHeader::XApiKey => {
-                builder = builder.header("x-api-key", token)
+                headers.push(("x-api-key".to_owned(), token.clone()));
             }
             crate::service_endpoint::gateway::AuthHeader::XGoogApiKey => {
-                builder = builder.header("x-goog-api-key", token)
+                headers.push(("x-goog-api-key".to_owned(), token.clone()));
             }
         }
     }
@@ -4827,7 +4875,10 @@ async fn invoke_external(
     // JSON explicitly instead of relying on the service's default. It matters: the narration
     // contract answers raw `audio/wav` unless `Accept` names JSON.
     if call.artefact.is_some() {
-        builder = builder.header(reqwest::header::ACCEPT, "application/json");
+        headers.push(("Accept".to_owned(), "application/json".to_owned()));
+    }
+    for (name, value) in &headers {
+        builder = builder.header(name.as_str(), value.as_str());
     }
 
     // A METERED call (inference, imagegen, audio) is already prefilled by the provider when it is
@@ -4841,14 +4892,61 @@ async fn invoke_external(
     // `(tenant, request_id)`. The metered stream forwards `data: {"progress": …}` frames into it;
     // a direct call (no broker) has no sink and records nothing.
     let progress_key = crate::progress::lookup(ctx.tenant, request.request_id.as_deref());
-    let result = if call.captures_usage {
-        if streams_completion {
-            send_metered_stream(builder, timeout, progress_key).await
-        } else {
-            send_metered(builder, timeout).await
+    let mut job_unreachable = false;
+    let result = if let (Some(kind), Some(job_body)) = (job_kind, job_input.as_ref()) {
+        match crate::integrations::jobs::run(crate::integrations::jobs::JobCall {
+            client: &client,
+            base: &base,
+            headers: &headers,
+            kind,
+            input: job_body,
+            timeout_ms,
+            poll_interval: None,
+            service,
+            action: call.name,
+        })
+        .await
+        {
+            crate::integrations::jobs::JobAttempt::Answer {
+                status,
+                body,
+                retry_after,
+            } => {
+                // `media.transcribe` speaks the OpenAI transcription dialect, whose default
+                // answer is `{text, usage}`; the ASR job stores the richer TranscriptionResponse,
+                // so project a successful job answer to the shape the sync route answers.
+                let body = if call.name == "media.transcribe" && status.is_success() {
+                    crate::integrations::jobs::openai_transcription_body(&body).unwrap_or(body)
+                } else {
+                    body
+                };
+                Ok(Ok((status, bytes::Bytes::from(body), retry_after)))
+            }
+            crate::integrations::jobs::JobAttempt::Timeout => Err(()),
+            crate::integrations::jobs::JobAttempt::Unsupported => {
+                send_sync_request(
+                    builder,
+                    call.captures_usage,
+                    streams_completion,
+                    timeout,
+                    progress_key,
+                )
+                .await
+            }
+            crate::integrations::jobs::JobAttempt::Unreachable => {
+                job_unreachable = true;
+                Err(())
+            }
         }
     } else {
-        send_once(builder, timeout).await
+        send_sync_request(
+            builder,
+            call.captures_usage,
+            streams_completion,
+            timeout,
+            progress_key,
+        )
+        .await
     };
 
     let elapsed = started.elapsed().as_millis().min(i32::MAX as u128) as i32;
@@ -4935,6 +5033,19 @@ async fn invoke_external(
 
     let (status, body, retry_after_secs) = match result {
         Err(_) => {
+            if job_unreachable {
+                // The async job leg could not reach the destination: the same transport
+                // failure the sync send reports (breaker counts it, no status to classify).
+                return failure(
+                    ActionError::upstream_unreachable(service),
+                    true,
+                    Some((
+                        None,
+                        conveyor_domain::inference::RefusalCause::Outage.as_str(),
+                    )),
+                )
+                .await;
+            }
             return failure(
                 ActionError::timeout(call.name, timeout_ms),
                 false,

@@ -69,10 +69,10 @@
 #                 `MODEL_COLUMNS`, `ModelRecord`, `NewModel`, `ModelPatch`, `create_model_tx` and
 #                 `update_model_tx` (set/clear semantics), resolves them as tenant-scoped parents
 #                 (`Parent::Programme`/`Parent::Portfolio`), validates at most one anchor
-#                 (`validate_model_anchors`) and defensively maps 0279's
+#                 (`validate_model_anchors`) and defensively maps 0281's
 #                 `model_scope_anchor_check` refusal to `ModelStoreError::MultipleAnchors`
 #                 (validation runs first, so the store test asserts the CHECK directly as
-#                 SQLSTATE 23514); the columns and CHECK already exist in 0279 (no new migration);
+#                 SQLSTATE 23514); the columns and CHECK already exist in 0281 (no new migration);
 #                 `arch_model_bindings.rs::cu6_store_carries_model_anchors_and_enforces_at_most_one`
 #                 covers CU6.10.
 # @verify=CU6.11 `models.create`/`models.update`/`models.get`/`models.list` accept and return
@@ -125,7 +125,7 @@ STORE_MODEL = "crates/store/src/model.rs"
 PARENT = "crates/store/src/parent.rs"
 MODELS = "crates/actions/src/model/models.rs"
 MODEL_MOD = "crates/actions/src/model/mod.rs"
-MIGRATION_JOIN = "migrations/0279_strategy_architecture_join.sql"
+MIGRATION_JOIN = "migrations/0281_strategy_architecture_join.sql"
 
 
 def error(message):
@@ -516,7 +516,7 @@ elif tag == "CU6.10":
             error(f"{STORE_MODEL} lacks {needle!r}")
     if 'Portfolio => "portfolio"' not in parent_source:
         error(f"{PARENT} does not resolve Parent::Portfolio")
-    # 0279 already carries the columns, composite FKs and the at-most-one CHECK: no new
+    # 0281 already carries the columns, composite FKs and the at-most-one CHECK: no new
     # migration is needed for this surface.
     for needle in (
         "ALTER TABLE model ADD COLUMN programme_id uuid, ADD COLUMN portfolio_id uuid",

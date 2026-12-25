@@ -148,7 +148,7 @@ already built in this repository:
   (`crates/actions/src/produce/qc.rs`, `crates/actions/tests/deck_output_quality.rs`). A direct
   `produce.qc` invocation outside a procedure step also persists its verdict, findings and
   judged evidence in the append-only tenant-scoped `produce_qc_result` table
-  (`migrations/0287_produce_qc_result.sql`, `crates/store/src/qc_read.rs`). Locally built source
+  (`migrations/0289_produce_qc_result.sql`, `crates/store/src/qc_read.rs`). Locally built source
   only; runtime/preflight verdict pending and the live clause stays live-pending.
 - **Live run clause:** one asset produced through `produce.deck` (`decks.render`), subject to the
   real invoke-boundary controls above, and judged by `produce.qc` over the stored deck

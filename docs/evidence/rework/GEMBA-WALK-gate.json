@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "GEMBA-WALK",
   "gate": "walk",
-  "commit": "67bbd34c7bc0f617980dc1368855aa3e9bc764f4",
+  "commit": "c2977284dd93fe52cc710bef05943ab61231fd38",
   "filters": [
     "scripts/ci/tests/walk_coverage.sh",
     "scripts/ci/tests/walk_grounding.sh",
@@ -60,9 +60,8 @@
     "apps/walk/src/world/index.test.js::the engine config carries the building the module embeds",
     "apps/walk/src/world/index.test.js::the engine config carries the seed and the census rows"
   ],
-  "exit": 0,
+  "exit": 1,
   "tests_passed": [
-    "scripts/ci/tests/walk_coverage.sh",
     "scripts/ci/tests/walk_grounding.sh",
     "apps/walk/e2e/portfolio/portfolio.spec.ts::the Portfolio read renders with its empty or populated state",
     "apps/walk/e2e/portfolio/portfolio.spec.ts::a create carries Idempotency-Key, refetches, and a duplicate is refused verbatim",
@@ -71,7 +70,6 @@
     "apps/walk/e2e/v1/board.spec.ts::a read failure is the problem panel",
     "apps/walk/e2e/v1/board.spec.ts::a refused create is the server's own words",
     "apps/walk/e2e/shell/refusal.spec.ts::a refused action shows the server's field detail",
-    "scripts/ci/tests/walk_coverage.sh",
     "scripts/ci/tests/walk_grounding.sh",
     "apps/walk/src/forms/schema.test.js::required, enum, number and JSON fields are typed",
     "apps/walk/src/forms/schema.test.js::an optional field's null union stays its value type, not JSON",
@@ -101,7 +99,6 @@
     "apps/walk/src/api/idempotency.test.js::an idempotent action needs none",
     "apps/walk/src/shell/write-outcome.test.js::a write and its refresh report plain success",
     "apps/walk/src/shell/write-outcome.test.js::a failed refresh is reported as an error, never as success",
-    "scripts/ci/tests/walk_coverage.sh",
     "scripts/ci/tests/walk_grounding.sh",
     "scripts/ci/tests/walk_gate_decision.sh",
     "scripts/ci/walk-gate-decision.sh",
@@ -114,7 +111,6 @@
     "apps/walk/e2e/a11y/layout.spec.ts::at 390 px there is no horizontal scroll and the controls meet 44 px",
     "apps/walk/e2e/a11y/layout.spec.ts::at 200 % zoom there is no horizontal scroll",
     "apps/walk/e2e/a11y/layout.spec.ts::ink on paper meets WCAG 2.2 AA",
-    "scripts/ci/tests/walk_coverage.sh",
     "apps/walk/src/world/index.test.js::the engine config carries the building the module embeds",
     "apps/walk/src/world/index.test.js::the engine config carries the seed and the census rows"
   ],
@@ -243,7 +239,7 @@
     "apps/walk/src/world/index.js": "sha256:d3ad3ab091e57b27d0437628e0ab09b626851fd6cc968536f523545c56281864",
     "apps/walk/src/world/port.js": "sha256:05d9fcb7c35d845c0457303482733d8a445dc99beaf11e14dbd1f293ba4abc1a",
     "apps/walk/style.css": "sha256:53006aeb32e131a77110ddad9e0cbcafa4e3f45948db71fc74fc4b4241ccbf00",
-    "docs/evidence/walk-census.json": "sha256:5d9049cff3d13c8251d8d93e3698ff410a24db6332f9c6cf2a718c8d59ec8d1a",
+    "docs/evidence/walk-census.json": "sha256:41d6631f7756ccff95796f00b5b417342a78200346543f42f464455c84847ae8",
     "scripts/build-v2-coverage.py": "sha256:67c9c3c5215113912d09cc68a829f119545f6414096d9aac3b87c4ab2f0d6342",
     "scripts/build-walk-coverage.py": "sha256:3f85a72091cfa5c556393830f8cc7199bf6488af34074e1620af3974050e6a23",
     "scripts/ci/walk-grounding-check.py": "sha256:b95fc2d4c7637b45fbfdfedf8395db4f60e716fe74d154da4eb8eb7576b083c2"
@@ -265,12 +261,12 @@
         ]
       ],
       "statuses": {
-        "scripts/ci/tests/walk_coverage.sh": 0,
+        "scripts/ci/tests/walk_coverage.sh": 1,
         "scripts/ci/tests/walk_grounding.sh": 0,
         "scripts/ci/tests/walk_gate_decision.sh": 0
       },
-      "exit": 0,
-      "output_digest": "sha256:cbd73262fc3cc39ab3834ac4486b8c897a789500d676f0ae6c33b8c4f62ca607"
+      "exit": 1,
+      "output_digest": "sha256:310eda2eea73f05f5138e0028d66eb90167b800344b8b7c9267ce1d31388d25a"
     },
     "node": {
       "commands": [
@@ -336,7 +332,7 @@
         "apps/walk/src/world/index.test.js": 0
       },
       "exit": 0,
-      "output_digest": "sha256:db54a40b1678d7e145dbafe8b8190b8d162e024f787ce5114f5700aebaf9ee04"
+      "output_digest": "sha256:8e90bc05910db735f2b1a9ad72151a632dee09d4467ee6c173d610fbd844df5a"
     },
     "playwright": {
       "command": [
@@ -345,10 +341,10 @@
         "test"
       ],
       "exit": 0,
-      "output_digest": "sha256:e8a156b208ebb0e9344cdcd19bbe2c59bc521e0c3b28fa4f0395ed6a74fd5eab",
-      "report_digest": "sha256:e0d2b540203aee8a50f21d2a8cd953e03b5fc0e25c282557501f7848f764747e"
+      "output_digest": "sha256:d44ec6c04c9623096251cccd21e4268c306eec744dfb8bd42e681491e7be2114",
+      "report_digest": "sha256:bccaeedbae0325aec22eb4c64d4e839058d10796038841854f10402f0c0f237a"
     }
   },
-  "output_digest": "sha256:7e3ec52c5062ebbef5d9f3b488a42baa9a957417cca568ac8b8235a2f0308ee8",
-  "ran_at": "2026-12-24T22:12:24.333682+00:00"
+  "output_digest": "sha256:1a0e8647fa15eca24f38606c24119e91ed09000719732924dde4dd166c34f1dd",
+  "ran_at": "2026-12-25T00:53:10.148028+00:00"
 }

@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-24",
-    "git_sha": "3bb488be6e45b0d3a29df97c765167a94df27a4e",
+    "date": "2026-12-25",
+    "git_sha": "6d50b11f178fc2e4461115a6b54c540d6724f2cb",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -17,7 +17,7 @@
   },
   "provenance": {
     "app_sha256": "bbfcd09aec3b5110603209db8d1f5c9700c5e7416bdaa4220ff7eb4c76d69442",
-    "actions_sha256": "42daed6dca56e8dd0667e62153a4c6c33a644f6583e7cb57ede367e1ef231713",
+    "actions_sha256": "8b22a62113067a3ebc773660480f09cf20d728698769263c4ec7227f2cb7a896",
     "actions_json_sha256": "62b60d8394163c0ca1939526390c90da4a712c0cc04b496f5fd0f832b88f4d17",
     "scope_map_entries": 85
   },
@@ -1065,7 +1065,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,
-      "timeout_ms": 120000,
+      "timeout_ms": 1200000,
       "scopes": null,
       "metadata_complete": false,
       "status": "absent"
@@ -1138,7 +1138,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,
-      "timeout_ms": 120000,
+      "timeout_ms": 600000,
       "scopes": null,
       "metadata_complete": false,
       "status": "absent"
@@ -12342,7 +12342,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
-      "timeout_ms": 1200000,
+      "timeout_ms": 1500000,
       "scopes": [
         "capabilities:write"
       ],
@@ -19396,7 +19396,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
-      "timeout_ms": 1200000,
+      "timeout_ms": 1500000,
       "scopes": [
         "documents:write"
       ],
@@ -19846,7 +19846,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
-      "timeout_ms": 1200000,
+      "timeout_ms": 1500000,
       "scopes": [
         "studio:write"
       ],
@@ -19861,7 +19861,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
-      "timeout_ms": 1200000,
+      "timeout_ms": 1500000,
       "scopes": [
         "studio:write"
       ],
@@ -19891,7 +19891,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
-      "timeout_ms": 1200000,
+      "timeout_ms": 1500000,
       "scopes": [
         "studio:write"
       ],
@@ -20626,7 +20626,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,
-      "timeout_ms": 1500000,
+      "timeout_ms": 1560000,
       "scopes": null,
       "metadata_complete": false,
       "status": "absent"
@@ -20787,7 +20787,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,
-      "timeout_ms": 1500000,
+      "timeout_ms": 1560000,
       "scopes": null,
       "metadata_complete": false,
       "status": "absent"

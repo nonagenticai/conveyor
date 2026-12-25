@@ -78,8 +78,8 @@ PATHS = {
     "domains_rs": "crates/store/src/capability_domain.rs",
     "portfolio_rs": "crates/store/src/capability_portfolio.rs",
     "documents_rs": "crates/actions/src/model/documents.rs",
-    "mig_0268": "migrations/0286_capability_domain_vocabulary.sql",
-    "mig_0274": "migrations/0282_drop_business_capability.sql",
+    "mig_0268": "migrations/0288_capability_domain_vocabulary.sql",
+    "mig_0274": "migrations/0284_drop_business_capability.sql",
     "seed_cap": "seed/capability.json",
     "future_state": "docs/plans/architecture/future-state.md",
     "evidence_json": "docs/evidence/architecture-preliminary/r04-capability-catalogue-adoption/evidence.json",
@@ -444,15 +444,15 @@ def catalogue_errors(texts):
 
     for code in SEVEN:
         if f"'{code}'" not in mig_0268:
-            add(f"migration 0286 does not seed the default domain {code}")
+            add(f"migration 0288 does not seed the default domain {code}")
         if f"'{SEVEN_LABELS[code]}'" not in mig_0268:
-            add(f"migration 0286 does not seed the label for {code}")
+            add(f"migration 0288 does not seed the label for {code}")
     if "ON CONFLICT (tenant_id, code) DO NOTHING" not in mig_0268:
-        add("migration 0286 does not seed the defaults with ON CONFLICT (tenant_id, code) DO NOTHING")
+        add("migration 0288 does not seed the defaults with ON CONFLICT (tenant_id, code) DO NOTHING")
     if re.search(r"\bC-\d{2}\b", mig_0268):
-        add("migration 0286 inserts a C-## capability row")
+        add("migration 0288 inserts a C-## capability row")
     if "DROP TABLE business_capability;" not in mig_0274:
-        add("migration 0282 does not drop the retired duplicate business_capability table")
+        add("migration 0284 does not drop the retired duplicate business_capability table")
 
     if not portfolio_rs:
         add("capability_portfolio.rs is missing")

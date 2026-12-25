@@ -9,7 +9,7 @@
     "artifact_kind": "diagram",
     "title": "Conveyor — Logical Data Diagram (Phase C, HLD)",
     "purpose": "A Phase C logical data view over the record DB's logical model: keys/scope/versioning, enforced cardinalities, the core ERD, bounded-context ownership, tenancy and RLS boundary, lifecycle/retention, invariants, lineage and the generated physical catalogue at committed HEAD 3ac1bab42d.",
-    "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type logical_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; counts measured from committed data-entities.json at committed HEAD 3ac1bab42d, committed migrations 0251–0287 included, with 0262 never committed",
+    "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type logical_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; counts measured from committed data-entities.json at committed HEAD 3ac1bab42d, committed migrations 0251–0289 included, with 0262 never committed",
     "stakeholders": [
       "Architecture Board",
       "Programme governance seats",
@@ -222,7 +222,7 @@
             "fk_relationships": 912,
             "entities_with_fk": 332
           },
-          "description": "The generated physical catalogue: 370 tables in 13 bounded contexts, 4612 columns, 28 core entities, 1753 glossary terms, 912 foreign-key relationships on 332 entities, 13 tenancy_allowlist tables (357 force-RLS, 13 none), 282 committed migration files ending 0287_produce_qc_result.sql at HEAD 3ac1bab42d.",
+          "description": "The generated physical catalogue: 370 tables in 13 bounded contexts, 4612 columns, 28 core entities, 1753 glossary terms, 912 foreign-key relationships on 332 entities, 13 tenancy_allowlist tables (357 force-RLS, 13 none), 284 committed migration files ending 0289_produce_qc_result.sql at HEAD 3ac1bab42d.",
           "source": "docs/design/architecture/data-architecture.md §10",
           "measured_source": "docs/design/architecture/data-entities.json"
         },

@@ -6,7 +6,7 @@
 //! caller. Inside a procedure run the engine records them on the run's step row
 //! (`run_step.output`); a direct invocation outside a procedure step persists the same verdict,
 //! findings, judged media evidence and judged deck evidence as one append-only
-//! `produce_qc_result` row (`migrations/0287_produce_qc_result.sql`), optionally anchored to the
+//! `produce_qc_result` row (`migrations/0289_produce_qc_result.sql`), optionally anchored to the
 //! caller's `project_id`.
 //!
 //! The run-step linkage is the campaign's project anchor: `campaign.project_id = run.project_id`.

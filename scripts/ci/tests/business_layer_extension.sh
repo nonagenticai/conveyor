@@ -7,7 +7,7 @@
 #   bash scripts/ci/tests/business_layer_extension.sh BA1.3
 # Reads committed docs, the offline Phase B model and the programme strategy model only: no
 # network, no clock, no database, no cargo compile. BA1.3 (the C-U6/model-binding/DB half: 3
-# artifact_type rows via migration 0280 + the 4 remaining view bindings, 5 bound total) landed
+# artifact_type rows via migration 0282 + the 4 remaining view bindings, 5 bound total) landed
 # locally in WP-14 (#3164).
 # BA1.1 asserts the destination: docs/architecture/programme/models/programme_strategy.archimate.json
 # meta.business_layer.model must resolve to the Business-layer model; a missing or wrong reference
@@ -1147,18 +1147,18 @@ def ba13_project_errors(root):
 
 def ba13_errors(root):
     errs = ba13_project_errors(root)
-    mig = Path(root) / "migrations/0280_phase_b_business_artifact_types.sql"
+    mig = Path(root) / "migrations/0282_phase_b_business_artifact_types.sql"
     if not mig.is_file():
-        errs.append("migration 0280_phase_b_business_artifact_types.sql is missing")
+        errs.append("migration 0282_phase_b_business_artifact_types.sql is missing")
     else:
         text = mig.read_text(encoding="utf-8")
         for key in ("business_footprint", "functional_decomposition", "value_stream_stages"):
             if f"'{key}'" not in text:
-                errs.append(f"migration 0280 does not create artifact_type {key}")
+                errs.append(f"migration 0282 does not create artifact_type {key}")
         for needle in ("NO FORCE ROW LEVEL SECURITY", "FORCE ROW LEVEL SECURITY",
                        "ON CONFLICT (tenant_id, key, phase_code, plateau) DO NOTHING"):
             if needle not in text:
-                errs.append(f"migration 0280 lacks {needle!r}")
+                errs.append(f"migration 0282 lacks {needle!r}")
     arch = read(root, "crates/store/src/architecture.rs")
     if not re.search(r"let rows: \[[^\]]*; 64\] = \[", arch):
         errs.append("seed_standard_tx row count is not 64")
@@ -1168,8 +1168,8 @@ def ba13_errors(root):
         if f'"{key}"' not in block:
             errs.append(f"seed_standard_tx does not seed {key}")
     mig_src = read(root, "crates/store/src/migrate.rs")
-    if '(280, "phase b business artifact types".to_owned())' not in mig_src:
-        errs.append("migrate.rs ledger lacks (280, phase b business artifact types)")
+    if '(282, "phase b business artifact types".to_owned())' not in mig_src:
+        errs.append("migrate.rs ledger lacks (282, phase b business artifact types)")
     try:
         record = json.loads(read(root, "docs/evidence/record/evidence/T9-acceptance-record-2026-11-25.json"))
     except json.JSONDecodeError as exc:
@@ -1275,8 +1275,8 @@ elif tag == "BA1.2":
     )
 else:
     print(
-        "ok: BA1.3 migration 0280 creates business_footprint, functional_decomposition and "
-        "value_stream_stages (64-row standard; T9 acceptance record carries all 64 rows incl. the six Phase D types of migration 0283), the manifest "
+        "ok: BA1.3 migration 0282 creates business_footprint, functional_decomposition and "
+        "value_stream_stages (64-row standard; T9 acceptance record carries all 64 rows incl. the six Phase D types of migration 0285), the manifest "
         "binds 5 views (4 new bindings), model-artefacts --check --project CONVEYOR-STRATEGY "
         "passes, BUSINESS-ARCHITECTURE records the landing locally; negative fixtures refused"
     )

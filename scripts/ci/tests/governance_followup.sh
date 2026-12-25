@@ -24,7 +24,7 @@
 #                 contract_kinds.g == statement_of_intent and CONTRACT_KINDS stays four; baseline
 #                 §5/§7 record the change as live-pending; the prepared live-proof evidence is
 #                 pending with no invented live receipt.
-# @verify=GOVP.3 migration 0278 creates the tenant-scoped architecture_review_calendar table
+# @verify=GOVP.3 migration 0280 creates the tenant-scoped architecture_review_calendar table
 #                 (additive, stage CHECK plan|do|check|act, RLS ENABLE+FORCE+tenant policy),
 #                 registered in the migration ledger and catalogued in data-entities; the
 #                 waiver lifecycle records/advances the calendar row (waive -> do, renew ->
@@ -984,7 +984,7 @@ import re
 import sys
 from pathlib import Path
 
-MIGRATION = Path("migrations/0278_waiver_review_calendar.sql")
+MIGRATION = Path("migrations/0280_waiver_review_calendar.sql")
 LEDGER = Path("crates/store/src/migrate.rs")
 DATA = Path("docs/design/architecture/data-entities.json")
 DATA_DOC = Path("docs/design/architecture/data-architecture.md")
@@ -1085,13 +1085,13 @@ claims_text = read(CLAIMS)
 evidence = read(EVIDENCE)
 baseline = read(BASELINE)
 
-# 1. Migration 0278 exists, is additive, creates the calendar table with the stage CHECK and
+# 1. Migration 0280 exists, is additive, creates the calendar table with the stage CHECK and
 #    tenant RLS (ENABLE + FORCE + tenant policy).
 if migration:
     low_migration = migration.lower()
     require(
         "CREATE TABLE architecture_review_calendar" in migration,
-        "migrations/0278_waiver_review_calendar.sql does not create architecture_review_calendar",
+        "migrations/0280_waiver_review_calendar.sql does not create architecture_review_calendar",
     )
     for column in (
         "waiver_id",
@@ -1128,7 +1128,7 @@ if migration:
         "USING (tenant_id = app_current_tenant())",
         "WITH CHECK (tenant_id = app_current_tenant())",
     ):
-        require(needle in migration, f"migration 0278 is missing {needle!r}")
+        require(needle in migration, f"migration 0280 is missing {needle!r}")
     for forbidden in (
         "drop table",
         "drop column",
@@ -1140,7 +1140,7 @@ if migration:
     ):
         require(
             forbidden not in low_migration,
-            f"migration 0278 is not additive: it contains {forbidden!r}",
+            f"migration 0280 is not additive: it contains {forbidden!r}",
         )
 
 # 2. The migration ledger entry matches the filename (sqlx description).
@@ -1152,7 +1152,7 @@ if stem.startswith("0278_"):
         f"crates/store/src/migrate.rs ledger lacks (278, {description!r}) for {MIGRATION.name}",
     )
 else:
-    errors.append(f"migration 0278 file name is {MIGRATION.name!r}, expected 0278_*.sql")
+    errors.append(f"migration 0280 file name is {MIGRATION.name!r}, expected 0278_*.sql")
 
 # 3. The data-architecture catalogue catalogues the table and its columns.
 if data_text:
@@ -1545,7 +1545,7 @@ else:
     sec7 = baseline.split("## 7. Open gaps", 1)[1]
     for needle in (
         "architecture_review_calendar",
-        "0278_waiver_review_calendar.sql",
+        "0280_waiver_review_calendar.sql",
         "next_review_at",
         "pdca_stage",
         "plan | do | check | act",
@@ -1565,7 +1565,7 @@ else:
         "governance-baseline §7 does not record the prepared waiver live proof as pending",
     )
     require(
-        "architecture_review_calendar" in sec7 and "0278" in sec7,
+        "architecture_review_calendar" in sec7 and "0280" in sec7,
         "governance-baseline §7 does not record the stored review calendar",
     )
     require(
@@ -1596,7 +1596,7 @@ if errors:
 for note in pending_notes:
     print(note)
 print(
-    "ok: GOVP.3 waiver/PDCA review calendar (migration 0278, ledger, catalogue, RLS) wired "
+    "ok: GOVP.3 waiver/PDCA review calendar (migration 0280, ledger, catalogue, RLS) wired "
     "through waive/renew/close and governance.dashboard commitments, exercised by tests, "
     "claims live-pending consistent, prepared live proof pending"
 )

@@ -11,7 +11,7 @@
 //! @verify=SAFE-P3.3 `capability_table_comment_disambiguates`: the merged `capability` table's
 //! comment names the one capability definition and its two usages (business meaning and action
 //! coverage); the retired `business_capability` table is dropped by the DU4 contract migration
-//! (0281, #3165), and a decomposed capability round-trips through `capabilities.create` /
+//! (0283, #3165), and a decomposed capability round-trips through `capabilities.create` /
 //! `capabilities.get`.
 //! @verify=SAFE-P3.4 `card_feature_unlink`: a card's feature link is cleared by its own action,
 //! because `cards.update` treats an absent `feature_id` as unchanged.
@@ -650,7 +650,7 @@ async fn capability_table_comment_disambiguates() {
             .expect("the retired business_capability table lookup");
     assert!(
         retired.is_none(),
-        "the retired business_capability table must be dropped by 0281 (#3165): {retired:?}"
+        "the retired business_capability table must be dropped by 0283 (#3165): {retired:?}"
     );
 
     // The merged capability rows round-trip and decompose.

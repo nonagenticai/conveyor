@@ -6,7 +6,7 @@
   "model": "w2v-ui-surfaces.uml.json",
   "view": "view-annotations-sequence",
   "title": "W2V-UI \u2014 Leptos annotations panel run",
-  "purpose": "The ordered annotations panel run: the tenant operator creates an annotation and lists annotations on a video result through the studio pane, web client, API server, action handler and conveyor store. Bound to the seeded sequence_diagram row (migration 0284).",
+  "purpose": "The ordered annotations panel run: the tenant operator creates an annotation and lists annotations on a video result through the studio pane, web client, API server, action handler and conveyor store. Bound to the seeded sequence_diagram row (migration 0286).",
   "scope": "W2V-UI \u2014 the Leptos annotations panel sequence (C/HLD offline draft; no live row).",
   "stakeholders": [
     "The programme office",

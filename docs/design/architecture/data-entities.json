@@ -14266,7 +14266,7 @@
     {
       "table": "architecture_review_calendar",
       "context": "architecture",
-      "created_in": "0278_waiver_review_calendar.sql",
+      "created_in": "0280_waiver_review_calendar.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
       "definition": "The `architecture_review_calendar` table stores the tenant-scoped waiver/PDCA review calendar: each waiver's next review date, PDCA stage (plan, do, check, act), cadence, accepting asset owner, reviewer and lifecycle status.",
@@ -23749,7 +23749,7 @@
           "nullable": false,
           "default": "300",
           "constraints": [
-            "check: (timeout_secs BETWEEN 1 AND 1200)",
+            "check: (timeout_secs BETWEEN 1 AND 1500)",
             "check: (timeout_secs BETWEEN 1 AND 300)"
           ],
           "definition": "Numeric value Timeout secs recorded on the Capability agent row.",
@@ -59697,7 +59697,7 @@
     {
       "table": "produce_qc_result",
       "context": "work",
-      "created_in": "0287_produce_qc_result.sql",
+      "created_in": "0289_produce_qc_result.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "The produce_qc_result table stores one append-only direct produce.qc invocation result (verdict, findings, judged media and deck evidence) for a tenant, optionally anchored to a project, with request/actor provenance; procedure-run steps stay on run_step.output.",

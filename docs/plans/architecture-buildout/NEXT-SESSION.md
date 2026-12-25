@@ -18,8 +18,8 @@ architecture capability is the most important part of the conveyor, followed by 
 > guard; #3578 queue-alarm sweep gate; #3570 wave-2 closure residuals — T7 PROVEN, RECON.14) in
 > `e2a1232b7e` with `20d13dfc9f` making RECON.14 follow the active 2026-12-24 study snapshot;
 > main's `0267`–`0272` keep their numbers,
-> the lane block is `0278`–`0287` (**278** migration files, highest `0287_produce_qc_result.sql`,
-> vector pin 287, next free **0284**; renumber alignment `e71b1e2bef` over 137 files).
+> the lane block is `0280`–`0289` (**278** migration files, highest `0289_produce_qc_result.sql`,
+> vector pin 289, next free **0286**; renumber alignment `e71b1e2bef` over 137 files).
 > Data architecture 370 tables / 4612 columns / 28 core / 13 contexts / 1753 glossary terms /
 > 357 force-RLS. **1412 actions** / 221 families; `served-spec.lock.json` 1469 operations (check
 > 0 on the merged binary `/tmp/s29-conveyor`); walk census 88 routes; claims ledger **3807 rows**

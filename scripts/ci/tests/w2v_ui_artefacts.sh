@@ -18,7 +18,7 @@
 #   the §2 gap rows are exactly 1-10.
 #
 # The artefact set is an OFFLINE DRAFT bound to the seeded component_diagram and sequence_diagram
-# standard rows (migration 0284): the manifest binds the model's component view and four sequence
+# standard rows (migration 0286): the manifest binds the model's component view and four sequence
 # views under artefacts/, and the model check passes. Live apply and approval remain
 # programme-architect's live-record act; this script proves the draft is honest and self-consistent.
 set -euo pipefail
