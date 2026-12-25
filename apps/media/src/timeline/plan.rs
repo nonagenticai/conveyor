@@ -308,6 +308,34 @@ impl Plan {
         Ok(())
     }
 
+    /// A render-time copy whose segment boundaries sit on whole frames of the plan's fps.
+    ///
+    /// The 30 fps encoder can only cut on a frame; fractional tick boundaries otherwise leave
+    /// each segment's container duration rounded differently and the stream-copy concat
+    /// accumulates the error. Snapping starts and ends to the nearest frame boundary keeps every
+    /// segment a whole number of frames and the total within half a frame of the plan.
+    pub fn frame_aligned(&self) -> Plan {
+        let fps = u128::from(self.settings.fps.max(1));
+        let ticks = u128::from(TICKS_PER_SECOND);
+        let align = |value: u64| -> u64 {
+            let frames = (u128::from(value) * fps + ticks / 2) / ticks;
+            let boundary = (frames * ticks + fps / 2) / fps;
+            u64::try_from(boundary).unwrap_or(u64::MAX)
+        };
+        let frame_ticks = u64::try_from((ticks + fps / 2) / fps).unwrap_or(1).max(1);
+        let mut plan = self.clone();
+        for segment in &mut plan.segments {
+            let start = align(segment.start_ticks);
+            let mut end = align(segment.end_ticks);
+            if end <= start {
+                end = start.saturating_add(frame_ticks);
+            }
+            segment.start_ticks = start;
+            segment.end_ticks = end;
+        }
+        plan
+    }
+
     /// The timeline duration in seconds: the sum of the segment durations minus every
     /// cross-segment `transition_in` overlap.
     pub fn duration_seconds(&self) -> f64 {
