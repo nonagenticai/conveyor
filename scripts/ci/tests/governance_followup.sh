@@ -1145,14 +1145,14 @@ if migration:
 
 # 2. The migration ledger entry matches the filename (sqlx description).
 stem = MIGRATION.stem
-if stem.startswith("0278_"):
-    description = stem[len("0278_") :].replace("_", " ")
+if stem.startswith("0280_"):
+    description = stem[len("0280_") :].replace("_", " ")
     require(
-        f'(278, "{description}".to_owned())' in ledger,
-        f"crates/store/src/migrate.rs ledger lacks (278, {description!r}) for {MIGRATION.name}",
+        f'(280, "{description}".to_owned())' in ledger,
+        f"crates/store/src/migrate.rs ledger lacks (280, {description!r}) for {MIGRATION.name}",
     )
 else:
-    errors.append(f"migration 0280 file name is {MIGRATION.name!r}, expected 0278_*.sql")
+    errors.append(f"migration 0280 file name is {MIGRATION.name!r}, expected 0280_*.sql")
 
 # 3. The data-architecture catalogue catalogues the table and its columns.
 if data_text:
