@@ -1,0 +1,16 @@
+{
+  "bundle_commit": "d0281e071a0f952bd9614591fa7037cedd72e26e",
+  "bundle_manifest_sha256": "81ca85c557c95ad5e6aca5474c306fbee12c4af9c593c212f3e10e680dbb026b",
+  "generated_at": "2026-12-25T18:25:06.822182+00:00",
+  "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+  "measured_at": "2026-12-25T18:31:44Z",
+  "migration": {
+    "description": "research output guard publication fix",
+    "version": 328
+  },
+  "outputs": 2227,
+  "outputs_published": 2227,
+  "schema": "snapshot-refresh-evidence/v1",
+  "source_files": null,
+  "tenant": "nonagentic"
+}
