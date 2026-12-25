@@ -20,11 +20,14 @@
 #                 shallow clone DBT.2 skips only the dynamic git-history proof (the deletion
 #                 commit is not in its truncated history); the archive record's citation of
 #                 5a7d02ddd5, the HEAD-tree absence and the no-script-reference checks remain.
-# @verify=dbt2shallow.2 in a full (non-shallow) clone DBT.2 keeps every existing assertion:
-#                 git log finds deletion commit 5a7d02ddd5, it is in the object store, git show
-#                 records the deletion, and the archive record cites the commit.
-# @verify=dbt2shallow.3 the shallow path is not weakened: a record without 5a7d02ddd5 or a
-#                 scripts/build-programme-seed.py at HEAD still fails DBT.2.
+#                 In a full-clone run the ok line names the real depth-2 fixture that proves the
+#                 same shallow path.
+# @verify=dbt2shallow.2 in a full (non-shallow) clone DBT.2 executes the dynamic git-history
+#                 proof: git log finds deletion commit 5a7d02ddd5, it is in the object store, git
+#                 show records the deletion, and the archive record cites the commit; the ok line
+#                 prints only when the proof actually ran and passed.
+# @verify=dbt2shallow.3 a record without 5a7d02ddd5, a scripts/build-programme-seed.py at HEAD
+#                 and a full repo whose history has no deletion commit all fail DBT.2's checks.
 # @verify=DBT.4 the R-04 full capability catalogue adoption GitHub issue (opened as conveyor#3298 on
 #                 2026-12-21) lists C-01…C-22 (22 defined, 21
 #                 active, C-11 DEFERRED until M3 per R-11) with sources, adoption date 2026-12-19
@@ -173,8 +176,38 @@ def history_proof_applies(shallow):
     return not shallow
 
 
-def shallow_fixture_gaps():
-    """A real throwaway depth-2 clone proves the shallow signal and the decision on real git."""
+def deletion_hashes(cwd=None):
+    res = git_runs(["log", "--diff-filter=D", "--format=%H", "--", SEED_SCRIPT], cwd=cwd)
+    hashes = [h for h in res.stdout.split() if h]
+    if not hashes:
+        # A non-shallow clone may keep the deletion record on another ref.
+        res = git_runs(["log", "--all", "--diff-filter=D", "--format=%H", "--", SEED_SCRIPT], cwd=cwd)
+        hashes = [h for h in res.stdout.split() if h]
+    return hashes
+
+
+def deletion_proof_errors(cwd, archive_text, expected_prefix):
+    """The full-clone dynamic git-history proof for scripts/build-programme-seed.py."""
+    errs = []
+    deleted_hashes = deletion_hashes(cwd)
+    if not deleted_hashes:
+        errs.append("git log reports no deletion commit for scripts/build-programme-seed.py")
+        return errs
+    if not any(h.startswith(expected_prefix) for h in deleted_hashes):
+        errs.append(f"git deletion hashes {deleted_hashes[:3]} do not include {expected_prefix}")
+    known = next((h for h in deleted_hashes if h.startswith(expected_prefix)), deleted_hashes[0])
+    if git_runs(["cat-file", "-e", f"{known}^{{commit}}"], cwd=cwd).returncode != 0:
+        errs.append(f"deletion commit {known} is not in the object store")
+    status = git_runs(["show", "--pretty=format:", "--name-status", known, "--", SEED_SCRIPT], cwd=cwd)
+    if not re.search(r"(?m)^D\s+scripts/build-programme-seed\.py$", status.stdout):
+        errs.append(f"git show {known[:10]} does not record scripts/build-programme-seed.py deleted")
+    if known[:10] not in archive_text:
+        errs.append(f"archive record does not cite the git deletion commit {known[:10]}")
+    return errs
+
+
+def git_history_fixture_gaps():
+    """Throwaway repos prove the shallow signal, the full-clone proof and its refusal paths."""
     errs = []
 
     def git(repo, *args):
@@ -191,64 +224,93 @@ def shallow_fixture_gaps():
             text=True,
         )
 
-    with tempfile.TemporaryDirectory(prefix="dbt2-shallow-") as tmp:
-        base = Path(tmp)
-        src = base / "src"
-        src.mkdir()
-        steps = [
-            ("init", "-q"),
-        ]
-        if git(src, *steps[0]).returncode != 0:
-            return ["shallow fixture: git init failed"]
-        (src / "scripts").mkdir()
-        (src / SEED_SCRIPT).write_text("# retired seed\n", encoding="utf-8")
-        for name, args in (
-            ("add seed", ("add", SEED_SCRIPT)),
-            ("commit seed", ("commit", "-q", "-m", "add seed")),
-            ("remove seed", ("rm", "-q", SEED_SCRIPT)),
-            ("commit removal", ("commit", "-q", "-m", "remove seed")),
-        ):
-            res = git(src, *args)
-            if res.returncode != 0:
-                return [f"shallow fixture: git {name} failed: {res.stderr.strip()}"]
-        for index in range(2):
-            note = src / f"note-{index}.txt"
-            note.write_text("note\n", encoding="utf-8")
-            if git(src, "add", note.name).returncode != 0 or git(src, "commit", "-q", "-m", f"note {index}").returncode != 0:
-                return ["shallow fixture: git note commit failed"]
-        shallow = base / "shallow"
-        res = subprocess.run(
-            ["git", "clone", "-q", "--depth=2", "--no-local", src.as_uri(), str(shallow)],
-            capture_output=True,
-            text=True,
-        )
+    def init_repo(repo):
+        repo.mkdir()
+        res = git(repo, "init", "-q")
         if res.returncode != 0:
-            return [f"shallow fixture: depth-2 clone failed: {res.stderr.strip()}"]
-        if not is_shallow_repo(shallow):
-            errs.append("shallow fixture: a depth-2 clone was not detected as shallow")
-        if is_shallow_repo(src):
-            errs.append("shallow fixture: the full source repo was detected as shallow")
-        shallow_dels = deletion_hashes(shallow)
-        full_dels = deletion_hashes(src)
-        if shallow_dels:
-            errs.append("shallow fixture: the depth-2 clone unexpectedly carries the deletion commit")
-        if not full_dels:
-            errs.append("shallow fixture: the full repo lost its deletion commit")
-        if history_proof_applies(is_shallow_repo(shallow)):
-            errs.append("shallow fixture: the history proof was required in a shallow clone")
-        if not history_proof_applies(is_shallow_repo(src)):
-            errs.append("shallow fixture: the history proof was skipped in a full clone")
+            errs.append(f"git fixture: git init failed: {res.stderr.strip()}")
+            return False
+        return True
+
+    def commit(repo, message, files):
+        for name, text in files:
+            target = repo / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding="utf-8")
+        res = git(repo, "add", *[name for name, _ in files])
+        if res.returncode != 0:
+            errs.append(f"git fixture: git add {message} failed: {res.stderr.strip()}")
+            return False
+        res = git(repo, "commit", "-q", "-m", message)
+        if res.returncode != 0:
+            errs.append(f"git fixture: git commit {message} failed: {res.stderr.strip()}")
+            return False
+        return True
+
+    with tempfile.TemporaryDirectory(prefix="dbt2-history-") as tmp:
+        base = Path(tmp)
+        # A real full repo with a deletion commit and two later commits, and its depth-2 clone.
+        src = base / "src"
+        if init_repo(src):
+            ok = commit(src, "add seed", [(SEED_SCRIPT, "# retired seed\n")])
+            if ok and git(src, "rm", "-q", SEED_SCRIPT).returncode != 0:
+                errs.append("git fixture: could not remove the seed script")
+                ok = False
+            ok = ok and commit(src, "remove seed", [("removed.txt", "removed\n")])
+            for index in range(2):
+                ok = ok and commit(src, f"note {index}", [(f"note-{index}.txt", "note\n")])
+            if ok:
+                shallow = base / "shallow"
+                res = subprocess.run(
+                    ["git", "clone", "-q", "--depth=2", "--no-local", src.as_uri(), str(shallow)],
+                    capture_output=True,
+                    text=True,
+                )
+                if res.returncode != 0:
+                    errs.append(f"git fixture: depth-2 clone failed: {res.stderr.strip()}")
+                else:
+                    if not is_shallow_repo(shallow):
+                        errs.append("git fixture: a depth-2 clone was not detected as shallow")
+                    if is_shallow_repo(src):
+                        errs.append("git fixture: the full source repo was detected as shallow")
+                    if deletion_hashes(shallow):
+                        errs.append("git fixture: the depth-2 clone unexpectedly carries the deletion commit")
+                    full_dels = deletion_hashes(src)
+                    if not full_dels:
+                        errs.append("git fixture: the full repo lost its deletion commit")
+                    else:
+                        deletion_prefix = full_dels[0][:10]
+                        citing = f"archive cites {deletion_prefix}"
+                        if deletion_proof_errors(src, citing, deletion_prefix):
+                            errs.append("git fixture: the full-clone proof rejected a real full repo")
+                        if not any(
+                            "archive record does not cite the git deletion commit" in problem
+                            for problem in deletion_proof_errors(src, "archive without citation", deletion_prefix)
+                        ):
+                            errs.append("git fixture: the full-clone proof accepted an uncited deletion commit")
+                        if not any(
+                            "git log reports no deletion commit" in problem
+                            for problem in deletion_proof_errors(shallow, citing, deletion_prefix)
+                        ):
+                            errs.append("git fixture: the full-clone proof did not fail in a shallow clone")
+                    if history_proof_applies(is_shallow_repo(shallow)):
+                        errs.append("git fixture: the history proof was required in a shallow clone")
+                    if not history_proof_applies(is_shallow_repo(src)):
+                        errs.append("git fixture: the history proof was skipped in a full clone")
+
+        # A real full repo whose history has NO deletion commit: the full-clone proof must refuse.
+        no_del = base / "no-deletion"
+        if init_repo(no_del) and commit(no_del, "note only", [("note.txt", "note\n")]):
+            if is_shallow_repo(no_del):
+                errs.append("git fixture: the full no-deletion repo was detected as shallow")
+            if not any(
+                "git log reports no deletion commit" in problem
+                for problem in deletion_proof_errors(no_del, "archive cites 5a7d02ddd5", SEED_DELETION)
+            ):
+                errs.append(
+                    "git fixture: the full-clone proof accepted a full repo with no deletion commit"
+                )
     return errs
-
-
-def deletion_hashes(cwd=None):
-    res = git_runs(["log", "--diff-filter=D", "--format=%H", "--", SEED_SCRIPT], cwd=cwd)
-    hashes = [h for h in res.stdout.split() if h]
-    if not hashes:
-        # A non-shallow clone may keep the deletion record on another ref.
-        res = git_runs(["log", "--all", "--diff-filter=D", "--format=%H", "--", SEED_SCRIPT], cwd=cwd)
-        hashes = [h for h in res.stdout.split() if h]
-    return hashes
 
 
 def scan_script_refs(root):
@@ -287,30 +349,24 @@ if archive:
     if "no live" not in archive.lower() and "documentary" not in archive.lower():
         error("archive record does not state that it makes no live DB claim")
 
-# 2b. Dynamic git check: the file is absent at HEAD and the deletion commit is real.
+# 2b. HEAD-tree check in both modes; in a full clone, the dynamic git-history proof.
 res = git_runs(["cat-file", "-e", f"HEAD:{SEED_SCRIPT}"])
 if res.returncode == 0:
     error("scripts/build-programme-seed.py is present in the HEAD tree; it must stay absent (R-16)")
 shallow = is_shallow_repo()
+full_proof_executed = False
+history_errors = []
 if history_proof_applies(shallow):
-    deleted_hashes = deletion_hashes()
-    if not deleted_hashes:
-        error("git log reports no deletion commit for scripts/build-programme-seed.py")
-    else:
-        if not any(h.startswith(SEED_DELETION) for h in deleted_hashes):
-            error(f"git deletion hashes {deleted_hashes[:3]} do not include {SEED_DELETION}")
-        known = next((h for h in deleted_hashes if h.startswith(SEED_DELETION)), deleted_hashes[0])
-        if git_runs(["cat-file", "-e", f"{known}^{{commit}}"]).returncode != 0:
-            error(f"deletion commit {known} is not in the object store")
-        status = git_runs(["show", "--pretty=format:", "--name-status", known, "--", SEED_SCRIPT])
-        if not re.search(r"(?m)^D\s+scripts/build-programme-seed\.py$", status.stdout):
-            error(f"git show {known[:10]} does not record scripts/build-programme-seed.py deleted")
-        if known[:10] not in archive:
-            error(f"archive record does not cite the git deletion commit {known[:10]}")
+    full_proof_executed = True
+    history_errors = deletion_proof_errors(ROOT, archive, SEED_DELETION)
+    for problem in history_errors:
+        error(problem)
 # else: shallow clone (design-pack-publish checks out fetch-depth: 2). The deletion commit is
 # not in the truncated history/object store, so only the archive record (which must cite
 # 5a7d02ddd5 via archive_errors above), the HEAD-tree absence checked above and the checks below
 # apply; the full-clone history proof is kept unchanged in the branch above.
+if history_proof_applies(shallow) and not full_proof_executed:
+    error("the full-clone dynamic git-history proof did not execute")
 
 # 3. No script runs on the retired script or retired build product.
 for bad in scan_script_refs(ROOT):
@@ -460,24 +516,43 @@ if issues_text:
 # 8. Negative fixtures: tampered content must be refused by the same checks.
 if not archive_errors("retired only"):
     error("negative fixture: archive_errors accepted a record without the retirement evidence")
-if "5a7d02ddd5" in norm("retired only").lower() or not any(
-    "5a7d02ddd5" in problem for problem in archive_errors("retired only")
+_citation_problems = None
+if archive:
+    _archive_no_citation = re.sub(re.escape(SEED_DELETION), "0000000000", archive)
+    _citation_problems = archive_errors(_archive_no_citation)
+if _citation_problems is None:
+    error("negative fixture: the archive-citation fixture did not execute")
+elif not any(f"archive record does not carry {SEED_DELETION!r}" in problem for problem in _citation_problems):
+    error("negative fixture: archive_errors accepted a record without 5a7d02ddd5")
+elif any(
+    problem.startswith("archive record does not carry") and SEED_DELETION not in problem
+    for problem in _citation_problems
 ):
-    error("negative fixture: a record without 5a7d02ddd5 did not name the missing deletion citation")
+    error("negative fixture: removing only 5a7d02ddd5 tripped an unrelated archive check")
 if not is_shallow_text("true\n") or is_shallow_text("false\n"):
     error("negative fixture: git rev-parse --is-shallow-repository output parsing is wrong")
 if history_proof_applies(True):
     error("negative fixture: a shallow clone must skip the dynamic git-history proof")
 if not history_proof_applies(False):
     error("negative fixture: a full clone must keep the dynamic git-history proof")
-for problem in shallow_fixture_gaps():
-    error(problem)
+history_fixture_problems = None
+history_fixture_problems = git_history_fixture_gaps()
+history_fixture_ran = history_fixture_problems is not None
+if history_fixture_problems:
+    for problem in history_fixture_problems:
+        error(problem)
+if not history_fixture_ran:
+    error("negative fixture: the git-history fixture did not execute")
+head_fixture_problems = None
 with tempfile.TemporaryDirectory(prefix="dbt2-head-") as _head_tmp:
     _head_root = Path(_head_tmp)
     (_head_root / "scripts").mkdir()
     (_head_root / SEED_SCRIPT).write_text("# retired seed\n", encoding="utf-8")
-    if not head_seed_script_errors(_head_root):
-        error("negative fixture: a seed script present at HEAD was accepted")
+    head_fixture_problems = head_seed_script_errors(_head_root)
+if head_fixture_problems is None:
+    error("negative fixture: the HEAD-tree fixture did not execute")
+elif not head_fixture_problems:
+    error("negative fixture: a seed script present at HEAD was accepted")
 if not drop_table_business_capability("DROP TABLE business_capability;"):
     error("negative fixture: the drop detector missed DROP TABLE business_capability")
 if not code_unique_errors(m0020.replace("UNIQUE (tenant_id, code)", "")):
@@ -497,17 +572,30 @@ print(
     "business_capability dropped only by DU4 #3165 canonical migration 0284 (prepared live-pending); "
     "capability.code tenant-unique"
 )
-print(
-    "ok: dbt2shallow.1 shallow checkout: the dynamic git-history proof is skipped; archive record "
-    "cites 5a7d02ddd5, HEAD tree absent, no script references"
-)
-print(
-    "ok: dbt2shallow.3 shallow path still refuses a record without 5a7d02ddd5 and a present seed script"
-)
-if history_proof_applies(shallow):
+if shallow:
     print(
-        "ok: dbt2shallow.2 full clone: deletion commit 5a7d02ddd5 in history and object store, "
-        "git show records the deletion, archive cites it"
+        "ok: dbt2shallow.1 shallow checkout (--is-shallow-repository=true): dynamic git-history "
+        "proof skipped; archive citation of 5a7d02ddd5, HEAD tree absent and no script references enforced"
+    )
+elif full_proof_executed and not history_errors and history_fixture_ran:
+    print(
+        "ok: dbt2shallow.1 depth-2 fixture (real throwaway clone): shallow path skips only the "
+        "dynamic git-history proof; archive citation and HEAD absence enforced"
+    )
+if full_proof_executed and not history_errors:
+    print(
+        "ok: dbt2shallow.2 full clone: dynamic git-history proof executed — deletion commit "
+        f"{SEED_DELETION} in history and object store, git show records the deletion, archive cites it"
+    )
+if shallow:
+    print(
+        "ok: dbt2shallow.3 shallow checkout negative guards: archive without 5a7d02ddd5 and a "
+        "seed script at HEAD are refused"
+    )
+elif history_fixture_ran and _citation_problems and head_fixture_problems is not None:
+    print(
+        "ok: dbt2shallow.3 negative fixtures: archive without 5a7d02ddd5, seed script at HEAD and "
+        "a full repo with no deletion commit are refused"
     )
 PY
   then
