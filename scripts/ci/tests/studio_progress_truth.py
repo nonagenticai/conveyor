@@ -4,8 +4,9 @@
 Vertical slices, literal @verify ids:
   STUDIO.COMPLETE.1  evidence-based completion (verified scenario runs, accepted WPs with
                      verified DoD, green receipts at the snapshot sha; no-evidence not-done)
-  STUDIO.COMPLETE.2  agreement with the 2026-12-25 audit classes (0 of 54 WPs proven, 1 of 83
-                     fully done) on the /tmp audit payload when present, else the tracked fixture
+  STUDIO.COMPLETE.2  agreement with the 2026-12-25 audit classes (0 of 54 WPs proven on the
+                     live payload, 1 of 82 done on the installed accepted-baseline snapshot,
+                     1 of 83 on the faithful receipt fixture) on /tmp when present, else fixtures
   STUDIO.PROVENANCE.1  outputs-with-a-source-commit reads provenance.commit (positive/negative)
   STUDIO.TIMELINE.1  tranche timeline shows declared states, never all in-progress
   STUDIO.CLOSURE.1   latest closure review wins; superseded reviews do not count
@@ -15,13 +16,20 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-AUDIT = Path("/tmp/programme-status-2026-12-25")
+# The /tmp audit payload is optional. `AUDIT=/nonexistent` (or STUDIO_PROGRESS_AUDIT_DIR)
+# exercises the clean-checkout path where the tracked fixtures alone must carry every scenario.
+AUDIT = Path(
+    os.environ.get("AUDIT")
+    or os.environ.get("STUDIO_PROGRESS_AUDIT_DIR")
+    or "/tmp/programme-status-2026-12-25"
+)
 
 
 def load_build_progress():
@@ -592,9 +600,13 @@ def accepted_baseline_snapshot_case(mod) -> str:
         actual_sha,
     )
     check(
+        base_completion["projects_total"] == 82,
+        f"accepted-baseline snapshot has 82 projects: {base_completion['projects_total']}",
+    )
+    check(
         base_completion["projects_done"] == 1
         and base_completion["projects_done_keys"] == ["T15"],
-        f"accepted-baseline snapshot projects_done is 1 (T15): {base_completion['projects_done_keys']}",
+        f"accepted-baseline snapshot projects_done is 1 of 82 (T15): {base_completion['projects_done_keys']}",
     )
     check(
         base_completion["work_packages_proven"] == 0,
@@ -602,7 +614,7 @@ def accepted_baseline_snapshot_case(mod) -> str:
     )
     return (
         f"accepted-baseline snapshot {actual_sha[:10]} ({base_completion['projects_total']} "
-        "projects): 1 done (T15), 0 WPs proven"
+        "projects): 1 of 82 done (T15), 0 WPs proven"
     )
 
 
@@ -1003,6 +1015,12 @@ if (mode === "summary") {
     if (truth.classes[key] !== value) fail("class " + key + " " + truth.classes[key] + " != " + value);
   }
   if (!truth.ledgerMatches) fail("ledger snapshot mismatch");
+  if (payload.expected_fully_done_key) {
+    const doneRow = truth.projects.find((item) => item.key === payload.expected_fully_done_key);
+    if (!doneRow || doneRow.auditClass !== "FULLY_DONE") {
+      fail("fully-done project " + payload.expected_fully_done_key + " not FULLY_DONE: " + JSON.stringify(doneRow));
+    }
+  }
   for (const key of payload.expected_no_wp || []) {
     const row = truth.projects.find((item) => item.key === key);
     if (!row || !row.noWorkPackages || row.evidenceComplete || !row.incompleteReasons.includes("no work package")) {
@@ -1049,6 +1067,10 @@ if (mode === "summary") {
   const html = D.programmeTruthSummaryHtml(truth, payload.snapshot_sha);
   if (!html.includes('data-truth-ledger-mismatch="true"')) fail("render missing mismatch flag: " + html);
   if (!html.includes("HISTORICAL")) fail("render missing HISTORICAL: " + html);
+  if (payload.expected_ledger_date && !html.includes(payload.expected_ledger_date))
+    fail("render missing projection date " + payload.expected_ledger_date + ": " + html);
+  if (html.includes("2026-12-25"))
+    fail("render hardcodes the ledger date 2026-12-25: " + html);
   if (!html.includes("Class totals are the ledger's own historical counts; evidence counts are current."))
     fail("render missing historical class-basis note: " + html);
   if (!html.includes('data-truth-class-chip="HONEST_EMPTY" data-truth-class-basis="historical"'))
@@ -1075,6 +1097,12 @@ if (mode === "summary") {
   if (!matchedHtml.includes('data-truth-ledger-mismatch="false"'))
     fail("matched render flags mismatch: " + matchedHtml);
   if (matchedHtml.includes("HISTORICAL")) fail("matched render says HISTORICAL: " + matchedHtml);
+  if (!matchedHtml.includes("Audit ledger 2026-12-24 (snapshot sha-live) matches this snapshot."))
+    fail("matched render date missing projection date: " + matchedHtml);
+  if (matchedHtml.includes("fully done (audit ledger ("))
+    fail("matched render has nested parentheses: " + matchedHtml);
+  if (!matchedHtml.includes("fully done (audit ledger: X1)"))
+    fail("matched render fully-done wording: " + matchedHtml);
   if (!matchedHtml.includes('data-truth-class-chip="HONEST_EMPTY" data-truth-class-basis="current"'))
     fail("matched render missing current class basis: " + matchedHtml);
   console.log("ok");
@@ -1164,6 +1192,7 @@ def case_truth_1(mod) -> str:
             "snapshot_sha": snap["git_sha"],
             "expected_classes": expected_classes,
             "expected_no_wp": ["A1", "M1"],
+            "expected_fully_done_key": "T15",
         }
         run_node_truth(payload, "summary")
         detail = "live payload: 1/83 fully done, 0/54 WP proven, 71/83 without WP, class counts equal ledger"
@@ -1186,6 +1215,10 @@ def case_truth_1(mod) -> str:
         cards = []
         for card_index in range(8):
             project = wp_projects[card_index % 12]
+            scenario_count = 3 if card_index < 2 else 2
+            scenario_keys = [
+                chr(ord("a") + offset) for offset in range(scenario_count)
+            ]
             cards.append(
                 {
                     "id": f"card-{card_index}",
@@ -1193,12 +1226,15 @@ def case_truth_1(mod) -> str:
                     "spec": {
                         "version": 1,
                         "scenarios": [
-                            {"key": f"s{card_index}-a", "verify": f"V.{card_index}.A"},
-                            {"key": f"s{card_index}-b", "verify": f"V.{card_index}.B"},
+                            {
+                                "key": f"s{card_index}-{suffix}",
+                                "verify": f"V.{card_index}.{suffix.upper()}",
+                            }
+                            for suffix in scenario_keys
                         ],
                         "dod": [
-                            {"scenario": f"s{card_index}-a", "verified": False},
-                            {"scenario": f"s{card_index}-b", "verified": False},
+                            {"scenario": f"s{card_index}-{suffix}", "verified": False}
+                            for suffix in scenario_keys
                         ],
                     },
                 }
@@ -1220,16 +1256,51 @@ def case_truth_1(mod) -> str:
             + ["ABANDONED_SUPERSEDED"]
             + ["HONEST_EMPTY"] * 3
         )
+        # T15 is the single FULLY_DONE project; swap the FULLY_DONE slot onto projects[14]
+        # (T15) and leave P001 in T15's previous CLAIMED_DONE_UNPROVEN slot so the class totals
+        # are unchanged.
+        class_cycle[0], class_cycle[14] = class_cycle[14], class_cycle[0]
         ledger_rows = [
             {"key": project["key"], "class": class_cycle[i]}
             for i, project in enumerate(projects)
         ]
+        fixture_classes = {}
+        for row in ledger_rows:
+            fixture_classes[row["class"]] = fixture_classes.get(row["class"], 0) + 1
+        expected_classes = {
+            "FULLY_DONE": 1,
+            "CLAIMED_DONE_UNPROVEN": 43,
+            "IN_FLIGHT": 29,
+            "BLOCKED": 5,
+            "NOT_STARTED": 1,
+            "ABANDONED_SUPERSEDED": 1,
+            "HONEST_EMPTY": 3,
+        }
+        check(
+            fixture_classes == expected_classes,
+            f"tracked fixture class counts equal the ledger: {fixture_classes}",
+        )
+        check(
+            any(row["key"] == "T15" and row["class"] == "FULLY_DONE" for row in ledger_rows)
+            and not any(row["key"] == "P001" and row["class"] == "FULLY_DONE" for row in ledger_rows),
+            "tracked fixture makes T15 (not P001) the fully-done project",
+        )
+        fixture_summary = {
+            "projects_total": len(projects),
+            "fully_done": fixture_classes["FULLY_DONE"],
+            "work_packages_total": len(nodes),
+            "work_packages_proven": 0,
+            "projects_with_work_packages": len(wp_projects),
+            "projects_without_work_packages": len(projects) - len(wp_projects),
+            "scenarios_total": sum(len(card["spec"]["scenarios"]) for card in cards),
+            "scenarios_verified": 0,
+        }
         fixture_ledger = {
             "schema": "programme-truth/v1",
             "snapshot_git_sha": "sha-live",
             "snapshot_generated_at": "2026-12-25T11:08:50Z",
-            "classes": {},
-            "summary": {},
+            "classes": fixture_classes,
+            "summary": fixture_summary,
             "projects": ledger_rows,
         }
         payload = {
@@ -1238,19 +1309,19 @@ def case_truth_1(mod) -> str:
             "work": work,
             "ledger": fixture_ledger,
             "snapshot_sha": "sha-live",
-            "expected_classes": {
-                "FULLY_DONE": 1,
-                "CLAIMED_DONE_UNPROVEN": 43,
-                "IN_FLIGHT": 29,
-                "BLOCKED": 5,
-                "NOT_STARTED": 1,
-                "ABANDONED_SUPERSEDED": 1,
-                "HONEST_EMPTY": 3,
-            },
+            "expected_classes": expected_classes,
             "expected_no_wp": [project["key"] for project in projects[12:]],
+            "expected_fully_done_key": "T15",
         }
         run_node_truth(payload, "summary")
-        detail = "tracked fixture: 1/83 fully done, 0/54 WP proven, 71/83 without WP, class counts"
+        # An older/partial projection that carries an empty `classes` object must derive the
+        # class totals from its own rows instead of reading zero.
+        empty_classes_ledger = dict(fixture_ledger, classes={}, summary={})
+        run_node_truth(dict(payload, ledger=empty_classes_ledger), "summary")
+        detail = (
+            "tracked fixture: 1/83 fully done (T15), 0/54 WP proven, 71/83 without WP, "
+            "class counts populated and empty-classes fallback"
+        )
     # Runtime mismatch fixture: a ledger of 5 projects (HONEST_EMPTY 3) over a current snapshot
     # of 2 projects must render HISTORICAL with the ledger's own class totals, never a current
     # "1 of 2 fully done" and never 3 -> 2 for HONEST_EMPTY.
@@ -1261,7 +1332,7 @@ def case_truth_1(mod) -> str:
     mismatch_ledger = {
         "schema": "programme-truth/v1",
         "snapshot_git_sha": "sha-ledger-old",
-        "snapshot_generated_at": "2026-12-25T00:00:00Z",
+        "snapshot_generated_at": "2026-12-24T18:30:00Z",
         "classes": {"FULLY_DONE": 1, "CLAIMED_DONE_UNPROVEN": 1, "HONEST_EMPTY": 3},
         "summary": {"projects_total": 5},
         "projects": [
@@ -1280,6 +1351,7 @@ def case_truth_1(mod) -> str:
             "ledger": mismatch_ledger,
             "snapshot_sha": "sha-live",
             "expected_honest_empty": 3,
+            "expected_ledger_date": "Audit ledger 2026-12-24",
         },
         "mismatch",
     )

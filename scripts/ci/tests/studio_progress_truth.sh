@@ -9,7 +9,7 @@
 # one `ok: <ID> ...` line on pass, 1 on failure. No network, no browser, no database.
 #
 # @verify=STUDIO.COMPLETE.1 completion counts verified scenario runs, accepted work packages with verified DoD and green receipts at the snapshot sha; an evidence-free project reads not-done
-# @verify=STUDIO.COMPLETE.2 the computed baseline agrees with the 2026-12-25 audit classes: 0 of 54 work packages proven and 1 of 83 fully done on the audit ledger
+# @verify=STUDIO.COMPLETE.2 the computed baseline agrees with the 2026-12-25 audit classes: 0 of 54 work packages proven on the live payload, 1 of 82 done on the installed accepted-baseline snapshot and 1 of 83 on the faithful receipt fixture (T15 only)
 # @verify=STUDIO.PROVENANCE.1 the outputs-with-a-source-commit line reads provenance.commit (positive and negative fixtures)
 # @verify=STUDIO.TIMELINE.1 the timeline carries each tranche's declared state (closed/authorised/planned), never all in-progress
 # @verify=STUDIO.CLOSURE.1 closure debt follows the latest published review per project; superseded reviews do not contribute open items

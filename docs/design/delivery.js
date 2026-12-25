@@ -4155,8 +4155,12 @@ window.CONVEYOR_DELIVERY = (function () {
     });
     const ledgerProjects = list(ledgerDoc && ledgerDoc.projects).filter((row) => row && row.key);
     const ledgerClassCounts = {};
-    if (ledgerDoc && ledgerDoc.classes && typeof ledgerDoc.classes === "object") {
-      Object.keys(ledgerDoc.classes).forEach((key) => {
+    const ledgerClassKeys =
+      ledgerDoc && ledgerDoc.classes && typeof ledgerDoc.classes === "object"
+        ? Object.keys(ledgerDoc.classes)
+        : [];
+    if (ledgerDoc && ledgerClassKeys.length > 0) {
+      ledgerClassKeys.forEach((key) => {
         ledgerClassCounts[key] = Number(ledgerDoc.classes[key] || 0);
       });
     } else {
@@ -4231,12 +4235,18 @@ window.CONVEYOR_DELIVERY = (function () {
     const currentProjects = ts.projectsTotal;
     const ledgerProjects = Number(truth.ledgerProjectsTotal || currentProjects);
     const ledgerShort = String(truth.ledgerSnapshotSha || "").slice(0, 8);
+    const ledgerDate = String(truth.ledgerSnapshotAt || "").slice(0, 10);
+    const ledgerLabel = ledgerDate ? `Audit ledger ${ledgerDate}` : "Audit ledger";
     const currentShort = String(currentSha || "").slice(0, 8);
-    const doneKeys = list(truth.fullyDoneKeys).length ? ` (${truth.fullyDoneKeys.join(", ")})` : "";
+    const doneKeyText = list(truth.fullyDoneKeys).join(", ");
     const fullyDoneText = loaded
       ? matches
-        ? `${num(ts.fullyDone)} of ${num(ledgerProjects)} fully done (audit ledger${doneKeys})`
-        : `HISTORICAL audit ledger (snapshot ${escText(ledgerShort)}, ${num(ledgerProjects)} projects): ${num(ts.fullyDone)} fully done${escText(doneKeys)}; current snapshot ${escText(currentShort)} has ${num(currentProjects)} projects`
+        ? `${num(ts.fullyDone)} of ${num(ledgerProjects)} fully done (audit ledger${
+            doneKeyText ? `: ${doneKeyText}` : ""
+          })`
+        : `HISTORICAL audit ledger (snapshot ${escText(ledgerShort)}, ${num(ledgerProjects)} projects): ${num(ts.fullyDone)} fully done${
+            doneKeyText ? ` (${escText(doneKeyText)})` : ""
+          }; current snapshot ${escText(currentShort)} has ${num(currentProjects)} projects`
       : "fully done not measured (audit ledger not loaded)";
     const classOrder = [
       ["FULLY_DONE", "fully done"],
@@ -4259,8 +4269,8 @@ window.CONVEYOR_DELIVERY = (function () {
     const ledgerLine = !loaded
       ? "No audit ledger projection is loaded; ledger class labels are not shown."
       : matches
-        ? `Audit ledger 2026-12-25 (snapshot ${escText(ledgerShort)}) matches this snapshot.`
-        : `Audit ledger HISTORICAL — ledger snapshot ${escText(ledgerShort)} (${num(ledgerProjects)} projects) does not match current snapshot ${escText(currentShort)} (${num(currentProjects)} projects). Class totals are the ledger's own historical counts; evidence counts are current.`;
+        ? `${ledgerLabel} (snapshot ${escText(ledgerShort)}) matches this snapshot.`
+        : `${ledgerLabel} HISTORICAL — ledger snapshot ${escText(ledgerShort)} (${num(ledgerProjects)} projects) does not match current snapshot ${escText(currentShort)} (${num(currentProjects)} projects). Class totals are the ledger's own historical counts; evidence counts are current.`;
     return `<div data-truth-summary data-truth-ledger-loaded="${loaded}" data-truth-ledger-mismatch="${
       loaded && !matches ? "true" : "false"
     }"><p><strong>Programme truth: ${escText(fullyDoneText)} · ${num(

@@ -635,13 +635,16 @@ latest_match = re.search(
 if latest_match:
     latest_reviews = int(latest_match.group(1).replace(",", ""))
     latest_items = int(latest_match.group(2).replace(",", ""))
-    if not (0 < latest_reviews <= len(reviews)):
+    # The committed dossier is computed from this closure ledger and outputs.js. Pin the exact
+    # latest-review debt (52 reviews / 3 carried open items) so a looser 1..N or 0..M figure
+    # cannot pass as agreement with the ledger.
+    if latest_reviews != 52:
         problems.append(
-            f"dossier latest closure reviews {latest_reviews} outside the ledger's {len(reviews)} reviews"
+            f"dossier latest closure reviews {latest_reviews}, expected pinned 52 (ledger has {len(reviews)} reviews)"
         )
-    if not (0 <= latest_items <= len(items)):
+    if latest_items != 3:
         problems.append(
-            f"dossier latest-review closure items {latest_items} outside the ledger's {len(items)} items"
+            f"dossier latest-review closure items {latest_items}, expected pinned 3 (ledger has {len(items)} items)"
         )
     if "superseded reviews" not in text:
         problems.append("dossier latest-review closure debt omits the superseded reviews count")
