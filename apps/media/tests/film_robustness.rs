@@ -537,7 +537,7 @@ async fn fractional_segment_durations_keep_the_master_within_one_frame() {
                 kind: TrackKind::Video,
                 muted: false,
                 hidden: false,
-                clips: vec![clip(*name, *duration)],
+                clips: vec![clip(name, *duration)],
             }],
             captions: vec![],
         };
