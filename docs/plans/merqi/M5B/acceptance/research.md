@@ -81,8 +81,7 @@ From `docs/plans/merqi/M0/briefs/M5B-content-analysis.md`:
 
 ## Evidence status
 
-The research and analysis actions, blueprints and tests exist in the repository. Their compile
-and runtime verdict belongs to preflight/CI and is not claimed here. No live external source was
+The research and analysis actions, blueprints and tests exist in the repository. Their compile and runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25. No live external source was
 fetched and no live research document was stored for this record.
 
 ## Live clauses

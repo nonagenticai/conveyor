@@ -93,8 +93,7 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md` (also `docs/plans/incep
   board+tools+portfolio run passed 60 / 0. Not measured here: a live tenant end-to-end run and
   deployed rendering of the sales run in both deployed clients (live-pending). The earlier statement that no typed contact/company link relation existed is
   corrected: the typed relation is built locally and registered in
-  `docs/design/data/actions.json` (migrations 0247 and 0256), runtime/preflight verdict
-  pending.
+  `docs/design/data/actions.json` (migrations 0247 and 0256), runtime/compile verdict from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25.
 - **Local WP-M1 build-out (owner ruling 2026-12-22).** Besides the documents-only design, the
   owner ruling of 2026-12-22 authorised a dedicated local sales proposals/pricing/contracts
   family: migration `migrations/0253_proposals_pricing_contracts.sql`, store
@@ -102,9 +101,9 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md` (also `docs/plans/incep
   `crates/actions/tests/proposals_pricing_contracts.rs` and offline harness
   `scripts/ci/tests/merqi_wave_e_proposals.sh` (definition:
   `docs/plans/merqi/wave-e/proposals-pricing-contracts.md`). It is locally built source,
-  wired into `docs/design/data/actions.json` (13 actions; 1412 actions / 221 families at HEAD)
+  wired into `docs/design/data/actions.json` (13 actions; 1413 actions / 221 families at HEAD)
   and the compiled registry by the integration pass, no live writes, every live clause
-  `live-pending`, runtime/preflight verdict pending.
+  `live-pending`, runtime/compile verdict from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25.
 - **Local WP-M6 build-out (C2 typed CRM links, owner ruling 2026-12-22).** `migrations/0256_crm_typed_links.sql`
   adds the tenant-scoped `lead_link` table (ENABLE + FORCE RLS with `tenant_isolation`;
   tenant-composite FKs to `contact (tenant_id, id)` / `company (tenant_id, id)`; one target CHECK;
@@ -120,14 +119,14 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md` (also `docs/plans/incep
   `scripts/ci/tests/merqi_crm_links_d3.sh`. This is locally built source wired into
   `docs/design/data/actions.json` (`contact.link_lead`, `contact.lead_links`), the compiled
   registry and `tests/all.rs` by the integration pass; no live writes, every live clause stays
-  `live-pending`, runtime/preflight verdict pending.
+  `live-pending`, runtime/compile verdict from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25.
 - **Local M3 read build-out (G1, 2026-12-24; live-pending).** `crates/actions/src/sales_pipeline.rs`
   declares the tenant-scoped list reads `pipeline.list`, `opportunity.list`, `deal.list`,
   `company.list` and `contact.list` over the 0247 tables and the 0256 `lead_link` /
   `contact_company_link` relations (`crates/store/src/sales_pipeline.rs` list queries;
   `crates/actions/tests/sales_pipeline.rs` covers paging, filters, closed inputs and tenant
   isolation). Locally built source only: no live writes, every live clause `live-pending`,
-  runtime/preflight verdict pending.
+  runtime/compile verdict from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25.
 
 ## Sources
 
@@ -172,8 +171,7 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md` (also `docs/plans/incep
 
 The schema, seed rows, actions, procedure file and tests exist in the repository at this
 revision, including the local WP-M6 `lead_link` relation (migration 0256) and its registered
-actions and tests. Their compile and runtime verdict belongs to the repository's preflight/CI gate and is
-not claimed by this document; no local Rust compilation is run (owner direction 2026-11-20). No
+actions and tests. Their compile and runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25 by this document; no local Rust compilation is run (owner direction 2026-11-20). No
 live tenant executed the sales procedure for this record.
 
 ## Live clauses

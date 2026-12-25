@@ -8,69 +8,28 @@ long-lived shared local worktree. The remaining buildout is done locally on a sh
 the path is the **preliminary follow-ups (#3152–#3157)** before the **C-U9 / C-U4 model chain**. The TOGAF
 architecture capability is the most important part of the conveyor, followed by MSP and SAFe.
 
-> **State 2026-12-24 (session 29, measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
-> `origin/main` merged four times this session: `978677c5ee` (#3569 `install-design-pack-data`
-> accepts the published full-pack pin tag; #3554 `produce.demo_film`) in `dca4841e2e`, then
-> `49c8d0da1f` (#3579 portal-admin platform routes; #3558 tenant-services slot-sync migration
-> `0272_slot_sync_secret_trigger.sql`) in `bc1645d175`, then `c2142093fc` (#3547/#3556 Bevy walk
-> game; #3561/#3575 PR body contract — template `Verify` column, story closing line, body-edit
-> trigger, `pr_body_check.sh`) in `93ab8e983c`, then `266bb7ac39` (#3574 cadence evidence query
-> guard; #3578 queue-alarm sweep gate; #3570 wave-2 closure residuals — T7 PROVEN, RECON.14) in
-> `e2a1232b7e` with `20d13dfc9f` making RECON.14 follow the active 2026-12-24 study snapshot;
-> main's `0267`–`0272` keep their numbers,
-> the lane block is `0280`–`0289` (**278** migration files, highest `0289_produce_qc_result.sql`,
-> vector pin 289, next free **0286**; renumber alignment `e71b1e2bef` over 137 files).
-> Data architecture 370 tables / 4612 columns / 28 core / 13 contexts / 1753 glossary terms /
-> 357 force-RLS. **1412 actions** / 221 families; `served-spec.lock.json` 1469 operations (check
-> 0 on the merged binary `/tmp/s29-conveyor`); walk census 88 routes; claims ledger **3807 rows**
-> (3121 PROVEN, 683 UNPROVEN, 2 HONEST-EMPTY, 1 MISSING — T7 PROVEN after main's #3570), 311
-> residuals; proof 44 sources /
-> 177 scenarios (2 proved, 174 extraction-wall, 1 spec-mismatch, 0 contradicted; `contracts.json`
-> regenerated for the 16 edited AS docs).
-> **PR #3449 gate-deadlock fixes (owner-approved, in-lane):** tracked pin
-> `docs/evidence/design-pack/pin.json` (`design-pack-pin/v1`, bundle
-> `472a5de788f219bd330c2f09bc829bb02a6f560f` = the 121-row live-seed bundle) read by
-> `resolve-design-pack-data.sh`; it applies only when the pinned commit is reachable from a
-> staging candidate ref (`refs/remotes/origin/design-pack-data` or local
-> `refs/heads/design-pack-data`), otherwise it warns and falls back to the base-tag walk
-> (self-expiring override; malformed pin exits 1). DoR tranche rule: a `review_missing` flag is
-> resolved when `authorisation_review_id` names a `continue` review of the tranche or its
-> previous tranche (`assert_project_tranche_authorised_tx` shape) — issue #3067 / tranche 17
-> now passes `pr_contract.py` locally on the 121-row snapshot. Ignored-tests registry 35/28/7;
-> T16/T2/T4 gate evidence re-recorded; study evidence re-measured to
-> `docs/evidence/study-snapshot-2026-12-24/` (2,215 documents, **315 governed assets**).
-> **Architecture hygiene + GTM leftovers (local only):** orphan TOGAF harnesses (META/TI/STD)
-> and CONTENT WP2/WP4 wired into design-pack DATA; gap-inventory/pins/prose refreshed;
-> CLAUDE.md uml-modeller row (8 diagram families / 25 element kinds); `sales.m3` procedure
-> template seeded (29 procedures); invoice disposition recorded (designed, not built — owner
-> decision pending); doc truth fixes.
-> **Validated locally at the ledger HEAD (no GitHub writes):** fmt 0; workspace clippy 0 at the
-> merged trees (9m46s at `93ab8e983c`; 14m19s at `20d13dfc9f`, incl. shared-target lock wait);
-> validator-deep PASS, its finding fixed in `d540423ae9` (exact store tranche
-> mirror + negative fixtures); `ci_wiring.sh` once timed out under host load (main's PFAFF 12 s
-> budget) and passes alone;
-> 282 migrations + seeds on fresh PG19; proof/claims/ADM/package/data-architecture/model/
-> coverage/study/register harnesses green on the pinned 121-row snapshot; `design-pack.sh --data`
-> 525/528 with the 3 failures only the stale docs index after a ledger edit (rebuilt and re-checked
-> green below); T16/T2/T4 re-recorded;
-> targeted integration tests 68 passed / 1 environment-only failure on m4
-> (`demo_film_ffmpeg::real_ffmpeg_demo_film_burn_in_and_custom_loudness`: homebrew ffmpeg 9.1
-> has no libass `subtitles` filter; main's #3554 test, lane untouched); full Playwright not
-> re-run (0 `apps/web` changes since the session-28 full-suite tree). Full evidence in `STATE.md`
-> session-29 entry.
-> **Next (pushing session — not done here; no GitHub writes this session):** (1) operator pushes
-> the pinned bundle commit `472a5de788f219bd330c2f09bc829bb02a6f560f` to
-> `refs/heads/design-pack-data` (force-with-lease; runbook
-> `docs/evidence/architecture-buildout/adr-0042-seed/prepared-live-act.md` §4b — the newest base
-> tag `design-pack-data-at/ac2f0305aa` → bundle `a19769362f` (and `c2142093fc` → `a538e79a73`) still carries 119 ADR rows with no
-> adr-0042, so the staging push is required); (2) FF-push
-> `lane/architecture-buildout` HEAD → `origin/issue/3151-architecture-model-chain` (clears
-> CONFLICTING); (3) apply the prepared PR #3449 body `/tmp/s29-pr-3449-body-update.md`
-> (`pr_contract.py` validated at the head); (4) preflight/web-gate/checks verdict, then merge;
-> (5) after merge dispatch `design-pack-publish` with `data_ref=refs/heads/design-pack-data`
-> (§4c) and run `python3 scripts/ci/check-study-freshness.py --live`; the published pack then
-> carries 121 ADR rows (governed assets 315) and the pin override can be removed in a follow-up.
-> 20 ADM rows, model/procedure publication, Board acts and other live acts remain live-pending.
+> **State 2026-12-25 (session 30, measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
+> `origin/main` merged at `6244962f7e` (bringing `e1da7b1dc8` and the prior main advances into the
+> lane); lane HEAD `7485a542b2`. **PR #3449 merged** into `main` 2026-12-25T02:57:09Z as
+> `b9b96f98498a9100e40c5ad7c14a1a578d8c70e9`, deployed at image
+> `sha256:554abea0beb74c5bcb2cc744ce914001ffbe0a34db9104282cf3858a2e8b12bf` with 284 migrations
+> applied, `/health` and `/health/ready` 200 (`docs/evidence/RELEASE-b9b96f98498a9100e40c5ad7c14a1a578d8c70e9.md`);
+> later main commits `eed4db4e81`, `5c60e87679`, `e1da7b1dc8` deployed over it (image
+> `sha256:31956946...`, b9b96 remains an ancestor).
+> Data architecture 370 tables / 4613 columns / 28 core / 13 contexts / 1754 glossary terms /
+> 357 force-RLS. **1413 actions** / 221 families. Migrations: **285 files** through
+> `0290_sales_acceptance_invoice_bridge.sql` at HEAD `7485a542b2` (lane block `0280`–`0290`);
+> next free **0291**.
+> Coverage: **82 project rows** — built 16, planned 14, unproven 50, standing 1, archived 1;
+> proof PROVEN 19 / UNPROVEN 39 / NONE 24; open units 37 with / 45 without; zero-measured 37,
+> zero-actions 48 (`docs/design/data/coverage.json`).
+> **Session-30 live acts** (2026-12-25, evidence
+> `docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md`): 31
+> architecture artefacts approved; ADM-A-GAP-01 SoAW and ADM-H-GAP-02 RfAW approved live;
+> PROGRAMME and CONVEYOR-TECHNOLOGY models published with Board decisions; 12 P-series citation
+> refactors; **42 ADM gap rows closed / 11 open**; CONVEYOR-STRATEGY model validated but publish
+> refused 422 (revision cap raised locally to 512 KiB — live publish pending). The 11 open ADM
+> gap rows, model/procedure publication, Board acts and other live acts remain live-pending.
 
 ## Scope boundary — the standard's own evolution
 
@@ -225,8 +184,8 @@ bash scripts/ci/design-pack.sh           # when actions/entities change (actions
 3. **#3158 absorbed by #3146** — do not claim; re-scope/close after #3146 merges.
 4. **Stale `AP-01…AP-20`**: #3151/#3161 predate the 2026-12-20 full redo; #3146 publishes
    **`AP-01…AP-33`** (20 core + 13 data, DP folded, old ids crosswalked).
-5. **Stale migration ids** (historical at capture; updated 2026-12-22: `0242` is the latest on the lane, next
-   free is `0243`): main ended `0231`; wave 1 took `0232` (#3147), `0233` (#3148). Bodies naming `0226` (#3159), `0227` (#3147 old body), `0228` (#3165/#3117) renumber at
+5. **Stale migration ids** (historical at capture; updated 2026-12-25: latest `0290_sales_acceptance_invoice_bridge.sql`, next
+   free `0291` — `migrations/README.md`): main ended `0231`; wave 1 took `0232` (#3147), `0233` (#3148). Bodies naming `0226` (#3159), `0227` (#3147 old body), `0228` (#3165/#3117) renumber at
    pickup; check `migrations/README.md`, `crates/store/src/migrate.rs`, `scripts/check-migration-ledger.py`.
 6. **#3117 overlaps wave 1 + #3165**: DBT.1 → #3147; DBT.3 → #3148; DBT.4 → #3146/#3147; DBT.2 →
    #3165. Re-scope #3117; do not run parallel with #3165.

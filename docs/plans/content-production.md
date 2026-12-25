@@ -51,8 +51,9 @@ a small queue of validated BDD work-package issues; no feature implementation.
 
 ## Current state (measured)
 
-Baseline `main@5a1b6912f2`, measured 2026-12-16. Full evidence and analysis are in
-`docs/plans/inception/CONTENT/01-inception-analysis.md`.
+Baseline `main@5a1b6912f2`, measured 2026-12-16; the table below was re-measured on 2026-12-25
+at HEAD `7485a542b2` (PR #3449 merged as `b9b96f9849` and deployed 2026-12-25). Full evidence and
+analysis are in `docs/plans/inception/CONTENT/01-inception-analysis.md`.
 
 | Part | State | Evidence |
 |---|---|---|
@@ -67,14 +68,14 @@ Baseline `main@5a1b6912f2`, measured 2026-12-16. Full evidence and analysis are 
 | Workflow, agents, prompts | EXISTS | `crates/workflow/src/engine.rs`; `workflows.*`, `agent.run`, `prompt_recipes.*`, `capability_agents.*`, `inference.chat`, `feedback.*`, `runs.*`; `seed/role-agents.json` |
 | Register and registration pins | EXISTS | `seed/programme.json` has 71 projects incl. `W1`, `BLOG-PROGRAMME`, `M5A`, `M5B`, `M5C`, `M5T`, `M5V`, `M4`, `M8`, `C1`; no `CONTENT`; counts pinned at `crates/actions/tests/programme_refresh.rs:52`, `crates/store/src/seed_programme.rs:795`, `crates/store/tests/seed_programme.rs`, `crates/store/tests/seed_runnability.rs`; M8 precedent #2779 (closed) |
 | Register tooling precedent | EXISTS | `scripts/model-artefacts.py`, `scripts/ci/check-modelling-skills.py`, `scripts/ci/bpmn-validate.py`; `docs/architecture/blog-programme/`; `scripts/build-coverage.py`, `docs/design/scripts/check-coverage.cjs` |
-| Channel-neutral content spec `/2` and content documents | ABSENT | `PAGE_SPEC_SCHEMA` is `/1`; no `content.*` action/schema in `docs/design/data/actions.json`; no `content.content_brief/1`, `content.evidence_ledger/1`, `content.figure_plan/1`, `content.qa_report/1`, `content.architecture_audit/1`, `content.video_input_pack/1` |
-| Core checks, renderers, QA, build/verify, delivery actions | ABSENT | `content.evidence_ingest`, `content.benchmark_record`, `content.leaderboard_snapshot`, `content.evidence_revise`, `content.render_chart`, `content.copy_check`, `content.evidence_check`, `content.seo_a11y_check`, `content.figure_check`, `content.qa_record`, `content.page_render`, `content.page_commit`, `content.page_open_pr`, `content.page_status`, `content.public_link_check`, `media.render_mermaid`, `media.qa_page`, `content.build_verify`, `content.page_list` and `content.page_get` are absent from `docs/design/data/actions.json` |
+| Channel-neutral content spec `/2` and content documents | EXISTS (local source; merged in PR #3449 `b9b96f9849`, deployed 2026-12-25) | `PAGE_SPEC_SCHEMA_V2` (`crates/actions/src/site/page_spec.rs`); `content.content_brief/1` (`crates/actions/src/site/content_brief.rs`); `content.evidence_ledger/1`, `content.figure_plan/1`, `content.qa_report/1`, `content.architecture_audit/1` and `content.video_input_pack/1` in `crates/actions/src/content/` and `crates/actions/tests/content_*.rs`; **19 `content.*` actions** registered in `docs/design/data/actions.json` (`content.benchmark_record`, `content.copy_check`, `content.evidence_check`, `content.evidence_ingest`, `content.evidence_revise`, `content.figure_check`, `content.leaderboard_snapshot`, `content.newsletter_preview`, `content.newsletter_send`, `content.page_cleanup`, `content.page_commit`, `content.page_merge`, `content.page_open_pr`, `content.page_render`, `content.page_status`, `content.public_link_check`, `content.render_chart`, `content.seo_a11y_check`, `content.video_input_pack`) |
+| Core checks, renderers, QA, build/verify, delivery actions | PARTIAL (local source; merged in PR #3449 `b9b96f9849`, deployed 2026-12-25) | 19 `content.*` actions registered (see above) and `media.render_mermaid` served; still absent from `docs/design/data/actions.json` at HEAD: `content.qa_record`, `media.qa_page`, `content.build_verify`, `content.page_list`, `content.page_get` (in progress, 2026-12-25 session) |
 | Delivery ledger table | ABSENT | no `content_delivery` in `migrations/` |
-| Newsletter send composition | EXISTS (local source; live send live-pending) | `content.newsletter_preview` and `content.newsletter_send` (`docs/design/data/actions.json`; `crates/actions/src/content/newsletter.rs`), composing the existing `email.send` behind a distinct-human approval gate, stored consent and `email_suppression` checks; tests `crates/actions/tests/content_newsletter.rs`; harness `scripts/ci/tests/content_wp4.sh`; no live send is claimed |
-| Video-input pack hand-off | ABSENT | no pack document format or hand-off action; `produce.*`, `storyboards.*`, `narration.*`, `media.*`, `decks.*` exist |
+| Newsletter send composition | EXISTS (local source; merged in PR #3449 `b9b96f9849`, deployed 2026-12-25; live send live-pending) | `content.newsletter_preview` and `content.newsletter_send` (`docs/design/data/actions.json`; `crates/actions/src/content/newsletter.rs`), composing the existing `email.send` behind a distinct-human approval gate, stored consent and `email_suppression` checks; tests `crates/actions/tests/content_newsletter.rs`; harness `scripts/ci/tests/content_wp4.sh`; no live send is claimed |
+| Video-input pack hand-off | EXISTS (local source; merged in PR #3449 `b9b96f9849`, deployed 2026-12-25) | `content.video_input_pack` served in `docs/design/data/actions.json` with the `content.video_input_pack/1` manifest (`crates/actions/src/content/video_inputs.rs`; tests `crates/actions/tests/content_video_inputs.rs`) |
 | Seeded content card type, workflow, prompt pack | ABSENT | no `content_publication`/`page_publication` in `seed/catalogue.json`; no matching type in `seed/processes/types/`; no matching key in `seed/processes/workflows/catalogue.yaml`; no content prompt pack |
 | Workbench UI | ABSENT | no content pages screen in `apps/web/src/screens/` |
-| Content architecture register and design checker | ABSENT (to create) | `git ls-tree main docs/architecture` carries no `content` dir; `docs/architecture/content/manifest.json` and `scripts/ci/check-content-plan.py` are absent at `main@5a1b6912f2` (created by this design lane) |
+| Content architecture register and design checker | EXISTS | `docs/architecture/content/manifest.json` (with `artefacts/`, `models/`, `processes/`) and `scripts/ci/check-content-plan.py` are present in the repository |
 
 ## Ownership and adoption
 

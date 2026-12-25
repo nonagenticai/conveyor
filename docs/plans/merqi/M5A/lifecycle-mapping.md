@@ -21,9 +21,9 @@ answer.
 | w2v operation | conveyor primitive | mechanism | note |
 |---|---|---|---|
 | cancel | `runs.cancel` | cascade | The parent cancels its descendant runs and skips each remaining queued step; `run.cancelled` names the parent. |
-| pause | `runs.pause` | gate | Free pause parks the run in `waiting_approval` with no approval row; a procedure-declared gate remains `approvals.decide`. Locally built source (WP-M6M2), preflight pending, live-pending. |
-| resume | `runs.resume` | gate | Resumes a free-paused run only when no pending approval gate exists; an approval-gated run resumes through `approvals.decide`. Locally built source (WP-M6M2), preflight pending, live-pending. |
-| regenerate | `runs.regenerate` | child-run | A new root process run on the same card carries the source run's inputs (optionally overridden) through `process_runs.start`; the source run is never mutated. Locally built source (WP-M6M2), preflight pending, live-pending. |
+| pause | `runs.pause` | gate | Free pause parks the run in `waiting_approval` with no approval row; a procedure-declared gate remains `approvals.decide`. Locally built source (WP-M6M2), merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25, live-pending. |
+| resume | `runs.resume` | gate | Resumes a free-paused run only when no pending approval gate exists; an approval-gated run resumes through `approvals.decide`. Locally built source (WP-M6M2), merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25, live-pending. |
+| regenerate | `runs.regenerate` | child-run | A new root process run on the same card carries the source run's inputs (optionally overridden) through `process_runs.start`; the source run is never mutated. Locally built source (WP-M6M2), merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25, live-pending. |
 | regenerate-clip | `process_runs.start` | child-run | The same route, scoped by the clip's phase input. |
 | renarrate-clip | `process_runs.start` | child-run | The same route, scoped by the narration phase input. |
 | reorder | `procedures.publish` | published-version | A new version is published and the next run pins it; a running version is never edited in place. |

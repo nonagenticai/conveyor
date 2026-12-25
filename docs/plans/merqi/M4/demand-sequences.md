@@ -12,8 +12,8 @@ live_status: live-pending
 
 # M4 — demand-generation sequences (local build note, WP-M4)
 
-Status: local build-out only. Runtime/preflight pending — no compile or test run, no live run
-and no live writes are claimed; every live clause stays live-pending.
+Status: local build-out; merged in PR #3449 (`b9b96f9849`) and deployed 2026-12-25. No live
+run and no live writes are claimed; every live clause stays live-pending.
 
 ## What is built locally
 
@@ -34,7 +34,7 @@ and no live writes are claimed; every live clause stays live-pending.
   `outcome = 'refused'` + `outcome_code` in `demand_sequence_step_execution`.
 - `crates/actions/tests/sequences.rs`: source-complete Postgres-backed scenarios tagged
   `@verify=SEQ.1` and `@verify=SEQ.2` (happy path, consent, suppression, caps/delay, unknown,
-  cross-tenant, FORCE RLS); compile/runtime verdict pending preflight.
+  cross-tenant, FORCE RLS); compile/runtime verdict from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25.
 - `scripts/ci/tests/merqi_demand_sequences.sh`: offline harness for `SEQ.1`–`SEQ.4` with
   negative fixtures.
 
@@ -62,5 +62,5 @@ compilation and no live run are claimed.
 - No live acceptance is claimed; the live clauses in `campaign-run.md` stay live-pending.
 - Migration, module and test registration in the crate module lists, migration ledger and
   `docs/design/data/actions.json` landed in the integration pass (migration 0254; `sequence.*`
-  registered at 1412 actions / 221 families); no live run is claimed and every live clause
+  registered at 1413 actions / 221 families); no live run is claimed and every live clause
   stays live-pending.

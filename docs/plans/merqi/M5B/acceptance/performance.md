@@ -14,7 +14,7 @@ review_date: 2027-01-15
 Status: local campaign-scoped diagnostics are built from the repository's recorded facts with a
 required `analyse.*` invocation provenance, and the local governed campaign-performance
 document generator composes them into a stored document over a named window (local source;
-compile/runtime verdict belongs to preflight/CI and live state is pending). No live performance
+compile and runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25 and live state is pending). No live performance
 analysis or live performance document is claimed; every live clause is marked live-pending.
 
 ## User story
@@ -130,17 +130,17 @@ Feature: Campaign performance is analysed from recorded facts
   read-time counts over the source rows and refuses any caller metric (`CDIAG.1`–`CDIAG.3`).
 - **Gap stated honestly.** The campaign-scoped diagnostic actions, migration, store and
   integration tests exist as local source and are wired into `docs/design/data/actions.json`
-  (1412 actions / 221 families), the compiled registry, parity samples, migration ledger and
-  `crates/actions/tests/all.rs`; their compile/runtime verdict belongs to preflight/CI. The
+  (1413 actions / 221 families), the compiled registry, parity samples, migration ledger and
+  `crates/actions/tests/all.rs`; their compile and runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25. The
   dedicated campaign-performance document generator described below is locally built source,
-  preflight pending, live-pending; no live performance run or live performance document is
+  merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25, live-pending; no live performance run or live performance document is
   claimed. The clause that a live performance document names its sources and window is
   live-pending.
 
 ## Local implementation — governed performance document generator (WP-M5B-M4)
 
-Status: locally built source, preflight pending, live-pending. Runtime/compile verdict belongs
-to preflight/CI and is not claimed here.
+Status: locally built source, merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25, live-pending. Runtime/compile verdict is from
+PR #3449 CI.
 
 - **Action family** (`crates/actions/src/campaign_performance.rs`), all `kind = "internal"`,
   `tenancy = "tenant"`, closed input schemas:
@@ -189,7 +189,7 @@ to preflight/CI and is not claimed here.
 | Independent | New modules `crates/actions/src/campaign_performance.rs`, `crates/store/src/campaign_performance.rs`, `crates/store/src/qc_read.rs`, migration 0261 and tests; no peer-owned campaign module edited |
 | Negotiable | The outcome (governed document naming sources/window, sourced figures, unmeasured absences) is fixed; wording of the body and helper structure are settled at delivery |
 | Valuable | Removes the M5B.3 gap: the campaign performance analysis is a governed stored document with explicit sources and no estimated figure |
-| Estimable | Baseline, files and verify commands are named (`bash scripts/ci/tests/merqi_campaign_performance.sh`, preflight for runtime tests) |
+| Estimable | Baseline, files and verify commands are named (`bash scripts/ci/tests/merqi_campaign_performance.sh`, CI for runtime tests: PR #3449 `b9b96f9849`) |
 | Small | One action family, two store modules, one migration file (shared with discovery), one test file, one harness, docs |
 | Testable | Every scenario carries `@verify=CPERF.1`–`@verify=CPERF.3` and a harness scenario |
 
@@ -197,9 +197,9 @@ to preflight/CI and is not claimed here.
 
 | Scenario | Evidence at completion | Verify: |
 |---|---|---|
-| CPERF.1 | local source + static harness green (preflight pending) | `bash scripts/ci/tests/merqi_campaign_performance.sh CPERF.1` |
-| CPERF.2 | local source + static harness green (preflight pending) | `bash scripts/ci/tests/merqi_campaign_performance.sh CPERF.2` |
-| CPERF.3 | local source + static harness green (preflight pending) | `bash scripts/ci/tests/merqi_campaign_performance.sh CPERF.3` |
+| CPERF.1 | local source + static harness green (merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25) | `bash scripts/ci/tests/merqi_campaign_performance.sh CPERF.1` |
+| CPERF.2 | local source + static harness green (merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25) | `bash scripts/ci/tests/merqi_campaign_performance.sh CPERF.2` |
+| CPERF.3 | local source + static harness green (merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25) | `bash scripts/ci/tests/merqi_campaign_performance.sh CPERF.3` |
 
 ## Sources
 
@@ -234,8 +234,7 @@ to preflight/CI and is not claimed here.
 ## Evidence status
 
 The campaign records, benefit actions, migrations, campaign-scoped diagnostic source,
-governed performance document generator source and tests exist in the repository. Their compile
-and runtime verdict belongs to preflight/CI and is not claimed here. The campaign diagnostics
+governed performance document generator source and tests exist in the repository. Their compile and runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25. The campaign diagnostics
 harness (`bash scripts/ci/tests/merqi_campaign_diagnostics.sh`) and the campaign performance
 harness (`bash scripts/ci/tests/merqi_campaign_performance.sh`) are static source-reading only.
 No live performance document, diagnostic row, performance report or reading was produced for

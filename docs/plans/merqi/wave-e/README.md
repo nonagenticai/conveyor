@@ -61,7 +61,7 @@ build-out only; every live clause remains `live-pending`):
 - **E.3 proposals / pricing / contracts** — the `pricing.*`, `proposal.*` and `contract.*` (13
   actions) family built locally as source (`migrations/0253_proposals_pricing_contracts.sql`,
   `crates/actions/src/proposals.rs`, tests and harness) and registered in
-  `docs/design/data/actions.json` (1412 actions / 221 families) with the compiled-registry
+  `docs/design/data/actions.json` (1413 actions / 221 families) with the compiled-registry
   wiring landed locally.
 - **E.4 client-tenant (B/C) campaigns** — local tenant B and tenant C strategy + brand content
   packages, cross-tenant tests and offline harness (local packages only).
@@ -121,8 +121,8 @@ claimed; no live writes were made.
   actions, registered in `docs/design/data/actions.json`), E.2 M3 sales pipeline (16 actions,
   registered), E.3 `pricing.*`/`proposal.*`/`contract.*` (13 actions, registered) and E.5
   `i18n.*`/locale source (4 `i18n.*` actions registered) — all wired into the compiled registry
-  locally at 1412 actions / 221 families — plus E.7 `gtm.*` (14 actions, registered); E.4
-  client-tenant packages, E.6 retirement guard and parity checklist are local only; no
+  locally at 1413 actions / 221 families — plus E.7 `gtm.*` (14 actions, registered); E.4
+  client-tenant packages, E.6 retirement guard and parity checklist are merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25; no
   `website.*` action exists at HEAD; no book plan or book GTM is authored here.
 - No M7, Wave D, `docs/plans/merqi/V2-ROADMAP.md` or `docs/plans/merqi/00-INDEX.md` file is
   edited; no live state is claimed.
