@@ -127,6 +127,8 @@ async fn dispatch_then_poll_finishes_the_job() {
     assert_eq!(run.status, "succeeded");
 }
 
+/// @verify=runner-dispatch.attempt-before-job
+///
 /// A fast-starting pod must find its attempt row already committed when the Job object exists.
 ///
 /// The stub holds the Job create response while the test reads the ledger: a dispatch that writes
