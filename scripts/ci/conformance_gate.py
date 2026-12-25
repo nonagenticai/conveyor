@@ -118,6 +118,17 @@ def acceptance_problems(baseline: Any) -> list[str]:
 
 
 def snapshot_mismatches(baseline: dict[str, Any], measured: dict[str, Any]) -> list[str]:
+    """Whether the accepted baseline describes the snapshot the gate just measured.
+
+    The snapshot identity is its immutable content provenance: `git_sha`, `generated_at` and
+    the output count. `manifest_sha256` is recorded with the acceptance (the header requires it)
+    but is NOT the identity: the policy job runs `publish-standards.sh` over the installed
+    bundle, whose `repin-manifest` re-hashes the tree's own data/docs index, so the manifest
+    bytes legitimately differ for every pull-request tree (measured 2026-12-25 on sibling PRs
+    #3732/#3738/#3741: three different manifest hashes for the same snapshot e4cf308a@…).
+    Comparing it refused every accepted baseline on the next PR. A different snapshot release
+    still mismatches on `git_sha`/`generated_at`/`outputs` and needs its own acceptance.
+    """
     base = baseline.get("snapshot") or {}
     reasons: list[str] = []
     if base.get("git_sha") != measured.get("git_sha"):
@@ -128,11 +139,6 @@ def snapshot_mismatches(baseline: dict[str, Any], measured: dict[str, Any]) -> l
         reasons.append(
             "generated_at: baseline accepted "
             f"{base.get('generated_at')!r}, measured {measured.get('generated_at')!r}"
-        )
-    if base.get("manifest_sha256") != measured.get("manifest_sha256"):
-        reasons.append(
-            "manifest_sha256: baseline accepted "
-            f"{base.get('manifest_sha256')!r}, measured {measured.get('manifest_sha256')!r}"
         )
     if measured.get("outputs") is not None and base.get("outputs") != measured.get("outputs"):
         reasons.append(
@@ -632,10 +638,20 @@ def self_test() -> int:
         rc, text = run(good)
         manifest_path.write_bytes(original_manifest)
         check(
-            "a baseline whose manifest sha no longer matches is named as a mismatch",
+            "a re-pinned manifest keeps the accepted baseline matched "
+            "(identity is git_sha/generated_at/outputs)",
+            rc == 0 and "ok: conformance gate: strict audit OK" in text,
+            text,
+        )
+
+        other_release = accepted_baseline(severe, manifest_path)
+        other_release["snapshot"]["generated_at"] = "2026-01-01T00:00:00Z"
+        rc, text = run(other_release)
+        check(
+            "a baseline accepted for another snapshot release is named as a mismatch",
             rc != 0
             and "FAIL: conformance gate: baseline snapshot mismatch" in text
-            and "manifest_sha256" in text
+            and "generated_at" in text
             and "not waived" in text,
             text,
         )
