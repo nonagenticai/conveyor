@@ -480,7 +480,9 @@ test("the portfolio dashboard shows the investment queue, budget and capacity, s
     },
   });
   await openHash(page, "#/floor/2/dest/programme");
-  await waitNode(page, "dest.title");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["dest.title"] ?? "")
+    .toBe("Programme");
   await openHash(page, PORTFOLIO_HASH);
   await waitNode(page, "pf.budget.problem");
   await expect

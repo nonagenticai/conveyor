@@ -516,19 +516,18 @@ pub fn metric_rows(output: &Value) -> Vec<DashRow> {
             format!("{runs} runs - {tokens} tokens"),
         ));
     }
-    if let Some(rework) = output.get("rework").filter(|value| value.is_object()) {
-        if let (Some(returned), Some(completed), Some(retried)) = (
+    if let Some(rework) = output.get("rework").filter(|value| value.is_object())
+        && let (Some(returned), Some(completed), Some(retried)) = (
             integer(rework, "returned_units"),
             integer(rework, "completed_units"),
             integer(rework, "retried_units"),
-        ) {
-            let mut detail =
-                format!("{returned} of {completed} units returned - {retried} retried");
-            if let Some(rate) = number(rework, "rework_per_100_completed_units") {
-                detail.push_str(&format!(" - {rate:.1} per 100"));
-            }
-            rows.push(DashRow::new("Rework", detail));
+        )
+    {
+        let mut detail = format!("{returned} of {completed} units returned - {retried} retried");
+        if let Some(rate) = number(rework, "rework_per_100_completed_units") {
+            detail.push_str(&format!(" - {rate:.1} per 100"));
         }
+        rows.push(DashRow::new("Rework", detail));
     }
     rows
 }

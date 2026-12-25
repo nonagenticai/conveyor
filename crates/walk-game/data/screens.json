@@ -3854,7 +3854,7 @@
           }
         ]
       },
-            {
+      {
         "action": "metrics.flow",
         "input": {},
         "title": "Flow metrics"
