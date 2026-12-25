@@ -49,6 +49,19 @@ ALTER TABLE strategy_artefact
 CREATE FUNCTION refuse_campaign_target_member_rewrite() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
+    -- A tenant removal (signup_approvals in-flight removal) cascades the tenant DELETE into
+    -- this table; the cascade is the one permitted delete, and the lifecycle gate on
+    -- platform_delete_tenant already proved the removal (PRV.P3).
+    IF TG_OP = 'DELETE' AND EXISTS (
+        SELECT 1
+          FROM public.signup_approvals s
+         WHERE s.tenant_id = OLD.tenant_id
+           AND s.removal IS NOT NULL
+           AND s.removal->>'kind' = 'removal'
+           AND s.removal->>'state' IN ('pending', 'failed', 'blocked')
+    ) THEN
+        RETURN OLD;
+    END IF;
     RAISE EXCEPTION '% is append-only: update and delete are refused', TG_TABLE_NAME
         USING ERRCODE = '23514';
 END;
