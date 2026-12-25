@@ -27,6 +27,7 @@ mod meetings {
     pub(super) fn submit(_forms: &mut Forms) {}
 }
 
+use crate::destinations::population;
 use crate::destinations::screen;
 use crate::destinations::screens;
 use crate::destinations::search;
@@ -91,6 +92,7 @@ impl Plugin for DestinationsPlugin {
                 Update,
                 (
                     route_sync,
+                    population::sync,
                     meetings::sync,
                     search::track,
                     search::poll,

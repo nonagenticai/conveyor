@@ -2,6 +2,41 @@
 
 Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI changes in this branch. The review follows the controls in [game.html](../../../design/game.html), their behavior in [game.js](../../../design/game.js), and the [Gemba Walk specification](../../../design/GEMBA-WALK-SPEC.md). The mock's IndexedDB records and local mutations illustrate workflows. A production equivalent needs an authenticated tenant and the relevant action grants.
 
+## Tenant-driven floor population · 2026-12-25
+
+The building reconciles the tenant's supported records — projects, programmes, portfolios,
+active staffed positions and work packages — into additional stations with stable ids and
+canonical deep links, while the 72 authored rooms stay fixed.
+
+- [The population model](../../../../crates/walk-game/src/model/population.rs) reconciles the
+  settled `GET /api/projects`, `programmes.list`, `portfolios.list`, `positions.list` (active)
+  and `wbs.list` outputs into stations keyed `<kind>:<record_id>` (`project`, `programme`,
+  `portfolio`, `position`, `work-package`): a repeat reconcile is identical, a refresh updates a
+  station in place, a vanished record removes only its own station, and a malformed record id or
+  missing label is refused before any station is drawn.
+- [The layout](../../../../crates/walk-game/src/model/layout.rs) keeps every authored room point
+  where it was and places the reconciled stations in the free-slot grid on the open aisle
+  (`dynamic_slot`, 14 slots per floor, clear of the lifts, stairs and planters); the stations
+  stand on O2 (projects), T2 (programmes, portfolios), T1 (staffed positions) and O1 (work
+  packages).
+- [The population sync](../../../../crates/walk-game/src/destinations/population.rs) fetches the
+  granted reads once per session/tenant (again when the manifest or a stream frame moves),
+  discards a late reply whose session or generation no longer matches, clears the previous
+  tenant's stations on a session change and applies the reconciled stations to the loaded
+  building; [the scene](../../../../crates/walk-game/src/world/scene.rs) rebuilds the active
+  floor in place when the set moved.
+- [The work sheet](../../../../crates/walk-game/src/world/sheet.rs) offers the record's canonical
+  deep link (`/projects/:project_id`, `/portfolio/:programme_id`, `/portfolio`,
+  `/organisation/positions/:id`, `/projects/:project_id/wp/:card_id`) for a reconciled station.
+- The fixture check in
+  [population.world.spec.ts](../../../../crates/walk-game/e2e/population.world.spec.ts) drives a
+  project station appear once on O2, open `/projects/<id>` from its sheet, and disappear with
+  the authored ten rooms intact when the record is removed and the reads refresh.
+
+**Still open** Live authenticated tenant records remain unverified (local API 502). The
+population refreshes on sign-in, when the manifest or a stream frame moves and on reload; no
+real-time push is wired.
+
 ## Shared player conversation · 2026-12-24
 
 The HUD now offers a **Messages** button when the tenant grants `messages.list`. It opens a
@@ -537,7 +572,7 @@ Implementation anchors include [world input and seating](../../../../crates/walk
 | Player presence and shared view | The mock shows other players, their locations and a player roster by sharing positions across tabs or devices. Bevy renders the local avatar and local colleague figures and receives server events for records. It has no player presence feed, player list or remote avatars. | Two principals in one tenant see each other enter, walk, move floors and leave. A different tenant sees none of those events. Design the production path around authenticated presence. |
 | Role selection and saved viewpoint | Bevy supports taking and releasing a nearby workstation seat and shows its role while seated. A player with the roster reads can now assume a configured department or position role as a view preset: the HUD and the player's nameplate show it, the walker moves to the role's authored floor, and the role, floor, room and camera mode are restored from `conveyor.walk.prefs.v1` on reload. The action manifest and authorization are untouched. | Verify the live tenant roster and physical-device reload behaviour; the local API returns 502. |
 | Player messages | The mock has a shared player-message list on its Kanban collaboration tab. Bevy implements colleague questions, run-backed responses and an inbox for notifications and requests. The HUD now opens a Messages modal over the existing tenant-scoped `messages.list`, `messages.post`, `messages.open_thread` and `messages.resolve` contract: it lists threads, shows a note log, posts with an intent, opens a card thread and resolves a thread while the colleague inbox and approval requests stay independent. | Verify live tenant conversations against the API (local API returns 502); real-time push is not wired. |
-| Tenant-driven floor population | The mock adds a desk when a work package, portfolio, programme, project or staffed position is created. Bevy reads the job and position estate but renders authored room codes, including seeded work-package rooms. | Create each supported record and reconcile the associated station from authoritative data. Keep position, room IDs and deep links stable across refreshes and avoid duplicates after retry. |
+| Tenant-driven floor population | The mock adds a desk when a work package, portfolio, programme, project or staffed position is created. Bevy now reconciles those records from the existing reads into dynamic stations (`<kind>:<record_id>`) in free floor slots with canonical deep links; a repeat refresh adds no duplicate, a vanished record removes only its station, and the 72 authored rooms stay fixed. | Verify live tenant records against the API (local API returns 502); real-time push is not wired. |
 
 ## Operating walls and workstation workflows
 

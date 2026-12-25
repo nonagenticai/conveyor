@@ -240,6 +240,45 @@ pub fn spawn_floor(
     root
 }
 
+/// Rebuilds the active floor in place when the reconciled tenant population changed the
+/// building's dynamic stations (#3684 BGG.28): the old floor root is despawned and a fresh one
+/// is furnished from the same building, so a new station is drawn once and a vanished record's
+/// station is gone while the authored rooms are redrawn unchanged. A floor change requested for
+/// this frame wins: the rebuild waits for the next frame so the floor is never doubled.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn rebuild_stale_floor(
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+    art: Res<Art>,
+    building: Res<BuildingData>,
+    active: Res<ActiveFloor>,
+    pending: Res<PendingFloor>,
+    arrival: Res<super::PhysicalArrival>,
+    mut stale: ResMut<super::FloorStale>,
+    mut colliders: ResMut<CollisionMap>,
+    mut look: ResMut<LookStats>,
+    roots: Query<(Entity, &FloorRoot)>,
+) {
+    if !stale.0 || pending.0.is_some() || arrival.target.is_some() {
+        return;
+    }
+    stale.0 = false;
+    for (root, _) in &roots {
+        commands.entity(root).despawn();
+    }
+    spawn_floor(
+        &mut commands,
+        &mut meshes,
+        &mut materials,
+        &art,
+        &building.0,
+        active.level,
+        colliders.as_mut(),
+    );
+    look.colliders = colliders.len();
+}
+
 /// Applies a requested floor change: free the old floor, move the avatar and camera, draw the
 /// new one and rebuild the collision map.
 // A Bevy system's parameters are its dependencies; a 10-parameter system is normal here and
