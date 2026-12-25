@@ -216,6 +216,8 @@ mod search_eval;
 mod search_index;
 #[path = "secrets_never_revealed.rs"]
 mod secrets_never_revealed;
+#[path = "signup_portal_admin.rs"]
+mod signup_portal_admin;
 #[path = "sse_board.rs"]
 mod sse_board;
 #[path = "sse_control.rs"]
