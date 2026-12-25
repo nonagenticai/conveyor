@@ -24,6 +24,26 @@ reviews, organisation context and related board records.
 **Still open** Live tenant architecture registers and physical devices remain unverified while
 the local API returns 502.
 
+## Principal presence contract · 2026-12-25
+
+The proposed design record
+[GEMBA-WALK-PRINCIPAL-PRESENCE.md](../../../design/GEMBA-WALK-PRINCIPAL-PRESENCE.md) fixes the
+contract the shared player view needs without changing run presence: the authenticated principal
+and tenant identity, a floor and coarse room or bounded-coordinate position payload with no free
+text, a dedicated tenant-scoped action path that refuses a fabricated client heartbeat, explicit
+leave plus a bounded TTL that cannot leave a ghost entry, RLS tenant isolation where another
+tenant sees none of the events, a distinct `people:<tenant>` topic with
+`people.entered`/`people.moved`/`people.left` on the existing SSE surface, and the game client
+contract for remote avatars and the per-floor roster. The owner decisions on the update path and
+the stream topic stay pending, so no server table, action, scope, topic, remote avatar or roster
+is built yet; the offline harness is
+[bevy_game_presence_contract.sh](../../../../scripts/ci/tests/bevy_game_presence_contract.sh).
+
+**Still open** Run presence (`presence.list`, [GEMBA-WALK-PRESENCE.md](../../../design/GEMBA-WALK-PRESENCE.md))
+is unchanged; implementing the principal-presence server and game units waits on the owner
+adopting the record. Live tenant data and physical devices remain unverified while the local API
+returns 502.
+
 ## Shared player conversation · 2026-12-24
 
 The HUD now offers a **Messages** button when the tenant grants `messages.list`. It opens a
@@ -556,7 +576,7 @@ Implementation anchors include [world input and seating](../../../../crates/walk
 
 | Gap | Current Bevy behavior | Acceptance for a later implementation |
 | --- | --- | --- |
-| Player presence and shared view | The mock shows other players, their locations and a player roster by sharing positions across tabs or devices. Bevy renders the local avatar and local colleague figures and receives server events for records. It has no player presence feed, player list or remote avatars. | Two principals in one tenant see each other enter, walk, move floors and leave. A different tenant sees none of those events. Design the production path around authenticated presence. |
+| Player presence and shared view | The mock shows other players, their locations and a player roster by sharing positions across tabs or devices. Bevy renders the local avatar and local colleague figures and receives server events for records. It has no player presence feed, player list or remote avatars; the production contract is proposed in [GEMBA-WALK-PRINCIPAL-PRESENCE.md](../../../design/GEMBA-WALK-PRINCIPAL-PRESENCE.md) with the owner decisions pending, so no presence table, action, topic, remote avatar or roster is built yet. | Two principals in one tenant see each other enter, walk, move floors and leave. A different tenant sees none of those events. Implement the server and game units from the adopted principal-presence record. |
 | Role selection and saved viewpoint | Bevy supports taking and releasing a nearby workstation seat and shows its role while seated. A player with the roster reads can now assume a configured department or position role as a view preset: the HUD and the player's nameplate show it, the walker moves to the role's authored floor, and the role, floor, room and camera mode are restored from `conveyor.walk.prefs.v1` on reload. The action manifest and authorization are untouched. | Verify the live tenant roster and physical-device reload behaviour; the local API returns 502. |
 | Player messages | The mock has a shared player-message list on its Kanban collaboration tab. Bevy implements colleague questions, run-backed responses and an inbox for notifications and requests. The HUD now opens a Messages modal over the existing tenant-scoped `messages.list`, `messages.post`, `messages.open_thread` and `messages.resolve` contract: it lists threads, shows a note log, posts with an intent, opens a card thread and resolves a thread while the colleague inbox and approval requests stay independent. | Verify live tenant conversations against the API (local API returns 502); real-time push is not wired. |
 | Tenant-driven floor population | The mock adds a desk when a work package, portfolio, programme, project or staffed position is created. Bevy reads the job and position estate but renders authored room codes, including seeded work-package rooms. | Create each supported record and reconcile the associated station from authoritative data. Keep position, room IDs and deep links stable across refreshes and avoid duplicates after retry. |
