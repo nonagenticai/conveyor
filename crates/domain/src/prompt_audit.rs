@@ -643,15 +643,19 @@ pub enum ApplyError {
 /// Apply an accepted finding to the latest recipe definition, returning the next version's
 /// sections. Whole sections are changed, never the truncated `evidence` excerpt:
 ///
-/// * `rewrite` replaces the target `system` section's template with `replacement`;
+/// * `rewrite` replaces the target `system` section's template with `replacement`; on any other
+///   section kind, `replacement` is a JSON object naming at least one of `selector` (object),
+///   `budget_chars` (positive number or `null`) and `required` (bool), and those fields are
+///   updated on the section;
 /// * `add` appends a new `system` section at `max(position) + 1` carrying `replacement`;
-/// * `remove` deletes the target section.
+/// * `remove` deletes the target section of any kind, except the recipe's last section.
 ///
-/// The target section must still exist at `section_position` in `base`. When its template no
-/// longer hashes to `section_sha256`, the application is refused as stale unless `allow_stale` is
-/// set and the section still exists — the caller has then explicitly accepted applying to the
-/// section that is there now. A missing section is always stale, even with `allow_stale`: there is
-/// no safe target left to apply to.
+/// The target section must still exist at `section_position` in `base`. Its identity is
+/// [`section_fingerprint`] — the template for a `system` section, the canonical selector JSON
+/// for any other kind — and when it no longer hashes to `section_sha256`, the application is
+/// refused as stale unless `allow_stale` is set and the section still exists — the caller has
+/// then explicitly accepted applying to the section that is there now. A missing section is
+/// always stale, even with `allow_stale`: there is no safe target left to apply to.
 pub fn apply_finding(
     base: &PromptDefinition,
     finding: &FindingApplication,
@@ -676,8 +680,7 @@ pub fn apply_finding(
             finding.section_position, base.key, base.version
         )));
     };
-    let current_sha = section_sha256(&base.sections[index].template);
-    if current_sha != finding.section_sha256 && !allow_stale {
+    if !section_sha_matches(&base.sections[index], &finding.section_sha256) && !allow_stale {
         return Err(ApplyError::Stale(format!(
             "section {} of {}@{} changed since version {}",
             finding.section_position, base.key, base.version, finding.prompt_version
@@ -691,23 +694,15 @@ pub fn apply_finding(
             )),
         }
     };
-    let require_system = || -> Result<(), ApplyError> {
-        let target = &base.sections[index];
-        if target.source == PromptSource::System {
-            Ok(())
-        } else {
-            Err(ApplyError::NotApplicable(format!(
-                "section {} is {}, not a system section",
-                finding.section_position,
-                target.source.as_str()
-            )))
-        }
-    };
+    let target_is_system = base.sections[index].source == PromptSource::System;
     let mut sections = base.sections.clone();
     match finding.action {
         FindingAction::Rewrite => {
-            require_system()?;
-            sections[index].template = replacement()?;
+            if target_is_system {
+                sections[index].template = replacement()?;
+            } else {
+                apply_section_update(&mut sections[index], finding.replacement.as_deref())?;
+            }
         }
         FindingAction::Add => {
             let position = base
@@ -732,7 +727,6 @@ pub fn apply_finding(
             });
         }
         FindingAction::Remove => {
-            require_system()?;
             if sections.len() == 1 {
                 return Err(ApplyError::NotApplicable(format!(
                     "section {} is the recipe's last section; a recipe must keep at least one section",
@@ -744,6 +738,130 @@ pub fn apply_finding(
         _ => unreachable!("the action was checked above"),
     }
     Ok(sections)
+}
+
+/// Apply a non-`system` `rewrite` replacement (a JSON object naming at least one of `selector`,
+/// `budget_chars` and `required`) to one section, validating every named field before any
+/// mutation.
+fn apply_section_update(
+    section: &mut PromptSection,
+    replacement: Option<&str>,
+) -> Result<(), ApplyError> {
+    let raw = match replacement.map(str::trim) {
+        Some(text) if !text.is_empty() => text,
+        _ => {
+            return Err(ApplyError::NotApplicable(
+                "the finding has no replacement text".to_owned(),
+            ));
+        }
+    };
+    let object = match serde_json::from_str::<Value>(raw) {
+        Ok(Value::Object(object)) => object,
+        _ => {
+            return Err(ApplyError::NotApplicable(format!(
+                "section {} is {}: a rewrite replacement must be a JSON object naming at least \
+                 one of selector, budget_chars or required",
+                section.position,
+                section.source.as_str()
+            )));
+        }
+    };
+    if let Some(unknown) = object
+        .keys()
+        .find(|key| !matches!(key.as_str(), "selector" | "budget_chars" | "required"))
+    {
+        return Err(ApplyError::NotApplicable(format!(
+            "section {} rewrite replacement has unknown member {unknown:?}; allowed members are \
+             selector, budget_chars and required",
+            section.position
+        )));
+    }
+    if object.is_empty() {
+        return Err(ApplyError::NotApplicable(format!(
+            "section {} rewrite replacement must name at least one of selector, budget_chars or \
+             required",
+            section.position
+        )));
+    }
+    if let Some(selector) = object.get("selector")
+        && !selector.is_object()
+    {
+        return Err(ApplyError::NotApplicable(format!(
+            "section {} rewrite replacement selector must be a JSON object",
+            section.position
+        )));
+    }
+    let budget_chars: Option<Option<u32>> = match object.get("budget_chars") {
+        None => None,
+        Some(Value::Null) => Some(None),
+        Some(value) => {
+            let limit = value
+                .as_u64()
+                .filter(|limit| *limit > 0 && *limit <= u64::from(u32::MAX))
+                .and_then(|limit| u32::try_from(limit).ok())
+                .ok_or_else(|| {
+                    ApplyError::NotApplicable(format!(
+                        "section {} rewrite replacement budget_chars must be null or a positive \
+                         integer",
+                        section.position
+                    ))
+                })?;
+            Some(Some(limit))
+        }
+    };
+    let required = match object.get("required") {
+        None => None,
+        Some(value) => Some(value.as_bool().ok_or_else(|| {
+            ApplyError::NotApplicable(format!(
+                "section {} rewrite replacement required must be a boolean",
+                section.position
+            ))
+        })?),
+    };
+    if let Some(selector) = object.get("selector") {
+        section.selector = selector.clone();
+    }
+    if let Some(budget_chars) = budget_chars {
+        section.budget_chars = budget_chars;
+    }
+    if let Some(required) = required {
+        section.required = required;
+    }
+    Ok(())
+}
+
+/// Whether `recorded` is the current identity of `section`.
+///
+/// A `system` section's identity is the SHA-256 of its template. A non-`system` section's
+/// identity is the SHA-256 of its canonical selector JSON or of the audit's stable descriptor
+/// (`{source_kind, required, selector, budget_chars}`) — both change whenever the selector
+/// changes, and the descriptor also covers the budget and required flag the audit records.
+fn section_sha_matches(section: &PromptSection, recorded: &str) -> bool {
+    if section.source == PromptSource::System {
+        return section_sha256(&section.template) == recorded;
+    }
+    if section_fingerprint(section) == recorded {
+        return true;
+    }
+    let descriptor = serde_json::json!({
+        "source_kind": section.source.as_str(),
+        "required": section.required,
+        "selector": section.selector,
+        "budget_chars": section.budget_chars,
+    });
+    let text = serde_json::to_string(&descriptor).unwrap_or_default();
+    section_sha256(&text) == recorded
+}
+
+/// SHA-256 of a non-`system` section's canonical selector JSON (the `system` template hash for a
+/// `system` section). Mirrors the audit identity helper.
+fn section_fingerprint(section: &PromptSection) -> String {
+    if section.source == PromptSource::System {
+        section_sha256(&section.template)
+    } else {
+        let selector = serde_json::to_string(&section.selector).unwrap_or_default();
+        section_sha256(&selector)
+    }
 }
 
 /// SHA-256 of a section's template text, lower-case hex. Mirrors `prompt::sha256_hex` (private to
@@ -1005,7 +1123,7 @@ mod tests {
         ));
 
         let mut non_system = finding_application(FindingAction::Rewrite, Some("text"), 2, None, 1);
-        non_system.section_sha256 = section_sha256("");
+        non_system.section_sha256 = section_fingerprint(&base.sections[1]);
         assert!(matches!(
             apply_finding(&base, &non_system, false),
             Err(ApplyError::NotApplicable(_))

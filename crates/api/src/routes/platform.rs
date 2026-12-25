@@ -486,6 +486,360 @@ pub async fn readiness(
     }))
 }
 
+/// One member of a tenant in the Platform member list.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct MemberView {
+    /// The member's `app_user.id`.
+    pub user_id: String,
+    pub email: Option<String>,
+    pub display_name: String,
+    pub role: String,
+    pub user_status: String,
+    /// The membership version the role-change guard checks.
+    pub version: i64,
+    pub created_at: DateTime<Utc>,
+}
+
+/// One invite of a tenant in the Platform invite list.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct InviteView {
+    pub id: String,
+    pub email: String,
+    pub role: String,
+    pub status: String,
+    pub created_at: DateTime<Utc>,
+    pub accepted_at: Option<DateTime<Utc>>,
+}
+
+/// The body of a member role change.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct SetMemberRoleBody {
+    /// `admin | member | viewer`.
+    pub role: String,
+    /// Optional optimistic-concurrency guard: the membership version the caller saw.
+    #[serde(default)]
+    pub version: Option<i64>,
+}
+
+/// The body of an invite create.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct CreateInviteBody {
+    /// The invited email address.
+    pub email: String,
+    /// `admin | member | viewer`.
+    pub role: String,
+}
+
+/// The answer to an invite create.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct InviteCreatedView {
+    pub invite_id: String,
+    pub email: String,
+    pub role: String,
+    /// True when the one set-password email was sent.
+    pub email_sent: bool,
+}
+
+/// The human roles the Platform member and invite routes accept.
+fn member_role(raw: &str) -> Result<&'static str, ApiError> {
+    match raw.trim() {
+        "admin" => Ok("admin"),
+        "member" => Ok("member"),
+        "viewer" => Ok("viewer"),
+        _ => Err(ApiError::unprocessable(
+            "role must be one of admin, member, viewer",
+        )),
+    }
+}
+
+/// Map the membership guard's refusal to the Platform problem document.
+fn member_store_error(error: conveyor_store::rbac::MemberStoreError) -> ApiError {
+    use conveyor_store::rbac::MemberStoreError;
+    match error {
+        MemberStoreError::NotFound => ApiError::not_found("member"),
+        MemberStoreError::VersionMismatch { current } => ApiError::new(
+            StatusCode::PRECONDITION_FAILED,
+            "precondition-failed",
+            format!("the membership moved to version {current}"),
+        ),
+        MemberStoreError::LastAdmin => ApiError::new(
+            StatusCode::CONFLICT,
+            "last_admin",
+            "this is the tenant's last admin; designate another admin first",
+        ),
+        MemberStoreError::Database(error) => {
+            platform_error(conveyor_store::platform::PlatformError::Database(error))
+        }
+    }
+}
+
+fn member_view(row: conveyor_store::platform::MemberSummary) -> MemberView {
+    MemberView {
+        user_id: row.user_id.to_string(),
+        email: row.email,
+        display_name: row.display_name,
+        role: row.role,
+        user_status: row.user_status,
+        version: row.version,
+        created_at: row.created_at,
+    }
+}
+
+fn invite_view(row: conveyor_store::platform::InviteSummary) -> InviteView {
+    InviteView {
+        id: row.id.to_string(),
+        email: row.email,
+        role: row.role,
+        status: row.status,
+        created_at: row.created_at,
+        accepted_at: row.accepted_at,
+    }
+}
+
+/// Refuse a member/invite route for a tenant that does not exist.
+async fn ensure_tenant_exists(state: &AppState, tenant: TenantId) -> Result<(), ApiError> {
+    let exists: Option<(Uuid,)> = sqlx::query_as("SELECT id FROM tenant WHERE id = $1")
+        .bind(tenant.as_uuid())
+        .fetch_optional(&state.pool)
+        .await
+        .map_err(|error| ApiError::internal(error.to_string()))?;
+    if exists.is_none() {
+        return Err(ApiError::not_found("tenant"));
+    }
+    Ok(())
+}
+
+/// `GET /api/platform/tenants/{id}/members` — every member of one tenant.
+#[utoipa::path(
+    get,
+    path = "/api/platform/tenants/{id}/members",
+    tag = "platform",
+    params(("id" = String, Path, description = "Tenant id")),
+    responses(
+        (status = 200, description = "Every member", body = Vec<MemberView>),
+        (status = 404, description = "No such tenant")
+    )
+)]
+pub async fn list_members(
+    State(state): State<AppState>,
+    _operator: PlatformOperator,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Vec<MemberView>>, ApiError> {
+    let tenant = tenant_id(id)?;
+    ensure_tenant_exists(&state, tenant).await?;
+    let rows = conveyor_store::platform::members(&state.pool, tenant)
+        .await
+        .map_err(platform_error)?;
+    Ok(Json(rows.into_iter().map(member_view).collect()))
+}
+
+/// `PATCH /api/platform/tenants/{id}/members/{user_id}` — change one member's role.
+#[utoipa::path(
+    patch,
+    path = "/api/platform/tenants/{id}/members/{user_id}",
+    tag = "platform",
+    params(
+        ("id" = String, Path, description = "Tenant id"),
+        ("user_id" = String, Path, description = "Member app_user id")
+    ),
+    request_body = SetMemberRoleBody,
+    responses(
+        (status = 200, description = "The changed member", body = MemberView),
+        (status = 404, description = "No such member"),
+        (status = 409, description = "The last human admin cannot be demoted"),
+        (status = 412, description = "The membership moved past the expected version")
+    )
+)]
+pub async fn set_member_role(
+    State(state): State<AppState>,
+    operator: PlatformOperator,
+    request_id: axum::Extension<RequestId>,
+    Path((id, user_id)): Path<(Uuid, Uuid)>,
+    Json(body): Json<SetMemberRoleBody>,
+) -> Result<Json<MemberView>, ApiError> {
+    let tenant = tenant_id(id)?;
+    let role = member_role(&body.role)?;
+    if body.version.is_some_and(|version| version < 1) {
+        return Err(ApiError::unprocessable(
+            "version must be a positive integer",
+        ));
+    }
+    let row = conveyor_store::platform::set_member_role(
+        &state.pool,
+        tenant,
+        user_id,
+        role,
+        body.version,
+        operator.actor(),
+        operator.portal_actor_ref(),
+        Some(request_id.0.0.as_str()),
+    )
+    .await
+    .map_err(member_store_error)?;
+    Ok(Json(member_view(row)))
+}
+
+/// `DELETE /api/platform/tenants/{id}/members/{user_id}` — remove one member.
+#[utoipa::path(
+    delete,
+    path = "/api/platform/tenants/{id}/members/{user_id}",
+    tag = "platform",
+    params(
+        ("id" = String, Path, description = "Tenant id"),
+        ("user_id" = String, Path, description = "Member app_user id")
+    ),
+    responses(
+        (status = 204, description = "Removed"),
+        (status = 404, description = "No such member"),
+        (status = 409, description = "The last human admin cannot be removed")
+    )
+)]
+pub async fn remove_member(
+    State(state): State<AppState>,
+    operator: PlatformOperator,
+    request_id: axum::Extension<RequestId>,
+    Path((id, user_id)): Path<(Uuid, Uuid)>,
+) -> Result<StatusCode, ApiError> {
+    let tenant = tenant_id(id)?;
+    conveyor_store::platform::remove_member(
+        &state.pool,
+        tenant,
+        user_id,
+        operator.actor(),
+        operator.portal_actor_ref(),
+        Some(request_id.0.0.as_str()),
+    )
+    .await
+    .map_err(member_store_error)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// `GET /api/platform/tenants/{id}/invites` — every invite of one tenant (pending first).
+#[utoipa::path(
+    get,
+    path = "/api/platform/tenants/{id}/invites",
+    tag = "platform",
+    params(("id" = String, Path, description = "Tenant id")),
+    responses(
+        (status = 200, description = "Every invite", body = Vec<InviteView>),
+        (status = 404, description = "No such tenant")
+    )
+)]
+pub async fn list_invites(
+    State(state): State<AppState>,
+    _operator: PlatformOperator,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Vec<InviteView>>, ApiError> {
+    let tenant = tenant_id(id)?;
+    ensure_tenant_exists(&state, tenant).await?;
+    let rows = conveyor_store::platform::invites(&state.pool, tenant)
+        .await
+        .map_err(platform_error)?;
+    Ok(Json(rows.into_iter().map(invite_view).collect()))
+}
+
+/// `POST /api/platform/tenants/{id}/invites` — invite an email for any role.
+#[utoipa::path(
+    post,
+    path = "/api/platform/tenants/{id}/invites",
+    tag = "platform",
+    params(("id" = String, Path, description = "Tenant id")),
+    request_body = CreateInviteBody,
+    responses(
+        (status = 201, description = "Invited", body = InviteCreatedView),
+        (status = 404, description = "No such tenant")
+    )
+)]
+pub async fn create_invite(
+    State(state): State<AppState>,
+    operator: PlatformOperator,
+    request_id: axum::Extension<RequestId>,
+    Path(id): Path<Uuid>,
+    Json(body): Json<CreateInviteBody>,
+) -> Result<(StatusCode, Json<InviteCreatedView>), ApiError> {
+    let tenant = tenant_id(id)?;
+    let email = validate_email(&body.email)?;
+    let role = member_role(&body.role)?;
+    let name = email.split('@').next().unwrap_or(email);
+
+    let keycloak = state
+        .services
+        .keycloak
+        .as_ref()
+        .ok_or_else(|| ApiError::service_unavailable("keycloak admin is not configured"))?;
+    let user = keycloak
+        .ensure_user(email, name)
+        .await
+        .map_err(service_error)?;
+
+    let invite_id = conveyor_store::platform::create_invite(
+        &state.pool,
+        tenant,
+        email,
+        role,
+        operator.actor(),
+        Some(request_id.0.0.as_str()),
+        operator.portal_actor_ref(),
+        "platform.invite_created",
+    )
+    .await
+    .map_err(platform_error)?;
+
+    let email_sent = match keycloak.send_update_password_email(user.id).await {
+        Ok(()) => true,
+        Err(error) => {
+            tracing::warn!(%error, "the set-password email failed; the invite still binds at sign-in");
+            false
+        }
+    };
+    Ok((
+        StatusCode::CREATED,
+        Json(InviteCreatedView {
+            invite_id: invite_id.to_string(),
+            email: email.to_owned(),
+            role: role.to_owned(),
+            email_sent,
+        }),
+    ))
+}
+
+/// `DELETE /api/platform/tenants/{id}/invites/{invite_id}` — revoke a pending invite.
+#[utoipa::path(
+    delete,
+    path = "/api/platform/tenants/{id}/invites/{invite_id}",
+    tag = "platform",
+    params(
+        ("id" = String, Path, description = "Tenant id"),
+        ("invite_id" = String, Path, description = "Invite id")
+    ),
+    responses(
+        (status = 204, description = "Revoked"),
+        (status = 404, description = "No pending invite with that id")
+    )
+)]
+pub async fn revoke_invite(
+    State(state): State<AppState>,
+    operator: PlatformOperator,
+    request_id: axum::Extension<RequestId>,
+    Path((id, invite_id)): Path<(Uuid, Uuid)>,
+) -> Result<StatusCode, ApiError> {
+    let tenant = tenant_id(id)?;
+    let revoked = conveyor_store::platform::revoke_invite(
+        &state.pool,
+        tenant,
+        invite_id,
+        operator.actor(),
+        operator.portal_actor_ref(),
+        Some(request_id.0.0.as_str()),
+    )
+    .await
+    .map_err(platform_error)?;
+    if !revoked {
+        return Err(ApiError::not_found("pending invite"));
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
 /// Re-read the tenant after a create and build its response.
 async fn created_view(
     state: &AppState,

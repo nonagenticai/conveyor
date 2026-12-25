@@ -28,7 +28,7 @@ use conveyor_store as store;
 use conveyor_store::TenantId;
 use conveyor_store::model::{ModelStoreError, load_snapshot_tx};
 
-use crate::error::ApiError;
+use crate::error::{ApiError, FieldError};
 use crate::extract::{Caller, RequireLicence};
 use crate::state::AppState;
 
@@ -49,20 +49,49 @@ fn load_problem(error: ModelStoreError) -> ApiError {
     }
 }
 
+/// A `422` problem with the same typed field error the action surface returns.
+fn unprocessable_field(field: &str, code: &str, detail: String) -> ApiError {
+    ApiError::unprocessable(detail.clone()).with_errors(vec![FieldError {
+        field: field.to_owned(),
+        code: code.to_owned(),
+        detail,
+    }])
+}
+
 /// Why a render was refused. A bad *input* is the caller's (`422`); an unparseable document we
-/// generated ourselves is ours (`500`) and must never read as the caller's fault.
+/// generated ourselves is ours (`500`) and must never read as the caller's fault. The 422 arms
+/// carry the same `errors[].field`/`errors[].code` as the action mapping in
+/// `crates/actions/src/model/exchange.rs` (`render_error`), so the route and the action answer
+/// the same typed refusal.
 fn render_problem(error: RenderError) -> ApiError {
     match error {
         RenderError::ViewNotFound(id) => ApiError::not_found(format!("no view {id} in this model")),
-        RenderError::MissingGlyph { font, character } => ApiError::unprocessable(format!(
-            "the embedded face {font} has no glyph for {character:?}; the name cannot be drawn"
-        )),
-        RenderError::TooLarge { format, bytes, cap } => ApiError::unprocessable(format!(
-            "the {format} document is {bytes} bytes, over the {cap}-byte cap"
-        )),
-        RenderError::Xmi(detail) => {
-            ApiError::unprocessable(format!("the document is not usable: {detail}"))
-        }
+        RenderError::MissingGlyph { font, character } => unprocessable_field(
+            "model_id",
+            "missing_glyph",
+            format!("the embedded face {font} has no glyph for {character:?}"),
+        ),
+        RenderError::TooLarge { format, bytes, cap } => unprocessable_field(
+            "format",
+            "too_large",
+            format!("the {format} document is {bytes} bytes, over the {cap}-byte cap"),
+        ),
+        RenderError::UnknownProfile { language, version } => unprocessable_field(
+            "model_id",
+            "unknown_profile",
+            format!("no profile for {language} {version}"),
+        ),
+        RenderError::Xmi(detail) => unprocessable_field("xml", "invalid_document", detail),
+        RenderError::XmiLanguage { language } => unprocessable_field(
+            "model_id",
+            "wrong_language",
+            format!("XMI is a UML/MDA format; a {language} model is not exported as XMI"),
+        ),
+        RenderError::BpmnLanguage { language } => unprocessable_field(
+            "model_id",
+            "wrong_language",
+            format!("a {language} model is not exported as BPMN 2.0"),
+        ),
         other => ApiError::internal(format!("rendering failed: {other}")),
     }
 }

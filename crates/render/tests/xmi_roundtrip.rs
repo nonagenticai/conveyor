@@ -243,11 +243,19 @@ fn stored(imported: &ImportedModel, model_id: Uuid) -> ModelSnapshot {
                 id: view_ids[&view.id],
                 kind: view.kind.clone(),
                 name: view.name.clone(),
-                meta: view
-                    .diagram_kind
-                    .as_ref()
-                    .map(|kind| json!({ "diagram_kind": kind }))
-                    .unwrap_or_else(|| json!({})),
+                meta: {
+                    let mut meta = serde_json::Map::new();
+                    if let Some(kind) = &view.diagram_kind {
+                        meta.insert("diagram_kind".to_owned(), json!(kind));
+                    }
+                    if let Some(viewpoint) = &view.viewpoint {
+                        meta.insert("viewpoint".to_owned(), json!(viewpoint));
+                    }
+                    if let Some(metamodel) = &view.metamodel {
+                        meta.insert("metamodel".to_owned(), json!(metamodel));
+                    }
+                    serde_json::Value::Object(meta)
+                },
                 objects: view
                     .objects
                     .iter()
@@ -392,6 +400,308 @@ fn archimate_round_trip_is_canonically_equal() {
         imported.views[0].connections.len(),
         model.views[0].connections.len()
     );
+}
+
+/// Guarantee 2 — an ArchiMate view's `meta.viewpoint` and `meta.metamodel` travel through the
+/// XMI round trip instead of being lost on import.
+#[test]
+fn an_archimate_view_viewpoint_and_metamodel_survive_the_round_trip() {
+    let element_id = Uuid::from_u128(0x7101);
+    let view_id = Uuid::from_u128(0x7102);
+    let object_id = Uuid::from_u128(0x7103);
+    let model = ModelSnapshot {
+        model: SnapshotModel {
+            id: Uuid::from_u128(0x7100),
+            language: "archimate".to_owned(),
+            language_version: "3.2".to_owned(),
+            title: "View metadata".to_owned(),
+            description: String::new(),
+            meta: json!({}),
+        },
+        elements: vec![SnapshotElement {
+            id: element_id,
+            kind: "capability".to_owned(),
+            name: "Serve".to_owned(),
+            documentation: String::new(),
+            parent_element_id: None,
+            meta: json!({}),
+        }],
+        relationships: Vec::new(),
+        views: vec![SnapshotView {
+            id: view_id,
+            kind: "archimate_view".to_owned(),
+            name: "Capability view".to_owned(),
+            meta: json!({"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"}),
+            objects: vec![SnapshotObject {
+                id: object_id,
+                element_id: Some(element_id),
+                parent_object_id: None,
+                kind: "element".to_owned(),
+                bounds: json!({"x": 10.0, "y": 20.0, "w": 180.0, "h": 90.0}),
+                style: json!({}),
+                label: None,
+                position: 0.0,
+            }],
+            connections: Vec::new(),
+        }],
+    };
+
+    let exported = export_xmi(&model).expect("export the view metadata model");
+    assert!(
+        exported.unsupported.is_empty(),
+        "{:?}",
+        exported.unsupported
+    );
+    assert!(
+        exported.xml.contains(
+            "<!-- conveyor-view: viewpoint=Capability%20Map; metamodel=ArchiMate%203.2 -->"
+        ),
+        "the metadata travels in a schema-legal comment: {}",
+        exported.xml
+    );
+    assert!(
+        !exported.xml.contains(r#"viewpoint=""#) && !exported.xml.contains(r#"metamodel=""#),
+        "the <view> element carries no non-schema attributes: {}",
+        exported.xml
+    );
+
+    let imported = import_xmi(&exported.xml).expect("import the view metadata model");
+    assert_eq!(imported.views.len(), 1);
+    assert_eq!(imported.views[0].kind, "archimate_view");
+    assert_eq!(
+        imported.views[0].viewpoint.as_deref(),
+        Some("Capability Map")
+    );
+    assert_eq!(
+        imported.views[0].metamodel.as_deref(),
+        Some("ArchiMate 3.2")
+    );
+    assert_eq!(imported.views[0].objects.len(), 1);
+
+    // Through the store's fresh ids the metadata is still re-exported.
+    let rebuilt = stored(&imported, model.model.id);
+    let reexported = export_xmi(&rebuilt).expect("re-export the stored model");
+    assert!(
+        reexported.xml.contains(
+            "<!-- conveyor-view: viewpoint=Capability%20Map; metamodel=ArchiMate%203.2 -->"
+        ),
+        "{}",
+        reexported.xml
+    );
+    assert!(
+        !reexported.xml.contains(r#"viewpoint=""#) && !reexported.xml.contains(r#"metamodel=""#),
+        "the re-exported <view> carries no non-schema attributes: {}",
+        reexported.xml
+    );
+}
+
+/// Old XMI without the metadata comment imports exactly as before: no viewpoint or metamodel
+/// is invented, while a UML `diagram_kind` still comes from its own attribute.
+#[test]
+fn an_xmi_view_without_the_metadata_comment_imports_with_no_view_meta() {
+    let archimate = r#"<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" identifier="id-legacy">
+  <name xml:lang="en">Legacy</name>
+  <views>
+    <diagrams>
+      <view identifier="id-view" xsi:type="Diagram"><name xml:lang="en">Legacy view</name></view>
+    </diagrams>
+  </views>
+</model>"#;
+    let imported = import_xmi(archimate).expect("legacy ArchiMate imports");
+    assert_eq!(imported.views.len(), 1);
+    assert_eq!(imported.views[0].viewpoint, None);
+    assert_eq!(imported.views[0].metamodel, None);
+
+    let uml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmlns:xmi="http://www.omg.org/spec/XMI/20131001" xmlns:uml="http://www.omg.org/spec/UML/20161101">
+  <uml:Model xmi:id="id-legacy" name="Legacy"/>
+  <xmi:Extension extender="conveyor">
+    <view xmi:id="id-view" kind="uml_diagram" name="Classes" diagramKind="class">
+      <object xmi:id="id-object" kind="element" x="0" y="0" w="10" h="10" position="0"/>
+    </view>
+  </xmi:Extension>
+</xmi:XMI>"#;
+    let imported = import_xmi(uml).expect("legacy UML imports");
+    assert_eq!(imported.views.len(), 1);
+    assert_eq!(imported.views[0].kind, "uml_diagram");
+    assert_eq!(imported.views[0].diagram_kind.as_deref(), Some("class"));
+    assert_eq!(imported.views[0].viewpoint, None);
+    assert_eq!(imported.views[0].metamodel, None);
+    assert_eq!(imported.views[0].objects.len(), 1);
+}
+
+/// A control byte in the carrier comment is refused (no `\u0000` in a JSONB meta value), and a
+/// space is percent-encoded so edge spaces survive the read-back trim.
+#[test]
+fn view_metadata_comment_refuses_control_bytes_and_preserves_spaces() {
+    let model_with = |viewpoint: &str| ModelSnapshot {
+        model: SnapshotModel {
+            id: Uuid::from_u128(0x7400),
+            language: "archimate".to_owned(),
+            language_version: "3.2".to_owned(),
+            title: "Carrier edges".to_owned(),
+            description: String::new(),
+            meta: json!({}),
+        },
+        elements: Vec::new(),
+        relationships: Vec::new(),
+        views: vec![SnapshotView {
+            id: Uuid::from_u128(0x7401),
+            kind: "archimate_view".to_owned(),
+            name: "View".to_owned(),
+            meta: json!({"viewpoint": viewpoint}),
+            objects: Vec::new(),
+            connections: Vec::new(),
+        }],
+    };
+
+    let spaced = export_xmi(&model_with(" Capability Map ")).expect("export spaced viewpoint");
+    assert!(
+        spaced.xml.contains("viewpoint=%20Capability%20Map%20"),
+        "spaces are percent-encoded: {}",
+        spaced.xml
+    );
+    let imported = import_xmi(&spaced.xml).expect("import spaced viewpoint");
+    assert_eq!(
+        imported.views[0].viewpoint.as_deref(),
+        Some(" Capability Map ")
+    );
+
+    let control = export_xmi(&model_with("Bad\u{0}Name")).expect("export control byte");
+    assert!(
+        control.xml.contains("viewpoint=Bad%00Name"),
+        "{}",
+        control.xml
+    );
+    let imported = import_xmi(&control.xml).expect("import refuses just the field");
+    assert_eq!(
+        imported.views[0].viewpoint, None,
+        "a control byte is refused, never carried into JSONB"
+    );
+}
+
+/// The comment carrier encodes quotes, ampersands and delimiters so the document stays
+/// well-formed and the exact values survive export → import → export for both dialects.
+/// Control bytes (`\n`, NUL) are percent-encoded too but refused on import, as the
+/// control-byte test proves; the round-trip values here carry none.
+#[test]
+fn view_metadata_comment_escaping_survives_the_round_trip_for_both_dialects() {
+    let viewpoint = "Capability \"Map\" & <view>; second line = x -- dash-";
+    let metamodel = "ArchiMate 3.2 & \"custom\"";
+
+    let archimate = ModelSnapshot {
+        model: SnapshotModel {
+            id: Uuid::from_u128(0x7200),
+            language: "archimate".to_owned(),
+            language_version: "3.2".to_owned(),
+            title: "Escaping".to_owned(),
+            description: String::new(),
+            meta: json!({}),
+        },
+        elements: Vec::new(),
+        relationships: Vec::new(),
+        views: vec![SnapshotView {
+            id: Uuid::from_u128(0x7201),
+            kind: "archimate_view".to_owned(),
+            name: "View".to_owned(),
+            meta: json!({"viewpoint": viewpoint, "metamodel": metamodel}),
+            objects: Vec::new(),
+            connections: Vec::new(),
+        }],
+    };
+    let exported = export_xmi(&archimate).expect("export archimate metadata");
+    let start = exported
+        .xml
+        .find("<!--")
+        .expect("the carrier comment opens");
+    let end = exported.xml[start + 4..]
+        .find("-->")
+        .expect("the carrier comment closes")
+        + start
+        + 4;
+    let comment = &exported.xml[start + 4..end];
+    assert!(comment.contains("conveyor-view:"));
+    assert!(
+        !comment.contains("--"),
+        "an XML comment may not contain `--`: {comment}"
+    );
+    assert!(
+        !comment.contains('\n'),
+        "an XML comment carries no raw newline: {comment}"
+    );
+    assert!(
+        comment.contains("%22") && comment.contains("%26") && comment.contains("%3B"),
+        "quotes, ampersands and delimiters are percent-encoded: {comment}"
+    );
+    let imported = import_xmi(&exported.xml).expect("import archimate metadata");
+    assert_eq!(imported.views[0].viewpoint.as_deref(), Some(viewpoint));
+    assert_eq!(imported.views[0].metamodel.as_deref(), Some(metamodel));
+    let rebuilt = stored(&imported, archimate.model.id);
+    let reexported = export_xmi(&rebuilt).expect("re-export archimate metadata");
+    assert!(
+        reexported.xml.contains(&format!("<!--{comment}-->")),
+        "the comment is re-exported unchanged: {}",
+        reexported.xml
+    );
+    let reimported = import_xmi(&reexported.xml).expect("re-import archimate metadata");
+    assert_eq!(reimported.views[0].viewpoint.as_deref(), Some(viewpoint));
+    assert_eq!(reimported.views[0].metamodel.as_deref(), Some(metamodel));
+
+    let class = Uuid::from_u128(0x7301);
+    let object = Uuid::from_u128(0x7303);
+    let uml = ModelSnapshot {
+        model: SnapshotModel {
+            id: Uuid::from_u128(0x7300),
+            language: "uml".to_owned(),
+            language_version: "2.5.1".to_owned(),
+            title: "Escaping".to_owned(),
+            description: String::new(),
+            meta: json!({}),
+        },
+        elements: vec![SnapshotElement {
+            id: class,
+            kind: "class".to_owned(),
+            name: "Thing".to_owned(),
+            documentation: String::new(),
+            parent_element_id: None,
+            meta: json!({}),
+        }],
+        relationships: Vec::new(),
+        views: vec![SnapshotView {
+            id: Uuid::from_u128(0x7302),
+            kind: "uml_diagram".to_owned(),
+            name: "Classes".to_owned(),
+            meta: json!({
+                "diagram_kind": "class",
+                "viewpoint": viewpoint,
+                "metamodel": metamodel,
+            }),
+            objects: vec![SnapshotObject {
+                id: object,
+                element_id: Some(class),
+                parent_object_id: None,
+                kind: "element".to_owned(),
+                bounds: json!({"x": 0.0, "y": 0.0, "w": 100.0, "h": 50.0}),
+                style: json!({}),
+                label: None,
+                position: 0.0,
+            }],
+            connections: Vec::new(),
+        }],
+    };
+    let exported = export_xmi(&uml).expect("export uml metadata");
+    assert!(exported.xml.contains("<!-- conveyor-view:"));
+    assert!(
+        !exported.xml.contains(r#"viewpoint=""#) && !exported.xml.contains(r#"metamodel=""#),
+        "the UML <view> element carries no metadata attributes: {}",
+        exported.xml
+    );
+    let imported = import_xmi(&exported.xml).expect("import uml metadata");
+    assert_eq!(imported.views.len(), 1);
+    assert_eq!(imported.views[0].diagram_kind.as_deref(), Some("class"));
+    assert_eq!(imported.views[0].viewpoint.as_deref(), Some(viewpoint));
+    assert_eq!(imported.views[0].metamodel.as_deref(), Some(metamodel));
 }
 
 /// Guarantee 2 (UML) — the same multiset proof for the second language, whose relationship
@@ -1081,4 +1391,219 @@ fn the_archi_5_12_round_trip_preserves_the_s08_models() {
             "{name}: the relationship multiset survives the third-party round trip"
         );
     }
+}
+
+/// WP-1 — the completed profile's new kinds and diagram families round-trip through XMI.
+///
+/// The activity, state_machine and deployment families (2026-12-23) travel in the existing
+/// `xmi:Extension` carrier as `diagramKind`; the new element kinds map to their UML 2.5.1
+/// `xmi:type` local names. An unknown family is reported, not silently accepted.
+#[test]
+fn uml_new_kinds_and_families_round_trip() {
+    let activity = Uuid::from_u128(0x8101);
+    let state_machine = Uuid::from_u128(0x8102);
+    let node = Uuid::from_u128(0x8103);
+    let artifact = Uuid::from_u128(0x8104);
+    let deployment = Uuid::from_u128(0x8105);
+    let view_activity = Uuid::from_u128(0x8111);
+    let view_state = Uuid::from_u128(0x8112);
+    let view_deployment = Uuid::from_u128(0x8113);
+    let object = |id, element_id| SnapshotObject {
+        id,
+        element_id: Some(element_id),
+        parent_object_id: None,
+        kind: "element".to_owned(),
+        bounds: json!({"x": 0.0, "y": 0.0, "w": 100.0, "h": 50.0}),
+        style: json!({}),
+        label: None,
+        position: 0.0,
+    };
+    let model = ModelSnapshot {
+        model: SnapshotModel {
+            id: Uuid::from_u128(0x8100),
+            language: "uml".to_owned(),
+            language_version: "2.5.1".to_owned(),
+            title: "Completed profile".to_owned(),
+            description: String::new(),
+            meta: json!({}),
+        },
+        elements: vec![
+            SnapshotElement {
+                id: activity,
+                kind: "activity".to_owned(),
+                name: "Review".to_owned(),
+                documentation: String::new(),
+                parent_element_id: None,
+                meta: json!({}),
+            },
+            SnapshotElement {
+                id: state_machine,
+                kind: "state_machine".to_owned(),
+                name: "Lifecycle".to_owned(),
+                documentation: String::new(),
+                parent_element_id: None,
+                meta: json!({}),
+            },
+            SnapshotElement {
+                id: node,
+                kind: "node".to_owned(),
+                name: "Host".to_owned(),
+                documentation: String::new(),
+                parent_element_id: None,
+                meta: json!({}),
+            },
+            SnapshotElement {
+                id: artifact,
+                kind: "artifact".to_owned(),
+                name: "Image".to_owned(),
+                documentation: String::new(),
+                parent_element_id: None,
+                meta: json!({}),
+            },
+            SnapshotElement {
+                id: deployment,
+                kind: "deployment".to_owned(),
+                name: "Deploy".to_owned(),
+                documentation: String::new(),
+                parent_element_id: None,
+                meta: json!({}),
+            },
+        ],
+        relationships: Vec::new(),
+        views: vec![
+            SnapshotView {
+                id: view_activity,
+                kind: "uml_diagram".to_owned(),
+                name: "Review flow".to_owned(),
+                meta: json!({"diagram_kind": "activity"}),
+                objects: vec![object(Uuid::from_u128(0x8121), activity)],
+                connections: Vec::new(),
+            },
+            SnapshotView {
+                id: view_state,
+                kind: "uml_diagram".to_owned(),
+                name: "Lifecycle".to_owned(),
+                meta: json!({"diagram_kind": "state_machine"}),
+                objects: vec![object(Uuid::from_u128(0x8122), state_machine)],
+                connections: Vec::new(),
+            },
+            SnapshotView {
+                id: view_deployment,
+                kind: "uml_diagram".to_owned(),
+                name: "Deployment".to_owned(),
+                meta: json!({"diagram_kind": "deployment"}),
+                objects: vec![
+                    object(Uuid::from_u128(0x8123), node),
+                    object(Uuid::from_u128(0x8124), artifact),
+                    object(Uuid::from_u128(0x8125), deployment),
+                ],
+                connections: Vec::new(),
+            },
+        ],
+    };
+
+    let exported = export_xmi(&model).expect("export completed profile");
+    assert!(
+        exported.unsupported.is_empty(),
+        "every new kind and family is in profile: {:?}",
+        exported.unsupported
+    );
+    for xmi_type in [
+        "xmi:type=\"uml:Activity\"",
+        "xmi:type=\"uml:StateMachine\"",
+        "xmi:type=\"uml:Node\"",
+        "xmi:type=\"uml:Artifact\"",
+        "xmi:type=\"uml:Deployment\"",
+    ] {
+        assert!(
+            exported.xml.contains(xmi_type),
+            "missing {xmi_type}: {}",
+            exported.xml
+        );
+    }
+    for family in ["activity", "state_machine", "deployment"] {
+        assert!(
+            exported.xml.contains(&format!("diagramKind=\"{family}\"")),
+            "missing diagramKind {family}: {}",
+            exported.xml
+        );
+    }
+
+    let imported = import_xmi(&exported.xml).expect("import completed profile");
+    assert!(
+        imported.unsupported.is_empty(),
+        "nothing in the completed profile is out of profile: {:?}",
+        imported.unsupported
+    );
+    let kinds: BTreeSet<&str> = imported
+        .elements
+        .iter()
+        .map(|element| element.kind.as_str())
+        .collect();
+    assert_eq!(
+        kinds,
+        BTreeSet::from([
+            "activity",
+            "state_machine",
+            "node",
+            "artifact",
+            "deployment",
+        ])
+    );
+    let families: BTreeSet<&str> = imported
+        .views
+        .iter()
+        .filter_map(|view| view.diagram_kind.as_deref())
+        .collect();
+    assert_eq!(
+        families,
+        BTreeSet::from(["activity", "state_machine", "deployment"])
+    );
+}
+
+/// WP-1 — an unknown UML diagram family is reported on export while the document still
+/// round-trips, so a caller can never mistake it for an accepted family.
+#[test]
+fn an_unknown_uml_diagram_family_is_reported_on_export() {
+    let class = Uuid::from_u128(0x8201);
+    let model = ModelSnapshot {
+        model: SnapshotModel {
+            id: Uuid::from_u128(0x8200),
+            language: "uml".to_owned(),
+            language_version: "2.5.1".to_owned(),
+            title: "Unknown family".to_owned(),
+            description: String::new(),
+            meta: json!({}),
+        },
+        elements: vec![SnapshotElement {
+            id: class,
+            kind: "class".to_owned(),
+            name: "Thing".to_owned(),
+            documentation: String::new(),
+            parent_element_id: None,
+            meta: json!({}),
+        }],
+        relationships: Vec::new(),
+        views: vec![SnapshotView {
+            id: Uuid::from_u128(0x8202),
+            kind: "uml_diagram".to_owned(),
+            name: "Timing".to_owned(),
+            meta: json!({"diagram_kind": "timing"}),
+            objects: Vec::new(),
+            connections: Vec::new(),
+        }],
+    };
+    let exported = export_xmi(&model).expect("export unknown family");
+    let report = exported
+        .unsupported
+        .iter()
+        .find(|entry| entry.construct == "view" && entry.reason.contains("timing"))
+        .unwrap_or_else(|| {
+            panic!(
+                "the unknown family must be reported: {:?}",
+                exported.unsupported
+            )
+        });
+    assert_eq!(report.id, "v-00000000-0000-0000-0000-000000008202");
+    assert!(exported.xml.contains("diagramKind=\"timing\""));
 }

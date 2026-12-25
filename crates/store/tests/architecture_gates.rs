@@ -82,6 +82,16 @@ async fn upsert(
     key: &str,
     requirements: serde_json::Value,
 ) -> Result<architecture::ProfileRecord, ArchitectureStoreError> {
+    upsert_with_contract_kinds(db, f, key, requirements, json!({})).await
+}
+
+async fn upsert_with_contract_kinds(
+    db: &support::TestDb,
+    f: &Fixture,
+    key: &str,
+    requirements: serde_json::Value,
+    contract_kinds: serde_json::Value,
+) -> Result<architecture::ProfileRecord, ArchitectureStoreError> {
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
     let result = architecture::upsert_profile_tx(
         &mut tx,
@@ -91,7 +101,7 @@ async fn upsert(
             name: format!("Profile {key}"),
             phase_set: json!({}),
             artifact_requirements: requirements,
-            contract_kinds: json!({}),
+            contract_kinds,
         },
     )
     .await;
@@ -121,18 +131,59 @@ async fn adopt(
     result
 }
 
-/// An approved architecture-board decision about this profile.
+/// An approved architecture-board decision about this profile, recorded by an active,
+/// non-stub architecture board.
 async fn board_decision(db: &support::TestDb, f: &Fixture, profile: Uuid) -> Uuid {
+    let body: Uuid = sqlx::query_scalar(
+        "INSERT INTO governance_body
+            (tenant_id, kind, key, name, charter, commissioning_authority, decision_limits,
+             members, status)
+         VALUES ($1, 'architecture_board', $2, 'Architecture Board',
+                 'Adopt the ADM profile', 'P0 programme board', $3, $4, 'active')
+         RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(format!("gate-board-{}", Uuid::now_v7().simple()))
+    .bind(json!({ "approval": "profiles" }))
+    .bind(json!([{ "role": "chief architect" }]))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the active board");
     sqlx::query_scalar(
         "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, meta)
          VALUES ($1, 'architecture_board', 'architecture_board', 'approved', 1, $2)
          RETURNING id",
     )
     .bind(f.tenant.as_uuid())
-    .bind(json!({ "subject_kind": "adm_profile", "subject_id": profile.to_string() }))
+    .bind(json!({
+        "body_id": body,
+        "subject_kind": "adm_profile",
+        "subject_id": profile.to_string(),
+    }))
     .fetch_one(&db.super_pool)
     .await
     .expect("insert the board decision")
+}
+
+/// An approved `architecture.phases_advance` approval for this project and phase.
+async fn phase_advance_approval(db: &support::TestDb, f: &Fixture, phase: &str) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO approval
+            (tenant_id, project_id, gate, kind, status, required_decisions, meta)
+         VALUES ($1, $2, 'architecture.phases_advance', 'architecture', 'approved', 1, $3)
+         RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.project)
+    .bind(json!({
+        "proposed_input": {
+            "project_id": f.project.to_string(),
+            "phase_code": phase,
+        }
+    }))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the phase-advance approval")
 }
 
 async fn advance(
@@ -141,9 +192,17 @@ async fn advance(
     phase: &str,
     profile_key: Option<&str>,
 ) -> Result<architecture::PhaseAdvance, ArchitectureStoreError> {
+    let approval = phase_advance_approval(db, f, phase).await;
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
-    let result =
-        architecture::advance_phase_tx(&mut tx, f.tenant, f.project, phase, profile_key).await;
+    let result = architecture::advance_phase_tx(
+        &mut tx,
+        f.tenant,
+        f.project,
+        phase,
+        profile_key,
+        Some(approval),
+    )
+    .await;
     if result.is_ok() {
         tx.commit().await.expect("commit the advance");
     } else {
@@ -221,6 +280,20 @@ async fn live_contract(db: &support::TestDb, f: &Fixture) -> Uuid {
     .fetch_one(&db.super_pool)
     .await
     .expect("insert the live delivery contract")
+}
+
+async fn statement_of_intent(db: &support::TestDb, f: &Fixture, status: &str) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO architecture_contract (tenant_id, project_id, kind, phase_code, title, status)
+         VALUES ($1, $2, 'statement_of_intent', 'g', 'The statement of intent', $3)
+         RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.project)
+    .bind(status)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert a statement of intent")
 }
 
 async fn compliance_review(db: &support::TestDb, f: &Fixture, contract: Uuid, level: &str) -> Uuid {
@@ -361,10 +434,96 @@ async fn phase_g_needs_the_contract_the_review_and_a_waiver() {
     );
 
     active_waiver(&db, &f, review).await;
+    let refused = advance(&db, &f, "g", None).await;
+    assert!(
+        matches!(
+            refused,
+            Err(ArchitectureStoreError::Illegal(
+                ArchitectureRule::StatementOfIntentMissing
+            ))
+        ),
+        "phase G without a live statement of intent is refused: {refused:?}"
+    );
+
+    // An unlive Statement of Intent does not satisfy the gate; the live one does.
+    statement_of_intent(&db, &f, "draft").await;
+    let refused = advance(&db, &f, "g", None).await;
+    assert!(
+        matches!(
+            refused,
+            Err(ArchitectureStoreError::Illegal(
+                ArchitectureRule::StatementOfIntentMissing
+            ))
+        ),
+        "a draft statement of intent does not close phase G: {refused:?}"
+    );
+    statement_of_intent(&db, &f, "live").await;
     let advanced = advance(&db, &f, "g", None).await;
     assert!(
         advanced.is_ok(),
-        "the live contract, the review and the waiver close phase G: {advanced:?}"
+        "the live delivery contract, the review, the waiver and the live SoI close phase G: {advanced:?}"
+    );
+}
+
+/// #3153 P2: the live profile maps Phase G to `statement_of_intent`; when the Statement of
+/// Intent is missing or unlive the phase advance refuses with `StatementOfIntentMissing`
+/// (`architecture_soi_missing`), never the profile's `ContractNotLive("statement_of_intent")`.
+#[tokio::test]
+async fn phase_g_profile_soi_missing_refuses_as_statement_of_intent_missing() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db, &[("g", 7)]).await;
+    approve_compliance_review_artifact(&db, &f).await;
+
+    let profile = upsert_with_contract_kinds(
+        &db,
+        &f,
+        "live-mapping",
+        json!({}),
+        json!({ "g": "statement_of_intent" }),
+    )
+    .await
+    .expect("insert the profile mapping g -> statement_of_intent");
+    let decision = board_decision(&db, &f, profile.id).await;
+    adopt(&db, &f, &profile, decision)
+        .await
+        .expect("adopt the profile");
+
+    // The design gate's other conditions hold: live delivery contract, its review, and an
+    // active waiver for the non-conformant verdict. Only the SoI is missing.
+    let contract = live_contract(&db, &f).await;
+    let review = compliance_review(&db, &f, contract, "non_conformant").await;
+    active_waiver(&db, &f, review).await;
+
+    let refused = advance(&db, &f, "g", Some("live-mapping")).await;
+    assert!(
+        matches!(
+            refused,
+            Err(ArchitectureStoreError::Illegal(
+                ArchitectureRule::StatementOfIntentMissing
+            ))
+        ),
+        "the live profile's g contract_kinds check must not shadow the SoI refusal: {refused:?}"
+    );
+
+    // A draft SoI is still unlive: the refusal stays StatementOfIntentMissing.
+    statement_of_intent(&db, &f, "draft").await;
+    let refused = advance(&db, &f, "g", Some("live-mapping")).await;
+    assert!(
+        matches!(
+            refused,
+            Err(ArchitectureStoreError::Illegal(
+                ArchitectureRule::StatementOfIntentMissing
+            ))
+        ),
+        "a draft SoI under the profile mapping refuses as StatementOfIntentMissing: {refused:?}"
+    );
+
+    // A live SoI satisfies both the Phase-G gate and the profile's required-kind check.
+    statement_of_intent(&db, &f, "live").await;
+    let advanced = advance(&db, &f, "g", Some("live-mapping")).await;
+    assert!(
+        advanced.is_ok(),
+        "the live profile plus a live SoI closes phase G: {advanced:?}"
     );
 }
 
@@ -667,4 +826,195 @@ async fn migration_0168_uml_class_and_sequence_is_idempotent() {
     .await
     .expect("count the seeded key");
     assert_eq!(class_diagram, 1, "0168 is not idempotent");
+}
+
+/// ADMP2.1 — an approved principles catalogue cites an approved architecture-board decision
+/// naming it (subject_kind `artifact`, subject_id the artefact, recorded by an active non-stub
+/// board), and approval validates a cited decision.
+#[tokio::test]
+async fn principles_catalog_needs_a_subject_bound_board_decision() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db, &[]).await;
+    let type_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM artifact_type
+          WHERE tenant_id = $1 AND key = 'principles_catalog'
+            AND phase_code = 'preliminary'
+          ORDER BY plateau LIMIT 1",
+    )
+    .bind(f.tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("a principles_catalog type");
+    let approved_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_artifact
+            (tenant_id, project_id, artifact_type_id, phase_code, plateau, artifact_kind,
+             title, status)
+         VALUES ($1, $2, $3, 'preliminary', 'psa', 'principles_catalog', 'PF-1', 'approved')
+         RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.project)
+    .bind(type_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert an approved principles catalogue");
+
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let missing = architecture::principles_catalogs_missing_board_decision_tx(&mut tx, f.tenant)
+        .await
+        .expect("read missing decisions");
+    assert_eq!(
+        missing,
+        vec![approved_id],
+        "an unbound approved catalogue must be reported"
+    );
+
+    // An approval recorded by a stub board does not satisfy the rule.
+    let stub: Uuid = sqlx::query_scalar(
+        "INSERT INTO governance_body
+            (tenant_id, kind, key, name, charter, commissioning_authority, decision_limits,
+             members, status)
+         VALUES ($1, 'architecture_board', 'stub-board', 'Stub Board', 'Decides',
+                 '', '{}'::jsonb, '[]'::jsonb, 'active')
+         RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert a stub board");
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, meta)
+         VALUES ($1, 'architecture_board', 'architecture_board', 'approved', 1, $2)",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(json!({
+        "body_id": stub,
+        "subject_kind": "artifact",
+        "subject_id": approved_id.to_string(),
+    }))
+    .execute(&mut *tx)
+    .await
+    .expect("insert the stub decision");
+    let missing = architecture::principles_catalogs_missing_board_decision_tx(&mut tx, f.tenant)
+        .await
+        .expect("read missing decisions");
+    assert_eq!(
+        missing,
+        vec![approved_id],
+        "a stub board's decision must not count"
+    );
+
+    // A complete active board's approved decision naming the artefact satisfies it.
+    let body: Uuid = sqlx::query_scalar(
+        "INSERT INTO governance_body
+            (tenant_id, kind, key, name, charter, commissioning_authority, decision_limits,
+             members, status)
+         VALUES ($1, 'architecture_board', 'conveyor-architecture-board',
+                 'Conveyor Architecture Board', 'Governs the architecture', 'Programme owner',
+                 $2, $3, 'active')
+         RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(json!({ "approves": ["principles_catalog"] }))
+    .bind(json!([{ "role": "chief architect" }]))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the complete board");
+    let decision: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, meta)
+         VALUES ($1, 'architecture_board', 'architecture_board', 'approved', 1, $2)
+         RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(json!({
+        "body_id": body,
+        "subject_kind": "artifact",
+        "subject_id": approved_id.to_string(),
+    }))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the subject-bound decision");
+    let missing = architecture::principles_catalogs_missing_board_decision_tx(&mut tx, f.tenant)
+        .await
+        .expect("read missing decisions");
+    assert!(
+        missing.is_empty(),
+        "the subject-bound decision did not satisfy: {missing:?}"
+    );
+
+    // Approving a principles catalogue with a decision about something else is refused.
+    let draft: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_artifact
+            (tenant_id, project_id, artifact_type_id, phase_code, plateau, artifact_kind,
+             title, status)
+         VALUES ($1, $2, $3, 'preliminary', 'psa', 'principles_catalog', 'PF-1 draft', 'draft')
+         RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.project)
+    .bind(type_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert a draft principles catalogue");
+    let refused =
+        architecture::approve_artifact_tx(&mut tx, f.tenant, draft, 1, f.reviewer, Some(decision))
+            .await;
+    assert!(
+        matches!(
+            refused,
+            Err(ArchitectureStoreError::Illegal(
+                ArchitectureRule::ArtifactBoardDecisionRequired
+            ))
+        ),
+        "a decision about another artefact approved the catalogue: {refused:?}"
+    );
+    tx.rollback().await.expect("rollback");
+}
+
+/// A cancelled earlier phase node blocks a later phase's advance, exactly as it blocks the
+/// snapshot's phase_progress: only an accepted earlier node lets a later phase advance.
+#[tokio::test]
+async fn a_cancelled_earlier_phase_node_blocks_advance() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db, &[("preliminary", 0), ("a", 1), ("b", 2)]).await;
+    sqlx::query(
+        "UPDATE wbs_node SET status = 'cancelled'
+          WHERE tenant_id = $1 AND project_id = $2 AND kind = 'phase'
+            AND meta->>'phase_code' = 'preliminary'",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.project)
+    .execute(&db.super_pool)
+    .await
+    .expect("cancel the Preliminary phase node");
+    let profile = upsert(&db, &f, "adopted", json!({}))
+        .await
+        .expect("insert the adopted draft");
+    let decision = board_decision(&db, &f, profile.id).await;
+    adopt(&db, &f, &profile, decision)
+        .await
+        .expect("adopt the profile");
+    approve_standard_artifact(&db, &f, "b", "business_capability_map").await;
+
+    let refused = advance(&db, &f, "b", None).await;
+    assert!(
+        matches!(
+            &refused,
+            Err(ArchitectureStoreError::Illegal(
+                ArchitectureRule::PhaseOutOfOrder { current, .. }
+            )) if current == "preliminary"
+        ),
+        "a cancelled earlier phase did not block the advance: {refused:?}"
+    );
+    let b_status: String = sqlx::query_scalar(
+        "SELECT status FROM wbs_node
+          WHERE tenant_id = $1 AND project_id = $2 AND kind = 'phase'
+            AND meta->>'phase_code' = 'b'",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read the b node");
+    assert_eq!(b_status, "open", "a refused advance must leave b open");
 }

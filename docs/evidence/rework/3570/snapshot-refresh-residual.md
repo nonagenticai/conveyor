@@ -89,3 +89,19 @@ the §5 page figures and the count/date pins), `project:T16` is PROVEN on the re
 and the evidence pack is `docs/evidence/rework/3590/snapshot-refresh/`. After merge,
 `design-pack-publish` on main installs the staging `refs/heads/design-pack-data` bundle (the same
 commit) and tags the merge commit `design-pack-data-at/<merge-sha>`.
+
+## Second refresh (2026-12-24, issue #3610)
+
+Resolved again after the superseding T14 closure review `01a2a8a6-afd1-73dc-a449-4c14c70c5d07`
+(16 published / 1 draft toolkits, 438 rows / 324 zero-use) was published live on 2026-12-24: a
+fresh design-pack-data bundle `17b17c4c6d95654f2860947aed115ffb9c149cbf` (manifest sha256
+`777e361e25e2e02db10e26822ac1cd3207140f059c1858ba2d6bcc550e4b1820`, generated_at
+2026-12-24T15:24:35.500425+00:00, git_sha `e4cf308a0d36703257601af4cb2479f18fb95129`, migration
+277 `tenant removal`, 2,220 outputs, 82 projects, 315 governed assets) was built read-only from
+the live primary, staged on `refs/heads/design-pack-data`, pinned in
+`docs/evidence/design-pack-snapshot-pin.json` (issue `#3610`) and installed from the pin. The
+derived records were regenerated from it — claims (3,674 rows / 2,220 outputs; the superseding T14
+review output is UNPROVEN `#2997`), the wave-2 receipts, T13 output provenance, the study snapshot
+2026-12-24, page §5 figures, shortcut register, `PROGRAMME-PROGRESS.md` and the count/date pins.
+The evidence pack is `docs/evidence/rework/3610/snapshot-refresh/`. The #3590 resolution above
+stays recorded (bundle `4a205e3633cd04ed4fc63a79fd34c974c79fcebe`).

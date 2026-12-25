@@ -206,6 +206,290 @@ pub fn capture_claim_text(capture_body: &str) -> Option<String> {
     line_fallback.or(any_fallback)
 }
 
+/// A deterministic, document-derived claim sentence for a `repo_path` brief artefact.
+///
+/// `selector` is the optional section suffix from the brief artefact (for example
+/// `§4.7 computed queues` or `§1 Presence`). When it names a heading in `body`, only that
+/// section's prose is considered and sentences sharing the selector's distinctive label terms
+/// are preferred (so a brief naming `§4.7 computed queues` selects the document's computed-queue
+/// statement rather than an unrelated opening sentence). The returned text is cleaned Markdown
+/// prose drawn from the document; nothing is invented when the document carries no usable line.
+pub fn repo_document_claim_text(body: &str, selector: Option<&str>) -> Option<String> {
+    let body = body.trim();
+    if body.is_empty() {
+        return None;
+    }
+    let scope = selector
+        .and_then(|selector| repo_section_text(body, selector))
+        .unwrap_or_else(|| body.to_owned());
+    let wanted = selector_distinctive_terms(selector);
+    let candidates = repo_claim_candidates(&scope);
+    if candidates.is_empty() {
+        return capture_claim_text(&scope).or_else(|| capture_claim_text(body));
+    }
+    let mut best: Option<(usize, usize, String)> = None;
+    for candidate in candidates.iter() {
+        let lower = candidate.to_ascii_lowercase();
+        let tokens: Vec<String> = lower
+            .split(|character: char| !character.is_alphanumeric() && character != '\'')
+            .map(str::to_owned)
+            .collect();
+        let score = wanted
+            .iter()
+            .filter(|term| {
+                tokens
+                    .iter()
+                    .any(|token| token == *term || token_matches(term, token))
+            })
+            .count();
+        let words = candidate.split_whitespace().count();
+        // Prefer candidates matching the brief section label, then a substantive sentence that
+        // carries terminal punctuation, then document order.
+        let sentence_bonus = usize::from(
+            candidate.contains('.') || candidate.contains('!') || candidate.contains('?'),
+        );
+        let key = (score, sentence_bonus + words.min(30));
+        if best
+            .as_ref()
+            .is_none_or(|(best_score, best_bonus, _)| key > (*best_score, *best_bonus))
+        {
+            best = Some((key.0, key.1, candidate.clone()));
+        }
+    }
+    best.map(|(_, _, text)| text)
+        .or_else(|| capture_claim_text(&scope))
+        .or_else(|| capture_claim_text(body))
+}
+
+/// Frame a document-derived claim with the requirement/design attribution its metadata requires.
+///
+/// A requirement or adopted specification records a requirement, not a built state; a design
+/// record proposes a design. Adding the attribution keeps the claim honest for the review
+/// requirement-vs-built guard and the article writer's status-fidelity prompt.
+pub fn frame_repo_claim(claim: &str, metadata: &CaptureMetadata) -> String {
+    let claim = claim.trim();
+    if claim.is_empty() {
+        return String::new();
+    }
+    if metadata.status_is_requirement() {
+        let status = metadata.status.as_deref().unwrap_or("adopted");
+        return format!(
+            "The {status} specification records a requirement, not a built state: {claim}"
+        );
+    }
+    if metadata.status_is_unbuilt() {
+        let status = metadata.status.as_deref().unwrap_or("design");
+        if status.to_ascii_lowercase().contains("design") {
+            return format!("The {status} record states: {claim}");
+        }
+        return format!("The {status} design record states: {claim}");
+    }
+    claim.to_owned()
+}
+
+/// The text of the Markdown section `selector` names in `body`, from its heading to the next
+/// heading of the same or a higher level. Returns `None` when no heading matches.
+fn repo_section_text(body: &str, selector: &str) -> Option<String> {
+    let selector = selector.trim();
+    let id = selector_section_id(selector);
+    let label_terms = selector_distinctive_terms(Some(selector));
+    let lines: Vec<&str> = body.lines().collect();
+    let mut start: Option<(usize, usize)> = None;
+    for (index, line) in lines.iter().enumerate() {
+        let trimmed = line.trim_start();
+        if !trimmed.starts_with('#') {
+            continue;
+        }
+        let level = trimmed
+            .chars()
+            .take_while(|character| *character == '#')
+            .count();
+        let heading = trimmed.trim_start_matches('#').trim();
+        let heading_lower = heading.to_ascii_lowercase();
+        let matches = id.as_deref().is_some_and(|id| {
+            heading
+                .split(|character: char| !character.is_alphanumeric() && character != '.')
+                .any(|token| token.trim_matches('.') == id)
+        }) || (id.is_none()
+            && !label_terms.is_empty()
+            && label_terms
+                .iter()
+                .any(|term| heading_lower.contains(term.as_str())));
+        match start {
+            None => {
+                if matches {
+                    start = Some((index, level));
+                }
+            }
+            Some((start_index, start_level)) => {
+                if level <= start_level {
+                    return Some(lines[start_index..index].join("\n"));
+                }
+            }
+        }
+    }
+    start.map(|(start_index, _)| lines[start_index..].join("\n"))
+}
+
+fn selector_section_id(selector: &str) -> Option<String> {
+    let selector = selector.trim();
+    let after = selector
+        .strip_prefix('§')
+        .or_else(|| selector.strip_prefix("section "))
+        .or_else(|| selector.strip_prefix("Section "))?;
+    let token: String = after
+        .trim_start()
+        .chars()
+        .take_while(|character| {
+            character.is_ascii_alphanumeric() || *character == '.' || *character == '-'
+        })
+        .collect();
+    (!token.is_empty()).then_some(token)
+}
+
+/// Distinctive label terms in a brief section selector (for example `computed`, `queues` for
+/// `§4.7 computed queues`), excluding the section number and stopwords.
+fn selector_distinctive_terms(selector: Option<&str>) -> Vec<String> {
+    let Some(selector) = selector else {
+        return Vec::new();
+    };
+    let mut terms = Vec::new();
+    for raw in selector.split(|character: char| !character.is_alphanumeric()) {
+        let token = raw.to_ascii_lowercase();
+        if token.chars().count() < 3
+            || token.chars().all(|character| character.is_ascii_digit())
+            || is_stopword(&token)
+            || matches!(token.as_str(), "section" | "heading" | "locator")
+            || terms.iter().any(|existing| existing == &token)
+        {
+            continue;
+        }
+        terms.push(token);
+    }
+    terms
+}
+
+/// Clean non-heading prose and table-row candidates drawn from a document section.
+fn repo_claim_candidates(scope: &str) -> Vec<String> {
+    let mut candidates = Vec::new();
+    let mut in_code_fence = false;
+    for line in scope.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with("```") {
+            in_code_fence = !in_code_fence;
+            continue;
+        }
+        if in_code_fence || trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        // Document metadata headers (status/date/repo/port) are not claims about the subject.
+        let lower = trimmed.to_ascii_lowercase();
+        if lower.starts_with("**date:**")
+            || lower.starts_with("**status:**")
+            || lower.starts_with("**repo:**")
+            || lower.starts_with("**host:**")
+            || lower.starts_with("**port:**")
+            || lower.starts_with("**relationship to")
+            || lower.starts_with("status:")
+        {
+            continue;
+        }
+        let cleaned_line = if trimmed.starts_with('|') {
+            let cells: Vec<String> = trimmed
+                .trim_matches('|')
+                .split('|')
+                .map(|cell| clean_markdown(cell.trim()))
+                .filter(|cell| {
+                    !cell.is_empty()
+                        && !cell.chars().all(|character| matches!(character, '-' | ':'))
+                })
+                .collect();
+            if cells.is_empty() {
+                continue;
+            }
+            cells.join("; ")
+        } else {
+            let stripped = trimmed
+                .trim_start_matches(['-', '*', '>', '+'])
+                .trim_start()
+                .trim_start_matches(|character: char| character.is_ascii_digit())
+                .trim_start_matches(['.', ')'])
+                .trim_start();
+            clean_markdown(stripped)
+        };
+        if cleaned_line.split_whitespace().count() < 4
+            || crate::claim_map::process_leak_reason(&cleaned_line).is_some()
+        {
+            continue;
+        }
+        for sentence in split_sentences(&cleaned_line) {
+            let words = sentence.split_whitespace().count();
+            if words >= 4 && crate::claim_map::process_leak_reason(&sentence).is_none() {
+                candidates.push(sentence);
+            }
+        }
+        if trimmed.starts_with('|')
+            && !candidates.last().is_some_and(|last| last == &cleaned_line)
+            && cleaned_line.split_whitespace().count() >= 4
+        {
+            candidates.push(cleaned_line);
+        }
+    }
+    candidates
+}
+
+fn clean_markdown(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars().peekable();
+    while let Some(character) = chars.next() {
+        match character {
+            '*' | '`' => {}
+            '\\' => {
+                if let Some(next) = chars.next() {
+                    out.push(next);
+                }
+            }
+            _ => out.push(character),
+        }
+    }
+    out.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn split_sentences(text: &str) -> Vec<String> {
+    let characters: Vec<char> = text.chars().collect();
+    let mut sentences = Vec::new();
+    let mut start = 0usize;
+    let mut index = 0usize;
+    while index < characters.len() {
+        let character = characters[index];
+        if matches!(character, '.' | '!' | '?') {
+            let at_boundary = characters
+                .get(index + 1)
+                .is_none_or(|next| next.is_whitespace());
+            // A decimal or a file-extension dot does not end a sentence.
+            let previous_digit = index > 0 && characters[index - 1].is_ascii_digit();
+            let next_digit = characters
+                .get(index + 1)
+                .is_some_and(|next| next.is_ascii_digit());
+            if at_boundary && !(character == '.' && (previous_digit || next_digit)) {
+                let sentence: String = characters[start..=index].iter().copied().collect();
+                let sentence = sentence.trim();
+                if !sentence.is_empty() {
+                    sentences.push(sentence.to_owned());
+                }
+                start = index + 1;
+            }
+        }
+        index += 1;
+    }
+    let sentence: String = characters[start..].iter().copied().collect();
+    let sentence = sentence.trim();
+    if !sentence.is_empty() {
+        sentences.push(sentence.to_owned());
+    }
+    sentences
+}
+
 /// The minimum number of distinctive terms a claim must share with a capture sentence before it
 /// counts as a substantive claim drawn from that capture.
 const MIN_SUBSTANTIVE_CAPTURE_TERMS: usize = 3;

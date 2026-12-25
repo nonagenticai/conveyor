@@ -1,10 +1,11 @@
-//! `conveyor-uml-2.5.1-v1` — the 10 element kinds and 9 relationship kinds this application
+//! `conveyor-uml-2.5.1-v1` — the 25 element kinds and 9 relationship kinds this application
 //! accepts from UML 2.5.1.
 //!
-//! fr's `lib/modeling/uml.ts` lists **25** UML kinds. This profile takes 10; the other 15
-//! (activity, state-machine and deployment constructs, most behaviour kinds) are deferred
-//! together with the three diagram families that would need them. Adding a kind here is a
-//! data change; adding a *family* means revisiting the exchange format as well.
+//! S08 §7.2 records fr's `lib/modeling/uml.ts` (`UML_KIND_LABEL`) as the 25-kind source. That
+//! source is not present in this repository; the 15 activity, state-machine and deployment
+//! constructs deferred on 2026-11-08 take their standard UML 2.5.1 metaclass names (S08 §7.2
+//! completion record, 2026-12-23). All 25 kinds are here; OCL, profiles and stereotypes
+//! beyond `meta.stereotype` stay out of scope.
 //!
 //! Diagram kinds are not `model_view.kind` — that column holds one of three values and is
 //! CHECKed by the database. The specific UML diagram is `model_view.meta.diagram_kind`, and
@@ -52,6 +53,69 @@ pub static ELEMENT_KINDS: &[ElementKind] = &[
     },
     ElementKind {
         kind: "lifeline",
+        layer: None,
+    },
+    // Activity constructs (UML 2.5.1 Activities): the 7 previously deferred kinds.
+    ElementKind {
+        kind: "activity",
+        layer: None,
+    },
+    ElementKind {
+        kind: "action",
+        layer: None,
+    },
+    ElementKind {
+        kind: "initial_node",
+        layer: None,
+    },
+    ElementKind {
+        kind: "final_node",
+        layer: None,
+    },
+    ElementKind {
+        kind: "decision_node",
+        layer: None,
+    },
+    ElementKind {
+        kind: "fork_node",
+        layer: None,
+    },
+    ElementKind {
+        kind: "join_node",
+        layer: None,
+    },
+    // State-machine constructs (UML 2.5.1 StateMachines): 4 deferred kinds.
+    ElementKind {
+        kind: "state_machine",
+        layer: None,
+    },
+    ElementKind {
+        kind: "state",
+        layer: None,
+    },
+    ElementKind {
+        kind: "pseudostate",
+        layer: None,
+    },
+    ElementKind {
+        kind: "final_state",
+        layer: None,
+    },
+    // Deployment constructs (UML 2.5.1 Deployments): 4 deferred kinds.
+    ElementKind {
+        kind: "node",
+        layer: None,
+    },
+    ElementKind {
+        kind: "device",
+        layer: None,
+    },
+    ElementKind {
+        kind: "artifact",
+        layer: None,
+    },
+    ElementKind {
+        kind: "deployment",
         layer: None,
     },
 ];
@@ -115,8 +179,20 @@ pub static RELATIONSHIP_KINDS: &[RelationshipKind] = &[
 /// The `model_view.kind` values this language accepts.
 pub static VIEW_KINDS: &[&str] = &["diagram", "uml_diagram"];
 
-/// The five UML diagram families, carried in `model_view.meta.diagram_kind`.
-pub static DIAGRAM_KINDS: &[&str] = &["class", "package", "component", "use_case", "sequence"];
+/// The eight UML diagram families, carried in `model_view.meta.diagram_kind`.
+///
+/// `activity`, `state_machine` and `deployment` complete the five families kept on 2026-11-08;
+/// each is the home of the deferred element kinds above.
+pub static DIAGRAM_KINDS: &[&str] = &[
+    "class",
+    "package",
+    "component",
+    "use_case",
+    "sequence",
+    "activity",
+    "state_machine",
+    "deployment",
+];
 
 /// The frozen profile. `language_version` is the UML version, not this table's.
 pub static PROFILE: Profile = Profile {

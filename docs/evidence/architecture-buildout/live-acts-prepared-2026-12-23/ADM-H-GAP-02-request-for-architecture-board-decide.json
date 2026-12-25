@@ -1,0 +1,34 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.board_decide",
+  "subject_gap": "ADM-H-GAP-02",
+  "request": {
+    "subject_kind": "contract",
+    "evidence": [
+      {
+        "phase_code": "h",
+        "kind": "request_for_architecture"
+      }
+    ]
+  },
+  "proposed": [
+    {
+      "field": "body_id",
+      "placeholder": "PLACEHOLDER — Architecture Board governance_body id (architecture.board_list kind architecture_board); not invented"
+    },
+    {
+      "field": "subject_id",
+      "placeholder": "PLACEHOLDER — id of the request_for_architecture contract returned by architecture.contracts_request; not invented"
+    },
+    {
+      "field": "decision",
+      "placeholder": "PLACEHOLDER — approved or rejected by the Board; not decided in this pack"
+    }
+  ],
+  "notes": "Prepared Architecture Board decision on the contract. For a delivery_contract the returned approval_id is required on architecture.contracts_approve; no decision or approval is claimed (live-pending).",
+  "sources": [
+    "docs/plans/architecture/preliminary/governance-baseline.md §5",
+    "crates/actions/src/architecture.rs"
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "schema": "merqi/tenant-b-strategy-content-package/v1",
+  "version": 1,
+  "status": "local-definitions-live-pending",
+  "subject": "raisemytickets",
+  "tenant": {
+    "role": "B",
+    "slug": "raisemyticket",
+    "site_slug": "raisemytickets"
+  },
+  "package": "docs/plans/merqi/M8/tenant-b",
+  "files": [
+    {
+      "path": "README.md",
+      "role": "package index, grounding rule, action mapping and verify command",
+      "sha256": "0c242f29a731a6d6c6d88df1e6a9627a7149b5d9e4aabcd9bc08ce9f47c7f468"
+    },
+    {
+      "path": "strategy.md",
+      "role": "human-readable raisemytickets strategy + brand set (version 1)",
+      "sha256": "2786b28afe78fc20f7734a98d89eb804e8c9ef51340ad34593caa7e984f4c8fb"
+    },
+    {
+      "path": "strategy-set.json",
+      "role": "machine-readable versioned strategy set: positioning, ICP, personas, claims, messaging, brand identity",
+      "sha256": "072afcb3ecb62d5af1542609cee91dbadc3ce9426c591c2959da6e6c009ed152"
+    },
+    {
+      "path": "brand-facts.json",
+      "role": "recorded brand facts and provenance traced to published repository sources, with unavailable fields recorded as GAPs",
+      "sha256": "c09954e93d5ee2bfbe4d749743ed722857727cda3f3a64e7b9433462b156907d"
+    },
+    {
+      "path": "evidence.md",
+      "role": "live-pending owner acts evidence record (documents.* / strategy.* authoring and person approvals)",
+      "sha256": "9f438adf4f99f09c72e632ed6e67000b8d55e8f3096b390dd17270a78ed5bcce"
+    },
+    {
+      "path": "evidence.json",
+      "role": "machine-readable live-pending owner acts evidence record read by the local harness",
+      "sha256": "a0ce60488b07420e23005803f157fbea175f66c71ab671796d0bf76246ce3ee5"
+    }
+  ],
+  "live_pending": {
+    "authoring": "evidence.json#/live_authoring",
+    "person_approvals": "evidence.json#/person_approvals",
+    "decisions": "evidence.json#/live_pending_decisions",
+    "live_run": "evidence.json#/live_run"
+  },
+  "requires": [
+    "docs/plans/merqi/M8/strategy-capability.md",
+    "docs/plans/merqi/wave-e/client-tenant-campaigns.md",
+    "crates/actions/src/strategy.rs",
+    "docs/design/data/actions.json"
+  ]
+}

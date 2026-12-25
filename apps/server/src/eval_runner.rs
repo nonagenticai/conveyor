@@ -31,7 +31,10 @@ use std::time::Duration;
 use chrono::Utc;
 use conveyor_actions::eval::runs::{CASE_JOB_KIND, REGRADE_JOB_KIND};
 use conveyor_actions::invoke::{Authority, HandlerCtx, InvokeRequest, UsageContext, invoke};
-use conveyor_actions::prompt::{PromptError, compile_for_audit_with_manifest};
+use conveyor_actions::prompt::{
+    PromptError, compile_for_audit_with_manifest, compile_for_eval_with_manifest,
+    eval_input_has_prompt_facts, prompt_facts_from_eval_input,
+};
 use conveyor_actions::registry::registry;
 use conveyor_actions::workflow::agent::run_step;
 use conveyor_auth::Role;
@@ -155,6 +158,7 @@ pub async fn run_case(
             tenant,
             &eval,
             &run.environment,
+            &case.input,
             &request,
             run_id,
             case_id,
@@ -356,9 +360,11 @@ struct PromptIdentity {
 /// Compile a prompt subject's pinned recipe and build its `completions.create` request.
 ///
 /// `environment.prompt` is the round's snapshot (the climb's bound target when one exists);
-/// `eval.prompt_ref` is the fallback for an ordinary start. v1 uses the audit compiler, which
-/// accepts literal all-`System` recipes and refuses a fact-bearing recipe by name: a fact-bearing
-/// prompt is measured through a bound `agent.run`, not through defaults the recipe never ran on.
+/// `eval.prompt_ref` is the fallback for an ordinary start. Literal all-`System` recipes keep the
+/// audit compiler. A fact-bearing recipe compiles only when the case input carries `prompt_facts`
+/// (via `compile_for_eval_with_manifest`, which also accepts a `draft` candidate version); with no
+/// facts supplied its `AuditNeedsRunFacts` refusal stays the typed
+/// `prompt_fact_bearing_unsupported` error.
 ///
 /// A successful compile records its context manifest anchored to the eval run with the
 /// `(case, rep, attempt)` slot **before** the model call (AP-07/AP-08). A refusal or compile
@@ -370,6 +376,7 @@ async fn prompt_subject_request(
     tenant: TenantId,
     eval: &store::eval::Eval,
     environment: &Value,
+    case_input: &str,
     base: &Value,
     run_id: Uuid,
     case_id: Uuid,
@@ -395,9 +402,51 @@ async fn prompt_subject_request(
                 "prompt_unresolved: the prompt subject names no prompt_ref".to_owned(),
             )
         })?;
-    let compiled = compile_for_audit_with_manifest(pool, tenant, &pin)
-        .await
-        .map_err(prompt_compile_failure)?;
+    let case_value: Value = serde_json::from_str(case_input.trim()).unwrap_or(Value::Null);
+    let supplied_facts =
+        eval_input_has_prompt_facts(&case_value).then(|| prompt_facts_from_eval_input(&case_value));
+    let compiled = match compile_for_audit_with_manifest(pool, tenant, &pin).await {
+        Ok(compiled) => compiled,
+        Err(error @ PromptError::AuditNeedsRunFacts { .. }) => match supplied_facts {
+            Some(facts) => compile_for_eval_with_manifest(pool, tenant, &pin, facts)
+                .await
+                .map_err(prompt_compile_failure)?,
+            None => return Err(prompt_compile_failure(error)),
+        },
+        // A draft version is a hillclimb candidate: the audit compiler refuses non-active pins,
+        // while the eval compiler accepts active or draft and still refuses retired.
+        Err(PromptError::Retired { ref status, .. }) if status.as_str() == "draft" => {
+            match supplied_facts {
+                Some(facts) => compile_for_eval_with_manifest(pool, tenant, &pin, facts)
+                    .await
+                    .map_err(prompt_compile_failure)?,
+                None => {
+                    let fact_bearing = conveyor_actions::prompt::prompt_has_non_system_sections(
+                        pool, tenant, &pin,
+                    )
+                    .await
+                    .map_err(prompt_compile_failure)?;
+                    if fact_bearing {
+                        return Err((
+                            FailureClass::Harness,
+                            format!(
+                                "prompt_fact_bearing_unsupported: prompt {pin:?} carries fact-bearing sections and the eval case supplies no prompt_facts"
+                            ),
+                        ));
+                    }
+                    compile_for_eval_with_manifest(
+                        pool,
+                        tenant,
+                        &pin,
+                        conveyor_domain::prompt::PromptFacts::default(),
+                    )
+                    .await
+                    .map_err(prompt_compile_failure)?
+                }
+            }
+        }
+        Err(error) => return Err(prompt_compile_failure(error)),
+    };
     let conveyor_actions::prompt::CompiledWithManifest { prompt, manifest } = compiled;
     let identity = PromptIdentity {
         prompt_ref: format!("{}@{}", prompt.key, prompt.version),
@@ -493,6 +542,7 @@ fn prompt_compile_failure(error: PromptError) -> (FailureClass, String) {
         PromptError::AuditNeedsRunFacts { .. } => "prompt_fact_bearing_unsupported",
         PromptError::Empty(_) => "prompt_empty",
         PromptError::BudgetExceeded { .. } => "prompt_over_budget",
+        PromptError::PrepareRefused { .. } => "prompt_prepare_refused",
         PromptError::Store(_) => "prompt_store_error",
         PromptError::Knowledge(_) => "prompt_knowledge_error",
         PromptError::SeatNoPromptRef { .. } => "prompt_seat_no_prompt_ref",

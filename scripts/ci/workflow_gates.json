@@ -78,6 +78,11 @@
       "reason": "Manual workflow_dispatch read-only smoke only; produces no required context.",
       "required_contexts": []
     },
+    "merge-flow.yml": {
+      "class": "non-pr-event",
+      "reason": "Runs on main push, schedule and workflow_dispatch only; posts conflict comments, non-required merge-conflict check runs and enqueues required-green PRs; produces no required context.",
+      "required_contexts": []
+    },
     "parity.yml": {
       "class": "pr-path-non-required",
       "reason": "Runs on a path-filtered pull_request for parity/** and workflow_dispatch; produces no required status context.",

@@ -41,16 +41,21 @@ The fabric primitives that exist at `main@2d21f4d61a`:
 | status, list, tree | `runs.get`/`runs.list`; the process run trace | **exists** | — |
 | cancel | `runs.cancel` (status-guarded transition) | **exists** | — |
 | nudge / re-queue | `runs.nudge` | **exists** | — |
-| pause and resume | the `waiting_approval` state + the approvals gate (a run resumes on approval); an explicit pause checkpoint | **partial** — approval-gated resume exists; a free pause is a gap | fabric-run |
-| checkpoints and restart plan | a step checkpoint record + a restart plan derived from the process run trace | **gap** | fabric-run |
-| regenerate a stage | a new run (or a new process run) from the same work package with the stage's input; never an in-place mutation | **gap** | fabric-run |
+| pause and resume | `runs.pause` / `runs.resume` for the free pause over the existing `run` row (`running ↔ waiting_approval`, no approval row); `approvals.decide` remains the gated resume | **locally built source** (WP-M6M2) — preflight pending; live-pending; the approval-gated path is unchanged | WP-M6M2 |
+| checkpoints and restart plan | `runs.checkpoints_get`, `runs.checkpoints_edit` and `runs.restart_plan` over the `run_step` attempt rows of the run trace | **exists** — a checkpoint is the `run_step` attempt row; the restart plan is a read-only preview | — |
+| regenerate a stage | `runs.regenerate` starts a new root process run on the same card from the source run's pinned process version through `process_runs.start`; never an in-place mutation | **locally built source** (WP-M6M2) — preflight pending; live-pending | WP-M6M2 |
 | regenerate-clip / renarrate-clip / reorder / apply-edits | `studio.timeline.*` and the M5V proposal/timeline actions | **on the M5V lane (#1749), not on main** | #1749 |
 | stage I/O and step results | the process run trace (`step`, `trace` internals) and the run step outputs | **exists** | — |
 | events / SSE | the run and process events on the event bus; the clients' story feed | **exists** (events emitted); the content surface consumes them via #2064 | #2064 / fabric-run |
 
-The gap rows are the fabric-run unit's build content. It adds **actions over the existing run and
-process tables** — a checkpoint record, a restart plan and a regenerate request — not a scheduler:
-the worker and the run queue stay the only execution path.
+The remaining gap rows are closed locally by WP-M6M2 in `crates/actions/src/m6_reads.rs`
+(`runs.pause`, `runs.resume`, `runs.regenerate`) and reuse the existing checkpoint/restart reads
+(`runs.checkpoints_get`, `runs.checkpoints_edit`, `runs.restart_plan`) in
+`crates/actions/src/control/runs.rs`. They add **actions over the existing run and process
+tables**, not a scheduler: the worker and the run queue stay the only execution path. The local
+build is preflight pending and live-pending; no live pause, resume or regeneration is claimed.
+Checkpoint and restart-plan rows are now **exists** (not gaps): `run_step` attempt rows are the
+checkpoint record and `runs.restart_plan` derives the restart preview without writing.
 
 ## 3. Project type → process → run
 

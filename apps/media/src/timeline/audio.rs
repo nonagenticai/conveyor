@@ -163,6 +163,7 @@ fn delivery_arguments_for(
     output: &Path,
     gain_db: f64,
     true_peak_db: f64,
+    duration_seconds: f64,
 ) -> Vec<String> {
     vec![
         "-y".to_string(),
@@ -187,6 +188,10 @@ fn delivery_arguments_for(
         "48000".to_string(),
         "-ac".to_string(),
         "2".to_string(),
+        // #3587: the mastered container ends exactly at the plan duration; without this the
+        // per-chapter AAC priming/padding leaves the film a few frames past the plan.
+        "-t".to_string(),
+        format!("{duration_seconds:.6}"),
         "-movflags".to_string(),
         "+faststart".to_string(),
         "-f".to_string(),
@@ -201,8 +206,9 @@ async fn encode_delivery(
     output: &Path,
     gain_db: f64,
     true_peak_db: f64,
+    duration_seconds: f64,
 ) -> Result<(), CapabilityError> {
-    let arguments = delivery_arguments_for(input, output, gain_db, true_peak_db);
+    let arguments = delivery_arguments_for(input, output, gain_db, true_peak_db, duration_seconds);
     let finished = process::run("ffmpeg", &arguments).await?;
     if !finished.ok() {
         return Err(failed(format!(
@@ -217,7 +223,11 @@ async fn encode_delivery(
 /// The silent master's arguments: the film's picture copied and a canonical 48 kHz stereo AAC
 /// silence track generated for the picture's duration. No loudnorm gain is computed, so a silent
 /// film can never ask ffmpeg for an infinite gain.
-fn silent_delivery_arguments_for(input: &Path, output: &Path) -> Vec<String> {
+fn silent_delivery_arguments_for(
+    input: &Path,
+    output: &Path,
+    duration_seconds: f64,
+) -> Vec<String> {
     vec![
         "-y".to_string(),
         "-hide_banner".to_string(),
@@ -243,7 +253,8 @@ fn silent_delivery_arguments_for(input: &Path, output: &Path) -> Vec<String> {
         "48000".to_string(),
         "-ac".to_string(),
         "2".to_string(),
-        "-shortest".to_string(),
+        "-t".to_string(),
+        format!("{duration_seconds:.6}"),
         "-movflags".to_string(),
         "+faststart".to_string(),
         "-f".to_string(),
@@ -253,8 +264,12 @@ fn silent_delivery_arguments_for(input: &Path, output: &Path) -> Vec<String> {
 }
 
 /// Encode the canonical silent delivery for a film with no measurable audio.
-async fn encode_silence(input: &Path, output: &Path) -> Result<(), CapabilityError> {
-    let arguments = silent_delivery_arguments_for(input, output);
+async fn encode_silence(
+    input: &Path,
+    output: &Path,
+    duration_seconds: f64,
+) -> Result<(), CapabilityError> {
+    let arguments = silent_delivery_arguments_for(input, output, duration_seconds);
     let finished = process::run("ffmpeg", &arguments).await?;
     if !finished.ok() {
         return Err(failed(format!(
@@ -271,8 +286,17 @@ pub async fn master(
     input: &Path,
     output: &Path,
     config: &Config,
+    duration_seconds: f64,
 ) -> Result<Loudness, CapabilityError> {
-    master_with_contract(input, output, config, MASTER_LUFS, MASTER_TRUE_PEAK_DB).await
+    master_with_contract(
+        input,
+        output,
+        config,
+        MASTER_LUFS,
+        MASTER_TRUE_PEAK_DB,
+        duration_seconds,
+    )
+    .await
 }
 
 /// Master: measure, apply the measured gain with the limiter, measure the delivery and correct a
@@ -288,10 +312,11 @@ pub async fn master_with_contract(
     _config: &Config,
     master_lufs: f64,
     true_peak_db: f64,
+    duration_seconds: f64,
 ) -> Result<Loudness, CapabilityError> {
     let measurement = measure(input).await?;
     if measurement.is_silent() {
-        encode_silence(input, output).await?;
+        encode_silence(input, output, duration_seconds).await?;
         let delivered = measure(output).await?;
         if !delivered.is_silent() {
             return Err(failed(format!(
@@ -303,7 +328,7 @@ pub async fn master_with_contract(
     }
 
     let gain = gain_to_target_lufs(measurement.integrated_lufs, master_lufs);
-    encode_delivery(input, output, gain, true_peak_db).await?;
+    encode_delivery(input, output, gain, true_peak_db, duration_seconds).await?;
     let delivered = measure(output).await?;
     if delivered.is_silent() {
         return Err(failed(format!(
@@ -323,7 +348,14 @@ pub async fn master_with_contract(
             "the master residual for {input:?} was not finite (gain {gain} dB, residual {residual} dB)"
         )));
     }
-    encode_delivery(input, output, gain + residual, true_peak_db).await?;
+    encode_delivery(
+        input,
+        output,
+        gain + residual,
+        true_peak_db,
+        duration_seconds,
+    )
+    .await?;
     let corrected = measure(output).await?;
     if corrected.is_silent() || !corrected.meets_target(master_lufs, true_peak_db) {
         return Err(failed(format!(
@@ -408,6 +440,7 @@ mod tests {
             Path::new("master.mp4"),
             gain,
             MASTER_TRUE_PEAK_DB,
+            4.0,
         );
         let filter = arguments
             .windows(2)

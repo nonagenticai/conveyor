@@ -3,8 +3,10 @@
 #
 #   # @verify=REG.1 — a scheduled refresh exists and the committed registry is fresh.
 #   #                  REG.1a: .github/workflows/issue-registry.yml regenerates
-#                  docs/design/data/issues.json on a schedule and on push to main, and lands
-#                  the result through one auto-merged PR.
+#                  docs/design/data/issues.json on a schedule and on issue changes (opened,
+#                  edited, closed, reopened) — never on push to main, which made every merged
+#                  refresh spawn the next (#3344), and no label churn (#3332); it lands the
+#                  result through one auto-merged PR.
 #                  REG.1b: the committed registry's provenance.generated_at is within 24 h.
 #   # @verify=REG.2 — every open issue that existed when the registry was generated is an OPEN
 #                  row of the registry (issues opened after its stamp are the next refresh's).
@@ -16,6 +18,9 @@
 #   # @verify=REGC.1 — the refresh workflow runs verify-claims.py --projects and stages
 #   #                  docs/evidence/claims.json with the registry in one commit (#3125).
 #   # @verify=REGC.2 — a workflow copy without the claims refresh is refused (#3125).
+#   # @verify=REG.FETCH.1 — the registry transform requests stateReason and the pull sweep
+#   #                  and publishes state_reason/stateReason, merged/mergedAt and linked `prs`
+#   #                  (exercised offline by scripts/ci/tests/fetch_issues_transform.sh).
 #
 # Run: bash scripts/ci/tests/issue_registry_fresh.sh
 set -uo pipefail
@@ -67,14 +72,16 @@ if [ ! -f "$wf" ]; then
 else
   missing=""
   grep -qE '^  schedule:' "$wf" || missing="$missing schedule"
-  grep -qE '^  push:' "$wf" || missing="$missing push"
-  grep -qE 'branches: \[main\]' "$wf" || missing="$missing push-main"
+  grep -qE '^  issues:' "$wf" || missing="$missing issues"
+  grep -qE 'types:.*\bedited\b' "$wf" || missing="$missing issues-edited"
   grep -qF 'scripts/fetch-issues.sh' "$wf" || missing="$missing fetch-issues"
   grep -qF 'docs/design/data/issues.json' "$wf" || missing="$missing issues-json"
   grep -qF 'gh pr create' "$wf" || missing="$missing pr-create"
   grep -qF -- '--auto' "$wf" || missing="$missing auto-merge"
-  if [ -z "$missing" ]; then
-    ok "REG.1a $wf refreshes the registry on schedule + push to main and arms auto-merge"
+  if grep -qE '^  push:' "$wf"; then
+    bad "REG.1a $wf triggers on push: main — a merged refresh PR spawns the next refresh (#3344)"
+  elif [ -z "$missing" ]; then
+    ok "REG.1a $wf refreshes the registry on schedule + issue events (no push: main) and arms auto-merge"
   else
     bad "REG.1a $wf is missing:$missing"
   fi
@@ -250,6 +257,37 @@ if [ "$found" -eq 0 ]; then
   bad "REG.3 no workflow reference was read from the headers"
 fi
 
+# ── REG.FETCH.1 — the transform carries stateReason and linked PR facts ───────────────────────────
+if python3 -I - scripts/fetch-issues.sh <<'PY'
+import sys
+
+script = open(sys.argv[1], encoding="utf-8").read()
+needed = [
+    "stateReason",
+    '"state_reason"',
+    '"stateReason"',
+    "mergedAt",
+    "headRefName",
+    '"prs"',
+    "gh pr list",
+    "gh issue list",
+]
+missing = [token for token in needed if token not in script]
+if missing:
+    print("fetch-issues.sh does not carry: " + ", ".join(missing))
+    sys.exit(1)
+PY
+then
+  ok "REG.FETCH.1 fetch-issues.sh requests stateReason and PR links and publishes both key shapes"
+else
+  bad "REG.FETCH.1 fetch-issues.sh drops stateReason or linked PR facts"
+fi
+if transform_out="$(bash scripts/ci/tests/fetch_issues_transform.sh 2>&1)"; then
+  ok "REG.FETCH.1 the offline transform fixtures pass (stateReason, prs, mergedAt, merged)"
+else
+  bad "REG.FETCH.1 the offline transform fixtures fail: $transform_out"
+fi
+
 # ── REG.4 / REG.5 — least-privilege App token and unparked refresh PR ────────────────────────
 # The 2026-12-19 failure was HTTP 422 from create-github-app-token asking for permissions the
 # installation did not grant. The resolution on main (run 51328922722) grants the App exactly the
@@ -364,6 +402,5 @@ else
   bad "REG.4 $wf is missing"
   bad "REG.5 $wf is missing"
 fi
-
 echo "issue_registry_fresh: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

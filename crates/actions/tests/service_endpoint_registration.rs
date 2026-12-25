@@ -530,7 +530,7 @@ async fn a_video_dialect_and_model_round_trip() {
     let errors = body["errors"].as_array().expect("a field error list");
     assert!(errors.iter().any(|error| {
         error["field"] == "provider"
-            && error["code"] == "invalid_setting"
+            && error["code"] == "invalid_field"
             && error["detail"]
                 .as_str()
                 .is_some_and(|detail| detail.contains("runway"))

@@ -25,15 +25,15 @@
   "relationships": [
     {"key": "r-authority", "kind": "serving", "source": "ac-binding", "target": "ac-broker"},
     {"key": "r-validation", "kind": "flow", "source": "ac-tool", "target": "ac-broker"},
-    {"key": "r-evidence", "kind": "access", "source": "ac-broker", "target": "ac-call"},
-    {"key": "r-separation", "kind": "access", "source": "ac-storage", "target": "node-minio"},
+    {"key": "r-evidence", "kind": "association", "source": "ac-broker", "target": "ac-call"},
+    {"key": "r-separation", "kind": "association", "source": "ac-storage", "target": "node-minio"},
     {"key": "r-alias", "kind": "flow", "source": "ac-aliases", "target": "ac-broker"},
-    {"key": "r-resolve", "kind": "access", "source": "ac-broker", "target": "ac-credentials"},
-    {"key": "r-secrets", "kind": "access", "source": "ac-credentials", "target": "node-secrets"},
-    {"key": "r-store-tool", "kind": "access", "source": "ac-tool", "target": "node-postgres"},
-    {"key": "r-store-toolkit", "kind": "access", "source": "ac-toolkit", "target": "node-postgres"},
-    {"key": "r-store-binding", "kind": "access", "source": "ac-binding", "target": "node-postgres"},
-    {"key": "r-store-call", "kind": "access", "source": "ac-call", "target": "node-postgres"},
+    {"key": "r-resolve", "kind": "association", "source": "ac-broker", "target": "ac-credentials"},
+    {"key": "r-secrets", "kind": "association", "source": "ac-credentials", "target": "node-secrets"},
+    {"key": "r-store-tool", "kind": "association", "source": "ac-tool", "target": "node-postgres"},
+    {"key": "r-store-toolkit", "kind": "association", "source": "ac-toolkit", "target": "node-postgres"},
+    {"key": "r-store-binding", "kind": "association", "source": "ac-binding", "target": "node-postgres"},
+    {"key": "r-store-call", "kind": "association", "source": "ac-call", "target": "node-postgres"},
     {"key": "r-verify", "kind": "flow", "source": "ac-broker", "target": "ac-verify"}
   ],
   "views": [

@@ -115,3 +115,107 @@ test("a read failure is the problem panel", async ({ page }) => {
   await page.goto("/design/adm");
   await expect(page.locator(".problem")).toContainText("the profile read failed");
 });
+
+const BOARD_OPEN_SCHEMA = {
+  type: "object",
+  properties: {
+    kind: { type: "string" },
+    key: { type: "string" },
+    name: { type: "string" },
+    charter: { type: "string" },
+    commissioning_authority: { type: "string" },
+    decision_limits: {},
+    members: {},
+    meeting_type_key: { type: ["string", "null"] },
+  },
+  required: ["key", "name"],
+};
+
+test("Open the Board submits its object and array inputs as valid JSON", async ({ page }) => {
+  const tenant = "00000000-0000-4000-8000-000000000001";
+  const me = {
+    principal: {
+      id: "00000000-0000-4000-8000-000000000002",
+      subject: "dev:alice",
+      display_name: "Alice",
+    },
+    active_tenant: { tenant_id: tenant, slug: "dev", name: "Dev", role: "owner" },
+    memberships: [{ tenant_id: tenant, slug: "dev", name: "Dev", role: "owner" }],
+  };
+  const raw = (route: any, body: unknown) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+  await page.route("**/config.json", (route) =>
+    raw(route, { issuer: "", client_id: "conveyor-game", dev_auth: true }),
+  );
+  await page.route(/\/api\/me$/, (route) => raw(route, me));
+  await page.route(/\/api\/actions$/, (route) =>
+    raw(route, {
+      actions: [
+        "architecture.profile_get",
+        "architecture.board_list",
+        "architecture.contracts_list",
+        "architecture.artifacts_list",
+        "architecture.board_open",
+      ].map((name) => ({
+        name,
+        version: 1,
+        kind: "internal",
+        effect: name === "architecture.board_open" ? "write" : "read",
+      })),
+    }),
+  );
+  await page.route("**/api/actions/actions.describe/invocations", (route: any) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: { input: BOARD_OPEN_SCHEMA, effect: "write", tenancy: "tenant" },
+      }),
+    }),
+  );
+  await page.route("**/api/actions/architecture.profile_get/invocations", (route: any) =>
+    json(route, { profile: PROFILE, standard: [] }),
+  );
+  await page.route("**/api/actions/architecture.board_list/invocations", (route: any) =>
+    json(route, { items: [] }),
+  );
+  await page.route("**/api/actions/architecture.contracts_list/invocations", (route: any) =>
+    json(route, { items: [] }),
+  );
+  await page.route("**/api/actions/architecture.artifacts_list/invocations", (route: any) =>
+    json(route, { items: [] }),
+  );
+  let posted: any = null;
+  await page.route("**/api/actions/architecture.board_open/invocations", async (route: any) => {
+    posted = route.request().postDataJSON();
+    await json(route, {
+      id: "00000000-0000-4000-8000-000000000599",
+      key: "architecture-board",
+      name: "Architecture Board",
+    });
+  });
+
+  await page.goto("/design/adm");
+  await expect(page.getByRole("heading", { name: "ADM", level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: "Open the Board" }).click();
+  const dialog = page.getByRole("dialog", { name: "Open the Board" });
+  await expect(dialog).toBeVisible();
+
+  const limits = dialog.locator('textarea[name="decision_limits"]');
+  const members = dialog.locator('textarea[name="members"]');
+  await expect(limits).not.toHaveValue("[object Object]");
+  await expect(members).not.toHaveValue("[object Object]");
+  expect(JSON.parse(await limits.inputValue())).toEqual({
+    scope: "phase gates, principles and contracts",
+  });
+  expect(JSON.parse(await members.inputValue())).toEqual([{ role: "chief architect" }]);
+
+  await dialog.getByRole("button", { name: "Submit" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(posted?.input?.decision_limits).toEqual({
+    scope: "phase gates, principles and contracts",
+  });
+  expect(posted?.input?.members).toEqual([{ role: "chief architect" }]);
+  expect(posted?.input?.key).toBe("architecture-board");
+  expect(posted?.input?.name).toBe("Architecture Board");
+});

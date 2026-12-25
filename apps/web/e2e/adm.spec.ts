@@ -1,6 +1,25 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { expect, test, type APIRequestContext } from "./fixture";
 
-import { isDevAuth, invoke } from "./helpers";
+import { decideAsReviewer, isDevAuth, invoke, repoRoot } from "./helpers";
+
+/** The embedded PF-1 v5 principles snapshot (`crates/store/src/architecture.rs` includes it):
+ * the preliminary phase gate validates an approved `principles_catalog` against its 33 entries. */
+type PrinciplesSnapshot = {
+  snapshot_sha256: string;
+  entries: { id: string; short_name: string; [key: string]: unknown }[];
+};
+
+function principlesSnapshot(): PrinciplesSnapshot {
+  return JSON.parse(
+    readFileSync(
+      join(repoRoot(), "docs", "architecture", "principles", "catalogue.v5.json"),
+      "utf8",
+    ),
+  ) as PrinciplesSnapshot;
+}
 
 // #566 T18-5 (W5) — the ADM capability is the real T9 screen at its measured destination
 // (`/design/adm` in SPEC_V2 §10.5), not a "not yet live" gate. The fixtures go through the real
@@ -20,6 +39,43 @@ async function project(request: APIRequestContext, title: string): Promise<Proje
     title,
     project_type_code: "delivery",
   });
+}
+
+/** A valid active Architecture Board for the scenario's subject-bound decisions. */
+async function completeBoard(request: APIRequestContext): Promise<string> {
+  const board = await invoke<{ id: string }>(request, "architecture.board_open", {
+    kind: "architecture_board",
+    key: `e2e_adm_board_${Date.now()}_${sequence}`,
+    name: unique("E2E Architecture Board"),
+    charter: "Approve the ADM principles and phase advances in the e2e scenario.",
+    commissioning_authority: "E2E programme board",
+    decision_limits: { approval: "artifacts" },
+    members: [{ role: "chief architect" }],
+  });
+  await invoke(request, "architecture.board_decide", {
+    body_id: board.id,
+    decision: "approved",
+    evidence: { charter: "convene the e2e board" },
+    subject_kind: "board",
+  });
+  return board.id;
+}
+
+/** Request and have the distinct reviewer approve one phase-advance gate. */
+async function phaseAdvanceApproval(
+  request: APIRequestContext,
+  projectId: string,
+  phase: string,
+): Promise<string> {
+  const gate = await invoke<{ id: string }>(request, "approvals.request", {
+    project_id: projectId,
+    gate: "architecture.phases_advance",
+    kind: "architecture",
+    description: `e2e: advance ${phase}`,
+    proposed_input: { project_id: projectId, phase_code: phase },
+  });
+  await decideAsReviewer(request, "approvals.decide", gate.id);
+  return gate.id;
 }
 
 test("the ADM destination renders the capability, its standard and the Board", async ({
@@ -77,6 +133,7 @@ test("[four-state][refusal] a phase cannot close without its mandatory artefact 
   page,
   request,
 }) => {
+  test.skip(!isDevAuth(), "a phase-advance approval needs a distinct reviewer");
   const title = unique("e2e adm phase project");
   const row = await project(request, title);
   await invoke(request, "architecture.profile_tailor", {
@@ -95,6 +152,7 @@ test("[four-state][refusal] a phase cannot close without its mandatory artefact 
     position: 2,
     meta: { phase_code: "a" },
   });
+  const approvalId = await phaseAdvanceApproval(request, row.id, "a");
 
   await page.goto("/design/adm");
   await page.getByRole("button", { name: "ADM phases" }).click();
@@ -105,6 +163,7 @@ test("[four-state][refusal] a phase cannot close without its mandatory artefact 
   await expect(page.locator('[data-testid="adm-phases"]')).toContainText(
     "Phase A — Architecture vision",
   );
+  await page.locator('[data-testid="adm-approval-id"]').fill(approvalId);
   // Scope to the phase panel and match the button exactly: the shell's "Advanced" toggle also
   // contains the substring "Advance".
   await page
@@ -118,6 +177,7 @@ test("[four-state][happy] a phase advances when its mandatory artefacts are appr
   page,
   request,
 }) => {
+  test.skip(!isDevAuth(), "a phase-advance approval needs a distinct reviewer");
   const title = unique("e2e adm advance project");
   const row = await project(request, title);
   await invoke(request, "architecture.profile_tailor", {
@@ -151,17 +211,39 @@ test("[four-state][happy] a phase advances when its mandatory artefacts are appr
     body: "# Principle derivation\n\nThe relationship between principles and goals.",
     publishable: false,
   });
+  const boardId = await completeBoard(request);
+  // The preliminary gate validates the approved catalogue against the embedded PF-1 v5
+  // snapshot: all 33 AP-01…AP-33 entries with the snapshot's statement, rationale,
+  // implications and short_name.
+  const principles = principlesSnapshot();
+  // Approval refuses an artefact missing the mandatory metadata of the taxonomy (§4) and, for
+  // a principles catalogue, its published document plus entries; every piece carries all four.
+  const metadata = {
+    change_initiative: "the architecture programme",
+    purpose: "evidence the preliminary-phase architecture artefacts",
+    stakeholders: ["the architecture board"],
+    scope: "the delivery programme's architecture repository",
+  };
   const pieces: Record<string, unknown>[] = [
     {
       artifact_type_id: typeId("principles_catalog"),
       artifact_kind: "principles_catalog",
       title: unique("e2e principles catalog"),
-      entries: [{ axis_a: "P1", axis_b: "value", value: "present" }],
+      ...metadata,
+      document_id: document.id,
+      meta: { snapshot_sha256: principles.snapshot_sha256 },
+      entries: principles.entries.map((entry, position) => ({
+        axis_a: entry.id,
+        axis_b: entry.short_name,
+        value: entry,
+        position,
+      })),
     },
     {
       artifact_type_id: typeId("principle_derivation"),
       artifact_kind: "diagram",
       title: unique("e2e principle derivation"),
+      ...metadata,
       document_id: document.id,
       meta: { viewpoint: "principles to realization" },
     },
@@ -169,6 +251,7 @@ test("[four-state][happy] a phase advances when its mandatory artefacts are appr
       artifact_type_id: typeId("principle_realization"),
       artifact_kind: "diagram",
       title: unique("e2e principle realization"),
+      ...metadata,
       document_id: document.id,
       meta: { viewpoint: "principles to realization" },
     },
@@ -184,13 +267,27 @@ test("[four-state][happy] a phase advances when its mandatory artefacts are appr
         ...piece,
       },
     );
+    if (piece.artifact_kind === "principles_catalog") {
+      // ADMP2.1: a principles catalogue is approved only under an approved, subject-bound
+      // architecture-board decision naming that artefact.
+      await invoke(request, "architecture.board_decide", {
+        body_id: boardId,
+        decision: "approved",
+        evidence: { subject: "e2e principles catalogue" },
+        subject_kind: "artifact",
+        subject_id: created.id,
+      });
+    }
+    // AP-03 dual control: the artefact is approved by a distinct approver, never its author.
     await invoke(
       request,
       "architecture.artifacts_approve",
       { id: created.id },
       created.version,
+      "reviewer",
     );
   }
+  const approvalId = await phaseAdvanceApproval(request, row.id, "preliminary");
 
   await page.goto("/design/adm");
   await page.getByRole("button", { name: "ADM phases" }).click();
@@ -199,6 +296,7 @@ test("[four-state][happy] a phase advances when its mandatory artefacts are appr
     .selectOption({ label: `${row.key} · ${row.name}` });
   const panel = page.locator('[data-testid="adm-phases"]');
   await expect(panel).toContainText("Phase 0 — Preliminary");
+  await page.locator('[data-testid="adm-approval-id"]').fill(approvalId);
   await panel.getByRole("button", { name: "Advance", exact: true }).click();
   await expect(page.locator('[data-testid="adm-notice"]')).toContainText("Phase closed");
   await expect(page.locator('[data-testid="adm-notice"]')).not.toContainText("Refused");

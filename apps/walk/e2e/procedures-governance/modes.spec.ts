@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// conveyor#2377 U2: the Modes destination reads the nine domains, the capabilities and their
+// conveyor#2377 U2: the Modes destination reads the seven default domains, the capabilities and their
 // derived autonomy mode, and offers the ceiling write as the action's schema sheet.
 
 test.describe.configure({ mode: "serial" });

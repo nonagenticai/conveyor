@@ -1,0 +1,148 @@
+# AS-21 Eval and benchmark — acceptance step bindings for the contract compiler (#2649).
+
+[[step]]
+kind = "given"
+pattern = "an authorised member in a tenant scope"
+[step.emit]
+kind = "precondition"
+name = "authorised_member"
+[step.emit.args]
+role = "member"
+tenancy = "tenant"
+
+[[step]]
+kind = "given"
+pattern = "an eval version and a case created with an expected answer"
+[step.emit]
+kind = "precondition"
+name = "eval_version_case_with_answer"
+
+[[step]]
+kind = "given"
+pattern = "an eval version with cases, a metric and a locked split"
+[step.emit]
+kind = "precondition"
+name = "eval_version_cases_metric_locked_split"
+
+[[step]]
+kind = "given"
+pattern = "a benchmark run with two cases and a session executor"
+[step.emit]
+kind = "precondition"
+name = "benchmark_run_session_executor"
+[step.emit.args]
+cases = 2
+
+[[step]]
+kind = "when"
+pattern = "evals.create is invoked with a name, subject_kind and entry_action"
+[step.emit]
+kind = "when"
+action = "evals.create"
+
+[[step]]
+kind = "when"
+pattern = "eval_cases.create is invoked with the case and its answer key"
+[step.emit]
+kind = "when"
+action = "eval_cases.create"
+
+[[step]]
+kind = "when"
+pattern = "eval_signoffs.request is invoked for both gates and eval_signoffs.decide approves them"
+[step.emit]
+kind = "when"
+action = "eval_signoffs.request"
+
+[[step]]
+kind = "when"
+pattern = "benchmark_sandbox.read_file is invoked with a case field or a path outside /testbed"
+[step.emit]
+kind = "when"
+action = "benchmark_sandbox.read_file"
+
+[[step]]
+kind = "then"
+pattern = "exactly one draft eval row is written with one eval.created event"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "eval"
+count = 1
+state = "draft"
+event = "eval.created"
+event_count = 1
+
+[[step]]
+kind = "then"
+pattern = "a viewer is refused and another tenant sees a 404"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+role = "viewer"
+status = "any"
+cross_tenant_status = "404"
+
+[[step]]
+kind = "then"
+pattern = "the response omits the answer key"
+[step.emit]
+kind = "clause"
+name = "response_omits"
+[step.emit.args]
+field = "answer_key"
+action = "eval_cases.create"
+
+[[step]]
+kind = "then"
+pattern = "eval_cases.list never returns an answer key"
+[step.emit]
+kind = "clause"
+name = "response_omits"
+[step.emit.args]
+field = "answer_key"
+action = "eval_cases.list"
+
+[[step]]
+kind = "then"
+pattern = "the readiness reports ready with no missing gate"
+[step.emit]
+kind = "clause"
+name = "field_equals"
+[step.emit.args]
+entity = "readiness"
+field = "status"
+value = "ready"
+missing_gates = 0
+
+[[step]]
+kind = "then"
+pattern = "editing a case voids both sign-offs while the split stays locked"
+[step.emit]
+kind = "clause"
+name = "signoffs_voided"
+[step.emit.args]
+count = 2
+split_locked = true
+
+[[step]]
+kind = "then"
+pattern = "the request is refused with a 422 or 403 before any exec"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422 or 403"
+before = "exec"
+
+[[step]]
+kind = "then"
+pattern = "a test-patch write is refused with 403"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "403"
+subject = "test_patch_write"

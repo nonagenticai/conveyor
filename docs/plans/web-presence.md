@@ -44,9 +44,9 @@ path exists; every other statement is plan.
 | Document family (author, version, publish a conveyor document) | EXISTS | `docs/design/data/actions.json:documents.create`, `documents.update`, `documents.publish`, `documents.revision_*`; `crates/store/src/document.rs` |
 | Web design/refine actions | EXISTS | `docs/design/data/actions.json:webdesign.redesign`, `webdesign.refine` |
 | A2UI site-studio authoring capability | IN THE ESTATE, outside this repository | measured in this repo: no `a2ui`/site-studio producer under `crates/` or `apps/` (only `docs/design/game.html` and a blog build fixture mention the name); the authoring capability is the shared harness's, not the conveyor's |
-| A page spec as a typed, reviewable content object | ABSENT | no page-spec action in `docs/design/data/actions.json`; no such table is claimed here |
-| A publish seam into the shared website harness | ABSENT | no `site.*`/`harness.*`/`web.*` publish action; `documents.publish` publishes a conveyor document only |
-| A site inventory of product applications and domains | ABSENT | no inventory action in `docs/design/data/actions.json`; no such table is claimed here |
+| A page spec as a typed, reviewable content object | EXISTS | page-spec types in `crates/actions/src/site/page_spec.rs`, planned and published through `site.plan` and `site.publish_page`; no separate `site.page_spec` action name exists |
+| A publish seam into the shared website harness | EXISTS | `site.plan`, `site.publish`, `site.publish_page` and `site.verify` are registered in `docs/design/data/actions.json` (`crates/actions/src/site/`); `documents.publish` remains the document-only publish |
+| A site inventory of product applications and domains | EXISTS | `site.inventory_list` is registered in `docs/design/data/actions.json` (`crates/actions/src/site/page_spec.rs`) |
 | A W1 programme row in the frozen seed | EXISTS | registered 2026-12-13 by #2450: `seed/programme.json` W1 (tranche 14); the row is the register and this plan is its definition |
 
 ## Scope
@@ -198,10 +198,11 @@ Reuse the existing families, whose names resolve in `docs/design/data/actions.js
 - **Documents:** `documents.create`, `documents.update`, `documents.publish`, `documents.revision_list`,
   `documents.revision_restore`; `documents.get`, `documents.list`.
 
-**Proposed new actions (not built):** `site.publish_page` (publishes a reviewed page spec into the shared
-harness through the one seam), `site.inventory_list` (reads the site inventory), and a review gate
-composed from the existing `approvals.*` primitive. Each is proposed, not present in the registry;
-none is claimed until a delivery unit builds and registers it.
+**Built and registered actions:** `site.plan`, `site.publish`, `site.publish_page` (publishes a
+reviewed page spec into the shared harness through the one seam), `site.verify` and
+`site.inventory_list` (reads the site inventory), with review through the existing `approvals.*`
+primitive (`docs/design/data/actions.json`; `crates/actions/src/site/`). Live deployment and the
+browser/walk verdict remain live-pending.
 
 ## Programme
 
@@ -239,6 +240,6 @@ harness.
 - No product application runtime; the conveyor absorbs none (D81).
 - No CRM or lead-capture implementation.
 - No video or render production (D84).
-- No new table, action or built surface: `site.publish_page` and `site.inventory_list` are proposed only,
-  and every current-state claim cites a path or action that exists today.
+- No additional new table, action or built surface is claimed beyond the registered `site.*` actions;
+  every current-state claim cites a path or action that exists today.
 - No tranche authorisation: this plan does not authorise tranche 14 or any delivery unit.

@@ -97,6 +97,12 @@ live register, not a plan's status label, decides whether the project is propose
    `## References`, excluding markdown documents, `.github/`/`.claude/`/`.githooks/`/`.ci/`/`docs/`
    and the shared gate runner entry points) matches an open unit, and names the package to join.
 
+   **Hierarchy binding** (`.github/workflows/issue-integrity.yml`; units created on/after
+   2026-12-22): carry exactly one known project-key label, a `## Programme` Tranche equal to
+   that project's tranche in the programme record, a milestone `T<tranche>`, and a
+   `wp:<node-uuid>` label for every WBS `work_package` node of the project (at least one when
+   the project has work_package nodes); see `03-DELIVERY.md` § Hierarchy binding.
+
 6. **Self-check before create** — all must pass; fix the body, do not create yet:
    - every required heading is present, including exactly one `## User story`;
    - the story's three clauses (`As a …`, `I want …`, `so that …`) are all non-blank;
@@ -130,6 +136,8 @@ live register, not a plan's status label, decides whether the project is propose
    A unit that delivers a WBS work package adds `--label wp:<node-uuid>` (the node id from
    `docs/design/data/msp.json`, never invented); an issue with only a project-key label is
    Project-level, and one with neither is Programme-level.
+   On open/edit the issue-integrity gate checks the required hierarchy binding (one project key,
+   Tranche match, validated `wp:` labels, `T<n>` milestone) and comments any gaps.
    Then run `python3 scripts/ci/board.py --repo <owner/name> --dor <new-number>`; exit 0 is the
    gate. Fix the body in place if it fails.
 

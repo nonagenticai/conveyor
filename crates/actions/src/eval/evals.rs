@@ -613,6 +613,11 @@ pub(crate) fn blank_to_none(value: Option<&str>) -> Option<&str> {
 ///
 /// Returns the canonical pin so the stored `eval.prompt_ref` always satisfies the migration's
 /// shape CHECK. An absent, malformed or unresolved pin is a 422 on `prompt_ref`, never a 500.
+///
+/// An `active` version is the ordinary baseline, and a `draft` version is accepted as a
+/// hillclimb candidate: a climb round binds a draft target explicitly in `environment.prompt`,
+/// and the eval compiler accepts active or draft for evaluation. A `retired` version is refused
+/// with `prompt_not_active` (naming the stored status).
 async fn validate_prompt_ref(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -668,12 +673,12 @@ async fn validate_prompt_ref(
             format!("prompt {reference:?} is not in this tenant's catalogue"),
         ));
     };
-    if record.status != "active" {
+    if record.status != "active" && record.status != "draft" {
         return Err(invalid(
             "prompt_ref",
             "prompt_not_active",
             format!(
-                "prompt {reference:?} is {}; only an active recipe version may be pinned",
+                "prompt {reference:?} is {}; only an active or draft recipe version may be pinned",
                 record.status
             ),
         ));

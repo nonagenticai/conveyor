@@ -48,11 +48,11 @@
     {"key": "r-17", "kind": "flow", "source": "ac-inbound", "target": "ac-adapters"},
     {"key": "r-18", "kind": "flow", "source": "ac-adapters", "target": "ac-command"},
     {"key": "r-19", "kind": "flow", "source": "ac-command", "target": "ac-invoke"},
-    {"key": "r-20", "kind": "access", "source": "ac-store", "target": "node-postgres"},
-    {"key": "r-21", "kind": "access", "source": "ac-dispatch", "target": "node-postgres"},
-    {"key": "r-22", "kind": "access", "source": "ac-close", "target": "node-postgres"},
-    {"key": "r-23", "kind": "access", "source": "ac-policy", "target": "node-postgres"},
-    {"key": "r-24", "kind": "access", "source": "ac-adapters", "target": "node-telegram"}
+    {"key": "r-20", "kind": "association", "source": "ac-store", "target": "node-postgres"},
+    {"key": "r-21", "kind": "association", "source": "ac-dispatch", "target": "node-postgres"},
+    {"key": "r-22", "kind": "association", "source": "ac-close", "target": "node-postgres"},
+    {"key": "r-23", "kind": "association", "source": "ac-policy", "target": "node-postgres"},
+    {"key": "r-24", "kind": "association", "source": "ac-adapters", "target": "node-telegram"}
   ],
   "views": [
     {

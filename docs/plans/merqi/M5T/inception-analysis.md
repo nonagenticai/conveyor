@@ -20,10 +20,10 @@ never a private host.
 | Seam | Measurement |
 |---|---|
 | Action registry | **714 actions = 684 internal + 30 external** (`crates/actions/tests/registry.rs:165-166,1018`). The count is frozen; every new action moves the registry test, the OpenAPI/MCP manifests, the served-spec lock and the design data together. |
-| Existing content actions | `produce.script` (internal transport; **sends no credential today**) and `produce.speech` (external tts, 1,200 s) in `crates/actions/src/produce.rs` and `crates/actions/src/integrations/audio.rs`; `media.transcribe` (external asr, 600 s) and `media.generate_image` (external image_gen, 1,500 s) in `crates/actions/src/integrations/audio.rs` and `imagegen.rs`; twelve `media.*` executor actions in `crates/actions/src/media.rs`; six `analyse.*` under `crates/actions/src/analysis/`; `decks.render` in `crates/actions/src/deck.rs`; eight `youtube.*` in `crates/actions/src/youtube.rs`. |
+| Existing content actions | `produce.script` (internal transport; **sends no credential today**) and `produce.speech` (external tts, 1,200 s) in `crates/actions/src/produce/mod.rs` and `crates/actions/src/integrations/audio.rs`; `media.transcribe` (external asr, 600 s) and `media.generate_image` (external image_gen, 1,500 s) in `crates/actions/src/integrations/audio.rs` and `imagegen.rs`; twelve `media.*` executor actions in `crates/actions/src/media.rs`; six `analyse.*` under `crates/actions/src/analysis/`; `decks.render` in `crates/actions/src/deck.rs`; eight `youtube.*` in `crates/actions/src/youtube.rs`. |
 | Blueprints | sixteen blueprints as data (`crates/produce/src/manifest.rs`, `crates/produce/blueprints/`) with **20 unresolved phase rows** (`crates/produce/blueprints/unresolved.json`) naming `produce.brief`, `produce.asset`, `produce.storyboard`, `produce.redesign`, `produce.deliver`, `analyse.inspect`, `analyse.assess` and `analyse.extract_frames`. |
 | Migrations | head **0143** (141 files) in `migrations/`. The per-tenant endpoint precedent is `migrations/0043_tenant_inference_endpoint.sql`. |
-| Tenant endpoint precedent | `crates/store/src/tenant_inference.rs` stores an inference destination only; `crates/actions/src/inference/endpoint.rs` exposes the inference endpoint actions; the resolution helper is `invoke::tenant_service_url` (tenant row → deployment env → unconfigured). No other service has a tenant row, and the credential order is not generalised. |
+| Tenant endpoint precedent | at the baseline the inference-only store (`tenant_inference.rs`) stored an inference destination only and the inference endpoint actions (`inference/endpoint.rs`) were exposed; the resolution helper is `invoke::tenant_service_url` (tenant row → deployment env → unconfigured). Since generalised to `crates/store/src/tenant_service_endpoint.rs` and `crates/actions/src/service_endpoint/mod.rs` (`service_endpoint.*`), with the credential order generalised across the service keys. |
 | Toolkit binding | `seed/toolkits/*.json` binds speech→tts, transcription→asr, image_gen→image_gen, webscraper, media_discovery, lean4, retrieval→strata_rag, coding and scientific; `crates/actions/src/toolkits/`; **no per-tenant URL field** exists on any toolkit. |
 | Transports | twelve transport files are declared in `crates/api/tests/externals_declared.rs`; `scripts/check-egress.py --check` is the repository gate; every other actions file must contain no `reqwest::`. |
 | Video | provider submission/status shapes exist (Kling, Runway, Veo, Seedance, Sora; WAN local with no HTTP) in `crates/analysis/src/providers/mod.rs:14-55,83-127`, but hold **no credential and no transport**. Measured 2026-12-06: no Flux/WAN/LTX/ComfyUI or any video service exists on a serving host; the only image service is `image_gen`. |
@@ -36,9 +36,9 @@ never a private host.
 | Source | Question the analysis answers |
 |---|---|
 | `crates/produce/src/manifest.rs`, `crates/produce/blueprints/` | how does a blueprint phase declare its action, and which of the 20 unresolved rows must map to a new action versus an explicit out-of-v1 declaration? |
-| `crates/actions/src/produce.rs` (`produce.script`) | how is the internal inference call built, and why does it carry no credential today? |
+| `crates/actions/src/produce/mod.rs` (`produce.script`) | how is the internal inference call built, and why does it carry no credential today? |
 | `crates/actions/src/integrations/audio.rs`, `imagegen.rs`, `crates/actions/src/media.rs` | which external call shapes, timeouts and credential hooks already exist for speech, transcription, image generation and the twelve executor kinds? |
-| `migrations/0043_tenant_inference_endpoint.sql`, `crates/store/src/tenant_inference.rs`, `crates/actions/src/inference/endpoint.rs`, `invoke::tenant_service_url` | what generalises from the inference-only endpoint to every service, and what must stay one row per `(tenant, service)`? |
+| `migrations/0043_tenant_inference_endpoint.sql`, `crates/store/src/tenant_service_endpoint.rs` (was `tenant_inference.rs`), `crates/actions/src/service_endpoint/mod.rs` (was `inference/endpoint.rs`), `invoke::tenant_service_url` | what generalises from the inference-only endpoint to every service, and what must stay one row per `(tenant, service)`? |
 | `crates/analysis/src/providers/mod.rs:14-55,83-127` | which provider submit/status shapes can `media.generate_video` reuse, and what must the transport add (credential, poll, result)? |
 | `crates/analysis/` (`analyse.site`, `analyse.video`, `analyse.content` registered) | which rubric and report logic is reused by `analyse.assess`? |
 | `crates/api/tests/externals_declared.rs`, `scripts/check-egress.py` | what is the allowlist procedure for the one new named transport? |
@@ -102,5 +102,5 @@ diff.
 - Absorption and inventory: `docs/plans/05-W2V-ABSORPTION.md`,
   `docs/plans/04-TOOL-ESTATE-INVENTORY.md`
 - Spec and artefacts: `docs/plans/merqi/M5T/tool-estate-spec.md` (written); `architecture-analysis.md`
-  and `statement-of-architecture-work.md` (to create)
+  and `statement-of-architecture-work.md` (both written)
 - Programme contract: M2, the gate for M5A–M5C

@@ -38,7 +38,7 @@ invented performance data where no source exists.
 |---|---|
 | `analyse.*` (app, brand, content, report, site, video) | which analysis is already an action, and which output does it store? |
 | `webscraper.*` | which research inputs are already available? |
-| `produce.qc` (absent) and the blueprint quality phases | what does QC check, on which artefact, and what does it record? |
+| `produce.qc` and the blueprint quality phases | what does QC check, on which artefact, and what does it record? |
 | The sixteen blueprints' analysis set | which analysis procedure must convert, and which is deferred or already carried by `analyse.*`? |
 | Campaign, run, card and channel records | which performance facts exist in conveyor, and which are unmeasured? |
 | `docs/plans/05-W2V-ABSORPTION.md` §dispositions | which analysis services are absorbed or out? |
@@ -99,11 +99,11 @@ Feature: content analysis is governed, evidenced and stored as documents
     And no analysis definition remains hardcoded in an application
 ```
 
-Verify: `docs/plans/merqi/M5B/acceptance/qc.md` (to create) — M5B.1
-Verify: `crates/produce/tests/` (to create) — M5B.2
-Verify: `docs/plans/merqi/M5B/acceptance/performance.md` (to create) — M5B.3
-Verify: `docs/plans/merqi/M5B/acceptance/research.md` (to create) — M5B.4
-Verify: `docs/plans/merqi/M5B/procedure-conversion.md` (to create) — M5B.5
+Verify: `docs/plans/merqi/M5B/acceptance/qc.md` — M5B.1
+Verify: `crates/produce/tests/` — M5B.2
+Verify: `docs/plans/merqi/M5B/acceptance/performance.md` — M5B.3
+Verify: `docs/plans/merqi/M5B/acceptance/research.md` — M5B.4
+Verify: `docs/plans/merqi/M5B/procedure-conversion.md` — M5B.5
 
 ## Capabilities
 

@@ -8,8 +8,10 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use crate::support;
 use conveyor_deck::{AnimationMetadata, Deck, Slide, Theme, to_pdf, to_pngs, to_pptx_in, validate};
-use serde_json::json;
+use serde_json::{Value, json};
+use uuid::Uuid;
 
 /// A valid 4×2 PNG (2:1 aspect) as standard base64: the aspect ratio catches fixed geometry.
 const PNG_4X2_BASE64: &str = "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAIUlEQVR4nAXBMQEAAAzCsMpBzm6UIKwClwAGD4dQU6+uPmJOCOk79J7LAAAAAElFTkSuQmCC";
@@ -467,4 +469,229 @@ fn pptx_styles_roles_and_preserves_image_aspect() {
             );
         }
     }
+}
+
+// @verify=G3-DECK-QC
+/// GTM G3: `produce.qc` judges a stored deck output (`media.generate_deck` / `produce.deck`
+/// `as: "document"`) through its `deck_documents` input, derives slide/page evidence from the
+/// stored bytes, and keeps its media-job input working.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn produce_qc_judges_a_stored_deck_document_against_deck_requirements() {
+    const PPTX: &str = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+    const PDF: &str = "application/pdf";
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let token = "dev:alice";
+
+    let (status, generated) = running
+        .invoke(
+            "media.generate_deck",
+            token,
+            json!({
+                "title": "QC deck",
+                "slides": [
+                    {"layout": "title", "title": "Opening", "subtitle": "Synthetic"},
+                    {"layout": "bullets", "title": "Findings", "bullets": ["one", "two"]}
+                ]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "media.generate_deck: {generated}");
+    let generated_out = generated.get("output").unwrap_or(&generated);
+    let document_id = generated_out["document_id"]
+        .as_str()
+        .expect("the deck document id")
+        .to_owned();
+
+    // A three-slide floor fails a two-slide deck with the deck finding naming the document.
+    let (status, body) = running
+        .invoke(
+            "produce.qc",
+            token,
+            json!({
+                "deck_documents": [document_id],
+                "deck_requirements": {"min_slides": 3}
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "produce.qc deck fail: {body}");
+    let out = body.get("output").unwrap_or(&body);
+    assert_eq!(out["verdict"], json!("fail"), "{body}");
+    assert_eq!(
+        out["findings"][0]["code"],
+        json!("slides_below_min"),
+        "{body}"
+    );
+    assert_eq!(
+        out["findings"][0]["document_id"],
+        json!(document_id),
+        "{body}"
+    );
+    assert_eq!(out["findings"][0]["job_id"], Value::Null, "{body}");
+    assert_eq!(out["decks"][0]["document_id"], json!(document_id), "{body}");
+    assert_eq!(out["decks"][0]["content_type"], json!(PPTX), "{body}");
+    assert_eq!(out["decks"][0]["slides"], json!(2), "{body}");
+    assert!(
+        out["decks"][0]["bytes"].as_u64().expect("bytes") > 0,
+        "{body}"
+    );
+    assert_eq!(
+        out["decks"][0]["sha256"].as_str().expect("sha256").len(),
+        64,
+        "{body}"
+    );
+
+    // The same two-slide deck passes a two-slide window.
+    let (status, body) = running
+        .invoke(
+            "produce.qc",
+            token,
+            json!({
+                "deck_documents": [document_id],
+                "deck_requirements": {"min_slides": 2, "max_slides": 2}
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "produce.qc deck pass: {body}");
+    let out = body.get("output").unwrap_or(&body);
+    assert_eq!(out["verdict"], json!("pass"), "{body}");
+    assert_eq!(out["findings"], json!([]), "{body}");
+    assert_eq!(out["decks"][0]["slides"], json!(2), "{body}");
+
+    // The PDF deck output counts its pages too.
+    let (status, generated_pdf) = running
+        .invoke(
+            "media.generate_deck",
+            token,
+            json!({
+                "title": "QC PDF deck",
+                "slides": [
+                    {"layout": "title", "title": "Opening"},
+                    {"layout": "bullets", "title": "Findings", "bullets": ["one"]}
+                ],
+                "formats": ["pdf"]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "media.generate_deck pdf: {generated_pdf}");
+    let pdf_out = generated_pdf.get("output").unwrap_or(&generated_pdf);
+    let pdf_document_id = pdf_out["document_id"]
+        .as_str()
+        .expect("the pdf document id")
+        .to_owned();
+    let (status, body) = running
+        .invoke(
+            "produce.qc",
+            token,
+            json!({
+                "deck_documents": [pdf_document_id],
+                "deck_requirements": {"min_slides": 2, "max_slides": 2}
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "produce.qc pdf: {body}");
+    let out = body.get("output").unwrap_or(&body);
+    assert_eq!(out["verdict"], json!("pass"), "{body}");
+    assert_eq!(out["decks"][0]["content_type"], json!(PDF), "{body}");
+    assert_eq!(out["decks"][0]["slides"], json!(2), "{body}");
+
+    // A missing deck document is a 200 fail with evidence_unavailable.
+    let (status, body) = running
+        .invoke(
+            "produce.qc",
+            token,
+            json!({"deck_documents": [Uuid::now_v7()]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "produce.qc missing deck: {body}");
+    let out = body.get("output").unwrap_or(&body);
+    assert_eq!(out["verdict"], json!("fail"), "{body}");
+    assert_eq!(
+        out["findings"][0]["code"],
+        json!("evidence_unavailable"),
+        "{body}"
+    );
+    assert!(
+        out.get("decks").is_none(),
+        "no deck evidence for a missing document: {body}"
+    );
+
+    // A stored non-deck document is unsupported_evidence.
+    let html_document: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, kind, title, status, object_key, content_hash, meta)
+         VALUES ($1, 'document', 'Not a deck', 'active', 'ignored/html', $2,
+                 '{\"content_type\":\"text/html\"}'::jsonb)
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind("a".repeat(64))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the non-deck document row");
+    let (status, body) = running
+        .invoke(
+            "produce.qc",
+            token,
+            json!({"deck_documents": [html_document]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "produce.qc non-deck: {body}");
+    let out = body.get("output").unwrap_or(&body);
+    assert_eq!(out["verdict"], json!("fail"), "{body}");
+    assert_eq!(
+        out["findings"][0]["code"],
+        json!("unsupported_evidence"),
+        "{body}"
+    );
+    assert_eq!(
+        out["findings"][0]["document_id"],
+        json!(html_document.to_string()),
+        "{body}"
+    );
+
+    // The input needs at least one job or deck document, and no duplicate deck document.
+    let (status, body) = running
+        .invoke(
+            "produce.qc",
+            token,
+            json!({"jobs": [], "deck_documents": []}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "produce.qc empty input: {body}");
+    let (status, body) = running
+        .invoke(
+            "produce.qc",
+            token,
+            json!({"deck_documents": [document_id, document_id]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "produce.qc duplicate deck: {body}");
 }

@@ -246,7 +246,7 @@ async fn seal_licence_token(pg: &support::Pg, seeded: &support::Seeded) {
     conveyor_store::secret::create_secret_tx(
         &mut tx,
         seeded.tenant,
-        "licence.token",
+        "tts.token",
         b"test-licence-token",
         "tenant",
     )

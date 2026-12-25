@@ -12,7 +12,10 @@
 //! the ref and the missing section. That is the same fail-closed rule the executor already used
 //! when the catalogue did not exist (`prompt_unresolved`).
 
+pub mod eval;
+mod prepare;
 pub mod recipes;
+pub use eval::{eval_input_has_prompt_facts, prompt_facts_from_eval_input};
 
 use conveyor_domain::TenantId;
 use conveyor_domain::capability::PromptRef;
@@ -92,6 +95,14 @@ pub enum PromptError {
         /// The recipe's ceiling.
         limit: u32,
     },
+    /// The preparation stage's laya decision refused the prepared prompt.
+    #[error("prompt {reference:?}: preparation refused: {reason}")]
+    PrepareRefused {
+        /// The pinned ref.
+        reference: String,
+        /// Why the preparation decision refused it.
+        reason: String,
+    },
     /// The catalogue read failed.
     #[error(transparent)]
     Store(#[from] store::prompt::PromptStoreError),
@@ -110,6 +121,19 @@ impl PromptError {
                 ActionError::internal()
             }
             Self::Knowledge(error) => error,
+            Self::PrepareRefused { reference, reason } => {
+                let detail = format!("{reference}: preparation refused: {reason}");
+                ActionError::new(
+                    409,
+                    "capability_not_ready",
+                    format!("{action}: the run's prompt is not ready"),
+                )
+                .with_errors(vec![crate::spec::FieldError {
+                    field: "prompt_ref".to_owned(),
+                    code: "prompt_prepare_refused".to_owned(),
+                    detail,
+                }])
+            }
             Self::BudgetExceeded {
                 reference,
                 section,
@@ -498,6 +522,24 @@ async fn finish_compile(
         }
     }
 
+    let prepare_model = facts
+        .capability
+        .as_ref()
+        .map(|capability| capability.model_ref.clone())
+        .or_else(|| release.and_then(|anatomy| anatomy.model_ref.clone()));
+    let prepare_policy = record.prepare.clone();
+    let prepared = prepare::prepare(
+        pool,
+        tenant,
+        &record,
+        reference,
+        prepare_model.as_deref(),
+        facts,
+    )
+    .await?;
+    let prepared_parts = prepared.parts_json();
+    let prepared_preparation = prepared.preparation_json(&prepare_policy);
+    let facts = prepared.facts;
     let policy = json!({
         "prompt_key": prompt_key,
         "prompt_ref": reference,
@@ -525,6 +567,8 @@ async fn finish_compile(
         "knowledge_query_truncated": knowledge_query_truncated,
     });
 
+    budget["parts"] = prepared_parts;
+    budget["preparation"] = prepared_preparation;
     let (prompt, layout) = compile_layout(record, facts, reference)?;
     let rendered_chars = u32::try_from(prompt.text.chars().count()).unwrap_or(u32::MAX);
     budget["rendered_chars"] = json!(rendered_chars);
@@ -612,7 +656,9 @@ pub async fn compile_for_run_tx_with_pins(
         facts.memory.clear();
         facts.prior_steps.clear();
     }
-    compile(record, facts, reference)
+    let prepared =
+        conveyor_domain::prompt::prepare_facts(&record.definition, &facts, &record.prepare);
+    compile(record, prepared.facts, reference)
 }
 
 /// The memory selection the recipe declares, or `None` when it has no memory section.
@@ -836,6 +882,71 @@ pub async fn compile_for_audit_with_layout_and_manifest(
     .await
 }
 
+/// Compile a recipe for evaluation from explicitly supplied facts.
+///
+/// Unlike the audit compiler this accepts a `draft` version as well as an `active` one — a
+/// hillclimb candidate is measured before activation — while a `retired` version is still
+/// refused with [`PromptError::Retired`]. Facts are used exactly as supplied: the eval case
+/// carries its own knowledge hits and prior steps, so no network retrieval runs. The shared
+/// [`finish_compile`] tail then runs the preparation stage with the capability's `model_ref` (or
+/// none) and records the same manifest as every other compile; the caller anchors it to the eval
+/// slot as before.
+pub async fn compile_for_eval_with_manifest(
+    pool: &sqlx::PgPool,
+    tenant: TenantId,
+    reference: &str,
+    facts: PromptFacts,
+) -> Result<CompiledWithManifest, PromptError> {
+    let (key, version) = parse_ref(reference)?;
+    let mut tx = store::begin_scoped(pool, tenant)
+        .await
+        .map_err(store::prompt::PromptStoreError::Db)?;
+    let record = resolve_for_eval(&mut tx, tenant, &key, version, reference).await?;
+    let memory_selector = memory_selector_of(&record.definition)?;
+    let knowledge_selector = knowledge_selector_of(&record.definition)?;
+    tx.commit()
+        .await
+        .map_err(store::prompt::PromptStoreError::Db)?;
+    Ok(finish_compile(
+        pool,
+        tenant,
+        record,
+        reference,
+        memory_selector,
+        knowledge_selector,
+        facts,
+        store::prompt::PromptSelection::default(),
+        None,
+        None,
+    )
+    .await?
+    .0)
+}
+
+/// Whether a recipe version (active or draft) carries any section that is not literal `System`
+/// text, so a caller without run facts knows it may not compile it with empty defaults.
+pub async fn prompt_has_non_system_sections(
+    pool: &sqlx::PgPool,
+    tenant: TenantId,
+    reference: &str,
+) -> Result<bool, PromptError> {
+    let (key, version) = parse_ref(reference)?;
+    let mut tx = store::begin_scoped(pool, tenant)
+        .await
+        .map_err(store::prompt::PromptStoreError::Db)?;
+    let record = store::prompt::get_prompt_tx(&mut tx, tenant, &key, version)
+        .await?
+        .ok_or_else(|| PromptError::Unresolved(reference.to_owned()))?;
+    tx.commit()
+        .await
+        .map_err(store::prompt::PromptStoreError::Db)?;
+    Ok(record
+        .definition
+        .sections
+        .iter()
+        .any(|section| section.source != PromptSource::System))
+}
+
 /// Parse `<name>@<version>` with the catalogue's grammar (the same one `capability_agents.create`
 /// enforces, so a stored ref always parses).
 fn parse_ref(reference: &str) -> Result<(String, i32), PromptError> {
@@ -858,6 +969,28 @@ async fn resolve(
         .await?
         .ok_or_else(|| PromptError::Unresolved(reference.to_owned()))?;
     if record.status != "active" {
+        return Err(PromptError::Retired {
+            reference: reference.to_owned(),
+            status: record.status.clone(),
+        });
+    }
+    Ok(record)
+}
+
+/// Read the exact pin for evaluation: `active` or `draft` are both permitted (a candidate is
+/// measured before activation); `retired` (or any other status) is refused with
+/// [`PromptError::Retired`].
+async fn resolve_for_eval(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    key: &str,
+    version: i32,
+    reference: &str,
+) -> Result<store::prompt::PromptRecord, PromptError> {
+    let record = store::prompt::get_prompt_tx(&mut *conn, tenant, key, version)
+        .await?
+        .ok_or_else(|| PromptError::Unresolved(reference.to_owned()))?;
+    if record.status != "active" && record.status != "draft" {
         return Err(PromptError::Retired {
             reference: reference.to_owned(),
             status: record.status.clone(),

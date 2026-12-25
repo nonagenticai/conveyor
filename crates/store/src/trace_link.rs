@@ -998,6 +998,7 @@ mod tests {
             );
         }
         let expected = [
+            ("architecture_contract", "architecture_contract"),
             ("model_element", "model_element"),
             ("benefit_profile", "benefit_profile"),
             ("programme", "programme"),

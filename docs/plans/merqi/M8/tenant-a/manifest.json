@@ -1,0 +1,54 @@
+{
+  "schema": "merqi/tenant-a-strategy-content-package/v1",
+  "version": 1,
+  "status": "prepared-live-pending",
+  "subject": "conveyor",
+  "tenant": {
+    "role": "A",
+    "slug": "nonagentic"
+  },
+  "package": "docs/plans/merqi/M8/tenant-a",
+  "issue": 3337,
+  "files": [
+    {
+      "path": "README.md",
+      "role": "package index, grounding rule, action mapping and verify command",
+      "sha256": "523f561765ad2398fd87e94230c45acc8e116760b3f38b566cca860289c1fb54"
+    },
+    {
+      "path": "strategy.md",
+      "role": "human-readable conveyor strategy + brand set (version 1)",
+      "sha256": "09732869cc79867ea75dff61d76df7285929b3a685589309b9c75b24c6abc920"
+    },
+    {
+      "path": "strategy-set.json",
+      "role": "machine-readable versioned strategy set: positioning, ICP, personas, claims, messaging, brand identity",
+      "sha256": "5ab53ee4f8fdcb8f6ba825b18eb5afbab82c9ee226a8b8f385c43075b9be3651"
+    },
+    {
+      "path": "brand-facts.json",
+      "role": "recorded brand facts and provenance traced to published repository sources",
+      "sha256": "762730157070b9e85daf097b68c8297acbd9437878f52c730e06600e487abcc1"
+    },
+    {
+      "path": "evidence.md",
+      "role": "live-pending owner acts evidence record (documents.* / strategy.* authoring and person approvals)",
+      "sha256": "7d8da6d19cc128a27b497de876eba51df1815c45adfacc9eca2fb120ec9c5773"
+    },
+    {
+      "path": "evidence.json",
+      "role": "machine-readable live-pending owner acts evidence record read by MA.2",
+      "sha256": "412e8e6f15d54a4f34233ea920ce89ccbca3ab6daa63fcc34b1f9fe375012179"
+    }
+  ],
+  "live_pending": {
+    "authoring": "evidence.json#/live_authoring",
+    "person_approvals": "evidence.json#/person_approvals",
+    "decisions": "evidence.json#/live_pending_decisions"
+  },
+  "requires": [
+    "docs/plans/merqi/M8/strategy-capability.md",
+    "crates/actions/src/strategy.rs",
+    "docs/design/data/actions.json"
+  ]
+}

@@ -11,12 +11,17 @@
 # DATA-LIN.4 — the gap register closes or names (with owner) each known gap.
 # DATA-LIN.5 — the lineage query is a served `data.*` operation in the registry,
 #                      OpenAPI lock and the app's manifest-driven surface.
+# DATA-LIN.6 — fetched leaf ids are persisted per retrieval pack and exposed as
+#                      knowledge_retrieval -> knowledge_leaf -> strata_pack evidence edges.
+# DATA-LIN.7 — loose ledger references are closed honestly by typed FKs, shape checks and the
+#                      read-model typed reference registry (no FK claimed where none exists).
 #
-# The Rust integration target `crates/actions/tests/data_lineage.rs` proves DATA-LIN.1–3 against
-# Postgres in the `checks-shard` jobs and their JUnit results; this harness binds the scenarios
-# to that executed target plus the committed, non-compiling artifacts it depends on. It runs
-# without a compile or a database so the scenario attestation job can execute it in a bounded
-# environment. Usage: bash scripts/ci/tests/data_lineage.sh [DATA-LIN.1|...|DATA-LIN.5]
+# The Rust integration target `crates/actions/tests/data_lineage.rs` proves DATA-LIN.1–3 and
+# DATA-LIN.6–7 against Postgres in the `checks-shard` jobs and their JUnit results; this
+# harness binds the scenarios to that executed target plus the committed, non-compiling
+# artifacts it depends on. It runs without a compile or a database so the scenario attestation
+# job can execute it in a bounded environment. Usage: bash scripts/ci/tests/data_lineage.sh
+# [DATA-LIN.1|...|DATA-LIN.7]
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -24,7 +29,7 @@ cd "$repo"
 
 only="${1:-}"
 case "$only" in
-  ""|DATA-LIN.1|DATA-LIN.2|DATA-LIN.3|DATA-LIN.4|DATA-LIN.5) ;;
+  ""|DATA-LIN.1|DATA-LIN.2|DATA-LIN.3|DATA-LIN.4|DATA-LIN.5|DATA-LIN.6|DATA-LIN.7) ;;
   *) echo "data_lineage: unknown scenario $only" >&2; exit 2 ;;
 esac
 fail=0
@@ -60,6 +65,10 @@ def read(path):
 test_src = read("crates/actions/tests/data_lineage.rs")
 store_src = read("crates/store/src/lineage.rs")
 action_src = read("crates/actions/src/data/mod.rs")
+query_src = read("crates/actions/src/knowledge/query.rs")
+retrieval_src = read("crates/actions/src/knowledge/retrieval.rs")
+migration_src = read("migrations/0251_lineage_gap_closure.sql")
+leaf_ledger_src = read("crates/store/src/knowledge.rs")
 
 
 def function_block(name):
@@ -220,6 +229,109 @@ if runs("DATA-LIN.5"):
     need('name = "data.lineage_query"' in action_src, "DATA-LIN.5: the action is not declared")
     if len(failures) == before:
         oks.append("DATA-LIN.5")
+
+# DATA-LIN.6 — fetched leaf ids are persisted and exposed as leaf -> pack evidence.
+if runs("DATA-LIN.6"):
+    before = len(failures)
+    block = function_block("data_lin_6_fetched_leaf_ids_are_persisted_and_linked_to_pack")
+    need(block, "DATA-LIN.6: the executed Rust test function is absent")
+    need("DATA-LIN.6" in test_src and "@" + "verify=" in test_src, "DATA-LIN.6: the test tag is absent")
+    for needle in (
+        '"knowledge.query"',
+        '"knowledge_retrieval_leaf"',
+        '"leaf_in_pack"',
+        '"fetched_leaf"',
+        "proven",
+    ):
+        need(needle in block, f"DATA-LIN.6: test assertion absent: {needle}")
+    need('record_knowledge_retrieval_with_leaves_tx' in query_src,
+         "DATA-LIN.6: knowledge.query does not persist the fetched leaves")
+    need('.leaves' in query_src, "DATA-LIN.6: knowledge.query drops the retrieved leaves")
+    need('RetrievedLeaves' in retrieval_src and 'leaves: Vec<RetrievedLeaves>' in retrieval_src
+         and 'retrieved_leaves.push' in retrieval_src,
+         "DATA-LIN.6: retrieval does not return the fetched leaves per contributing pack")
+    need('pub async fn record_knowledge_retrieval_with_leaves_tx' in leaf_ledger_src,
+         "DATA-LIN.6: the knowledge retrieval leaf ledger write is absent")
+    need('knowledge_retrieval_leaf' in leaf_ledger_src,
+         "DATA-LIN.6: the leaf ledger write does not target knowledge_retrieval_leaf")
+    need('"leaf_in_pack"' in store_src and '"fetched_leaf"' in store_src,
+         "DATA-LIN.6: the lineage read model lacks the leaf -> pack evidence edges")
+    need('"knowledge_leaf"' in store_src, "DATA-LIN.6: the lineage read model lacks the knowledge_leaf node")
+    need('code: "fetched_not_persisted_leaf_ids"' not in store_src,
+         "DATA-LIN.6: the lineage read model still emits the closed leaf-ids gap")
+    for needle in (
+        "CREATE TABLE knowledge_retrieval_leaf",
+        "ALTER TABLE knowledge_retrieval_leaf ENABLE ROW LEVEL SECURITY;",
+        "ALTER TABLE knowledge_retrieval_leaf FORCE ROW LEVEL SECURITY;",
+        "CREATE POLICY tenant_isolation ON knowledge_retrieval_leaf FOR ALL",
+        "knowledge_retrieval_leaf_retrieval_fk",
+        "knowledge_retrieval_leaf_slot_key",
+    ):
+        need(needle in migration_src, f"DATA-LIN.6: migration 0251 lacks {needle!r}")
+    try:
+        register = json.loads(read("docs/design/architecture/data-lineage-gaps.json"))
+        gap = {row.get("code"): row for row in register.get("gaps", [])}.get(
+            "fetched_not_persisted_leaf_ids"
+        )
+        need(gap is not None and gap.get("status") == "closed" and bool(str(gap.get("evidence") or "").strip()),
+             "DATA-LIN.6: fetched_not_persisted_leaf_ids is not closed with evidence")
+    except (OSError, ValueError) as error:
+        failures.append(f"DATA-LIN.6: gap register unreadable: {error}")
+    if len(failures) == before:
+        oks.append("DATA-LIN.6")
+
+# DATA-LIN.7 — loose ledger references closed by FK/shape checks and the typed registry.
+if runs("DATA-LIN.7"):
+    before = len(failures)
+    block = function_block("data_lin_7_loose_ledger_references_are_closed_by_fk_checks_and_registry")
+    need(block, "DATA-LIN.7: the executed Rust test function is absent")
+    need("DATA-LIN.7" in test_src and "@" + "verify=" in test_src, "DATA-LIN.7: the test tag is absent")
+    for needle in (
+        "REFERENCE_REGISTRY",
+        "eval_trace_eval_run_fk",
+        "knowledge_retrieval_run_fk",
+        "ReferenceClosure::Deliberate",
+        '"correlates_trace"',
+        '"event_aggregate_missing"',
+        '"audit_event_resource_unresolved"',
+        "loose_trace_id_reference",
+    ):
+        need(needle in block, f"DATA-LIN.7: test assertion absent: {needle}")
+    for needle in (
+        "pub const REFERENCE_REGISTRY",
+        "pub fn reference_spec",
+        "pub fn is_registered_reference_kind",
+        "ReferenceClosure::Polymorphic",
+        "ReferenceClosure::Correlation",
+        '"correlates_trace"',
+    ):
+        need(needle in store_src, f"DATA-LIN.7: lineage read model lacks {needle!r}")
+    need('"loose_trace_id_reference"' not in store_src,
+         "DATA-LIN.7: the lineage read model still emits the closed loose trace gap")
+    for needle in (
+        "eval_trace_eval_run_fk",
+        "knowledge_retrieval_run_fk",
+        "ON DELETE SET NULL (run_id)",
+        "NOT VALID",
+        "event_aggregate_type_not_blank",
+        "audit_event_resource_type_pair",
+        "action_invocation_trace_id_shape",
+        "runner_artefact_key_shape",
+        "document_external_ref_shape",
+        "development_closure_reference_shape",
+    ):
+        need(needle in migration_src, f"DATA-LIN.7: migration 0251 lacks {needle!r}")
+    try:
+        register = json.loads(read("docs/design/architecture/data-lineage-gaps.json"))
+        gap = {row.get("code"): row for row in register.get("gaps", [])}.get(
+            "loose_ledger_references"
+        )
+        need(gap is not None and gap.get("status") == "closed" and bool(str(gap.get("evidence") or "").strip()),
+             "DATA-LIN.7: loose_ledger_references is not closed with evidence")
+    except (OSError, ValueError) as error:
+        failures.append(f"DATA-LIN.7: gap register unreadable: {error}")
+    if len(failures) == before:
+        oks.append("DATA-LIN.7")
 
 seen = []
 for identifier in oks:

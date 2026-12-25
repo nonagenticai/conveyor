@@ -1,0 +1,17 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "models.validate",
+  "subject_gap": "PROGRAMME-MODEL",
+  "request": {},
+  "proposed": [
+    {
+      "field": "id",
+      "placeholder": "PLACEHOLDER — model id returned by models.create for project PROGRAMME; not invented"
+    }
+  ],
+  "notes": "Prepared models.validate payload; a validation run must reach status ok for the current graph hash before models.publish. No validation result is claimed (live-pending).",
+  "sources": [
+    "docs/architecture/programme/models/programme_strategy.archimate.json"
+  ]
+}

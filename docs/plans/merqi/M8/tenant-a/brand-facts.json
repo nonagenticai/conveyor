@@ -1,0 +1,261 @@
+{
+  "schema": "merqi/tenant-a-brand-facts/v1",
+  "version": 1,
+  "status": "prepared-live-pending",
+  "subject": "conveyor",
+  "tenant": {
+    "role": "A",
+    "slug": "nonagentic"
+  },
+  "live_pending": [
+    "No analyse.brand extraction has run for conveyor; the facts here are caller-recorded from published repository sources.",
+    "No canonical tagline or wordmark casing is selected by the owner; the recorded variants are listed without choosing one.",
+    "No BrandVoice term allow-list or deny-list is recorded in the repository; both term lists are left empty rather than invented."
+  ],
+  "facts": {
+    "name": {
+      "value": "conveyor",
+      "variants": ["conveyor", "Conveyor"],
+      "evidence": [
+        {
+          "path": "docs/SPEC.md",
+          "section": "3. Decisions already taken (George, 2026-11-07)",
+          "quotes": ["| D15 | Name | `conveyor` for repo, namespace, host and realm |"]
+        },
+        {
+          "path": "apps/web/src/app.rs",
+          "quotes": ["<div class=\"brand-word\">\"Conveyor\"</div>"]
+        },
+        {
+          "path": "README.md",
+          "quotes": ["# conveyor"]
+        }
+      ]
+    },
+    "tagline": {
+      "status": "recorded variants; canonical selection live-pending owner act",
+      "variants": [
+        {
+          "value": "the work, not the workflow",
+          "path": "apps/web/src/app.rs",
+          "quote": "<div class=\"brand-sub\">\"the work, not the workflow\"</div>"
+        },
+        {
+          "value": "THE OPERATING SYSTEM FOR WORK",
+          "path": "docs/design/v2.js",
+          "quote": "<div class=\"brand-sub\">THE OPERATING SYSTEM FOR WORK</div>"
+        },
+        {
+          "value": "THE OPERATING SYSTEM FOR WORK",
+          "path": "docs/design/enterprise.js",
+          "quote": "<div class=\"brand-sub\">THE OPERATING SYSTEM FOR WORK</div>"
+        },
+        {
+          "value": "WORK, WITH INTENT",
+          "path": "docs/design/studio.js",
+          "quote": "<div class=\"brand-sub\">WORK, WITH INTENT</div>"
+        },
+        {
+          "value": "FROM INTENT TO EVIDENCE",
+          "path": "docs/design/legacy/workspace.js",
+          "quote": "<div class=\"brand-sub\">FROM INTENT TO EVIDENCE</div>"
+        }
+      ]
+    },
+    "visuals": {
+      "light": {
+        "--bg": {
+          "value": "#FBF9F3",
+          "path": "docs/design/studio.css",
+          "quote": "--bg: #FBF9F3;"
+        },
+        "--sunk": {
+          "value": "#EFEBDF",
+          "path": "docs/design/studio.css",
+          "quote": "--sunk: #EFEBDF;"
+        },
+        "--ink": {
+          "value": "#1C1E19",
+          "path": "docs/design/studio.css",
+          "quote": "--ink: #1C1E19;"
+        },
+        "--line": {
+          "value": "#D9D4C5",
+          "path": "docs/design/studio.css",
+          "quote": "--line: #D9D4C5;"
+        },
+        "--accent": {
+          "value": "#B5432B",
+          "path": "docs/design/studio.css",
+          "quote": "--accent: #B5432B;"
+        },
+        "--orange": {
+          "value": "#4F5C3A",
+          "path": "docs/design/studio.css",
+          "quote": "--orange: #4F5C3A;"
+        },
+        "--amber": {
+          "value": "#8E3320",
+          "path": "docs/design/studio.css",
+          "quote": "--amber: #8E3320;"
+        },
+        "--nav-muted": {
+          "value": "#B9B5A6",
+          "path": "docs/design/studio.css",
+          "quote": "--nav-muted: #B9B5A6;"
+        }
+      },
+      "dark": {
+        "--bg": {
+          "value": "#14170F",
+          "path": "docs/design/studio.css",
+          "quote": "--bg: #14170F;"
+        },
+        "--panel": {
+          "value": "#1F2318",
+          "path": "docs/design/studio.css",
+          "quote": "--panel: #1F2318;"
+        },
+        "--ink": {
+          "value": "#F3EFE4",
+          "path": "docs/design/studio.css",
+          "quote": "--ink: #F3EFE4;"
+        },
+        "--muted": {
+          "value": "#B9B5A6",
+          "path": "docs/design/studio.css",
+          "quote": "--muted: #B9B5A6;"
+        },
+        "--line": {
+          "value": "#343A2B",
+          "path": "docs/design/studio.css",
+          "quote": "--line: #343A2B;"
+        },
+        "--accent": {
+          "value": "#E9C9BC",
+          "path": "docs/design/studio.css",
+          "quote": "--accent: #E9C9BC;"
+        },
+        "--orange": {
+          "value": "#B8C88B",
+          "path": "docs/design/studio.css",
+          "quote": "--orange: #B8C88B;"
+        }
+      },
+      "brand_mark": {
+        "background": {
+          "value": "#D9552F",
+          "path": "docs/design/studio.css",
+          "quote": "background: #D9552F;"
+        },
+        "app_shell_letter": {
+          "value": "C",
+          "path": "apps/web/src/app.rs",
+          "quote": "<span class=\"brand-mark\" aria-hidden=\"true\">\"C\"</span>"
+        },
+        "design_pack_icon": {
+          "value": "layers",
+          "path": "docs/design/v2.js",
+          "quote": "<span class=\"brand-mark\">${I(\"layers\")}</span>"
+        }
+      },
+      "typography": [
+        {
+          "family": "IBM Plex Sans",
+          "evidence": [
+            {
+              "path": "docs/design/studio.css",
+              "quote": "--sans: \"IBM Plex Sans\", system-ui, sans-serif;"
+            },
+            {
+              "path": "apps/web/public/assets/plex-sans.css",
+              "quote": "font-family: 'IBM Plex Sans';"
+            },
+            {
+              "path": "docs/design/STUDIO-SPEC.md",
+              "section": "Files and boundaries",
+              "quote": "Local IBM Plex fonts and code-native SVG are used."
+            }
+          ]
+        },
+        {
+          "family": "IBM Plex Mono",
+          "evidence": [
+            {
+              "path": "docs/design/studio.css",
+              "quote": "--mono: \"IBM Plex Mono\", monospace;"
+            },
+            {
+              "path": "apps/web/public/assets/plex-mono.css",
+              "quote": "font-family: 'IBM Plex Mono';"
+            },
+            {
+              "path": "docs/design/STUDIO-SPEC.md",
+              "section": "Files and boundaries",
+              "quote": "Local IBM Plex fonts and code-native SVG are used."
+            }
+          ]
+        }
+      ]
+    },
+    "voice_rules": [
+      {
+        "id": "V-01",
+        "rule": "Evidence-first: state the source or mark unverified; never make an as-is claim without a source.",
+        "path": "docs/plans/merqi/M0/governance.md",
+        "section": "5. Evidence discipline",
+        "quotes": [
+          "No claim about as-is behaviour without a source",
+          "Code existence is not function."
+        ]
+      },
+      {
+        "id": "V-02",
+        "rule": "Honest pending states: no invented metrics, no placeholder success, no \"completed\" without the acceptance output.",
+        "path": "docs/plans/merqi/M0/governance.md",
+        "section": "5. Evidence discipline",
+        "quotes": [
+          "No invented metrics, no placeholder success, no \"completed\" without the acceptance output."
+        ]
+      },
+      {
+        "id": "V-03",
+        "rule": "Separation of duties: the role that builds a gate's subject never certifies it, and the human signs.",
+        "path": "docs/plans/merqi/M0/governance.md",
+        "section": "1. Roles",
+        "quotes": [
+          "The role that builds a gate's subject never certifies it.",
+          "No session writes `owner`, `approved_by`, `SRO` or an approval row on the owner's behalf"
+        ]
+      },
+      {
+        "id": "V-04",
+        "rule": "Person approval: a person approves every claim and the brand identity; an agent cannot self-approve either.",
+        "path": "docs/plans/merqi/M8/strategy-capability.md",
+        "section": "Person approval",
+        "quotes": [
+          "A person approves every claim and the identity",
+          "an agent cannot self-approve either."
+        ]
+      },
+      {
+        "id": "V-05",
+        "rule": "Published copy carries no private host, credential or repository path.",
+        "path": "docs/plans/merqi/M0/mandate.md",
+        "section": "4. Boundaries",
+        "quotes": [
+          "any private host, credential or repository path in published programme documents."
+        ]
+      },
+      {
+        "id": "V-06",
+        "rule": "Fail closed on missing configuration: refuse before the first model call or action, naming what is missing.",
+        "path": "docs/SPEC_V2.md",
+        "section": "3. Principles — PF-1 v5 (AP-01…AP-33)",
+        "quotes": [
+          "An unresolved binding, pack, prompt source or tool refuses before the first model call or action, naming what is missing."
+        ]
+      }
+    ]
+  }
+}

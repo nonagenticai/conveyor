@@ -48,7 +48,7 @@
 | Latest migration 0216; 213 `.sql` | `migrations/0216_process_step_wait_kind.sql`; 214 tree entries incl. README (at `d1e3b86951`; **at `719bff5352`: latest `0225_autonomy_ceiling.sql`, 216 `.sql`, vector ends 225**) | CONFIRMED at `d1e3b86951` |
 | `migrate.rs` vector ends `(216,"process step wait kind")` | `crates/store/src/migrate.rs:905` | CONFIRMED (doc range 902-905) |
 | `trace_link` has no from/to CHECK; kind 5 values | `0002_domain.sql:303-315` | CONFIRMED |
-| Profile 30 kinds / 11 relationships; `constraint` deferred | `crates/domain/src/profile/archimate.rs` (30 ElementKind, 11 RelationshipKind; Motivation 7/10, no `constraint`) | CONFIRMED |
+| Profile 30 kinds / 11 relationships; `constraint` deferred (at `d1e3b86951`; superseded 2026-12-22: 61 kinds, registry matrix) | `crates/domain/src/profile/archimate.rs` (30 ElementKind, 11 RelationshipKind; Motivation 7/10, no `constraint`) | CONFIRMED at `d1e3b86951` |
 | `PRINCIPLE_KEYS = p1..p10` in `scripts/ci/check-p0-notation.py:30` | Content yes; it is **line 27** | WRONG line (27 not 30) |
 | `scripts/ci/check-principles.py` does not exist | `git ls-tree` | CONFIRMED |
 | `DOMAIN_CODES` 9 | `crates/store/src/capability_domain.rs:21-31` | CONFIRMED |
@@ -87,9 +87,15 @@
 
 ## 6. ArchiMate-legality findings
 
-- **Elements:** every proposed kind is in the 30-kind profile — Strategy: `resource`, `capability`, `course_of_action`, `value_stream`; Motivation: `stakeholder`, `driver`, `assessment`, `goal`, `outcome`, `requirement`, `principle`; plus `application_component`/`system_software`/`artifact`/`business_service` for realization. `outcome` is `Layer::Motivation` (`archimate.rs:113-116`) ✔. No `constraint` kind (constraints = `requirement` tagged `meta.type='constraint'`) ✔.
+> **Profile update (2026-12-22).** The profile now carries all 61 registry element kinds in eight
+> layers (including Physical) and enforces the ArchiMate 3.2 registry relationship matrix
+> (`ruleset_version` `2`). The findings below were audited against the 2026-12-19 32-kind
+> permissive profile; statements naming that profile are historical. `constraint`, `meaning` and
+> `value` are profile kinds now; every relationship edge must be legal in the registry matrix.
+
+- **Elements:** every proposed kind is in the 61-kind profile — Strategy: `resource`, `capability`, `course_of_action`, `value_stream`; Motivation: `stakeholder`, `driver`, `assessment`, `goal`, `outcome`, `requirement`, `principle`; plus `application_component`/`system_software`/`artifact`/`business_service` for realization. `outcome` is `Layer::Motivation` (`archimate.rs:113-116` at `d1e3b86951`) ✔. At 2026-12-19 there was no `constraint` kind (constraints = `requirement` tagged `meta.type='constraint'`); `constraint` is a profile kind since 2026-12-22 ✔.
 - **Relationships:** all proposed kinds are in the 11-kind profile — `composition`, `flow`, `assignment`, `realization`, `serving`, `influence`. No `restricts` ✔. Directions legal: `capability -[realization]-> course_of_action`; `outcome -[realization]-> goal`; `value_stream -[realization]-> outcome`; `requirement -[realization]-> principle`; `resource -[assignment]-> capability`; `course_of_action -[realization]-> goal|outcome`; `driver|assessment|principle -[influence]-> goal|outcome`; application/technology `-[realization]-> capability|principle` ✔.
-- **Same-layer rule (`archimate.rs:152-157`):** `composition` is SameLayer; stages are modelled as `value_stream` elements (no `stage` kind), so `value_stream -[composition]-> stage` and `stage -[flow]-> stage` are profile-legal; note a stage is not an ArchiMate 3.2 concept — keep the `meta.key='st-xx'` convention and do not claim a `stage` kind (§8.6 wording stands).
+- **Relationship rule (registry matrix):** every relationship carries `RelationshipRule::Matrix`; an edge is legal only where `relationship_allowed(relationship, source_kind, target_kind)` says so. Stages are modelled as `value_stream` elements (no `stage` kind), so `value_stream -[composition]-> stage` and `stage -[flow]-> stage` are legal only if the matrix allows those cells; note a stage is not an ArchiMate 3.2 concept — keep the `meta.key='st-xx'` convention and do not claim a `stage` kind (§8.6 wording stands).
 - **P0 view rules (`check-p0-notation.py:89-100,106-116`):** derivation-view connections must be driver/assessment `influence→goal`, outcome `realization→goal`, or principle `influence→goal|outcome`; realization-view connections must be core element (`application_component|system_software|artifact|business_service`) `-[realization]-> principle`. The v5 plan (all 20 principles influence→goal/outcome; core realization→principle) satisfies both provided no other edge is put in those two views.
 - **One defect:** C:114 writes `capability -[serves]-> value_stream` — must be `serving` (M-9).
 

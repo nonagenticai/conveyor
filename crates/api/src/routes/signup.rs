@@ -9,6 +9,9 @@
 //!   POST /api/signup-approvals/{id}/approve           super-admin (optional `tenantName`)
 //!   POST /api/signup-approvals/{id}/reject            super-admin
 //!   POST /api/signup-approvals/{id}/retry             super-admin (unfinished provisioning steps)
+//!   POST /api/signup-approvals/{id}/removal           super-admin (approve + execute removal)
+//!   POST /api/signup-approvals/{id}/removal-retry     super-admin (resume a failed removal)
+//!   POST /api/signup-approvals/{id}/resolve           super-admin (resolve a stuck request)
 //!
 //! Every route answers 503 `signup_not_configured` unless `CONVEYOR_SIGNUP_ENABLED` is true.
 //! The two service doors verify their own Bearer JWT against the pinned realm JWKS; the
@@ -31,6 +34,7 @@ use conveyor_auth::{
     JwksCache, JwksSource, ServiceCaller, ServiceTokenError, verify_service_token,
 };
 use conveyor_domain::TenantId;
+use conveyor_store::platform;
 use conveyor_store::signup::{self, SignupRow};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -41,7 +45,9 @@ use uuid::Uuid;
 use crate::config::{Config, SignupTelegramConfig};
 use crate::error::ApiError;
 use crate::extract::CallerIdentity;
-use crate::provisioning::{LicenceTokenState, ProvisionInput, Provisioned, provision_tenant};
+use crate::provisioning::{
+    LicenceTokenState, ProvisionInput, Provisioned, platform_error, provision_tenant,
+};
 use crate::routes::platform::require_super_admin;
 use crate::state::AppState;
 
@@ -70,6 +76,19 @@ const MAX_TELEGRAM_USER_ID: i64 = 9_007_199_254_740_991;
 const TELEGRAM_FIELD_MAX: usize = 200;
 const TELEGRAM_MESSAGE_EXCERPT_MAX: usize = 300;
 const TELEGRAM_TIMEOUT: Duration = Duration::from_secs(10);
+/// Removal steps in execution order: the membership references both the tenant and the
+/// app_user, so it goes first; the tenant row goes before the user; the sealed licence token is
+/// revoked last (a tenant-scoped RLS read does not need the tenant row, only the scope GUC).
+const REMOVAL_STEPS: [&str; 4] = ["membership", "tenant", "user", "tokens"];
+/// The sealed one-time licence bearer's secret name (written by `provisioning::seal_licence_token`).
+const LICENCE_TOKEN_SECRET_NAME: &str = "licence.token";
+/// The outcomes an operator may record when resolving a stuck approved request. A tenant that
+/// really is removed goes through `/removal`; resolving never claims a removal it did not do.
+const RESOLVE_OUTCOMES: [&str; 2] = ["abandoned", "rejected"];
+const REMOVAL_REASON_MAX: usize = 500;
+const RESOLVE_REASON_MAX: usize = 500;
+const EVIDENCE_REF_MAX: usize = 200;
+const EVIDENCE_REFS_MAX: usize = 16;
 
 // ── service-token doors ─────────────────────────────────────────────────────────────────────
 
@@ -302,6 +321,27 @@ struct IntakeBody {
 struct ApproveBody {
     #[serde(default, rename = "tenantName", alias = "tenant_name")]
     tenant_name: Option<String>,
+}
+
+/// The body of `POST /api/signup-approvals/{id}/removal` (all fields optional).
+#[derive(Debug, Default, Deserialize, ToSchema)]
+pub struct RemovalBody {
+    /// Why the tenant is being removed; a factual single line kept in the removal evidence.
+    #[serde(default)]
+    pub reason: Option<String>,
+}
+
+/// The body of `POST /api/signup-approvals/{id}/resolve`.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ResolveBody {
+    /// The recorded outcome (`abandoned`, `rejected` or `removed`).
+    pub outcome: String,
+    /// Why the operator resolved the stuck request; a factual single line.
+    #[serde(default)]
+    pub reason: Option<String>,
+    /// Evidence references (ids, ticket references, run ids — never secret values).
+    #[serde(default)]
+    pub evidence: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -853,6 +893,16 @@ async fn retry_signup_core(state: &AppState, id: Uuid) -> Result<SignupRow, ApiE
             ),
         ));
     }
+    if row.steps_attempts >= signup::PROVISIONING_RETRY_BUDGET {
+        return Err(ApiError::new(
+            StatusCode::CONFLICT,
+            "retry_budget_exhausted",
+            format!(
+                "The provisioning retry budget ({}) is exhausted; resolve the request instead.",
+                signup::PROVISIONING_RETRY_BUDGET
+            ),
+        ));
+    }
     let Some(recorded) = row.tenant_id else {
         return Err(ApiError::new(
             StatusCode::CONFLICT,
@@ -875,7 +925,7 @@ async fn retry_signup_core(state: &AppState, id: Uuid) -> Result<SignupRow, ApiE
         .unwrap_or_else(|| default_tenant_name(&row.email, &row.name, row.company.as_deref()));
     let send_email = email_state(&row) != "sent";
     let request_id = format!("signup-retry-{id}");
-    let provisioned = provision_tenant(
+    let provisioned = match provision_tenant(
         state,
         ProvisionInput {
             name: &name,
@@ -889,7 +939,26 @@ async fn retry_signup_core(state: &AppState, id: Uuid) -> Result<SignupRow, ApiE
             sync_licence: true,
         },
     )
-    .await?;
+    .await
+    {
+        Ok(provisioned) => provisioned,
+        Err(error) => {
+            let failed = merge_step(
+                &row.steps,
+                "provision",
+                step_record(
+                    "failed",
+                    Some(error.code()),
+                    Some(error.detail()),
+                    Value::Null,
+                ),
+            );
+            if let Err(store_error) = signup::record_step_failure(&state.pool, id, &failed).await {
+                tracing::warn!(%store_error, %id, "could not record the failed signup retry");
+            }
+            return Err(error);
+        }
+    };
     let steps = approval_steps(&row.steps, &provisioned);
     let complete = !send_email || provisioned.email_sent;
     let updated = signup::update_after_retry(
@@ -905,13 +974,563 @@ async fn retry_signup_core(state: &AppState, id: Uuid) -> Result<SignupRow, ApiE
         },
     )
     .await?;
-    updated.ok_or_else(|| {
-        ApiError::new(
+    let Some(updated) = updated else {
+        return Err(ApiError::new(
             StatusCode::CONFLICT,
             "approval_not_approved",
             "The approval is no longer approved.",
-        )
+        ));
+    };
+    if !complete {
+        // An unsent email step is a spent provisioning attempt (update_after_retry reset the
+        // counter): once the budget is exhausted the request is stuck and can be resolved.
+        signup::record_step_failure(&state.pool, id, &steps).await?;
+        return signup::load(&state.pool, id)
+            .await?
+            .ok_or_else(|| ApiError::internal("the signup approval vanished after a retry"));
+    }
+    Ok(updated)
+}
+
+// ── removal and resolution ──────────────────────────────────────────────────────────────────
+
+struct StepReport {
+    status: &'static str,
+    detail: Value,
+}
+
+fn removal_state_of(removal: &Value) -> &str {
+    removal.get("state").and_then(Value::as_str).unwrap_or("")
+}
+
+fn removal_step_done(removal: &Value, step: &str) -> bool {
+    removal
+        .get("steps")
+        .and_then(|steps| steps.get(step))
+        .and_then(|record| record.get("status"))
+        .and_then(Value::as_str)
+        .is_some_and(|status| status == "ok" || status == "skipped")
+}
+
+fn record_removal_step(
+    removal: &mut Value,
+    step: &str,
+    status: &str,
+    code: Option<&str>,
+    error: Option<&str>,
+    detail: Value,
+) {
+    let Some(map) = removal.as_object_mut() else {
+        return;
+    };
+    let steps = map.entry("steps").or_insert_with(|| json!({}));
+    if let Some(steps_map) = steps.as_object_mut() {
+        steps_map.insert(step.to_owned(), step_record(status, code, error, detail));
+    }
+}
+
+/// The first user to remove: the id already recorded on the removal record, else the tenant's
+/// first admin, else the signup email's `app_user` row (covers a retry after the membership went).
+async fn removal_target_user(
+    state: &AppState,
+    row: &SignupRow,
+    tenant: TenantId,
+    removal: &Value,
+) -> Result<Option<Uuid>, ApiError> {
+    if let Some(id) = removal
+        .get("target_user_id")
+        .and_then(Value::as_str)
+        .and_then(|value| Uuid::parse_str(value).ok())
+    {
+        return Ok(Some(id));
+    }
+    if let Some(id) = platform::first_admin_user(&state.pool, tenant)
+        .await
+        .map_err(platform_error)?
+    {
+        return Ok(Some(id));
+    }
+    platform::user_id_by_email(&state.pool, &row.email)
+        .await
+        .map_err(platform_error)
+}
+
+async fn removal_membership_step(
+    state: &AppState,
+    tenant: TenantId,
+    target_user: Option<Uuid>,
+) -> Result<StepReport, String> {
+    let Some(user_id) = target_user else {
+        return Ok(StepReport {
+            status: "skipped",
+            detail: json!({"reason": "no_first_user"}),
+        });
+    };
+    let deleted = platform::delete_membership(&state.pool, tenant, user_id)
+        .await
+        .map_err(|error| error.to_string())?;
+    Ok(StepReport {
+        status: "ok",
+        detail: json!({"user_id": user_id.to_string(), "deleted": deleted}),
     })
+}
+
+async fn removal_tenant_step(state: &AppState, tenant: TenantId) -> Result<StepReport, String> {
+    let deleted = platform::delete_tenant(&state.pool, tenant)
+        .await
+        .map_err(|error| error.to_string())?;
+    Ok(StepReport {
+        status: "ok",
+        detail: json!({
+            "tenant_id": tenant.as_uuid().to_string(),
+            "deleted": deleted,
+            "already_absent": !deleted,
+        }),
+    })
+}
+
+async fn removal_user_step(
+    state: &AppState,
+    target_user: Option<Uuid>,
+) -> Result<StepReport, String> {
+    let Some(user_id) = target_user else {
+        return Ok(StepReport {
+            status: "skipped",
+            detail: json!({"reason": "no_first_user"}),
+        });
+    };
+    let deleted = platform::delete_user(&state.pool, user_id)
+        .await
+        .map_err(|error| error.to_string())?;
+    Ok(StepReport {
+        status: "ok",
+        detail: json!({
+            "user_id": user_id.to_string(),
+            "deleted": deleted,
+            "already_absent": !deleted,
+        }),
+    })
+}
+
+async fn removal_tokens_step(state: &AppState, tenant: TenantId) -> Result<StepReport, String> {
+    let mut tx = conveyor_store::begin_scoped(&state.pool, tenant)
+        .await
+        .map_err(|error| error.to_string())?;
+    let deleted =
+        conveyor_store::secret::delete_named_tx(&mut tx, tenant, LICENCE_TOKEN_SECRET_NAME)
+            .await
+            .map_err(|error| error.to_string())?;
+    tx.commit().await.map_err(|error| error.to_string())?;
+    Ok(StepReport {
+        status: "ok",
+        detail: json!({"secret_name": LICENCE_TOKEN_SECRET_NAME, "deleted": deleted}),
+    })
+}
+
+/// Execute (or resume) one approval's removal under a Postgres session advisory lock keyed by
+/// the approval id, so two concurrent removal/removal-retry calls cannot interleave steps or
+/// overwrite each other's `attempts` (the loser gets 409 `removal_in_progress`).
+async fn execute_removal_steps(
+    state: &AppState,
+    row: SignupRow,
+    actor: &SignupActor,
+) -> Result<SignupRow, ApiError> {
+    let mut lock_conn =
+        state.pool.acquire().await.map_err(|error| {
+            ApiError::internal(format!("removal lock connection failed: {error}"))
+        })?;
+    let lock_key = row.id.as_u128() as i64;
+    let locked: bool = sqlx::query_scalar("SELECT pg_try_advisory_lock($1)")
+        .bind(lock_key)
+        .fetch_one(&mut *lock_conn)
+        .await
+        .map_err(|error| ApiError::internal(format!("removal lock failed: {error}")))?;
+    if !locked {
+        return Err(ApiError::new(
+            StatusCode::CONFLICT,
+            "removal_in_progress",
+            "Another removal execution is in progress for this approval; retry shortly.",
+        ));
+    }
+    let result = run_removal_steps(state, row, actor).await;
+    let _ = sqlx::query_scalar::<_, bool>("SELECT pg_advisory_unlock($1)")
+        .bind(lock_key)
+        .fetch_one(&mut *lock_conn)
+        .await;
+    drop(lock_conn);
+    result
+}
+
+/// Execute (or resume) the removal steps recorded on `row.removal`, one committed step at a
+/// time so a failure leaves an honest `failed` record with the finished steps preserved.
+async fn run_removal_steps(
+    state: &AppState,
+    mut row: SignupRow,
+    actor: &SignupActor,
+) -> Result<SignupRow, ApiError> {
+    let tenant_uuid = row.tenant_id.ok_or_else(|| {
+        ApiError::new(
+            StatusCode::CONFLICT,
+            "tenant_unverified",
+            "The removal record has no recorded tenant.",
+        )
+    })?;
+    let tenant = TenantId::from_uuid(tenant_uuid)
+        .map_err(|_| ApiError::internal("the recorded tenant id is nil"))?;
+    let mut removal = row.removal.clone().unwrap_or_else(|| json!({}));
+    let now = Utc::now();
+    let attempts = removal.get("attempts").and_then(Value::as_i64).unwrap_or(0) + 1;
+    if let Some(map) = removal.as_object_mut() {
+        map.insert("state".to_owned(), json!("pending"));
+        map.insert("attempts".to_owned(), json!(attempts));
+        map.insert("last_attempt_at".to_owned(), json!(now.to_rfc3339()));
+        map.insert(
+            "last_attempt_by".to_owned(),
+            json!(actor.decided_by.clone()),
+        );
+        map.insert(
+            "last_attempt_actor".to_owned(),
+            json!(actor.decider_actor.clone()),
+        );
+        map.insert("updated_at".to_owned(), json!(now.to_rfc3339()));
+    }
+    let target_user = removal_target_user(state, &row, tenant, &removal).await?;
+    if let Some(user_id) = target_user
+        && let Some(map) = removal.as_object_mut()
+    {
+        map.insert("target_user_id".to_owned(), json!(user_id.to_string()));
+    }
+    if let Some(updated) = signup::update_removal(&state.pool, row.id, &removal).await? {
+        row = updated;
+    }
+    for step in REMOVAL_STEPS {
+        if removal_step_done(&removal, step) {
+            continue;
+        }
+        let outcome = match step {
+            "membership" => removal_membership_step(state, tenant, target_user).await,
+            "tenant" => removal_tenant_step(state, tenant).await,
+            "user" => removal_user_step(state, target_user).await,
+            "tokens" => removal_tokens_step(state, tenant).await,
+            _ => unreachable!(),
+        };
+        match outcome {
+            Ok(report) => {
+                record_removal_step(&mut removal, step, report.status, None, None, report.detail);
+                if let Some(updated) = signup::update_removal(&state.pool, row.id, &removal).await?
+                {
+                    row = updated;
+                }
+            }
+            Err(detail) => {
+                record_removal_step(
+                    &mut removal,
+                    step,
+                    "failed",
+                    Some("removal_step_failed"),
+                    Some(&detail),
+                    Value::Null,
+                );
+                if let Some(map) = removal.as_object_mut() {
+                    map.insert("state".to_owned(), json!("failed"));
+                    map.insert("failed_step".to_owned(), json!(step));
+                    map.insert(
+                        "last_error".to_owned(),
+                        json!({
+                            "step": step,
+                            "error": detail,
+                            "at": Utc::now().to_rfc3339(),
+                        }),
+                    );
+                    map.insert("updated_at".to_owned(), json!(Utc::now().to_rfc3339()));
+                }
+                if let Err(store_error) =
+                    signup::update_removal(&state.pool, row.id, &removal).await
+                {
+                    tracing::warn!(
+                        %store_error,
+                        id = %row.id,
+                        "could not record the failed removal"
+                    );
+                }
+                return Err(ApiError::new(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "removal_failed",
+                    format!(
+                        "Removal step '{step}' failed; the request is marked failed and \
+                         removal-retry converges it."
+                    ),
+                ));
+            }
+        }
+    }
+    let now = Utc::now();
+    if let Some(map) = removal.as_object_mut() {
+        map.insert("state".to_owned(), json!("removed"));
+        map.insert("outcome".to_owned(), json!("removed"));
+        map.insert("executed_at".to_owned(), json!(now.to_rfc3339()));
+        map.insert("completed_at".to_owned(), json!(now.to_rfc3339()));
+        map.insert("updated_at".to_owned(), json!(now.to_rfc3339()));
+    }
+    let updated = signup::update_removal(&state.pool, row.id, &removal).await?;
+    updated.ok_or_else(|| ApiError::internal("the signup row vanished during removal"))
+}
+
+async fn start_removal(
+    state: &AppState,
+    id: Uuid,
+    reason: Option<&str>,
+    actor: &SignupActor,
+) -> Result<SignupRow, ApiError> {
+    let row = signup::load(&state.pool, id)
+        .await?
+        .ok_or_else(|| approval_not_found(id))?;
+    if row.status.as_str() == "removed" {
+        if let Some(removal) = row.removal.as_ref() {
+            let removal_state = removal_state_of(removal);
+            if removal_state == "removed" {
+                return Ok(row);
+            }
+            if matches!(removal_state, "pending" | "failed" | "blocked") {
+                return Err(ApiError::new(
+                    StatusCode::CONFLICT,
+                    "removal_in_progress",
+                    "A removal is already recorded for this approval; use removal-retry.",
+                ));
+            }
+            return Err(ApiError::new(
+                StatusCode::BAD_REQUEST,
+                "removal_not_allowed",
+                format!("This approval is already closed (removal state '{removal_state}')."),
+            ));
+        }
+        return Err(ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "removal_not_allowed",
+            "This approval is already removed.",
+        ));
+    }
+    if row.status.as_str() != "approved" {
+        return Err(ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "approval_not_approved",
+            format!(
+                "Only an approved signup can be removed (it is {}).",
+                row.status
+            ),
+        ));
+    }
+    if row.removal.is_some() {
+        return Err(ApiError::new(
+            StatusCode::CONFLICT,
+            "removal_in_progress",
+            "A removal is already recorded for this approval; use removal-retry.",
+        ));
+    }
+    let Some(tenant_uuid) = row.tenant_id else {
+        return Err(ApiError::new(
+            StatusCode::CONFLICT,
+            "tenant_unverified",
+            "The approved signup has no recorded tenant to remove; resolve it instead.",
+        ));
+    };
+    let tenant = TenantId::from_uuid(tenant_uuid)
+        .map_err(|_| ApiError::internal("the recorded tenant id is nil"))?;
+    let target_user = platform::first_admin_user(&state.pool, tenant)
+        .await
+        .map_err(platform_error)?;
+    let now = Utc::now();
+    let mut removal = json!({
+        "state": "pending",
+        "kind": "removal",
+        "approved_at": now.to_rfc3339(),
+        "approved_by": actor.decided_by.clone(),
+        "approved_actor": actor.decider_actor.clone(),
+        "approved_via": actor.decided_via,
+        "reason": reason,
+        "execution": {
+            "scope": "local",
+            "upstream": "not-called: the provisioning client exposes no tenant-removal method",
+        },
+        "attempts": 0,
+        "steps": {},
+    });
+    if let Some(user_id) = target_user
+        && let Some(map) = removal.as_object_mut()
+    {
+        map.insert("target_user_id".to_owned(), json!(user_id.to_string()));
+    }
+    let Some(claimed) = signup::mark_removed(&state.pool, id, &removal).await? else {
+        let current = signup::load(&state.pool, id)
+            .await?
+            .ok_or_else(|| approval_not_found(id))?;
+        return Err(ApiError::new(
+            StatusCode::CONFLICT,
+            "removal_in_progress",
+            format!(
+                "The approval moved before the removal was recorded (it is {}).",
+                current.status
+            ),
+        ));
+    };
+    execute_removal_steps(state, claimed, actor).await
+}
+
+async fn retry_removal_core(
+    state: &AppState,
+    id: Uuid,
+    actor: &SignupActor,
+) -> Result<SignupRow, ApiError> {
+    let row = signup::load(&state.pool, id)
+        .await?
+        .ok_or_else(|| approval_not_found(id))?;
+    if row.status.as_str() != "removed" {
+        return Err(ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "removal_not_recorded",
+            format!(
+                "Only a recorded removal can be retried (the approval is {}).",
+                row.status
+            ),
+        ));
+    }
+    let Some(removal) = row.removal.as_ref() else {
+        return Err(ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "removal_not_recorded",
+            "This approval has no removal record to retry.",
+        ));
+    };
+    let removal_state = removal_state_of(removal).to_owned();
+    match removal_state.as_str() {
+        "removed" => return Ok(row),
+        "pending" | "failed" | "blocked" => {}
+        "resolved" => {
+            return Err(ApiError::new(
+                StatusCode::BAD_REQUEST,
+                "removal_not_recorded",
+                "This approval was resolved, not a removal; nothing to retry.",
+            ));
+        }
+        other => {
+            return Err(ApiError::new(
+                StatusCode::BAD_REQUEST,
+                "removal_not_recorded",
+                format!("The removal record is in state '{other}', not retryable."),
+            ));
+        }
+    }
+    execute_removal_steps(state, row, actor).await
+}
+
+fn provisioning_incomplete(row: &SignupRow) -> bool {
+    row.tenant_id.is_none()
+        || !steps_not_ok(row).is_empty()
+        || row
+            .steps
+            .get("provision")
+            .and_then(|record| record.get("status"))
+            .and_then(Value::as_str)
+            != Some("ok")
+}
+
+async fn resolve_stuck_core(
+    state: &AppState,
+    id: Uuid,
+    outcome: &str,
+    reason: Option<&str>,
+    evidence: &[String],
+    actor: &SignupActor,
+) -> Result<SignupRow, ApiError> {
+    let row = signup::load(&state.pool, id)
+        .await?
+        .ok_or_else(|| approval_not_found(id))?;
+    if row.status.as_str() != "approved" {
+        return Err(ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "approval_not_approved",
+            format!(
+                "Only an approved signup can be resolved (it is {}).",
+                row.status
+            ),
+        ));
+    }
+    if row.removal.is_some() {
+        return Err(ApiError::new(
+            StatusCode::CONFLICT,
+            "resolve_not_applicable",
+            "This approval already records a removal or resolution.",
+        ));
+    }
+    if !provisioning_incomplete(&row) {
+        return Err(ApiError::new(
+            StatusCode::CONFLICT,
+            "request_not_stuck",
+            "This approved signup completed provisioning; there is nothing to resolve.",
+        ));
+    }
+    if row.steps_attempts < signup::PROVISIONING_RETRY_BUDGET {
+        return Err(ApiError::new(
+            StatusCode::CONFLICT,
+            "retry_budget_not_exhausted",
+            format!(
+                "The request has used {} of {} provisioning attempts; retry it instead.",
+                row.steps_attempts,
+                signup::PROVISIONING_RETRY_BUDGET
+            ),
+        ));
+    }
+    let now = Utc::now();
+    let pending_steps = steps_not_ok(&row);
+    let resolution = json!({
+        "state": "resolved",
+        "kind": "resolve",
+        "outcome": outcome,
+        "resolved_at": now.to_rfc3339(),
+        "resolved_by": actor.decided_by.clone(),
+        "resolved_actor": actor.decider_actor.clone(),
+        "resolved_via": actor.decided_via,
+        "reason": reason,
+        "evidence": evidence,
+        "retry_budget": signup::PROVISIONING_RETRY_BUDGET,
+        "attempts": row.steps_attempts,
+        "pending_steps": pending_steps,
+    });
+    let Some(updated) = signup::mark_removed(&state.pool, id, &resolution).await? else {
+        let current = signup::load(&state.pool, id)
+            .await?
+            .ok_or_else(|| approval_not_found(id))?;
+        return Err(ApiError::new(
+            StatusCode::CONFLICT,
+            "resolve_not_applicable",
+            format!(
+                "The approval moved before the resolution was recorded (it is {}).",
+                current.status
+            ),
+        ));
+    };
+    Ok(updated)
+}
+
+fn validate_evidence_refs(raw: &[String]) -> Result<Vec<String>, ApiError> {
+    if raw.len() > EVIDENCE_REFS_MAX {
+        return Err(invalid(format!(
+            "evidence must contain at most {EVIDENCE_REFS_MAX} references"
+        )));
+    }
+    let mut refs = Vec::with_capacity(raw.len());
+    for value in raw {
+        let cleaned = validate_single_line(
+            Some(value.as_str()),
+            "evidence",
+            EVIDENCE_REF_MAX,
+            true,
+            800,
+        )?
+        .ok_or_else(|| invalid("evidence references must not be empty"))?;
+        refs.push(cleaned);
+    }
+    Ok(refs)
 }
 
 // ── Telegram sender ─────────────────────────────────────────────────────────────────────────
@@ -1942,6 +2561,125 @@ pub async fn retry(
     ensure_signup_enabled(&state.config)?;
     require_super_admin(&identity)?;
     let row = retry_signup_core(&state, id).await?;
+    Ok(Json(ApprovalOnlyResponse {
+        approval: signup_view(&row),
+    }))
+}
+
+/// `POST /api/signup-approvals/{id}/removal` — approve and execute a tenant removal (super-admin).
+#[utoipa::path(
+    post,
+    path = "/api/signup-approvals/{id}/removal",
+    tag = "signup",
+    params(("id" = Uuid, Path, description = "Signup approval id")),
+    request_body = RemovalBody,
+    responses(
+        (status = 200, description = "Removal recorded and executed (or already removed)", body = ApprovalOnlyResponse),
+        (status = 400, description = "Not an approved signup or already closed"),
+        (status = 403, description = "Super-admin only"),
+        (status = 404, description = "No such signup approval"),
+        (status = 409, description = "Removal already recorded or no recorded tenant"),
+        (status = 500, description = "A removal step failed; the request is marked failed for removal-retry"),
+        (status = 503, description = "Signup is disabled")
+    )
+)]
+pub async fn removal(
+    State(state): State<AppState>,
+    CallerIdentity(identity, _active): CallerIdentity,
+    Path(id): Path<Uuid>,
+    body: Bytes,
+) -> Result<Json<ApprovalOnlyResponse>, ApiError> {
+    ensure_signup_enabled(&state.config)?;
+    require_super_admin(&identity)?;
+    let parsed: RemovalBody = parse_json_body(&body)?;
+    let reason = validate_single_line(
+        parsed.reason.as_deref(),
+        "reason",
+        REMOVAL_REASON_MAX,
+        false,
+        2000,
+    )?;
+    let actor = super_admin_actor(&identity);
+    let row = start_removal(&state, id, reason.as_deref(), &actor).await?;
+    Ok(Json(ApprovalOnlyResponse {
+        approval: signup_view(&row),
+    }))
+}
+
+/// `POST /api/signup-approvals/{id}/removal-retry` — resume a failed/incomplete removal.
+#[utoipa::path(
+    post,
+    path = "/api/signup-approvals/{id}/removal-retry",
+    tag = "signup",
+    params(("id" = Uuid, Path, description = "Signup approval id")),
+    responses(
+        (status = 200, description = "Removal converged (or was already removed)", body = ApprovalOnlyResponse),
+        (status = 400, description = "No recorded retryable removal"),
+        (status = 403, description = "Super-admin only"),
+        (status = 404, description = "No such signup approval"),
+        (status = 500, description = "A removal step failed again; state remains failed"),
+        (status = 503, description = "Signup is disabled")
+    )
+)]
+pub async fn removal_retry(
+    State(state): State<AppState>,
+    CallerIdentity(identity, _active): CallerIdentity,
+    Path(id): Path<Uuid>,
+) -> Result<Json<ApprovalOnlyResponse>, ApiError> {
+    ensure_signup_enabled(&state.config)?;
+    require_super_admin(&identity)?;
+    let actor = super_admin_actor(&identity);
+    let row = retry_removal_core(&state, id, &actor).await?;
+    Ok(Json(ApprovalOnlyResponse {
+        approval: signup_view(&row),
+    }))
+}
+
+/// `POST /api/signup-approvals/{id}/resolve` — resolve a stuck approved request with an outcome
+/// and evidence (super-admin).
+#[utoipa::path(
+    post,
+    path = "/api/signup-approvals/{id}/resolve",
+    tag = "signup",
+    params(("id" = Uuid, Path, description = "Signup approval id")),
+    request_body = ResolveBody,
+    responses(
+        (status = 200, description = "Resolved with its recorded outcome and evidence", body = ApprovalOnlyResponse),
+        (status = 400, description = "Not an approved signup"),
+        (status = 403, description = "Super-admin only"),
+        (status = 404, description = "No such signup approval"),
+        (status = 409, description = "Not stuck, retry budget not exhausted or already closed"),
+        (status = 422, description = "Invalid outcome, reason or evidence reference"),
+        (status = 503, description = "Signup is disabled")
+    )
+)]
+pub async fn resolve(
+    State(state): State<AppState>,
+    CallerIdentity(identity, _active): CallerIdentity,
+    Path(id): Path<Uuid>,
+    body: Bytes,
+) -> Result<Json<ApprovalOnlyResponse>, ApiError> {
+    ensure_signup_enabled(&state.config)?;
+    require_super_admin(&identity)?;
+    let parsed: ResolveBody = parse_json_body(&body)?;
+    let outcome = single_line(&parsed.outcome);
+    if !RESOLVE_OUTCOMES.contains(&outcome.as_str()) {
+        return Err(invalid(format!(
+            "outcome must be one of {}",
+            RESOLVE_OUTCOMES.join(", ")
+        )));
+    }
+    let reason = validate_single_line(
+        parsed.reason.as_deref(),
+        "reason",
+        RESOLVE_REASON_MAX,
+        false,
+        2000,
+    )?;
+    let evidence = validate_evidence_refs(&parsed.evidence)?;
+    let actor = super_admin_actor(&identity);
+    let row =
+        resolve_stuck_core(&state, id, &outcome, reason.as_deref(), &evidence, &actor).await?;
     Ok(Json(ApprovalOnlyResponse {
         approval: signup_view(&row),
     }))

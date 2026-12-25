@@ -137,7 +137,7 @@ async fn seed_project_register_item(
 }
 
 /// A minimal valid improvement kata row (requires the job binding/release chain it pins).
-async fn seed_kata(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
+pub(crate) async fn seed_kata(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
     let mut tx = begin_scoped(&pg.owner, seeded.tenant)
         .await
         .expect("scoped kata fixture tx");

@@ -205,97 +205,97 @@
   "relationships": [
     {
       "key": "e1",
-      "kind": "composition",
+      "kind": "realization",
       "source": "wp-b01",
       "target": "dl-b01"
     },
     {
       "key": "e2",
-      "kind": "composition",
+      "kind": "realization",
       "source": "wp-b02",
       "target": "dl-b02"
     },
     {
       "key": "e3",
-      "kind": "composition",
+      "kind": "realization",
       "source": "wp-b03",
       "target": "dl-b03"
     },
     {
       "key": "e4",
-      "kind": "composition",
+      "kind": "realization",
       "source": "wp-b04",
       "target": "dl-b04"
     },
     {
       "key": "e5",
-      "kind": "composition",
+      "kind": "realization",
       "source": "wp-b05",
       "target": "dl-b05"
     },
     {
       "key": "e6",
-      "kind": "composition",
+      "kind": "realization",
       "source": "wp-b06",
       "target": "dl-b06"
     },
     {
       "key": "e7",
-      "kind": "composition",
+      "kind": "realization",
       "source": "wp-b07",
       "target": "dl-b07"
     },
     {
       "key": "e8",
-      "kind": "composition",
+      "kind": "realization",
       "source": "wp-b08",
       "target": "dl-b08"
     },
     {
       "key": "e9",
-      "kind": "composition",
+      "kind": "realization",
       "source": "wp-b09",
       "target": "dl-b09"
     },
     {
       "key": "e10",
-      "kind": "composition",
+      "kind": "realization",
       "source": "wp-b10",
       "target": "dl-b10"
     },
     {
       "key": "e11",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp-b02",
       "target": "ac-tools"
     },
     {
       "key": "e12",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp-b03",
       "target": "ac-tools"
     },
     {
       "key": "e13",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp-b05",
       "target": "ac-router"
     },
     {
       "key": "e14",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp-b07",
       "target": "ac-github"
     },
     {
       "key": "e15",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp-b07",
       "target": "ac-chat"
     },
     {
       "key": "e16",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp-b08",
       "target": "ac-engine"
     },

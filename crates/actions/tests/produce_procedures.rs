@@ -118,6 +118,12 @@ async fn answer(
     uri: axum::http::Uri,
     axum::Json(body): axum::Json<Value>,
 ) -> axum::Json<Value> {
+    // A destination with no async-job surface: the /v1/jobs probe is not a destination call
+    // and must not enter the call log (a host with no job surface answers 404; a 2xx without a
+    // job id is the same fallback signal on a catch-all stub).
+    if uri.path().starts_with("/v1/jobs") {
+        return axum::Json(json!({"error": "not found"}));
+    }
     if uri.path().ends_with("/api/tts/synthesize") {
         state.calls.lock().expect("calls").push("speech".to_owned());
         state
@@ -790,7 +796,7 @@ async fn the_narrative_row_calls_produce_speech() {
     );
 
     let fixture = Fixture::new().await;
-    fixture.seal("licence.token", b"test-licence-token").await;
+    fixture.seal("tts.token", b"test-licence-token").await;
     let stub = Stub::start(COMPLETE_BRIEF).await;
     stub.configure();
     fixture.register_services(&stub.base).await;

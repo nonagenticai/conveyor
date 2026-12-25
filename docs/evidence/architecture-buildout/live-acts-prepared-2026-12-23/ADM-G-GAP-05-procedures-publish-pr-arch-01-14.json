@@ -1,0 +1,99 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "procedures.publish",
+  "subject_gap": "ADM-G-GAP-05",
+  "request": {},
+  "proposed": [
+    {
+      "procedure": "PR-ARCH-01",
+      "procedure_id": "PLACEHOLDER — procedure row id returned by procedures.create for this key; not invented",
+      "route": "authoring.intake -> authoring.draft -> procedures.validate -> authoring.review / procedures.review_source -> approvals.request -> approvals.decide -> authoring.publish -> procedures.publish",
+      "human_review_gate": "required; reviewer distinct from the author; no approval or publication is claimed"
+    },
+    {
+      "procedure": "PR-ARCH-02",
+      "procedure_id": "PLACEHOLDER — procedure row id returned by procedures.create for this key; not invented",
+      "route": "authoring.intake -> authoring.draft -> procedures.validate -> authoring.review / procedures.review_source -> approvals.request -> approvals.decide -> authoring.publish -> procedures.publish",
+      "human_review_gate": "required; reviewer distinct from the author; no approval or publication is claimed"
+    },
+    {
+      "procedure": "PR-ARCH-03",
+      "procedure_id": "PLACEHOLDER — procedure row id returned by procedures.create for this key; not invented",
+      "route": "authoring.intake -> authoring.draft -> procedures.validate -> authoring.review / procedures.review_source -> approvals.request -> approvals.decide -> authoring.publish -> procedures.publish",
+      "human_review_gate": "required; reviewer distinct from the author; no approval or publication is claimed"
+    },
+    {
+      "procedure": "PR-ARCH-04",
+      "procedure_id": "PLACEHOLDER — procedure row id returned by procedures.create for this key; not invented",
+      "route": "authoring.intake -> authoring.draft -> procedures.validate -> authoring.review / procedures.review_source -> approvals.request -> approvals.decide -> authoring.publish -> procedures.publish",
+      "human_review_gate": "required; reviewer distinct from the author; no approval or publication is claimed"
+    },
+    {
+      "procedure": "PR-ARCH-05",
+      "procedure_id": "PLACEHOLDER — procedure row id returned by procedures.create for this key; not invented",
+      "route": "authoring.intake -> authoring.draft -> procedures.validate -> authoring.review / procedures.review_source -> approvals.request -> approvals.decide -> authoring.publish -> procedures.publish",
+      "human_review_gate": "required; reviewer distinct from the author; no approval or publication is claimed"
+    },
+    {
+      "procedure": "PR-ARCH-06",
+      "procedure_id": "PLACEHOLDER — procedure row id returned by procedures.create for this key; not invented",
+      "route": "authoring.intake -> authoring.draft -> procedures.validate -> authoring.review / procedures.review_source -> approvals.request -> approvals.decide -> authoring.publish -> procedures.publish",
+      "human_review_gate": "required; reviewer distinct from the author; no approval or publication is claimed"
+    },
+    {
+      "procedure": "PR-ARCH-07",
+      "procedure_id": "PLACEHOLDER — procedure row id returned by procedures.create for this key; not invented",
+      "route": "authoring.intake -> authoring.draft -> procedures.validate -> authoring.review / procedures.review_source -> approvals.request -> approvals.decide -> authoring.publish -> procedures.publish",
+      "human_review_gate": "required; reviewer distinct from the author; no approval or publication is claimed"
+    },
+    {
+      "procedure": "PR-ARCH-08",
+      "procedure_id": "PLACEHOLDER — procedure row id returned by procedures.create for this key; not invented",
+      "route": "authoring.intake -> authoring.draft -> procedures.validate -> authoring.review / procedures.review_source -> approvals.request -> approvals.decide -> authoring.publish -> procedures.publish",
+      "human_review_gate": "required; reviewer distinct from the author; no approval or publication is claimed"
+    },
+    {
+      "procedure": "PR-ARCH-09",
+      "procedure_id": "PLACEHOLDER — procedure row id returned by procedures.create for this key; not invented",
+      "route": "authoring.intake -> authoring.draft -> procedures.validate -> authoring.review / procedures.review_source -> approvals.request -> approvals.decide -> authoring.publish -> procedures.publish",
+      "human_review_gate": "required; reviewer distinct from the author; no approval or publication is claimed"
+    },
+    {
+      "procedure": "PR-ARCH-10",
+      "procedure_id": "PLACEHOLDER — procedure row id returned by procedures.create for this key; not invented",
+      "route": "authoring.intake -> authoring.draft -> procedures.validate -> authoring.review / procedures.review_source -> approvals.request -> approvals.decide -> authoring.publish -> procedures.publish",
+      "human_review_gate": "required; reviewer distinct from the author; no approval or publication is claimed"
+    },
+    {
+      "procedure": "PR-ARCH-11",
+      "procedure_id": "PLACEHOLDER — procedure row id returned by procedures.create for this key; not invented",
+      "route": "authoring.intake -> authoring.draft -> procedures.validate -> authoring.review / procedures.review_source -> approvals.request -> approvals.decide -> authoring.publish -> procedures.publish",
+      "human_review_gate": "required; reviewer distinct from the author; no approval or publication is claimed"
+    },
+    {
+      "procedure": "PR-ARCH-12",
+      "procedure_id": "PLACEHOLDER — procedure row id returned by procedures.create for this key; not invented",
+      "route": "authoring.intake -> authoring.draft -> procedures.validate -> authoring.review / procedures.review_source -> approvals.request -> approvals.decide -> authoring.publish -> procedures.publish",
+      "human_review_gate": "required; reviewer distinct from the author; no approval or publication is claimed"
+    },
+    {
+      "procedure": "PR-ARCH-13",
+      "procedure_id": "PLACEHOLDER — procedure row id returned by procedures.create for this key; not invented",
+      "route": "authoring.intake -> authoring.draft -> procedures.validate -> authoring.review / procedures.review_source -> approvals.request -> approvals.decide -> authoring.publish -> procedures.publish",
+      "human_review_gate": "required; reviewer distinct from the author; no approval or publication is claimed"
+    },
+    {
+      "procedure": "PR-ARCH-14",
+      "procedure_id": "PLACEHOLDER — procedure row id returned by procedures.create for this key; not invented",
+      "route": "authoring.intake -> authoring.draft -> procedures.validate -> authoring.review / procedures.review_source -> approvals.request -> approvals.decide -> authoring.publish -> procedures.publish",
+      "human_review_gate": "required; reviewer distinct from the author; no approval or publication is claimed"
+    }
+  ],
+  "notes": "Prepared procedure-publication reference list for PR-ARCH-01…PR-ARCH-14: each procedure is published through the governed T17 authoring route and its human review gate (procedures.validate, procedures.review_source, approvals, procedures.publish). No procedure row, approval or published release is claimed (live-pending).",
+  "sources": [
+    "docs/plans/procedures/architecture-and-pm-procedures.md §2, §3",
+    "docs/evidence/governance-baseline/procedures-publication-prepared.md",
+    "docs/evidence/architecture-preliminary/rcda-procedures-publication-prepared.md"
+  ]
+}

@@ -3,14 +3,15 @@ import { execFileSync } from "node:child_process";
 import { expect, test } from "./fixture";
 import { repoRoot } from "./helpers";
 
-// T18-1 P1/P2 + #1441 P1: the studio shell. The seven nav groups, the permitted destinations,
-// the design pack's frame (sidebar / top bar / statusbar), the theme switch and the mobile
-// off-canvas navigation. The shell is the one DOM the migration changes wholesale.
+// T18-1 P1/P2 + #1441 P1: the studio shell. The nav groups (including the Strategy & growth
+// group added by the Merqi C3 console screens), the permitted destinations, the design pack's
+// frame (sidebar / top bar / statusbar), the theme switch and the mobile off-canvas navigation.
+// The shell is the one DOM the migration changes wholesale.
 
-// @verify=1441-P1.1 — the signed-in shell is the pack's (with the frame test below): seven nav
+// @verify=1441-P1.1 — the signed-in shell is the pack's (with the frame test below): the nav
 // groups, brand + tenant switch in the sidebar, breadcrumb + search in the top bar, a statusbar,
 // and every destination today's sidebar announces is still a reachable link.
-test("the shell shows the seven nav groups and the permitted destinations", async ({ page }) => {
+test("the shell shows the nav groups and the permitted destinations", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   const groups = page.locator(".sidebar .nav-label");
@@ -22,6 +23,7 @@ test("the shell shows the seven nav groups and the permitted destinations", asyn
     "Knowledge & memory",
     "Measure & improve",
     "Operations",
+    "Strategy & growth",
   ]);
   // The destinations whose reads the tenant can make are links.
   await expect(page.getByRole("link", { name: "Portfolio" })).toBeVisible();
@@ -301,7 +303,7 @@ test("the shell's computed type is IBM Plex and body keeps the legacy stack", as
   }
 });
 
-// @verify=delivery-console-1 — the seven groups carry each destination once, and the two
+// @verify=delivery-console-1 — the nav groups carry each destination once, and the two
 // consolidated destinations (Projects, Outputs) are real links (SPEC_V2 §10.5.1's order).
 test("no destination appears twice in the sidebar, and Projects and Outputs are linked", async ({
   page,
@@ -354,7 +356,13 @@ test("@verify=U2.2 a room with no route is named not yet live, and a routed room
   await page.getByTestId("map-open").click();
   await page.getByTestId("destination-map-building").click();
   const building = page.getByTestId("building-directory");
-  await expect(page.getByTestId("floor-S2")).toContainText("not yet live");
+  const s2 = page.getByTestId("floor-S2");
+  await expect(s2).not.toContainText("not yet live");
+  await expect(s2.locator('a[href="/strategy/business-model-canvas"]')).toBeVisible();
+  await expect(s2.locator('a[href="/strategy/operating-model"]')).toBeVisible();
+  await expect(s2.locator('a[href="/strategy/go-to-market"]')).toBeVisible();
+  await expect(s2.locator('a[href="/sales"]')).toBeVisible();
+  await expect(s2.locator('a[href="/marketing"]')).toBeVisible();
   await expect(page.getByTestId("floor-B2")).toContainText("not yet live");
   const plan = building.locator('a[href="/plan"]');
   await expect(plan).toBeVisible();

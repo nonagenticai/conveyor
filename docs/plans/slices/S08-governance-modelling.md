@@ -102,7 +102,11 @@ TOC: `outline.kind ∈ ('ltp','toc')`; `outline_node.edge_kind ∈ ('necessity',
 
 All carry `tenant_id NOT NULL`, `FORCE` RLS, `created_at`/`updated_at`.
 
-### 5.4 ArchiMate profile — `conveyor-archimate-3.2-v1` (30 element kinds, 11 relationship kinds)
+### 5.4 ArchiMate profile — `conveyor-archimate-3.2-v1` (32 element kinds, 11 relationship kinds)
+
+Extended 2026-12-19 by owner decision (Table B #7, `DECISION-REGISTER.md` §2b, #3115):
+`implementation_event` and `plateau` complete the Implementation & Migration layer (5 of 5); the
+permissive same-layer stance is unchanged.
 
 | layer | kinds |
 |---|---|
@@ -111,25 +115,25 @@ All carry `tenant_id NOT NULL`, `FORCE` RLS, `created_at`/`updated_at`.
 | Technology (4) | `node`, `system_software`, `technology_service`, `artifact` |
 | Strategy (4) | `resource`, `capability`, `course_of_action`, `value_stream` |
 | Motivation (7) | `stakeholder`, `driver`, `assessment`, `goal`, `outcome`, `requirement`, `principle` |
-| Implementation & Migration (3) | `work_package`, `deliverable`, `gap` |
+| Implementation & Migration (5) | `work_package`, `deliverable`, `implementation_event`, `plateau`, `gap` |
 | Composite (2) | `grouping`, `location` |
 | Relationships (11) | `composition`, `aggregation`, `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow`, `specialization`, `association` |
 
-**OUT:** physical layer (`equipment`, `facility`, `distribution_network`, `material`, `path`), collaborations, unused behaviour/event kinds (`business_interaction`, `application_process`, `technology_function`, `technology_interaction`, `communication_network`, …), `product`, `contract`, `representation`, `meaning`, `value`, `implementation_event`, `plateau`, junctions, and every 3.2 kind not listed.
+**OUT:** physical layer (`equipment`, `facility`, `distribution_network`, `material`, `path`), collaborations, unused behaviour/event kinds (`business_interaction`, `application_process`, `technology_function`, `technology_interaction`, `communication_network`, …), `product`, `contract`, `representation`, `meaning`, `value`, junctions, and every 3.2 kind not listed.
 
 **Validated against three consumers** — RM's live `architecture_elements`/`uml_elements` kinds, fr's
 kind→icon switch, n8n's `requirements` operations (actions, never elements).
 Every non-zero kind is in-profile or deferred; step 9 extracts, §7.2 tabulates.
 
-### 5.5 UML 2.5.1 subset — `conveyor-uml-2.5.1-v1` (10 element kinds, 9 relationship kinds)
+### 5.5 UML 2.5.1 profile — `conveyor-uml-2.5.1-v1` (25 element kinds, 9 relationship kinds)
 
 | facet | kinds |
 |---|---|
-| Elements | `class`, `interface`, `enumeration`, `datatype`, `package`, `component`, `object`, `actor`, `use_case`, `lifeline` |
-| Relationships | `association`, `aggregation`, `composition`, `generalization`, `realization`, `dependency`, `include`, `extend`, `message` |
-| Diagrams (5) | class, package, component, use-case, sequence |
+| Elements (25) | `class`, `interface`, `enumeration`, `datatype`, `package`, `component`, `object`, `actor`, `use_case`, `lifeline`; activity: `activity`, `action`, `initial_node`, `final_node`, `decision_node`, `fork_node`, `join_node`; state machine: `state_machine`, `state`, `pseudostate`, `final_state`; deployment: `node`, `device`, `artifact`, `deployment` |
+| Relationships (9) | `association`, `aggregation`, `composition`, `generalization`, `realization`, `dependency`, `include`, `extend`, `message` |
+| Diagrams (8) | class, package, component, use-case, sequence, activity, state-machine, deployment |
 
-**OUT:** activity/state-machine/deployment diagrams, combined fragments, multiplicity expressions, OCL, profiles/stereotypes beyond `meta.stereotype`.
+**OUT:** timing diagrams, combined fragments, multiplicity expressions, OCL, profiles/stereotypes beyond `meta.stereotype`.
 
 ### 5.6 Rendering — as built (2026-11-08)
 
@@ -343,7 +347,7 @@ planning estimate.
 | RM `uml_elements`, `uml_relationships`, `modeling_*` | **0 rows** | n/a | n/a | 2026-11-08 |
 | RM `archimate/3.2/registry.json` @ `9ee72ab` | **61 concepts / 11 relationships** | **30 / 11** | **31 concepts**: physical 4, business 7, application 5, technology 9, motivation 3, implementation 2, other 1 | 2026-11-08 |
 | fr `lib/modeling/archimate.ts` | 8 layers, **11 relationship kinds** (byte-identical to the registry's list) | 7 layers / 11 relationships | the physical layer — 0 kinds in profile | 2026-11-08 |
-| fr `lib/modeling/uml.ts` (`UML_KIND_LABEL`) | **25 UML kinds** | **10** | **15** — activity, state-machine and deployment constructs | 2026-11-08 |
+| fr `lib/modeling/uml.ts` (`UML_KIND_LABEL`) | **25 UML kinds** | **25** | **0** — the 15 activity, state-machine and deployment constructs were completed 2026-12-23 (WP-1) from the standard UML 2.5.1 metaclass names; the fr TS source is absent from this repository | 2026-12-23 |
 | fr `lib/components/conformance/palette.ts` | 2 element kinds (`application_component`, `artifact`) | 2 | none | 2026-11-08 |
 | n8n `requirements` node operations (`parity/surfaces/n8n.txt`) | 66 operation lines | n/a — actions, never elements | the modelling operations land as **actions**, not model kinds | 2026-11-08 |
 
@@ -351,7 +355,7 @@ planning estimate.
 |---|---|
 | Open question 1 | **Closes on its own stated default.** Every RM modelling table holds zero rows, so the profile was derived from the registry, fr's render map and the standard — not from live data. No live RM query was needed and none was run. |
 | Open question 2 | **Closes.** fr renders architecture elements **dynamically** from `/api/assets/architecture/metamodel/concepts`; there is no kind→icon switch to extract (verified at both the current HEAD and the pinned SHA). The two static consumers are `archimate.ts` and `uml.ts`, both measured above. No fr kind falls outside the profile that is load-bearing there. |
-| Frozen | `conveyor-archimate-3.2-v1` (30 element kinds + 11 relationship kinds) and `conveyor-uml-2.5.1-v1` (10 + 9, plus the five diagram kinds carried in `model_view.meta.diagram_kind`). Adding a kind later is a profile data change with a `ruleset_version` bump only when a rule's *meaning* changes. |
+| Frozen | `conveyor-archimate-3.2-v1` and `conveyor-uml-2.5.1-v1` (25 element kinds + 9 relationship kinds, plus the eight diagram families carried in `model_view.meta.diagram_kind`; completed 2026-12-23 under ruleset version 1 — adding kinds is a profile data change, not a rule-meaning change). |
 
 ## 8. Traps
 
@@ -375,7 +379,7 @@ planning estimate.
 | # | decision |
 |---|---|
 | 1 | **One model shape, `language` discriminates**; no per-language tables. |
-| 2 | **Profiles are curated and versioned** — ArchiMate 30 + 11, UML 10 + 9 with five diagram kinds; `registry.json` supplies labels/icons/edge hints only. |
+| 2 | **Profiles are curated and versioned** — ArchiMate 3.2 (61 kinds + 11 relationships, ruleset v2) and UML 2.5.1 (25 + 9 with eight diagram families); `registry.json` supplies labels/icons/edge hints only. |
 | 3 | **Profile membership is decided by consumers**: live RM data > fr render map > the standard. |
 | 4 | **Principles/ADRs stay S07's**; S08 adds no action or table. A `principle`/`requirement` element carries `meta.governed_asset_id` — the asset owns the lifecycle, the element the drawing. |
 | 5 | **TOC tables stay S07's**; S08 ships actions only. |

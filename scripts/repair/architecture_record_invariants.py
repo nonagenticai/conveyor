@@ -39,6 +39,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 RECORDER = HERE.parent / "programme-record.py"
 READ_ACTION = "architecture.artifacts_get"
+# The distinct approver of the repaired draft: the writer/superseder is the operator's default
+# tenant actor, so approval names another principal (AP-03 dual control).
+APPROVER = os.environ.get("CONVEYOR_APPROVER", "01a1e8a7-8b23-76a9-9114-aafb95f7a545")
 
 # The title prefix the legacy untyped rows carry, and the standard key it names. The titles are
 # the only discriminator: the standard has one mandatory set per phase/plateau, not one type.
@@ -314,12 +317,13 @@ def step_command(step: dict, sequence: dict, current_id: str, current_version) -
             evidence,
         )
     if step["action"] == "approve":
-        return command(
+        cmd = command(
             "architecture.artifacts_approve",
             {"id": current_id},
             current_version,
             evidence,
         )
+        return cmd + ["--actor-id", APPROVER]
     return command(
         "architecture.artifacts_retire",
         {

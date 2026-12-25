@@ -1,0 +1,139 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.artifacts_create",
+  "subject_gap": "ADM-A-GAP-06",
+  "request": {
+    "phase_code": "a",
+    "plateau": "psa",
+    "artifact_kind": "diagram",
+    "title": "Conveyor — Solution Concept Diagram (Phase A, PSA)",
+    "purpose": "Phase A Solution Concept Diagram: the conveyor solution concept — one record, three surfaces, the Strategy-to-work-package chain, the capability catalogue, governance, benefits, the 14 delivery units and the governed tool estate — prepared package content, not a live architecture_artifact (02 §4B Phase A).",
+    "scope": "Phase A (Architecture Vision), plateau PSA; eight concept entries derived from the package; the Phase E solution_concept use is this same seeded type (00-decisions/02 §4B names solution_concept for Phases A and E)",
+    "stakeholders": [
+      "Architecture Board",
+      "Programme governance seats",
+      "Delivery teams and agent sessions"
+    ],
+    "entries": [
+      {
+        "axis_a": "SC-01",
+        "axis_b": "",
+        "value": {
+          "name": "One record: one Postgres record database, one models.* graph, one action registry",
+          "description": "The solution concept anchors on one Postgres record database (one service = one database = one database user), one models.* Motivation/Strategy graph and the architecture_artifact deliverable layer (ARCHITECTURE-VISION.md §4; ADM-PHASES.md §1.2 TECH-T-01/TECH-T-02).",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §4; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.2"
+        },
+        "position": 0
+      },
+      {
+        "axis_a": "SC-02",
+        "axis_b": "",
+        "value": {
+          "name": "Three interaction surfaces: apps/web, apps/walk, /mcp",
+          "description": "The other systems touch conveyor only through the Leptos web UI (apps/web), the Bevy Gemba Walk (apps/walk) and MCP (/mcp); the agent platform is an MCP client, not a fourth surface (ARCHITECTURE-VISION.md §4; GO-11; RQ-11).",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §4; docs/SPEC_V2.md §8.1"
+        },
+        "position": 1
+      },
+      {
+        "axis_a": "SC-03",
+        "axis_b": "",
+        "value": {
+          "name": "The chain: Strategy -> Tactical -> Project -> Work package",
+          "description": "One record and one gate set carry Strategy -> Tactical architecture -> Project execution -> Work-package completion (GO-09; VS-01 VS-02 VS-03 with stages ST-01…ST-14 in the DRAFT model).",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §4"
+        },
+        "position": 2
+      },
+      {
+        "axis_a": "SC-04",
+        "axis_b": "",
+        "value": {
+          "name": "The capability catalogue: 21 active capabilities, 3 value streams, 7 courses of action",
+          "description": "The planning unit is the capability catalogue C-01…C-22 (21 active; C-11 DEFERRED), VS-01…VS-03 with ST-01…ST-14, and COA-01…COA-07 (00-decisions/02 §3a–§3b; BUSINESS-ARCHITECTURE.md).",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
+        },
+        "position": 3
+      },
+      {
+        "axis_a": "SC-05",
+        "axis_b": "",
+        "value": {
+          "name": "Governance: Architecture Board, contracts and phase gates",
+          "description": "Decisions are auditable (GO-01): Architecture Board, the 4 contract kinds, 6 compliance levels, waivers and the phase gate (governance-baseline.md; AP-01/AP-03/AP-17).",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §5; docs/plans/architecture/preliminary/governance-baseline.md"
+        },
+        "position": 4
+      },
+      {
+        "axis_a": "SC-06",
+        "axis_b": "",
+        "value": {
+          "name": "Benefits: benefit profiles, baselines, transitions and benefits.trace",
+          "description": "Benefit profiles with baseline, target, method and owner; benefits.trace returns the outcome->goal->driver->principle->capability->value-stream->campaign path or states unlinked (C-21; C-U5; GO-04).",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6"
+        },
+        "position": 5
+      },
+      {
+        "axis_a": "SC-07",
+        "axis_b": "",
+        "value": {
+          "name": "Delivery: 14 canonical units in four waves",
+          "description": "The buildout is the 14 canonical units P-U1, C-U0…C-U9, P-U2, P-U3, C-U6, DU4 in four waves with parallel programme tracks PT-1 and PT-2 (UNITS.md; ADM-PHASES.md §2.5).",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.5"
+        },
+        "position": 6
+      },
+      {
+        "axis_a": "SC-08",
+        "axis_b": "",
+        "value": {
+          "name": "Governed tool estate and one MCP boundary",
+          "description": "Every service is a versioned toolkit behind one governed tool boundary (broker and MCP); zero-call toolkits retired or justified; agent platform via /mcp only (GO-07; GO-11; COA-07).",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.1; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
+        },
+        "position": 7
+      }
+    ],
+    "meta": {
+      "viewpoint": "Solution Concept"
+    }
+  },
+  "proposed": [
+    {
+      "field": "project_id",
+      "placeholder": "PLACEHOLDER — live project id that owns the artefact (hint: programme architecture practice); resolve via projects.list; not invented"
+    },
+    {
+      "field": "artifact_type_id",
+      "placeholder": "PLACEHOLDER — artifact_type row id for seeded key 'solution_concept'; resolve via architecture.profile_get; not invented"
+    },
+    {
+      "field": "document_id",
+      "placeholder": "PLACEHOLDER — published document id (documents.publish) for the rendered diagram document; not invented"
+    },
+    {
+      "field": "meta.model_id",
+      "placeholder": "PLACEHOLDER — live model id once models.create has run (see the model publish payloads); not invented"
+    },
+    {
+      "field": "meta.view_id",
+      "placeholder": "PLACEHOLDER — live model_view id for this diagram; not invented"
+    },
+    {
+      "field": "meta.graph_hash",
+      "placeholder": "PLACEHOLDER — published graph content_hash of the model revision; not invented"
+    },
+    {
+      "field": "meta.render_sha256",
+      "placeholder": "PLACEHOLDER — render hash returned by models.render; not invented"
+    }
+  ],
+  "notes": "Prepared architecture.artifacts_create payload from docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_a.artefacts[3]. No live row, no approval and no content_hash is claimed. Live act: resolve the proposed ids (project_id, artifact_type_id; document_id and model/view hashes for a diagram) and call architecture.artifacts_create, then architecture.artifacts_approve by a distinct approver and Architecture Board decision (architecture.board_decide, subject_kind artifact) as prepared in this pack.",
+  "sources": [
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_a.artefacts[3]",
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md"
+  ]
+}

@@ -37,6 +37,25 @@ const ARCHIMATE_XMI: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 </model>
 "#;
 
+/// The smallest ArchiMate exchange document with a view that names its viewpoint and metamodel.
+const ARCHIMATE_XMI_WITH_VIEW: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" identifier="m-view">
+  <name xml:lang="en">Imported with a view</name>
+  <elements>
+    <element identifier="id-actor" xsi:type="BusinessActor"><name xml:lang="en">New engineer</name></element>
+  </elements>
+  <views>
+    <diagrams>
+      <view identifier="id-view" xsi:type="Diagram">
+        <!-- conveyor-view: viewpoint=Capability Map; metamodel=ArchiMate 3.2 -->
+        <name xml:lang="en">Capabilities</name>
+        <node identifier="id-node" xsi:type="Element" elementRef="id-actor" x="10" y="10" w="100" h="60"/>
+      </view>
+    </diagrams>
+  </views>
+</model>
+"#;
+
 /// A raw GET — the byte routes answer with a document, so the JSON-parsing helper is no use.
 async fn get_bytes(
     running: &support::Running,
@@ -190,6 +209,144 @@ async fn the_xmi_route_returns_the_document_the_action_returned() {
     assert!(!etag.is_empty(), "the route sets an ETag");
 }
 
+/// An XMI import carries a view's `viewpoint` and `metamodel` into the stored view meta, and
+/// the export writes them back into the document.
+#[tokio::test]
+async fn an_import_preserves_view_viewpoint_and_metamodel_and_export_carries_them() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = running
+        .invoke(
+            "models.import_xmi",
+            "dev:alice",
+            json!({"xml": ARCHIMATE_XMI_WITH_VIEW}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "import: {body}");
+    let model_id = output(&body)["model_id"]
+        .as_str()
+        .expect("model_id")
+        .to_owned();
+    assert_eq!(output(&body)["views"], 1, "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "model_views.list",
+            "dev:alice",
+            json!({"model_id": model_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "model_views.list: {body}");
+    let views = output(&body)["items"].as_array().expect("views items");
+    assert_eq!(views.len(), 1, "{body}");
+    assert_eq!(views[0]["kind"], "archimate_view", "{body}");
+    assert_eq!(views[0]["meta"]["viewpoint"], "Capability Map", "{body}");
+    assert_eq!(views[0]["meta"]["metamodel"], "ArchiMate 3.2", "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "models.export_xmi",
+            "dev:alice",
+            json!({"model_id": model_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "export: {body}");
+    let xml = output(&body)["xml"].as_str().expect("xml");
+    assert!(
+        xml.contains(
+            "<!-- conveyor-view: viewpoint=Capability%20Map; metamodel=ArchiMate%203.2 -->"
+        ),
+        "the view's metadata is carried back out in the comment carrier: {xml}"
+    );
+    assert!(
+        !xml.contains(r#"viewpoint=""#) && !xml.contains(r#"metamodel=""#),
+        "no non-schema metadata attribute is written on <view>: {xml}"
+    );
+}
+
+/// The XMI byte route refuses a BPMN model with the same typed 422 field error the
+/// `models.export_xmi` action returns (`model_id`, `wrong_language`), not a bare 422.
+#[tokio::test]
+async fn the_xmi_route_refuses_a_bpmn_model_with_the_actions_typed_field_error() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = running
+        .invoke(
+            "models.create",
+            "dev:alice",
+            json!({
+                "title": "A BPMN process",
+                "language": "bpmn",
+                "language_version": "2.0",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "create: {body}");
+    let model_id = output(&body)["id"].as_str().expect("model id").to_owned();
+
+    let (status, action_body) = running
+        .invoke(
+            "models.export_xmi",
+            "dev:alice",
+            json!({"model_id": model_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 422,
+        "the action refuses XMI for BPMN: {action_body}"
+    );
+    assert_eq!(
+        action_body["errors"][0]["field"], "model_id",
+        "{action_body}"
+    );
+    assert_eq!(
+        action_body["errors"][0]["code"], "wrong_language",
+        "{action_body}"
+    );
+
+    let (status, route_body) = running
+        .http(
+            reqwest::Method::GET,
+            &format!("/api/models/{model_id}/xmi"),
+            Some("dev:alice"),
+            &[],
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "the route refuses XMI for BPMN: {route_body}");
+    assert_eq!(
+        route_body["errors"][0]["field"], action_body["errors"][0]["field"],
+        "the route carries the action's field error: {route_body}"
+    );
+    assert_eq!(
+        route_body["errors"][0]["code"], "wrong_language",
+        "the route carries the typed wrong_language code: {route_body}"
+    );
+    assert_eq!(
+        route_body["errors"][0]["detail"], action_body["errors"][0]["detail"],
+        "the route carries the action's detail: {route_body}"
+    );
+}
+
 #[tokio::test]
 async fn an_import_writes_a_draft_revision_and_the_model_can_still_be_published() {
     let pg = support::Pg::fresh().await;
@@ -261,11 +418,11 @@ async fn an_out_of_profile_construct_is_reported_and_the_rest_imports() {
     support::seed(&pg, "dev-a", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
 
-    // `Equipment` is the physical layer — outside the curated profile (S08 §5.4).
+    // A construct outside the ArchiMate 3.2 profile is reported, not dropped.
     let document = ARCHIMATE_XMI.replace(
         r#"<element identifier="id-component" xsi:type="ApplicationComponent"><name xml:lang="en">Conveyor</name></element>"#,
         r#"<element identifier="id-component" xsi:type="ApplicationComponent"><name xml:lang="en">Conveyor</name></element>
-    <element identifier="id-rack" xsi:type="Equipment"><name xml:lang="en">Rack 4</name></element>"#,
+    <element identifier="id-rack" xsi:type="UnclassifiedConcept"><name xml:lang="en">Rack 4</name></element>"#,
     );
 
     let (status, body) = running
@@ -285,7 +442,7 @@ async fn an_out_of_profile_construct_is_reported_and_the_rest_imports() {
     assert_eq!(
         unsupported.len(),
         1,
-        "the equipment is reported, not dropped"
+        "the unknown construct is reported, not dropped"
     );
     assert_eq!(unsupported[0]["construct"], "element");
     assert!(

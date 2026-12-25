@@ -1,0 +1,39 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.board_open",
+  "subject_gap": "ADM-H-GAP-02",
+  "request": {
+    "kind": "design_board",
+    "key": "conveyor-design-board",
+    "name": "Design Board",
+    "charter": "The Design Board receives the Architecture Board's approved change, developed into a solution architecture and submitted before implementation. It reviews a Request for Architecture Work (the business request with its Lean Canvas) and owns solution design and delivery commitments on the delivery_contract.",
+    "decision_limits": {
+      "from_handoff": [
+        "review a Request for Architecture Work (contract kind request_for_architecture) with its Lean Canvas",
+        "own solution design and delivery commitments on the delivery_contract",
+        "receive the Architecture Board's approved change, developed into a solution architecture, before implementation"
+      ],
+      "owner_supplied_pending": [
+        "quorum and sitting rules",
+        "any decision limit beyond the adopted §2 hand-off"
+      ]
+    },
+    "meeting_type_key": "conveyor-design-board"
+  },
+  "proposed": [
+    {
+      "field": "commissioning_authority",
+      "placeholder": "PLACEHOLDER — owner-supplied commissioning authority (the adopted governance-baseline §2 hand-off does not name it); not invented"
+    },
+    {
+      "field": "members",
+      "placeholder": "PLACEHOLDER — owner-supplied seat/position records in the Architecture Board members shape (positions, not persons; person null); not invented"
+    }
+  ],
+  "notes": "Prepared architecture.board_open input from docs/plans/architecture/preliminary/design-board-charter.md §3. The row opens in status draft and governs nothing until its own approved board_decide (subject_kind board). The owner/Board supplies the pending fields; nothing is inferred and no live row is claimed (live-pending).",
+  "sources": [
+    "docs/plans/architecture/preliminary/design-board-charter.md",
+    "docs/plans/architecture/preliminary/governance-baseline.md §2"
+  ]
+}

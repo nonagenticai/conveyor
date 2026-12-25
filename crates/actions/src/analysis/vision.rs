@@ -107,7 +107,7 @@ fn vision() -> ActionSpec {
         output: SchemaRef::Compiled(passthrough_output),
         scopes: Cow::Borrowed(&[Scope::DocumentsRead, Scope::ModelWrite]),
         idempotent: false,
-        timeout_ms: 120_000,
+        timeout_ms: 600_000,
         effect: Effect::Spend,
         confirm: Confirm::None,
         tenancy: Tenancy::Tenant,
@@ -144,7 +144,7 @@ mod tests {
         assert_eq!(spec.kind, ActionKind::External);
         assert_eq!(spec.effect, Effect::Spend);
         assert_eq!(spec.tenancy, Tenancy::Tenant);
-        assert_eq!(spec.timeout_ms, 120_000);
+        assert_eq!(spec.timeout_ms, 600_000);
         match &spec.handler {
             HandlerRef::External {
                 service,

@@ -183,16 +183,16 @@ pub(super) fn nameplates(
             // Trace from the person's head to avoid their own chair footprint.
             // Never project a destination on the other side of a closed lift.
             if !player && let (Some(map), Some(travel)) = (&map, &travel) {
-                if travel.lift.locks_movement() || travel.stairs.is_some() {
+                if travel.lifts.locks_movement() || travel.stairs.is_some() {
                     return None;
                 }
-                let clear = crate::model::camera::clear_reach(
+                let clear = crate::model::camera::clear_reach_lifts(
                     head,
                     eye,
                     map,
                     active.level,
                     false,
-                    &travel.lift,
+                    &[&travel.lifts.main, &travel.lifts.kata],
                 );
                 if clear + 0.02 < eye.distance(head) {
                     return None;

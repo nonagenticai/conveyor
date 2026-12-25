@@ -1,3 +1,6 @@
+%% Capability envelope — surfaces, outcome chain, capability catalogue and programme delivery areas.
+%% Sources: SPEC_V2 §0.1–§0.2, D80–D86; capability-model.md §2; decision 02 §3 (seven L1 domains,
+%% C-01…C-22; C-11 DEFERRED).
 flowchart LR
   subgraph SURF["Three interaction surfaces"]
     WEB["Leptos web UI - apps/web"]:::v2
@@ -10,7 +13,16 @@ flowchart LR
     EXE["Operational project execution - charter, WBS, gates"]:::v1
     WP["Work-package completion - story, card, run, proof"]:::v1
   end
-  subgraph DOMAIN["Capability domains"]
+  subgraph DOMAIN["Seven L1 capability domains — seeded per-tenant platform defaults (C-01…C-22)"]
+    D_SA["strategy_architecture<br/>C-18 · C-02 · C-19 · C-20"]:::v2
+    D_PB["programme_benefits<br/>C-01 · C-21"]:::v2
+    D_OG["organisation_governance<br/>C-05 · C-06"]:::v2
+    D_DO["delivery_operations<br/>C-03 · C-04 · C-09"]:::v2
+    D_MC["market_content<br/>C-10…C-15 (C-11 DEFERRED)"]:::v2
+    D_MD["measurement_data<br/>C-07 · C-16 · C-22"]:::v2
+    D_PT["platform_tools<br/>C-08 · C-17"]:::v2
+  end
+  subgraph AREA["Five programme delivery areas — SPEC_V2 §0.2 project groupings (not capability domains)"]
     ORG["Organisational management"]:::v1
     SOFT["Software delivery"]:::v2
     MKT["Marketing and sales M1-M7"]:::v2

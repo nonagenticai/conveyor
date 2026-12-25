@@ -138,6 +138,7 @@ async fn governance_dashboard_reports_boards_approvals_policies_raci_gaps_and_ex
                 "charter": "Owns the architecture decisions",
                 "commissioning_authority": "Executive",
                 "decision_limits": {"spend": "10k"},
+                "members": [{"role": "chief architect"}],
             }),
             None,
             None,

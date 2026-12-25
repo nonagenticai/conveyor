@@ -114,7 +114,7 @@ CONTEXT_RULES: list[tuple[str, str]] = [
     (r"^portfolio$|^programme|^project$|^project_|^dev_gate_set$|^development_|^wbs_node$|"
      r"^work_package_spec$|"
      r"^stakeholder_profile$|^lesson$|^proof$|^proof_policy$|^repository$|^record_|"
-     r"^value_stream$|^team$|^tranche_team$|^business_capability$|^epic$|^feature$|"
+     r"^value_stream$|^team$|^tranche_team$|^epic$|^feature$|"
      r"^pi_objective$|^pi_risk$|^pi_confidence_vote$|^strategic_theme$|^value_stream_budget$|"
      r"^nonfunctional_requirement$",
      "delivery"),
@@ -145,6 +145,11 @@ CONTEXT_RULES: list[tuple[str, str]] = [
     # authored content, the same bounded context as the governed documents they write
     # (conveyor#2779 P3).
     (r"^strategy_", "knowledge"),
+    # Wave E (owner-lifted ruling 26, 2026-12-22 local build-out): the sales pipeline
+    # (pipeline/company/contact/opportunity/deal/step), conversational SDR and GTM engine rows
+    # are work records beside campaign/lead/sales_transition; no prefix rule named them.
+    (r"^sales_pipeline$|^sales_step$|^opportunity$|^deal$|^company$|^contact$|^contact_company_link$|"
+     r"^sdr_|^gtm_", "work"),
     (r"^document$|^authoring_|^knowledge_retrieval$|^procedure$|^source$|^source_", "knowledge"),
     (r"^tenant$|^tenant_|^app_user$|^platform_admin$|^invite$|^membership$|^secret$|"
      r"^host_registry$|^audit_event$|^event$|^message$|^delivery$|^idempotency_key$|"
@@ -154,6 +159,11 @@ CONTEXT_RULES: list[tuple[str, str]] = [
 
 # A name whose owning context the prefix rules cannot see (the rule list stays declarative).
 CONTEXT_OVERRIDES = {
+    # C-U0: the legacy `business_capability` rollback table (0145/0187) keeps its prior
+    # delivery context until DU4 (#3165) drops it after one release with no reader. The merged
+    # `capability` aggregate is classified by the inference `^capability` rule above and keeps
+    # its inference context/owner (decision 03 §8 D-2; data-entities.json).
+    "business_capability": "delivery",
     # #3355: the governance ERP register (parties, contracts, commitments, invoices, payments,
     # deliveries) holds programme/project procurement records — the delivery bounded context.
     "erp_party": "delivery",
@@ -223,8 +233,55 @@ CONTEXT_OVERRIDES = {
     "data_retention_policy": "architecture",
     # conveyor#3209 P2: the provider-slot sync outbox and last-pushed state are inference-plane
     # records keyed by tenant; no prefix rule names the `slot_sync_` family.
+    # C1-D1 #3342 (0250): the process-performance baseline sits beside metric_threshold in the
+    # operations context; no prefix rule names `improvement_baseline`.
+    "improvement_baseline": "operations",
     "slot_sync_outbox": "inference",
     "slot_sync_state": "inference",
+    # Session 21 (2026-12-22 local build-out): campaign-scoped diagnostics, demand-generation
+    # sequences, typed CRM lead links and the sales proposals/pricing/contracts tables are work
+    # records of the sales/marketing family; the locale catalogue is authored website content
+    # and the persisted knowledge leaf ids are the knowledge retrieval ledger's children.
+    "campaign_diagnostic": "work",
+    "lead_link": "work",
+    "pricing_basis": "work",
+    "sales_proposal": "work",
+    "sales_proposal_claim": "work",
+    "sales_proposal_line": "work",
+    "sales_contract": "work",
+    "demand_sequence": "work",
+    "demand_sequence_step": "work",
+    "demand_sequence_enrollment": "work",
+    "demand_sequence_step_execution": "work",
+    "i18n_locale": "knowledge",
+    "i18n_catalogue": "knowledge",
+    "i18n_catalogue_entry": "knowledge",
+    "knowledge_retrieval_leaf": "knowledge",
+    # Session 23 (2026-12-22 local build-out): campaign-programme budget and crossing approval,
+    # campaign management lifecycle/targets/members and ICP profiles/personas/segments are work
+    # records of the sales/marketing family (strategy_artefact* already matches `^strategy_`).
+    "campaign_budget": "work",
+    "campaign_budget_approval": "work",
+    "campaign_transition": "work",
+    "campaign_target": "work",
+    "campaign_member": "work",
+    "icp_profile": "work",
+    "icp_persona": "work",
+    "icp_segment": "work",
+    "icp_claim_link": "work",
+    # Session 23 second batch (2026-12-22 local build-out): pricing quotes/templates/acceptance,
+    # campaign performance reports and discovery records are work records of the sales/marketing
+    # family (coverage.* adds no table).
+    "sales_quote": "work",
+    "sales_quote_line": "work",
+    "sales_document_template": "work",
+    "sales_proposal_acceptance": "work",
+    "sales_contract_acceptance": "work",
+    "campaign_performance_report": "work",
+    "discovery_record": "work",
+    # Session 28 (GTM G3): direct produce.qc invocation results are a work record of the
+    # sales/marketing family, read beside the campaign project's QC steps.
+    "produce_qc_result": "work",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`

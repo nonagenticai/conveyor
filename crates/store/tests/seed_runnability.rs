@@ -82,6 +82,7 @@ async fn the_catalogue_seed_installs_the_built_in_prompt_catalogue() {
             ("agent".to_owned(), 2, "draft".to_owned()),
             ("copilot_system".to_owned(), 1, "active".to_owned()),
             ("prompt_audit".to_owned(), 1, "active".to_owned()),
+            ("prompt_compact".to_owned(), 1, "active".to_owned()),
         ],
         "every process agent pins `agent@1`; it must exist and be active, with agent@2 a draft"
     );
@@ -145,7 +146,7 @@ async fn the_catalogue_seed_installs_the_built_in_prompt_catalogue() {
         .fetch_one(&db.super_pool)
         .await
         .expect("count prompts after the second run");
-    assert_eq!(after, 4, "the prompt seed never rewrites or duplicates");
+    assert_eq!(after, 5, "the prompt seed never rewrites or duplicates");
     let after_title: String = sqlx::query_scalar(
         "SELECT title FROM prompt
           WHERE tenant_id = $1 AND key = 'agent' AND version = 2",

@@ -13,7 +13,7 @@ use crate::model::building::{Building, Level};
 use crate::model::layout::{SLAB_D, SLAB_W, SLAB_X, SLAB_Z, map_floor};
 use crate::model::navigation::ClickWalk;
 use crate::model::traversal::{
-    LIFT_BACK, LIFT_DOOR, LIFT_X, Mouth, STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP,
+    LIFT_BACK, LIFT_DOOR, LIFT_X, Mouth, STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP, Shaft,
 };
 use crate::ui::render::Theme;
 use crate::ui::render::focus::UiKey;
@@ -376,6 +376,23 @@ fn show_floor(
     } else {
         landmark(commands, tokens, plan, LIFT_X, lift_z, "Lift");
     }
+    // The Kata tower lift is offered only on the floors its car stops at (#3586 BGG.11).
+    let kata = Shaft::Kata;
+    if here.is_some() && kata.serves(floor) {
+        walk_landmark(
+            commands,
+            tokens,
+            plan,
+            kata.x(),
+            lift_z,
+            "Kata lift",
+            "map.kata_lift",
+            floor,
+            Vec2::new(kata.x(), kata.door() + 0.94),
+        );
+    } else if kata.serves(floor) {
+        landmark(commands, tokens, plan, kata.x(), lift_z, "Kata lift");
+    }
     let stair_x = (STAIR_LEFT + STAIR_RIGHT) / 2.;
     if here.is_some() {
         // Pin the open approach, never the shaft. Travel between floors
@@ -537,8 +554,12 @@ fn show_floor(
         content,
         tokens,
         TextRole::Hint,
-        if has_andon(floor) {
+        if has_andon(floor) && Shaft::Kata.serves(floor) {
+            "Landmarks: Lift, Kata lift and Andon walk you there; stairs use their buttons; You is your position."
+        } else if has_andon(floor) {
             "Landmarks: Lift and Andon walk you there; stairs use their buttons; You is your position."
+        } else if Shaft::Kata.serves(floor) {
+            "Landmarks: Lift and Kata lift walk you there; stairs use their buttons; You is your position."
         } else {
             "Landmarks: Lift walks you there; stairs use their buttons; You is your position."
         },

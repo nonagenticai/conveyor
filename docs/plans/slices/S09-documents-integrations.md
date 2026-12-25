@@ -1,7 +1,7 @@
 ---
 slice: S09
 title: Documents, repositories, secrets, workers UI, reports/metrics, billing display
-status: built
+status: unproven
 depends_on: [S03, S04]
 spec_sections: ["§2", "§3 D12/D14", "§5.2", "§5.5", "§8 S9"]
 adds_tables: [document, repository, project_repository, secret]
@@ -14,6 +14,12 @@ parity_ids: PENDING-S0
 # S09 — Documents, repositories, secrets, workers UI, reports/metrics, billing display
 
 Programme project: S09 · issues none yet
+
+> **Measured status `unproven` (reopened).** P1 `S09-review` cites an unpublished delegation, and
+> P2 output provenance is unrecorded (34 of 34 outputs; 14 retrospective bulk authoring). The
+> published closure review also lists open items: live proof of properties a–g on a recorded run,
+> the MinIO/`strata_ingest` live target, and `documents.ingest` as the one unregistered action of
+> 27. `S09-feature-gate` passes; the project closes only when P1 and P2 pass.
 
 **Gate (SPEC §8 S9):** feature-list items green.
 

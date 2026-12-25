@@ -1,0 +1,153 @@
+{
+  "schema": "merqi/tenant-c-brand-facts/v1",
+  "version": 1,
+  "status": "local-definitions-live-pending",
+  "subject": "commonpractice",
+  "tenant": {
+    "role": "C",
+    "slug": "commonpractice",
+    "site_slug": "commonpractice"
+  },
+  "live_pending": [
+    "No analyse.brand extraction has run for commonpractice; the facts here are caller-recorded from published repository sources and the gaps are recorded honestly.",
+    "No tagline or wordmark casing is selected by the owner; no published tagline is recorded at all, so none is invented.",
+    "No commonpractice-specific BrandVoice term allow-list or deny-list is recorded in the repository; both term lists are left empty rather than invented.",
+    "No light or dark brand palette, brand mark or typography family is recorded for commonpractice in a published repository source; those fields are recorded as unavailable GAPs rather than invented."
+  ],
+  "gaps": [
+    {
+      "field": "facts.tagline",
+      "status": "unavailable",
+      "reason": "No published repository source records a tagline for commonpractice; no variant is invented."
+    },
+    {
+      "field": "facts.visuals.light",
+      "status": "unavailable",
+      "reason": "No published repository source records a light palette for commonpractice; none is invented."
+    },
+    {
+      "field": "facts.visuals.dark",
+      "status": "unavailable",
+      "reason": "No published repository source records a dark palette for commonpractice; none is invented."
+    },
+    {
+      "field": "facts.visuals.brand_mark",
+      "status": "unavailable",
+      "reason": "No published repository source records a commonpractice brand mark; none is invented."
+    },
+    {
+      "field": "facts.visuals.typography",
+      "status": "unavailable",
+      "reason": "No published repository source records commonpractice typography; none is invented."
+    }
+  ],
+  "facts": {
+    "name": {
+      "value": "commonpractice",
+      "variants": ["commonpractice", "Common Practice", "commonpractice.nonagentic.ai", "commonpractice-app.nonagentic.ai"],
+      "evidence": [
+        {
+          "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+          "section": "Decision",
+          "quotes": ["**One `commonpractice` site**: books and coaching are sections/routes of one site and one channel; `coaching.nonagentic.ai` 301s to it."]
+        },
+        {
+          "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+          "section": "Alternatives",
+          "quotes": ["the book is the Common Practice brand and its data boundary is cleaner as tenant C."]
+        },
+        {
+          "path": "docs/plans/web-presence/site-parity-inventory.md",
+          "section": "1. Hosts → tunnel → VirtualService → backend → source",
+          "quotes": ["commonpractice.nonagentic.ai", "| commonpractice-app.nonagentic.ai | apps | `istio/app-hosts` | `commonpractice-backend:8790` + `commonpractice-frontend:3000` | commonpractice |"]
+        }
+      ]
+    },
+    "tagline": {
+      "status": "unavailable — no published tagline recorded; canonical selection live-pending owner act",
+      "variants": [],
+      "gap": "No published repository source records a tagline for commonpractice; no variant is invented."
+    },
+    "visuals": {
+      "light": {
+        "status": "unavailable",
+        "reason": "No published repository source records a light palette for commonpractice; do not invent one.",
+        "tokens": {}
+      },
+      "dark": {
+        "status": "unavailable",
+        "reason": "No published repository source records a dark palette for commonpractice; do not invent one.",
+        "tokens": {}
+      },
+      "brand_mark": {
+        "status": "unavailable",
+        "value": null,
+        "reason": "No published repository source records a commonpractice brand mark."
+      },
+      "typography": {
+        "status": "unavailable",
+        "families": [],
+        "reason": "No published repository source records commonpractice typography."
+      },
+      "recorded_colours": []
+    },
+    "voice_rules": [
+      {
+        "id": "V-01",
+        "rule": "Evidence-first: state the source or mark unverified; never make an as-is claim without a source.",
+        "path": "docs/plans/merqi/M0/governance.md",
+        "section": "5. Evidence discipline",
+        "quotes": [
+          "No claim about as-is behaviour without a source",
+          "Code existence is not function."
+        ]
+      },
+      {
+        "id": "V-02",
+        "rule": "Honest pending states: no invented metrics, no placeholder success, no \"completed\" without the acceptance output.",
+        "path": "docs/plans/merqi/M0/governance.md",
+        "section": "5. Evidence discipline",
+        "quotes": [
+          "No invented metrics, no placeholder success, no \"completed\" without the acceptance output."
+        ]
+      },
+      {
+        "id": "V-03",
+        "rule": "Separation of duties: the role that builds a gate's subject never certifies it, and the human signs.",
+        "path": "docs/plans/merqi/M0/governance.md",
+        "section": "1. Roles",
+        "quotes": [
+          "The role that builds a gate's subject never certifies it.",
+          "No session writes `owner`, `approved_by`, `SRO` or an approval row on the owner's behalf"
+        ]
+      },
+      {
+        "id": "V-04",
+        "rule": "Person approval: a person approves every claim and the brand identity; an agent cannot self-approve either.",
+        "path": "docs/plans/merqi/M8/strategy-capability.md",
+        "section": "Person approval",
+        "quotes": [
+          "**A person approves every claim and the identity**, and an agent cannot self-approve either."
+        ]
+      },
+      {
+        "id": "V-05",
+        "rule": "Published copy carries no private host, credential or repository path.",
+        "path": "docs/plans/merqi/M0/mandate.md",
+        "section": "4. Boundaries",
+        "quotes": [
+          "any private host, credential or repository path in published programme documents."
+        ]
+      },
+      {
+        "id": "V-06",
+        "rule": "Fail closed on missing configuration: refuse before the first model call or action, naming what is missing.",
+        "path": "docs/SPEC_V2.md",
+        "section": "3. Principles — PF-1 v5 (AP-01…AP-33)",
+        "quotes": [
+          "An unresolved binding, pack, prompt source or tool refuses before the first model call or action, naming what is missing."
+        ]
+      }
+    ]
+  }
+}

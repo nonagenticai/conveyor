@@ -648,6 +648,7 @@ fn canonical_secret_names_are_managed() {
     for service in [
         UpstreamService::Speech,
         UpstreamService::Strata,
+        UpstreamService::StrataIngest,
         UpstreamService::Lean4,
         UpstreamService::ImageGen,
         UpstreamService::Tts,
@@ -707,6 +708,12 @@ fn each_upstream_names_its_secret_and_app() {
             "strata-rag",
             false,
         ),
+        (
+            UpstreamService::StrataIngest,
+            "strata_ingest.token",
+            "strata-ingest",
+            false,
+        ),
         (UpstreamService::Lean4, "lean4.token", "lean4-prover", false),
         (
             UpstreamService::ImageGen,
@@ -730,6 +737,7 @@ fn each_upstream_names_its_secret_and_app() {
             UpstreamService::Inference,
             UpstreamService::Speech,
             UpstreamService::Strata,
+            UpstreamService::StrataIngest,
             UpstreamService::Lean4,
             UpstreamService::ImageGen,
             UpstreamService::Tts,
@@ -737,6 +745,31 @@ fn each_upstream_names_its_secret_and_app() {
             UpstreamService::Vlm,
             UpstreamService::Ocr,
         ]
+    );
+}
+
+/// @verify=TSF2.5.1 — the refresh manages `strata_ingest.token` for app `strata-ingest`.
+#[test]
+fn strata_ingest_is_managed_by_the_refresh() {
+    assert_eq!(
+        UpstreamService::StrataIngest.secret(),
+        "strata_ingest.token"
+    );
+    assert_eq!(
+        UpstreamService::StrataIngest.managed_secrets(),
+        &["strata_ingest.token"][..]
+    );
+    assert_eq!(
+        UpstreamService::StrataIngest.licences_app(),
+        "strata-ingest"
+    );
+    assert!(
+        !UpstreamService::StrataIngest.uses_active_licence(),
+        "strata-ingest is a bundle-held app, not the standalone conveyor licence"
+    );
+    assert!(
+        UpstreamService::ALL.contains(&UpstreamService::StrataIngest),
+        "the refresh loop walks ALL"
     );
 }
 

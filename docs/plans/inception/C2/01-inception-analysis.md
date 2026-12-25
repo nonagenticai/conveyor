@@ -43,7 +43,7 @@ and §4).
 
 ## Reuse sources
 
-- `docs/design/architecture/data-architecture.md` and `data-entities.json` — the Phase C principles P1–P6, the catalogue and the drift gate.
+- `docs/design/architecture/data-architecture.md` and `data-entities.json` — the Phase C data principles AP-21…AP-26, the catalogue and the drift gate.
 - `scripts/check-data-architecture.py` — the migration replay and the refusal vocabulary every unit extends.
 - `crates/store/src/trace_link.rs`, `crates/actions/src/governance/trace.rs` — the existing bounded trace read.
 - `migrations/0054_architecture.sql`, `migrations/0059_metrics.sql`, `crates/actions/src/metrics/mod.rs` — the governance/maturity/threshold instruments.

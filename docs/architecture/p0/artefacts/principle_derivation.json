@@ -6,8 +6,8 @@
   "model": "models/preliminary_psa.archimate.json",
   "view": "view-principle-derivation",
   "title": "P0 — Principle derivation",
-  "purpose": "Show how the PF-1 principles P1–P10 derive from the programme's driver and record assessment against B1 auditable decisions and the outcome the decision can be reviewed after the fact.",
-  "scope": "P0 — the PF-1 principle set against B1 (the record's benefits row; the PF-1 catalogue row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0).",
+  "purpose": "Show how the PF-1 v5 principles AP-01–AP-33 derive from the programme's driver, assessment, goals and outcomes across benefits B1–B6.",
+  "scope": "P0 — the PF-1 v5 33-entry principle set AP-01…AP-33 against benefits B1–B6 (snapshot docs/architecture/principles/catalogue.v5.json; artifact 01a29265-dc42-7a32-9421-fda93f18518e).",
   "stakeholders": [
     "The Architecture Board",
     "the programme office",

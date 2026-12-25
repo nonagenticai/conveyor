@@ -67,7 +67,7 @@
     },
     {
       "key": "c1",
-      "kind": "composition",
+      "kind": "realization",
       "source": "ac-service",
       "target": "ac-registry"
     },

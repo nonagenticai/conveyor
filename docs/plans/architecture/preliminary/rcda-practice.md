@@ -50,8 +50,9 @@ principle or a waiver. The canonical delivery unit that carries the capability i
 assets the model records). The roles are the `programme-architect` and `solution-architect`
 harness skills for the practice, and the runtime `architect` / `solution_architect` positions.
 
-The procedure map extends the eight architecture/programme procedure drafts in
-`docs/plans/procedures/architecture-and-pm-procedures.md` (`PR-ARCH-01…PR-ARCH-08`, citable in
+The procedure map extends the architecture/programme procedure drafts in
+`docs/plans/procedures/architecture-and-pm-procedures.md` (`PR-ARCH-01…PR-ARCH-08`, and the two
+RCDA procedure drafts `PR-ARCH-09` and `PR-ARCH-10` now authored in that document, citable in
 `docs/design/data/actions.json`):
 
 | Procedure id | Procedure | Capability | Trigger | Gate | Output |
@@ -59,9 +60,14 @@ The procedure map extends the eight architecture/programme procedure drafts in
 | **PR-ARCH-09** | RCDA decision cycle | C-02, C-19 | an architectural concern is raised or prioritised | Board decision when the decision changes a contract/principle; compliance review where a deviation is accepted | architectural-concerns backlog item, options analysis, architectural decision (ADR), evidence |
 | **PR-ARCH-10** | Architecture runway | C-02, C-19 | a concern needs a runway improvement delivered beside user features | enabler feature accepted into the product/sprint backlog; NFR measurable | enabler `feature` row (`enabler_kind` set), `nonfunctional_requirement` row, `trace_link` to the `architecture_artifact` |
 
-Both procedures are **procedure drafts**, authored into the tenant through the governed route of
-`docs/SPEC_V2.md` §5.6–§5.7 (the T16/T17 conversion/authoring route ends at a human review gate
-and `procedures.publish`); nothing is published by this page. Existing mechanisms they use:
+Both procedures are **procedure drafts**, authored (local, checked) in
+`docs/plans/procedures/architecture-and-pm-procedures.md` as `PR-ARCH-09` and `PR-ARCH-10`; their
+publication through the governed route of `docs/SPEC_V2.md` §5.6–§5.7 (the T16/T17
+conversion/authoring route ends at a human review gate and `procedures.publish`) is prepared and
+pending in `docs/evidence/architecture-preliminary/rcda-procedures-publication-prepared.md`
+(status pending); published-in-tenant is **live-pending** — no procedure row is published in the
+tenant yet, no `procedures.publish` call occurred, and nothing is published by this page.
+Existing mechanisms they use:
 governed assets `governed_asset(kind='adr')` carry architectural decisions
 (`migrations/0044_plan_spine.sql:415`; `crates/domain/src/validate.rs:121`), the Board is
 `governance_body(kind='architecture_board')` (`migrations/0054_architecture.sql:75-101`), and the
@@ -94,9 +100,21 @@ The runway practice is modelled on the existing SAFe runway surface (`SPEC_V2 §
 
 ## 4. Open gaps (recorded, not concealed)
 
-- No `PR-ARCH-09`/`PR-ARCH-10` row or procedure draft is published in the tenant; this page is
-  the authored draft map (the procedures doc states its drafts are "none published").
-- No BDD acceptance test exists for the RCDA procedures yet — the procedure drafts carry
-  `Verify:` lines marked `to create`.
-- The architecture-runway table (`nonfunctional_requirement`) is built and its actions exist;
-  a live runway backlog using it is not evidenced in this delivery.
+- `PR-ARCH-09` and `PR-ARCH-10` are authored (local, checked) as procedure drafts in
+  `docs/plans/procedures/architecture-and-pm-procedures.md`; published-in-tenant is
+  **live-pending**: they are not published in the tenant, no `procedures.publish` call occurred,
+  and the human review gate and publish step are pending in
+  `docs/evidence/architecture-preliminary/rcda-procedures-publication-prepared.md` (status
+  pending; the procedures doc states its drafts are "none published").
+- BDD acceptance is authored in the procedure drafts and checked by the harness
+  `scripts/ci/tests/rcda_procedure_publication.sh` (RCDAP.1–RCDAP.2); the procedure `Verify:`
+  lines name the existing acceptance tests `crates/actions/tests/pr-arch-09.rs` and
+  `crates/actions/tests/pr-arch-10.rs` (wired in `crates/actions/tests/all.rs`, checked by
+  `scripts/ci/tests/arch_procedure_acceptance.sh` PRARCH.1–3). Publication remains
+  **live-pending** as recorded above: no procedure row is published and no `procedures.publish`
+  call has occurred.
+- The architecture-runway table (`nonfunctional_requirement`), the enabler kind (`enabler_kind`)
+  and the trace end are built and their actions exist; the live runway backlog is prepared and
+  pending in `docs/evidence/architecture-preliminary/rcda-runway-backlog-prepared.md` (status
+  pending; not recorded live, live calls pending, no live receipt claimed, no tenant row was
+  created) and the tenant backlog read-back is **live-pending**.

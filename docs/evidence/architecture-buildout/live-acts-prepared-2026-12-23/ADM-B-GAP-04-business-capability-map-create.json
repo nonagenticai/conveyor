@@ -1,0 +1,624 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.artifacts_create",
+  "subject_gap": "ADM-B-GAP-04",
+  "request": {
+    "phase_code": "b",
+    "plateau": "hld",
+    "artifact_kind": "diagram",
+    "title": "Conveyor — Business Capability Map (Phase B, HLD)",
+    "purpose": "Phase B business capability map: the 21 active canonical capabilities C-01…C-10 and C-12…C-22 (C-11 Sales DEFERRED and excluded) over the 7 canonical domains with their realizing business functions and business services, sourced from BUSINESS-ARCHITECTURE.md §4, §6, §7 and BUSINESS-VIEWPOINTS.md (a); the DRAFT CONVEYOR-STRATEGY model view view-business-capability-map is the authored companion; prepared package content, not a live architecture_artifact.",
+    "scope": "Phase B (Business Architecture), plateau HLD; seeded mandatory type business_capability_map (diagram/b/hld); 21 active capability entries; the Phase B model docs/architecture/conveyor-strategy/ stays an offline DRAFT (164 elements / 318 relationships / 5 views); no live row, approval or publish claimed",
+    "stakeholders": [
+      "Architecture Board",
+      "Programme governance seats",
+      "Delivery teams and agent sessions"
+    ],
+    "entries": [
+      {
+        "axis_a": "C-01",
+        "axis_b": "programme_benefits",
+        "value": {
+          "name": "C-01 Portfolio and programme management",
+          "capability": "C-01",
+          "definition": "Hold the portfolio, programme, tranche, WBS and baseline rows that set what is in flight and how it is reviewed.",
+          "domain": "programme_benefits",
+          "domain_label": "Programme & benefits",
+          "owner_role": "SRO, BCM, programme manager",
+          "business_service": "BS-01",
+          "realizing_functions": [
+            "BF-03"
+          ],
+          "model_element": "c-01",
+          "value_streams": [
+            "vs-01"
+          ],
+          "stages": [
+            "st-01",
+            "st-03"
+          ],
+          "description": "Hold the portfolio, programme, tranche, WBS and baseline rows that set what is in flight and how it is reviewed.",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (a), (b); docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+        },
+        "position": 0
+      },
+      {
+        "axis_a": "C-02",
+        "axis_b": "strategy_architecture",
+        "value": {
+          "name": "C-02 Enterprise architecture design (ADM)",
+          "capability": "C-02",
+          "definition": "Run the tailored TOGAF ADM (Preliminary, A-H) over the profile-legal models.* graph and architecture_artifact repository, producing model-backed artefacts, plateaus and architecture contracts.",
+          "domain": "strategy_architecture",
+          "domain_label": "Strategy & architecture",
+          "owner_role": "programme architect; Board chair",
+          "business_service": "BS-02",
+          "realizing_functions": [
+            "BF-01"
+          ],
+          "model_element": "c-02",
+          "value_streams": [
+            "vs-01"
+          ],
+          "stages": [
+            "st-02"
+          ],
+          "description": "Run the tailored TOGAF ADM (Preliminary, A-H) over the profile-legal models.* graph and architecture_artifact repository, producing model-backed artefacts, plateaus and architecture contracts.",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (a), (b); docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+        },
+        "position": 1
+      },
+      {
+        "axis_a": "C-03",
+        "axis_b": "delivery_operations",
+        "value": {
+          "name": "C-03 Project delivery",
+          "capability": "C-03",
+          "definition": "Charter, plan, baseline, gate and close a project of any project type.",
+          "domain": "delivery_operations",
+          "domain_label": "Delivery & operations",
+          "owner_role": "project manager; PM job",
+          "business_service": "BS-03",
+          "realizing_functions": [
+            "BF-05"
+          ],
+          "model_element": "c-03",
+          "value_streams": [
+            "vs-01"
+          ],
+          "stages": [
+            "st-03"
+          ],
+          "description": "Charter, plan, baseline, gate and close a project of any project type.",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (a), (b); docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+        },
+        "position": 2
+      },
+      {
+        "axis_a": "C-04",
+        "axis_b": "delivery_operations",
+        "value": {
+          "name": "C-04 Work-package completion",
+          "capability": "C-04",
+          "definition": "Carry a §5.8 work package (story, Gherkin, INVEST, DoD) through card, run, approval and evidence.",
+          "domain": "delivery_operations",
+          "domain_label": "Delivery & operations",
+          "owner_role": "bound job; implementer seat",
+          "business_service": "BS-04",
+          "realizing_functions": [
+            "BF-06"
+          ],
+          "model_element": "c-04",
+          "value_streams": [
+            "vs-01"
+          ],
+          "stages": [
+            "st-04"
+          ],
+          "description": "Carry a §5.8 work package (story, Gherkin, INVEST, DoD) through card, run, approval and evidence.",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (a), (b); docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+        },
+        "position": 3
+      },
+      {
+        "axis_a": "C-05",
+        "axis_b": "organisation_governance",
+        "value": {
+          "name": "C-05 Decision forums",
+          "capability": "C-05",
+          "definition": "Convene a typed meeting resolving agenda items into approvals with quorum, rule and minutes; Board sittings.",
+          "domain": "organisation_governance",
+          "domain_label": "Organisation & governance",
+          "owner_role": "meeting chair; governance_body",
+          "business_service": "BS-05",
+          "realizing_functions": [
+            "BF-07"
+          ],
+          "model_element": "c-05",
+          "value_streams": [
+            "vs-01"
+          ],
+          "stages": [
+            "st-03"
+          ],
+          "description": "Convene a typed meeting resolving agenda items into approvals with quorum, rule and minutes; Board sittings.",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (a), (b); docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+        },
+        "position": 4
+      },
+      {
+        "axis_a": "C-06",
+        "axis_b": "organisation_governance",
+        "value": {
+          "name": "C-06 Accountability assignment (RACI)",
+          "capability": "C-06",
+          "definition": "Name one accountable and >=1 responsible seat per subject with authority solver and delegation.",
+          "domain": "organisation_governance",
+          "domain_label": "Organisation & governance",
+          "owner_role": "accountable seat (RACI A); position holder",
+          "business_service": "BS-06",
+          "realizing_functions": [
+            "BF-07"
+          ],
+          "model_element": "c-06",
+          "value_streams": [
+            "vs-01"
+          ],
+          "stages": [
+            "st-03"
+          ],
+          "description": "Name one accountable and >=1 responsible seat per subject with authority solver and delegation.",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (a), (b); docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+        },
+        "position": 5
+      },
+      {
+        "axis_a": "C-07",
+        "axis_b": "measurement_data",
+        "value": {
+          "name": "C-07 Measurement and improvement",
+          "capability": "C-07",
+          "definition": "Baseline process performance, analyse measured deviation, version a configuration change and record the adoption decision (CMMI-5 loop).",
+          "domain": "measurement_data",
+          "domain_label": "Measurement & data",
+          "owner_role": "quality manager; kata owner",
+          "business_service": "BS-07",
+          "realizing_functions": [
+            "BF-08"
+          ],
+          "model_element": "c-07",
+          "value_streams": [
+            "vs-02"
+          ],
+          "stages": [
+            "st-05",
+            "st-06",
+            "st-07",
+            "st-08"
+          ],
+          "description": "Baseline process performance, analyse measured deviation, version a configuration change and record the adoption decision (CMMI-5 loop).",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (a), (b); docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+        },
+        "position": 6
+      },
+      {
+        "axis_a": "C-08",
+        "axis_b": "platform_tools",
+        "value": {
+          "name": "C-08 Tool governance",
+          "capability": "C-08",
+          "definition": "Own the tool estate (toolkit versions, bindings, credential profiles, effect classes, tool_call ledger) through one broker.",
+          "domain": "platform_tools",
+          "domain_label": "Platform & tools",
+          "owner_role": "toolkit owner per service",
+          "business_service": "BS-08",
+          "realizing_functions": [
+            "BF-09"
+          ],
+          "model_element": "c-08",
+          "value_streams": [
+            "vs-01"
+          ],
+          "stages": [
+            "st-04"
+          ],
+          "description": "Own the tool estate (toolkit versions, bindings, credential profiles, effect classes, tool_call ledger) through one broker.",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (a), (b); docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+        },
+        "position": 7
+      },
+      {
+        "axis_a": "C-09",
+        "axis_b": "delivery_operations",
+        "value": {
+          "name": "C-09 Software delivery and operations",
+          "capability": "C-09",
+          "definition": "Run a development project lane -> PR -> CI -> review -> merge -> deploy -> live verify with rollback; operate incidents/runbooks/postmortems.",
+          "domain": "delivery_operations",
+          "domain_label": "Delivery & operations",
+          "owner_role": "development job; release gate",
+          "business_service": "BS-09",
+          "realizing_functions": [
+            "BF-10"
+          ],
+          "model_element": "c-09",
+          "value_streams": [
+            "vs-01",
+            "vs-02"
+          ],
+          "stages": [
+            "st-04",
+            "st-07"
+          ],
+          "description": "Run a development project lane -> PR -> CI -> review -> merge -> deploy -> live verify with rollback; operate incidents/runbooks/postmortems.",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (a), (b); docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+        },
+        "position": 8
+      },
+      {
+        "axis_a": "C-10",
+        "axis_b": "market_content",
+        "value": {
+          "name": "C-10 Marketing",
+          "capability": "C-10",
+          "definition": "Turn a tenant brief into pull-based campaign and content work whose leads are typed cards.",
+          "domain": "market_content",
+          "domain_label": "Market & content",
+          "owner_role": "M4 accountable seat",
+          "business_service": "BS-10",
+          "realizing_functions": [
+            "BF-11"
+          ],
+          "model_element": "c-10",
+          "value_streams": [
+            "vs-03"
+          ],
+          "stages": [
+            "st-09",
+            "st-10",
+            "st-11",
+            "st-12",
+            "st-13"
+          ],
+          "description": "Turn a tenant brief into pull-based campaign and content work whose leads are typed cards.",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (a), (b); docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+        },
+        "position": 9
+      },
+      {
+        "axis_a": "C-12",
+        "axis_b": "market_content",
+        "value": {
+          "name": "C-12 Content production",
+          "capability": "C-12",
+          "definition": "Produce text, documents, stills, audio and website content and the asset/editing studio.",
+          "domain": "market_content",
+          "domain_label": "Market & content",
+          "owner_role": "M5A/M5T/M5V/ASSET seat",
+          "business_service": "BS-12",
+          "realizing_functions": [
+            "BF-11"
+          ],
+          "model_element": "c-12",
+          "value_streams": [
+            "vs-03"
+          ],
+          "stages": [
+            "st-11"
+          ],
+          "description": "Produce text, documents, stills, audio and website content and the asset/editing studio.",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (a), (b); docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+        },
+        "position": 10
+      },
+      {
+        "axis_a": "C-13",
+        "axis_b": "market_content",
+        "value": {
+          "name": "C-13 Content analysis",
+          "capability": "C-13",
+          "definition": "Analyse content for QC, performance and research as evidence for a gate.",
+          "domain": "market_content",
+          "domain_label": "Market & content",
+          "owner_role": "M5B seat",
+          "business_service": "BS-13",
+          "realizing_functions": [
+            "BF-11"
+          ],
+          "model_element": "c-13",
+          "value_streams": [
+            "vs-03"
+          ],
+          "stages": [
+            "st-11"
+          ],
+          "description": "Analyse content for QC, performance and research as evidence for a gate.",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (a), (b); docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+        },
+        "position": 11
+      },
+      {
+        "axis_a": "C-14",
+        "axis_b": "market_content",
+        "value": {
+          "name": "C-14 Website review and redesign",
+          "capability": "C-14",
+          "definition": "Review a site/application and produce a redesign without owning the runtime.",
+          "domain": "market_content",
+          "domain_label": "Market & content",
+          "owner_role": "M5C seat",
+          "business_service": "BS-14",
+          "realizing_functions": [
+            "BF-11"
+          ],
+          "model_element": "c-14",
+          "value_streams": [
+            "vs-03"
+          ],
+          "stages": [
+            "st-10"
+          ],
+          "description": "Review a site/application and produce a redesign without owning the runtime.",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (a), (b); docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+        },
+        "position": 12
+      },
+      {
+        "axis_a": "C-15",
+        "axis_b": "market_content",
+        "value": {
+          "name": "C-15 Web presence",
+          "capability": "C-15",
+          "definition": "Author a page spec, review it and publish versioned content into the shared website harness.",
+          "domain": "market_content",
+          "domain_label": "Market & content",
+          "owner_role": "W1 seat",
+          "business_service": "BS-15",
+          "realizing_functions": [
+            "BF-11"
+          ],
+          "model_element": "c-15",
+          "value_streams": [
+            "vs-03"
+          ],
+          "stages": [
+            "st-12"
+          ],
+          "description": "Author a page spec, review it and publish versioned content into the shared website harness.",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (a), (b); docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+        },
+        "position": 13
+      },
+      {
+        "axis_a": "C-16",
+        "axis_b": "measurement_data",
+        "value": {
+          "name": "C-16 Knowledge and memory",
+          "capability": "C-16",
+          "definition": "Pin knowledge packs, query domain knowledge, promote lessons into reviewed memory.",
+          "domain": "measurement_data",
+          "domain_label": "Measurement & data",
+          "owner_role": "knowledge owner; T8 job",
+          "business_service": "BS-16",
+          "realizing_functions": [
+            "BF-12"
+          ],
+          "model_element": "c-16",
+          "value_streams": [
+            "vs-02",
+            "vs-01"
+          ],
+          "stages": [
+            "st-06",
+            "st-04"
+          ],
+          "description": "Pin knowledge packs, query domain knowledge, promote lessons into reviewed memory.",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (a), (b); docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+        },
+        "position": 14
+      },
+      {
+        "axis_a": "C-17",
+        "axis_b": "platform_tools",
+        "value": {
+          "name": "C-17 Agent integration",
+          "capability": "C-17",
+          "definition": "Serve the agent platform as an MCP consumer and bind agent capabilities through channels without absorbing its runtime.",
+          "domain": "platform_tools",
+          "domain_label": "Platform & tools",
+          "owner_role": "A1/channel owner",
+          "business_service": "BS-17",
+          "realizing_functions": [
+            "BF-13"
+          ],
+          "model_element": "c-17",
+          "value_streams": [
+            "vs-01"
+          ],
+          "stages": [
+            "st-04"
+          ],
+          "description": "Serve the agent platform as an MCP consumer and bind agent capabilities through channels without absorbing its runtime.",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (a), (b); docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+        },
+        "position": 15
+      },
+      {
+        "axis_a": "C-18",
+        "axis_b": "strategy_architecture",
+        "value": {
+          "name": "C-18 Strategy and motivation modelling",
+          "capability": "C-18",
+          "definition": "Author, validate and publish the Motivation + Strategy layers in one profile-legal models.* graph, and trace each element to the operational record it governs.",
+          "domain": "strategy_architecture",
+          "domain_label": "Strategy & architecture",
+          "owner_role": "programme architect (lead); strategy-architect; Board approves",
+          "business_service": "BS-18",
+          "realizing_functions": [
+            "BF-01"
+          ],
+          "model_element": "c-18",
+          "value_streams": [
+            "vs-01",
+            "vs-03"
+          ],
+          "stages": [
+            "st-01",
+            "st-02",
+            "st-09"
+          ],
+          "description": "Author, validate and publish the Motivation + Strategy layers in one profile-legal models.* graph, and trace each element to the operational record it governs.",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (a), (b); docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+        },
+        "position": 16
+      },
+      {
+        "axis_a": "C-19",
+        "axis_b": "strategy_architecture",
+        "value": {
+          "name": "C-19 Architecture governance and compliance",
+          "capability": "C-19",
+          "definition": "Decide and enforce architecture: Board sittings, phase gates, Phase-G compliance reviews, waivers with owner + review date, principle conformance to AP-01..AP-20.",
+          "domain": "strategy_architecture",
+          "domain_label": "Strategy & architecture",
+          "owner_role": "Architecture Board; programme architect staffs; independent approver (AP-03)",
+          "business_service": "BS-19",
+          "realizing_functions": [
+            "BF-02"
+          ],
+          "model_element": "c-19",
+          "value_streams": [
+            "vs-01"
+          ],
+          "stages": [
+            "st-02"
+          ],
+          "description": "Decide and enforce architecture: Board sittings, phase gates, Phase-G compliance reviews, waivers with owner + review date, principle conformance to AP-01..AP-20.",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (a), (b); docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+        },
+        "position": 17
+      },
+      {
+        "axis_a": "C-20",
+        "axis_b": "strategy_architecture",
+        "value": {
+          "name": "C-20 Capability-based planning",
+          "capability": "C-20",
+          "definition": "Hold the capability catalogue, value streams and courses of action as the planning unit and trace COA -> architecture contract -> work package -> delivery unit -> evidence -> benefit.",
+          "domain": "strategy_architecture",
+          "domain_label": "Strategy & architecture",
+          "owner_role": "programme manager + programme architect; SRO/BCM; Board",
+          "business_service": "BS-20",
+          "realizing_functions": [
+            "BF-03"
+          ],
+          "model_element": "c-20",
+          "value_streams": [
+            "vs-01"
+          ],
+          "stages": [
+            "st-01",
+            "st-02"
+          ],
+          "description": "Hold the capability catalogue, value streams and courses of action as the planning unit and trace COA -> architecture contract -> work package -> delivery unit -> evidence -> benefit.",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (a), (b); docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+        },
+        "position": 18
+      },
+      {
+        "axis_a": "C-21",
+        "axis_b": "programme_benefits",
+        "value": {
+          "name": "C-21 Benefits realisation management",
+          "capability": "C-21",
+          "definition": "Define benefit profiles and the benefits map, measure baselines and targets, plan transitions and record whether operational improvement was realised.",
+          "domain": "programme_benefits",
+          "domain_label": "Programme & benefits",
+          "owner_role": "BCM owns; SRO accepts realisation",
+          "business_service": "BS-21",
+          "realizing_functions": [
+            "BF-04"
+          ],
+          "model_element": "c-21",
+          "value_streams": [
+            "vs-01"
+          ],
+          "stages": [
+            "st-01",
+            "st-04"
+          ],
+          "description": "Define benefit profiles and the benefits map, measure baselines and targets, plan transitions and record whether operational improvement was realised.",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (a), (b); docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+        },
+        "position": 19
+      },
+      {
+        "axis_a": "C-22",
+        "axis_b": "measurement_data",
+        "value": {
+          "name": "C-22 Data architecture and ownership",
+          "capability": "C-22",
+          "definition": "Hold the canonical data entity catalogue, ownership matrix, classification, retention, lineage, master-data identity and quality rules as one governed Phase-C model.",
+          "domain": "measurement_data",
+          "domain_label": "Measurement & data",
+          "owner_role": "data owner/steward (data_asset_ownership); C2 owner; programme architect",
+          "business_service": "BS-22",
+          "realizing_functions": [
+            "BF-14"
+          ],
+          "model_element": "c-22",
+          "value_streams": [
+            "vs-01",
+            "vs-02"
+          ],
+          "stages": [
+            "st-02",
+            "st-08"
+          ],
+          "description": "Hold the canonical data entity catalogue, ownership matrix, classification, retention, lineage, master-data identity and quality rules as one governed Phase-C model.",
+          "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (a), (b); docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+        },
+        "position": 20
+      }
+    ],
+    "meta": {
+      "viewpoint": "Capability Map"
+    }
+  },
+  "proposed": [
+    {
+      "field": "project_id",
+      "placeholder": "PLACEHOLDER — live project id that owns the artefact (hint: CONVEYOR-STRATEGY); resolve via projects.list; not invented"
+    },
+    {
+      "field": "artifact_type_id",
+      "placeholder": "PLACEHOLDER — artifact_type row id for seeded key 'business_capability_map'; resolve via architecture.profile_get; not invented"
+    },
+    {
+      "field": "document_id",
+      "placeholder": "PLACEHOLDER — published document id (documents.publish) for the rendered diagram document; not invented"
+    },
+    {
+      "field": "meta.model_id",
+      "placeholder": "PLACEHOLDER — live model id once models.create has run (see the model publish payloads); not invented"
+    },
+    {
+      "field": "meta.view_id",
+      "placeholder": "PLACEHOLDER — live model_view id for this diagram; not invented"
+    },
+    {
+      "field": "meta.graph_hash",
+      "placeholder": "PLACEHOLDER — published graph content_hash of the model revision; not invented"
+    },
+    {
+      "field": "meta.render_sha256",
+      "placeholder": "PLACEHOLDER — render hash returned by models.render; not invented"
+    }
+  ],
+  "notes": "Prepared architecture.artifacts_create payload from docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_b.artefacts[0]. No live row, no approval and no content_hash is claimed. Live act: resolve the proposed ids (project_id, artifact_type_id; document_id and model/view hashes for a diagram) and call architecture.artifacts_create, then architecture.artifacts_approve by a distinct approver and Architecture Board decision (architecture.board_decide, subject_kind artifact) as prepared in this pack.",
+  "sources": [
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_b.artefacts[0]",
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md"
+  ]
+}

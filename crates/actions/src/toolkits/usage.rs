@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! `tools.usage` — the zero-use report (SPEC_V2 §11.9, §3 P10, §14 R13; T14, #83).
+//! `tools.usage` — the zero-use report (SPEC_V2 §11.9, §3 AP-09, §14 R13; T14, #83).
 //!
 //! One row per **published tool version** with its per-tool metrics over a bounded window, and
 //! the zero-use subset named separately (SPEC_V2 §11.9: calls, success rate, p95 latency, error

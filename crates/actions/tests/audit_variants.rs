@@ -234,6 +234,10 @@ impl Fixture {
         support::set_env(WEBSCRAPER_URL, &stub.base);
         support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &stub.base, None)
             .await;
+        // WP-M6 (D3): blueprints/audits invoke decks.render, which enforces the approval-policy
+        // gate; this fixture admits it through an earned waiver (gate suite: deck_policy.rs).
+        support::allow_action(&pg, seeded.tenant, "decks.render").await;
+        support::allow_action(&pg, seeded.tenant, "produce.deck").await;
         let running = support::Running::start(&pg).await;
         Fixture {
             pg,

@@ -95,7 +95,15 @@ export async function render(ctx) {
       if (ctx.hasAction("architecture.artifacts_create")) actions.append(button("architecture.artifacts_create", "New artefact"));
       if (ctx.hasAction("architecture.contracts_request")) actions.append(button("architecture.contracts_request", "Request a contract"));
       if (ctx.hasAction("architecture.reviews_record")) actions.append(button("architecture.reviews_record", "Record a review"));
-      if (ctx.hasAction("architecture.board_open")) actions.append(button("architecture.board_open", "Open the Board"));
+      if (ctx.hasAction("architecture.board_open")) actions.append(button("architecture.board_open", "Open the Board", {
+        kind: "architecture_board",
+        key: "architecture-board",
+        name: "Architecture Board",
+        charter: "Approve the principles and the contracts; waive a deviation only with an accepting owner and a reassessment date.",
+        commissioning_authority: "the programme board",
+        decision_limits: { scope: "phase gates, principles and contracts" },
+        members: [{ role: "chief architect" }],
+      }));
       if (ctx.hasAction("architecture.maturity_assess")) actions.append(button("architecture.maturity_assess", "Assess maturity"));
       if (ctx.hasAction("architecture.profile_tailor")) actions.append(button("architecture.profile_tailor", "Tailor the profile"));
 

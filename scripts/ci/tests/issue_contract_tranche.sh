@@ -5,9 +5,11 @@
 # is absent or unreadable. Offline and deterministic: every input is a temporary body plus the
 # committed tranche-table fixture; no network, no git writes, no clock.
 #
-# @verify=TRANCHE.1 an authorised, reviewed tranche is accepted
-# @verify=TRANCHE.2 a missing, planned, retired, review-missing or authorised-without-authorised_at
-#   tranche is refused with its number and state
+# @verify=TRANCHE.1 an authorised, reviewed tranche is accepted, including a review_missing flag
+#   resolved by its linked authorisation review (a continue review of this or the previous tranche,
+#   the store's engine rule)
+# @verify=TRANCHE.2 a missing, planned, retired, review-missing (unlinked) or
+#   authorised-without-authorised_at tranche is refused with its number and state
 # @verify=TRANCHE.3 an unreadable tranche source fails closed
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -157,6 +159,63 @@ PY
   else
     bad "TRANCHE.1 the reconciliation-authorised legacy tranche 14 was refused (fixture=$fixture_ok, rc=$rc14): $out14"
   fi
+
+  # The live tranche 17 shape (conveyor#3067): the row is authorised with authorised_at set and
+  # the reconciliation still flags review_missing (its own review is absent), but
+  # authorisation_review_id names a `continue` review of the previous tranche (16). The store's
+  # engine rule accepts that link (`assert_project_tranche_authorised_tx`), so the contract
+  # accepts it too; a genuinely unlinked review_missing flag still refuses (TRANCHE.2).
+  linked="$tmp/tranche-17-linked.md"
+  write_body 17 "$linked"
+  if python3 - "$FIXTURE" <<'PY'
+import json
+import sys
+
+table = json.load(open(sys.argv[1], encoding="utf-8"))
+row = next(t for t in table["tranches"] if t["number"] == 17)
+recon = next(r for r in table["tranche_reconciliation"] if r["number"] == 17)
+assert "review_missing" in (recon.get("flags") or []), recon
+review = next(
+    r for r in table["tranche_reviews"] if r["id"] == row["authorisation_review_id"]
+)
+prev = next(t for t in table["tranches"] if t["number"] == 16)
+assert review["decision"] == "continue", review
+assert review["tranche_id"] == prev["id"], (review, prev)
+PY
+  then
+    linked_fixture_ok=0
+  else
+    linked_fixture_ok=1
+  fi
+  rc17=0
+  out17=$($B --contract-body "$linked" --tranche-table "$FIXTURE" --json 2>&1) || rc17=$?
+  if [ "$linked_fixture_ok" -eq 0 ] && [ "$rc17" -eq 0 ] \
+    && [[ "$out17" == *'"ready": true'* ]] && [[ "$out17" != *"review-missing"* ]]; then
+    ok "TRANCHE.1 an authorised tranche 17 whose review_missing flag is resolved by the previous tranche's continue review is accepted"
+  else
+    bad "TRANCHE.1 the linked authorisation review of the previous tranche was refused (fixture=$linked_fixture_ok, rc=$rc17): $out17"
+  fi
+
+  # When the projection carries tenant_id on the tranche row, the previous tranche and the
+  # review, all three must agree with the row (the store join `r.tenant_id = t.tenant_id`).
+  tenant_fixture="$tmp/tranches-tenant-match.json"
+  python3 -I - "$FIXTURE" "$tenant_fixture" <<'PY'
+import json
+import sys
+
+table = json.load(open(sys.argv[1], encoding="utf-8"))
+for number in (16, 17):
+    next(t for t in table["tranches"] if t["number"] == number)["tenant_id"] = "tenant-main"
+next(r for r in table["tranche_reviews"] if r["id"] == "review-16")["tenant_id"] = "tenant-main"
+json.dump(table, open(sys.argv[2], "w", encoding="utf-8"))
+PY
+  rc17t=0
+  out17t=$($B --contract-body "$linked" --tranche-table "$tenant_fixture" --json 2>&1) || rc17t=$?
+  if [ "$rc17t" -eq 0 ] && [[ "$out17t" == *'"ready": true'* ]]; then
+    ok "TRANCHE.1 a previous-tranche continue review with a matching tenant_id on all rows is accepted"
+  else
+    bad "TRANCHE.1 a matching tenant_id on the tranche, previous tranche and review was refused (rc=$rc17t): $out17t"
+  fi
 fi
 
 # ---------------------------------------------------------------- TRANCHE.2
@@ -217,6 +276,64 @@ if runs TRANCHE.2; then
     :
   else
     bad "TRANCHE.2 authorised tranche 21 with authorised_at null was not refused naming no authorised_at (rc=$rc21): $out21"
+  fi
+
+  # Negative variants of the tranche-17 link: the store rule compares programme_id by SQL
+  # equality (NULL fails closed) and tenant_id across the tranche, previous tranche and review.
+  # Each mutation of the valid fixture must refuse the review_missing flag as unresolved.
+  body17="$tmp/tranche-17-neg.md"
+  write_body 17 "$body17"
+  python3 -I - "$FIXTURE" "$tmp" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+fixture = json.load(open(sys.argv[1], encoding="utf-8"))
+out = Path(sys.argv[2])
+
+
+def write(name: str, mutate) -> None:
+    table = json.loads(json.dumps(fixture))
+    mutate(table)
+    (out / name).write_text(json.dumps(table), encoding="utf-8")
+
+
+def prev_other_programme(table):
+    next(t for t in table["tranches"] if t["number"] == 16)["programme_id"] = "programme-other"
+
+
+def non_continue(table):
+    next(r for r in table["tranche_reviews"] if r["id"] == "review-16")["decision"] = "stop"
+
+
+def prev_no_programme(table):
+    del next(t for t in table["tranches"] if t["number"] == 16)["programme_id"]
+
+
+def review_foreign_tenant(table):
+    next(t for t in table["tranches"] if t["number"] in (16, 17))["tenant_id"] = "tenant-main"
+    next(r for r in table["tranche_reviews"] if r["id"] == "review-16")["tenant_id"] = "tenant-other"
+
+
+write("tranches-other-programme.json", prev_other_programme)
+write("tranches-non-continue.json", non_continue)
+write("tranches-prev-no-programme.json", prev_no_programme)
+write("tranches-foreign-tenant.json", review_foreign_tenant)
+PY
+  neg_ok=1
+  for variant in other-programme non-continue prev-no-programme foreign-tenant; do
+    rc_neg=0
+    out_neg=$($B --contract-body "$body17" --tranche-table "$tmp/tranches-$variant.json" --json 2>&1) || rc_neg=$?
+    if [ "$rc_neg" -eq 1 ] && [[ "$out_neg" == *'"ready": false'* ]] \
+      && [[ "$out_neg" == *"Tranche 17"* ]] && [[ "$out_neg" == *"review-missing"* ]]; then
+      :
+    else
+      neg_ok=0
+      bad "TRANCHE.2 the $variant variant of the tranche-17 link was not refused as review-missing (rc=$rc_neg): $out_neg"
+    fi
+  done
+  if [ "$neg_ok" -eq 1 ]; then
+    ok "TRANCHE.2 unrelated-programme, non-continue, missing-programme_id and foreign-tenant review links are refused"
   fi
   if [ "$fail" -eq 0 ]; then
     ok "TRANCHE.2 missing 20, planned 16, retired 18, review-missing 15 and authorised-no-authorised_at 21 are refused and not ready"

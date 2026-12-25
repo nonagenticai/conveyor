@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 
 import { expect, test, type APIRequestContext, type Page } from "./fixture";
-import { activateJob, createActiveBinding, createBoardCard, invoke } from "./helpers";
+import { activateJob, createActiveBinding, createBoardCard, invoke, setApprovalPolicy } from "./helpers";
 import families from "./studio-families.json" with { type: "json" };
 import { sweepFamilies, type Family } from "./studio-families";
 
@@ -263,28 +263,41 @@ test("@verify=studio-design-1 the design pane is either the planned state naming
 // @verify=M5A-DK-5.1
 test("@verify=studio-decks-1 [four-state][happy] the decks pane renders the prefilled example to a PDF and offers the download", async ({
   page,
+  request,
 }) => {
-  await page.goto("/studio/decks");
-  const json = page.getByTestId("studio-decks-json");
-  await expect(
-    json,
-    "decks.render must be granted to dev:alice; the pane shows only 'Decks is planned', so the manifest is missing decks.render",
-  ).toBeVisible();
-  await expect(page.getByText("Decks is planned")).toBeHidden();
-  await expect(json).not.toHaveValue("");
+  // The D3 approval-policy gate declares an `approval_target` on `decks.render`
+  // (crates/actions/src/deck.rs), so the pane's call is gated by the tenant's approval policy:
+  // without an earned auto waiver (or an approval named
+  // in `approval_id`, which the pane does not send) the server answers 403 `approval_required`
+  // and the pane shows the refusal notice instead of a result. Record the earned waiver through
+  // the real gated policy path, as the `destructive.spec.ts` waiver fixture does, and restore
+  // the strict default afterwards.
+  await setApprovalPolicy(request, "decks.render", "waived");
+  try {
+    await page.goto("/studio/decks");
+    const json = page.getByTestId("studio-decks-json");
+    await expect(
+      json,
+      "decks.render must be granted to dev:alice; the pane shows only 'Decks is planned', so the manifest is missing decks.render",
+    ).toBeVisible();
+    await expect(page.getByText("Decks is planned")).toBeHidden();
+    await expect(json).not.toHaveValue("");
 
-  // The editor seeds the example deck and the format defaults to pdf; decks.render is internal.
-  await page.getByTestId("studio-decks-submit").click();
+    // The editor seeds the example deck and the format defaults to pdf; decks.render is internal.
+    await page.getByTestId("studio-decks-submit").click();
 
-  const result = page.getByTestId("studio-decks-result");
-  await expect(result).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId("studio-decks-format-out")).toHaveText("pdf");
-  await expect(page.getByTestId("studio-decks-pages")).toHaveText(/\d+/);
-  await expect(page.getByTestId("studio-decks-bytes")).toHaveText(/\d+/);
-  await expect(page.getByTestId("studio-decks-preview")).toBeVisible();
-  await expect(page.getByTestId("studio-decks-download")).toHaveAttribute("download", "deck.pdf");
-  // The fake-success state: a result with a format but no bytes must never stand in for one.
-  await expect(page.getByTestId("studio-decks-no-bytes")).toBeHidden();
+    const result = page.getByTestId("studio-decks-result");
+    await expect(result).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("studio-decks-format-out")).toHaveText("pdf");
+    await expect(page.getByTestId("studio-decks-pages")).toHaveText(/\d+/);
+    await expect(page.getByTestId("studio-decks-bytes")).toHaveText(/\d+/);
+    await expect(page.getByTestId("studio-decks-preview")).toBeVisible();
+    await expect(page.getByTestId("studio-decks-download")).toHaveAttribute("download", "deck.pdf");
+    // The fake-success state: a result with a format but no bytes must never stand in for one.
+    await expect(page.getByTestId("studio-decks-no-bytes")).toBeHidden();
+  } finally {
+    await setApprovalPolicy(request, "decks.render", "required");
+  }
 });
 
 // @verify=M5A-DK-5.2

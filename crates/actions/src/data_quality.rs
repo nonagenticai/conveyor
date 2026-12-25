@@ -338,6 +338,9 @@ pub struct IncidentOut {
     pub project_register_item_id: Option<String>,
     /// Linked improvement kata, when any.
     pub kata_id: Option<String>,
+    /// Linked C1 improvement baseline (`improvement_baseline.id`), when a systemic incident
+    /// joins the improvement loop (H3-D2); recorded in `evidence.improvement_baseline_id`.
+    pub improvement_baseline_id: Option<String>,
     /// Resolution text; non-empty when closed.
     pub resolution: String,
     /// Who closed the incident, when closed.
@@ -380,6 +383,10 @@ pub struct IncidentOpenIn {
     /// Link an existing kata, when any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kata_id: Option<Uuid>,
+    /// Link an existing C1 improvement baseline (`improvement_baseline`), when a systemic
+    /// incident joins the improvement loop. Refused for a non-systemic incident.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub improvement_baseline_id: Option<Uuid>,
     /// Breach context as a JSON object.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub evidence: Option<Value>,
@@ -398,6 +405,10 @@ pub struct IncidentCloseIn {
     /// A project register item to link, when any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project_register_item_id: Option<Uuid>,
+    /// The C1 improvement baseline to link, when the systemic incident joins the improvement
+    /// loop (H3-D2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub improvement_baseline_id: Option<Uuid>,
 }
 
 /// `data.incident_list`'s filter.
@@ -455,6 +466,13 @@ fn incident_out(incident: &IncidentRecord) -> IncidentOut {
         evidence: incident.evidence.clone(),
         project_register_item_id: incident.project_register_item_id.map(|id| id.to_string()),
         kata_id: incident.kata_id.map(|id| id.to_string()),
+        improvement_baseline_id: incident
+            .evidence
+            .get("improvement_baseline_id")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned),
         resolution: incident.resolution.clone(),
         closed_by: incident.closed_by.map(|id| id.to_string()),
         closed_at: incident.closed_at,
@@ -853,7 +871,7 @@ async fn data_incident_open(
         .map(str::trim)
         .unwrap_or_default()
         .to_owned();
-    let evidence = match input.evidence {
+    let mut evidence = match input.evidence {
         Some(value) if value.is_object() => value,
         Some(_) => {
             return Err(invalid(
@@ -898,6 +916,26 @@ async fn data_incident_open(
                 "project register item {item_id}"
             )));
         }
+    }
+    if let Some(baseline_id) = input.improvement_baseline_id {
+        if !systemic {
+            return Err(ActionError::new(
+                422,
+                "improvement_baseline_requires_systemic",
+                "improvement_baseline_id links a systemic breach into the C1 improvement loop; \
+                 mark the incident systemic",
+            ));
+        }
+        let exists =
+            store::data_quality::improvement_baseline_exists_tx(&mut *tx, ctx.tenant, baseline_id)
+                .await
+                .map_err(|error| dq_error(error, action))?;
+        if !exists {
+            return Err(ActionError::resource_not_found(&format!(
+                "improvement baseline {baseline_id}"
+            )));
+        }
+        evidence["improvement_baseline_id"] = json!(baseline_id.to_string());
     }
 
     let incident = store::data_quality::insert_incident_tx(
@@ -989,6 +1027,25 @@ async fn data_incident_close(
             )));
         }
     }
+    if let Some(baseline_id) = input.improvement_baseline_id {
+        if !incident.systemic {
+            return Err(ActionError::new(
+                422,
+                "improvement_baseline_requires_systemic",
+                "improvement_baseline_id links a systemic breach into the C1 improvement loop; \
+                 this incident is not systemic",
+            ));
+        }
+        let exists =
+            store::data_quality::improvement_baseline_exists_tx(&mut *tx, ctx.tenant, baseline_id)
+                .await
+                .map_err(|error| dq_error(error, action))?;
+        if !exists {
+            return Err(ActionError::resource_not_found(&format!(
+                "improvement baseline {baseline_id}"
+            )));
+        }
+    }
 
     let closed = store::data_quality::close_incident_tx(
         &mut *tx,
@@ -998,6 +1055,7 @@ async fn data_incident_close(
         ctx.actor_id,
         input.kata_id,
         input.project_register_item_id,
+        input.improvement_baseline_id,
     )
     .await
     .map_err(|error| dq_error(error, action))?

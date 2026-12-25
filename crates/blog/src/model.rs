@@ -270,17 +270,32 @@ pub fn has_pages(text: &str) -> bool {
     text.chars().any(|ch| ch.is_ascii_digit())
 }
 
-/// True when `text` names a chapter — the site's `CHAPTER_RE` rule: `ch`/`chapter`, an optional
-/// dot, whitespace, then a word (`ch. 8`, `Chapter 12`, `CH 4`).
+/// True when `text` names a chapter — the site's `CHAPTER_RE` rule: a standalone
+/// `ch`/`chapter`/`chapters` marker at a word boundary, an optional dot, whitespace, then a
+/// chapter token (`ch. 8`, `Chapter 12`, `CH 4`). A `ch` substring inside a hostname or path
+/// (`web.archive.org`) is not a chapter locator.
 pub fn has_chapter(text: &str) -> bool {
     let lower = text.to_ascii_lowercase();
     let bytes = lower.as_bytes();
     let mut at = 0;
     while let Some(found) = lower[at..].find("ch") {
         let start = at + found;
+        at = start + 2;
+        if start > 0 && (bytes[start - 1].is_ascii_alphanumeric() || bytes[start - 1] == b'_') {
+            continue;
+        }
         let mut end = start + 2;
         if bytes[end..].starts_with(b"apter") {
             end += 5;
+            if bytes.get(end) == Some(&b's') {
+                end += 1;
+            }
+        }
+        if bytes
+            .get(end)
+            .is_some_and(|b| b.is_ascii_alphanumeric() || *b == b'_')
+        {
+            continue;
         }
         if bytes.get(end) == Some(&b'.') {
             end += 1;
@@ -288,10 +303,12 @@ pub fn has_chapter(text: &str) -> bool {
         while bytes.get(end).is_some_and(|b| b.is_ascii_whitespace()) {
             end += 1;
         }
-        if bytes.get(end).is_some_and(|b| b.is_ascii_alphanumeric()) {
+        if bytes
+            .get(end)
+            .is_some_and(|b| b.is_ascii_alphanumeric() || *b == b'_')
+        {
             return true;
         }
-        at = start + 2;
     }
     false
 }

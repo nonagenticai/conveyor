@@ -382,7 +382,7 @@ fn asset_and_generation_rows_carry_their_parameters() {
         .get("media.generate_video")
         .expect("media.generate_video is registered");
     assert_eq!(
-        video.timeout_ms, 1_200_000,
+        video.timeout_ms, 1_500_000,
         "media.generate_video's declared budget bounds the poll"
     );
     let schema = video.input_schema();

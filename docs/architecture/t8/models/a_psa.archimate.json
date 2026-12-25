@@ -31,8 +31,8 @@
     {"key": "r-07", "kind": "composition", "source": "ac-memory", "target": "ac-store"},
     {"key": "r-08", "kind": "composition", "source": "ac-memory", "target": "ac-approval"},
     {"key": "r-09", "kind": "composition", "source": "ac-memory", "target": "ac-findings"},
-    {"key": "r-10", "kind": "access", "source": "ac-store", "target": "node-postgres"},
-    {"key": "r-11", "kind": "access", "source": "ac-approval", "target": "node-postgres"}
+    {"key": "r-10", "kind": "association", "source": "ac-store", "target": "node-postgres"},
+    {"key": "r-11", "kind": "association", "source": "ac-approval", "target": "node-postgres"}
   ],
   "views": [
     {

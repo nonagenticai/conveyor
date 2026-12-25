@@ -8,6 +8,10 @@ pub mod plan;
 pub mod publish;
 pub mod verify;
 
+// Wave E.5 (local build-out): the closed locale set, deterministic target paths and the
+// right-to-left locales (`ar`, `he`) shared by `site.plan`, `site.publish` and `i18n.*`.
+pub mod locale;
+
 // W1 (conveyor#2652): the page spec, the site inventory and the publish seam into the shared
 // website harness. Declared here so the page-spec family shares the `site` module path with
 // the snapshot authoring tools.

@@ -41,6 +41,7 @@ use crate::screens::improvement::Improvement;
 use crate::screens::issues::IssuesScreen;
 use crate::screens::jobs::JobsScreen;
 use crate::screens::knowledge::KnowledgeScreen;
+use crate::screens::marketing::MarketingScreen;
 use crate::screens::measure::MeasureScreen;
 use crate::screens::meetings::{MeetingRoomScreen, MeetingsScreen};
 use crate::screens::members::Members;
@@ -68,11 +69,13 @@ use crate::screens::risks::RisksScreen;
 use crate::screens::roles::Roles;
 use crate::screens::run_detail::RunDetail;
 use crate::screens::runs::RunQueue;
+use crate::screens::sales::SalesScreen;
 use crate::screens::search::SearchScreen;
 use crate::screens::services::Services;
 use crate::screens::sign_in::SignIn;
 use crate::screens::spend::SpendScreen;
 use crate::screens::storyboard_review::{StoryboardReview, Storyboards};
+use crate::screens::strategy::{BusinessModelCanvasScreen, GoToMarketScreen, OperatingModelScreen};
 use crate::screens::studio::{StudioEditorScreen, StudioScreen};
 use crate::screens::system_architecture::SystemArchitectureScreen;
 use crate::screens::today::Today;
@@ -838,6 +841,11 @@ fn DestinationRoutes() -> impl IntoView {
             <Route path=path!("/design/models") view=ModelsScreen/>
             <Route path=path!("/architecture") view=SystemArchitectureScreen/>
             <Route path=path!("/data") view=DataGovernanceScreen/>
+            <Route path=path!("/sales") view=SalesScreen/>
+            <Route path=path!("/marketing") view=MarketingScreen/>
+            <Route path=path!("/strategy/business-model-canvas") view=BusinessModelCanvasScreen/>
+            <Route path=path!("/strategy/operating-model") view=OperatingModelScreen/>
+            <Route path=path!("/strategy/go-to-market") view=GoToMarketScreen/>
             <Route path=path!("/design/models/:model_id") view=ModelDetail/>
             <Route path=path!("/build/processes") view=ProcessesScreen/>
             <Route path=path!("/build/processes/:process_id") view=ProcessDetail/>
@@ -1167,6 +1175,11 @@ fn destination_label(path: &str) -> &'static str {
         ("/knowledge", "Knowledge design"),
         ("/architecture", "System architecture"),
         ("/data", "Data governance"),
+        ("/strategy/business-model-canvas", "Business Model Canvas"),
+        ("/strategy/operating-model", "Operating Model"),
+        ("/strategy/go-to-market", "Go-To-Market"),
+        ("/sales", "Sales pipeline"),
+        ("/marketing", "Marketing & GTM"),
         ("/build/processes", "Build"),
         ("/build/process-map", "Process map"),
         ("/evals/benchmarks", "Benchmarks"),

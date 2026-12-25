@@ -139,7 +139,7 @@
     },
     {
       "key": "a-s3",
-      "kind": "serving",
+      "kind": "access",
       "source": "ts-store",
       "target": "do-snapshot"
     },

@@ -64,12 +64,16 @@ Do this in a session whose prompt names the project (`M1`, `M2`, …):
 3. **Labels.** Check with `gh label list --search M#`; create the project label if absent, in the
    M0 pattern:
    `gh label create M1 --color 6E7781 --description "Merqi programme M1"`.
-   The unit gets `unit`, the tranche label (`T14`/`T15`/`T16`), the status label and `M#`.
-4. **Rollup.** There is **no** T14/T15/T16 tranche rollup (measured 2026-12-04). Follow
-   `issue-create` §7: the unmapped-tranche fallback is the programme rollup
-   (`gh issue list --label rollup --label programme` → currently **#1290**). Require exactly one
-   result; link the unit as its native sub-issue and read the parent back through GraphQL. No
-   T14–T16 milestone exists; record that in the issue, never create one.
+   The unit gets `unit`, its merqi project label (`M1`–`M8`; e.g. `M5A`/`M5B`/`M5C`/`M5T`/`M5V`/
+   `M4`/`M8`, as the Brief names it) and the status label. **Never** apply the V2 slice
+   project-key labels `T14`/`T15`/`T16` to a merqi unit: they name V2 slice projects (T15 = Tool
+   authoring and BYO) and the collision credits the wrong project (decision #2450 in
+   `docs/plans/00-INDEX.md`: content units are `M5A`–`M5C`, never `T15`).
+4. **Rollup.** There is **no** tranche rollup for merqi units (they carry no `T14`/`T15`/`T16`
+   label; measured 2026-12-04). Follow `issue-create` §7: the unmapped-tranche fallback is the
+   programme rollup (`gh issue list --label rollup --label programme` → currently **#1290**).
+   Require exactly one result; link the unit as its native sub-issue and read the parent back
+   through GraphQL. No tranche-14–16 milestone exists; record that in the issue, never create one.
 5. **`## Programme` fields.** Use the project's actual tranche: M1/M2 = `14`, M3/M4/M5A–M5C/M5T/M6 =
    `15`, M7 = `16`. Brief = the project's `M#`/`M5x` brief path. ADM phase/plateau and Benefits are
    in the card.

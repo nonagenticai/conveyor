@@ -70,7 +70,7 @@
     {"key": "r-31", "kind": "access", "source": "bp-minutes", "target": "bo-position"},
     {"key": "r-32", "kind": "access", "source": "bp-minutes", "target": "bo-minutes"},
     {"key": "r-33", "kind": "access", "source": "bf-metering", "target": "bo-attendance"},
-    {"key": "r-34", "kind": "access", "source": "ac-meetings", "target": "node-postgres"},
+    {"key": "r-34", "kind": "association", "source": "ac-meetings", "target": "node-postgres"},
     {"key": "r-35", "kind": "composition", "source": "ac-meetings", "target": "ai-surfaces"}
   ],
   "views": [

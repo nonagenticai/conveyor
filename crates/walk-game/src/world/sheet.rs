@@ -9,8 +9,12 @@ use bevy::ui::GlobalZIndex;
 use bevy::ui_widgets::{Activate, ScrollArea};
 
 use crate::building::workstations;
-use crate::destinations::{plugin::PendingStationDestination, screens};
+use crate::destinations::{
+    plugin::{PendingStationDestination, open_package_entry},
+    screens,
+};
 use crate::model::building::{Building, Room};
+use crate::model::work_package;
 use crate::ui::render::focus::UiKey;
 use crate::ui::render::style::{self, TextRole};
 use crate::ui::render::{
@@ -90,7 +94,27 @@ fn spawn_sheet(
             format!("Department · {}", room.dept),
         );
     }
-    if let Some(path) = workstations::destination(&room.id)
+    if let Some(package) = work_package::station_package(&room.id) {
+        // An O1 work-package station opens its own package's gallery (#3586 BGG.9); the
+        // entry read resolves the project and degrades to the catalogue when it cannot.
+        let open = button::spawn_button(
+            commands,
+            panel,
+            &theme.tokens,
+            &ButtonSpec {
+                key: "world.workstation".to_owned(),
+                label: format!("Open work package {package}"),
+                kind: ButtonKind::Primary,
+            },
+        );
+        let card = package.to_owned();
+        commands
+            .entity(open)
+            .insert(AutoFocus)
+            .observe(move |_: On<Activate>| {
+                open_package_entry(&card);
+            });
+    } else if let Some(path) = workstations::destination(&room.id)
         && let Some(screen) = screens::load()
             .into_iter()
             .find(|screen| screen.path == path)
@@ -210,7 +234,7 @@ fn spawn_sheet(
                 if stack.top().is_none()
                     && seat.walks()
                     && travel.stairs.is_none()
-                    && !travel.lift.locks_movement()
+                    && !travel.lifts.locks_movement()
                     && round.resume(&building.0, &mut walk)
                 {
                     selection.room = None;

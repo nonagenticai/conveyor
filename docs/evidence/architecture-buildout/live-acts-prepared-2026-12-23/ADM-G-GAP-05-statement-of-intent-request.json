@@ -1,0 +1,40 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.contracts_request",
+  "subject_gap": "ADM-G-GAP-05",
+  "request": {
+    "kind": "statement_of_intent",
+    "phase_code": "g"
+  },
+  "proposed": [
+    {
+      "field": "project_id",
+      "placeholder": "PLACEHOLDER — live project id the contract governs; resolve via projects.list; not invented"
+    },
+    {
+      "field": "title",
+      "placeholder": "PLACEHOLDER — contract title; not authored in the package; not invented"
+    },
+    {
+      "field": "body",
+      "placeholder": "PLACEHOLDER — contract body; not authored in the package; not invented"
+    },
+    {
+      "field": "purpose",
+      "placeholder": "PLACEHOLDER — contract purpose (AS-06.3 metadata); not invented"
+    },
+    {
+      "field": "scope",
+      "placeholder": "PLACEHOLDER — contract scope (AS-06.3 metadata); not invented"
+    },
+    {
+      "field": "review_date",
+      "placeholder": "PLACEHOLDER — ISO review date (AS-06.3 metadata); not invented"
+    }
+  ],
+  "notes": "Prepared architecture.contracts_request payload for kind statement_of_intent, phase g. No contract row is claimed (live-pending). Phase-G SoI gate proof: a live statement_of_intent is required for assert_phase_g_tx (otherwise 409 architecture_soi_missing).",
+  "sources": [
+    "docs/plans/architecture/preliminary/governance-baseline.md §5"
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "scenario": "adr-0041-live-seed",
+  "issue": 3350,
+  "related_issue": 3392,
+  "checked_at": "2026-12-22T20:58:10Z",
+  "commands": [
+    "conveyor admin action invoke --tenant nonagentic --name decisions.create (adr-0041 payload from scripts/seed-adr-register.py build_register)",
+    "conveyor admin action invoke --tenant nonagentic --name decisions.transition {to: in_review}",
+    "conveyor admin action invoke --tenant nonagentic --name decisions.transition {to: approved}",
+    "conveyor admin action invoke --tenant nonagentic --name decisions.list (read-back, tenant nonagentic)"
+  ],
+  "observed": {
+    "key": "adr-0041",
+    "id": "01a29f84-dcf7-7d86-a97a-7fff8b684951",
+    "kind": "adr",
+    "status": "approved",
+    "version": 3,
+    "source": "docs/decisions/0041-prompt-parts-preparation-and-improvement-loop.md",
+    "content_sha256": "6f46321bcfaf2d663eb8bef3a75a7b102f6ea82618ef5630fcf3ded77b829085",
+    "adr_number": 41,
+    "date": "2026-12-22",
+    "live_rows_total": 119,
+    "live_adr_rows": 119
+  },
+  "expected": {
+    "key": "adr-0041",
+    "kind": "adr",
+    "status": "approved",
+    "source": "docs/decisions/0041-prompt-parts-preparation-and-improvement-loop.md",
+    "content_sha256": "6f46321bcfaf2d663eb8bef3a75a7b102f6ea82618ef5630fcf3ded77b829085"
+  },
+  "result": "ok"
+}

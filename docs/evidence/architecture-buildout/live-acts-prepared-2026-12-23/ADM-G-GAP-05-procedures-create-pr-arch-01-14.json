@@ -1,0 +1,113 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "procedures.create",
+  "subject_gap": "ADM-G-GAP-05",
+  "request": {},
+  "proposed": [
+    {
+      "procedure": "PR-ARCH-01",
+      "key": "pr-arch-01",
+      "title": "Capability modelling",
+      "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
+      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+    },
+    {
+      "procedure": "PR-ARCH-02",
+      "key": "pr-arch-02",
+      "title": "Resource-gap analysis",
+      "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
+      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+    },
+    {
+      "procedure": "PR-ARCH-03",
+      "key": "pr-arch-03",
+      "title": "Current-state architecture",
+      "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
+      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+    },
+    {
+      "procedure": "PR-ARCH-04",
+      "key": "pr-arch-04",
+      "title": "Future-state and gap closure",
+      "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
+      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+    },
+    {
+      "procedure": "PR-ARCH-05",
+      "key": "pr-arch-05",
+      "title": "State per tranche/project",
+      "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
+      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+    },
+    {
+      "procedure": "PR-ARCH-06",
+      "key": "pr-arch-06",
+      "title": "Plateau planning",
+      "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
+      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+    },
+    {
+      "procedure": "PR-ARCH-07",
+      "key": "pr-arch-07",
+      "title": "Service catalogue and service BDD",
+      "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
+      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+    },
+    {
+      "procedure": "PR-ARCH-08",
+      "key": "pr-arch-08",
+      "title": "Studio publication and verification",
+      "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
+      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+    },
+    {
+      "procedure": "PR-ARCH-09",
+      "key": "pr-arch-09",
+      "title": "RCDA decision cycle",
+      "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
+      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+    },
+    {
+      "procedure": "PR-ARCH-10",
+      "key": "pr-arch-10",
+      "title": "Architecture runway",
+      "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
+      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+    },
+    {
+      "procedure": "PR-ARCH-11",
+      "key": "pr-arch-11",
+      "title": "Compliance review",
+      "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
+      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+    },
+    {
+      "procedure": "PR-ARCH-12",
+      "key": "pr-arch-12",
+      "title": "Waiver and PDCA review calendar",
+      "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
+      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+    },
+    {
+      "procedure": "PR-ARCH-13",
+      "key": "pr-arch-13",
+      "title": "Phase advance",
+      "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
+      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+    },
+    {
+      "procedure": "PR-ARCH-14",
+      "key": "pr-arch-14",
+      "title": "Board lifecycle",
+      "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
+      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+    }
+  ],
+  "notes": "Prepared list of the 14 procedures.create calls for PR-ARCH-01…PR-ARCH-14 (each call creates a draft version for its key). The procedure content is authored in docs/plans/procedures/architecture-and-pm-procedures.md §3 (draft, version 2); no procedure row or approval is claimed (live-pending).",
+  "sources": [
+    "docs/plans/procedures/architecture-and-pm-procedures.md §2, §3",
+    "docs/evidence/governance-baseline/procedures-publication-prepared.md",
+    "docs/evidence/architecture-preliminary/rcda-procedures-publication-prepared.md"
+  ]
+}

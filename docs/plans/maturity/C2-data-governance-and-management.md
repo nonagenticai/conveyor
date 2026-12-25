@@ -101,7 +101,7 @@ design/record read path or a read seam added by #2781; no new write family is cl
 **Proposed names (planned; no handler claimed).** `data.catalog_get|list`, `data.glossary_get|list`,
 `data.ownership_set|list`, `data.classification_set|list`, `data.retention_set|list`,
 `data.quality_rule_set|list|measure`, `data.incident_open|close|list`, `data.lineage_query`,
-`data.master_list`, `data.crosswalk_get|set`, `data.maturity_read` — each declared by its unit with
+`data.master_list`, `data.crosswalk_get`, `metrics.data_maturity` — each declared by its unit with
 existing scopes and added to the action mirrors the registry invariants require.
 
 ## 7. Programme

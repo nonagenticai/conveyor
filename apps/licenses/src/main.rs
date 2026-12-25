@@ -11,8 +11,8 @@ use clap::{Parser, Subcommand};
 use conveyor_licenses::SERVICE_NAME;
 use conveyor_licenses::auth::JwtVerifier;
 use conveyor_licenses::commands::{
-    expire_stale, provision_service_token, reap_expired, reconcile_metering, revoke_expired_tokens,
-    seed_apps,
+    expire_stale, provision_bdd_playwright, provision_service_token, reap_expired,
+    reconcile_metering, revoke_expired_tokens, seed_apps, seed_offerings,
 };
 use conveyor_licenses::config::Config;
 use conveyor_licenses::db;
@@ -65,11 +65,21 @@ enum Command {
     /// `scripts/seed_apps.py`): env-configured, one JSON line on stdout, exit 0 converged /
     /// 2 config-or-DB failure. Idempotent — a re-run writes nothing.
     SeedApps,
+    /// Upsert the declared commercial offerings (the Rust replacement for
+    /// `scripts/seed_offerings.py`): env-configured, one JSON line on stdout, exit 0 all
+    /// upserted / 1 any app missing / 2 config-or-DB failure. Idempotent.
+    SeedOfferings,
     /// Provision (or rotate) a registered long-lived service token on the licences schema: the
     /// Rust replacement for the archived `scripts/provision_service_token.py`. Prints the
     /// service identity lines on stdout; exit 0 ok / 1 not found or refused / 2 bad input /
     /// 3 duplicate (tenant, app).
     ProvisionServiceToken(provision_service_token::Args),
+    /// Idempotently provision the `bdd_playwright` licence (tenant, app, plan, bundle and the
+    /// tenant bundle licence): the Rust replacement for the archived `provision.py` +
+    /// `scripts/provision_tenant_bundle.py --apply`. Prints the provision table and licence
+    /// lines on stdout; exit 0 ok / 1 bad bundle / 2 bad input / 3 refused / 4 bad tenant /
+    /// 6 unmetered / 7 both 3 and 6.
+    ProvisionBddPlaywright,
 }
 
 /// The four CronJob commands and the argv contract of the reference scripts.
@@ -217,7 +227,9 @@ fn main() -> ExitCode {
         Command::ReapExpired => reap_expired_cli(),
         Command::ReconcileMetering => reconcile_metering_cli(),
         Command::SeedApps => seed_apps_cli(),
+        Command::SeedOfferings => seed_offerings_cli(),
         Command::ProvisionServiceToken(args) => provision_service_token_cli(args),
+        Command::ProvisionBddPlaywright => provision_bdd_playwright_cli(),
     }
 }
 
@@ -502,6 +514,70 @@ fn provision_service_token_cli(args: provision_service_token::Args) -> ExitCode 
             }
         };
         let outcome = provision_service_token::run(&pool, &args).await;
+        pool.close().await;
+        print!("{}", outcome.stdout);
+        eprint!("{}", outcome.stderr);
+        ExitCode::from(u8::try_from(outcome.code).unwrap_or(1))
+    })
+}
+
+/// `seed-offerings`: the same one-JSON-line contract as `seed-apps`. Exit 0 when every declared
+/// offering was upserted, 1 when any app is missing, 2 on a config or database failure.
+fn seed_offerings_cli() -> ExitCode {
+    let runtime = match tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(runtime) => runtime,
+        Err(error) => {
+            eprintln!("error: cannot start the async runtime: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let outcome = runtime.block_on(seed_offerings::run(std::env::var("DATABASE_URL").ok()));
+    match serde_json::to_string(&outcome.payload) {
+        Ok(json) => println!("{json}"),
+        Err(error) => {
+            eprintln!("error: cannot serialise the outcome: {error}");
+            return ExitCode::FAILURE;
+        }
+    }
+    ExitCode::from(u8::try_from(outcome.code).unwrap_or(1))
+}
+
+/// `provision-bdd-playwright`: connects to `DATABASE_URL` and runs the idempotent
+/// bdd_playwright provision, printing the reference report on stdout and errors on stderr. Exit
+/// codes are the archived provision script's (0 ok / 1 bad bundle / 2 bad input / 3 refused /
+/// 4 bad tenant / 6 unmetered / 7 both 3 and 6).
+fn provision_bdd_playwright_cli() -> ExitCode {
+    let runtime = match tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(runtime) => runtime,
+        Err(error) => {
+            eprintln!("ERROR: cannot start the async runtime: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    runtime.block_on(async move {
+        let Some(url) = std::env::var("DATABASE_URL")
+            .ok()
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty())
+        else {
+            eprintln!("ERROR: DATABASE_URL is required");
+            return ExitCode::from(2);
+        };
+        let pool = match db::connect(&url, 2).await {
+            Ok(pool) => pool,
+            Err(error) => {
+                eprintln!("ERROR: cannot connect: {error}");
+                return ExitCode::from(1);
+            }
+        };
+        let meter = conveyor_licenses::billing::metering::MeteringProvisioner::from_env();
+        let outcome = provision_bdd_playwright::run(&pool, meter.as_ref()).await;
         pool.close().await;
         print!("{}", outcome.stdout);
         eprint!("{}", outcome.stderr);

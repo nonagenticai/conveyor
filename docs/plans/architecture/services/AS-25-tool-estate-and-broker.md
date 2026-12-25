@@ -70,10 +70,10 @@ Feature: Tool estate and broker
 
 | @verify | Verify |
 |---|---|
-| `svc-25.1` | `cargo test -p conveyor-actions --test tool_platform` |
-| `svc-25.2` | `cargo test -p conveyor-actions --test tool_input_schema` |
-| `svc-25.3` | `cargo test -p conveyor-actions --test tool_execution_destructive` |
-| `svc-25.4` | `cargo test -p conveyor-actions --test tool_credentials` |
+| `svc-25.1` | `cargo test -p conveyor-actions --test integration tool_platform` |
+| `svc-25.2` | `cargo test -p conveyor-actions --test integration tool_input_schema` |
+| `svc-25.3` | `cargo test -p conveyor-actions --test integration tool_execution_destructive` |
+| `svc-25.4` | `cargo test -p conveyor-actions --test integration tool_credentials` |
 
 ## INVEST
 
@@ -90,9 +90,9 @@ Feature: Tool estate and broker
 
 | @verify | Evidence | Verify passed at PR head |
 |---|---|---|
-| `svc-25.1` | one backend call, one `tool_call`, one event | `cargo test -p conveyor-actions --test tool_platform` |
-| `svc-25.2` | 422, no backend call | `cargo test -p conveyor-actions --test tool_input_schema` |
-| `svc-25.3` | refusal, no backend call | `cargo test -p conveyor-actions --test tool_execution_destructive` |
-| `svc-25.4` | refusal naming the alias | `cargo test -p conveyor-actions --test tool_credentials` |
+| `svc-25.1` | one backend call, one `tool_call`, one event | `cargo test -p conveyor-actions --test integration tool_platform` |
+| `svc-25.2` | 422, no backend call | `cargo test -p conveyor-actions --test integration tool_input_schema` |
+| `svc-25.3` | refusal, no backend call | `cargo test -p conveyor-actions --test integration tool_execution_destructive` |
+| `svc-25.4` | refusal naming the alias | `cargo test -p conveyor-actions --test integration tool_credentials` |
 
 Invariant proved: **INV-SVC-2**, **INV-SVC-4** and the §11.3 broker sequence.

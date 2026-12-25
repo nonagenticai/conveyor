@@ -1,0 +1,146 @@
+# AS-23 Kata — acceptance step bindings for the contract compiler (#2649).
+
+[[step]]
+kind = "given"
+pattern = "a kata tenant and an instrument but no success threshold"
+[step.emit]
+kind = "precondition"
+name = "kata_tenant_instrument_no_threshold"
+[step.emit.args]
+instrument = true
+threshold = false
+
+[[step]]
+kind = "given"
+pattern = "an open kata with a named instrument"
+[step.emit]
+kind = "precondition"
+name = "open_kata_named_instrument"
+
+[[step]]
+kind = "given"
+pattern = "a proposed candidate and a pre-registered instrument version"
+[step.emit]
+kind = "precondition"
+name = "proposed_candidate_preregistered_instrument"
+
+[[step]]
+kind = "given"
+pattern = "a measured adoptable kata and a kata reviewer"
+[step.emit]
+kind = "precondition"
+name = "measured_adoptable_kata_reviewer"
+
+[[step]]
+kind = "when"
+pattern = "kata.open is invoked without an instrument or without a threshold"
+[step.emit]
+kind = "when"
+action = "kata.open"
+
+[[step]]
+kind = "when"
+pattern = "kata.measure is invoked before kata.observe, kata.analyse and kata.hypothesise"
+[step.emit]
+kind = "when"
+action = "kata.measure"
+
+[[step]]
+kind = "when"
+pattern = "kata.measure is invoked with the candidate and baseline runs"
+[step.emit]
+kind = "when"
+action = "kata.measure"
+
+[[step]]
+kind = "when"
+pattern = "kata.adopt is invoked without an approval gate or with a decision made by the kata itself"
+[step.emit]
+kind = "when"
+action = "kata.adopt"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with 422 kata_not_measurable and writes no kata"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+code = "kata_not_measurable"
+kata_rows = 0
+
+[[step]]
+kind = "then"
+pattern = "a second kata for a signature that already owns an open kata is refused with 409 kata_signature_open"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "kata_signature_open"
+
+[[step]]
+kind = "then"
+pattern = "the measurement is refused with 409 prediction_missing and writes no row"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "prediction_missing"
+row_count = 0
+
+[[step]]
+kind = "then"
+pattern = "the hypothesise Get records the prediction and instrument version and a second hypothesis is refused with 409 get_out_of_order"
+[step.emit]
+kind = "clause"
+name = "hypothesis_recorded"
+[step.emit.args]
+get = "hypothesise"
+prediction = true
+instrument_version = true
+second_status = "409"
+second_code = "get_out_of_order"
+
+[[step]]
+kind = "then"
+pattern = "the measurement names the test split and pre-registered instrument version"
+[step.emit]
+kind = "clause"
+name = "measurement_names"
+[step.emit.args]
+split = "test"
+instrument = "preregistered"
+
+[[step]]
+kind = "then"
+pattern = "the returned scores, cases and delta are the held-out numbers stored on the kata"
+[step.emit]
+kind = "clause"
+name = "computed_equals"
+[step.emit.args]
+subject = "measurement"
+over = "stored_kata"
+split = "held_out"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with 403 approval_required or 403 kata_self_approval"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "403"
+codes = ["approval_required", "kata_self_approval"]
+
+[[step]]
+kind = "then"
+pattern = "the kata stays unadopted until a different human's approval decision adopts it"
+[step.emit]
+kind = "clause"
+name = "adoption_requires_human"
+[step.emit.args]
+state = "unadopted"
+decided_by = "different_human"

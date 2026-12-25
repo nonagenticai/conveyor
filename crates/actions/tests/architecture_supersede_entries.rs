@@ -34,7 +34,7 @@ async fn the_action_supersede_keeps_the_catalogue_complete() {
     )
     .await;
     let source_id = arch::id_of(&created);
-    let approved = arch::approve_artifact(&f.running, &source_id).await;
+    let approved = arch::approve_artifact(&f, &source_id).await;
     assert_eq!(approved["status"], "approved", "{approved}");
 
     // The approved source is version 2; the supersede requires that precondition.
@@ -67,7 +67,7 @@ async fn the_action_supersede_keeps_the_catalogue_complete() {
     assert_eq!(items[0]["axis_a"], "compliance_review", "{entries}");
     assert_eq!(items[0]["value"], "present", "{entries}");
 
-    let reapproved = arch::approve_artifact(&f.running, &draft_id).await;
+    let reapproved = arch::approve_artifact(&f, &draft_id).await;
     assert_eq!(reapproved["status"], "approved", "{reapproved}");
     assert_eq!(
         reapproved["id"], draft_id,
@@ -100,7 +100,7 @@ async fn superseding_leaves_the_predecessor_row_and_version_unchanged() {
     )
     .await;
     let source_id = arch::id_of(&created);
-    let _approved = arch::approve_artifact(&f.running, &source_id).await;
+    let _approved = arch::approve_artifact(&f, &source_id).await;
     let source_uuid = Uuid::parse_str(&source_id).expect("artifact uuid");
 
     let before: (String, i64, Option<Uuid>, i64) = sqlx::query_as(

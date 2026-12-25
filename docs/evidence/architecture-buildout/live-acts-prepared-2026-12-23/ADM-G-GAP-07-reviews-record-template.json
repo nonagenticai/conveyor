@@ -1,0 +1,42 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.reviews_record",
+  "subject_gap": "ADM-G-GAP-07",
+  "request": {},
+  "proposed": [
+    {
+      "field": "project_id",
+      "placeholder": "PLACEHOLDER — live delivery project id; resolve via projects.list; not invented"
+    },
+    {
+      "field": "contract_id",
+      "placeholder": "PLACEHOLDER — live architecture_contract id the review judges; resolve via architecture.contracts_list; not invented"
+    },
+    {
+      "field": "level",
+      "placeholder": "PLACEHOLDER — exactly one of irrelevant | consistent | compliant | conformant | fully_conformant | non_conformant; not decided in this pack"
+    },
+    {
+      "field": "findings",
+      "placeholder": "PLACEHOLDER — findings content; not invented"
+    },
+    {
+      "field": "evidence",
+      "placeholder": "PLACEHOLDER — evidence object refs; not invented"
+    },
+    {
+      "field": "outcome",
+      "placeholder": "PLACEHOLDER — optional Phase-H typed outcome {\"kind\":\"change\",\"change_id\":…} or {\"kind\":\"kata\",…}; not invented"
+    },
+    {
+      "field": "delegation_ref",
+      "placeholder": "PLACEHOLDER — published P0 standing-delegation decision output the reviewer acts under; not invented"
+    }
+  ],
+  "notes": "Prepared architecture.reviews_record template for the uncovered live contracts. The measured 2026-12-22 scope is 100 of 153 live contracts without a compliance review (53 with; 175 reviews; 0 waivers; 0 self-reviews) and 73 of 127 projects without a live contract; the per-contract prepared rows are in docs/evidence/architecture-buildout/phase-g-compliance-coverage/prepared-live-acts.md. One review per uncovered contract by a distinct actor, or an owned waiver or a superseded disposition with a recorded reason. The reviewer must be an actor other than the contract requester (409 requester_is_reviewer otherwise); one review per (project, contract). No review, level or outcome is claimed (live-pending).",
+  "sources": [
+    "docs/plans/architecture/preliminary/governance-baseline.md §3, §4, §7",
+    "crates/actions/src/architecture.rs"
+  ]
+}

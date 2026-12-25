@@ -72,8 +72,10 @@ capture metadata rather than the observation date) and `process_leak` (row 32: n
 or internal machinery vocabulary) are judged by an editor agent that was not the writer's run.
 Each verdict is one of `PASS | FAIL | UNVERIFIABLE` and must carry the quoted evidence it judged
 (the transfer sentence, the evidence-bearing sentence, the first 40 words, or the leaking /
-misstated sentence); `review_target` locates the quote in the authored beat and falls back to the
-row's structural beat. A verdict without a quote is refused. The editor, verifier and fixer
+misstated sentence); `review_target` collects every failing beat from all failed convergence
+sentences, the editor failure and beat-mappable check errors (locating quotes in the authored beat
+and falling back to the row's structural beat), grouped per beat with its minimal slice. A verdict
+without a quote is refused. The editor, verifier and fixer
 prompts (`crates/workflow/src/blog_review.rs, EDITOR_SYSTEM, VERIFIER_SYSTEM, FIXER_SYSTEM` and
 the seeded `blog.review` nodes) require one JSON-only object with no prose or code fences:
 `EditorVerdict` (`row`, `verdict`, `quote`, `reason`), the verifier verdict (`sentence`,
@@ -155,8 +157,17 @@ capture-status vocabulary (`capture status`, `captured as of`, `capture_status`,
 `capture metadata`) fails `process_leak` deterministically and is forbidden in the writer and
 synthesiser prompts.
 
-**Correction.** `blog-fixer` receives only the failing sections and `blog.dossier_slice` of the
-claims those sections depend on; it may change those sections only. After each fix, the seeded
+**Correction.** Each round targets **every failing beat**: `blog.review_target` groups all failed
+convergence sentences, the editor failure and beat-mappable deterministic check error findings by
+beat with that beat's minimal slice, and the seeded `blog.review` graph runs one fixer call per
+targeted beat through a bounded per-beat loop (`FIX_TARGET_CAP`). `blog.review_fix` applies the
+batch, reports `changed_beats`, `unchanged_beats` and `requested_beats`, and refuses with
+`review_fix_no_progress` when every requested replacement is unchanged (naming the unchanged beats)
+instead of rendering the identical article and retrying the same target for three rounds; a batch
+with at least one changed beat proceeds, so an unchanged beat never blocks the repaired beats.
+`blog-fixer` receives only the failing beat, its failure list and `blog.dossier_slice` of the
+claims that beat depends on; it may change that beat only and must repair every listed failing
+sentence or check finding. After each fix, the seeded
 `blog.review` graph renders the corrected sections (`blog.render`), runs the deterministic
 `blog.check` on that rendered HTML with the vocabulary, and records the attempt through
 `blog.review_recheck` with the typed check result: a clean check derives `Passed`; otherwise the

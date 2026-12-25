@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { fieldsFromSchema, humanise } from "./schema.js";
+import { fieldsFromSchema, humanise, initialFieldText } from "./schema.js";
 
 test("humanise turns a field name into a label", () => {
   assert.equal(humanise("owner_user_id"), "Owner user id");
@@ -54,4 +54,15 @@ test("an optional field's null union stays its value type, not JSON", () => {
 test("a schema without object properties yields no fields", () => {
   assert.deepEqual(fieldsFromSchema({ type: "string" }), []);
   assert.deepEqual(fieldsFromSchema(null), []);
+});
+
+test("JSON initial objects and arrays serialise as parseable JSON, not [object Object]", () => {
+  const limits = { scope: "phase gates, principles and contracts" };
+  const members = [{ role: "chief architect" }];
+  const limitsText = initialFieldText("json", limits);
+  const membersText = initialFieldText("json", members);
+  assert.notEqual(limitsText, "[object Object]");
+  assert.deepEqual(JSON.parse(limitsText), limits);
+  assert.deepEqual(JSON.parse(membersText), members);
+  assert.equal(initialFieldText("string", "architecture-board"), "architecture-board");
 });

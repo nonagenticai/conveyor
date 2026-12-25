@@ -39,7 +39,9 @@ use axum::http::{HeaderMap, HeaderValue, StatusCode, header, request::Parts};
 use axum::response::{IntoResponse, Response};
 use chrono::Utc;
 use conveyor_auth::job_token::{self, JobClaims};
-use conveyor_domain::runner::{Instruction, RunResult};
+use conveyor_domain::runner::{
+    ARTEFACT_NAME_RULE, Instruction, RunResult, artefact_name_is_well_formed,
+};
 use conveyor_store as store;
 use conveyor_store::runner::{ArtefactRow, Inserted, Run};
 use serde_json::{Value, json};
@@ -400,6 +402,11 @@ pub async fn job_output(
             "the attempt has already reported its result",
         ));
     }
+    if !artefact_name_is_well_formed(&name) {
+        return Err(ApiError::unprocessable(format!(
+            "output name {name:?} must match {ARTEFACT_NAME_RULE} (the runner_artefact name format)"
+        )));
+    }
     let declared = fenced
         .instruction
         .outputs
@@ -447,8 +454,21 @@ pub async fn job_output(
         content_type: declared.content_type.clone(),
         object_key: key,
     };
-    let outcome =
-        store::runner::insert_artefact(&state.pool, tenant, fenced.run.id, &artefact).await?;
+    let outcome = store::runner::insert_artefact(&state.pool, tenant, fenced.run.id, &artefact)
+        .await
+        .map_err(|error| {
+            if error
+                .as_database_error()
+                .and_then(|database| database.constraint())
+                == Some("runner_artefact_name_format")
+            {
+                ApiError::unprocessable(format!(
+                    "output name {name:?} must match {ARTEFACT_NAME_RULE} (the runner_artefact name format)"
+                ))
+            } else {
+                ApiError::from(error)
+            }
+        })?;
     match outcome {
         Inserted::New | Inserted::Repeated => Ok((
             StatusCode::CREATED,

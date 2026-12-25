@@ -320,6 +320,15 @@ pub async fn encode_film(
         joined
     };
 
+    // #3587: the assembled picture always fills the declared segment duration. A clip window
+    // shorter than the narration-driven segment (or a sequence of short joins) would otherwise
+    // end early and leave a video gap at the segment boundary; hold the last frame and trim back.
+    graph.push(format!(
+        "[{picture}]tpad=stop_mode=clone:stop_duration={duration:.6},\
+         trim=duration={duration:.6},setpts=PTS-STARTPTS[vfull]"
+    ));
+    picture = "vfull".to_string();
+
     // Overlays: every live overlay clip is trimmed to this segment's window, placed on the
     // segment clock, fitted into its transform box, given its opacity and chained over the
     // assembled picture — the geometry, opacity and enable window the preview composes.

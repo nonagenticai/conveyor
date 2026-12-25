@@ -31,8 +31,8 @@ use crate::views::Page;
 use super::{
     MODEL_CREATED, MODEL_PUBLISHED, ModelCompareIn, ModelCompareOut, ModelCreateIn, ModelListIn,
     ModelOut, ModelPublishIn, ModelPublishOut, ModelUpdateIn, ModelValidateIn, ModelValidateOut,
-    ValidationRunOut, emit_model_event, etag_of, invalid, model_error, profile_or_refuse,
-    require_precondition_with, version_i64,
+    ValidationRunOut, anchors_or_refuse, emit_model_event, etag_of, invalid, model_error,
+    profile_or_refuse, require_precondition_with, version_i64,
 };
 
 /// One model as every action of this family returns it.
@@ -40,6 +40,8 @@ pub(crate) fn model_out(record: &ModelRecord) -> ModelOut {
     ModelOut {
         id: record.id.to_string(),
         project_id: record.project_id.map(|id| id.to_string()),
+        programme_id: record.programme_id.map(|id| id.to_string()),
+        portfolio_id: record.portfolio_id.map(|id| id.to_string()),
         language: record.language.clone(),
         language_version: record.language_version.clone(),
         title: record.title.clone(),
@@ -96,12 +98,16 @@ async fn models_create(
     // A model's profile is fixed for its lifetime, so an unknown pair is refused here and
     // never re-defaulted later.
     profile_or_refuse(&input.language, &input.language_version)?;
+    // 0270's model_scope_anchor_check: at most one of project_id / programme_id / portfolio_id.
+    anchors_or_refuse(input.project_id, input.programme_id, input.portfolio_id)?;
 
     let record = store::model::create_model_tx(
         &mut *tx,
         ctx.tenant,
         &NewModel {
             project_id: input.project_id,
+            programme_id: input.programme_id,
+            portfolio_id: input.portfolio_id,
             language: input.language,
             language_version: input.language_version,
             title: title.to_owned(),
@@ -196,10 +202,19 @@ async fn models_update(
         }
         None => None,
     };
+    // Validate the anchors the row will carry after this patch: an absent field leaves the
+    // stored anchor, `null` clears it, a UUID sets it. At most one may remain set.
+    anchors_or_refuse(
+        input.project_id.unwrap_or(before.project_id),
+        input.programme_id.unwrap_or(before.programme_id),
+        input.portfolio_id.unwrap_or(before.portfolio_id),
+    )?;
     let patch = ModelPatch {
         title,
         description: input.description,
         project_id: input.project_id,
+        programme_id: input.programme_id,
+        portfolio_id: input.portfolio_id,
         meta: input.meta,
     };
 

@@ -38,7 +38,7 @@ are still needed and where they belong.
 5. **w2v migrates into the conveyor** and its services are rewritten in Rust, performed by the
    conveyor's development project (T6), not by a hand-built absorption lane (ADR 0005).
 6. **External data sources stay behind services** (SPEC_V2 D42) until their own migration.
-7. **A capability with no live consumer is retired**, not rewritten (P10). "It exists" is not a
+7. **A capability with no live consumer is retired**, not rewritten (AP-09). "It exists" is not a
    reason.
 
 ## 3. The three undecided capabilities

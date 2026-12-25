@@ -1,0 +1,45 @@
+{
+  "scenario": "design-pack-data-bundle-and-publish-readiness",
+  "issue": 3350,
+  "related_issues": [
+    3392,
+    3416
+  ],
+  "checked_at": "2026-12-22T21:05:41Z",
+  "head": "e2e57dbbf3 (lane HEAD when recorded; origin/main 9f38514dae merged at f2eac53b44)",
+  "bundle": {
+    "commit": "bf709b61bf0b06ef50c21192f11724ba85e961c1",
+    "short": "bf709b61bf",
+    "stamp": "20261222T210338Z",
+    "manifest": {
+      "generated_at": "2026-12-21T20:41:58.858628+00:00",
+      "git_sha": "9f38514dae2516c9ba2775143f66f22aeb95dd2f",
+      "migration": {
+        "version": 238,
+        "description": "context manifest anchors"
+      },
+      "tenant": "nonagentic"
+    },
+    "builder": "origin/main binary built at 9f38514dae (/tmp/c4-conveyor-main); publish-data.sh --data-only from a detached origin/main worktree over a read-only tunnel to the live primary",
+    "outputs": 2209,
+    "adr_rows": 119,
+    "includes_adr_0041": true,
+    "hierarchy_field_in_msp": false
+  },
+  "publish_checks_against_main": {
+    "verify_claims_missing_published_outputs": [
+      "output:01a29a56-7c1e-765f-a5d1-26d1741f3d59"
+    ],
+    "check_registers_adr": [
+      "adr_orphan_row adr-0041: an ADR row has no source file under docs/decisions (main lacks docs/decisions/0041-*.md until the lane PR merges)"
+    ],
+    "result": "blocked"
+  },
+  "decision": "held: this bundle bf709b61bf was neither pushed to refs/heads/design-pack-data nor dispatched; remote refs/heads/design-pack-data remains ba0a0ec5a5c413495750194b1f8157e92d3e0583. The publisher runs on refs/heads/main and would fail verify-claims (1 published output has no claim row) and check-registers (adr_orphan_row for adr-0041) until the lane PR lands main's claims ledger and docs/decisions/0041 source. A separate workflow_dispatch of design-pack-publish ran on main at 2026-12-22T19:33:23Z (run 51150290426, head 19aaf470b5, before this bundle) and failed on the predicted verify-claims missing output",
+  "commands_for_post_merge": [
+    "git -C /tmp/c4-main-snapshot push origin \"bf709b61bf0b06ef50c21192f11724ba85e961c1:refs/heads/design-pack-data\" --force-with-lease=refs/heads/design-pack-data:<current sha from git ls-remote origin refs/heads/design-pack-data>",
+    "gh workflow run design-pack-publish.yml -R nonagenticai/conveyor --ref main -f data_ref=refs/heads/design-pack-data",
+    "python3 scripts/ci/check-study-freshness.py --live"
+  ],
+  "result": "blocked_until_pr_merge"
+}

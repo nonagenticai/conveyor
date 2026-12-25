@@ -1,0 +1,38 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "changes.request",
+  "subject_gap": "ADM-H-GAP-01",
+  "request": {
+    "title": "Close the recorded compliance-review coverage gap (G-07)",
+    "body": "Further architecture work to close the recorded compliance-review coverage gap (G-07)"
+  },
+  "proposed": [
+    {
+      "field": "project_id",
+      "placeholder": "PLACEHOLDER — live project id the change register item belongs to; resolve via projects.list; not invented"
+    },
+    {
+      "field": "job_binding_id",
+      "placeholder": "PLACEHOLDER — active PM job binding, OR leave unset and supply the project's current approved baseline_id; not invented"
+    },
+    {
+      "field": "baseline_id",
+      "placeholder": "PLACEHOLDER — approved scope baseline id on the direct route; not invented"
+    },
+    {
+      "field": "impact",
+      "placeholder": "PLACEHOLDER — scope/schedule/cost/risk impact block (at least one of the four is required); not authored in the package; not invented"
+    },
+    {
+      "field": "code",
+      "placeholder": "PLACEHOLDER — register item human code; not invented"
+    }
+  ],
+  "notes": "Prepared changes.request payload for Phase-H change unit CHG-01: it creates the project_register_item(kind='change') row with its impact block and the change gate. The alternative Phase-H one typed outcome is a kata candidate routed to the kata lane (kata.open); both are owner/Board acts. CHG-01 is prepared only: no register row, verdict or approval is claimed (live-pending).",
+  "sources": [
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_h.change_unit",
+    "docs/plans/T9-architecture-capability.md §4.4",
+    "docs/plans/architecture/preliminary/governance-baseline.md §1, §3, §7"
+  ]
+}

@@ -1,0 +1,390 @@
+{
+  "items": [
+    {
+      "approvals": 0,
+      "card_id": null,
+      "created_at": "2026-12-21T07:26:33.345038Z",
+      "decisions": [],
+      "evidence": [
+        {
+          "acceptance": "the stage exit gate: retained V1 routes, slice-gate audit, P6 parity; parity instrument green; accessibility and performance budgets met",
+          "coverage_record": "docs/evidence/walk-coverage.json",
+          "recorded_at": "2026-11-29T14:29:39Z",
+          "review_id": "01a227b6-2944-7dbd-9934-8b9cbf0b34f9",
+          "stage": "S4"
+        }
+      ],
+      "expires_at": null,
+      "gate": "cadences.demo",
+      "id": "01a2977e-bc40-7ca1-b15c-9fe5d44304d3",
+      "kind": "demo",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "pending",
+      "version": 1
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-10T20:03:26.712635Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-10T20:09:05.517572Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "#2089 ART.13: one live ADM phase advance on GEMBA-WALK (preliminary), whose approved artefacts satisfy the gate; the trace is recorded in the receipt.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Advance 01a21af4-f064-79b3-b302-7d9d81f9d072 from open phase preliminary after its gate resolves the approved artefacts and the live contract",
+      "expires_at": null,
+      "gate": "architecture.phases_advance",
+      "id": "01a2618d-b589-7617-9383-1a1b63de23f8",
+      "kind": "architecture",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "proposed_input": {
+        "phase_code": "preliminary",
+        "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072"
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-08T06:02:56.955459Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-08T06:03:20.121111Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approve the destructive close of GEMBA-WALK after its published closure review GW-A9; the designated human approver decides, distinct from the requester.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Close GEMBA-WALK after its published closure review GW-A9",
+      "evidence": [
+        {
+          "id": "01a2543e-7ab4-7eee-837d-2cc888e87318",
+          "kind": "governed_asset"
+        }
+      ],
+      "expires_at": null,
+      "gate": "projects.close",
+      "id": "01a2543f-7e58-7400-ab1f-3c4d6458519b",
+      "kind": "action",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "proposed_input": {
+        "id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+        "reason": "GEMBA-WALK closes with its published closure review GW-A9"
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "project/01a21af4-f064-79b3-b302-7d9d81f9d072/close",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-08T06:01:50.495645Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-08T06:02:25.207417Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Approve the closure of GEMBA-WALK on its published closure review GW-A9 (01a2275d-7b31-765b-abb0-76da467e57c3). The designated human approver decides; the requester was the service actor.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "GEMBA-WALK closes with its published closure review GW-A9",
+      "evidence": [
+        {
+          "id": "01a2275d-7b31-765b-abb0-76da467e57c3",
+          "kind": "document"
+        },
+        {
+          "id": "01a227ca-b75c-7d35-b283-d29cc845de6d",
+          "kind": "baseline"
+        }
+      ],
+      "expires_at": null,
+      "gate": "closure",
+      "id": "01a2543e-7ac1-72c8-9859-683e045096cd",
+      "kind": "pm",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-29T14:52:54.794871Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-29T14:52:59.198908Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "The change records the S4 acceptance at the delivered baseline; no scope, schedule or cost change. Distinct approver under delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3"
+          }
+        }
+      ],
+      "description": "Approve change 01a227cb-749b-7f45-ad9e-9bf5316d7fef",
+      "evidence": [
+        {
+          "id": "01a227ca-b75c-7d35-b283-d29cc845de6d",
+          "kind": "baseline"
+        }
+      ],
+      "expires_at": null,
+      "gate": "change",
+      "id": "01a227cb-74a3-7ea1-8d18-91590b4cdbd4",
+      "kind": "pm",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "requested_by": "01a21820-3510-7004-8233-05c71b3279e9",
+      "requested_by_label": "conveyor session (issue 760)",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-29T14:52:14.183980Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-29T14:52:19.976203Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Baseline snapshots the recorded WBS and register rows at take time; distinct approver under delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3"
+          }
+        }
+      ],
+      "description": "Approve the cost baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a227ca-d618-7e5b-beab-8f67e7a2c796",
+      "kind": "pm",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "requested_by": "01a21820-3510-7004-8233-05c71b3279e9",
+      "requested_by_label": "conveyor session (issue 760)",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-29T14:52:13.113417Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-29T14:52:18.933299Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Baseline snapshots the recorded WBS and register rows at take time; distinct approver under delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3"
+          }
+        }
+      ],
+      "description": "Approve the schedule baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a227ca-d1d7-782c-a09e-6f9075d209b7",
+      "kind": "pm",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "requested_by": "01a21820-3510-7004-8233-05c71b3279e9",
+      "requested_by_label": "conveyor session (issue 760)",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-29T14:52:06.337654Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-29T14:52:12.114470Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Scope baseline snapshots the project as delivered: the 16 recorded WBS nodes and the register rows at 2026-11-29. Distinct approver under delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3"
+          }
+        }
+      ],
+      "description": "Approve the scope baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a227ca-b764-7dd6-9fe8-55706094c2e2",
+      "kind": "pm",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "requested_by": "01a21820-3510-7004-8233-05c71b3279e9",
+      "requested_by_label": "conveyor session (issue 760)",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-29T14:51:28.935617Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-29T14:51:36.375090Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Charter records the owner-approved plan docs/plans/GEMBA-WALK.md (status: approved, re-measured main@01544010f 2026-11-27); no new scope. Approved as the distinct approver under the standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3"
+          }
+        }
+      ],
+      "description": "Approve the charter for GEMBA-WALK",
+      "expires_at": null,
+      "gate": "charter",
+      "id": "01a227ca-257b-743f-8cba-1bcffd99f9a5",
+      "kind": "pm",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "requested_by": "01a21820-3510-7004-8233-05c71b3279e9",
+      "requested_by_label": "conveyor session (issue 760)",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-29T14:31:49.825668Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-29T14:31:54.767165Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "The owner directed the Board approval on 2026-11-29; the compliance level is recorded as compliant and the closure asset GEMBA-WALK-CLOSURE-2 is approved.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3"
+          }
+        }
+      ],
+      "description": "Close the GEMBA-WALK project: the Board's compliance level (compliant) and the closure gate are recorded, and the acceptance evidence is published.",
+      "evidence": [
+        {
+          "id": "01a227b7-58f2-7428-aa08-3d7df05d9add",
+          "kind": "governed_asset"
+        }
+      ],
+      "expires_at": null,
+      "gate": "projects.close",
+      "id": "01a227b8-2753-7cde-8305-a82f7b9dca89",
+      "kind": "destructive",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "proposed_input": {
+        "id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+        "reason": "GEMBA-WALK S4 closure: the Board's compliance level is recorded (compliant), the closure asset and gate are approved, and the acceptance evidence is published"
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "project/01a21af4-f064-79b3-b302-7d9d81f9d072/close",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-29T14:30:56.980807Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-29T14:31:17.229980Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "The Board's compliance level for GEMBA-WALK is recorded as compliant (review 01a227b6-2944-7dbd-9934-8b9cbf0b34f9); the closure asset GEMBA-WALK-CLOSURE-2 is approved; the owner directed the Board approval on 2026-11-29.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3"
+          }
+        }
+      ],
+      "description": "GEMBA-WALK S4 closure: the Board's compliance level is recorded and the acceptance evidence is published",
+      "expires_at": null,
+      "gate": "closure",
+      "id": "01a227b7-5900-7170-bbf6-7d63d409c4f0",
+      "kind": "pm",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    }
+  ]
+}

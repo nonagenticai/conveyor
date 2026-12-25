@@ -33,3 +33,9 @@ uuid = { workspace = true }
 [[test]]
 name = "integration"
 path = "tests/all.rs"
+
+# Session 23 bug fix: unregistered under autotests=false; declares its own support module, so
+# it is its own test target (matching its header's standalone target name).
+[[test]]
+name = "capability_domain_vocabulary"
+path = "tests/capability_domain_vocabulary.rs"

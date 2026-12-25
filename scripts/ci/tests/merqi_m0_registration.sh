@@ -195,9 +195,12 @@ run merqi-m0-index "the programme index lists the merqi pack" bash -c '
 # The design pack is a build output (scripts/ci/fetch-design-pack.sh): a fresh checkout
 # carries source only, so CI runs build-design-pack.sh — whose step 2 is this generator —
 # before design-pack.sh runs the `--check` gate. A bare `--check` here could never pass in
-# a clean checkout; the scenario regenerates the pages first, then applies the same gate.
+# a clean checkout; the scenario regenerates the pages when the gate is not already green
+# (a clean checkout or stale build) and then applies the same gate. Regenerating always is
+# a serial pandoc render of every tracked document (~3.5 min for 2,451 pages) and is why
+# the step used to time out; when the pack is already current the check is sub-second.
 run merqi-m0-build "the design-pack document build stays green" \
-  bash -c 'python3 docs/design/scripts/build-docs.py && python3 docs/design/scripts/build-docs.py --check'
+  bash -c '(python3 docs/design/scripts/build-docs.py --check >/dev/null 2>&1 || python3 docs/design/scripts/build-docs.py) && python3 docs/design/scripts/build-docs.py --check'
 
 echo "merqi-m0-registration: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

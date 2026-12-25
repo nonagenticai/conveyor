@@ -350,38 +350,38 @@
     {
       "key": "c18",
       "kind": "realization",
-      "source": "fn-commission",
-      "target": "app-blog"
+      "source": "app-blog",
+      "target": "fn-commission"
     },
     {
       "key": "c19",
       "kind": "realization",
-      "source": "fn-research",
-      "target": "app-blog"
+      "source": "app-blog",
+      "target": "fn-research"
     },
     {
       "key": "c20",
       "kind": "realization",
-      "source": "fn-draft",
-      "target": "app-router"
+      "source": "app-router",
+      "target": "fn-draft"
     },
     {
       "key": "c21",
       "kind": "realization",
-      "source": "fn-review",
-      "target": "app-blog"
+      "source": "app-blog",
+      "target": "fn-review"
     },
     {
       "key": "c22",
       "kind": "realization",
-      "source": "fn-publish",
-      "target": "app-github"
+      "source": "app-github",
+      "target": "fn-publish"
     },
     {
       "key": "c23",
       "kind": "realization",
-      "source": "fn-verify",
-      "target": "app-chat"
+      "source": "app-chat",
+      "target": "fn-verify"
     },
     {
       "key": "c24",
@@ -517,67 +517,67 @@
     },
     {
       "key": "c46",
-      "kind": "serving",
+      "kind": "access",
       "source": "svc-ingest",
       "target": "obj-claim"
     },
     {
       "key": "c47",
-      "kind": "serving",
+      "kind": "access",
       "source": "svc-ingest",
       "target": "obj-artefact"
     },
     {
       "key": "c48",
-      "kind": "serving",
+      "kind": "access",
       "source": "svc-ingest",
       "target": "obj-question"
     },
     {
       "key": "c49",
-      "kind": "serving",
+      "kind": "access",
       "source": "svc-check",
       "target": "obj-coverage"
     },
     {
       "key": "c50",
-      "kind": "serving",
+      "kind": "access",
       "source": "svc-check",
       "target": "obj-review"
     },
     {
       "key": "c51",
-      "kind": "serving",
+      "kind": "access",
       "source": "svc-claim-map",
       "target": "obj-claim"
     },
     {
       "key": "c52",
-      "kind": "serving",
+      "kind": "access",
       "source": "svc-claim-map",
       "target": "obj-artefact"
     },
     {
       "key": "c53",
-      "kind": "serving",
+      "kind": "access",
       "source": "svc-claim-map",
       "target": "obj-question"
     },
     {
       "key": "c54",
-      "kind": "serving",
+      "kind": "access",
       "source": "svc-review-certify",
       "target": "obj-review"
     },
     {
       "key": "c55",
-      "kind": "serving",
+      "kind": "access",
       "source": "svc-publish",
       "target": "obj-coverage"
     },
     {
       "key": "c56",
-      "kind": "serving",
+      "kind": "access",
       "source": "svc-publish",
       "target": "obj-review"
     },

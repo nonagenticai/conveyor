@@ -559,3 +559,147 @@ async fn content_project_registered() {
         assert_eq!(row.1, plan, "{key} keeps plan {plan}");
     }
 }
+
+/// The seed binds `project.tranche_id` and keeps the active `project_tranche_membership` rows
+/// the stream × tranche matrix reads consistent with it, idempotently.
+#[tokio::test]
+async fn seed_programme_maintains_active_tranche_memberships() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "memberships").await;
+
+    seed_programme(&db.super_pool, Some("memberships"))
+        .await
+        .expect("seed");
+
+    let bound: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM project WHERE tenant_id = $1 AND tranche_id IS NOT NULL",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count tranche-bound projects");
+    assert_eq!(bound, 75, "every seeded project binds its meta.tranche");
+
+    let active: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM project_tranche_membership
+          WHERE tenant_id = $1 AND effective_to IS NULL",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count active tranche memberships");
+    assert_eq!(active, bound, "one active membership per bound project");
+
+    let mismatched: i64 = sqlx::query_scalar(
+        "SELECT count(*)
+           FROM project p
+           JOIN project_tranche_membership m
+             ON m.tenant_id = p.tenant_id AND m.project_id = p.id
+          WHERE p.tenant_id = $1 AND m.effective_to IS NULL
+            AND m.tranche_id <> p.tranche_id",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count mismatched memberships");
+    assert_eq!(mismatched, 0, "every active membership matches tranche_id");
+
+    let first_total: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM project_tranche_membership WHERE tenant_id = $1")
+            .bind(seeded.tenant)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count membership history");
+    assert_eq!(first_total, bound, "a fresh seed writes no history row");
+
+    // A second seed adds no membership row and no history row.
+    seed_programme(&db.super_pool, Some("memberships"))
+        .await
+        .expect("re-seed");
+    let second_total: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM project_tranche_membership WHERE tenant_id = $1")
+            .bind(seeded.tenant)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count membership history after re-seed");
+    assert_eq!(second_total, first_total, "a repeated seed is a no-op");
+
+    // A stale active membership is closed with history and the matching one opened; the
+    // insert-select repairs both states without touching the project's tranche column.
+    let project: Uuid =
+        sqlx::query_scalar("SELECT id FROM project WHERE tenant_id = $1 AND key = 'T1'")
+            .bind(seeded.tenant)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("the seeded T1 project");
+    let expected_tranche: Uuid =
+        sqlx::query_scalar("SELECT tranche_id FROM project WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant)
+            .bind(project)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("T1's tranche");
+    let wrong_tranche: Uuid = sqlx::query_scalar(
+        "SELECT id FROM programme_tranche
+          WHERE tenant_id = $1 AND id <> $2
+          ORDER BY number DESC LIMIT 1",
+    )
+    .bind(seeded.tenant)
+    .bind(expected_tranche)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("another tranche of the programme");
+    sqlx::query("DELETE FROM project_tranche_membership WHERE tenant_id = $1 AND project_id = $2")
+        .bind(seeded.tenant)
+        .bind(project)
+        .execute(&db.super_pool)
+        .await
+        .expect("delete T1's membership");
+    sqlx::query(
+        "INSERT INTO project_tranche_membership (tenant_id, project_id, tranche_id)
+         VALUES ($1, $2, $3)",
+    )
+    .bind(seeded.tenant)
+    .bind(project)
+    .bind(wrong_tranche)
+    .execute(&db.super_pool)
+    .await
+    .expect("insert a stale active membership");
+
+    seed_programme(&db.super_pool, Some("memberships"))
+        .await
+        .expect("repair seed");
+
+    let repaired: Option<Uuid> = sqlx::query_scalar(
+        "SELECT tranche_id FROM project_tranche_membership
+          WHERE tenant_id = $1 AND project_id = $2 AND effective_to IS NULL",
+    )
+    .bind(seeded.tenant)
+    .bind(project)
+    .fetch_optional(&db.super_pool)
+    .await
+    .expect("T1's repaired active membership");
+    assert_eq!(repaired, Some(expected_tranche));
+    let history: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM project_tranche_membership
+          WHERE tenant_id = $1 AND project_id = $2 AND effective_to IS NOT NULL",
+    )
+    .bind(seeded.tenant)
+    .bind(project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("T1's closed history row");
+    assert_eq!(
+        history, 1,
+        "the stale active membership is closed, not deleted"
+    );
+    let active_after: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM project_tranche_membership
+          WHERE tenant_id = $1 AND effective_to IS NULL",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count active memberships after repair");
+    assert_eq!(active_after, bound);
+}

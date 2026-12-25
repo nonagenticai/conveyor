@@ -1,7 +1,7 @@
 ---
 slice: S10
 title: Copilot / AG-UI — one action surface, proposals, conversations
-status: built
+status: unproven
 depends_on: [S02, S03, S04, S06]
 spec_sections: ["§5.5", "§5.7", "§5.8", "§8 S10", "§11 R3", "§3 D14/D17"]
 adds_tables: [conversation, conversation_turn]
@@ -14,6 +14,12 @@ parity_ids: PENDING-S0
 # S10 — Copilot / AG-UI
 
 Programme project: S10 · issues none yet
+
+> **Measured status `unproven` (reopened).** P1 `S10-review` cites an unpublished delegation (the
+> governed repair through `architecture.reviews_record` was refused 409), and P2 output provenance
+> is unrecorded for all 34 outputs (#2918). The published closure review also carries open items
+> S10-R4 (AG-UI live consumer), S10-I2/I3 (plan paths, module header) and S10-I4.
+> `S10-copilot-gate` passes; the project closes only when P1 and P2 pass.
 
 **Gate (SPEC §8 S10):** a scripted agent session passes.
 

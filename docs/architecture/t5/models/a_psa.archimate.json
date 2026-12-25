@@ -48,9 +48,9 @@
     {"key": "r-16", "kind": "serving", "source": "ac-instrument", "target": "ba-instrument"},
     {"key": "r-17", "kind": "serving", "source": "ac-approval", "target": "ba-approver"},
     {"key": "r-18", "kind": "serving", "source": "ac-actions", "target": "ba-coach"},
-    {"key": "r-19", "kind": "access", "source": "ac-measure", "target": "node-postgres"},
-    {"key": "r-20", "kind": "access", "source": "ac-gate", "target": "node-postgres"},
-    {"key": "r-21", "kind": "access", "source": "ac-instrument", "target": "node-postgres"},
+    {"key": "r-19", "kind": "association", "source": "ac-measure", "target": "node-postgres"},
+    {"key": "r-20", "kind": "association", "source": "ac-gate", "target": "node-postgres"},
+    {"key": "r-21", "kind": "association", "source": "ac-instrument", "target": "node-postgres"},
     {"key": "r-22", "kind": "serving", "source": "node-workspace", "target": "ac-actions"}
   ],
   "views": [

@@ -128,6 +128,21 @@ async fn check_spend_budget(
             run.run_id, budget.spent_usd, limit
         )));
     }
+    // WP-CB: a campaign-programme budget tied to the run is enforced beside the run ceiling,
+    // still before the destination is reached; no campaign budget leaves the behaviour unchanged.
+    let campaign_budgets = store::campaign_budget::run_campaign_budgets_tx(
+        &mut *conn, tenant, run.run_id, &captured,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, run = %run.run_id, "broker: read the campaign spend budget");
+        ActionError::internal()
+    })?;
+    for assessment in &campaign_budgets {
+        if let Some(error) = crate::invoke::campaign_budget_refusal(assessment) {
+            return Err(error);
+        }
+    }
     Ok(())
 }
 

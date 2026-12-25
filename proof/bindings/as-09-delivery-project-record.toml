@@ -1,0 +1,131 @@
+# AS-09 Delivery project record — acceptance step bindings.
+# The when steps "development_projects.merge_gate is invoked" and
+# "development_projects.close is invoked" are bound by the shared parameterised pattern
+# "{action} is invoked" in proof/bindings/as-10-board.toml and are reused, not duplicated.
+
+[[step]]
+kind = "given"
+pattern = "a chartered development project on nonagenticai/conveyor"
+[step.emit]
+kind = "precondition"
+name = "development_project_chartered"
+[step.emit.args]
+repo = "nonagenticai/conveyor"
+
+[[step]]
+kind = "given"
+pattern = "a development project with branch, pull request and a red CI step recorded"
+[step.emit]
+kind = "precondition"
+name = "development_project_red_ci"
+[step.emit.args]
+branch = true
+pull_request = true
+ci = "red"
+
+[[step]]
+kind = "given"
+pattern = "a development project with a green pipeline and an approved review"
+[step.emit]
+kind = "precondition"
+name = "development_project_green_review"
+[step.emit.args]
+pipeline = "green"
+review = "approved"
+
+[[step]]
+kind = "given"
+pattern = "a development project whose named CI run does not resolve"
+[step.emit]
+kind = "precondition"
+name = "development_project_run_unresolved"
+
+[[step]]
+kind = "when"
+pattern = "development_projects.record_step is invoked for merge before CI"
+[step.emit]
+kind = "when"
+action = "development_projects.record_step"
+
+[[step]]
+kind = "when"
+pattern = "the implementer's principal calls approvals.decide on its own merge gate"
+[step.emit]
+kind = "when"
+action = "approvals.decide"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with a 409 step_out_of_order"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "step_out_of_order"
+
+[[step]]
+kind = "then"
+pattern = "development_projects.close is refused with a 409 steps_missing naming the missing steps"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "steps_missing"
+action = "development_projects.close"
+names = "missing_steps"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with a 409 ci_red"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "ci_red"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with a 403 implementer_cannot_decide"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "403"
+code = "implementer_cannot_decide"
+
+[[step]]
+kind = "then"
+pattern = "the gate stays pending with no decision row written"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "approval_decision"
+count = 0
+gate_status = "pending"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with a 409 ci_run_unresolved and no closure row is written"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "ci_run_unresolved"
+entity = "closure"
+row_count = 0
+
+[[step]]
+kind = "then"
+pattern = "a closure whose run and merge on main resolve records the ci_run_id and merge_sha"
+[step.emit]
+kind = "clause"
+name = "field_equals"
+[step.emit.args]
+entity = "closure"
+fields = ["ci_run_id", "merge_sha"]
+resolved = "on_main"

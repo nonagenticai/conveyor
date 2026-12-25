@@ -11,13 +11,15 @@
 //! `governance:write`. List outputs carry `items` (the rows the Data governance screen renders)
 //! and the governance coverage read model computed over the embedded catalogue.
 
+use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
+use uuid::Uuid;
 
 use conveyor_domain::TenantId;
 use conveyor_store as store;
@@ -39,7 +41,7 @@ fn catalogue() -> Result<&'static Value, ActionError> {
     }
 }
 
-fn catalogue_subjects() -> Result<Vec<CoverageSubject>, ActionError> {
+pub(crate) fn catalogue_subjects() -> Result<Vec<CoverageSubject>, ActionError> {
     let value = catalogue()?;
     let entities = value
         .get("entities")
@@ -162,6 +164,95 @@ fn approval(
         // pending/rejected row carries neither.
         Ok((state.to_owned(), None, None))
     }
+}
+
+/// The assurance-calendar review reference a retention or access (classification) governance
+/// row may record (H3-D2). It is stored as the existing `compliance_obligation` row with
+/// framework `data-governance`, whose `review_at` date the compliance commitments calendar
+/// reads; no second calendar store is added.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DataReviewIn {
+    /// Next review date on the assurance calendar (`YYYY-MM-DD`).
+    pub review_at: NaiveDate,
+    /// Accountable reviewer; defaults to the calling user.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reviewer_user_id: Option<Uuid>,
+    /// Optional review note recorded on the obligation statement.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
+fn classification_review_clause(table: &str, column: &str) -> String {
+    let column = column.trim();
+    if column.is_empty() {
+        format!("classification:{table}")
+    } else {
+        format!("classification:{table}.{column}")
+    }
+}
+
+fn retention_review_clause(policy: &str) -> String {
+    format!("retention:{policy}")
+}
+
+/// Record the assurance-calendar review reference for one governance clause, when supplied.
+#[allow(clippy::too_many_arguments)]
+async fn record_review_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    review: Option<DataReviewIn>,
+    clause: String,
+    title: String,
+) -> Result<Option<NaiveDate>, ActionError> {
+    let Some(review) = review else {
+        return Ok(None);
+    };
+    let owner = review.reviewer_user_id.unwrap_or(ctx.actor_id);
+    let member = store::data_governance::member_exists_tx(&mut *tx, ctx.tenant, owner)
+        .await
+        .map_err(|error| store_error(error, ctx.action))?;
+    if !member {
+        return Err(invalid(
+            "review.reviewer_user_id",
+            "invalid_value",
+            "the review owner is not a member of this tenant",
+        ));
+    }
+    let note = review
+        .note
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    let statement = match note {
+        Some(note) => note.to_owned(),
+        None => format!("{title} recorded through data governance (H3-D2)."),
+    };
+    let record = store::data_governance::upsert_data_review_tx(
+        &mut *tx,
+        ctx.tenant,
+        &clause,
+        &title,
+        &statement,
+        owner,
+        review.review_at,
+    )
+    .await
+    .map_err(|error| store_error(error, ctx.action))?;
+    Ok(Some(record.review_at))
+}
+
+async fn review_dates_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    action: &'static str,
+) -> Result<BTreeMap<String, NaiveDate>, ActionError> {
+    let rows = store::data_governance::list_data_reviews_tx(&mut *tx, tenant)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    Ok(rows
+        .into_iter()
+        .map(|row| (row.clause, row.review_at))
+        .collect())
 }
 
 // ── ownership ──────────────────────────────────────────────────────────────────────────────
@@ -292,7 +383,7 @@ fn coverage_out(summary: CoverageSummary) -> CoverageOut {
     }
 }
 
-async fn coverage_tx(
+pub(crate) async fn coverage_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
     action: &'static str,
@@ -467,13 +558,19 @@ pub struct ClassificationOut {
     pub approved_by: Option<String>,
     /// When the row was approved, when approved.
     pub approved_at: Option<String>,
+    /// Next assurance-calendar review date recorded for this access classification, when one
+    /// was recorded through the existing `compliance_obligation` review reference (H3-D2).
+    pub review_at: Option<NaiveDate>,
     /// When the row was created.
     pub created_at: String,
     /// When the row last changed.
     pub updated_at: String,
 }
 
-fn classification_out(row: &ClassificationRecord) -> ClassificationOut {
+fn classification_out(
+    row: &ClassificationRecord,
+    review_at: Option<NaiveDate>,
+) -> ClassificationOut {
     ClassificationOut {
         id: row.id.to_string(),
         table: row.table_name.clone(),
@@ -487,6 +584,7 @@ fn classification_out(row: &ClassificationRecord) -> ClassificationOut {
         approval_state: row.approval_state.clone(),
         approved_by: row.approved_by.clone(),
         approved_at: row.approved_at.map(|at| at.to_rfc3339()),
+        review_at,
         created_at: row.created_at.to_rfc3339(),
         updated_at: row.updated_at.to_rfc3339(),
     }
@@ -514,6 +612,10 @@ pub struct ClassificationSetIn {
     /// When the row was approved (RFC 3339); required when approval_state is approved.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub approved_at: Option<DateTime<Utc>>,
+    /// Record or re-date the assurance-calendar review reference for this access evidence
+    /// (H3-D2), stored on the existing compliance obligation calendar.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub review: Option<DataReviewIn>,
 }
 
 /// Input for `data.classification_list`.
@@ -610,7 +712,21 @@ async fn data_classification_set(
     )
     .await
     .map_err(|error| store_error(error, ctx.action))?;
-    Ok(HandlerOutput::ok(classification_out(&row)))
+    let clause = classification_review_clause(table, column);
+    let subject = if column.is_empty() {
+        table.to_owned()
+    } else {
+        format!("{table}.{column}")
+    };
+    let review_at = record_review_tx(
+        &mut *tx,
+        &ctx,
+        input.review,
+        clause,
+        format!("Data access classification review: {subject}"),
+    )
+    .await?;
+    Ok(HandlerOutput::ok(classification_out(&row, review_at)))
 }
 
 /// List the tenant's classification assignments and the governance coverage read model.
@@ -644,8 +760,16 @@ async fn data_classification_list(
     .await
     .map_err(|error| store_error(error, ctx.action))?;
     let coverage = coverage_tx(&mut *tx, ctx.tenant, ctx.action).await?;
+    let reviews = review_dates_tx(&mut *tx, ctx.tenant, ctx.action).await?;
     Ok(HandlerOutput::ok(ClassificationListOut {
-        items: rows.iter().map(classification_out).collect(),
+        items: rows
+            .iter()
+            .map(|row| {
+                let clause = classification_review_clause(&row.table_name, &row.column_name);
+                let review_at = reviews.get(&clause).copied();
+                classification_out(row, review_at)
+            })
+            .collect(),
         coverage,
     }))
 }
@@ -675,13 +799,16 @@ pub struct RetentionOut {
     pub approved_by: Option<String>,
     /// When the row was approved, when approved.
     pub approved_at: Option<String>,
+    /// Next assurance-calendar review date recorded for this retention evidence, when one was
+    /// recorded through the existing `compliance_obligation` review reference (H3-D2).
+    pub review_at: Option<NaiveDate>,
     /// When the row was created.
     pub created_at: String,
     /// When the row last changed.
     pub updated_at: String,
 }
 
-fn retention_out(row: &RetentionPolicyRecord) -> RetentionOut {
+fn retention_out(row: &RetentionPolicyRecord, review_at: Option<NaiveDate>) -> RetentionOut {
     RetentionOut {
         id: row.id.to_string(),
         policy: row.policy.clone(),
@@ -693,6 +820,7 @@ fn retention_out(row: &RetentionPolicyRecord) -> RetentionOut {
         approval_state: row.approval_state.clone(),
         approved_by: row.approved_by.clone(),
         approved_at: row.approved_at.map(|at| at.to_rfc3339()),
+        review_at,
         created_at: row.created_at.to_rfc3339(),
         updated_at: row.updated_at.to_rfc3339(),
     }
@@ -722,6 +850,10 @@ pub struct RetentionSetIn {
     /// When the row was approved (RFC 3339); required when approval_state is approved.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub approved_at: Option<DateTime<Utc>>,
+    /// Record or re-date the assurance-calendar review reference for this retention evidence
+    /// (H3-D2), stored on the existing compliance obligation calendar.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub review: Option<DataReviewIn>,
 }
 
 /// Input for `data.retention_list`.
@@ -834,7 +966,10 @@ async fn data_retention_set(
     )
     .await
     .map_err(|error| store_error(error, ctx.action))?;
-    Ok(HandlerOutput::ok(retention_out(&row)))
+    let clause = retention_review_clause(policy);
+    let title = format!("Data retention review: {policy}");
+    let review_at = record_review_tx(&mut *tx, &ctx, input.review, clause, title).await?;
+    Ok(HandlerOutput::ok(retention_out(&row, review_at)))
 }
 
 /// List the tenant's retention policies and the governance coverage read model.
@@ -869,8 +1004,15 @@ async fn data_retention_list(
     .await
     .map_err(|error| store_error(error, ctx.action))?;
     let coverage = coverage_tx(&mut *tx, ctx.tenant, ctx.action).await?;
+    let reviews = review_dates_tx(&mut *tx, ctx.tenant, ctx.action).await?;
     Ok(HandlerOutput::ok(RetentionListOut {
-        items: rows.iter().map(retention_out).collect(),
+        items: rows
+            .iter()
+            .map(|row| {
+                let review_at = reviews.get(&retention_review_clause(&row.policy)).copied();
+                retention_out(row, review_at)
+            })
+            .collect(),
         coverage,
     }))
 }

@@ -60,6 +60,8 @@ mod metrics_refusal;
 mod migrations;
 #[path = "plan_entitlements.rs"]
 mod plan_entitlements;
+#[path = "provision_bdd_playwright.rs"]
+mod provision_bdd_playwright;
 #[path = "provision_service_token.rs"]
 mod provision_service_token;
 #[path = "reconcile_route.rs"]
@@ -70,6 +72,8 @@ mod retire_fr;
 mod revoke;
 #[path = "seed_apps.rs"]
 mod seed_apps;
+#[path = "seed_offerings.rs"]
+mod seed_offerings;
 #[path = "tenant_erase.rs"]
 mod tenant_erase;
 #[path = "tenant_offerings.rs"]

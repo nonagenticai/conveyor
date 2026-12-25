@@ -1,0 +1,26 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.waivers_renew",
+  "subject_gap": "ADM-G-GAP-05",
+  "request": {},
+  "proposed": [
+    {
+      "field": "id",
+      "placeholder": "PLACEHOLDER — live architecture_waiver id; not invented"
+    },
+    {
+      "field": "reassessment_at",
+      "placeholder": "PLACEHOLDER — new future reassessment datetime; not invented"
+    },
+    {
+      "field": "If-Match",
+      "placeholder": "PLACEHOLDER — current waiver version; read back with architecture.waivers_list; not invented"
+    }
+  ],
+  "notes": "Prepared architecture.waivers_renew payload (Check step) for the accepting owner (owner distinct from the granting reviewer; 409 waiver_owner_required otherwise). No waiver receipt is claimed (live-pending).",
+  "sources": [
+    "docs/evidence/governance-baseline/waiver-pdca-live-proof-prepared.md §2",
+    "crates/actions/src/architecture.rs"
+  ]
+}

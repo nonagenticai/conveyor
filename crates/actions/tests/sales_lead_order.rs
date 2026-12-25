@@ -220,6 +220,93 @@ async fn active_job_binding(pg: &support::Pg, tenant: Uuid) -> Uuid {
     .expect("insert the active binding")
 }
 
+/// A trusted capability-agent principal: an active `capability_agent` row plus the `app_user`
+/// principal minted for it (`agent:<tenant>:<key>`), the identity the executor resolves.
+async fn trusted_agent(pg: &support::Pg, seeded: &support::Seeded, key: &str) -> (Uuid, Uuid) {
+    let capability: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability (tenant_id, code, label, status)
+         VALUES ($1, $2, $3, 'active') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("cap_{key}"))
+    .bind(format!("Capability {key}"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the agent capability");
+    let agent: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability_agent
+             (tenant_id, capability_id, key, role, status, model_ref, prompt_ref,
+              allowed_actions, max_iterations, timeout_secs)
+         VALUES ($1, $2, $3, 'tool_agent', 'active', 'test-model', 'agent@1',
+                 '{}'::text[], 4, 60)
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(capability)
+    .bind(key)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the capability agent");
+    let mut conn = pg.owner.acquire().await.expect("owner connection");
+    let actor_id =
+        conveyor_store::identity::ensure_agent_principal_tx(&mut conn, seeded.tenant, key)
+            .await
+            .expect("mint the agent principal");
+    (agent, actor_id)
+}
+
+/// An active `internal_agent` job binding whose executor is the given capability agent.
+async fn agent_job_binding(pg: &support::Pg, tenant: Uuid, agent_id: Uuid) -> Uuid {
+    let suffix = Uuid::now_v7().simple().to_string();
+    let industry: Uuid = sqlx::query_scalar(
+        "INSERT INTO industry (tenant_id, key, name) VALUES ($1, $2, 'Sales')
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(format!("sales_{suffix}"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the industry");
+    let job: Uuid = sqlx::query_scalar(
+        "INSERT INTO job_catalogue
+             (tenant_id, job_key, industry_id, family, title, status, definition)
+         VALUES ($1, $2, $3, 'delivery', 'Sales job', 'active', '{}'::jsonb)
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(format!("sales_job_{suffix}"))
+    .bind(industry)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the job");
+    let release_hash = "b".repeat(64);
+    let release: Uuid = sqlx::query_scalar(
+        "INSERT INTO job_release (tenant_id, job_id, release_hash, release_snapshot)
+         VALUES ($1, $2, $3, '{}'::jsonb) RETURNING id",
+    )
+    .bind(tenant)
+    .bind(job)
+    .bind(&release_hash)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the release");
+    sqlx::query_scalar(
+        "INSERT INTO job_binding
+             (tenant_id, job_id, release_id, release_hash, release_snapshot,
+              capability_agent_id, executor_kind, status)
+         VALUES ($1, $2, $3, $4, '{}'::jsonb, $5, 'internal_agent', 'active')
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(job)
+    .bind(release)
+    .bind(&release_hash)
+    .bind(agent_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the agent binding")
+}
+
 /// @verify=PBI-33.1 — a qualified lead advances to the order step with its step and evidence.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_qualified_lead_advances_to_an_order() {
@@ -413,6 +500,110 @@ async fn a_job_cannot_approve_its_own_sale() {
         after_human,
         after + 1,
         "an authorised approver opens exactly one approval row"
+    );
+}
+
+async fn count_card_approvals(pg: &support::Pg, tenant: Uuid, card_uuid: Uuid) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM approval WHERE tenant_id = $1 AND card_id = $2")
+        .bind(tenant)
+        .bind(card_uuid)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count approvals")
+}
+
+/// @verify=PBI-33.3 — a foreign `job_binding_id` cannot bypass the bound-job guard; the card's
+/// own bound agent is refused whether it declares a foreign binding or nothing, an unprovable
+/// non-user caller fails closed, and no approval row is written. A distinct trusted job may open
+/// the closing approval.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn foreign_job_binding_id_cannot_bypass_sales_approve_guard() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id, _active_id) = crm_board(&running).await;
+    let card_id = create_lead(&running, &seeded, &board_id, &intake_id, true).await;
+    let card_uuid = Uuid::parse_str(&card_id).expect("card id");
+    let (bound_agent, bound_actor) = trusted_agent(&pg, &seeded, "sales-bound").await;
+    let binding = agent_job_binding(&pg, seeded.tenant_id, bound_agent).await;
+    sqlx::query("UPDATE card SET job_binding_id = $2 WHERE id = $1")
+        .bind(card_uuid)
+        .bind(binding)
+        .execute(&pg.super_pool)
+        .await
+        .expect("bind the card to the job");
+    let foreign = Uuid::now_v7();
+    let before = count_card_approvals(&pg, seeded.tenant_id, card_uuid).await;
+
+    // The bound job's own trusted principal declaring a foreign binding is still refused.
+    let refused = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        job_request(
+            "sales.approve",
+            json!({
+                "card_id": card_id,
+                "job_binding_id": foreign,
+                "evidence": {"note": "self-approval with a foreign binding"}
+            }),
+            bound_actor,
+        ),
+    )
+    .await
+    .expect_err("a foreign binding id cannot bypass the sales-approval guard");
+    assert_eq!(refused.status, 409, "{refused:?}");
+    assert_eq!(refused.code, "sales_self_approval", "{refused:?}");
+
+    // A non-user caller with no trusted capability-agent principal fails closed.
+    let refused = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        job_request(
+            "sales.approve",
+            json!({
+                "card_id": card_id,
+                "job_binding_id": foreign,
+                "evidence": {"note": "unprovable caller"}
+            }),
+            seeded.user_id,
+        ),
+    )
+    .await
+    .expect_err("an unprovable non-user caller cannot open the closing approval");
+    assert_eq!(refused.status, 409, "{refused:?}");
+    assert_eq!(refused.code, "sales_self_approval", "{refused:?}");
+    assert_eq!(
+        count_card_approvals(&pg, seeded.tenant_id, card_uuid).await,
+        before,
+        "refused self-approvals write no approval row"
+    );
+
+    // A genuinely different trusted job may open the closing approval.
+    let (other_agent, other_actor) = trusted_agent(&pg, &seeded, "sales-other").await;
+    let other_binding = agent_job_binding(&pg, seeded.tenant_id, other_agent).await;
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        job_request(
+            "sales.approve",
+            json!({
+                "card_id": card_id,
+                "job_binding_id": other_binding,
+                "evidence": {"note": "distinct trusted job"}
+            }),
+            other_actor,
+        ),
+    )
+    .await
+    .expect("a distinct trusted job may open the closing approval");
+    assert_eq!(outcome.status, 201, "{outcome:?}");
+    let output_body = outcome.body.get("output").unwrap_or(&outcome.body);
+    assert_eq!(text(output_body, "gate"), "sales.approve");
+    assert_eq!(
+        count_card_approvals(&pg, seeded.tenant_id, card_uuid).await,
+        before + 1,
+        "a distinct trusted job opens exactly one approval row"
     );
 }
 

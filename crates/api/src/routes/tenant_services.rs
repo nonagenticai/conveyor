@@ -367,3 +367,46 @@ pub async fn test_service(
     let out = map_action(service_endpoint::admin_test(&state.pool, tenant, input).await)?;
     Ok(Json(out))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::body::to_bytes;
+    use axum::response::IntoResponse;
+    use conveyor_actions::spec::FieldError as ActionFieldError;
+
+    /// The admin tenant-services REST refusal path maps an action refusal to the same RFC 9457
+    /// problem document the action HTTP surface returns: `application/problem+json`, `type` is
+    /// the contract code and `errors[]` carries the field-level code.
+    #[tokio::test]
+    async fn admin_action_refusal_is_an_rfc9457_problem() {
+        let error = ActionError::new(422, "unknown_service", "no such canonical service")
+            .with_errors(vec![ActionFieldError {
+                field: "service".to_owned(),
+                code: "unknown_service".to_owned(),
+                detail: "not a canonical service key".to_owned(),
+            }]);
+        let response = action_error(error).into_response();
+        assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(
+            response
+                .headers()
+                .get(axum::http::header::CONTENT_TYPE)
+                .and_then(|value| value.to_str().ok()),
+            Some("application/problem+json")
+        );
+        let bytes = to_bytes(response.into_body(), 64 * 1024)
+            .await
+            .expect("read the problem body");
+        let body: serde_json::Value =
+            serde_json::from_slice(&bytes).expect("the problem body is JSON");
+        assert_eq!(body["type"], "unknown_service", "{body}");
+        assert_eq!(body["status"], 422, "{body}");
+        assert_eq!(body["errors"][0]["field"], "service", "{body}");
+        assert_eq!(body["errors"][0]["code"], "unknown_service", "{body}");
+        assert_eq!(
+            body["errors"][0]["detail"], "not a canonical service key",
+            "{body}"
+        );
+    }
+}

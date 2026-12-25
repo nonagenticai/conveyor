@@ -1,0 +1,150 @@
+# AS-30 Operations acceptance step bindings.
+# Patterns are anchored to the whole trimmed step text.
+
+[[step]]
+kind = "given"
+pattern = "an open incident and a published runbook procedure"
+[step.emit]
+kind = "precondition"
+name = "open_incident_published_runbook"
+
+[[step]]
+kind = "given"
+pattern = "an ops.k8s_restart call that names no approval"
+[step.emit]
+kind = "precondition"
+name = "k8s_restart_without_approval"
+[step.emit.args]
+action = "ops.k8s_restart"
+approval = "none"
+
+[[step]]
+kind = "given"
+pattern = "a mitigated incident"
+[step.emit]
+kind = "precondition"
+name = "mitigated_incident"
+
+[[step]]
+kind = "given"
+pattern = "a direct HTTP/MCP caller and a cluster read such as ops.k8s_pods"
+[step.emit]
+kind = "precondition"
+name = "direct_caller_cluster_read"
+[step.emit.args]
+caller = "direct"
+action = "ops.k8s_pods"
+
+[[step]]
+kind = "when"
+pattern = "ops.triage is invoked"
+[step.emit]
+kind = "when"
+action = "ops.triage"
+
+[[step]]
+kind = "when"
+pattern = "the action is invoked"
+[step.emit]
+kind = "when"
+action = "ops.k8s_restart"
+
+[[step]]
+kind = "when"
+pattern = "ops.postmortem records the evidence and ops.resolve is invoked"
+[step.emit]
+kind = "when"
+action = "ops.postmortem"
+
+[[step]]
+kind = "when"
+pattern = "the action is invoked directly"
+[step.emit]
+kind = "when"
+action = "ops.k8s_pods"
+
+[[step]]
+kind = "then"
+pattern = "the incident records its severity, triage time and runbook procedure id"
+[step.emit]
+kind = "clause"
+name = "incident_triaged"
+[step.emit.args]
+fields = ["severity", "triage_time", "runbook_procedure_id"]
+
+[[step]]
+kind = "then"
+pattern = "no cluster request is made"
+[step.emit]
+kind = "clause"
+name = "effect_count"
+[step.emit.args]
+effect = "cluster_request"
+count = 0
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with 403 approval_required before any client is built"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "403"
+code = "approval_required"
+before = "client_built"
+
+[[step]]
+kind = "then"
+pattern = "an approval opened for another target is refused with 403 approval_wrong_target"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "403"
+code = "approval_wrong_target"
+target = "other"
+
+[[step]]
+kind = "then"
+pattern = "exactly one postmortem governed asset is linked and the incident state is resolved"
+[step.emit]
+kind = "clause"
+name = "postmortem_linked"
+[step.emit.args]
+count = 1
+entity = "postmortem_governed_asset"
+incident_state = "resolved"
+
+[[step]]
+kind = "then"
+pattern = "a systemic finding opens exactly one kata candidate while a second postmortem or resolve is refused with 409"
+[step.emit]
+kind = "clause"
+name = "systemic_kata_and_duplicate_refused"
+[step.emit.args]
+finding = "systemic"
+kata_candidates = 1
+duplicate_status = "409"
+duplicate_actions = ["ops.postmortem", "ops.resolve"]
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with 403 internal_action"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "403"
+code = "internal_action"
+
+[[step]]
+kind = "then"
+pattern = "an engine-lane call with no cluster address or credential is refused with 503 action-service-unconfigured"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "503"
+code = "action-service-unconfigured"
+lane = "engine"
+missing = "cluster_address_or_credential"

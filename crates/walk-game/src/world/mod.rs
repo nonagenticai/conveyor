@@ -215,13 +215,20 @@ pub(crate) struct FloorCollision(pub CollisionMap);
 pub(crate) fn sightline_clear(
     colliders: Option<&CollisionMap>,
     level: u32,
-    lift: &crate::model::lift::Lift,
+    lifts: &crate::model::lift::Lifts,
     eye: Vec3,
     focus: Vec3,
 ) -> bool {
     match colliders {
         Some(map) => {
-            let clear = crate::model::camera::clear_reach(focus, eye, map, level, false, lift);
+            let clear = crate::model::camera::clear_reach_lifts(
+                focus,
+                eye,
+                map,
+                level,
+                false,
+                &[&lifts.main, &lifts.kata],
+            );
             clear + 0.02 >= eye.distance(focus)
         }
         None => true,

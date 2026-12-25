@@ -367,3 +367,115 @@ async fn matrix_read() {
         .collect();
     assert_eq!(unassigned_ids, vec![unassigned.clone()], "{body}");
 }
+
+/// `programmes.project_assign`/`project_unassign` keep `project.tranche_id` and the active
+/// `project_tranche_membership` row consistent, closing old rows into history.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn project_tranche_assignment_keeps_the_column_and_history_consistent() {
+    let (pg, running, seeded) = fixture().await;
+    let programme = create_programme(&running, "Tranche consistency programme").await;
+    let project = create_project(&pg, &running, &seeded, &programme, "A tranched project").await;
+    let stream = create_stream(&running, &programme, "core", "Core modernization").await;
+    let tranche_10 = create_tranche(&running, &programme, 10).await;
+    let tranche_11 = create_tranche(&running, &programme, 11).await;
+    let project_uuid = Uuid::parse_str(&project).expect("a project id");
+    let tranche_10_uuid = Uuid::parse_str(&tranche_10).expect("a tranche id");
+    let tranche_11_uuid = Uuid::parse_str(&tranche_11).expect("a tranche id");
+
+    let (status, body) = assign(&running, &project, &text(&stream, "id"), &tranche_10).await;
+    assert_eq!(status, 201, "{body}");
+    let column: Option<Uuid> =
+        sqlx::query_scalar("SELECT tranche_id FROM project WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(project_uuid)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the project's tranche column");
+    assert_eq!(
+        column,
+        Some(tranche_10_uuid),
+        "assigning a tranche updates project.tranche_id"
+    );
+
+    let (status, body) = assign(&running, &project, &text(&stream, "id"), &tranche_11).await;
+    assert_eq!(status, 201, "{body}");
+    let column: Option<Uuid> =
+        sqlx::query_scalar("SELECT tranche_id FROM project WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(project_uuid)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the moved project's tranche column");
+    assert_eq!(
+        column,
+        Some(tranche_11_uuid),
+        "moving tranches updates project.tranche_id"
+    );
+    let active: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT tranche_id FROM project_tranche_membership
+          WHERE tenant_id = $1 AND project_id = $2 AND effective_to IS NULL",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_uuid)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read the active tranche membership");
+    assert_eq!(active, vec![tranche_11_uuid], "the new tranche is active");
+    let closed: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT tranche_id FROM project_tranche_membership
+          WHERE tenant_id = $1 AND project_id = $2 AND effective_to IS NOT NULL",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_uuid)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read the closed tranche history");
+    assert_eq!(
+        closed,
+        vec![tranche_10_uuid],
+        "the old tranche membership is closed, not deleted"
+    );
+
+    let (status, body) = running
+        .invoke(
+            "programmes.project_unassign",
+            TOKEN,
+            json!({"project_id": project}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert!(
+        (200..300).contains(&status),
+        "project_unassign refused: {status} {body}"
+    );
+    let column: Option<Uuid> =
+        sqlx::query_scalar("SELECT tranche_id FROM project WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(project_uuid)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the unassigned project's tranche column");
+    assert_eq!(column, None, "unassign clears project.tranche_id");
+    let active_count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM project_tranche_membership
+          WHERE tenant_id = $1 AND project_id = $2 AND effective_to IS NULL",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count active memberships after unassign");
+    assert_eq!(active_count, 0, "unassign closes the active membership");
+    let history_count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM project_tranche_membership
+          WHERE tenant_id = $1 AND project_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count all memberships after unassign");
+    assert_eq!(history_count, 2, "the membership history is preserved");
+}

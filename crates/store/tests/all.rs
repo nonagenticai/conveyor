@@ -88,6 +88,8 @@ mod memory_records_plan;
 mod metrics_;
 #[path = "migrate_tolerance.rs"]
 mod migrate_tolerance;
+#[path = "migration_0264_0266_constraints.rs"]
+mod migration_0264_0266_constraints;
 #[path = "model_aliases.rs"]
 mod model_aliases;
 #[path = "organisation.rs"]
@@ -124,6 +126,8 @@ mod programme_stage_backfill;
 mod prompt_audit;
 #[path = "prompt_catalogue.rs"]
 mod prompt_catalogue;
+#[path = "prompt_prepare_policy.rs"]
+mod prompt_prepare_policy;
 #[path = "proof_list.rs"]
 mod proof_list;
 #[path = "proof_rls.rs"]

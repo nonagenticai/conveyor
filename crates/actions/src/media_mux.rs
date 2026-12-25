@@ -114,6 +114,16 @@ impl MuxVideoIn {
                 detail: "must match ^[A-Za-z0-9_.-]+$ and be at most 128 characters".to_owned(),
             }]));
         }
+        if !conveyor_domain::runner::artefact_name_is_well_formed(name) {
+            return Err(ActionError::invalid_input(vec![FieldError {
+                field: "output_name".to_owned(),
+                code: "invalid_value".to_owned(),
+                detail: format!(
+                    "must match {} (the runner_artefact name format)",
+                    conveyor_domain::runner::ARTEFACT_NAME_RULE
+                ),
+            }]));
+        }
         Ok(name.to_owned())
     }
 }

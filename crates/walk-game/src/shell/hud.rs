@@ -209,6 +209,31 @@ fn spawn(
         .entity(journal_button)
         .entry::<Node>()
         .and_modify(|mut node| node.min_height = Val::Px(44.));
+    if runtime::granted("messages.list") {
+        let messages_button = button::spawn_button(
+            commands,
+            status,
+            tokens,
+            &ButtonSpec {
+                key: "hud.messages".into(),
+                label: "Messages".into(),
+                kind: ButtonKind::Default,
+            },
+        );
+        commands.entity(messages_button).observe(
+            |_: On<Activate>,
+             mut commands: Commands,
+             theme: Res<Theme>,
+             mut stack: ResMut<ModalStack>,
+             mut panel: ResMut<super::messages::MessagesPanelState>| {
+                super::messages::toggle(&mut commands, &theme.tokens, &mut stack, &mut panel);
+            },
+        );
+        commands
+            .entity(messages_button)
+            .entry::<Node>()
+            .and_modify(|mut node| node.min_height = Val::Px(44.));
+    }
     let role_text = match super::role::assumed_title() {
         Some(title) => format!("Role: {title}"),
         None => "Role: none".to_string(),

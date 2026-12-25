@@ -939,6 +939,9 @@ pub struct PromptRecipe {
     pub sections: Vec<PromptRecipeSection>,
     #[serde(default)]
     pub budget_chars: Option<u32>,
+    /// The recipe's preparation policy (`prompt.prepare`); `{}` is the default `auto` policy.
+    #[serde(default)]
+    pub prepare: Value,
     /// The row id of the version that replaced this retired row, when a successor superseded it.
     #[serde(default)]
     pub superseded_by: Option<String>,

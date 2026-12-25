@@ -4,7 +4,7 @@ use super::{
     collision::{Aabb2, COLLEAGUE_RADIUS, CollisionMap},
     lift::Lift,
     locomotion::recover_boom_distance,
-    traversal::{LIFT_BACK, LIFT_DOOR, LIFT_LEAF_DEPTH, LIFT_WIDTH, LIFT_X, floor_base},
+    traversal::floor_base,
 };
 use crate::building::{StationKind, station_collider_size};
 use bevy_math::Vec3;
@@ -101,7 +101,31 @@ impl CameraArm {
         bystanders: &[Vec3],
         dt: f32,
     ) -> Vec3 {
-        let static_limit = clear_reach(focus, desired, colliders, level, shaft, lift);
+        self.resolve_lifts(
+            focus,
+            desired,
+            colliders,
+            level,
+            shaft,
+            &[lift],
+            bystanders,
+            dt,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn resolve_lifts(
+        &mut self,
+        focus: Vec3,
+        desired: Vec3,
+        colliders: &CollisionMap,
+        level: u32,
+        shaft: bool,
+        lifts: &[&Lift],
+        bystanders: &[Vec3],
+        dt: f32,
+    ) -> Vec3 {
+        let static_limit = clear_reach_lifts(focus, desired, colliders, level, shaft, lifts);
         let safe = crowd_reach(focus, desired, static_limit, bystanders);
         let previous = self.previous.unwrap_or(safe);
         // Brief occluder gaps between adjacent pillars should not drive a zoom cycle.
@@ -236,8 +260,26 @@ pub fn clear_reach(
     shaft: bool,
     lift: &Lift,
 ) -> f32 {
+    clear_reach_lifts(focus, desired, colliders, level, shaft, &[lift])
+}
+
+/// The sightline to `desired` against the floor's solids and every lift car's doors and
+/// cabin (#3586 BGG.11). The lobby and cabin limiter matches the shaft that was crossed.
+pub fn clear_reach_lifts(
+    focus: Vec3,
+    desired: Vec3,
+    colliders: &CollisionMap,
+    level: u32,
+    shaft: bool,
+    lifts: &[&Lift],
+) -> f32 {
+    let offset = lifts
+        .iter()
+        .find(|lift| lift.locks_movement())
+        .map(|lift| lift.car_offset)
+        .unwrap_or(0.0);
     let mut ray = Ray {
-        start: focus - Vec3::Y * (floor_base(level) + lift.car_offset),
+        start: focus - Vec3::Y * (floor_base(level) + offset),
         delta: desired - focus,
         fraction: 1.,
     };
@@ -249,25 +291,30 @@ pub fn clear_reach(
         for &solid in &colliders.solids {
             ray.obstacle(solid, solid_height(solid));
         }
-        let half = LIFT_WIDTH / 2.;
-        // Match building::scene::animate_lift, including the portion of a
-        // sliding door that projects outside the cabin footprint.
-        for sign in [-1., 1.] {
-            let x = LIFT_X + sign * half * (0.5 + lift.doors);
-            ray.obstacle(Aabb2::from_centre(x, LIFT_DOOR, half, LIFT_LEAF_DEPTH), 2.6);
-            ray.obstacle(
-                Aabb2::from_centre(LIFT_X + sign * half, LIFT_DOOR, 0.20, 0.24),
-                2.78,
-            );
-        }
-        // Keep the lens below the lintel when passing through open doors.
-        let cabin = Aabb2::from_bounds(LIFT_X - half, LIFT_BACK, LIFT_X + half, LIFT_DOOR + 0.12);
-        if cabin
-            .expand(LENS)
-            .segment_entry([focus.x, focus.z], [desired.x, desired.z])
-            .is_some()
-        {
-            ray.limit(1, 0.36, 2.52 - LENS);
+        for lift in lifts {
+            let geometry = lift.shaft;
+            let half = geometry.width() / 2.;
+            // Match building::scene::animate_lift, including the portion of a
+            // sliding door that projects outside the cabin footprint.
+            for sign in [-1., 1.] {
+                let x = geometry.x() + sign * half * (0.5 + lift.doors);
+                ray.obstacle(
+                    Aabb2::from_centre(x, geometry.door(), half, geometry.leaf_depth()),
+                    2.6,
+                );
+                ray.obstacle(
+                    Aabb2::from_centre(geometry.x() + sign * half, geometry.door(), 0.20, 0.24),
+                    2.78,
+                );
+            }
+            // Keep the lens below the lintel when passing through open doors.
+            let cabin = geometry.cabin().expand(LENS);
+            if cabin
+                .segment_entry([focus.x, focus.z], [desired.x, desired.z])
+                .is_some()
+            {
+                ray.limit(1, 0.36, 2.52 - LENS);
+            }
         }
     }
     ray.delta.length() * ray.fraction.clamp(0., 1.)
@@ -276,6 +323,7 @@ pub fn clear_reach(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::traversal::{LIFT_DOOR, LIFT_X};
     #[test]
     fn lens_preserves_screen_speed_and_returns_to_the_original_view() {
         let mut frame = Framing::default();

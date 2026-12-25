@@ -54,7 +54,7 @@ PKO actions) and T13's `tool_authoring.draft` are absent today and are marked `(
 | tool request | `tool_request` (to create) | intake | `authoring.publish` | human |
 | tool grant | none — never authored | — | — | refused |
 
-Refusals (to create, 409 per P8): `asset_not_published`, `draft_not_reviewed`,
+Refusals (to create, 409 per AP-07): `asset_not_published`, `draft_not_reviewed`,
 `tool_grant_widening`, `authoring_not_ready` naming the missing action.
 
 ## Decisions
@@ -65,14 +65,14 @@ per proposal for one table; the alternative overloads a lifecycle whose `kind` C
 carry a typed organisation, procedure or policy target.
 
 **D2 — review reuses `approval`.** Alternative: `authoring_review`. Consequence: one record per
-fact and the existing `self_approval` machinery; depth becomes `approval_policy` rows (P11).
+fact and the existing `self_approval` machinery; depth becomes `approval_policy` rows (AP-10).
 
 **D3 — publication delegates.** Alternative: write target tables. Consequence: release-hash, ETag
 and RLS invariants cannot be bypassed; cost is a dependency on T16/T13.
 
 **D4 — authoring is an ordinary job.** Alternative: a hard-coded wizard. Consequence: a
-`job_binding` on an `internal_agent` release (P6), measured like any job; intake cannot transition
-a card (P2).
+`job_binding` on an `internal_agent` release (AP-05), measured like any job; intake cannot transition
+a card (AP-01).
 
 **D5 — tool requests are inert.** Alternative: auto-create a T13 draft toolkit. Consequence: no
 authoring path can grant a tool; a request goes to T13's gate, costing a second review.
@@ -81,7 +81,7 @@ authoring path can grant a tool; a request goes to T13's gate, costing a second 
 refused at publish (`asset_not_published`); a batch publishes bottom-up.
 
 **D7 — first wave.** The gate's four kinds first; templates and tool requests follow in the same
-slice (P10).
+slice (AP-09).
 
 ## Acceptance
 
@@ -114,9 +114,9 @@ PSA set at inception (P# from SPEC_V2 §3; template per §8.1). Common metadata:
 version 1; project #87; published document — this document, pending publication on #87; links —
 derivation from SPEC §12 T17 and §5.6–§5.7.
 
-**Principles applied.** P1 one record per fact; P2 rule → laya → generation → human; P3 no
-transition without an action; P4 no self-approval; P5 measurement before adoption; P6 ordinary
-jobs; P8 fail closed; P10 no speculative aggregates; P11 tenant policy over code.
+**Principles applied.** AP-11 one record per fact; AP-01 rule → laya → generation → human; AP-02 no
+transition without an action; AP-03 no self-approval; AP-04 measurement before adoption; AP-05 ordinary
+jobs; AP-07 fail closed; AP-09 no speculative aggregates; AP-10 tenant policy over code.
 
 **Requirements catalogue — purpose: bind each element to its contract; scope: project #87.**
 
@@ -128,7 +128,7 @@ jobs; P8 fail closed; P10 no speculative aggregates; P11 tenant policy over code
 | R4 | The authoring job family is ordinary jobs on the two executors | §5.7 |
 | R5 | Chat and documents cannot approve their own artefact or change an approval policy | §5.7 |
 | R6 | No source or draft grants a tool or widens an effect ceiling | §5.6, §11.4 |
-| R7 | One record per fact; review depth and policy values are tenant rows | P1, P11, §10.1 |
+| R7 | One record per fact; review depth and policy values are tenant rows | AP-11, AP-10, §10.1 |
 
 **Stakeholder map (matrix; axes: stakeholder × concern) — purpose: who holds which duty.**
 

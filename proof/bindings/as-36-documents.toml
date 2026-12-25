@@ -1,0 +1,148 @@
+# AS-36 Documents — acceptance step bindings for the contract compiler (#2649).
+
+[[step]]
+kind = "given"
+pattern = "a composed document draft and an approval gate for document/<id> resolved approved"
+[step.emit]
+kind = "precondition"
+name = "document_draft_approved_gate"
+[step.emit.args]
+draft = "composed"
+gate = "approved"
+subject = "document/<id>"
+
+[[step]]
+kind = "given"
+pattern = "a document with neither a text body nor stored bytes"
+[step.emit]
+kind = "precondition"
+name = "document_bodyless"
+
+[[step]]
+kind = "given"
+pattern = "a documents.compose request attributed to model usage or declaring generated true"
+[step.emit]
+kind = "precondition"
+name = "compose_request_generated"
+[step.emit.args]
+attribution = "model_or_generated_true"
+
+[[step]]
+kind = "given"
+pattern = "a UTF-8 text/html body under the size cap"
+[step.emit]
+kind = "precondition"
+name = "utf8_html_body_under_cap"
+[step.emit.args]
+content_type = "text/html"
+encoding = "utf-8"
+size = "under_cap"
+
+[[step]]
+kind = "when"
+pattern = "documents.publish is invoked with publish true"
+[step.emit]
+kind = "when"
+action = "documents.publish"
+
+[[step]]
+kind = "when"
+pattern = "compose is asked to attach the result to a card"
+[step.emit]
+kind = "when"
+action = "documents.compose"
+
+[[step]]
+kind = "when"
+pattern = "documents.create then documents.download are invoked"
+[step.emit]
+kind = "when"
+action = "documents.create"
+
+[[step]]
+kind = "then"
+pattern = "the document enters the public window with the approval id recorded as meta.gate"
+[step.emit]
+kind = "clause"
+name = "field_equals"
+[step.emit.args]
+entity = "document"
+field = "meta.gate"
+value = "approval_id"
+window = "public"
+
+[[step]]
+kind = "then"
+pattern = "an unapproved gate is refused with a 409 approval_required writing no row"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "approval_required"
+entity = "document"
+writes = "none"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with a 409 naming text_body_missing"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "text_body_missing"
+
+[[step]]
+kind = "then"
+pattern = "the row never enters the public window"
+[step.emit]
+kind = "clause"
+name = "field_equals"
+[step.emit.args]
+entity = "document"
+field = "published_at"
+value = "null"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with a 409 draft_requires_gate and no document row is written"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "draft_requires_gate"
+entity = "document"
+writes = "none"
+
+[[step]]
+kind = "then"
+pattern = "a person-authored output still attaches"
+[step.emit]
+kind = "clause"
+name = "person_authored_attaches"
+[step.emit.args]
+entity = "document"
+attaches = true
+
+[[step]]
+kind = "then"
+pattern = "the same bytes return with content type text/html"
+[step.emit]
+kind = "clause"
+name = "bytes_roundtrip"
+[step.emit.args]
+content_type = "text/html"
+identical = true
+
+[[step]]
+kind = "then"
+pattern = "a binary body declared as text/html is refused"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "any"
+content_type = "text/html"
+body = "binary"

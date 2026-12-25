@@ -8,21 +8,22 @@
 //!
 //! Membership was decided by consumers, in this order: live RM data (measured **zero** rows
 //! in every `architecture_*`/`uml_*` table), fr's render map (`lib/modeling/archimate.ts`
-//! carries the same 11 relationship kinds; `lib/modeling/uml.ts` carries 25 UML kinds, of
-//! which 10 are here), and the standard.
+//! carries the same 11 relationship kinds; `lib/modeling/uml.ts` carries 25 UML kinds, all 25
+//! of which are here), and the standard.
 //!
-//! # Legality is layer-level for ArchiMate, kind-level for UML
+//! # Legality: the ArchiMate registry matrix, kind-level for UML
 //!
-//! The full ArchiMate 3.2 relationship table is 30 × 11 × 30 cells. Only the parts that can
-//! be stated without inventing data are enforced: composition, aggregation, association and
-//! specialization must join two elements of the **same layer**; every other ArchiMate
-//! relationship is unrestricted. UML relationships that genuinely restrict their endpoints
-//! (`include`, `extend`, `message`, `realization`) name the kinds; the rest are unrestricted.
-//! A rule here that rejects a legal model is worse than one that misses an illegal edge.
+//! Owner decision 2026-12-22 (lifting the 2026-12-19 deferral): the ArchiMate profile carries
+//! all 61 registry concepts and every ArchiMate relationship kind is `RelationshipRule::Matrix`
+//! — legality is the transcribed ArchiMate 3.2 registry matrix (11,443 allowed triples over
+//! the 61 × 11 × 61 grid, `archimate::relationship_allowed`). UML relationships that genuinely
+//! restrict their endpoints (`include`, `extend`, `message`, `realization`) name the kinds;
+//! the rest are unrestricted.
 
 pub mod archimate;
 pub mod bpmn;
 pub mod uml;
+pub mod viewpoints;
 
 /// The modelling language a [`Profile`] governs. `model.language` holds the same value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -73,6 +74,8 @@ pub enum Layer {
     Implementation,
     /// Composite (grouping, location) — the kinds that may contain anything.
     Composite,
+    /// Physical — equipment, facility, distribution network, material.
+    Physical,
 }
 
 impl Layer {
@@ -86,6 +89,7 @@ impl Layer {
             Layer::Motivation => "motivation",
             Layer::Implementation => "implementation_migration",
             Layer::Composite => "composite",
+            Layer::Physical => "physical",
         }
     }
 }
@@ -113,6 +117,9 @@ pub enum RelationshipRule {
         /// Legal target kinds; `None` means any in-profile kind.
         targets: Option<&'static [&'static str]>,
     },
+    /// ArchiMate: legality is the transcribed registry matrix
+    /// ([`archimate::relationship_allowed`]).
+    Matrix,
 }
 
 /// One accepted relationship kind and its endpoint rule.
@@ -233,21 +240,44 @@ mod tests {
     }
 
     #[test]
-    fn archimate_profile_has_30_element_kinds_and_11_relationships() {
+    fn archimate_profile_has_61_element_kinds_and_11_relationships() {
         let profile = for_language("archimate", "3.2").expect("archimate 3.2 is curated");
-        assert_eq!(profile.element_kinds.len(), 30);
+        assert_eq!(profile.element_kinds.len(), 61);
         assert_eq!(profile.relationship_kinds.len(), 11);
         assert_eq!(profile.ruleset, "conveyor-archimate-3.2-v1");
+        assert_eq!(profile.ruleset_version, "2");
     }
 
     #[test]
-    fn uml_profile_has_10_element_kinds_and_9_relationships() {
+    fn archimate_profile_carries_the_implementation_and_migration_layer() {
+        let profile = for_language("archimate", "3.2").expect("archimate 3.2 is curated");
+        let implementation: Vec<&str> = profile
+            .element_kinds
+            .iter()
+            .filter(|element| element.layer == Some(Layer::Implementation))
+            .map(|element| element.kind)
+            .collect();
+        assert_eq!(
+            implementation,
+            vec![
+                "work_package",
+                "deliverable",
+                "implementation_event",
+                "plateau",
+                "gap"
+            ],
+            "owner decision 2026-12-19 (Table B #7) completes the Implementation & Migration layer"
+        );
+    }
+
+    #[test]
+    fn uml_profile_has_25_element_kinds_and_9_relationships() {
         let profile = for_language("uml", "2.5.1").expect("uml 2.5.1 is curated");
-        assert_eq!(profile.element_kinds.len(), 10);
+        assert_eq!(profile.element_kinds.len(), 25);
         assert_eq!(profile.relationship_kinds.len(), 9);
         assert_eq!(profile.ruleset, "conveyor-uml-2.5.1-v1");
         assert_eq!(profile.view_kinds.len(), 2);
-        assert_eq!(profile.diagram_kinds.len(), 5);
+        assert_eq!(profile.diagram_kinds.len(), 8);
     }
 
     #[test]
@@ -288,29 +318,77 @@ mod tests {
     }
 
     #[test]
-    fn out_of_profile_kinds_are_absent() {
+    fn every_registry_kind_is_in_profile_and_none_is_invented() {
         let profile = &archimate::PROFILE;
-        // Measured present in the registry (61 concepts) and deliberately out of profile.
-        for kind in [
+        // All 61 registry concepts (owner decision 2026-12-22 lifted the 29-kind deferral).
+        let registry: [&str; 61] = [
+            "resource",
+            "capability",
+            "value_stream",
+            "course_of_action",
+            "business_actor",
+            "business_role",
+            "business_collaboration",
+            "business_interface",
+            "business_process",
+            "business_function",
             "business_interaction",
+            "business_event",
+            "business_service",
+            "business_object",
+            "contract",
+            "representation",
+            "product",
+            "application_component",
+            "application_collaboration",
+            "application_interface",
+            "application_function",
+            "application_interaction",
             "application_process",
-            "technology_function",
+            "application_event",
+            "application_service",
+            "data_object",
+            "node",
+            "device",
+            "system_software",
+            "technology_collaboration",
+            "technology_interface",
+            "path",
             "communication_network",
+            "technology_function",
+            "technology_process",
+            "technology_interaction",
+            "technology_event",
+            "technology_service",
+            "artifact",
             "equipment",
             "facility",
-            "product",
-            "contract",
+            "distribution_network",
+            "material",
+            "stakeholder",
+            "driver",
+            "assessment",
+            "goal",
+            "outcome",
+            "principle",
+            "requirement",
+            "constraint",
+            "meaning",
+            "value",
+            "work_package",
+            "deliverable",
             "implementation_event",
             "plateau",
-            "value",
-            "meaning",
-            "representation",
-        ] {
-            assert!(
-                !profile.has_element_kind(kind),
-                "{kind} must stay out of profile"
-            );
-        }
+            "gap",
+            "location",
+            "grouping",
+            "junction",
+        ];
+        let mut listed: Vec<&str> = profile.element_kinds.iter().map(|e| e.kind).collect();
+        let mut want: Vec<&str> = registry.to_vec();
+        listed.sort_unstable();
+        want.sort_unstable();
+        assert_eq!(listed, want);
         for kind in ["publish", "using", "occurrence"] {
             assert!(!profile.has_relationship_kind(kind));
         }
@@ -333,22 +411,52 @@ mod tests {
     }
 
     #[test]
-    fn same_layer_relationships_are_the_four_structural_ones() {
+    fn every_archimate_relationship_uses_the_registry_matrix() {
         let profile = &archimate::PROFILE;
-        let mut same_layer = Vec::new();
         for relationship in profile.relationship_kinds {
-            if matches!(relationship.rule, RelationshipRule::SameLayer) {
-                same_layer.push(relationship.kind);
-            }
+            assert!(
+                matches!(relationship.rule, RelationshipRule::Matrix),
+                "{} must carry RelationshipRule::Matrix",
+                relationship.kind
+            );
         }
+        let triples: u32 = archimate::RELATIONSHIP_MATRIX
+            .iter()
+            .map(|(_, _, mask)| mask.count_ones())
+            .sum();
         assert_eq!(
-            same_layer,
-            vec![
-                "composition",
-                "aggregation",
-                "specialization",
-                "association"
-            ]
+            triples, 11_443,
+            "the registry matrix carries 11,443 triples"
         );
+        assert!(archimate::relationship_allowed(
+            "serving",
+            "capability",
+            "value_stream"
+        ));
+        assert!(archimate::relationship_allowed(
+            "realization",
+            "requirement",
+            "principle"
+        ));
+        assert!(archimate::relationship_allowed(
+            "association",
+            "goal",
+            "goal"
+        ));
+        assert!(!archimate::relationship_allowed(
+            "composition",
+            "capability",
+            "goal"
+        ));
+        assert!(!archimate::relationship_allowed(
+            "access",
+            "application_component",
+            "node"
+        ));
+        assert!(!archimate::relationship_allowed(
+            "serving",
+            "no_such_kind",
+            "goal"
+        ));
     }
 }

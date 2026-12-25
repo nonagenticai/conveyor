@@ -1,0 +1,1139 @@
+{
+  "action": "architecture.artifacts_entries",
+  "artefact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+  "input": {
+    "id": "01a29265-dc42-7a32-9421-fda93f18518e"
+  },
+  "items": [
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-01",
+      "axis_b": "Decision ladder",
+      "id": "01a29265-dc7a-7d71-873b-baf82b5c2f69",
+      "position": 0,
+      "value": {
+        "category": "system_invariant",
+        "derivation": [
+          {
+            "benefit": "B1",
+            "goal": "GO-01",
+            "note": "Auditable decisions"
+          }
+        ],
+        "enforcement": "Decision ladder \u00a77; no path from a generation result to a state transition; D30. Existing. Catalogue citation check NEW.",
+        "implications": "Every path declares rule \u2192 laya \u2192 generation \u2192 human; generation results have no route to a state transition; model choice/routing is deterministic config; outputs are drafts behind a gate.",
+        "origin": "SPEC P2",
+        "rationale": "Safety and auditability come from deterministic rule and cheapest-correct laya before generation; a model cannot be accountable or bounded as a decider.",
+        "realization": [
+          {
+            "evidence": "docs/SPEC_V2.md",
+            "note": "\u00a77 decision ladder and D30"
+          },
+          {
+            "evidence": "crates/actions/src/eval",
+            "note": "generation and evaluation instruments behind the decision ladder"
+          }
+        ],
+        "statement": "Rule \u2192 laya \u2192 generation \u2192 human: an LLM never selects, routes, classifies or approves."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-02",
+      "axis_b": "Card, action and evidence",
+      "id": "01a29265-dc97-7bba-b273-1a43e8e7318c",
+      "position": 1,
+      "value": {
+        "category": "system_invariant",
+        "derivation": [
+          {
+            "benefit": "B1",
+            "goal": "GO-01",
+            "note": "Auditable decisions"
+          },
+          {
+            "benefit": "B6",
+            "goal": "GO-12",
+            "note": "Predictable delivery"
+          }
+        ],
+        "enforcement": "Domain layer; `card_type.definition` acceptance; `run`/`approval` rows. Existing.",
+        "implications": "Card is the only work unit; `card_type.definition` declares acceptance; every transition is a typed action; completion refuses without evidence; runs/approvals are rows.",
+        "origin": "SPEC P3",
+        "rationale": "Work is accountable only with an owner, a state machine and a proof; handoffs without rows cannot be audited or resumed.",
+        "realization": [
+          {
+            "evidence": "crates/actions/src/programme.rs",
+            "note": "programme gates and card/run/approval primitives"
+          },
+          {
+            "evidence": "crates/actions/tests/authoring_standard.rs",
+            "note": "completion evidence refused without proof"
+          }
+        ],
+        "statement": "No work without a card; no transition without an action; no completion without evidence."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-03",
+      "axis_b": "Independent approval (dual control)",
+      "id": "01a29265-dcb1-7cf4-845e-3fc534b104bc",
+      "position": 2,
+      "value": {
+        "category": "system_invariant",
+        "derivation": [
+          {
+            "benefit": "B1",
+            "goal": "GO-01",
+            "note": "Auditable decisions"
+          }
+        ],
+        "enforcement": "Dual control; `decided_by_kind`; `crates/actions/tests/approval_policies.rs` (`allowed_self_approval_cannot_be_stored`); D77; `architecture_phase_review.rs`. Existing.",
+        "implications": "Approver \u2260 assignee/executor; `decided_by_kind`; dual control on gates; sole active-human tenant may record `self_approval=allowed` on a governance gate via `sole_holder_waiver`; destructive floor untouched.",
+        "origin": "SPEC P4 (generalises PF-1 P4 rationale)",
+        "rationale": "A gate the author can approve cannot refuse; approver independence is what makes a gate evidence of a decision.",
+        "realization": [
+          {
+            "evidence": "crates/actions/tests/approval_policies.rs",
+            "note": "allowed self-approval cannot be stored"
+          },
+          {
+            "evidence": "docs/SPEC_V2.md",
+            "note": "\u00a75.4 gates and D77 sole-holder waiver"
+          }
+        ],
+        "statement": "The executor never approves its own work; dual control applies to every gate, with D77's sole-holder exception recorded on the decision."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-04",
+      "axis_b": "Measurement before adoption",
+      "id": "01a29265-dccb-7723-aeeb-e7473b598161",
+      "position": 3,
+      "value": {
+        "category": "system_invariant",
+        "derivation": [
+          {
+            "benefit": "B1",
+            "goal": "GO-01",
+            "note": "Auditable decisions"
+          },
+          {
+            "benefit": "B6",
+            "goal": "GO-12",
+            "note": "Predictable delivery"
+          }
+        ],
+        "enforcement": "Eval/benchmark version pin; sign-offs; noise band; C1/GO-06. Instruments existing; standing measurement instrument gap (parallel track).",
+        "implications": "Eval/benchmark version pin, held-out case, noise band and sign-off for each config subject (procedure, prompt, job, role, code); baselines recorded before transitions; adoption is dated.",
+        "origin": "SPEC P5",
+        "rationale": "Trust comes from instruments, not confidence; an unmeasured change is a preference and a moving baseline makes improvement unfalsifiable.",
+        "realization": [
+          {
+            "evidence": "crates/actions/src/eval",
+            "note": "eval and benchmark instruments"
+          },
+          {
+            "evidence": "docs/SPEC_V2.md",
+            "note": "\u00a77 and D85\u2013D86 configuration evaluation"
+          }
+        ],
+        "statement": "A change to a procedure, prompt, job or code path needs a frozen instrument, a version pin and a noise band before adoption."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-05",
+      "axis_b": "Meta-jobs are ordinary jobs",
+      "id": "01a29265-dce5-7992-8e9c-4a8aecbc6fe3",
+      "position": 4,
+      "value": {
+        "category": "system_invariant",
+        "derivation": [
+          {
+            "benefit": "B5",
+            "goal": "GO-02",
+            "note": "One model"
+          },
+          {
+            "benefit": "B2",
+            "goal": "GO-07",
+            "note": "Less bespoke tooling"
+          }
+        ],
+        "enforcement": "No hard-coded role logic; every role a `job_key`; seed job catalogue; T3\u2013T7. Existing.",
+        "implications": "Every role is a `job_key`; meta-work uses the same catalogue/card/run/approval/evidence; new meta-role is a job definition, not a code path.",
+        "origin": "SPEC P6",
+        "rationale": "Meta-jobs are not privileged; special-casing creates hidden paths outside gates and a second workflow engine.",
+        "realization": [
+          {
+            "evidence": "seed/organisation.json",
+            "note": "seeded jobs and roles"
+          },
+          {
+            "evidence": "crates/store/src/seed_organisation.rs",
+            "note": "seeded organisation catalogue"
+          }
+        ],
+        "statement": "PM, coach, kata, development and operations use the same catalogue, card, run and approval primitives; no role is hard-coded."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-06",
+      "axis_b": "Builds itself under its own gates",
+      "id": "01a29265-dcff-7186-ab82-6b6691706826",
+      "position": 5,
+      "value": {
+        "category": "system_invariant",
+        "derivation": [
+          {
+            "benefit": "B3",
+            "goal": "GO-05",
+            "note": "Self-development"
+          }
+        ],
+        "enforcement": "D34 guardrails; merge/deploy gates; T6 closed; conveyor hooks/CI. Existing.",
+        "implications": "D34 guardrails; development projects use standard lanes/gates; they cannot weaken their own gates; merge/deploy gates apply.",
+        "origin": "SPEC P7",
+        "rationale": "A privileged self-development bypass makes the process theatre and lets the system alter its own gates undetected.",
+        "realization": [
+          {
+            "evidence": "docs/SPEC_V2.md",
+            "note": "D34 self-development and merge/deploy gates"
+          },
+          {
+            "evidence": "scripts/ci/early-gate.sh",
+            "note": "the repository's own offline gate"
+          }
+        ],
+        "statement": "Development projects change conveyor and dependency repos through the same lane, PR, CI, review, merge and deploy gates."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-07",
+      "axis_b": "Fail closed on missing configuration",
+      "id": "01a29265-dd18-7ef1-9306-d5f82b519b40",
+      "position": 6,
+      "value": {
+        "category": "system_invariant",
+        "derivation": [
+          {
+            "benefit": "B1",
+            "goal": "GO-01",
+            "note": "Auditable decisions"
+          }
+        ],
+        "enforcement": "`409 *_not_ready` with `blocking[]`. Existing.",
+        "implications": "`409 *_not_ready` with `blocking[]` before first model call/action; no defaulting or guessing bindings; required config resolved and checked at the boundary.",
+        "origin": "SPEC P8",
+        "rationale": "Proceeding on missing config produces an unattributable outcome and silently bypasses policy; failing closed turns misconfiguration into an auditable refusal.",
+        "realization": [
+          {
+            "evidence": "crates/actions/src/invoke.rs",
+            "note": "action boundary and refusal envelope"
+          },
+          {
+            "evidence": "docs/SPEC_V2.md",
+            "note": "409_not_ready refusal vocabulary"
+          }
+        ],
+        "statement": "An unresolved binding, pack, prompt source or tool refuses before the first model call or action, naming what is missing."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-08",
+      "axis_b": "Model calls ledgered and budgeted",
+      "id": "01a29265-dd33-764d-be82-eeda21195260",
+      "position": 7,
+      "value": {
+        "category": "system_invariant",
+        "derivation": [
+          {
+            "benefit": "B1",
+            "goal": "GO-01",
+            "note": "Auditable decisions"
+          },
+          {
+            "benefit": "B6",
+            "goal": "GO-12",
+            "note": "Predictable delivery"
+          }
+        ],
+        "enforcement": "`inference_call`; per-run/per-tenant budgets; \u00a77.5. Existing; verify budget refusal at HEAD.",
+        "implications": "`inference_call` per call; per-run/per-tenant budgets; refusal on exhaustion (verify `budget_exceeded` at HEAD); cost derived, not stored.",
+        "origin": "SPEC P9",
+        "rationale": "An unledgered call is unbounded cost and untraceable output; ledger and budget are the floor for cost control and reproducibility.",
+        "realization": [
+          {
+            "evidence": "migrations/0024_s16_inference_audit.sql",
+            "note": "inference_call ledger table"
+          },
+          {
+            "evidence": "docs/SPEC_V2.md",
+            "note": "\u00a77.5 inference ledger and budgets"
+          }
+        ],
+        "statement": "Every inference call writes an `inference_call` row and is bounded by a per-run and per-tenant budget."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-09",
+      "axis_b": "No speculative aggregates",
+      "id": "01a29265-dd4c-7cba-9a8d-050dda40eb46",
+      "position": 8,
+      "value": {
+        "category": "system_invariant",
+        "derivation": [
+          {
+            "benefit": "B2",
+            "goal": "GO-07",
+            "note": "Less bespoke tooling"
+          },
+          {
+            "benefit": "B6",
+            "goal": "GO-12",
+            "note": "Predictable delivery"
+          }
+        ],
+        "enforcement": "Design review; D40; `crates/actions/src/toolkits/usage.rs` zero-use report. Existing.",
+        "implications": "Design review for new tables; D40; usage measured after one programme cycle; `tools.usage` zero-use report; retire or justify zero-use.",
+        "origin": "SPEC P10",
+        "rationale": "Speculative storage is drift and cost without a reader; a table nobody reads becomes an unvalidated shadow truth.",
+        "realization": [
+          {
+            "evidence": "crates/actions/src/toolkits/usage.rs",
+            "note": "zero-use usage report"
+          },
+          {
+            "evidence": "docs/SPEC_V2.md",
+            "note": "D40 lean governance"
+          }
+        ],
+        "statement": "A table or aggregate exists only when a named procedure uses it and a metric reads it; zero-use is retired."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-10",
+      "axis_b": "Tenant configuration over code",
+      "id": "01a29265-dd66-7c04-986a-26ca25544f20",
+      "position": 9,
+      "value": {
+        "category": "system_invariant",
+        "derivation": [
+          {
+            "benefit": "B1",
+            "goal": "GO-01",
+            "note": "Auditable decisions"
+          }
+        ],
+        "enforcement": "`*_policy`/`*_config` rows; policy-change gate; `approval_policies.rs`; review finding. Existing.",
+        "implications": "`*_policy`/`*_config` rows with platform defaults; policy change is itself a gate; hard-coded policy value is a review finding; tenant override versioned.",
+        "origin": "SPEC P11",
+        "rationale": "Policy differs per tenant and changes without a deploy; a hard-coded threshold cannot be evidenced, versioned or gated.",
+        "realization": [
+          {
+            "evidence": "crates/actions/tests/approval_policies.rs",
+            "note": "tenant-scoped approval policy rows"
+          },
+          {
+            "evidence": "docs/SPEC_V2.md",
+            "note": "D50 tenant configuration over code"
+          }
+        ],
+        "statement": "Every policy, threshold, limit, gate condition and approval kind is a versioned tenant-scoped row with a platform default; code implements mechanisms, never policy values."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-11",
+      "axis_b": "One record per fact; one model, store, registry",
+      "id": "01a29265-dd80-76fb-a7ee-c5b9ffbb7477",
+      "position": 10,
+      "value": {
+        "category": "architecture_principle",
+        "derivation": [
+          {
+            "benefit": "B5",
+            "goal": "GO-02",
+            "note": "One model"
+          },
+          {
+            "benefit": "B1",
+            "goal": "GO-01",
+            "note": "Auditable decisions"
+          }
+        ],
+        "enforcement": "Ownership matrix \u00a710.1; contract test per seam; `crates/actions/src/lib.rs`; `migrations/*.sql`; registry tests. Existing.",
+        "implications": "Systems join by pinned reference; new capability = table + actions here, not a new service; no private file/cache as truth; ownership matrix \u00a710.1; registry exact set asserted.",
+        "origin": "SPEC P1 + PF-1 P1 (merged)",
+        "rationale": "A second store is a second truth that diverges silently; one registry makes permission, audit and replay uniform; pinned references join systems.",
+        "realization": [
+          {
+            "evidence": "crates/actions/src/lib.rs",
+            "note": "one action registry"
+          },
+          {
+            "evidence": "migrations/0001_platform.sql",
+            "note": "one record database schema"
+          }
+        ],
+        "statement": "No concept is stored in two systems; the programme is rows in one Postgres database through one action registry, one table and one set of actions per concept."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-12",
+      "axis_b": "Every mutation is an action",
+      "id": "01a29265-dd9a-7168-b706-1b9e50b938ac",
+      "position": 11,
+      "value": {
+        "category": "architecture_principle",
+        "derivation": [
+          {
+            "benefit": "B1",
+            "goal": "GO-01",
+            "note": "Auditable decisions"
+          },
+          {
+            "benefit": "B5",
+            "goal": "GO-02",
+            "note": "One model"
+          }
+        ],
+        "enforcement": "`crates/actions/src/invoke.rs`; `committed_action_dump_matches_the_registry`. Existing.",
+        "implications": "New write = action with schema, scope and test; read-only probe = `BEGIN READ ONLY`; committed action dump matches registry; no direct SQL from handlers/UI/scripts.",
+        "origin": "PF-1 P2",
+        "rationale": "RFC 9457 errors, `If-Match`/`_version`, revision history and audit hang off the action envelope; direct SQL escapes all of them.",
+        "realization": [
+          {
+            "evidence": "crates/actions/src/invoke.rs",
+            "note": "action dispatch, precondition and RFC 9457 errors"
+          },
+          {
+            "evidence": "crates/actions/tests/registry.rs",
+            "note": "committed action registry equality"
+          }
+        ],
+        "statement": "Every write goes through an action with scope, tenant, precondition and event; no handler, UI or script writes SQL."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-13",
+      "axis_b": "Structural tenant isolation",
+      "id": "01a29265-ddb4-7ead-ba1c-0d23cbe8e607",
+      "position": 12,
+      "value": {
+        "category": "architecture_principle",
+        "derivation": [
+          {
+            "benefit": "B1",
+            "goal": "GO-01",
+            "note": "Auditable decisions"
+          }
+        ],
+        "enforcement": "`crates/store/src/scope.rs`; RLS in every migration; `a_foreign_tenant_parent_id_resolves_to_404_never_to_a_write`; `scripts/check-data-architecture.py --check`. Existing.",
+        "implications": "RLS ENABLE+FORCE + `tenant_isolation` policy in the table's own migration; foreign-tenant id \u2192 404 not write; session GUC through pooler forbidden; `tenancy_allowlist` for deliberate globals with reason.",
+        "origin": "PF-1 P3",
+        "rationale": "A filtered query is one forgotten predicate from a leak; the transaction-local tenant GUC through `begin_scoped` is the only scope path.",
+        "realization": [
+          {
+            "evidence": "crates/store/src/scope.rs",
+            "note": "scoped transaction and tenant GUC"
+          },
+          {
+            "evidence": "scripts/check-data-architecture.py",
+            "note": "RLS and tenancy allowlist check"
+          }
+        ],
+        "statement": "Every tenant-owned table enables and forces row-level security; every query runs under the tenant scope, and a cross-tenant id resolves to 404."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-14",
+      "axis_b": "Publication is a decision",
+      "id": "01a29265-ddce-7b4d-9e87-0f7f40b707d6",
+      "position": 13,
+      "value": {
+        "category": "architecture_principle",
+        "derivation": [
+          {
+            "benefit": "B1",
+            "goal": "GO-01",
+            "note": "Auditable decisions"
+          }
+        ],
+        "enforcement": "`crates/actions/src/documents/revisions.rs`; `crates/render/src/markdown.rs`. Existing.",
+        "implications": "`documents.publish` is the only action moving the public bit; renderer neutralises raw HTML; public surfaces filter on public bit and tenant; preview uses the same renderer.",
+        "origin": "PF-1 P4",
+        "rationale": "Publication is an approval; self-publication bypasses dual control, and executable markup lets content cross into code.",
+        "realization": [
+          {
+            "evidence": "crates/actions/src/documents/revisions.rs",
+            "note": "documents.publish is the only publish mover"
+          },
+          {
+            "evidence": "crates/render/src/markdown.rs",
+            "note": "renderer neutralises raw HTML"
+          }
+        ],
+        "statement": "A row is public only when an admin's publish decision makes it public; author writes never publish and author markup is never executable."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-15",
+      "axis_b": "Versioned, attributable, reversible outputs",
+      "id": "01a29265-dde8-7efa-b0c3-4e5a99d9eb35",
+      "position": 14,
+      "value": {
+        "category": "architecture_principle",
+        "derivation": [
+          {
+            "benefit": "B1",
+            "goal": "GO-01",
+            "note": "Auditable decisions"
+          }
+        ],
+        "enforcement": "`migrations/0042_document_workflow.sql`; `crates/store/src/document.rs`. Existing.",
+        "implications": "Work-product aggregates reuse the document model or carry same provenance; deletion is a tombstone; history append-only; restore copies a version forward.",
+        "origin": "PF-1 P5",
+        "rationale": "An output a reviewer cannot trace to author, version and evidence is not auditable; deletion without history destroys the record.",
+        "realization": [
+          {
+            "evidence": "migrations/0042_document_workflow.sql",
+            "note": "document workflow and revision schema"
+          },
+          {
+            "evidence": "crates/store/src/document.rs",
+            "note": "versioned document store"
+          }
+        ],
+        "statement": "Every text output carries author, content hash and revision history; every edit is versioned and restore copies a version forward."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-16",
+      "axis_b": "Programme truth is computed",
+      "id": "01a29265-de02-7c1c-b082-d09f6502abb3",
+      "position": 15,
+      "value": {
+        "category": "architecture_principle",
+        "derivation": [
+          {
+            "benefit": "B6",
+            "goal": "GO-12",
+            "note": "Predictable delivery"
+          }
+        ],
+        "enforcement": "`scripts/build-coverage.py --check`; `crates/store/src/seed_programme.rs`; `scripts/audit-programme-conformance.py`; `scripts/check-output-standard.py`. Existing; `scripts/build-programme-seed.py` retired by design (not restored).",
+        "implications": "New programme fact gets a generator and `--check`; a document may explain truth but not be its only home; the checklist derives from the standard.",
+        "origin": "PF-1 P6",
+        "rationale": "Hand-written status rots first; computed truth with `--check` keeps seed, coverage and published checklist in agreement.",
+        "realization": [
+          {
+            "evidence": "scripts/build-coverage.py",
+            "note": "computed coverage truth with --check"
+          },
+          {
+            "evidence": "crates/store/src/seed_programme.rs",
+            "note": "programme seed store"
+          },
+          {
+            "evidence": "scripts/audit-programme-conformance.py",
+            "note": "programme conformance check"
+          }
+        ],
+        "statement": "Project status, units, dependencies and expected outputs come from measured sources and are regenerated by scripts, never hand-written."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-17",
+      "axis_b": "Gates refuse",
+      "id": "01a29265-de1c-76b0-9fd4-ad1a6cecdcb6",
+      "position": 16,
+      "value": {
+        "category": "architecture_principle",
+        "derivation": [
+          {
+            "benefit": "B1",
+            "goal": "GO-01",
+            "note": "Auditable decisions"
+          }
+        ],
+        "enforcement": "`crates/actions/tests/authoring_standard.rs`; `crates/actions/src/programme.rs` (`409 blocked_by`). Existing; refusal-rate instrument NEW.",
+        "implications": "Gate names what is missing and the next step; refusal has a test proving it at the caller boundary; refusal counts tracked per cycle.",
+        "origin": "PF-1 P7",
+        "rationale": "A gate that cannot refuse is decoration; publish and dependency gates exist because a publish without evidence happened.",
+        "realization": [
+          {
+            "evidence": "crates/actions/tests/authoring_standard.rs",
+            "note": "authoring standard refusal tests"
+          },
+          {
+            "evidence": "crates/actions/src/programme.rs",
+            "note": "programme gates refusing with blocked_by"
+          }
+        ],
+        "statement": "A quality gate is a refusal with an actionable reason, exercised by a test that proves the refusal; a gate that never refused in a full cycle is broken."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-18",
+      "axis_b": "Typed dependencies, explicit gates",
+      "id": "01a29265-de39-7705-8c35-e82512ae9ac1",
+      "position": 17,
+      "value": {
+        "category": "architecture_principle",
+        "derivation": [
+          {
+            "benefit": "B6",
+            "goal": "GO-12",
+            "note": "Predictable delivery"
+          }
+        ],
+        "enforcement": "`migrations/0044_plan_spine.sql`; `crates/actions/tests/plan_spine.rs`. Existing.",
+        "implications": "Inception names dependencies and contract; dependency kind enforced by the gate; deviation is a decision record; tranche review decides on evidence.",
+        "origin": "PF-1 P8",
+        "rationale": "Untyped coupling hides the order the programme needs and lets a blocked dependency be silently ignored.",
+        "realization": [
+          {
+            "evidence": "migrations/0044_plan_spine.sql",
+            "note": "typed project dependency and gate schema"
+          },
+          {
+            "evidence": "crates/actions/tests/plan_spine.rs",
+            "note": "plan spine dependency tests"
+          }
+        ],
+        "statement": "A project dependency is typed and the programme gate enforces its blocking kind; a tranche review is a programme decision on evidence."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-19",
+      "axis_b": "Secrets never leave their boundary",
+      "id": "01a29265-de53-708d-a79d-0b9d6808a967",
+      "position": 18,
+      "value": {
+        "category": "architecture_principle",
+        "derivation": [
+          {
+            "benefit": "B4",
+            "goal": "GO-11",
+            "note": "Public collaboration"
+          }
+        ],
+        "enforcement": "`crates/actions/src/documents/secrets.rs`; `scripts/ci/no-private-refs.sh`. Existing.",
+        "implications": "Credentials referenced, never printed; secret write-only; public output/snapshot scanned before publication; no private host in public docs.",
+        "origin": "PF-1 P9",
+        "rationale": "The repository and design pack are public, so a leak is permanent; the secret aggregate stores only sealed form.",
+        "realization": [
+          {
+            "evidence": "crates/actions/src/documents/secrets.rs",
+            "note": "write-only secret store"
+          },
+          {
+            "evidence": "scripts/ci/no-private-refs.sh",
+            "note": "public repository private-reference scan"
+          }
+        ],
+        "statement": "A secret is write-only: no action returns its value, and no secret, token or private host enters the public repository or a published output."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-20",
+      "axis_b": "One deployable service per concept",
+      "id": "01a29265-de6d-721a-9722-a00cad3c3ff2",
+      "position": 19,
+      "value": {
+        "category": "architecture_principle",
+        "derivation": [
+          {
+            "benefit": "B2",
+            "goal": "GO-07",
+            "note": "Less bespoke tooling"
+          }
+        ],
+        "enforcement": "`docs/decisions/0005-absorption-sequence-and-repo-scope.md`; `crates/actions/src/ops/`. Existing.",
+        "implications": "New integration adds an action + client here; retired-service data migrated, not forked; one service = one database = one user; no second deployment of a concept.",
+        "origin": "PF-1 P10",
+        "rationale": "ADR 0005 fixes the absorption sequence; the public repo cannot depend on a private host, and two deployments of one concept drift.",
+        "realization": [
+          {
+            "evidence": "docs/decisions/0005-absorption-sequence-and-repo-scope.md",
+            "note": "absorption sequence and repo scope"
+          },
+          {
+            "evidence": "crates/actions/src/ops",
+            "note": "absorbed operations modules behind actions"
+          }
+        ],
+        "statement": "A service the organisation depends on is this workspace's own code or an absorbed, contract-tested module behind an action; a second deployment of the same concept is retired."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-21",
+      "axis_b": "One record database, born-locked",
+      "id": "01a29265-de86-7a67-bc19-f5a062044347",
+      "position": 20,
+      "value": {
+        "category": "data_principle",
+        "derivation": [
+          {
+            "benefit": "B5",
+            "goal": "GO-02",
+            "note": "One model"
+          }
+        ],
+        "enforcement": "Born-locked database provision (CONNECT revoked from PUBLIC); ownership matrix \u00a710.1; contract test per seam. Existing.",
+        "implications": "One service = one database = one user; a delivery service never reuses another's credentials and never queries another's tables; exchange is by typed action, not by join.",
+        "origin": "DP-1 (Phase C data architecture P1)",
+        "rationale": "A shared database couples services' failure and access; separate credentials and born-locked grants make cross-service access impossible.",
+        "realization": [
+          {
+            "evidence": "scripts/check-data-architecture.py",
+            "note": "catalogue and external-store boundary check"
+          },
+          {
+            "evidence": "docs/design/architecture/data-architecture.md",
+            "note": "Phase C data architecture \u00a72"
+          }
+        ],
+        "statement": "Every service owns exactly one database and one user; exchange is by typed action, not by join."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-22",
+      "axis_b": "Tenant isolation is a database policy",
+      "id": "01a29265-dea0-7fed-ad67-942f6321bbd1",
+      "position": 21,
+      "value": {
+        "category": "data_principle",
+        "derivation": [
+          {
+            "benefit": "B1",
+            "goal": "GO-01",
+            "note": "Auditable decisions"
+          }
+        ],
+        "enforcement": "`crates/store/src/scope.rs`; RLS ENABLE and FORCE with `tenant_isolation` in every tenant-scoped migration; `scripts/check-data-architecture.py --check` tenancy allowlist. Existing.",
+        "implications": "RLS ENABLE and FORCE with a `tenant_isolation` policy in the table's own migration; a table without a tenant column is named in `tenancy_allowlist` with its reason; the gate refuses an un-explained table.",
+        "origin": "DP-2 (Phase C data architecture P2)",
+        "rationale": "A filtered query is one forgotten predicate from a leak; the database itself must refuse another tenant's rows.",
+        "realization": [
+          {
+            "evidence": "crates/store/src/scope.rs",
+            "note": "transaction-local tenant scope"
+          },
+          {
+            "evidence": "scripts/check-data-architecture.py",
+            "note": "RLS and tenancy allowlist check"
+          }
+        ],
+        "statement": "Every tenant-scoped table enables and forces row-level security with a `tenant_isolation` policy keyed on `app_current_tenant()`; a table without a tenant column is a deliberate global named in the catalogue's `tenancy_allowlist` with its reason."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-23",
+      "axis_b": "Identity and concurrency are explicit",
+      "id": "01a29265-debb-70ae-8afa-fd57b3b97738",
+      "position": 22,
+      "value": {
+        "category": "data_principle",
+        "derivation": [
+          {
+            "benefit": "B1",
+            "goal": "GO-01",
+            "note": "Auditable decisions"
+          }
+        ],
+        "enforcement": "`scripts/check-data-architecture.py --check` derives primary keys and columns; `If-Match` version checks in the action envelope. Existing.",
+        "implications": "`uuidv7()` primary keys; natural keys (`tenant.slug`, `project.key`, `programme.key`); a `version` column on mutable aggregates; append-only facts carry `created_at` and no `version`.",
+        "origin": "DP-3 (Phase C data architecture P3)",
+        "rationale": "Atomic, ordered identity and an explicit concurrency token make concurrent writes safe and evidence reproducible.",
+        "realization": [
+          {
+            "evidence": "scripts/check-data-architecture.py",
+            "note": "derived key and column check"
+          },
+          {
+            "evidence": "docs/design/architecture/data-entities.json",
+            "note": "catalogue of primary keys and version columns"
+          }
+        ],
+        "statement": "Rows carry `uuidv7()` primary keys, natural keys where the domain has one, and a `version` column on mutable aggregates for `If-Match`; an append-only fact carries `created_at` and no `version`."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-24",
+      "axis_b": "The outbox is the only fan-out source",
+      "id": "01a29265-ded5-7594-bfb2-f3588c4c0335",
+      "position": 23,
+      "value": {
+        "category": "data_principle",
+        "derivation": [
+          {
+            "benefit": "B5",
+            "goal": "GO-02",
+            "note": "One model"
+          }
+        ],
+        "enforcement": "`crates/store/src/outbox.rs`; `migrations/0001_platform.sql` `event` table; consumers read through typed actions. Existing.",
+        "implications": "A state change and its event commit in one transaction; every consumer reads the outbox rather than another domain's tables.",
+        "origin": "DP-4 (Phase C data architecture P4)",
+        "rationale": "Fan-out directly from domain tables couples consumers to internals and loses events on rollback.",
+        "realization": [
+          {
+            "evidence": "crates/store/src/outbox.rs",
+            "note": "transactional outbox writer"
+          },
+          {
+            "evidence": "migrations/0001_platform.sql",
+            "note": "event outbox table"
+          }
+        ],
+        "statement": "`event` is the transactional outbox: a state change and its event commit together, and every consumer reads the outbox rather than another domain's tables."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-25",
+      "axis_b": "Append-only facts vs mutable aggregates",
+      "id": "01a29265-deee-7cd3-9c15-25179ff8e494",
+      "position": 24,
+      "value": {
+        "category": "data_principle",
+        "derivation": [
+          {
+            "benefit": "B1",
+            "goal": "GO-01",
+            "note": "Auditable decisions"
+          }
+        ],
+        "enforcement": "`scripts/check-data-architecture.py --check` lifecycle check; `docs/design/architecture/data-entities.json` `lifecycle_class`. Existing.",
+        "implications": "Each table's `lifecycle_class` is declared in the catalogue and verified against the columns; the grant-enforced ledgers carry an authored exception and reason.",
+        "origin": "DP-5 (Phase C data architecture P5)",
+        "rationale": "Lifecycle policy that is only implied drifts: an immutable ledger can gain `updated_at`, or a soft-delete table lose `deleted_at`, silently.",
+        "realization": [
+          {
+            "evidence": "scripts/check-data-architecture.py",
+            "note": "lifecycle class verification"
+          },
+          {
+            "evidence": "docs/design/architecture/data-entities.json",
+            "note": "declared lifecycle classes"
+          }
+        ],
+        "statement": "Every table declares its `lifecycle_class` (`append-only`, `mutable`, `soft-delete`, `configuration`), and the catalogue check verifies the declaration against the derived columns: append-only carries no `updated_at` or `deleted_at` without an authored exception and reason, soft-delete carries `deleted_at`, and mutable or configuration carries no `deleted_at`."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-26",
+      "axis_b": "Generated artefacts are never hand-edited",
+      "id": "01a29265-df08-7593-b010-b18066b9fc40",
+      "position": 25,
+      "value": {
+        "category": "data_principle",
+        "derivation": [
+          {
+            "benefit": "B6",
+            "goal": "GO-12",
+            "note": "Predictable delivery"
+          }
+        ],
+        "enforcement": "`scripts/check-data-architecture.py --write` and `--check`; `scripts/ci/build-design-pack.sh`; the publisher only writes the snapshot. Existing.",
+        "implications": "The physical catalogue section and `diagrams/er-canonical.mmd` are written by `--write`; a hand edit fails `--check`; the published design snapshot is written only by the publisher.",
+        "origin": "DP-6 (Phase C data architecture P6)",
+        "rationale": "A hand edit makes the published artefact diverge from its source while looking authoritative.",
+        "realization": [
+          {
+            "evidence": "scripts/check-data-architecture.py",
+            "note": "generated catalogue write/check"
+          },
+          {
+            "evidence": "scripts/ci/build-design-pack.sh",
+            "note": "design-pack generator"
+          }
+        ],
+        "statement": "Generated artefacts \u2014 the physical catalogue, the canonical ERD and the published design snapshot \u2014 are written only by their generator; a hand edit fails the check."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-27",
+      "axis_b": "Metadata is data, generated and annotated",
+      "id": "01a29265-df22-7288-a84c-1f4fa5563851",
+      "position": 26,
+      "value": {
+        "category": "data_principle",
+        "derivation": [
+          {
+            "benefit": "B2",
+            "goal": "GO-07",
+            "note": "Less bespoke tooling"
+          }
+        ],
+        "enforcement": "`scripts/check-data-architecture.py --check`; `docs/design/architecture/data-entities.json` (`data-entities/v2`) column dictionary and glossary. Existing.",
+        "implications": "The catalogue derives tables and columns from the migrations; the column dictionary, glossary, owner and classification are authored and checked; an undescribed column refuses.",
+        "origin": "DP-7 (data architecture review \u00a73.1 P7)",
+        "rationale": "Metadata that lives only in prose is stale; the catalogue must derive the physical facts and hold the authored meaning beside them.",
+        "realization": [
+          {
+            "evidence": "scripts/check-data-architecture.py",
+            "note": "column dictionary and glossary check"
+          },
+          {
+            "evidence": "docs/design/architecture/data-entities.json",
+            "note": "data-entities/v2 column catalogue"
+          }
+        ],
+        "statement": "The catalogue derives the physical facts from the migrations and authors only what SQL cannot say; a field is described before it can be used: a column with no definition, owner and classification is a gate failure, not an omission."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-28",
+      "axis_b": "Lineage is a derived read model",
+      "id": "01a29265-df3c-7657-aedb-7d072cfa7747",
+      "position": 27,
+      "value": {
+        "category": "data_principle",
+        "derivation": [
+          {
+            "benefit": "B1",
+            "goal": "GO-01",
+            "note": "Auditable decisions"
+          }
+        ],
+        "enforcement": "`crates/store/src/trace_link.rs`; `docs/design/architecture/data-lineage-gaps.json`; lineage read model over recorded ledgers. Existing.",
+        "implications": "Lineage edges come from recorded ledgers, stored references, hashes and declared schema/model links; no lineage-only write path is added.",
+        "origin": "DP-8 (data architecture review \u00a73.1 P8)",
+        "rationale": "A second lineage history duplicates the record and drifts from the ledgers that evidence the work.",
+        "realization": [
+          {
+            "evidence": "crates/store/src/trace_link.rs",
+            "note": "typed trace links over recorded rows"
+          },
+          {
+            "evidence": "docs/design/architecture/data-lineage-gaps.json",
+            "note": "measured lineage gaps"
+          }
+        ],
+        "statement": "Lineage edges are computed from recorded ledgers, stored references, hashes and declared schema or model links; the record does not add a write path only to please a lineage graph."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-29",
+      "axis_b": "Governance is rows",
+      "id": "01a29265-df56-7f6d-b841-ff60a087a967",
+      "position": 28,
+      "value": {
+        "category": "data_principle",
+        "derivation": [
+          {
+            "benefit": "B1",
+            "goal": "GO-01",
+            "note": "Auditable decisions"
+          }
+        ],
+        "enforcement": "`scripts/check-data-governance.py --check`; `docs/design/architecture/data-governance.json`. Existing.",
+        "implications": "Owner, steward, classification, retention class, quality rule and threshold are rows or catalogue fields with an evidence gate; measures are computed at read time from rows.",
+        "origin": "DP-9 (data architecture review \u00a73.1 P9)",
+        "rationale": "Governance held only in a document cannot be queried, gated or evidenced; computed measures cannot drift.",
+        "realization": [
+          {
+            "evidence": "scripts/check-data-governance.py",
+            "note": "data-governance row check"
+          },
+          {
+            "evidence": "docs/design/architecture/data-governance.json",
+            "note": "governance catalogue rows"
+          }
+        ],
+        "statement": "Owner, steward, classification, retention class, quality rule and threshold are rows or catalogue fields with an evidence gate; measures are computed at read time from rows (D37), never stored as opinions."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-30",
+      "axis_b": "Master data once",
+      "id": "01a29265-df72-749e-aa51-f34a47fd9dac",
+      "position": 29,
+      "value": {
+        "category": "data_principle",
+        "derivation": [
+          {
+            "benefit": "B5",
+            "goal": "GO-02",
+            "note": "One model"
+          }
+        ],
+        "enforcement": "`docs/design/architecture/master-data.json`; ownership matrix \u00a710.1; pinned crosswalk. Existing.",
+        "implications": "Every master fact has one canonical key and one system of record; a cross-system identity is a pinned crosswalk entry; the record never copies another system's row.",
+        "origin": "DP-10 (data architecture review \u00a73.1 P10)",
+        "rationale": "Two canonical records for one master fact diverge; a copy cannot tell which side changed.",
+        "realization": [
+          {
+            "evidence": "docs/design/architecture/master-data.json",
+            "note": "master entity register and identity crosswalk"
+          },
+          {
+            "evidence": "docs/design/architecture/data-architecture.md",
+            "note": "\u00a73.2 domain map and ownership registry"
+          }
+        ],
+        "statement": "Every master fact has one canonical key and one system of record; a cross-system identity is a pinned crosswalk entry, and the record never copies another system's row to resolve identity."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-31",
+      "axis_b": "Lifecycle is declared and verified",
+      "id": "01a29265-df8d-704d-a934-e7467cfcf90f",
+      "position": 30,
+      "value": {
+        "category": "data_principle",
+        "derivation": [
+          {
+            "benefit": "B1",
+            "goal": "GO-01",
+            "note": "Auditable decisions"
+          }
+        ],
+        "enforcement": "`scripts/check-data-architecture.py --check`; retention policy with enforcing test. Existing.",
+        "implications": "Each table declares its lifecycle class and retention class; the catalogue check verifies the declaration against the columns; retention is enforced by a policy and a test.",
+        "origin": "DP-11 (data architecture review \u00a73.1 P11)",
+        "rationale": "An undeclared lifecycle cannot be tested, and a retention constant hides policy in code.",
+        "realization": [
+          {
+            "evidence": "scripts/check-data-architecture.py",
+            "note": "lifecycle and retention declaration check"
+          },
+          {
+            "evidence": "docs/design/architecture/data-entities.json",
+            "note": "declared lifecycle and retention classes"
+          }
+        ],
+        "statement": "Append-only facts, mutable aggregates, soft-delete rows and retention classes are declared; the catalogue check verifies the declaration against the columns; retention is a policy with an enforcing test, not a constant in a prune function."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-32",
+      "axis_b": "Dissemination is evidenced",
+      "id": "01a29265-dfa7-7844-957a-c2b97ffa500a",
+      "position": 31,
+      "value": {
+        "category": "data_principle",
+        "derivation": [
+          {
+            "benefit": "B1",
+            "goal": "GO-01",
+            "note": "Auditable decisions"
+          }
+        ],
+        "enforcement": "`scripts/ci/build-design-pack.sh`; `docs/design/architecture/data-entities.json` served record and page provenance. Existing.",
+        "implications": "Every served page or published output carries a recorded reference (id, hash, version) to the document and record rows it was produced from.",
+        "origin": "DP-12 (data architecture review \u00a73.1 P12)",
+        "rationale": "A served output without its row references cannot be audited or reproduced after the source changes.",
+        "realization": [
+          {
+            "evidence": "scripts/ci/build-design-pack.sh",
+            "note": "served design-pack publisher with provenance"
+          },
+          {
+            "evidence": "docs/design/architecture/data-entities.json",
+            "note": "served record and page tables"
+          }
+        ],
+        "statement": "Every served page or published output carries a recorded reference (id, hash, version) to the document rows and record rows it was produced from."
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
+      "axis_a": "AP-33",
+      "axis_b": "External stores are in the inventory",
+      "id": "01a29265-dfc1-789c-8be7-66a5f447836e",
+      "position": 32,
+      "value": {
+        "category": "data_principle",
+        "derivation": [
+          {
+            "benefit": "B2",
+            "goal": "GO-07",
+            "note": "Less bespoke tooling"
+          }
+        ],
+        "enforcement": "`scripts/check-data-architecture.py --check` external-store inventory; `docs/plans/architecture/data-architecture-review.md` \u00a72. Existing.",
+        "implications": "Every persistent store is named with its owner, boundary, retention class and access path; a store absent from the inventory is drift.",
+        "origin": "DP-13 (data architecture review \u00a73.1 P13)",
+        "rationale": "A store outside the inventory escapes ownership, retention and access review.",
+        "realization": [
+          {
+            "evidence": "scripts/check-data-architecture.py",
+            "note": "external-store inventory check"
+          },
+          {
+            "evidence": "docs/plans/architecture/data-architecture-review.md",
+            "note": "\u00a72 measured full-scope store inventory"
+          }
+        ],
+        "statement": "Every persistent store is named with its owner, boundary, retention class and access path; a persistent store that appears in no inventory is drift."
+      },
+      "version": 1
+    }
+  ],
+  "read_at": "2026-12-22T07:31:35Z",
+  "tenant": "nonagentic"
+}

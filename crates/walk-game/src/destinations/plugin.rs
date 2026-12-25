@@ -11,6 +11,7 @@
 
 use bevy::input::ButtonInput;
 use bevy::prelude::*;
+use wasm_bindgen_futures::spawn_local;
 
 #[cfg(target_arch = "wasm32")]
 use crate::destinations::meetings::panel as meetings;
@@ -46,6 +47,33 @@ pub struct PendingDestination(pub Option<String>);
 /// Opens a destination on the current physical station's floor.
 #[derive(Resource, Default)]
 pub struct PendingStationDestination(pub Option<String>);
+
+/// Starts a work-package station entry (#3586 BGG.9): one `runs.list` row resolves the
+/// package's project, then the route opens the package's own gallery; a package with no
+/// resolvable project (or a role without the read) degrades to the project catalogue.
+pub fn open_package_entry(card_id: &str) {
+    let card = card_id.to_string();
+    let session = runtime::session_key();
+    spawn_local(async move {
+        let project = if runtime::session_key() == session && runtime::granted("runs.list") {
+            let (action, input) = crate::model::work_package::entry_lookup(&card);
+            runtime::invoke_action(action, input, None, None)
+                .await
+                .ok()
+                .and_then(|output| crate::model::work_package::project_of_runs(&output))
+        } else {
+            None
+        };
+        if runtime::session_key() != session {
+            return;
+        }
+        let target = crate::model::work_package::entry_target(&card, project.as_deref());
+        let mut route = runtime::route_now();
+        route.room = None;
+        route.dest = Some(target);
+        runtime::write_route(route);
+    });
+}
 
 /// The destinations plugin.
 pub struct DestinationsPlugin;

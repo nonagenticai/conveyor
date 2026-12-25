@@ -306,9 +306,9 @@ pub struct RevisionDiffOut {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct TraceLinkCreateIn {
     /// One of the store's end types: `governed_asset | card | project | document | feature |
-    /// architecture_artifact | run | step | artefact | evidence | model_element |
-    /// benefit_profile | programme | capability | value_stream | nonfunctional_requirement |
-    /// strategy_set | campaign`.
+    /// architecture_artifact | architecture_contract | run | step | artefact | evidence |
+    /// model_element | benefit_profile | programme | capability | value_stream |
+    /// nonfunctional_requirement | strategy_set | campaign`.
     pub from_type: String,
     /// The id in that end's table.
     pub from_id: Uuid,

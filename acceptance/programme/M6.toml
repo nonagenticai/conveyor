@@ -32,7 +32,7 @@ print("brief carries its Gherkin scenarios and Verify lines: docs/plans/merqi/M0
 id = "M6.1"
 kind = "command"
 severity = "P0"
-description = "the reopen is decided on measured evidence: docs/plans/merqi/M6/reopen-decision.md (to create)"
+description = "the reopen is decided on measured evidence: docs/plans/merqi/M6/reopen-decision.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M6/reopen-decision.md")
@@ -46,7 +46,7 @@ print("acceptance target present: docs/plans/merqi/M6/reopen-decision.md")
 id = "M6.2"
 kind = "command"
 severity = "P0"
-description = "a confirmed gap closes on an existing conveyor primitive: docs/plans/merqi/M6/gap-closure.md (to create)"
+description = "a confirmed gap closes on an existing conveyor primitive: docs/plans/merqi/M6/gap-closure.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M6/gap-closure.md")

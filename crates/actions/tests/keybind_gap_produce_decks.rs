@@ -672,7 +672,7 @@ async fn pkg_1_2_scene_total_and_duplicate_scene_ids_are_refused() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
 
     let mut duplicate = scene_plan_input();
-    duplicate["films"][0]["scenes"][1]["id"] = json!("P-01");
+    duplicate["films"][0]["scenes"][1]["id"] = json!("SC-01");
     let error: ActionError = conveyor_actions::invoke(
         &pg.runtime,
         conveyor_actions::registry(),
@@ -687,8 +687,8 @@ async fn pkg_1_2_scene_total_and_duplicate_scene_ids_are_refused() {
         .iter()
         .find(|entry| entry.code == "duplicate_scene_id")
         .unwrap_or_else(|| panic!("no duplicate_scene_id refusal in {:?}", error.errors));
-    assert_eq!(entry.field, "films.planner.scenes.P-01.id");
-    assert!(entry.detail.contains("P-01"), "{}", entry.detail);
+    assert_eq!(entry.field, "films.planner.scenes.SC-01.id");
+    assert!(entry.detail.contains("SC-01"), "{}", entry.detail);
 
     let mut wrong_sum = scene_plan_input();
     wrong_sum["films"][0]["scenes"][1]["target_seconds"] = json!(20);
@@ -752,7 +752,7 @@ fn scene_plan_input() -> Value {
             "target_seconds": 60,
             "scenes": [
                 {
-                    "id": "P-01",
+                    "id": "SC-01",
                     "target_seconds": 30,
                     "url": "https://app.example/start",
                     "capability": "planning.orders",
@@ -765,7 +765,7 @@ fn scene_plan_input() -> Value {
                     "status": "gherkin_ready"
                 },
                 {
-                    "id": "P-02",
+                    "id": "SC-02",
                     "target_seconds": 30,
                     "url": "https://app.example/orders",
                     "capability": "planning.confirm",

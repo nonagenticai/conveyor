@@ -1,0 +1,54 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.artifacts_create",
+  "subject_gap": "ADM-H-GAP-04",
+  "request": {
+    "phase_code": "h",
+    "plateau": "hld",
+    "artifact_kind": "catalog",
+    "title": "Conveyor — Architecture Change Request CHG-01: compliance-review coverage (Phase H, HLD)",
+    "purpose": "Prepared Phase-H change request for the recorded compliance-review coverage gap G-07; prepared package content, not a live architecture_artifact and not a recorded project_register_item.",
+    "scope": "The 100 live architecture_contract rows without a recorded compliance review (measured 2026-12-16; G-07)",
+    "stakeholders": [
+      "Architecture Board",
+      "Programme governance seats"
+    ],
+    "entries": [
+      {
+        "axis_a": "CHG-01",
+        "axis_b": "",
+        "value": {
+          "change": "Close the compliance-review coverage gap for live architecture_contract rows",
+          "trigger": "G-07 / CT-05",
+          "gap": "100 of 151 live contracts carry no compliance review (measured 2026-12-16)",
+          "evidence": "governance-baseline §3, §7; 01-prior/02 §5 G-07; UNITS.md §3 (PT-2)",
+          "impact": {
+            "scope": "the 100 live architecture_contract rows without a recorded review",
+            "governance": "one architecture_compliance_review level per contract through architecture.reviews_record (governance-baseline §3)",
+            "risk": "governance theatre (SPEC_V2 §14 R5) and a broken claim-to-evidence chain at the delivery gate (01-prior/02 §5 G-07)"
+          },
+          "proposed_outcome": "project_register_item(kind='change') with impact block and the change gate, or a kata candidate (T9 §4.4); prepared — not recorded live",
+          "route": "Request for Architecture Work (contract kind request_for_architecture, phase_code h) prepared in §3.3; Design Board review is live-pending (governance-baseline §2, §5)",
+          "source": "docs/plans/architecture/preliminary/governance-baseline.md §3, §7; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §5; docs/plans/T9-architecture-capability.md §4.4; migrations/0054_architecture.sql"
+        },
+        "position": 0
+      }
+    ]
+  },
+  "proposed": [
+    {
+      "field": "project_id",
+      "placeholder": "PLACEHOLDER — live project id that owns the artefact (hint: programme architecture practice); resolve via projects.list; not invented"
+    },
+    {
+      "field": "artifact_type_id",
+      "placeholder": "PLACEHOLDER — artifact_type row id for seeded key 'architecture_change_request'; resolve via architecture.profile_get; not invented"
+    }
+  ],
+  "notes": "Prepared architecture.artifacts_create payload from docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_h.artefacts[0]. No live row, no approval and no content_hash is claimed. Live act: resolve the proposed ids (project_id, artifact_type_id; document_id and model/view hashes for a diagram) and call architecture.artifacts_create, then architecture.artifacts_approve by a distinct approver and Architecture Board decision (architecture.board_decide, subject_kind artifact) as prepared in this pack.",
+  "sources": [
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_h.artefacts[0]",
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md"
+  ]
+}

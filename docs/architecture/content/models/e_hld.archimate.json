@@ -199,151 +199,151 @@
   "relationships": [
     {
       "key": "e1",
-      "kind": "composition",
+      "kind": "realization",
       "source": "wp1-content-contract",
       "target": "dl1-content-contract"
     },
     {
       "key": "e2",
-      "kind": "composition",
+      "kind": "realization",
       "source": "wp2-figures-checks",
       "target": "dl2-figures-checks"
     },
     {
       "key": "e3",
-      "kind": "composition",
+      "kind": "realization",
       "source": "wp3-qa-build-verify",
       "target": "dl3-qa-build-verify"
     },
     {
       "key": "e4",
-      "kind": "composition",
+      "kind": "realization",
       "source": "wp4-delivery-adapters",
       "target": "dl4-delivery-adapters"
     },
     {
       "key": "e5",
-      "kind": "composition",
+      "kind": "realization",
       "source": "wp5-orchestration-ui-proof",
       "target": "dl5-orchestration-ui-proof"
     },
     {
       "key": "e6",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp1-content-contract",
       "target": "app-content-core"
     },
     {
       "key": "e7",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp1-content-contract",
       "target": "app-docs"
     },
     {
       "key": "e8",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp1-content-contract",
       "target": "app-engine"
     },
     {
       "key": "e9",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp1-content-contract",
       "target": "app-registry"
     },
     {
       "key": "e10",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp1-content-contract",
       "target": "svc-content"
     },
     {
       "key": "e11",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp2-figures-checks",
       "target": "app-media-runner"
     },
     {
       "key": "e12",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp2-figures-checks",
       "target": "app-content-core"
     },
     {
       "key": "e13",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp2-figures-checks",
       "target": "svc-review"
     },
     {
       "key": "e14",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp3-qa-build-verify",
       "target": "app-browser-qa"
     },
     {
       "key": "e15",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp3-qa-build-verify",
       "target": "app-build-verify"
     },
     {
       "key": "e16",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp3-qa-build-verify",
       "target": "svc-review"
     },
     {
       "key": "e17",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp4-delivery-adapters",
       "target": "app-git-lane"
     },
     {
       "key": "e18",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp4-delivery-adapters",
       "target": "app-website-adapter"
     },
     {
       "key": "e19",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp4-delivery-adapters",
       "target": "app-newsletter-gate"
     },
     {
       "key": "e20",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp4-delivery-adapters",
       "target": "app-video-handoff"
     },
     {
       "key": "e21",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp4-delivery-adapters",
       "target": "svc-delivery"
     },
     {
       "key": "e22",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp5-orchestration-ui-proof",
       "target": "app-workflow"
     },
     {
       "key": "e23",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp5-orchestration-ui-proof",
       "target": "app-engine"
     },
     {
       "key": "e24",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp5-orchestration-ui-proof",
       "target": "app-content-core"
     },
     {
       "key": "e25",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp5-orchestration-ui-proof",
       "target": "svc-content"
     },

@@ -41,6 +41,10 @@ async fn fixture() -> Fixture {
     conveyor_store::seed::catalogue(&pg.owner)
         .await
         .expect("the catalogue seed");
+    // WP-M6 (D3): produce.deck/decks.render enforce the approval-policy gate; this fixture's
+    // subject is named-verb parity, so admit both through an earned waiver.
+    support::allow_action(&pg, seeded.tenant, "produce.deck").await;
+    support::allow_action(&pg, seeded.tenant, "decks.render").await;
     let running = support::Running::start(&pg).await;
     Fixture {
         _pg: pg,

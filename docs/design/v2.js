@@ -2701,8 +2701,9 @@ window.installV2 = function (api, enterprise) {
       return `${p.total == null ? "?" : p.total} total · active ${p.active == null ? 0 : p.active} · paused ${p.paused == null ? 0 : p.paused} · closed ${p.closed == null ? 0 : p.closed} · archived ${p.archived == null ? 0 : p.archived} · draft ${p.draft == null ? 0 : p.draft}`;
     };
     const flagsCell = (rec) => {
-      // The reconciliation flags are rendered verbatim from tranche_reconciliation, e.g.
-      // tranches 15 and 16 carry review_missing and show it as a warning badge, never a false green.
+      // The reconciliation flags are rendered verbatim from tranche_reconciliation; for example a
+      // tranche with no recorded review carries review_missing and shows it as a warning badge,
+      // never a false green.
       const flags = list(rec && rec.flags);
       if (flags.length) {
         return flags
@@ -5990,12 +5991,12 @@ window.installV2 = function (api, enterprise) {
       key: "ARCH-CB",
       name: "conveyor buildout architecture capability",
       principles: [
-        { id: "P-01", statement: "One record per fact", rationale: "A second store is a second truth; the systems of record diverge silently", implications: "No derived status is stored; no shadow table; the read model computes" },
-        { id: "P-02", statement: "Rows and gates, not a document library", rationale: "A document with no lifecycle has no gate and no evidence", implications: "Every artefact carries metadata, an owner, a reviewer and a gate" },
-        { id: "P-03", statement: "Tenant configuration over code", rationale: "Policy values differ per tenant and change without a deploy", implications: "Thresholds, approval kinds and maturity sets are versioned tenant rows" },
-        { id: "P-04", statement: "Reuse before build", rationale: "The repository already holds the building block more often than not", implications: "A solution artefact names the enterprise artefact it reuses or declares the deviation" },
-        { id: "P-05", statement: "The executor cannot approve its own gate", rationale: "A gate that cannot refuse is not a gate", implications: "Requester and executor are refused as approvers; dual control defaults on" },
-        { id: "P-06", statement: "A baseline is measured before it moves", rationale: "A benefit or an architecture with no baseline cannot claim an improvement", implications: "A transition or a re-baseline goes through change control, never through a review" },
+        { id: "AP-11", statement: "No concept is stored in two systems; the programme is rows in one Postgres database through one action registry, one table and one set of actions per concept.", rationale: "A second store is a second truth that diverges silently; one registry makes permission, audit and replay uniform; pinned references join systems.", implications: "Systems join by pinned reference; new capability = table + actions here, not a new service; no private file/cache as truth; ownership matrix \u00a710.1; registry exact set asserted." },
+        { id: "AP-17", statement: "A quality gate is a refusal with an actionable reason, exercised by a test that proves the refusal; a gate that never refused in a full cycle is broken.", rationale: "A gate that cannot refuse is decoration; publish and dependency gates exist because a publish without evidence happened.", implications: "Gate names what is missing and the next step; refusal has a test proving it at the caller boundary; refusal counts tracked per cycle." },
+        { id: "AP-10", statement: "Every policy, threshold, limit, gate condition and approval kind is a versioned tenant-scoped row with a platform default; code implements mechanisms, never policy values.", rationale: "Policy differs per tenant and changes without a deploy; a hard-coded threshold cannot be evidenced, versioned or gated.", implications: "`*_policy`/`*_config` rows with platform defaults; policy change is itself a gate; hard-coded policy value is a review finding; tenant override versioned." },
+        { id: "AP-20", statement: "A service the organisation depends on is this workspace's own code or an absorbed, contract-tested module behind an action; a second deployment of the same concept is retired.", rationale: "ADR 0005 fixes the absorption sequence; the public repo cannot depend on a private host, and two deployments of one concept drift.", implications: "New integration adds an action + client here; retired-service data migrated, not forked; one service = one database = one user; no second deployment of a concept." },
+        { id: "AP-03", statement: "The executor never approves its own work; dual control applies to every gate, with D77's sole-holder exception recorded on the decision.", rationale: "A gate the author can approve cannot refuse; approver independence is what makes a gate evidence of a decision.", implications: "Approver \u2260 assignee/executor; `decided_by_kind`; dual control on gates; sole active-human tenant may record `self_approval=allowed` on a governance gate via `sole_holder_waiver`; destructive floor untouched." },
+        { id: "AP-04", statement: "A change to a procedure, prompt, job or code path needs a frozen instrument, a version pin and a noise band before adoption.", rationale: "Trust comes from instruments, not confidence; an unmeasured change is a preference and a moving baseline makes improvement unfalsifiable.", implications: "Eval/benchmark version pin, held-out case, noise band and sign-off for each config subject (procedure, prompt, job, role, code); baselines recorded before transitions; adoption is dated." },
       ],
       profile: {
         name: "Tailored ADM profile · software delivery",
@@ -6003,7 +6004,7 @@ window.installV2 = function (api, enterprise) {
         psa: "13 artefact types mandatory at inception",
         hld: "24 artefact types mandatory by phase C",
         sd: "18 artefact types mandatory by phase E",
-        contracts: "SAW (A) · delivery contract (F) · statement of intent (completion) · request for architecture (H)",
+        contracts: "SAW (A) · delivery contract (F) · statement of intent (G) · request for architecture (H)",
         adopted: "2026-11-12 · Architecture Board decision BD-01",
       },
       board: {
@@ -6049,7 +6050,7 @@ window.installV2 = function (api, enterprise) {
         { id: "SAW-01", kind: "Statement of Architecture Work", phase: "A", version: "v2", state: "Approved", owner: "programme architect", reviewer: "architecture forum", body: "assignment, scope, responsibilities, acceptance criteria" },
         { id: "BC-01", kind: "Business contract", phase: "B", version: "v1", state: "Draft", owner: "domain architect", reviewer: "Architecture Board", body: "business architecture delivered, review method" },
         { id: "DC-01", kind: "Delivery contract", phase: "F", version: "v1", state: "Not requested", owner: "programme manager", reviewer: "asset owner", body: "delivery commitments and compliance method" },
-        { id: "SI-01", kind: "Statement of intent", phase: "completion", version: "—", state: "Not requested", owner: "asset owner", reviewer: "Architecture Board", body: "intended use, ownership, measures of effectiveness" },
+        { id: "SI-01", kind: "Statement of intent", phase: "G", version: "—", state: "Not requested", owner: "asset owner", reviewer: "Architecture Board", body: "intended use, ownership, measures of effectiveness" },
         { id: "RAW-01", kind: "Request for Architecture Work", phase: "H", version: "—", state: "None", owner: "business sponsor", reviewer: "Design Board", body: "further architecture work with a Lean Canvas" },
       ],
       artifacts: [
@@ -6124,7 +6125,7 @@ window.installV2 = function (api, enterprise) {
       ],
       boardDecisions: [
         { id: "BD-01", decision: "Adopt the tailored ADM profile", evidence: "profile v1 · phased A–H · contract kinds", state: "Approved" },
-        { id: "BD-02", decision: "Approve principles catalog v3", evidence: "P-01…P-06 with rationale and implications", state: "Approved" },
+        { id: "BD-02", decision: "Approve principles catalog v3", evidence: "AP-11, AP-17, AP-10, AP-20, AP-03, AP-04 with rationale and implications", state: "Approved" },
         { id: "BD-03", decision: "Commission the T9 solution architecture", evidence: "SAW-01 · scope and acceptance", state: "Approved" },
         { id: "BD-04", decision: "Accept waiver W-01 for T13", evidence: "asset owner acceptance · review 2027-01-15", state: "Approved" },
       ],
@@ -7775,6 +7776,283 @@ window.installV2 = function (api, enterprise) {
         : B(`${completionPct}%`, completionPct === 100 ? "green" : "amber"),
     );
 
+    /* ----------------------------------------------------- Programme hierarchy */
+    const hierarchy = PORTFOLIO && PORTFOLIO.programmeHierarchy
+      ? PORTFOLIO.programmeHierarchy(
+          {
+            programme: live.programme || {},
+            msp: Object.assign({}, live.msp || {}, {
+              tranches: list((live.msp || {}).tranches).length
+                ? (live.msp || {}).tranches
+                : list(mspSource().tranches),
+              wbs_nodes: list((live.msp || {}).wbs_nodes).length
+                ? (live.msp || {}).wbs_nodes
+                : list(mspSource().wbs),
+              hierarchy: (live.msp || {}).hierarchy || undefined,
+            }),
+            work: live.work || {},
+          },
+          issues,
+        )
+      : null;
+    const hPhaseText = (counts) => {
+      const parts = [];
+      ["Open", "Claimed", "In review", "Completed", "Not planned"].forEach((word) => {
+        const count = Number((counts && counts[word]) || 0);
+        if (count > 0) parts.push(`${word} ${pfNum(count)}`);
+      });
+      return parts.length ? parts.join(" · ") : "no linked issues";
+    };
+    const hProjectRow = (project) => {
+      const key = project.key || project.id || "project";
+      const projectCell =
+        project.id != null && project.id !== ""
+          ? `<a class="e-project-link" href="#projects/${E(project.id)}"><strong>${E(key)}</strong></a>`
+          : `<strong>${E(key)}</strong>`;
+      const gapBits = [];
+      if (project.gaps && project.gaps.noWorkPackages) gapBits.push("no work packages");
+      if (project.gaps && project.gaps.workPackagesWithoutIssue) {
+        gapBits.push(
+          `${pfNum(project.gaps.workPackagesWithoutIssue)} work package${
+            project.gaps.workPackagesWithoutIssue === 1 ? "" : "s"
+          } with no issue`,
+        );
+      }
+      const status = pfStatus(project.status);
+      const wpText = !project.workPackagesTotal
+        ? "no work packages"
+        : `${pfNum(project.workPackagesAccepted)}/${pfNum(project.workPackagesTotal)} accepted`;
+      const wpSmall = project.workPackagesTotal
+        ? `<small>${pfNum(project.workPackagesOpen)} open</small>`
+        : "";
+      let evidenceCell;
+      if (!project.workPackagesTotal) {
+        evidenceCell = "no work packages";
+      } else if (!project.measured || !project.progress) {
+        evidenceCell = "unmeasured";
+      } else {
+        const prog = project.progress;
+        const extras = [];
+        if (prog.scenarios && prog.scenarios.total != null) {
+          extras.push(
+            `${pfNum(prog.scenarios.evidenced)}/${pfNum(prog.scenarios.total)} scenarios evidenced`,
+          );
+        }
+        if (prog.specs && prog.specs.total != null) {
+          extras.push(`${pfNum(prog.specs.authored)}/${pfNum(prog.specs.total)} specs authored`);
+        }
+        if (prog.unproven) extras.push(`${pfNum(prog.unproven)} unproven`);
+        if (prog.inconsistent) extras.push(`${pfNum(prog.inconsistent)} inconsistent`);
+        evidenceCell = `<span data-pf-hierarchy-evidence="${E(key)}">${pfNum(
+          prog.done,
+        )}/${pfNum(prog.total)} evidenced</span> · ${E(prog.state)}${
+          extras.length ? `<small>${E(extras.join(" · "))}</small>` : ""
+        }`;
+      }
+      return `<tr data-pf-hierarchy-project="${E(key)}"><td>${projectCell}<small class="muted">${E(
+        project.name || "",
+      )}</small>${
+        gapBits.length ? `<small class="muted">gaps: ${E(gapBits.join(", "))}</small>` : ""
+      }</td><td>${B(
+        project.status || "no status",
+        status === "active" ? "green" : status === "paused" || status === "draft" ? "amber" : "",
+      )}</td><td>${
+        project.unassigned ? "Unassigned" : `T${E(project.tranche)}`
+      }</td><td>${E(wpText)}${wpSmall}</td><td>${evidenceCell}</td><td><small>${E(
+        hPhaseText(project.issueCounts),
+      )}</small></td></tr>`;
+    };
+    const hProjectDetail = (project) => {
+      if (!project.workPackages.length) return "";
+      const key = project.key || project.id || "";
+      const openAttr = project.workPackages.length <= 5 ? " open" : "";
+      const items = project.workPackages
+        .map((wp) => {
+          let cardText = "no card";
+          if (wp.card_id != null) {
+            if (wp.cardProgress && wp.cardProgress.measured) {
+              cardText = `card ${pfNum(wp.cardProgress.done)}/${pfNum(
+                wp.cardProgress.total,
+              )} ${wp.cardProgress.state}`;
+            } else {
+              cardText = "card unmeasured";
+            }
+          }
+          const issueText = wp.issues.length
+            ? wp.issues
+                .map((issue) => {
+                  const href = pfIssueLink(issue);
+                  const number = `#${E(issue.number)}`;
+                  const anchor = href
+                    ? `<a href="${E(href)}" target="_blank" rel="noopener">${number} ↗</a>`
+                    : number;
+                  return `${anchor} <small>(${E(issue.phase)})</small>`;
+                })
+                .join(" · ")
+            : "no issue";
+          return `<li data-pf-hierarchy-wp="${E(wp.id || "")}"><strong>${E(
+            wp.title || "(untitled work package)",
+          )}</strong> · WBS <span class="mono">${E(wp.status)}</span> · ${E(
+            cardText,
+          )} · ${issueText}</li>`;
+        })
+        .join("");
+      return `<tr data-pf-hierarchy-detail="${E(key)}"><td colspan="6"><details${openAttr}><summary>${pfNum(
+        project.workPackages.length,
+      )} work package${project.workPackages.length === 1 ? "" : "s"} — ${pfNum(
+        project.workPackagesAccepted,
+      )} accepted, ${pfNum(
+        project.workPackagesOpen,
+      )} open</summary><ul class="pf-list">${items}</ul></details></td></tr>`;
+    };
+    const hTrancheGroup = (bucket) => {
+      const marker = bucket.unassigned ? "unassigned" : String(bucket.number);
+      const t = bucket.totals;
+      const metaBits = [];
+      if (bucket.state) metaBits.push(`<span class="mono">${E(bucket.state)}</span>`);
+      if (bucket.review_at) {
+        metaBits.push(`<small class="muted">review ${E(pfDate(bucket.review_at))}</small>`);
+      }
+      const head = `<h3>${E(
+        bucket.name || (bucket.unassigned ? "Unassigned" : `Tranche ${bucket.number}`),
+      )}</h3>${
+        bucket.number != null ? `<small class="mono muted">T${E(bucket.number)}</small>` : ""
+      }${metaBits.join(" · ")}${
+        bucket.projects.length
+          ? B(
+              `${pfNum(t.projects)} project${t.projects === 1 ? "" : "s"} · ${pfNum(
+                t.workPackages,
+              )} WP`,
+            )
+          : ""
+      }`;
+      const summary = bucket.projects.length
+        ? `<p class="muted" data-pf-hierarchy-tranche-summary="${E(marker)}"><small>${pfNum(
+            t.workPackagesAccepted,
+          )}/${pfNum(t.workPackages)} work packages accepted · ${pfNum(
+            t.measuredProjects,
+          )}/${pfNum(t.projects)} projects measured${
+            t.workPackagesWithoutIssue
+              ? ` · ${pfNum(t.workPackagesWithoutIssue)} work packages with no issue`
+              : ""
+          }</small></p>`
+        : "";
+      const rows = bucket.projects
+        .map((project) => [hProjectRow(project), hProjectDetail(project)].filter(Boolean))
+        .flat();
+      const body = bucket.projects.length
+        ? table(
+            [
+              "Project",
+              "Status",
+              "Tranche",
+              "Work packages",
+              "Evidence progress",
+              "Linked issues",
+            ],
+            rows,
+          )
+        : note("No project in this tranche bucket.");
+      return `<div class="pf-group" data-pf-hierarchy-tranche="${E(
+        marker,
+      )}"><div class="pf-group-head">${head}</div>${summary}${body}</div>`;
+    };
+    const hierarchyBody = (() => {
+      if (!hierarchy) {
+        return note("The pure portfolio module is not loaded; the programme hierarchy is not rendered.");
+      }
+      const h = hierarchy;
+      const tot = h.totals;
+      let evidenceSummary;
+      if (tot.workPackages === 0) {
+        evidenceSummary = "Evidence progress: no work packages.";
+      } else if (tot.evidenceTotal === 0 || tot.measuredProjects === 0) {
+        evidenceSummary = `Evidence progress: unmeasured (${pfNum(
+          tot.unmeasuredProjects,
+        )} of ${pfNum(tot.projects)} projects unmeasured; ${pfNum(
+          tot.projectsWithoutWorkPackages,
+        )} projects with no work packages).`;
+      } else {
+        evidenceSummary = `Evidence progress: ${pfNum(tot.evidenceDone)} / ${pfNum(
+          tot.evidenceTotal,
+        )} work packages across ${pfNum(tot.measuredProjects)} of ${pfNum(
+          tot.projects,
+        )} measured projects; ${pfNum(tot.unmeasuredProjects)} unmeasured; ${pfNum(
+          tot.projectsWithoutWorkPackages,
+        )} projects with no work packages; ${pfNum(
+          tot.workPackagesWithoutIssue,
+        )} work packages with no issue${
+          tot.unassignedProjects
+            ? `; ${pfNum(tot.unassignedProjects)} project${
+                tot.unassignedProjects === 1 ? "" : "s"
+              } unassigned`
+            : ""
+        }.`;
+      }
+      const summary = `<div data-pf-hierarchy-summary><p><strong>${pfNum(
+        tot.tranches,
+      )} tranche${tot.tranches === 1 ? "" : "s"} · ${pfNum(tot.projects)} project${
+        tot.projects === 1 ? "" : "s"
+      } · ${pfNum(tot.workPackages)} work package${
+        tot.workPackages === 1 ? "" : "s"
+      } (${pfNum(tot.workPackagesAccepted)} accepted, ${pfNum(
+        tot.workPackagesOpen,
+      )} open) · ${pfNum(tot.gaps)} gap${tot.gaps === 1 ? "" : "s"}</strong></p><p class="muted" data-pf-hierarchy-evidence-summary>${E(
+        evidenceSummary,
+      )}</p></div>`;
+      const groups = h.tranches.length
+        ? h.tranches.map(hTrancheGroup).join("")
+        : note(
+            tot.projects
+              ? "No tranche is recorded for the published projects."
+              : "No project or tranche is published in the snapshot; the hierarchy and progress are unmeasured.",
+          );
+      const gapList = `<ul class="pf-list">${h.gapClasses
+        .map(
+          (cls) =>
+            `<li data-pf-hierarchy-gap="${E(cls.key)}"><strong>${E(cls.label)}</strong>: ${pfNum(
+              cls.count,
+            )}${
+              cls.count && cls.samples.length
+                ? ` <small class="muted">samples: ${E(cls.samples.join(", "))}${
+                    cls.count > cls.samples.length
+                      ? ` (+${pfNum(cls.count - cls.samples.length)} more)`
+                      : ""
+                  }</small>`
+                : ""
+            }</li>`,
+        )
+        .join("")}</ul>`;
+      const gaps = `${
+        tot.gaps === 0
+          ? note(
+              "No hierarchy gap: every project has a tranche, every work package has an issue, and no issue or label is orphaned.",
+            )
+          : ""
+      }${gapList}`;
+      return `${summary}${groups}${pfGroup(
+        "hierarchy-gaps",
+        "Gaps",
+        B(
+          tot.gaps ? `${pfNum(tot.gaps)} gap${tot.gaps === 1 ? "" : "s"}` : "none",
+          tot.gaps ? "amber" : "green",
+        ),
+        gaps,
+      )}`;
+    })();
+    const hierarchyPanel = `<section class="e-panel" data-pf="hierarchy"><div class="e-panel-head"><h2>${E(
+      "Programme progress — tranche → project → work package",
+    )}</h2>${
+      hierarchy
+        ? B(
+            hierarchy.totals.gaps
+              ? `${pfNum(hierarchy.totals.gaps)} gap${hierarchy.totals.gaps === 1 ? "" : "s"}`
+              : "no gaps",
+            hierarchy.totals.gaps ? "amber" : "green",
+          )
+        : ""
+    }</div><div class="v2-panel-body">${hierarchyBody}</div></section>`;
+
     /* ------------------------------------------------------------------ Issues */
     const issueTable = (rows) =>
       table(
@@ -8551,16 +8829,16 @@ window.installV2 = function (api, enterprise) {
 
     return `<div class="page enterprise">${heading(
       "Portfolio",
-      "The conveyor programme's duration, completion, portfolio-level issues and action items, read from the published snapshot.",
+      "The conveyor programme's duration, completion, tranche → project → work package progress, portfolio-level issues and action items, read from the published snapshot.",
       `${route("Plan & WBS", "plan", "", "board")}${route("Projects", "projects", "", "projects")}`,
       "PORTFOLIO & PLAN",
     )}${consoleRibbon(
 
       `The published programme snapshot${
         programme.name ? ` · ${E(programme.name)}` : ""
-      }: duration, completion, portfolio issues and action items.`,
+      }: duration, completion, programme hierarchy progress, portfolio issues and action items.`,
       projectRows.length > 0,
-    )}${unknownProgramme}${provenanceBlock}${durationPanel}${completionPanel}${issuesPanel}${actionsPanel}</div>`;
+    )}${unknownProgramme}${provenanceBlock}${durationPanel}${completionPanel}${hierarchyPanel}${issuesPanel}${actionsPanel}</div>`;
 
   }
 
@@ -13461,7 +13739,7 @@ window.installV2 = function (api, enterprise) {
       const rows = F.drafts.map((d) =>
         `<div class="v2-step"><span class="n">${d.state === "Unpublished" ? "!" : d.state === "Review" ? "…" : "✓"}</span><span class="grow"><strong>${E(d.asset)}</strong><small>depends on ${E(d.depends)} · ${E(d.state)}</small></span>${B(d.state, d.state === "Unpublished" ? "amber" : "green")}</div>`
       ).join("");
-      content = panel("Dependency status", `${rows}${note("An authored catalogue is measured by use: drafts accepted vs rejected, revisions per artefact, time from intake to first published job. An asset no procedure uses is retired (P10).")}`, B("1 blocker", "amber"));
+      content = panel("Dependency status", `${rows}${note("An authored catalogue is measured by use: drafts accepted vs rejected, revisions per artefact, time from intake to first published job. An asset no procedure uses is retired (AP-09).")}`, B("1 blocker", "amber"));
     }
     return `<div class="page enterprise">${heading("Authoring", "A tenant supplies chat input and documents; the conveyor drafts every tenant-scoped asset behind a review gate.", `${route("Procedures", "procedures", "", "flow")}${route("Organisation", "organisation", "", "layers")}`, "PROCEDURES & AUTHORING")}${ribbon("V2 tenant asset authoring (D55): intake queue, dependency-ordered asset drafts, review/publish gates and the authoring instruments. Proposed in T17.")}${tabs(["Intake queue", "Draft catalogue", "Review & publish", "Dependency status"], tab, "authoring")}${content}</div>`;
   }
@@ -13871,7 +14149,7 @@ window.installV2 = function (api, enterprise) {
         `<tr><td class="mono">${E(t.key)}@${t.version}</td><td>${B(v.probe[t.key] === "failed" ? "failed" : t.probe, v.probe[t.key] === "failed" ? "bad" : t.probe === "green" ? "green" : "amber")}</td><td>${v.probe[t.key] === "failed" ? note("New runs unbind (409 tool_not_ready); in-flight runs finish.", "bad") : "<small>Read-only health probe</small>"}</td><td>${button(v.probe[t.key] === "failed" ? "Restore probe" : "Simulate probe failure", "probe", `data-key="${t.key}"`, "small", "replay")}</td></tr>`
       ).join("");
       content =
-        panel("Health probes", `${table(["Toolkit", "Probe", "Effect", "Action"], [rows])}${note("Every published tool has a <span class='mono'>tools.probe</span> (read-only). A probe failure unbinds the tool from new runs; in-flight runs finish. A schema-drift signature opens a kata, not a silent retry.")}${note("A tool with zero calls over one programme cycle is flagged and retired (P10).")}`, B("per toolkit", "green"));
+        panel("Health probes", `${table(["Toolkit", "Probe", "Effect", "Action"], [rows])}${note("Every published tool has a <span class='mono'>tools.probe</span> (read-only). A probe failure unbinds the tool from new runs; in-flight runs finish. A schema-drift signature opens a kata, not a silent retry.")}${note("A tool with zero calls over one programme cycle is flagged and retired (AP-09).")}`, B("per toolkit", "green"));
     } else if (tab === "BYO import") {
       content =
         `<div class="v2-split"><div>${panel("OpenAPI toolkit", `${kv([["Document", "OpenAPI 3.1"], ["Effect class", "default read; per operation"], ["Destination", "tenant-allowlisted base URL"], ["Credential", "sealed profile by alias"], ["Publication", "tenant-admin approval + contract test"]])}${button("Import as a draft toolkit", "byo-import", "", "small", "plus")}`)}</div><div>${panel("Remote MCP server", `${kv([["Endpoint", "streamable-HTTP MCP"], ["Discovery", "binding-scoped"], ["Exposure", "only the bound subset"], ["Credential", "sealed profile by alias"], ["Promotion", "a kata/development project with platform review"]])}${button("Import as a draft MCP binding", "byo-import", "", "small", "plus")}`)}</div></div>` +

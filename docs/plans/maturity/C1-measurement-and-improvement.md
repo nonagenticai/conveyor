@@ -130,14 +130,21 @@ not a single feature.
 `metric_reconciliation`. There is **no `metric` table and no stored metric**: the metrics are
 computed at read time from these ledgers (D37).
 
-**Proposed (not built; the name is the plan's).** `improvement_baseline` — one row per (tenant,
-configuration subject kind + ref, instrument version) carrying the baseline measurement, the noise
-band, the held-out split digest, the pinned configuration refs and the `metric_threshold` version.
-It is proposed because today a baseline is per instrument (a promoted benchmark run, an eval
-baseline run) and per kata, and no single row names *the process-performance baseline of this
-configuration subject*. **C1-D1 must first prove the live schema cannot express it by composition;
-if it can, C1 adds no row.** Any migration that adds it is forward-only and numbered from
-`ls migrations/` at build, never assumed.
+**Built (decision 0042, Option A — owner choice 2026-12-22).** `improvement_baseline` —
+`migrations/0250_improvement_baseline.sql` — one row per (tenant, configuration subject kind +
+ref, instrument version), versioned per tenant and subject (`version`, append-only; an earlier
+version is never updated), carrying the baseline measurement, the noise band, the held-out split
+digest, the pinned configuration refs, the pinned `metric_threshold` (`threshold_level`,
+`threshold_version`) and the reasoning/source evidence. It exists because the C1-D1 composition
+proof failed: at the decision pack measurement (2026-12-22) no single existing row named *the
+process-performance baseline of this configuration subject* across all six subjects —
+`benchmark_run.subject_kind` and `eval.subject_kind` cover `process` only, while `kata`'s
+`target_surface` covers procedure/prompt/knowledge/tool/job_config/code with
+`instrument_version_id` pinned to `eval_version` (its composition path records noise band and
+threshold version in `prediction_payload` and pins `base_ref`, but only on a kata's own
+surfaces), so roles, jobs and processes had no typed baseline row (decision pack §2). The
+existing instruments remain the measurement sources and no metric is stored (D37). The migration
+is forward-only and was numbered from `ls migrations/` at build (0250).
 
 ## 7. Actions
 
@@ -145,10 +152,11 @@ if it can, C1 adds no row.** Any migration that adds it is forward-only and numb
 `benchmark_runs.*`, `kata.*`, `procedures.*`, `processes.*`, `jobs.*`, `job_bindings.*`,
 `prompt_recipes.*`, `prompt_audits.*`, `tools.*`, `decisions.*`, `ladder.*`, `approvals.*`.
 
-**Proposed names (planned; no handler claimed).** `improvements.baseline_upsert`,
-`improvements.baseline_get`, `improvements.baseline_list` — only if C1-D1 proves the proposed row
-is needed. They would declare existing scopes (`evals:read`/`evals:write` or `kata:read`/
-`kata:write`) and add no private path.
+**Built names (decision 0042, Option A).** `improvements.baseline_upsert`,
+`improvements.baseline_get`, `improvements.baseline_list` — handlers over `improvement_baseline`
+(`crates/actions/src/improvements.rs`, store `crates/store/src/improvements.rs`) declaring
+existing scopes (`kata:write` for upsert, `kata:read` for get/list) and adding no private path.
+The Rust compile/lint verdict and the live migration are pending preflight/deploy.
 
 The loop is a **consumer of the public action registry** (S18 decision 1, S20): a C1 job invokes
 the same actions a person does; it never reads a held-out case, writes a case verdict, or runs a

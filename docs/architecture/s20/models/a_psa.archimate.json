@@ -36,10 +36,10 @@
     {"key": "r-08", "kind": "composition", "source": "ac-climbs", "target": "ac-compare"},
     {"key": "r-09", "kind": "composition", "source": "ac-climbs", "target": "ac-stall"},
     {"key": "r-10", "kind": "composition", "source": "ac-climbs", "target": "ac-regrade"},
-    {"key": "r-11", "kind": "composition", "source": "ac-climbs", "target": "ac-state"},
+    {"key": "r-11", "kind": "access", "source": "ac-climbs", "target": "ac-state"},
     {"key": "r-12", "kind": "triggering", "source": "ac-round", "target": "ac-driver"},
     {"key": "r-13", "kind": "serving", "source": "ac-compare", "target": "ac-mcnemar"},
-    {"key": "r-14", "kind": "access", "source": "ac-state", "target": "node-postgres"}
+    {"key": "r-14", "kind": "association", "source": "ac-state", "target": "node-postgres"}
   ],
   "views": [
     {

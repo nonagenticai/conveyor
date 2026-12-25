@@ -1,0 +1,18 @@
+{
+  "scenario": "readiness-endpoints-live",
+  "issue": 1917,
+  "checked_at": "2026-12-22T18:01:23Z",
+  "commands": [
+    "ssh <control-plane from KEYBIND_LIVE_SSH> sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n conveyor get deploy conveyor -o jsonpath='{.status.readyReplicas}/{.status.replicas}'",
+    "curl -sS -o /dev/null -w '%{http_code}' https://conveyor.nonagentic.ai/health"
+  ],
+  "observed": {
+    "ready_replicas": "2/2",
+    "health_http_code": "200"
+  },
+  "expected": {
+    "ready_replicas": "2/2",
+    "health_http_code": "200"
+  },
+  "result": "ok"
+}

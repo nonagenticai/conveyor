@@ -1,0 +1,18 @@
+{
+  "_note": "WP-PRICE default proposal/contract document templates, installed idempotently by seed_catalogue (version 1 only; an existing tenant version is never overwritten). The template body placeholders are composed by opportunity.step_document from the opportunity and its crm_lead card.",
+  "version": 1,
+  "templates": [
+    {
+      "template_key": "proposal.default",
+      "template_kind": "proposal",
+      "title": "Default proposal template",
+      "body_template": "# Proposal\n\nPrepared for {{opportunity.name}}.\n"
+    },
+    {
+      "template_key": "contract.default",
+      "template_kind": "contract",
+      "title": "Default contract template",
+      "body_template": "# Contract\n\nTerms for {{opportunity.name}}.\n"
+    }
+  ]
+}

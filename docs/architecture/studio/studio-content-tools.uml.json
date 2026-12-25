@@ -1344,6 +1344,7 @@
   "views": [
     {
       "key": "view-studio-components",
+      "artifact_type_key": "component_diagram",
       "kind": "uml_diagram",
       "name": "STUDIO \u2014 Content studio component surface",
       "meta": {
@@ -1504,6 +1505,7 @@
     },
     {
       "key": "view-decks-render-sequence",
+      "artifact_type_key": "sequence_diagram",
       "kind": "uml_diagram",
       "name": "STUDIO \u2014 decks.render run",
       "meta": {
@@ -1589,6 +1591,7 @@
     },
     {
       "key": "view-media-job-sequence",
+      "artifact_type_key": "sequence_diagram",
       "kind": "uml_diagram",
       "name": "STUDIO \u2014 media job and its artefacts read path",
       "meta": {
@@ -1723,6 +1726,7 @@
     },
     {
       "key": "view-speech-document-sequence",
+      "artifact_type_key": "sequence_diagram",
       "kind": "uml_diagram",
       "name": "STUDIO \u2014 produce.speech document path",
       "meta": {
@@ -1828,6 +1832,7 @@
     },
     {
       "key": "view-transcribe-document-sequence",
+      "artifact_type_key": "sequence_diagram",
       "kind": "uml_diagram",
       "name": "STUDIO \u2014 media.transcribe document path",
       "meta": {
@@ -1951,6 +1956,7 @@
     },
     {
       "key": "view-record-job-sequence",
+      "artifact_type_key": "sequence_diagram",
       "kind": "uml_diagram",
       "name": "STUDIO \u2014 record_browser / run_gherkin job path",
       "meta": {
@@ -2096,6 +2102,7 @@
     },
     {
       "key": "view-redesign-sequence",
+      "artifact_type_key": "sequence_diagram",
       "kind": "uml_diagram",
       "name": "STUDIO \u2014 produce.redesign typed-output path",
       "meta": {

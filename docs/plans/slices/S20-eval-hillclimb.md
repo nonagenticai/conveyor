@@ -1,7 +1,7 @@
 ---
 slice: S20
 title: Eval hillclimb
-status: built
+status: unproven
 depends_on: [S19]
 spec_sections: ["§3 D26", "§5.7", "§6", "§8 S20"]
 adds_tables: [eval_climb]
@@ -30,6 +30,12 @@ parity_ids: PENDING-S0   # net-new: this slice ports no old surface, so S0 has n
 # S20 — Eval hillclimb
 
 Programme project: S20 · issues #24
+
+> **Measured status `unproven` (reopened).** P1 `S20-review` cites an unpublished delegation (the
+> governed repair was refused 409), and P2 output provenance is unrecorded for all 34 outputs
+> (#2918). The published closure review also keeps `project_in_unauthorised_tranche:S20` (P0,
+> awaiting sponsoring-group authorisation of tranche 9) open. `S20-eval-gate` passes; the project
+> closes only when P1 and P2 pass.
 
 ## 1. Objective
 

@@ -66,10 +66,10 @@ Feature: MCP task surface
 
 | @verify | Verify |
 |---|---|
-| `svc-43.1` | `cargo test -p conveyor-actions --test mcp_tasks_contract` |
-| `svc-43.2` | `cargo test -p conveyor-actions --test agent_run_resolved` |
-| `svc-43.3` | `cargo test -p conveyor-actions --test mcp_meta` |
-| `svc-43.4` | `cargo test -p conveyor-actions --test parity_http_mcp` |
+| `svc-43.1` | `cargo test -p conveyor-actions --test integration mcp_tasks_contract` |
+| `svc-43.2` | `cargo test -p conveyor-actions --test integration agent_run_resolved` |
+| `svc-43.3` | `cargo test -p conveyor-actions --test integration mcp_meta` |
+| `svc-43.4` | `cargo test -p conveyor-actions --test integration parity_http_mcp` |
 
 ## INVEST
 
@@ -86,10 +86,10 @@ Feature: MCP task surface
 
 | @verify | Evidence | Verify passed at PR head |
 |---|---|---|
-| `svc-43.1` | one run on the shared path, updates streamed | `cargo test -p conveyor-actions --test mcp_tasks_contract` |
-| `svc-43.2` | task input request and one approval row | `cargo test -p conveyor-actions --test agent_run_resolved` |
-| `svc-43.3` | refusal, no run | `cargo test -p conveyor-actions --test mcp_meta` |
-| `svc-43.4` | identity refusal, no task | `cargo test -p conveyor-actions --test parity_http_mcp` |
+| `svc-43.1` | one run on the shared path, updates streamed | `cargo test -p conveyor-actions --test integration mcp_tasks_contract` |
+| `svc-43.2` | task input request and one approval row | `cargo test -p conveyor-actions --test integration agent_run_resolved` |
+| `svc-43.3` | refusal, no run | `cargo test -p conveyor-actions --test integration mcp_meta` |
+| `svc-43.4` | identity refusal, no task | `cargo test -p conveyor-actions --test integration parity_http_mcp` |
 
 Invariant proved: **INV-SVC-5** (no second run engine) and **INV-SVC-7** (an approval, never an
 MCP-side decision). No fourth surface: the contract is the same registry action.

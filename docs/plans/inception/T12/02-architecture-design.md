@@ -39,9 +39,9 @@ Its only writes are fixtures and the actions under test.
 
 **D1 — Drive the action registry, not HTTP.** The harness calls `conveyor_actions::invoke`, following `apps/server/tests/organisation_gate.rs:1`. Alternative: a black-box HTTP suite. Consequence: registry, wire and store proved in one process; UI not.
 
-**D2 — One ordered scenario per part on one seeded tenant; no loop table.** Assertions join project → `wbs_node` → card → run → `runner_artefact` → approval → `audit_event`. Alternative: independent tests; a `loop_run` aggregate. Consequence: observable transitions; P1 holds by construction; P10 cannot pass until a conveyor-side budget refusal exists (the analysis records `budget_exceeded` absent); a missing join is a finding.
+**D2 — One ordered scenario per part on one seeded tenant; no loop table.** Assertions join project → `wbs_node` → card → run → `runner_artefact` → approval → `audit_event`. Alternative: independent tests; a `loop_run` aggregate. Consequence: observable transitions; AP-11 holds by construction; AP-09 cannot pass until a conveyor-side budget refusal exists (the analysis records `budget_exceeded` absent); a missing join is a finding.
 
-**D3 — Budget is derived, never stored.** P10 sums `inference_call` at call grain with a pinned price version. Alternative: stored cost. Consequence: exposes the absent refusal rather than masking it.
+**D3 — Budget is derived, never stored.** AP-09 sums `inference_call` at call grain with a pinned price version. Alternative: stored cost. Consequence: exposes the absent refusal rather than masking it.
 
 **D4 — Live halves are separate, visibly blocked tests.** Not-run with #8, never skipped. Alternative: a pretending test. Consequence: honest evidence while #8 is open.
 
@@ -78,12 +78,12 @@ No test is claimed to pass; a grep is not evidence.
 
 | Principle | Application |
 |---|---|
-| P1 one record per fact | joins owner rows; no loop store |
-| P2 rule → laya → generation → human | asserts L0/L1/L3 rows; L2 has no transition |
-| P3 / P4 | card, action, evidence; the executor never approves its own work |
-| P9 / P10 | every call ledgered and budgeted; zero new tables and migrations |
+| AP-11 one record per fact | joins owner rows; no loop store |
+| AP-01 rule → laya → generation → human | asserts L0/L1/L3 rows; L2 has no transition |
+| AP-02 / AP-03 | card, action, evidence; the executor never approves its own work |
+| AP-08 / AP-09 | every call ledgered and budgeted; zero new tables and migrations |
 
-**Requirements:** R1 loop (§12, §9.4); R2 audit (§8.5); R3 budget (§7.5); R4 benefit (§8.3); R5 no second store (§10.1, P1).
+**Requirements:** R1 loop (§12, §9.4); R2 audit (§8.5); R3 budget (§7.5); R4 benefit (§8.3); R5 no second store (§10.1, AP-11).
 
 **Stakeholder map** (R responsible, A accountable, C consulted, I informed).
 

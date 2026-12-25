@@ -1,6 +1,6 @@
 ---
 document: merqi/M8/strategy-capability
-version: 1
+version: 2
 status: active
 project: M8
 category: project-brief
@@ -53,7 +53,9 @@ Each element is a governed conveyor document with a version, written through the
 `documents.publish` / `documents.get` / `documents.list`. A strategy set is one set document
 plus its claims and brand identity for one subject tenant; the strategy documents are created
 with no output-standard category (`category` null) and M8 adds no category to
-`seed/output-standard.json`.
+`seed/output-standard.json`. (The strategic-architecture categories `business-model-canvas`,
+`target-operating-model` and `go-to-market` were added later, on 2026-12-22; M8's strategy
+documents still carry no category.)
 
 ## Design
 
@@ -73,7 +75,8 @@ with no output-standard category (`category` null) and M8 adds no category to
   carry the guarded `REVOKE UPDATE, DELETE` block in `scripts/grants-runtime.sql`.
 - Document categories: M8 adds no category to `seed/output-standard.json`; the strategy documents
   are created with no category and are governed through document revisions and the publish
-  approval gate rather than a programme template.
+  approval gate rather than a programme template. (The strategic categories were added later, on
+  2026-12-22; M8's documents remain uncategorised.)
 
 ### Evidence citation
 
@@ -148,3 +151,118 @@ with no output-standard category (`category` null) and M8 adds no category to
 | related | #2779 | this combined lane: studio roadmap + M8 plan/row + strategy capability |
 | plan | [V2-ROADMAP.md](../V2-ROADMAP.md) | the studio roadmap and the split definition of usable for strategy and marketing |
 | index | [00-INDEX.md](../00-INDEX.md) | the merqi programme pack index |
+
+
+## Local implementation — WP-IGC: ICP/profiling and GTM strategy artefacts
+
+Status: local source only — **preflight pending**; **live-pending**. No live ICP profile, persona,
+segment, evidence read or strategy artefact is written or claimed. The M8 strategy capability
+above remains as shipped (#2779 / PR #2849); this work package adds the evidence-backed ICP and
+strategic-artefact surfaces locally and records the G8 read gap honestly.
+
+- **Migration** `migrations/0259_icp_gtm_campaign_management.sql`: expand-only, six new
+  tenant-scoped tables (`icp_profile`, `icp_persona`, `icp_segment`, `icp_claim_link`,
+  `strategy_artefact`, `strategy_artefact_claim`), additive `strategy_claim_tenant_id_key
+  UNIQUE (tenant_id, id)`, ENABLE + FORCE RLS with one `tenant_isolation` policy on each,
+  tenant-composite FKs, evidence source columns (`source_document_id NOT NULL` -> `document`),
+  monotonic `version` columns on profile/persona/segment/artefact, and a `CHECK` over the seven
+  strategic output-standard categories seeded 2026-12-22 (`business-model-canvas`,
+  `target-operating-model`, `go-to-market`, `three-horizon-planning`, `enterprise-continuum`,
+  `swot-balanced-scorecard`, `strategic-workshop-sequence`).
+- **Store** `crates/store/src/icp.rs` (profile/persona/segment/claim-link CRUD, typed
+  `IcpStoreError`, latest `analyse.icp` evidence query) and
+  `crates/store/src/strategy_artefact.rs` (`STRATEGIC_ARTEFACT_CATEGORIES`, artefact CRUD, claim
+  links, typed `StrategyArtefactStoreError`). `pub mod icp;` and `pub mod strategy_artefact;`
+  are registered in `crates/store/src/lib.rs`, and the 0259 migration ledger entry is in
+  `crates/store/src/migrate.rs`.
+- **Actions** (`crates/actions/src/strategy.rs`, all `kind = "internal"`,
+  `tenancy = "tenant"`):
+  - `strategy.icp_set`, `strategy.icp_get`, `strategy.icp_list` — evidence-backed, versioned ICP
+    profiles linked to a strategy set and to approved strategy claims of the same set.
+  - `strategy.persona_set`, `strategy.segment_set` — evidence-backed, versioned persona and
+    segment definitions under an ICP profile.
+  - `strategy.artefact_set`, `strategy.artefact_get`, `strategy.artefact_list` — one governed,
+    versioned record per (strategy set, one of the seven categories); the authored content stays
+    in the existing governed document store (`category` = the strategic category, `meta` carries
+    the artefact id, structure and cited claims) and is read/updated through
+    `documents.get` / `documents.update` revisions; the publish gate refuses while a cited claim
+    is unapproved.
+  - `strategy.icp_match` — deterministic profiling read over the tenant's existing `analyse.icp`
+    evidence documents (`meta.kind = 'icp'`, body or stored JSON bytes verified against the
+    recorded content hash); an absent evidence document is an explicit `measured: false` /
+    `evidence_state: "unmeasured"` result with a reason, and the closed input has no field for a
+    caller-supplied metric, score or summary.
+- **Claim and evidence rules**: every profile, persona, segment and artefact carries a cited
+  source document validated as active and published in the tenant (422 `source_missing` /
+  `source_unapproved`); a cited claim is validated with the canonical `strategy.claim_use`
+  approval holds (409 `claim_unapproved` naming the claim; 422 `claim_missing` for an absent or
+  foreign-set claim).
+- **Tests** `crates/actions/tests/icp_gtm.rs` (ICPGTM.1–ICPGTM.3; source-complete, runtime
+  verdict belongs to preflight/CI).
+- **Harness** `scripts/ci/tests/merqi_icp_gtm.sh` (ICPGTM.1–ICPGTM.3 + fail-closed negative
+  fixtures; offline, no network/clock/database).
+- **G8 status**: `docs/plans/merqi/M0/owner-vision-coverage.md` records the local read gap as
+  closed in source (locally built, preflight pending); deployed rendering and live reads remain
+  live-pending.
+
+### BDD delivery item (WP-IGC)
+
+As a strategy owner, I want evidence-backed ICP profiles, personas and segments plus governed
+strategy-artefact records and a deterministic ICP profiling read over existing `analyse.icp`
+evidence, so that strategy is authored and read as governed, versioned, tenant-isolated records
+grounded in approved claims without invented metrics.
+
+```gherkin
+Feature: ICP/profiling and GTM strategy artefacts are evidence-backed, governed and tenant-isolated
+
+  @verify=ICPGTM.1
+  Scenario: ICP profiles, personas and segments are evidence-backed, versioned and claim-gated
+    Given a strategy set, a published source document and a strategy claim
+    When strategy.icp_set, strategy.persona_set and strategy.segment_set are invoked
+    Then a missing or unapproved source is refused 422 and an unapproved claim is refused 409 claim_unapproved
+    And duplicate names refuse 409 and updates bump the version
+    And reads are tenant-scoped with FORCE RLS and tenant-composite FKs
+
+  @verify=ICPGTM.2
+  Scenario: strategy artefacts are governed documents for the seven strategic categories
+    Given a strategy set and approved and unapproved claims
+    When strategy.artefact_set/get/list are invoked
+    Then an unknown category is refused 422 and an unapproved claim is refused 409 before any write
+    And each of the seven categories stores one governed, versioned document linked by documents.get
+    And an update reuses the artefact and governed document with a bumped version
+
+  @verify=ICPGTM.3
+  Scenario: the ICP profiling read uses analyse.icp evidence and stays explicit when unmeasured
+    Given an ICP profile and no analyse.icp evidence document
+    When strategy.icp_match is invoked
+    Then the result is measured false and evidence_state unmeasured with a reason
+    And a caller-supplied metric field is refused 422 unknown_field
+    And with an analyse.icp evidence document the read matches segments and fit signals deterministically
+```
+
+#### INVEST Definition of Ready
+
+| Criterion | Evidence |
+|---|---|
+| Independent | Lands as migration 0259, `crates/store/src/icp.rs`, `crates/store/src/strategy_artefact.rs`, the `strategy.rs` action additions, `crates/actions/tests/icp_gtm.rs` and the harness; the store modules are registered in `crates/store/src/lib.rs`, the 0259 migration ledger entry is in `crates/store/src/migrate.rs`, and the strategy actions are registered in `docs/design/data/actions.json`. |
+| Negotiable | The outcomes are fixed by ICPGTM.1–ICPGTM.3; the action names (`strategy.icp_*`, `strategy.persona_set`, `strategy.segment_set`, `strategy.icp_match`, `strategy.artefact_*`) and table shape are settled in this design and may be revisited at review. |
+| Valuable | Closes the G8 strategy read gap in source and gives M8 real, evidence-backed, versioned ICP/persona/segment and strategic-artefact records without a second document store or invented metrics. |
+| Estimable | One migration (six tables + one additive key), two store modules, nine actions in `strategy.rs`, one test module and one offline harness; bounded by the existing strategy claim and document primitives. |
+| Small | One work package on the lane; no existing strategy action changes and `seed/output-standard.json` is read, never edited. |
+| Testable | `scripts/ci/tests/merqi_icp_gtm.sh` checks migration, actions, store, tests and docs offline with negative fixtures; `crates/actions/tests/icp_gtm.rs` binds ICPGTM.1–ICPGTM.3 (preflight pending). |
+
+#### Definition of Done (per scenario)
+
+| Scenario | Command | Result |
+|---|---|---|
+| ICPGTM.1 | `bash scripts/ci/tests/merqi_icp_gtm.sh ICPGTM.1` | pass locally; `crates/actions/tests/icp_gtm.rs` runtime/preflight pending |
+| ICPGTM.2 | `bash scripts/ci/tests/merqi_icp_gtm.sh ICPGTM.2` | pass locally; `crates/actions/tests/icp_gtm.rs` runtime/preflight pending |
+| ICPGTM.3 | `bash scripts/ci/tests/merqi_icp_gtm.sh ICPGTM.3` | pass locally; negative fixtures refused; live clauses live-pending |
+
+## Live clauses — WP-IGC (local source only)
+
+| Clause | State |
+|---|---|
+| A live tenant stores an ICP profile, personas and segments with approved claim links on a deployed build | live-pending |
+| A live strategy artefact is published through the existing document publish gate and refused while a cited claim is unapproved | live-pending |
+| A live `strategy.icp_match` reads a real `analyse.icp` evidence document on a deployed build | live-pending |

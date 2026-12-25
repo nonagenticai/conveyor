@@ -19,13 +19,12 @@
 //! destination is the typed `unconfigured(asr)` refusal. The row's top-level `model`, when
 //! present, is forwarded with the transcription request.
 //!
-//! **The credential.** The tenant's sealed `asr.token` is tried first (the canonical service
-//! credential), then `licence.token` for the ASR host's licence gate. The ASR host's gate
-//! resolves the tenant from the token itself and refuses an anonymous call: it reads the
-//! credential from `X-Tenant-Id: Bearer <token>` first and `Authorization` second (#410,
-//! measured 2026-11-19). The opened token is presented in both headers; an unsealed tenant is
-//! refused before any call, and a gate refusal stays a typed conveyor refusal rather than a
-//! passthrough 401/503.
+//! **The credential.** The tenant's sealed canonical `asr.token` is the only credential; there
+//! is no `licence.token` fallback. The ASR host's gate resolves the tenant from the token
+//! itself and refuses an anonymous call: it reads the credential from
+//! `X-Tenant-Id: Bearer <token>` first and `Authorization` second (#410, measured 2026-11-19).
+//! The opened token is presented in both headers; an unsealed tenant is refused before any
+//! call, and a gate refusal stays a typed conveyor refusal rather than a passthrough 401/503.
 
 use std::time::Duration;
 
@@ -36,8 +35,9 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::documents::actions::{DocumentOut, NewBytesDocument, create_from_bytes, fetch_bytes};
-use crate::integrations::audio::LICENCE_TOKEN_SECRET;
-use crate::invoke::{ActionError, HandlerCtx, bearer_from_secret, licence_refusal_marker};
+use crate::integrations::audio::TRANSCRIBE_TOKEN_SECRET;
+use crate::integrations::jobs::{self, JobAttempt, JobCall};
+use crate::invoke::{ActionError, HandlerCtx, licence_refusal_marker};
 use crate::service_endpoint::gateway::join_endpoint;
 use crate::service_endpoint::probe::{ClientError, guarded_client};
 use crate::spec::FieldError;
@@ -410,36 +410,37 @@ async fn media_captions(
         .filter(|model| !model.is_empty())
         .map(str::to_owned);
 
-    // The tenant's sealed credential: the canonical `asr.token` first, then the licence token the
-    // ASR host's gate introspects. The host resolves the tenant from the token itself, so a bare
-    // tenant id is refused as an invalid token (#410).
+    // The tenant's sealed canonical `asr.token` credential. No `licence.token` fallback; a
+    // minted `source:"licences"` envelope is valid only for the deployment standard-dependency
+    // URL, so a tenant-chosen destination requires a raw bearer.
     let canonical_secret = crate::service_endpoint::service::credential_name(SERVICE);
-    let mut token = None;
-    for name in [canonical_secret.as_str(), LICENCE_TOKEN_SECRET] {
-        match store::secret::open_named_tx(&mut *tx, ctx.tenant, name).await {
-            Ok(bytes) => {
-                if let Some(found) = bearer_from_secret(bytes) {
-                    token = Some(found);
-                    break;
-                }
-            }
-            Err(store::secret::SecretError::NotFound) => {}
-            Err(error) => return Err(crate::documents::secret_error(error, ACTION)),
+    let token = match store::secret::open_named_tx(&mut *tx, ctx.tenant, &canonical_secret).await {
+        Ok(bytes) => {
+            crate::service_endpoint::service::bearer_for_destination(SERVICE, &base, bytes)
+                .map_err(|detail| ActionError::new(422, "token_required", detail))?
+                .ok_or_else(|| ActionError::licence_unconfigured_for(SERVICE, ctx.tenant))?
         }
-    }
-    let token = token.ok_or_else(|| ActionError::licence_unconfigured(ctx.tenant))?;
+        Err(store::secret::SecretError::NotFound) => {
+            return Err(ActionError::licence_unconfigured_for(SERVICE, ctx.tenant));
+        }
+        Err(error) => return Err(crate::documents::secret_error(error, ACTION)),
+    };
 
     let content_type = loaded.content_type.clone();
-    let part = reqwest::multipart::Part::bytes(loaded.bytes)
-        .file_name("upload")
-        .mime_str(&content_type)
-        .map_err(|_| ActionError::internal())?;
-    let mut form = reqwest::multipart::Form::new()
-        .part("file", part)
-        .text("response_format", "verbose_json");
-    if let Some(model) = model {
-        form = form.text("model", model);
-    }
+    let bearer = format!("Bearer {token}");
+    let headers = vec![
+        (
+            reqwest::header::AUTHORIZATION.as_str().to_owned(),
+            bearer.clone(),
+        ),
+        ("X-Tenant-Id".to_owned(), bearer.clone()),
+    ];
+    let job_input = serde_json::json!({
+        "audio_base64": jobs::encode_base64(&loaded.bytes),
+        "filename": jobs::upload_filename(&content_type),
+        "word_timestamps": false,
+        "return_srt": false,
+    });
     // This transport owns its own timeout and error mapping, exactly as `produce.rs` does.
     let client = match guarded_client(&base, Some(Duration::from_millis(u64::from(TIMEOUT_MS))))
         .await
@@ -461,34 +462,67 @@ async fn media_captions(
             return Err(ActionError::upstream_failed(SERVICE, 502));
         }
     };
-    let bearer = format!("Bearer {token}");
-    let response = client
-        .post(join_endpoint(&base, PATH))
-        .header(reqwest::header::AUTHORIZATION, bearer.clone())
-        .header("X-Tenant-Id", bearer)
-        .multipart(form)
-        .send()
-        .await
-        .map_err(|error| {
-            if error.is_timeout() {
-                ActionError::timeout(ACTION, TIMEOUT_MS)
-            } else {
-                ActionError::upstream_failed(SERVICE, 502)
+    let (status, body) = match jobs::run(JobCall {
+        client: &client,
+        base: &base,
+        headers: &headers,
+        kind: "transcription",
+        input: &job_input,
+        timeout_ms: TIMEOUT_MS,
+        poll_interval: None,
+        service: SERVICE,
+        action: ACTION,
+    })
+    .await
+    {
+        // The ASR job stores the TranscriptionResponse JSON; its `segments[].{start,end,text}`
+        // is the same shape the verbose_json parser reads.
+        JobAttempt::Answer { status, body, .. } => (status, bytes::Bytes::from(body)),
+        JobAttempt::Unsupported => {
+            let part = reqwest::multipart::Part::bytes(loaded.bytes)
+                .file_name("upload")
+                .mime_str(&content_type)
+                .map_err(|_| ActionError::internal())?;
+            let mut form = reqwest::multipart::Form::new()
+                .part("file", part)
+                .text("response_format", "verbose_json");
+            if let Some(model) = model {
+                form = form.text("model", model);
             }
-        })?;
-
-    let status = response.status();
+            let response = client
+                .post(join_endpoint(&base, PATH))
+                .header(reqwest::header::AUTHORIZATION, bearer.clone())
+                .header("X-Tenant-Id", bearer)
+                .multipart(form)
+                .send()
+                .await
+                .map_err(|error| {
+                    if error.is_timeout() {
+                        ActionError::timeout(ACTION, TIMEOUT_MS)
+                    } else {
+                        ActionError::upstream_failed(SERVICE, 502)
+                    }
+                })?;
+            let status = response.status();
+            if status.is_redirection() {
+                return Err(crate::service_endpoint::probe::redirect_action_error());
+            }
+            let body = response
+                .bytes()
+                .await
+                .map_err(|_| ActionError::upstream_failed(SERVICE, status.as_u16()))?;
+            (status, body)
+        }
+        JobAttempt::Timeout => return Err(ActionError::timeout(ACTION, TIMEOUT_MS)),
+        JobAttempt::Unreachable => return Err(ActionError::upstream_failed(SERVICE, 502)),
+    };
     if status.is_redirection() {
         return Err(crate::service_endpoint::probe::redirect_action_error());
     }
-    let body = response
-        .bytes()
-        .await
-        .map_err(|_| ActionError::upstream_failed(SERVICE, status.as_u16()))?;
     if !status.is_success() {
         let upstream: String = String::from_utf8_lossy(&body).chars().take(512).collect();
         if let Some(marker) =
-            licence_refusal_marker(Some(LICENCE_TOKEN_SECRET), status.as_u16(), &body)
+            licence_refusal_marker(Some(TRANSCRIBE_TOKEN_SECRET), status.as_u16(), &body)
         {
             tracing::warn!(
                 service = SERVICE,

@@ -627,7 +627,6 @@ async fn pm_charter(
                 ActionError::internal()
             })?,
     };
-    let materialise_adm = input.project_type_code.as_deref() == Some("architecture");
     let project = store::project::insert_project_tx(
         &mut *tx,
         ctx.tenant,
@@ -651,14 +650,20 @@ async fn pm_charter(
         tracing::error!(%error, "pm.charter: insert project");
         ActionError::internal()
     })?;
-    if materialise_adm {
-        store::architecture::materialise_adm_phases_tx(&mut *tx, ctx.tenant, project.id)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "pm.charter: materialise architecture phases");
-                ActionError::internal()
-            })?;
-    }
+    // Materialise the nine ADM phase nodes for project_type_code = "architecture" and for a
+    // project declaring meta.adm_phase.
+    store::architecture::materialise_adm_phases_for_project_tx(
+        &mut *tx,
+        ctx.tenant,
+        project.id,
+        project.project_type_code.as_deref(),
+        &project.meta,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "pm.charter: materialise architecture phases");
+        ActionError::internal()
+    })?;
     insert_board_from_template(&mut *tx, &ctx, project.id, None).await?;
     insert_start_card_and_run(&mut *tx, &ctx, project.id).await?;
 
@@ -943,6 +948,28 @@ async fn plan_project(
         })?;
         wbs_ids.push(row.id);
     }
+    // Reconcile the ADM phase nodes: a plan for an architecture-governed project (type
+    // architecture or meta.adm_phase declared) carries the nine phase nodes exactly once.
+    if let Some(project) = store::project::get_project_tx(&mut *tx, ctx.tenant, project_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "pm.plan: read project for ADM phases");
+            ActionError::internal()
+        })?
+    {
+        store::architecture::materialise_adm_phases_for_project_tx(
+            &mut *tx,
+            ctx.tenant,
+            project.id,
+            project.project_type_code.as_deref(),
+            &project.meta,
+        )
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "pm.plan: materialise ADM phases");
+            ActionError::internal()
+        })?;
+    }
     let baseline =
         crate::spine::take_baseline_linked(&mut *tx, ctx, project_id, &kind, change_id).await?;
     let approval_id = open_gate(
@@ -1085,6 +1112,13 @@ async fn pm_route_gate(
                     409,
                     "architecture_review_non_conformant",
                     "the Phase-G compliance review is non-conformant; an active waiver is required",
+                ),
+                store::architecture::ArchitectureStoreError::Illegal(
+                    store::architecture::ArchitectureRule::StatementOfIntentMissing,
+                ) => ActionError::new(
+                    409,
+                    "architecture_soi_missing",
+                    "the delivery project has no live statement_of_intent contract for Phase G",
                 ),
                 _ => ActionError::new(
                     409,

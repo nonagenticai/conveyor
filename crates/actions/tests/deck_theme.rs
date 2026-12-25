@@ -217,6 +217,32 @@ struct DocumentRow {
     meta: Value,
 }
 
+/// An in-force earned auto waiver for `decks.render` in the seeded tenant. The WP-M6 D3
+/// approval gate is proven in `deck_policy.rs`; the theme tests keep their subject and admit the
+/// render through the tenant policy the gate reads.
+async fn allow_decks_render(pg: &support::Pg, tenant: conveyor_domain::TenantId) {
+    let mut tx = conveyor_store::scope::begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scope the decks.render approval policy");
+    conveyor_store::approval_policy::set(
+        &mut tx,
+        tenant,
+        &conveyor_store::approval_policy::ApprovalPolicy {
+            action: "decks.render".to_owned(),
+            approval: conveyor_store::approval_policy::ApprovalRequirement::Waived,
+            self_approval: conveyor_store::approval_policy::SelfApproval::Forbidden,
+            approver_kind: conveyor_domain::development::ApproverKind::Auto,
+            conditions: json!({"max_reverts": 0}),
+            expires_at: Some(chrono::Utc::now() + chrono::Duration::days(1)),
+            required_decisions: 1,
+        },
+        None,
+    )
+    .await
+    .expect("seed the decks.render waiver");
+    tx.commit().await.expect("commit the decks.render waiver");
+}
+
 async fn document_row(pg: &support::Pg, id: Uuid) -> DocumentRow {
     sqlx::query_as(
         "SELECT id, kind, title, object_key, content_hash, meta FROM document WHERE id = $1",
@@ -248,6 +274,7 @@ async fn stored_bytes(row: &DocumentRow) -> Vec<u8> {
 async fn incomplete_theme_is_refused_and_absent_theme_is_unchanged() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    allow_decks_render(&pg, seeded.tenant).await;
 
     // An inline theme carried by the deck and missing a required colour role.
     let mut incomplete = theme_json();
@@ -337,6 +364,7 @@ async fn incomplete_theme_is_refused_and_absent_theme_is_unchanged() {
 async fn render_exports_a_theme_as_thmx_package() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    allow_decks_render(&pg, seeded.tenant).await;
 
     let outcome = invoke(
         &pg.runtime,
@@ -381,6 +409,7 @@ async fn render_exports_a_theme_as_thmx_package() {
 async fn render_exports_a_deck_as_potx_template() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    allow_decks_render(&pg, seeded.tenant).await;
 
     let mut deck = simple_deck();
     deck["theme"] = theme_json();
@@ -444,6 +473,7 @@ async fn render_exports_a_deck_as_potx_template() {
 async fn thmx_and_potx_exports_are_deterministic() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    allow_decks_render(&pg, seeded.tenant).await;
 
     let thmx_input = json!({"deck": simple_deck(), "format": "thmx", "theme": theme_json()});
     let first = invoke(
@@ -575,6 +605,7 @@ async fn generate_deck_stores_a_deck_in_its_supplied_theme() {
 async fn render_applies_the_supplied_theme_to_each_format() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    allow_decks_render(&pg, seeded.tenant).await;
 
     for format in ["pptx", "pdf", "png"] {
         let outcome = invoke(
@@ -831,6 +862,7 @@ async fn unknown_theme_name_and_non_theme_document_are_refused_by_field() {
 async fn oversized_deck_is_stored_as_a_document() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    allow_decks_render(&pg, seeded.tenant).await;
 
     // A PNG-magic payload larger than the 256 KiB inline cap; the writer stores image bytes
     // verbatim, so the package crosses the cap without needing a real large screenshot.
@@ -915,6 +947,7 @@ async fn oversized_deck_is_stored_as_a_document() {
 async fn inline_render_under_cap_keeps_existing_shape() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    allow_decks_render(&pg, seeded.tenant).await;
 
     let outcome = invoke(
         &pg.runtime,
@@ -962,6 +995,7 @@ async fn inline_render_under_cap_keeps_existing_shape() {
 async fn thmx_and_potx_render_as_documents_with_zip_validation() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    allow_decks_render(&pg, seeded.tenant).await;
 
     for (format, media_type) in [("thmx", THMX), ("potx", POTX)] {
         let mut deck = simple_deck();

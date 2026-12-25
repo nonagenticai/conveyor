@@ -645,6 +645,20 @@ fn spawn(
     if spec.path == "/search" {
         // The Search destination (#3547 BGG.7): one typed search.query read, grouped by arm.
         super::search::spawn(commands, root, tokens);
+    } else if spec.path == "/projects/:project_id/wp/:card_id" {
+        // The work-package gallery (#3586 BGG.9): story, scenarios, INVEST and evidence from
+        // the screen's own settled reads.
+        super::work_package::spawn(commands, root, tokens);
+    } else if spec.path == "/improve" || spec.path == "/evals/improvement" {
+        // The Improve screen keeps its census reads, actions and write, and adds the Andon ->
+        // coach -> Kata case chain and the Kata ledger (#3586 BGG.10).
+        if spec.write.is_some() {
+            spawn_write(commands, root, tokens, spec, forms, preserved);
+        }
+        for (index, read) in spec.reads.iter().enumerate() {
+            spawn_read(commands, root, tokens, index, read);
+        }
+        super::improve::spawn(commands, root, tokens);
     } else if is_storyboard(&spec.path) {
         // The storyboard destination (conveyor#1839): the board library and one board's
         // ordered panels and voice-over. The catalog still owns the two reads

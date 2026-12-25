@@ -1,0 +1,25 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.phases_advance",
+  "subject_gap": "ADM-F-GAP-04",
+  "request": {
+    "phase_code": "f"
+  },
+  "proposed": [
+    {
+      "field": "project_id",
+      "placeholder": "PLACEHOLDER — live architecture project id whose phase f closes; resolve via projects.list; not invented"
+    },
+    {
+      "field": "profile_key",
+      "placeholder": "PLACEHOLDER — optional profile key; omit to use the adopted profile conveyor-software-delivery; not invented"
+    }
+  ],
+  "notes": "Prepared architecture.phases_advance payload for phase f after the approved implementation_migration_plan artefact and live delivery_contract exist. Refuses architecture_artifact_missing / architecture_contract_not_live otherwise; no advance is claimed (live-pending).",
+  "sources": [
+    "docs/plans/T9-architecture-capability.md §4.4",
+    "crates/store/src/architecture.rs",
+    "documentation: docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §6"
+  ]
+}

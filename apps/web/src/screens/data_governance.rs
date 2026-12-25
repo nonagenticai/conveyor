@@ -3,7 +3,7 @@
 //!
 //! Every row comes from a served `data.*` registry action through the one action client
 //! (`data.catalog_list|get`, `data.glossary_list`, `data.lineage_query`, `data.master_list`,
-//! `data.crosswalk_get` and the planned governance list reads guarded by `has_action`). The
+//! `data.crosswalk_get` and the served governance list reads guarded by `has_action`). The
 //! destination adds no private endpoint and renders no fixture: an absent action names itself,
 //! a failed read is the error panel, and a refusal is the server's sentence, verbatim.
 //!
@@ -1199,8 +1199,8 @@ fn MasterDataView() -> impl IntoView {
                     Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
                     Some(Ok(None)) => view! {
                         <Planned
-                            title="Master data is planned".to_owned()
-                            detail="data.master_list is not in this role's manifest; the master entity register arrives with C2 (#2784).".to_owned()
+                            title="Master data is not in this role's manifest".to_owned()
+                            detail="data.master_list is not in this role's manifest; the master entity register is served (#2784) but this role is not granted the action.".to_owned()
                         />
                     }.into_any(),
                     Some(Ok(Some(output))) => {
@@ -1278,8 +1278,8 @@ fn MasterDataView() -> impl IntoView {
                     Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
                     Some(Ok(None)) => view! {
                         <Planned
-                            title="Crosswalk is planned".to_owned()
-                            detail="data.crosswalk_get is not in this role's manifest; the crosswalk arrives with C2 (#2784).".to_owned()
+                            title="Crosswalk is not in this role's manifest".to_owned()
+                            detail="data.crosswalk_get is not in this role's manifest; the identity crosswalk is served (#2784) but this role is not granted the action.".to_owned()
                         />
                     }.into_any(),
                     Some(Ok(Some(output))) => {

@@ -1,0 +1,151 @@
+# AS-22 Coach — acceptance step bindings for the contract compiler (#2649).
+
+[[step]]
+kind = "given"
+pattern = "a published coach process and a failed run on an ordinary card"
+[step.emit]
+kind = "precondition"
+name = "published_coach_process_failed_run"
+
+[[step]]
+kind = "given"
+pattern = "an open interruption and a triage below the confidence floor"
+[step.emit]
+kind = "precondition"
+name = "open_interruption_below_confidence_floor"
+
+[[step]]
+kind = "given"
+pattern = "a card whose failed run already opened an interruption with its signature"
+[step.emit]
+kind = "precondition"
+name = "card_interruption_with_signature"
+
+[[step]]
+kind = "given"
+pattern = "a tenant policy marking a class systemic with a pinned instrument and threshold"
+[step.emit]
+kind = "precondition"
+name = "systemic_class_policy_pinned_instrument"
+[step.emit.args]
+class = "systemic"
+instrument = "pinned"
+threshold = "pinned"
+
+[[step]]
+kind = "when"
+pattern = "the error handler opens the interruption, coach.triage classifies it transient and coach.remedy runs"
+[step.emit]
+kind = "when"
+action = "coach.interrupt"
+
+[[step]]
+kind = "when"
+pattern = "coach.triage records transient at 0.2 and coach.remedy is invoked"
+[step.emit]
+kind = "when"
+action = "coach.triage"
+
+[[step]]
+kind = "when"
+pattern = "the same failure repeats and the error handler evaluates it"
+[step.emit]
+kind = "when"
+action = "coach.interrupt"
+
+[[step]]
+kind = "when"
+pattern = "a systemic triage is remedied"
+[step.emit]
+kind = "when"
+action = "coach.remedy"
+
+[[step]]
+kind = "then"
+pattern = "exactly one coach card, one triage and one remedy row exist"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "coach_card"
+count = 1
+triage_count = 1
+remedy_count = 1
+
+[[step]]
+kind = "then"
+pattern = "the remedy is applied and the interruption is remedied"
+[step.emit]
+kind = "clause"
+name = "outcome"
+[step.emit.args]
+name = "remedied"
+remedy = "applied"
+interruption_state = "remedied"
+
+[[step]]
+kind = "then"
+pattern = "an explicit retry remedy is refused with 409 and writes no remedy"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+remedy = "retry"
+remedy_rows = 0
+
+[[step]]
+kind = "then"
+pattern = "the derived remedy is ask, one coach.ask approval is opened and ask_fr is started"
+[step.emit]
+kind = "clause"
+name = "derived_remedy"
+[step.emit.args]
+remedy = "ask"
+approval = "coach.ask"
+approval_count = 1
+run = "ask_fr"
+
+[[step]]
+kind = "then"
+pattern = "the coach is skipped and still only one coach card exists"
+[step.emit]
+kind = "clause"
+name = "coach_skipped"
+[step.emit.args]
+skipped = true
+coach_card_count = 1
+
+[[step]]
+kind = "then"
+pattern = "the interruption state becomes escalated with an approval and no remedy"
+[step.emit]
+kind = "clause"
+name = "outcome"
+[step.emit.args]
+name = "escalated"
+state = "escalated"
+approval = true
+remedy_count = 0
+
+[[step]]
+kind = "then"
+pattern = "exactly one kata row is opened naming the repeat signature and pinned instrument"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "kata"
+count = 1
+signature = "repeat"
+instrument = "pinned"
+
+[[step]]
+kind = "then"
+pattern = "the remedy effect records the kata id"
+[step.emit]
+kind = "clause"
+name = "effect_records"
+[step.emit.args]
+effect = "remedy"
+field = "kata_id"

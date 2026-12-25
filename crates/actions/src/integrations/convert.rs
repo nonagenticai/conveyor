@@ -32,7 +32,7 @@ use conveyor_store as store;
 use serde::Deserialize;
 use sqlx::PgConnection;
 
-use crate::invoke::{ActionError, bearer_from_secret};
+use crate::invoke::ActionError;
 use crate::service_endpoint::service as catalogue;
 use crate::service_endpoint::{gateway, registry};
 
@@ -167,18 +167,21 @@ pub async fn convert(
         .filter(|value| !value.is_empty())
         .ok_or_else(unconfigured)?
         .to_owned();
-    let api_format = record
-        .api_format
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .map(str::to_owned)
-        .or_else(|| {
-            catalogue::lookup(SERVICE)
-                .and_then(|found| found.default_format())
-                .map(str::to_owned)
-        })
-        .unwrap_or_else(|| "inference_router".to_owned());
+    let found = catalogue::lookup(SERVICE).expect("the convert tier is catalogued");
+    let api_format = crate::service_endpoint::resolve_registered_api_format(
+        found,
+        record.api_format.as_deref(),
+    )?;
+    let secret = catalogue::credential_name(SERVICE);
+    let bearer = match store::secret::open_named_tx(&mut *conn, tenant, &secret).await {
+        Ok(bytes) => catalogue::bearer_for_destination(SERVICE, &destination_url, bytes)
+            .map_err(|detail| ActionError::new(422, "token_required", detail))?,
+        Err(store::secret::SecretError::NotFound) => None,
+        Err(error) => {
+            tracing::warn!(%error, "procedures.ingest_sop: open the llm_medium credential");
+            None
+        }
+    };
     let registration = gateway::ModelRegistration {
         service: SERVICE.to_owned(),
         destination_url,
@@ -189,15 +192,6 @@ pub async fn convert(
             .settings
             .clone()
             .unwrap_or_else(|| serde_json::json!({})),
-    };
-    let secret = catalogue::credential_name(SERVICE);
-    let bearer = match store::secret::open_named_tx(&mut *conn, tenant, &secret).await {
-        Ok(bytes) => bearer_from_secret(bytes),
-        Err(store::secret::SecretError::NotFound) => None,
-        Err(error) => {
-            tracing::warn!(%error, "procedures.ingest_sop: open the llm_medium credential");
-            None
-        }
     };
 
     let system = "You convert a standard operating procedure into a DRAFT executable procedure. \
@@ -237,11 +231,14 @@ pub async fn convert(
     }
 
     // The gateway owns the format adapter, the destination policy and the response normalization;
-    // the outer timer keeps this action's own deadline.
+    // the outer timer keeps this action's own deadline. This seam has a tenant and no acting
+    // user in hand, so it carries the tenant and the tenant-level project id, never a guessed
+    // actor.
+    let attribution = gateway::ModelAttribution::for_tenant(tenant);
     let timeout = Duration::from_millis(u64::from(TIMEOUT_MS));
     let document = match tokio::time::timeout(
         timeout,
-        gateway::complete(&registration, bearer.as_deref(), &body),
+        gateway::complete(&registration, bearer.as_deref(), &body, Some(&attribution)),
     )
     .await
     {

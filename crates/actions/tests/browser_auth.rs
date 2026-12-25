@@ -387,6 +387,47 @@ async fn refuses_a_document_at_the_reserved_login_name() {
     );
 }
 
+/// @verify=artefact-name.declaration
+///
+/// A screenshot step named `P7` would declare the artefact `P7.png`, which violates
+/// `runner_artefact_name_format` (`^[a-z][a-z0-9_.-]{0,63}$`). The declaration boundary refuses
+/// it with a 422 naming the artefact and the format, before any job row exists — never a
+/// database-constraint 500 at upload (the live defect: 22 errors on 2026-12-23).
+#[tokio::test]
+async fn a_record_step_name_outside_the_artefact_format_is_refused_at_declaration() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = running
+        .invoke(
+            "media.record_browser",
+            "dev:alice",
+            json!({
+                "html": "<p>uppercase step name</p>",
+                "duration_ms": 1000,
+                "width": 320,
+                "height": 240,
+                "steps": [{"kind": "screenshot", "name": "P7"}],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    let rendered = body.to_string();
+    assert!(
+        rendered.contains("P7.png") && rendered.contains("^[a-z][a-z0-9_.-]{0,63}$"),
+        "the refusal names the artefact P7.png and the format: {body}"
+    );
+    assert_eq!(
+        job_count(&pg, seeded.tenant).await,
+        0,
+        "a refused declaration enqueues nothing"
+    );
+}
+
 /// The one-time answer a person types: distinctive, so a test can prove it never reaches the job
 /// payload, the secret's ciphertext or a refusal.
 const OTP_CODE_VALUE: &str = "654321";

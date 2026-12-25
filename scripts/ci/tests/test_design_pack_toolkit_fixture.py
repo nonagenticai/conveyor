@@ -93,8 +93,8 @@ def narrative_errors(v2: str, spec: str, seed: dict) -> list[str]:
     unknown = sorted(key for key, value in seed.items() if value["status"] not in ("published", "draft"))
     if unknown:
         errors.append(f"seed manifests carry an unknown status: {unknown}")
-    if "jeveration" not in drafts:
-        errors.append("seed has no draft jeveration manifest")
+    if "jeveration" not in published:
+        errors.append("seed has no published jeveration manifest (#3439 / #3572)")
     ribbon_match = re.search(RIBBON_RE, v2)
     if not ribbon_match:
         errors.append("v2.js tools ribbon not found")

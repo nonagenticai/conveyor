@@ -1,0 +1,26 @@
+-- 0284_drop_business_capability.sql — conveyor#3165 (DU4 / R-15, data-contract-1): contract
+-- migration dropping the retired duplicate `business_capability` table.
+--
+-- Expand/contract (migrations/README.md): `0187_capability_merge.sql` copied every
+-- `business_capability` row into the one `capability` aggregate (ids preserved) and kept this
+-- table unchanged for one release as the prior release's rollback path. At this head no code
+-- reads or writes `business_capability`; the SAFe concept map and the checks resolve business
+-- capability to `capability` (C-U0, conveyor#3150: seed/output-standard.json,
+-- crates/actions/tests/framework_targets.rs, crates/actions/tests/safe_work_items.rs,
+-- scripts/check-data-architecture.py).
+--
+-- ⚠️ NON-ADDITIVE (migrations/README.md § "Expand/contract is mandatory"): a drop is a
+-- contract step, so the deploy's rollback plan records `backward_compatible = false` and names
+-- the schema `restore_path`; an application-only rollback from a database carrying this drop is
+-- refused (`RollbackBoundary::decide` → `schema_restore_required`). The prepared rollback plan
+-- is docs/evidence/architecture-buildout/du4-drop-business-capability/rollback-plan.json — no
+-- live deploy or migration executes in this unit.
+--
+-- Nothing else references `business_capability`: the only inbound FK is its own self-parent
+-- FK created in 0145, and its indexes, RLS policy, constraints, table comment and grants fall
+-- with the table. Deliberately no CASCADE, so an unexpected dependency is refused rather than
+-- silently dropped.
+--
+-- Forward only: never edit after this migration lands (migrations/README.md).
+
+DROP TABLE business_capability;

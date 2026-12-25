@@ -1,0 +1,432 @@
+{
+  "actions": [
+    "projects.get",
+    "wbs.list"
+  ],
+  "projects": [
+    {
+      "key": "ARCH-BIZ",
+      "project": {
+        "id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+        "key": "ARCH-BIZ",
+        "name": "ARCH-BIZ \u2014 Phase B business layer, strategy artefacts & live ADM gate",
+        "parent_project_id": null,
+        "phase_code": null,
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_type_code": "development",
+        "status": "active",
+        "version": 3
+      },
+      "wbs": [
+        {
+          "id": "01a29284-ef14-7fa9-a725-6e905f091ab5",
+          "kind": "milestone",
+          "parent_id": null,
+          "position": 1.0,
+          "status": "open",
+          "title": "M1 \u2014 Phase B business layer and strategy artefacts authored"
+        },
+        {
+          "id": "01a29286-336b-7d6a-871e-dc2119aa6e84",
+          "kind": "work_package",
+          "parent_id": "01a29284-ef14-7fa9-a725-6e905f091ab5",
+          "position": 1.0,
+          "status": "open",
+          "title": "P5.M1.1 \u2014 adopt the Phase B Business layer in C-U9/C-U6 with new roles, RACI and bound views (P-BA-01/02/03/04/08) (#3111)"
+        },
+        {
+          "id": "01a29286-604c-7f58-9cf3-b108d442465a",
+          "kind": "work_package",
+          "parent_id": "01a29285-2880-72a0-a252-d6ef135d87a8",
+          "position": 1.0,
+          "status": "open",
+          "title": "P5.M2.1 \u2014 apply the ADM phase gate and Preliminary approval on the programme's architecture-governed projects (#3137)"
+        },
+        {
+          "id": "01a29285-2880-72a0-a252-d6ef135d87a8",
+          "kind": "milestone",
+          "parent_id": null,
+          "position": 2.0,
+          "status": "open",
+          "title": "M2 \u2014 Live ADM gate enforced and T9 closure findings delivered"
+        },
+        {
+          "id": "01a29286-3c13-7663-ad8c-d8e7940a02df",
+          "kind": "work_package",
+          "parent_id": "01a29284-ef14-7fa9-a725-6e905f091ab5",
+          "position": 2.0,
+          "status": "open",
+          "title": "P5.M1.2 \u2014 extend the profile with the plateau kind and transition/Implementation & Migration elements (Table B #7) (#3115)"
+        },
+        {
+          "id": "01a29286-690d-7b02-a1cf-599eed95b1bd",
+          "kind": "work_package",
+          "parent_id": "01a29285-2880-72a0-a252-d6ef135d87a8",
+          "position": 2.0,
+          "status": "open",
+          "title": "P5.M2.2 \u2014 T9 board and contracts owns the four P1 findings v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4 (#3067)"
+        },
+        {
+          "id": "01a29286-451c-77cd-b3bb-10eb831f1d1d",
+          "kind": "work_package",
+          "parent_id": "01a29284-ef14-7fa9-a725-6e905f091ab5",
+          "position": 3.0,
+          "status": "open",
+          "title": "P5.M1.3 \u2014 author the adopted Table C strategy artefacts \u2014 BMC, three-horizon, SWOT/Balanced Scorecard, workshop sequence, Enterprise Continuum and industry templates (#3116)"
+        },
+        {
+          "id": "01a29286-4e4f-78a0-ba00-63b54840e628",
+          "kind": "work_package",
+          "parent_id": "01a29284-ef14-7fa9-a725-6e905f091ab5",
+          "position": 4.0,
+          "status": "open",
+          "title": "P5.M1.4 \u2014 author the OUT catalogue, keep both OUT-04 goal edges and run the source-grounded edge pass (GAP-06/GAP-08) (#3119)"
+        },
+        {
+          "id": "01a29286-57bf-7520-8eb0-175910c847dc",
+          "kind": "work_package",
+          "parent_id": "01a29284-ef14-7fa9-a725-6e905f091ab5",
+          "position": 5.0,
+          "status": "open",
+          "title": "P5.M1.5 \u2014 author the architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (P-BA-05) (#3121)"
+        }
+      ],
+      "wbs_by_kind": {
+        "milestone": 2,
+        "work_package": 7
+      },
+      "wbs_total": 9
+    },
+    {
+      "key": "ARCH-DATA",
+      "project": {
+        "id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+        "key": "ARCH-DATA",
+        "name": "ARCH-DATA \u2014 Capability catalogue, data truth & portfolio",
+        "parent_project_id": null,
+        "phase_code": null,
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_type_code": "development",
+        "status": "active",
+        "version": 3
+      },
+      "wbs": [
+        {
+          "id": "01a29284-5131-7813-a75e-aaac584b8498",
+          "kind": "milestone",
+          "parent_id": null,
+          "position": 1.0,
+          "status": "open",
+          "title": "M1 \u2014 Capability catalogue and data truth live"
+        },
+        {
+          "id": "01a29285-c3d5-7bb4-bd5c-80ade6d877a4",
+          "kind": "work_package",
+          "parent_id": "01a29284-5131-7813-a75e-aaac584b8498",
+          "position": 1.0,
+          "status": "open",
+          "title": "P3.M1.1 \u2014 C-U1 domain vocabulary 9\u21927 and DB-truth 21-capability catalogue (0232) (#3147)"
+        },
+        {
+          "id": "01a29285-e0cc-769d-b293-afe50696f170",
+          "kind": "work_package",
+          "parent_id": "01a29284-78d2-73d6-b727-2a622a92045f",
+          "position": 1.0,
+          "status": "open",
+          "title": "P3.M2.1 \u2014 C-U4 0226 join anchors, strict campaign.create and campaign.get|list (#3159)"
+        },
+        {
+          "id": "01a29284-78d2-73d6-b727-2a622a92045f",
+          "kind": "milestone",
+          "parent_id": null,
+          "position": 2.0,
+          "status": "open",
+          "title": "M2 \u2014 Strategy anchors and legacy contract convergence"
+        },
+        {
+          "id": "01a29285-cd84-7454-a61c-e1862ba04dd7",
+          "kind": "work_package",
+          "parent_id": "01a29284-5131-7813-a75e-aaac584b8498",
+          "position": 2.0,
+          "status": "open",
+          "title": "P3.M1.2 \u2014 database-is-the-truth refactor \u2014 drop the capability seed import, add the trace meta column, drop business_capability, archive the retired seed script and fold DP-1\u2026DP-13 (R-02/R-04/R-12/R-14/R-15/R-16/R-17) (#3117)"
+        },
+        {
+          "id": "01a29285-ea4c-785b-9895-03addbc3d138",
+          "kind": "work_package",
+          "parent_id": "01a29284-78d2-73d6-b727-2a622a92045f",
+          "position": 2.0,
+          "status": "open",
+          "title": "P3.M2.2 \u2014 DU4 contract migration 0228 drop business_capability (#3165)"
+        },
+        {
+          "id": "01a29285-d715-7adf-8335-b14811d6fd6d",
+          "kind": "work_package",
+          "parent_id": "01a29284-5131-7813-a75e-aaac584b8498",
+          "position": 3.0,
+          "status": "open",
+          "title": "P3.M1.3 \u2014 C-U0 capability definition reconciliation docs, SPEC \u00a78.2/D79 and framework map re-point (#3150)"
+        }
+      ],
+      "wbs_by_kind": {
+        "milestone": 2,
+        "work_package": 5
+      },
+      "wbs_total": 7
+    },
+    {
+      "key": "ARCH-MODEL",
+      "project": {
+        "id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+        "key": "ARCH-MODEL",
+        "name": "ARCH-MODEL \u2014 Motivation & Strategy model core and trace",
+        "parent_project_id": null,
+        "phase_code": null,
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_type_code": "development",
+        "status": "active",
+        "version": 3
+      },
+      "wbs": [
+        {
+          "id": "01a29284-93c6-735c-b5cb-c2459e1dd554",
+          "kind": "milestone",
+          "parent_id": null,
+          "position": 1.0,
+          "status": "open",
+          "title": "M1 \u2014 Model-backed ADM artefacts and trace bridge"
+        },
+        {
+          "id": "01a29285-f697-74db-8ee7-ab502082c3df",
+          "kind": "work_package",
+          "parent_id": "01a29284-93c6-735c-b5cb-c2459e1dd554",
+          "position": 1.0,
+          "status": "open",
+          "title": "P4.M1.1 \u2014 C-U2 trace_link END_TYPES 10\u219218 and trace meta column (0233) (#3148)"
+        },
+        {
+          "id": "01a29286-0896-7bee-9824-e7213c6365d2",
+          "kind": "work_package",
+          "parent_id": "01a29284-aefa-78ec-bf45-0937b4422a88",
+          "position": 1.0,
+          "status": "open",
+          "title": "P4.M2.1 \u2014 C-U9 publish the programme Motivation/Strategy model core (COA/VS/ST/21 capabilities/AP-01\u2026AP-20) (#3151)"
+        },
+        {
+          "id": "01a29286-19b2-78a6-a668-8caa5d7ac047",
+          "kind": "work_package",
+          "parent_id": "01a29284-cac9-70b7-a2ee-aef6ec089127",
+          "position": 1.0,
+          "status": "open",
+          "title": "P4.M3.1 \u2014 C-U7 strategy-architect skill, viewpoints and allowlist tests (#3162)"
+        },
+        {
+          "id": "01a29284-aefa-78ec-bf45-0937b4422a88",
+          "kind": "milestone",
+          "parent_id": null,
+          "position": 2.0,
+          "status": "open",
+          "title": "M2 \u2014 Programme Motivation/Strategy model core and benefit trace"
+        },
+        {
+          "id": "01a29285-ffca-78c9-b9b5-2f20145c8c58",
+          "kind": "work_package",
+          "parent_id": "01a29284-93c6-735c-b5cb-c2459e1dd554",
+          "position": 2.0,
+          "status": "open",
+          "title": "P4.M1.2 \u2014 C-U3 model-backed ADM artefacts, phase-gate staleness and Board subject_kind=model (#3149)"
+        },
+        {
+          "id": "01a29286-111d-79d1-ac9c-b85a11a7746c",
+          "kind": "work_package",
+          "parent_id": "01a29284-aefa-78ec-bf45-0937b4422a88",
+          "position": 2.0,
+          "status": "open",
+          "title": "P4.M2.2 \u2014 C-U5 benefits.trace read and benefit_link text-ref resolution (#3160)"
+        },
+        {
+          "id": "01a29286-225f-7b5a-8844-acd37b120b75",
+          "kind": "work_package",
+          "parent_id": "01a29284-cac9-70b7-a2ee-aef6ec089127",
+          "position": 2.0,
+          "status": "open",
+          "title": "P4.M3.2 \u2014 C-U8 console Motivation & Strategy tab, benefit rail and Playwright (#3163)"
+        },
+        {
+          "id": "01a29284-cac9-70b7-a2ee-aef6ec089127",
+          "kind": "milestone",
+          "parent_id": null,
+          "position": 3.0,
+          "status": "open",
+          "title": "M3 \u2014 Strategy skill, console and model binding"
+        },
+        {
+          "id": "01a29286-2ad6-7b9b-9a90-900a405105ac",
+          "kind": "work_package",
+          "parent_id": "01a29284-cac9-70b7-a2ee-aef6ec089127",
+          "position": 3.0,
+          "status": "open",
+          "title": "P4.M3.3 \u2014 C-U6 bind published model to campaigns, benefits and strategy sets with live authoring, mirror and binding check (#3164)"
+        }
+      ],
+      "wbs_by_kind": {
+        "milestone": 3,
+        "work_package": 7
+      },
+      "wbs_total": 10
+    },
+    {
+      "key": "ARCH-PRELIM",
+      "project": {
+        "id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+        "key": "ARCH-PRELIM",
+        "name": "ARCH-PRELIM \u2014 Preliminary foundations, governance & harness",
+        "parent_project_id": null,
+        "phase_code": null,
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_type_code": "development",
+        "status": "active",
+        "version": 3
+      },
+      "wbs": [
+        {
+          "id": "01a29283-ca0b-77f4-bee7-ef687407ebb1",
+          "kind": "milestone",
+          "parent_id": null,
+          "position": 1.0,
+          "status": "open",
+          "title": "M1 \u2014 Preliminary governance and capability baseline complete"
+        },
+        {
+          "id": "01a29285-63db-7537-923e-1a3f220f19c7",
+          "kind": "work_package",
+          "parent_id": "01a29283-ca0b-77f4-bee7-ef687407ebb1",
+          "position": 1.0,
+          "status": "open",
+          "title": "P1.M1.1 \u2014 complete the architecture governance baseline \u2014 Design Board, procedures, contract chain and waiver PDCA (#3153)"
+        },
+        {
+          "id": "01a29285-8f6b-718a-ba93-fc8d3fb874a7",
+          "kind": "work_package",
+          "parent_id": "01a29284-08ce-772c-b69a-9d024a4f4f1b",
+          "position": 1.0,
+          "status": "open",
+          "title": "P1.M2.1 \u2014 enforce the mandatory artefact metadata in the C-02/C-U3 artefact unit (#3152)"
+        },
+        {
+          "id": "01a29284-08ce-772c-b69a-9d024a4f4f1b",
+          "kind": "milestone",
+          "parent_id": null,
+          "position": 2.0,
+          "status": "open",
+          "title": "M2 \u2014 Artefact metadata and ADM phase coverage enforced"
+        },
+        {
+          "id": "01a29285-7014-71e5-989b-67a38bea59b3",
+          "kind": "work_package",
+          "parent_id": "01a29283-ca0b-77f4-bee7-ef687407ebb1",
+          "position": 2.0,
+          "status": "open",
+          "title": "P1.M1.2 \u2014 harden the maturity and skills assessment surface \u2014 duplicate group, maturity plan, job linkage and owner (#3154)"
+        },
+        {
+          "id": "01a29285-990e-7914-82a4-ec9b28887f7d",
+          "kind": "work_package",
+          "parent_id": "01a29284-08ce-772c-b69a-9d024a4f4f1b",
+          "position": 2.0,
+          "status": "open",
+          "title": "P1.M2.2 \u2014 close the ADM phase coverage gaps \u2014 Phase D, Phase E, Phase H and Phase A content (#3157)"
+        },
+        {
+          "id": "01a29285-7ba5-7230-9190-10280b0161d1",
+          "kind": "work_package",
+          "parent_id": "01a29283-ca0b-77f4-bee7-ef687407ebb1",
+          "position": 3.0,
+          "status": "open",
+          "title": "P1.M1.3 \u2014 publish the RCDA procedure drafts and exercise the architecture runway backlog (#3155)"
+        },
+        {
+          "id": "01a29285-859b-7762-948c-750832b070b1",
+          "kind": "work_package",
+          "parent_id": "01a29283-ca0b-77f4-bee7-ef687407ebb1",
+          "position": 4.0,
+          "status": "open",
+          "title": "P1.M1.4 \u2014 give the Preliminary foundations their Claude Code harness skills and runtime agent-layer wiring (#3156)"
+        }
+      ],
+      "wbs_by_kind": {
+        "milestone": 2,
+        "work_package": 6
+      },
+      "wbs_total": 8
+    },
+    {
+      "key": "ARCH-PRINCIPLES",
+      "project": {
+        "id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+        "key": "ARCH-PRINCIPLES",
+        "name": "ARCH-PRINCIPLES \u2014 PF-1 v5 principles & citation truth",
+        "parent_project_id": null,
+        "phase_code": null,
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_type_code": "development",
+        "status": "active",
+        "version": 3
+      },
+      "wbs": [
+        {
+          "id": "01a29284-23ea-73f0-97d5-99ac2b445fc8",
+          "kind": "milestone",
+          "parent_id": null,
+          "position": 1.0,
+          "status": "open",
+          "title": "M1 \u2014 PF-1 v5 published and citations re-keyed"
+        },
+        {
+          "id": "01a29285-a3a2-75b5-9ef4-319f28a55b44",
+          "kind": "work_package",
+          "parent_id": "01a29284-23ea-73f0-97d5-99ac2b445fc8",
+          "position": 1.0,
+          "status": "open",
+          "title": "P2.M1.1 \u2014 P-U1 re-author PF-1 v5 principles catalogue (AP-01\u2026AP-33) with repo re-key (#3146, absorbs #3158)"
+        },
+        {
+          "id": "01a29285-ba79-71f6-bf67-2b16f1f39799",
+          "kind": "work_package",
+          "parent_id": "01a29284-3f91-7ee5-8902-30498a255185",
+          "position": 1.0,
+          "status": "open",
+          "title": "P2.M2.1 \u2014 P-U3 derivation/realization refresh, phase-gate refusal and evidence truth (#3161)"
+        },
+        {
+          "id": "01a29284-3f91-7ee5-8902-30498a255185",
+          "kind": "milestone",
+          "parent_id": null,
+          "position": 2.0,
+          "status": "open",
+          "title": "M2 \u2014 Derivation, realization and evidence truth"
+        },
+        {
+          "id": "01a29285-aed5-7357-bf53-3bd7321e4864",
+          "kind": "work_package",
+          "parent_id": "01a29284-23ea-73f0-97d5-99ac2b445fc8",
+          "position": 2.0,
+          "status": "open",
+          "title": "P2.M1.2 \u2014 refactor compliance reviews that cite old P# IDs from written reports into GitHub issues (R-03) (#3120)"
+        }
+      ],
+      "wbs_by_kind": {
+        "milestone": 2,
+        "work_package": 3
+      },
+      "wbs_total": 5
+    }
+  ],
+  "read_at": "2026-12-22T07:31:35Z",
+  "tenant": "nonagentic",
+  "totals": {
+    "milestones": 11,
+    "unparented_work_packages": 0,
+    "work_packages": 28
+  }
+}

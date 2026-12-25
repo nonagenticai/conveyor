@@ -163,9 +163,15 @@ fn no_handler_calls_a_service_directly() {
     //     fail-closed error mapping) cannot be an engine `HandlerRef::External` passthrough because
     //     the App key is a sealed repository credential and the token is minted per call. Same shape
     //     as `github.rs`. Added 2026-12-17.
+    //   * `jobs.rs` — the async media-job transport (`POST/GET/DELETE {base}/v1/jobs`) shared by
+    //     the engine's declared media externals and the studio/caption transports: submit, bounded
+    //     poll, stored-answer decode, cancel on deadline, with the sync-route fallback when the
+    //     destination has no job surface. The caller supplies the guarded client, the credential
+    //     headers and the budget; this file owns the poll loop. Added 2026-12-24.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 26] = [
+    const ALLOWED: [&str; 27] = [
         "invoke.rs",
+        "jobs.rs",
         "webhooks.rs",
         "channels.rs",
         "ingest.rs",

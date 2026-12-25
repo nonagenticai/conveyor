@@ -4,50 +4,93 @@
 # The conveyor never calls GitHub at runtime. This script is run before a snapshot/publish and
 # its output is committed beside the snapshot; `conveyor snapshot` reads it and never touches
 # the network. The `issue-registry` workflow (.github/workflows/issue-registry.yml) runs it on a
-# schedule, on every push to `main` and on issue changes, and lands the result through one
-# auto-merged refresh pull request (#3041); run it by hand only to reproduce a failure or to
-# refresh before a publish.
+# schedule and on issue changes (never on push to main: a merged refresh PR would spawn the next
+# refresh, #3344), and lands the result through one auto-merged refresh pull request (#3041); run
+# it by hand only to reproduce a failure or to refresh before a publish.
 #
-# ⛔ PUBLIC-SAFE BY CONSTRUCTION. The registry is published on a public site, so it carries the
-# number, a redacted title, the state, the labels, the URL and — for a `unit` issue only — a
-# fixed-vocabulary readiness summary derived by `scripts/ci/issue_contract.py`. Issue BODIES and
-# AUTHOR LOGINS are never written; titles pass the same redaction as the snapshot (home paths,
-# emails, credential-shaped strings, IPs).
+# ⛔ PUBLIC-SAFE BY CONSTRUCTION. The registry is published on a public site, so it carries only
+# public GitHub facts:
+#   - number, a redacted title, the state, state_reason / stateReason, the URL, createdAt and
+#     updatedAt, and the labels;
+#   - merged / mergedAt derived from the issue's linked pull requests and `prs`: every pull
+#     request that names the issue, with number, state (OPEN/CLOSED/MERGED), merged, mergedAt,
+#     url, createdAt and updatedAt — never a PR title, body, branch name or author;
+#   - for a `unit` issue only, a fixed-vocabulary readiness summary derived by
+#     `scripts/ci/issue_contract.py` and the readiness verdict.
+# Issue BODIES and AUTHOR LOGINS are never written; titles pass the same redaction as the
+# snapshot (home paths, emails, credential-shaped strings, IPs).
 #
-# The `body` field is requested from `gh issue list` solely to derive the readiness counts and is
-# dropped before the registry is written.
+# Linked pull requests follow the live registry's mapping (crates/api/src/issues.rs): a pull
+# names an issue when its lane branch is `issue/<n>-<slug>` or its body matches GitHub's closing
+# grammar (`Closes|Fixes|Resolves #n`, case-insensitive, optional colon). PRs are read in one
+# bounded sweep; their bodies are requested solely to derive those links and are dropped before
+# the registry is written.
+#
+# `state_reason` is GitHub's lowercase REST value (completed / not_planned / reopened) matching
+# the live `/api/issues` row; `stateReason` is the same fact in `gh`'s uppercase spelling
+# (COMPLETED / NOT_PLANNED / REOPENED), published alongside it for consumers of either shape.
+# Both are null when GitHub carries no reason.
+#
+# The `body` field of each issue is requested from `gh issue list` solely to derive the
+# readiness counts and verdict and is dropped before the registry is written.
 #
 # Usage: scripts/fetch-issues.sh [out]
 #   out defaults to docs/design/data/issues.json
 #   CONVEYOR_TENANT names the tenant the registry belongs to (default: nonagentic) and is
 #   written to the file's `provenance` block, so a snapshot can never relabel another tenant's
 #   registry by carrying a wrong image.
+#   FETCH_ISSUES_ISSUES_JSON and FETCH_ISSUES_PRS_JSON (tests only) point at pre-fetched
+#   `gh issue list` / `gh pr list` JSON fixtures instead of calling GitHub.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 out="${1:-$root/docs/design/data/issues.json}"
 mkdir -p "$(dirname "$out")"
 
-tmp="$(mktemp)"
-trap 'rm -f "$tmp"' EXIT
-# Every issue, not the newest page: the design pack's coverage record and the linked-issues view
-# name old closed units (S02's #2 among them), and a 500-row page silently dropped them once the
-# repository passed 500 issues — measured 2026-11-30, when the live publish reddened
-# `check-coverage.cjs --self-test` with "S02 unit #2 is not in issues.json".
-gh issue list \
-  --state all \
-  --limit 2000 \
-  --json number,title,state,labels,url,updatedAt,body \
-  > "$tmp"
+tmp_issues="$(mktemp)"
+tmp_prs="$(mktemp)"
+trap 'rm -f "$tmp_issues" "$tmp_prs"' EXIT
 
-python3 - "$tmp" "$out" "$root" <<'PY'
+fixture_issues="${FETCH_ISSUES_ISSUES_JSON:-}"
+fixture_prs="${FETCH_ISSUES_PRS_JSON:-}"
+if [ -n "$fixture_issues" ] || [ -n "$fixture_prs" ]; then
+  if [ -z "$fixture_issues" ] || [ -z "$fixture_prs" ]; then
+    echo "fetch-issues: set both FETCH_ISSUES_ISSUES_JSON and FETCH_ISSUES_PRS_JSON" >&2
+    exit 2
+  fi
+  issues_src="$fixture_issues"
+  prs_src="$fixture_prs"
+else
+  # Every issue, not the newest page: the design pack's coverage record and the linked-issues view
+  # name old closed units (S02's #2 among them), and a 500-row page silently dropped them once the
+  # repository passed 500 issues — measured 2026-11-30, when the live publish reddened
+  # `check-coverage.cjs --self-test` with "S02 unit #2 is not in issues.json".
+  gh issue list \
+    --state all \
+    --limit 2000 \
+    --json number,title,state,stateReason,createdAt,updatedAt,labels,url,body \
+    > "$tmp_issues"
+  # Every pull, merged or open: the tree needs "in review" as much as "merged". The repository
+  # is past 1,600 pulls, so one bounded sweep with headroom; a page limit that truncates would
+  # silently drop links, so the limit is deliberately above the current total. Bodies are read
+  # only for the closing grammar and never published.
+  gh pr list \
+    --state all \
+    --limit 3000 \
+    --json number,state,mergedAt,url,createdAt,updatedAt,body,headRefName \
+    > "$tmp_prs"
+  issues_src="$tmp_issues"
+  prs_src="$tmp_prs"
+fi
+
+python3 - "$issues_src" "$prs_src" "$out" "$root" <<'PY'
 import datetime
 import json
 import os
 import re
 import sys
 
-src, dst, root = sys.argv[1], sys.argv[2], sys.argv[3]
+issues_path, prs_path, dst, root = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
 sys.path.insert(0, os.path.join(root, "scripts"))
 from private_refs import redact  # noqa: E402
 sys.path.insert(0, os.path.join(root, "scripts", "ci"))
@@ -61,6 +104,10 @@ TOKEN = re.compile(
 )
 IP = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 IPV6ish = re.compile(r"\b(?:[0-9a-fA-F]{1,4}:){2,}[0-9a-fA-F]{0,4}\b")
+
+# Same mapping as the live registry (crates/api/src/issues.rs CLOSES / BRANCH).
+CLOSES = re.compile(r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s*#(\d+)")
+BRANCH = re.compile(r"^issue/(\d+)-")
 
 
 def clean(text):
@@ -82,19 +129,73 @@ def clean_detail(value):
     return value
 
 
+def referenced_issues(pull):
+    """The issue numbers one pull names: its lane branch and its body's closing keywords."""
+    numbers = []
+    head = pull.get("headRefName") or ""
+    match = BRANCH.match(head)
+    if match:
+        try:
+            numbers.append(int(match.group(1)))
+        except ValueError:
+            pass
+    body = pull.get("body") or ""
+    for match in CLOSES.finditer(body):
+        try:
+            number = int(match.group(1))
+        except ValueError:
+            continue
+        if number not in numbers:
+            numbers.append(number)
+    return numbers
+
+
+# PR -> issue map: only public facts enter the published row; title, body, branch and author
+# never leave this process.
+prs_by_issue = {}
+for pull in json.load(open(prs_path, encoding="utf-8")):
+    number = pull.get("number")
+    if not isinstance(number, int):
+        continue
+    entry = {
+        "number": number,
+        "url": pull.get("url"),
+        "state": pull.get("state"),
+        "merged": bool(pull.get("mergedAt")),
+        "mergedAt": pull.get("mergedAt"),
+        "createdAt": pull.get("createdAt"),
+        "updatedAt": pull.get("updatedAt"),
+    }
+    for issue_number in referenced_issues(pull):
+        prs_by_issue.setdefault(issue_number, []).append(entry)
+for prs in prs_by_issue.values():
+    prs.sort(key=lambda pr: pr.get("number") or 0)
+
 rows = []
-for issue in json.load(open(src, encoding="utf-8")):
+for issue in json.load(open(issues_path, encoding="utf-8")):
     labels = [
         {"name": label["name"], "color": label.get("color", "")}
         for label in issue.get("labels", [])
     ]
+    raw_reason = issue.get("stateReason") or None
+    state_reason = raw_reason.lower() if isinstance(raw_reason, str) else None
+    state_reason_gh = raw_reason.upper() if isinstance(raw_reason, str) else None
+    number = issue["number"]
+    prs = prs_by_issue.get(number, [])
+    merged_at = next((pr["mergedAt"] for pr in prs if pr["merged"]), None)
     row = {
-        "number": issue["number"],
+        "number": number,
         "title": clean(issue["title"]),
         "state": issue["state"],
+        "state_reason": state_reason,
+        "stateReason": state_reason_gh,
         "url": issue["url"],
+        "createdAt": issue.get("createdAt"),
         "updatedAt": issue.get("updatedAt"),
         "labels": labels,
+        "merged": merged_at is not None,
+        "mergedAt": merged_at,
+        "prs": prs,
     }
     # SPEC_V2 §5.8 (D69): a unit row publishes its four typed artefacts — the story, the Gherkin
     # scenarios with @verify, the six INVEST rows and the DoD rows — derived by the one parser

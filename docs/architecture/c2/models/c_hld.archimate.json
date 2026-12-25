@@ -61,7 +61,7 @@
       "key": "app-data-actions",
       "kind": "application_component",
       "name": "data.* action family",
-      "documentation": "The served API action family added by the C2 units: data.catalog_get|list, data.glossary_get|list, data.ownership_set|list, data.classification_set|list, data.retention_set|list, data.quality_rule_set|list|measure, data.incident_open|close|list, data.lineage_query, data.master_list, data.crosswalk_get|set, data.maturity_read. Served through the registry and OpenAPI; no private path."
+      "documentation": "The served API action family added by the C2 units: data.catalog_get|list, data.glossary_get|list, data.ownership_set|list, data.classification_set|list, data.retention_set|list, data.quality_rule_set|list|measure, data.incident_open|close|list, data.lineage_query, data.master_list, data.crosswalk_get, metrics.data_maturity. Served through the registry and OpenAPI; no private path."
     },
     {
       "key": "do-catalogue",

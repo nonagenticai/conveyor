@@ -4,6 +4,7 @@ pub mod activity;
 pub mod art;
 pub mod building;
 pub mod camera;
+pub mod chain;
 pub mod character_motion;
 pub mod collision;
 #[cfg(any(test, target_arch = "wasm32"))]
@@ -13,6 +14,7 @@ mod journey;
 pub mod layout;
 pub mod lift;
 pub mod locomotion;
+pub mod messages;
 pub mod navigation;
 pub mod observations;
 pub mod picking;
@@ -27,6 +29,7 @@ pub mod sky;
 pub mod skycube;
 pub mod targeting;
 pub mod traversal;
+pub mod work_package;
 
 /// The id of the canvas element the host page provides for the game.
 pub const CANVAS_ID: &str = "walk-game-canvas";

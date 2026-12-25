@@ -1101,6 +1101,7 @@ mod tests {
             location: "copilot:SYSTEM_PROMPT".to_owned(),
             text: "You are terse.".to_owned(),
             identity: Some("copilot_system@1 sha256:abc123".to_owned()),
+            descriptor: false,
         }];
         let (inventory, truncated) = render_inventory(&items);
         assert!(!truncated);
@@ -1120,6 +1121,7 @@ mod tests {
             location: "process_step:abc".to_owned(),
             text: "é".repeat(60_001),
             identity: None,
+            descriptor: false,
         }];
         let (inventory, truncated) = render_inventory(&items);
         assert!(truncated, "an over-budget item truncates the inventory");
@@ -1129,6 +1131,7 @@ mod tests {
             location: "process_step:abc".to_owned(),
             text: "é".repeat(60_000),
             identity: None,
+            descriptor: false,
         }];
         let (inventory, truncated) = render_inventory(&fits);
         assert!(!truncated, "60_000 characters fits the character budget");
@@ -1142,6 +1145,7 @@ mod tests {
             location: "recipe:agent_custom@2#3".to_owned(),
             text: "Think step by step.".to_owned(),
             identity: Some(format!("agent_custom@2 sha256:{sha}")),
+            descriptor: false,
         };
         let identity = recipe_identity(&item).expect("parsed identity");
         assert_eq!(identity.prompt_key, "agent_custom");
@@ -1153,6 +1157,7 @@ mod tests {
                 location: "process:abc".to_owned(),
                 text: "x".to_owned(),
                 identity: None,
+                descriptor: false,
             })
             .is_none()
         );
@@ -1165,6 +1170,7 @@ mod tests {
             location: "recipe:agent_custom@1#1".to_owned(),
             text: "Think step by step.".to_owned(),
             identity: Some(format!("agent_custom@1 sha256:{sha}")),
+            descriptor: false,
         }];
         let output = json!({
             "choices": [{

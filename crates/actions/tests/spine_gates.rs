@@ -1676,9 +1676,11 @@ async fn satisfy_closure_completeness(pg: &support::Pg, seeded: &support::Seeded
 async fn board(pg: &support::Pg, tenant: Uuid) -> Uuid {
     sqlx::query_scalar(
         "INSERT INTO governance_body
-             (tenant_id, kind, key, name, charter, commissioning_authority, members, status)
+             (tenant_id, kind, key, name, charter, commissioning_authority, decision_limits,
+              members, status)
          VALUES ($1, 'architecture_board', 'board', 'Conveyor Architecture Board',
                  'Approve the delivery contracts', 'P0 programme board',
+                 '{\"approval\": \"contracts\"}'::jsonb,
                  '[{\"role\": \"chief architect\"}]'::jsonb, 'active')
          RETURNING id",
     )

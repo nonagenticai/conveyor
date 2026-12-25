@@ -1,0 +1,977 @@
+{
+  "schema": "p-series-refactor-live-execution-plan/v1",
+  "source": "docs/evidence/architecture-preliminary/p-series-refactor/re-authors/re-authors.json",
+  "date": "2026-12-24",
+  "owner_authorization": "owner instruction 2026-12-24 (session 30 AskUserQuestion answer: execute the architecture live acts)",
+  "waiver": "none (R-03)",
+  "immutable_rule": "approved records are immutable; the refactor creates a new document/version through the governed action path (documents.* / architecture.reviews_record); never an in-place edit; no review level change; no waiver",
+  "status": "prepared-live-pending",
+  "crosswalk": {
+    "snapshot": "docs/architecture/principles/catalogue.v5.json",
+    "doc": "docs/SPEC_V2.md \u00a715.1 D100",
+    "group": "spec_v2_s3",
+    "map": {
+      "P1": "AP-11",
+      "P2": "AP-01",
+      "P3": "AP-02",
+      "P4": "AP-03",
+      "P5": "AP-04",
+      "P6": "AP-05",
+      "P7": "AP-06",
+      "P8": "AP-07",
+      "P9": "AP-08",
+      "P10": "AP-09",
+      "P11": "AP-10"
+    }
+  },
+  "actions": [
+    "documents.get / documents.revision_list (read the live reviewed record before writing)",
+    "documents.create or documents.update (new version with the rewritten draft; approved rows untouched)",
+    "architecture.reviews_record (record the refactored review; level unchanged, no waiver)",
+    "read back via architecture.reviews_get, documents.get, documents.revision_list and check-principles"
+  ],
+  "projects": [
+    {
+      "project": "S06",
+      "slug": "s06",
+      "issue": 3299,
+      "review_id": "01a27fff-8de5-7280-99d4-598c4ac39d60",
+      "contract_id": "01a27fff-5935-77c5-ac50-779ca0448e31",
+      "level": "compliant",
+      "reviewed_record_type": "statement-of-architecture-work document (live-record composed document; stale citation in the embedded live T0 Statement of Architecture Work row body.scope)",
+      "payload": "docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s06.md",
+      "stale_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7",
+        "P8",
+        "P9",
+        "P10",
+        "P11"
+      ],
+      "replacements": {
+        "P1": "AP-11",
+        "P2": "AP-01",
+        "P3": "AP-02",
+        "P4": "AP-03",
+        "P5": "AP-04",
+        "P6": "AP-05",
+        "P7": "AP-06",
+        "P8": "AP-07",
+        "P9": "AP-08",
+        "P10": "AP-09",
+        "P11": "AP-10"
+      },
+      "rewritten_fields": [
+        "docs/evidence/rework/batch/tranche-5/S06-bodies/S06/statement-of-architecture-work.md :: embedded row 01a1ff45-b2ce-7276-8a88-cf3d744e7976 body.scope",
+        "docs/evidence/record-w4/replay.jsonl :: artefact:S06:statement-of-architecture-work:7d45aae4c412b899 body (same row scope text)"
+      ],
+      "draft_blocks": 1,
+      "draft_header_count": 1,
+      "draft_uuid_refs": [
+        "01a1ff45-b2ce-7276-8a88-cf3d744e7976"
+      ],
+      "status": "live-pending",
+      "read_backs": [
+        "architecture.reviews_get",
+        "documents.get",
+        "documents.revision_list",
+        "python3 -I scripts/ci/check-principles.py --root ."
+      ]
+    },
+    {
+      "project": "S06b",
+      "slug": "s06b",
+      "issue": 3300,
+      "review_id": "01a27fff-e454-72c7-8e3c-1177dc7e4860",
+      "contract_id": "01a27fff-a804-75dc-a08b-e865a69b578c",
+      "level": "compliant",
+      "reviewed_record_type": "statement-of-architecture-work document (live-record composed document; stale citation in the embedded live T0 Statement of Architecture Work row body.scope)",
+      "payload": "docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s06b.md",
+      "stale_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7",
+        "P8",
+        "P9",
+        "P10",
+        "P11"
+      ],
+      "replacements": {
+        "P1": "AP-11",
+        "P2": "AP-01",
+        "P3": "AP-02",
+        "P4": "AP-03",
+        "P5": "AP-04",
+        "P6": "AP-05",
+        "P7": "AP-06",
+        "P8": "AP-07",
+        "P9": "AP-08",
+        "P10": "AP-09",
+        "P11": "AP-10"
+      },
+      "rewritten_fields": [
+        "docs/evidence/rework/batch/tranche-6/S06b-bodies/S06b/statement-of-architecture-work.md :: embedded row 01a1ff45-b2ce-7276-8a88-cf3d744e7976 body.scope",
+        "docs/evidence/record-w4/replay.jsonl :: artefact:S06b:statement-of-architecture-work:6c461012e9ba47a0 body (same row scope text)"
+      ],
+      "draft_blocks": 1,
+      "draft_header_count": 1,
+      "draft_uuid_refs": [
+        "01a1ff45-b2ce-7276-8a88-cf3d744e7976"
+      ],
+      "status": "live-pending",
+      "read_backs": [
+        "architecture.reviews_get",
+        "documents.get",
+        "documents.revision_list",
+        "python3 -I scripts/ci/check-principles.py --root ."
+      ]
+    },
+    {
+      "project": "S06c",
+      "slug": "s06c",
+      "issue": 3301,
+      "review_id": "01a27ffe-a561-74a5-a1aa-c6ee9882661c",
+      "contract_id": "01a27ffe-021f-78eb-8481-de1a7ad21f07",
+      "level": "compliant",
+      "reviewed_record_type": "statement-of-architecture-work document (live-record composed document; stale citation in the embedded live T0 Statement of Architecture Work row body.scope)",
+      "payload": "docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s06c.md",
+      "stale_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7",
+        "P8",
+        "P9",
+        "P10",
+        "P11"
+      ],
+      "replacements": {
+        "P1": "AP-11",
+        "P2": "AP-01",
+        "P3": "AP-02",
+        "P4": "AP-03",
+        "P5": "AP-04",
+        "P6": "AP-05",
+        "P7": "AP-06",
+        "P8": "AP-07",
+        "P9": "AP-08",
+        "P10": "AP-09",
+        "P11": "AP-10"
+      },
+      "rewritten_fields": [
+        "docs/evidence/rework/batch/tranche-7/S06c-bodies/S06c/statement-of-architecture-work.md :: embedded row 01a1ff45-b2ce-7276-8a88-cf3d744e7976 body.scope"
+      ],
+      "draft_blocks": 1,
+      "draft_header_count": 1,
+      "draft_uuid_refs": [
+        "01a1ff45-b2ce-7276-8a88-cf3d744e7976"
+      ],
+      "status": "live-pending",
+      "read_backs": [
+        "architecture.reviews_get",
+        "documents.get",
+        "documents.revision_list",
+        "python3 -I scripts/ci/check-principles.py --root ."
+      ]
+    },
+    {
+      "project": "S06d",
+      "slug": "s06d",
+      "issue": 3302,
+      "review_id": "01a27fff-1046-725c-a97d-add625de8fdd",
+      "contract_id": "01a27ffe-df70-7e65-af39-58ebaedd8ccb",
+      "level": "compliant",
+      "reviewed_record_type": "statement-of-architecture-work document (live-record composed document; stale citation in the embedded live T0 Statement of Architecture Work row body.scope)",
+      "payload": "docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s06d.md",
+      "stale_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7",
+        "P8",
+        "P9",
+        "P10",
+        "P11"
+      ],
+      "replacements": {
+        "P1": "AP-11",
+        "P2": "AP-01",
+        "P3": "AP-02",
+        "P4": "AP-03",
+        "P5": "AP-04",
+        "P6": "AP-05",
+        "P7": "AP-06",
+        "P8": "AP-07",
+        "P9": "AP-08",
+        "P10": "AP-09",
+        "P11": "AP-10"
+      },
+      "rewritten_fields": [
+        "docs/evidence/rework/batch/tranche-8/S06d-bodies/S06d/statement-of-architecture-work.md :: embedded row 01a1ff45-b2ce-7276-8a88-cf3d744e7976 body.scope",
+        "docs/evidence/record-w4/replay.jsonl :: artefact:S06d:statement-of-architecture-work:d6097c3bfe295fb5 body (same row scope text)"
+      ],
+      "draft_blocks": 1,
+      "draft_header_count": 1,
+      "draft_uuid_refs": [
+        "01a1ff45-b2ce-7276-8a88-cf3d744e7976"
+      ],
+      "status": "live-pending",
+      "read_backs": [
+        "architecture.reviews_get",
+        "documents.get",
+        "documents.revision_list",
+        "python3 -I scripts/ci/check-principles.py --root ."
+      ]
+    },
+    {
+      "project": "S08",
+      "slug": "s08",
+      "issue": 3303,
+      "review_id": "01a27fff-96f0-75f1-bc50-cb6de547745e",
+      "contract_id": "01a27fff-5bf2-7ce6-b28e-536645aac19a",
+      "level": "compliant",
+      "reviewed_record_type": "statement-of-architecture-work document (live-record composed document; stale citation in the embedded live T0 Statement of Architecture Work row body.scope)",
+      "payload": "docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s08.md",
+      "stale_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7",
+        "P8",
+        "P9",
+        "P10",
+        "P11"
+      ],
+      "replacements": {
+        "P1": "AP-11",
+        "P2": "AP-01",
+        "P3": "AP-02",
+        "P4": "AP-03",
+        "P5": "AP-04",
+        "P6": "AP-05",
+        "P7": "AP-06",
+        "P8": "AP-07",
+        "P9": "AP-08",
+        "P10": "AP-09",
+        "P11": "AP-10"
+      },
+      "rewritten_fields": [
+        "docs/evidence/rework/batch/tranche-5/S08-bodies/S08/statement-of-architecture-work.md :: embedded row 01a1ff45-b2ce-7276-8a88-cf3d744e7976 body.scope",
+        "docs/evidence/record-w4/replay.jsonl :: artefact:S08:statement-of-architecture-work:0dffc29f8356cb1f body (same row scope text)"
+      ],
+      "draft_blocks": 1,
+      "draft_header_count": 1,
+      "draft_uuid_refs": [
+        "01a1ff45-b2ce-7276-8a88-cf3d744e7976"
+      ],
+      "status": "live-pending",
+      "read_backs": [
+        "architecture.reviews_get",
+        "documents.get",
+        "documents.revision_list",
+        "python3 -I scripts/ci/check-principles.py --root ."
+      ]
+    },
+    {
+      "project": "S10",
+      "slug": "s10",
+      "issue": 3304,
+      "review_id": "01a28000-2863-7e89-8956-a4e08338f387",
+      "contract_id": "01a27fff-f904-7069-b43f-6b0ca1a6eec6",
+      "level": "compliant",
+      "reviewed_record_type": "statement-of-architecture-work document (live-record composed document; stale citation in the embedded live T0 Statement of Architecture Work row body.scope)",
+      "payload": "docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s10.md",
+      "stale_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7",
+        "P8",
+        "P9",
+        "P10",
+        "P11"
+      ],
+      "replacements": {
+        "P1": "AP-11",
+        "P2": "AP-01",
+        "P3": "AP-02",
+        "P4": "AP-03",
+        "P5": "AP-04",
+        "P6": "AP-05",
+        "P7": "AP-06",
+        "P8": "AP-07",
+        "P9": "AP-08",
+        "P10": "AP-09",
+        "P11": "AP-10"
+      },
+      "rewritten_fields": [
+        "docs/evidence/rework/batch/tranche-6/S10-bodies/S10/statement-of-architecture-work.md :: embedded row 01a1ff45-b2ce-7276-8a88-cf3d744e7976 body.scope",
+        "docs/evidence/record-w4/replay.jsonl :: artefact:S10:statement-of-architecture-work:845ca729dae52cde body (same row scope text)"
+      ],
+      "draft_blocks": 1,
+      "draft_header_count": 1,
+      "draft_uuid_refs": [
+        "01a1ff45-b2ce-7276-8a88-cf3d744e7976"
+      ],
+      "status": "live-pending",
+      "read_backs": [
+        "architecture.reviews_get",
+        "documents.get",
+        "documents.revision_list",
+        "python3 -I scripts/ci/check-principles.py --root ."
+      ]
+    },
+    {
+      "project": "S11",
+      "slug": "s11",
+      "issue": 3305,
+      "review_id": "01a28000-7dbd-7699-b8cf-6001bea1e0df",
+      "contract_id": "01a28000-3786-7f8d-bde7-bda03ad80c90",
+      "level": "compliant",
+      "reviewed_record_type": "statement-of-architecture-work document (live-record composed document; stale citation in the embedded live T0 Statement of Architecture Work row body.scope)",
+      "payload": "docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s11.md",
+      "stale_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7",
+        "P8",
+        "P9",
+        "P10",
+        "P11"
+      ],
+      "replacements": {
+        "P1": "AP-11",
+        "P2": "AP-01",
+        "P3": "AP-02",
+        "P4": "AP-03",
+        "P5": "AP-04",
+        "P6": "AP-05",
+        "P7": "AP-06",
+        "P8": "AP-07",
+        "P9": "AP-08",
+        "P10": "AP-09",
+        "P11": "AP-10"
+      },
+      "rewritten_fields": [
+        "docs/evidence/rework/batch/tranche-6/S11-bodies/S11/statement-of-architecture-work.md :: embedded row 01a1ff45-b2ce-7276-8a88-cf3d744e7976 body.scope",
+        "docs/evidence/record-w4/replay.jsonl :: artefact:S11:statement-of-architecture-work:6ec010e209a3e685 body (same row scope text)"
+      ],
+      "draft_blocks": 1,
+      "draft_header_count": 1,
+      "draft_uuid_refs": [
+        "01a1ff45-b2ce-7276-8a88-cf3d744e7976"
+      ],
+      "status": "live-pending",
+      "read_backs": [
+        "architecture.reviews_get",
+        "documents.get",
+        "documents.revision_list",
+        "python3 -I scripts/ci/check-principles.py --root ."
+      ]
+    },
+    {
+      "project": "S13",
+      "slug": "s13",
+      "issue": 3306,
+      "review_id": "01a28010-de4f-7b72-b805-cf93cbca2e43",
+      "contract_id": "01a28010-a2e0-7d39-8106-d5ec20d5ca7e",
+      "level": "compliant",
+      "reviewed_record_type": "statement-of-architecture-work document (live-record composed document; stale citation in the embedded live T0 Statement of Architecture Work row body.scope)",
+      "payload": "docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s13.md",
+      "stale_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7",
+        "P8",
+        "P9",
+        "P10",
+        "P11"
+      ],
+      "replacements": {
+        "P1": "AP-11",
+        "P2": "AP-01",
+        "P3": "AP-02",
+        "P4": "AP-03",
+        "P5": "AP-04",
+        "P6": "AP-05",
+        "P7": "AP-06",
+        "P8": "AP-07",
+        "P9": "AP-08",
+        "P10": "AP-09",
+        "P11": "AP-10"
+      },
+      "rewritten_fields": [
+        "docs/evidence/rework/batch/tranche-8/S13-bodies/S13/statement-of-architecture-work.md :: embedded row 01a1ff45-b2ce-7276-8a88-cf3d744e7976 body.scope",
+        "docs/evidence/record-w4/replay.jsonl :: artefact:S13:statement-of-architecture-work:f1c3611fcacd1841 body (same row scope text)"
+      ],
+      "draft_blocks": 1,
+      "draft_header_count": 1,
+      "draft_uuid_refs": [
+        "01a1ff45-b2ce-7276-8a88-cf3d744e7976"
+      ],
+      "status": "live-pending",
+      "read_backs": [
+        "architecture.reviews_get",
+        "documents.get",
+        "documents.revision_list",
+        "python3 -I scripts/ci/check-principles.py --root ."
+      ]
+    },
+    {
+      "project": "S15",
+      "slug": "s15",
+      "issue": 3307,
+      "review_id": "01a28011-738c-7acf-a5e1-29e4c3342c8f",
+      "contract_id": "01a28011-388b-7aa9-9b60-7d4f67c94e35",
+      "level": "consistent",
+      "reviewed_record_type": "statement-of-architecture-work document (live-record composed document; stale citation in the embedded live T0 Statement of Architecture Work row body.scope)",
+      "payload": "docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s15.md",
+      "stale_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7",
+        "P8",
+        "P9",
+        "P10",
+        "P11"
+      ],
+      "replacements": {
+        "P1": "AP-11",
+        "P2": "AP-01",
+        "P3": "AP-02",
+        "P4": "AP-03",
+        "P5": "AP-04",
+        "P6": "AP-05",
+        "P7": "AP-06",
+        "P8": "AP-07",
+        "P9": "AP-08",
+        "P10": "AP-09",
+        "P11": "AP-10"
+      },
+      "rewritten_fields": [
+        "docs/evidence/rework/batch/tranche-7/S15-bodies/S15/statement-of-architecture-work.md :: embedded row 01a1ff45-b2ce-7276-8a88-cf3d744e7976 body.scope",
+        "docs/evidence/record-w4/replay.jsonl :: artefact:S15:statement-of-architecture-work:f2591a887d954199 body (same row scope text)"
+      ],
+      "draft_blocks": 1,
+      "draft_header_count": 1,
+      "draft_uuid_refs": [
+        "01a1ff45-b2ce-7276-8a88-cf3d744e7976"
+      ],
+      "status": "live-pending",
+      "read_backs": [
+        "architecture.reviews_get",
+        "documents.get",
+        "documents.revision_list",
+        "python3 -I scripts/ci/check-principles.py --root ."
+      ]
+    },
+    {
+      "project": "S16",
+      "slug": "s16",
+      "issue": 3308,
+      "review_id": "01a28011-bb3c-7dd5-8065-00aa0ea47dc9",
+      "contract_id": "01a28011-8331-7778-a686-494f3a1a965d",
+      "level": "compliant",
+      "reviewed_record_type": "statement-of-architecture-work document (live-record composed document; stale citation in the embedded live T0 Statement of Architecture Work row body.scope)",
+      "payload": "docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s16.md",
+      "stale_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7",
+        "P8",
+        "P9",
+        "P10",
+        "P11"
+      ],
+      "replacements": {
+        "P1": "AP-11",
+        "P2": "AP-01",
+        "P3": "AP-02",
+        "P4": "AP-03",
+        "P5": "AP-04",
+        "P6": "AP-05",
+        "P7": "AP-06",
+        "P8": "AP-07",
+        "P9": "AP-08",
+        "P10": "AP-09",
+        "P11": "AP-10"
+      },
+      "rewritten_fields": [
+        "docs/evidence/rework/batch/tranche-7/S16-bodies/S16/statement-of-architecture-work.md :: embedded row 01a1ff45-b2ce-7276-8a88-cf3d744e7976 body.scope"
+      ],
+      "draft_blocks": 1,
+      "draft_header_count": 1,
+      "draft_uuid_refs": [
+        "01a1ff45-b2ce-7276-8a88-cf3d744e7976"
+      ],
+      "status": "live-pending",
+      "read_backs": [
+        "architecture.reviews_get",
+        "documents.get",
+        "documents.revision_list",
+        "python3 -I scripts/ci/check-principles.py --root ."
+      ]
+    },
+    {
+      "project": "S17",
+      "slug": "s17",
+      "issue": 3309,
+      "review_id": "01a28012-05b2-7dc5-91ac-5349167d176a",
+      "contract_id": "01a28011-cbd3-7aa8-8e12-2e71253f8654",
+      "level": "compliant",
+      "reviewed_record_type": "statement-of-architecture-work document (live-record composed document; stale citation in the embedded live T0 Statement of Architecture Work row body.scope)",
+      "payload": "docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s17.md",
+      "stale_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7",
+        "P8",
+        "P9",
+        "P10",
+        "P11"
+      ],
+      "replacements": {
+        "P1": "AP-11",
+        "P2": "AP-01",
+        "P3": "AP-02",
+        "P4": "AP-03",
+        "P5": "AP-04",
+        "P6": "AP-05",
+        "P7": "AP-06",
+        "P8": "AP-07",
+        "P9": "AP-08",
+        "P10": "AP-09",
+        "P11": "AP-10"
+      },
+      "rewritten_fields": [
+        "docs/evidence/rework/batch/tranche-5/S17-bodies/S17/statement-of-architecture-work.md :: embedded row 01a1ff45-b2ce-7276-8a88-cf3d744e7976 body.scope",
+        "docs/evidence/record-w4/replay.jsonl :: artefact:S17:statement-of-architecture-work:76bd39d103bc9ab1 body (same row scope text)"
+      ],
+      "draft_blocks": 1,
+      "draft_header_count": 1,
+      "draft_uuid_refs": [
+        "01a1ff45-b2ce-7276-8a88-cf3d744e7976"
+      ],
+      "status": "live-pending",
+      "read_backs": [
+        "architecture.reviews_get",
+        "documents.get",
+        "documents.revision_list",
+        "python3 -I scripts/ci/check-principles.py --root ."
+      ]
+    },
+    {
+      "project": "S19",
+      "slug": "s19",
+      "issue": 3310,
+      "review_id": "01a28011-55c9-71a6-8c01-ad254058f119",
+      "contract_id": "01a28011-24d4-76cd-a4cc-8065b0339435",
+      "level": "compliant",
+      "reviewed_record_type": "statement-of-architecture-work document (live-record composed document; stale citation in the embedded live T0 Statement of Architecture Work row body.scope)",
+      "payload": "docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s19.md",
+      "stale_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7",
+        "P8",
+        "P9",
+        "P10",
+        "P11"
+      ],
+      "replacements": {
+        "P1": "AP-11",
+        "P2": "AP-01",
+        "P3": "AP-02",
+        "P4": "AP-03",
+        "P5": "AP-04",
+        "P6": "AP-05",
+        "P7": "AP-06",
+        "P8": "AP-07",
+        "P9": "AP-08",
+        "P10": "AP-09",
+        "P11": "AP-10"
+      },
+      "rewritten_fields": [
+        "docs/evidence/rework/batch/tranche-8/S19-bodies/S19/statement-of-architecture-work.md :: embedded row 01a1ff45-b2ce-7276-8a88-cf3d744e7976 body.scope",
+        "docs/evidence/record-w4/replay.jsonl :: artefact:S19:statement-of-architecture-work:6798f1469f02e20f body (same row scope text)"
+      ],
+      "draft_blocks": 1,
+      "draft_header_count": 1,
+      "draft_uuid_refs": [
+        "01a1ff45-b2ce-7276-8a88-cf3d744e7976"
+      ],
+      "status": "live-pending",
+      "read_backs": [
+        "architecture.reviews_get",
+        "documents.get",
+        "documents.revision_list",
+        "python3 -I scripts/ci/check-principles.py --root ."
+      ]
+    },
+    {
+      "project": "T0",
+      "slug": "t0",
+      "issue": 3312,
+      "review_id": "01a28012-6ec9-7b35-afcf-2e0b177a0ae8",
+      "contract_id": "01a28012-3ef3-7d95-a663-588323e082ce",
+      "level": "compliant",
+      "reviewed_record_type": "statement-of-architecture-work document and rework content pack (charter, SoAW, Phase A\u2013D artefacts, project-brief/evidence outputs)",
+      "payload": "docs/evidence/architecture-preliminary/p-series-refactor/re-authors/t0.md",
+      "stale_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7",
+        "P8",
+        "P9",
+        "P10",
+        "P11"
+      ],
+      "replacements": {
+        "P1": "AP-11",
+        "P2": "AP-01",
+        "P3": "AP-02",
+        "P4": "AP-03",
+        "P5": "AP-04",
+        "P6": "AP-05",
+        "P7": "AP-06",
+        "P8": "AP-07",
+        "P9": "AP-08",
+        "P10": "AP-09",
+        "P11": "AP-10"
+      },
+      "rewritten_fields": [
+        "docs/evidence/rework/T0/reissue-live-contracts-before.json :: items[1].body.scope",
+        "docs/evidence/rework/T0/reissue-live-contracts-before.json :: items[4].body.scope",
+        "docs/evidence/rework/tranche-0/rework-content-T0.json :: charter",
+        "docs/evidence/rework/tranche-0/rework-content-T0.json :: soaw.body.scope",
+        "docs/evidence/rework/tranche-0/rework-content-T0.json :: artifacts[1].entries[2].axis_a",
+        "docs/evidence/rework/tranche-0/rework-content-T0.json :: artifacts[2].entries[3].value.acceptance",
+        "docs/evidence/rework/tranche-0/rework-content-T0.json :: artifacts[2].entries[6].value.acceptance",
+        "docs/evidence/rework/tranche-0/rework-content-T0.json :: artifacts[2].entries[7].value.acceptance",
+        "docs/evidence/rework/tranche-0/rework-content-T0.json :: artifacts[4].entries[5].value.carrier",
+        "docs/evidence/rework/tranche-0/rework-content-T0.json :: artifacts[4].entries[6].value.carrier",
+        "docs/evidence/rework/tranche-0/rework-content-T0.json :: artifacts[6].entries[5].value.enforcement",
+        "docs/evidence/rework/tranche-0/rework-content-T0.json :: artifacts[6].entries[6].value.enforcement",
+        "docs/evidence/rework/tranche-0/rework-content-T0.json :: project_brief_output",
+        "docs/evidence/rework/tranche-0/rework-content-T0.json :: evidence_output",
+        "docs/evidence/record-w4/replay.jsonl :: artefact:T0:statement-of-architecture-work:172078b397fa3acd body (same row scope text)"
+      ],
+      "draft_blocks": 13,
+      "draft_header_count": 13,
+      "draft_uuid_refs": [
+        "01a1ff45-b2ce-7276-8a88-cf3d744e7976",
+        "01a23d06-7e49-7ee0-9b10-e2283af0f106"
+      ],
+      "status": "live-pending",
+      "read_backs": [
+        "architecture.reviews_get",
+        "documents.get",
+        "documents.revision_list",
+        "python3 -I scripts/ci/check-principles.py --root ."
+      ]
+    },
+    {
+      "project": "T12",
+      "slug": "t12",
+      "issue": 3313,
+      "review_id": "01a27ffa-71b2-7d90-9a99-d340e596b89c",
+      "contract_id": "01a27ff9-e2d4-77bd-bdff-ff1443a34b77",
+      "level": "consistent",
+      "reviewed_record_type": "Requirements Catalog artefact entry (T12 rework content)",
+      "payload": "docs/evidence/architecture-preliminary/p-series-refactor/re-authors/t12.md",
+      "stale_ids": [
+        "P1"
+      ],
+      "replacements": {
+        "P1": "AP-11"
+      },
+      "rewritten_fields": [
+        "docs/evidence/rework/tranche-13/rework-content-T12.json :: artifacts[2].entries[4].axis_b"
+      ],
+      "draft_blocks": 1,
+      "draft_header_count": 1,
+      "draft_uuid_refs": [],
+      "status": "live-pending",
+      "read_backs": [
+        "architecture.reviews_get",
+        "documents.get",
+        "documents.revision_list",
+        "python3 -I scripts/ci/check-principles.py --root ."
+      ]
+    },
+    {
+      "project": "T17",
+      "slug": "t17",
+      "issue": 3314,
+      "review_id": "01a2800f-5d59-7270-a3e5-9e7d2a7f4767",
+      "contract_id": "01a2800f-00d3-7cf2-b60a-b1ee91e261b7",
+      "level": "compliant",
+      "reviewed_record_type": "statement-of-architecture-work document (live-record composed document; stale citation in the embedded live T0 Statement of Architecture Work row body.scope)",
+      "payload": "docs/evidence/architecture-preliminary/p-series-refactor/re-authors/t17.md",
+      "stale_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7",
+        "P8",
+        "P9",
+        "P10",
+        "P11"
+      ],
+      "replacements": {
+        "P1": "AP-11",
+        "P2": "AP-01",
+        "P3": "AP-02",
+        "P4": "AP-03",
+        "P5": "AP-04",
+        "P6": "AP-05",
+        "P7": "AP-06",
+        "P8": "AP-07",
+        "P9": "AP-08",
+        "P10": "AP-09",
+        "P11": "AP-10"
+      },
+      "rewritten_fields": [
+        "docs/evidence/rework/batch/tranche-5/T17-bodies/T17/statement-of-architecture-work.md :: embedded row 01a1ff45-b2ce-7276-8a88-cf3d744e7976 body.scope",
+        "docs/evidence/record-w4/replay.jsonl :: artefact:T17:statement-of-architecture-work:be839025e58a6374 body (same row scope text)"
+      ],
+      "draft_blocks": 1,
+      "draft_header_count": 1,
+      "draft_uuid_refs": [
+        "01a1ff45-b2ce-7276-8a88-cf3d744e7976"
+      ],
+      "status": "live-pending",
+      "read_backs": [
+        "architecture.reviews_get",
+        "documents.get",
+        "documents.revision_list",
+        "python3 -I scripts/ci/check-principles.py --root ."
+      ]
+    },
+    {
+      "project": "T19",
+      "slug": "t19",
+      "issue": 3315,
+      "review_id": "01a27ff0-0626-75c1-8f65-ff0e4f7f2e81",
+      "contract_id": "01a27fee-20e7-7e0c-b567-7051c1256e7f",
+      "level": "consistent",
+      "reviewed_record_type": "delivery contract (live) and T19 rework content pack (SoAW, artefacts, registers, documents, outputs, closure review)",
+      "payload": "docs/evidence/architecture-preliminary/p-series-refactor/re-authors/t19.md",
+      "stale_ids": [
+        "P4"
+      ],
+      "replacements": {
+        "P4": "AP-03"
+      },
+      "rewritten_fields": [
+        "docs/evidence/rework/T19/reissue-contract-approve.json :: body.compliance",
+        "docs/evidence/rework/tranche-4/rework-content-T19.json :: soaw.body.acceptance_criteria",
+        "docs/evidence/rework/tranche-4/rework-content-T19.json :: artifacts[2].entries[5].axis_b",
+        "docs/evidence/rework/tranche-4/rework-content-T19.json :: artifacts[5].body",
+        "docs/evidence/rework/tranche-4/rework-content-T19.json :: artifacts[6].entries[8].axis_b",
+        "docs/evidence/rework/tranche-4/rework-content-T19.json :: registers.risk[1].body",
+        "docs/evidence/rework/tranche-4/rework-content-T19.json :: registers.benefit[0].body",
+        "docs/evidence/rework/tranche-4/rework-content-T19.json :: delivery_contract.body.compliance",
+        "docs/evidence/rework/tranche-4/rework-content-T19.json :: project_brief_output",
+        "docs/evidence/rework/tranche-4/rework-content-T19.json :: closure_review",
+        "docs/evidence/rework/tranche-4/rework-content-T19.json :: documents[1].body",
+        "docs/evidence/rework/tranche-4/rework-content-T19.json :: documents[5].body",
+        "docs/evidence/rework/tranche-4/rework-content-T19.json :: documents[6].body",
+        "docs/evidence/rework/tranche-4/rework-content-T19.json :: documents[7].body",
+        "docs/evidence/rework/tranche-4/rework-content-T19.json :: documents[8].body"
+      ],
+      "draft_blocks": 15,
+      "draft_header_count": 15,
+      "draft_uuid_refs": [
+        "01a27fee-20e7-7e0c-b567-7051c1256e7f"
+      ],
+      "status": "live-pending",
+      "read_backs": [
+        "architecture.reviews_get",
+        "documents.get",
+        "documents.revision_list",
+        "python3 -I scripts/ci/check-principles.py --root ."
+      ]
+    },
+    {
+      "project": "SPEC-V2",
+      "slug": "spec-v2",
+      "issue": 3311,
+      "review_id": "01a2800e-a419-704e-9ba9-1425db10df30",
+      "contract_id": "01a2800e-332c-75a1-8e14-aa98d1f89e8c",
+      "level": "compliant",
+      "reviewed_record_type": "statement-of-intent contract (live) and SPEC-V2 rework content pack (Requirements Catalog, Data entity catalogue, Candidate Solutions, Architecture Requirement Catalogue, risk register and related artefacts)",
+      "payload": "docs/evidence/architecture-preliminary/p-series-refactor/re-authors/spec-v2.md",
+      "stale_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7",
+        "P8",
+        "P9",
+        "P10",
+        "P11"
+      ],
+      "replacements": {
+        "P1": "AP-11",
+        "P2": "AP-01",
+        "P3": "AP-02",
+        "P4": "AP-03",
+        "P5": "AP-04",
+        "P6": "AP-05",
+        "P7": "AP-06",
+        "P8": "AP-07",
+        "P9": "AP-08",
+        "P10": "AP-09",
+        "P11": "AP-10"
+      },
+      "rewritten_fields": [
+        "docs/evidence/standards-authoring/contracts/statement-of-intent/SPEC-V2.json :: body.Measures of effectiveness",
+        "docs/evidence/rework/SPEC-V2/post-live-readback.json :: contracts_list.items[2].body.Measures of effectiveness",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: artifacts[0].entries[3].axis_b",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: artifacts[0].body",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: artifacts[1].entries[3].value.objective",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: artifacts[1].entries[5].value.objective",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: artifacts[2].entries[0].value.acceptance",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: artifacts[2].entries[1].value.acceptance",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: artifacts[2].entries[2].value.acceptance",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: artifacts[2].entries[3].value.acceptance",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: artifacts[2].entries[4].value.acceptance",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: artifacts[2].entries[5].value.acceptance",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: artifacts[2].entries[6].value.acceptance",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: artifacts[2].body",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: artifacts[3].entries[4].value.note",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: artifacts[5].body",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: artifacts[14].entries[0].value.evidence",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: artifacts[14].entries[1].value.evidence",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: artifacts[14].entries[2].value.evidence",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: artifacts[14].entries[3].value.evidence",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: artifacts[14].entries[4].value.evidence",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: artifacts[14].body",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: documents[2].body",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: registers.risk[0].body",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: registers.risk[0].links.requirements[0]",
+        "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json :: registers.risk[2].links.requirements[0]"
+      ],
+      "draft_blocks": 25,
+      "draft_header_count": 25,
+      "draft_uuid_refs": [
+        "01a23f95-1228-777f-a3c7-34a29fe1aae6"
+      ],
+      "status": "live-pending",
+      "read_backs": [
+        "architecture.reviews_get",
+        "documents.get",
+        "documents.revision_list",
+        "python3 -I scripts/ci/check-principles.py --root ."
+      ]
+    },
+    {
+      "project": "T19F",
+      "slug": "t19f",
+      "issue": 3316,
+      "review_id": "01a27f9a-1dc3-731e-92c6-80d66cab5992",
+      "contract_id": "01a27f99-5245-701d-ab8b-667b14cb8608",
+      "level": "compliant",
+      "reviewed_record_type": "statement-of-architecture-work document (live-record composed document; stale citation in the embedded live T0 Statement of Architecture Work row body.scope)",
+      "payload": "docs/evidence/architecture-preliminary/p-series-refactor/re-authors/t19f.md",
+      "stale_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7",
+        "P8",
+        "P9",
+        "P10",
+        "P11"
+      ],
+      "replacements": {
+        "P1": "AP-11",
+        "P2": "AP-01",
+        "P3": "AP-02",
+        "P4": "AP-03",
+        "P5": "AP-04",
+        "P6": "AP-05",
+        "P7": "AP-06",
+        "P8": "AP-07",
+        "P9": "AP-08",
+        "P10": "AP-09",
+        "P11": "AP-10"
+      },
+      "rewritten_fields": [
+        "docs/evidence/rework/batch/tranche-6/T19F-bodies/T19F/statement-of-architecture-work.md :: embedded row 01a1ff45-b2ce-7276-8a88-cf3d744e7976 body.scope",
+        "docs/evidence/record-w4/replay.jsonl :: artefact:T19F:statement-of-architecture-work:eec7e74a3ca13399 body (same row scope text)"
+      ],
+      "draft_blocks": 1,
+      "draft_header_count": 1,
+      "draft_uuid_refs": [
+        "01a1ff45-b2ce-7276-8a88-cf3d744e7976"
+      ],
+      "status": "live-pending",
+      "read_backs": [
+        "architecture.reviews_get",
+        "documents.get",
+        "documents.revision_list",
+        "python3 -I scripts/ci/check-principles.py --root ."
+      ]
+    }
+  ]
+}

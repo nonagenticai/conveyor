@@ -1,8 +1,13 @@
 # DRAFT — Viewpoints and Mermaid diagrams (conveyor target architecture)
 
-**Status:** DRAFT input to C-U9 (not a published artefact; no content_hash). These diagrams mirror
-the relationships in `conveyor-target.archimate.json` (143 elements, 141 relationships) and the
-canonical unit set in `../INDEX.md`. Mermaid node ids drop the hyphen from the canonical id
+**Status:** DRAFT input to C-U9 (not a published artefact; no content_hash). Sections (a)–(f)
+mirror the relationships in `conveyor-target.archimate.json` (143 elements, 270 relationships) and
+the canonical unit set in `../INDEX.md`; section (g) mirrors the Table C strategy artefacts in
+`STRATEGY-ARTEFACTS.md` and is a non-model template; section (h) mirrors the Goal/Objective/Service
+view in `KPI-HEATMAP-VIEW.md` §3 and is a non-model derivation (the model is 143 elements, 270
+
+**Update 2026-12-22 (session 19):** authored edges were added to `conveyor-target.archimate.json` (24 COA realization, 11 stakeholder `influence`, 8 constraint `influence`, 3 requirement edges; `GO-09` now has edges). The GAP annotations in the diagrams below record the 2026-12-21 state of the #3116/#3121/#3119 passes and are kept as history; `TRACEABILITY.md` carries the session-19 resolution.
+relationships, 4 views after the 2026-12-22 session-19 edge pass and the RES-03/RES-07 assignment completion). Mermaid node ids drop the hyphen from the canonical id
 (`AP-01` -> `ap01`, `C-01` -> `c01`, `VS-01` -> `vs01`, `ST-01` -> `st01`, `COA-01` -> `coa01`,
 `GO-01` -> `go01`, `OUT-04` -> `out04`, `P-U1` -> `PU1`); every label starts with the canonical id.
 
@@ -11,8 +16,10 @@ canonical unit set in `../INDEX.md`. Mermaid node ids drop the hyphen from the c
 - `-->|influence|` = Motivation influence in the model direction `source -> target` (driver/assessment/principle -> goal).
 - `-->|realization|` = Motivation/Strategy realization in the model direction `source -> target` (requirement -> principle, outcome -> goal, capability -> requirement, capability -> course_of_action, course_of_action -> goal, value_stream -> outcome).
 - `-->|serving|` = Strategy serving in the model direction `capability -> value_stream`.
+- `-->|assignment|` = Strategy resource assignment in the model direction `resource -> capability` (78 edges from `capability-model.md` §4 via `01-prior/02` §3.8; not drawn in the diagrams below).
 - `-->|composition|` = Strategy composition in the model direction `value_stream -> stage` (a stage is a `value_stream` element with `meta.key='st-xx'`).
 - `-->|flow|` = Strategy flow between stages in the documented sequence.
+- In (h), `-->|via C-NN|` = the derived Goal/Objective/Service view link `business_service -> goal` through the stated `business_service -[realization]-> capability` (`BUSINESS-ARCHITECTURE.md` §6; 21 realization edges) and capability `meta.goals` (`00-decisions/02` §3b); no new ArchiMate relationship is added.
 - Dashed red nodes (`gap`) are **annotations only — not elements and not edges**; no ArchiMate relation is implied.
 - No Business-layer elements (business actor/role/process/function/service/object) are drawn: the package defines none. See `README.md` gap list.
 
@@ -22,20 +29,22 @@ canonical unit set in `../INDEX.md`. Mermaid node ids drop the hyphen from the c
 
 **Source:** `conveyor-target.archimate.json` Motivation elements and relationships; `00-decisions/01-principles-authoritative.md` §2a/§2b; `00-decisions/03-data-architecture-evolution.md` §3.1; `01-prior/02-strategy-motivation-analysis.md` §3–§4 (chains 1–4, crosswalk §4a).
 
-**Legend:** purple = Motivation elements; `influence` and `realization` arrows follow the model direction. The derivation edges `AP -> GO` are from `00-decisions/01-principles-authoritative.md` §2b (mapped to `principle -[influence]-> goal` as the P0 model uses); requirement/principle and goal edges from chains are marked in each relationship's `meta.source` in the JSON. SH-01..SH-08, CON-01..CON-08, RQ-04 and RQ-11 have no relationship edge in the model (gap box).
+**Legend:** purple = Motivation elements; `influence` and `realization` arrows follow the model direction. The derivation edges `AP -> GO` are from `00-decisions/01-principles-authoritative.md` §2b (mapped to `principle -[influence]-> goal` as the P0 model uses); requirement/principle and goal edges from chains are marked in each relationship's `meta.source` in the JSON. SH-01..SH-08, CON-01..CON-08, RQ-04, RQ-11 and GO-09 had no relationship edge at the 2026-12-21 state (gap box); the source-grounded pass (#3119) added `DR-02 -> GO-01`, `AS-03 -> GO-01` and `DR-08 -> GO-11` from the P0 model and the structural tenant-isolation derivation cell. **Update 2026-12-22 (session 19):** the authored edges of `ADM-PHASES.md` §2.3/§4.2/§4.3 were added (SH-01..SH-08, CON-01..CON-08, RQ-04, RQ-11, GO-09, COA-03/04/05/07 now have edges).
 
 ```mermaid
 flowchart TB
   classDef mot fill:#eee6f7,stroke:#6a3d9a,color:#111
   classDef gap fill:#fde8e8,stroke:#b33,stroke-dasharray:4 3,color:#111
 
-  subgraph DRV["Drivers (4 of 10 connected)"]
+  subgraph DRV["Drivers (5 of 10 connected)"]
     dr02["DR-02 Programme judged on realized benefits"]:::mot
     dr04["DR-04 CMMI-5 measurement-driven improvement by design"]:::mot
     dr05["DR-05 Duplicated marketing/sales/growth apps"]:::mot
     dr07["DR-07 Durable handoff, decision and claim row"]:::mot
+    dr08["DR-08 Multi-tenant and product-application scale"]:::mot
   end
-  subgraph ASM["Assessments (2 of 8 connected)"]
+  subgraph ASM["Assessments (3 of 8 connected)"]
+    as03["AS-03 The record is the programme\u2019s evidence"]:::mot
     as04["AS-04 Distrusted apps; baselines unmeasured"]:::mot
     as08["AS-08 Benefit measurement state (2026-12-16)"]:::mot
   end
@@ -89,7 +98,7 @@ flowchart TB
     go11["GO-11 Tenant-owned model, three surfaces, agent platform MCP-only"]:::mot
     go12["GO-12 Predictable delivery (B6)"]:::mot
   end
-  subgraph OUT["Outcomes (labels from chain diagrams only)"]
+  subgraph OUT["Outcomes (confirmed OUT catalogue — OUT-CATALOGUE.md)"]
     out04["OUT-04 Every decision auditable (O3)"]:::mot
     out05["OUT-05 Conveyor runs itself (O5)"]:::mot
     out07["OUT-07 Marketing and sales run on governed runs (O8)"]:::mot
@@ -103,12 +112,15 @@ flowchart TB
   end
 
   dr02 -->|influence| go04
+  dr02 -->|influence| go01
   dr07 -->|influence| go01
   dr04 -->|influence| go06
   dr04 -->|influence| go05
   dr05 -->|influence| go08
+  dr08 -->|influence| go11
   as08 -->|influence| go04
   as04 -->|influence| go08
+  as03 -->|influence| go01
 
   ap01 -->|influence| go01
   ap02 -->|influence| go01
@@ -153,6 +165,8 @@ flowchart TB
   rq14 -->|realization| ap13
   rq13 -->|realization| go08
 
+  out04 -->|realization| go01
+  out04 -->|realization| go04
   out05 -->|realization| go05
   out07 -->|realization| go08
   out10 -->|realization| go06
@@ -164,7 +178,7 @@ flowchart TB
 
 **Source:** `conveyor-target.archimate.json` capabilities `c-01..c-10, c-12..c-22` with `meta.domain` from `00-decisions/02-capability-catalogue-decision.md` §3 (L1 -> L2 map, §3a, §3b); serving edges from §3b and `01-prior/02-strategy-motivation-analysis.md` §4 chains.
 
-**Legend:** each subgraph is one of the 7 L1 default domains (`capability_domain` codes; tenant-editable defaults). `serving` arrows point capability -> value_stream in the model direction. C-11 (Sales, `market_content`) is DEFERRED and excluded (22 defined / 21 active). Goals, stages and AP citations from §3b are stored as `meta` on each capability (not drawn as edges here); capability -> course_of_action edges are shown in diagram (d).
+**Legend:** each subgraph is one of the 7 L1 default domains (`capability_domain` codes; tenant-editable defaults). `serving` arrows point capability -> value_stream in the model direction. C-11 (Sales, `market_content`) is DEFERRED and excluded (22 defined / 21 active). Goals, stages and AP citations from §3b are stored as `meta` on each capability (not drawn as edges here); capability -> course_of_action edges are shown in diagram (d). Resource -> capability `assignment` edges (78, RES-01..RES-10 and RES-14) are in the model; sources `docs/plans/architecture/capability-model.md` §4 via `01-prior/02` §3.8, not drawn here.
 
 ```mermaid
 flowchart LR
@@ -325,7 +339,7 @@ flowchart LR
 
 **Source:** `conveyor-target.archimate.json` realization edges among capabilities, courses of action, value streams, outcomes and goals; `01-prior/02-strategy-motivation-analysis.md` §4 chains 1–4; `00-decisions/02-capability-catalogue-decision.md` §3b (C-21).
 
-**Legend:** `realization` arrows follow the model direction (`capability -> course_of_action`, `course_of_action -> goal`, `value_stream -> outcome`, `outcome -> goal`). GAP boxes are annotations only. **OUT-04 -> GO-01 (chain 1) and OUT-04 -> GO-04 (chain 3) conflict: both edges are omitted**; resolve in C-U7. Chain 4's diagram labels "RQ-14" with RQ-12's M8 definition; the model translates that edge to RQ-12 by definition match (documented in README). COA-03/04/05/07 and GO-09 have no realization edge in the model.
+**Legend:** `realization` arrows follow the model direction (`capability -> course_of_action`, `course_of_action -> goal`, `value_stream -> outcome`, `outcome -> goal`). GAP boxes are annotations only. **Both OUT-04 edges are kept per the owner decision (GAP-08, 2026-12-19): `OUT-04 -> GO-01` (chain 1) and `OUT-04 -> GO-04` (chain 3)**. Chain 4's diagram labels "RQ-14" with RQ-12's M8 definition; the model translates that edge to RQ-12 by definition match (documented in README). COA-03/04/05/07 and GO-09 have no realization edge in the model.
 
 ```mermaid
 flowchart TB
@@ -352,7 +366,7 @@ flowchart TB
     vs02["VS-02 Telemetry-to-configuration improvement"]:::strat
     vs03["VS-03 Brief-to-published campaign/site"]:::strat
   end
-  subgraph OUTS["Outcomes (Motivation; labels from chain diagrams only)"]
+  subgraph OUTS["Outcomes (Motivation; confirmed OUT catalogue — OUT-CATALOGUE.md)"]
     out04["OUT-04 Every decision auditable (O3)"]:::mot
     out05["OUT-05 Conveyor runs itself (O5)"]:::mot
     out07["OUT-07 Marketing and sales run on governed runs (O8)"]:::mot
@@ -370,7 +384,6 @@ flowchart TB
     go12["GO-12 Predictable delivery (B6)"]:::mot
   end
   subgraph GAPS["GAP annotations (not ArchiMate elements or edges)"]
-    gapout04["GAP: OUT-04 -> GO-01 (chain 1) vs OUT-04 -> GO-04 (chain 3) conflict unresolved; both edges omitted (C-21, reconcile C-U7)"]:::gap
     gapcoa["GAP: COA-03, COA-04, COA-05, COA-07 have no realization edge in the model (no explicit chain line)"]:::gap
     gapgo09["GAP: GO-09 has no relationship edge (only capability meta traces in d02 §3b)"]:::gap
   end
@@ -392,6 +405,8 @@ flowchart TB
   vs02 -->|realization| out10
   vs03 -->|realization| out07
 
+  out04 -->|realization| go01
+  out04 -->|realization| go04
   out05 -->|realization| go05
   out07 -->|realization| go08
   out10 -->|realization| go06
@@ -522,3 +537,176 @@ flowchart LR
   RM --- G
   RM --- H
 ```
+
+---
+
+## (g) Table C strategy artefacts — horizons, canvas, workshop sequence, continuum
+
+**Source:** `STRATEGY-ARTEFACTS.md` §1–§4 (owner decision 2026-12-19, Table C: `DECISION-REGISTER.md` §2b; `03-sources/06-framework-application.md` Table C; deck 1/2 slides 52–56; articles §3–§7). **Not a model view:** no ArchiMate element or relationship is added to `conveyor-target.archimate.json` (143 elements at authoring; 143 elements, 270 relationships, 4 views after the 2026-12-22 edge passes). Dashed red nodes are GAP annotations, not elements or edges. Canvas cells, SWOT/BSC slots and unsourced fields stay GAP (`TC-GAP-01…TC-GAP-09`).
+
+```mermaid
+flowchart LR
+  classDef stage fill:#e6f0f7,stroke:#2a5d7a,color:#111
+  classDef gap fill:#fde8e8,stroke:#b33,stroke-dasharray:4 3,color:#111
+
+  IN["Inputs: Ambition, Vision, Public policy, Market"]:::stage
+  W1["Workshop 1: Three horizons, Business Model Canvas, Power grid"]:::stage
+  W2["Workshop 2: Business Model Canvas, Target operating model, Business blueprint"]:::stage
+  W3["Workshop 3: Adaptive architecture, Value stream map, Capability map"]:::stage
+  IN --> W1
+  W1 --> W2
+  W2 --> W3
+
+  subgraph CANVAS["Business Model Canvas by horizon — 3 canvases x 9 blocks"]
+    H1["H1 Improvements to the current situation"]:::stage
+    H2["H2 Renewal and new business"]:::stage
+    H3["H3 Innovation and future developments"]:::stage
+  end
+  W1 --> CANVAS
+  W2 --> CANVAS
+
+  SWOT["SWOT template: 4 slots [T] — conveyor content GAP"]:::gap
+  BSC["Balanced Scorecard template: 4 perspectives [T] — targets GAP"]:::gap
+  CONT["Enterprise Continuum: ABB / SBB / deployed solutions — 3 approaches; deployed-solution approach GAP"]:::gap
+  TPL["Industry capability templates: BIAN, Business Architecture Guild — reference only; mapping GAP"]:::gap
+
+  CANVAS --- CONT
+  SWOT --- BSC
+  CONT --- TPL
+```
+---
+
+## (h) Goal/Objective/Service view — goals `GO-01…GO-12` served by the 21 active business services
+
+**Source:** `KPI-HEATMAP-VIEW.md` §3 (owner decision 2026-12-19, `P-BA-05`);
+`conveyor-target.archimate.json` goals `GO-01…GO-12` (`01-prior/02` §3.4) and capability
+`meta.goals`; `docs/architecture/conveyor-strategy/models/business_hld.archimate.json`
+business services `BS-01…BS-22` and 21 `business_service -[realization]-> capability` edges
+(`BUSINESS-ARCHITECTURE.md` §6); deck 1/2 slide 49 objective. **Not a model view:** no
+ArchiMate element, relationship or view is added to either model (the Motivation/Strategy
+model stays 143 elements, 270 relationships, 4 views; the Phase B model stays at least 164 elements,
+318 relationships, 5 views). Arrows are the derived view link `service -> goal` through the
+stated `business_service -[realization]-> capability` and capability `meta.goals` trace — the
+view states no direct `business_service -> goal` edge in any source, and none is invented.
+`BS-11` Sales is deferred and excluded; the service metric per goal is GAP (`KPI-GAP-07`); a
+live model-backed view is GAP (`KPI-GAP-08`).
+
+```mermaid
+flowchart TB
+  classDef obj fill:#f6ecd2,stroke:#8a6d1f,color:#111
+  classDef goal fill:#eee6f7,stroke:#6a3d9a,color:#111
+  classDef svc fill:#e2f0d9,stroke:#3b7a2a,color:#111
+  classDef gap fill:#fde8e8,stroke:#b33,stroke-dasharray:4 3,color:#111
+
+  OBJ["Objective (slide 49): Business and IT configurations that support current and future strategies."]:::obj
+  subgraph GOALS["Goals GO-01..GO-12 (Motivation)"]
+    go01["GO-01 GO-01 Auditable decisions (B1)"]:::goal
+    go02["GO-02 GO-02 One model, one store; jobs not code paths (B5, B6)"]:::goal
+    go03["GO-03 GO-03 Governed delivery-item completion"]:::goal
+    go04["GO-04 GO-04 Benefits realised against frozen baselines"]:::goal
+    go05["GO-05 GO-05 Self-development under own gates (B3)"]:::goal
+    go06["GO-06 GO-06 CMMI-5 loop standing (B11)"]:::goal
+    go07["GO-07 GO-07 Tool estate governed through one broker (B2)"]:::goal
+    go08["GO-08 GO-08 Pull-based marketing and sales on governed runs (B8)"]:::goal
+    go09["GO-09 GO-09 Strategy-to-completed-work-package outcome chain"]:::goal
+    go10["GO-10 GO-10 Public, reviewable design record (B4)"]:::goal
+    go11["GO-11 GO-11 Tenant-owned model and three surfaces; agent platform MCP-only (B12)"]:::goal
+    go12["GO-12 GO-12 Predictable delivery (B6)"]:::goal
+  end
+  subgraph SVCS["Business services BS-01..BS-22 (21 active; BS-11 deferred and excluded)"]
+    bs01["BS-01 Portfolio and programme management (C-01)"]:::svc
+    bs02["BS-02 Enterprise architecture design (ADM) (C-02)"]:::svc
+    bs03["BS-03 Project delivery (C-03)"]:::svc
+    bs04["BS-04 Work-package completion (C-04)"]:::svc
+    bs05["BS-05 Decision forums (C-05)"]:::svc
+    bs06["BS-06 Accountability assignment (RACI) (C-06)"]:::svc
+    bs07["BS-07 Measurement and improvement (C-07)"]:::svc
+    bs08["BS-08 Tool governance (C-08)"]:::svc
+    bs09["BS-09 Software delivery and operations (C-09)"]:::svc
+    bs10["BS-10 Marketing (C-10)"]:::svc
+    bs12["BS-12 Content production (C-12)"]:::svc
+    bs13["BS-13 Content analysis (C-13)"]:::svc
+    bs14["BS-14 Website review and redesign (C-14)"]:::svc
+    bs15["BS-15 Web presence (C-15)"]:::svc
+    bs16["BS-16 Knowledge and memory (C-16)"]:::svc
+    bs17["BS-17 Agent integration (C-17)"]:::svc
+    bs18["BS-18 Strategy and motivation modelling (C-18)"]:::svc
+    bs19["BS-19 Architecture governance and compliance (C-19)"]:::svc
+    bs20["BS-20 Capability-based planning (C-20)"]:::svc
+    bs21["BS-21 Benefits realisation management (C-21)"]:::svc
+    bs22["BS-22 Data architecture and ownership (C-22)"]:::svc
+  end
+  gapbs11["GAP: BS-11 Sales is DEFERRED with C-11; absent from the view"]:::gap
+
+  bs01 -->|via C-01| go09
+  bs01 -->|via C-01| go12
+  bs02 -->|via C-02| go01
+  bs02 -->|via C-02| go09
+  bs03 -->|via C-03| go04
+  bs03 -->|via C-03| go09
+  bs04 -->|via C-04| go01
+  bs04 -->|via C-04| go03
+  bs05 -->|via C-05| go01
+  bs05 -->|via C-05| go09
+  bs06 -->|via C-06| go01
+  bs06 -->|via C-06| go09
+  bs07 -->|via C-07| go05
+  bs07 -->|via C-07| go06
+  bs08 -->|via C-08| go07
+  bs09 -->|via C-09| go03
+  bs09 -->|via C-09| go05
+  bs10 -->|via C-10| go08
+  bs12 -->|via C-12| go08
+  bs13 -->|via C-13| go08
+  bs14 -->|via C-14| go08
+  bs15 -->|via C-15| go08
+  bs15 -->|via C-15| go10
+  bs16 -->|via C-16| go01
+  bs16 -->|via C-16| go06
+  bs17 -->|via C-17| go11
+  bs17 -->|via C-17| go12
+  bs18 -->|via C-18| go01
+  bs18 -->|via C-18| go09
+  bs19 -->|via C-19| go01
+  bs20 -->|via C-20| go04
+  bs20 -->|via C-20| go09
+  bs21 -->|via C-21| go01
+  bs21 -->|via C-21| go04
+  bs22 -->|via C-22| go01
+  bs22 -->|via C-22| go02
+  bs22 -->|via C-22| go12
+```
+
+---
+
+## (i) Standard viewpoint catalogue — ArchiMate 3.2 registry (25 viewpoints)
+
+**Source snapshot:** `docs/evidence/architecture-buildout/archimate-viewpoints-2026-12-22/registry-viewpoints.json` (ruleset `archimate-3.2/archi-5.10.0`, source sha256 `8f4494b06d92ce480442bff506d8e08ecbe2a71bc62325cef350c12f758f0499`; README report in the same directory). **Authored catalogue:** `### Viewpoints — standard catalogue` in `.claude/skills/archimate-modeller/SKILL.md` (a harness skill outside the docs pack; the linked snapshot and report are the pack's record).
+
+**Counts and relation to the authored diagram keys (update 2026-12-23: 25 mapped, 0 GAP).** The registry carries **25 standard viewpoints**; all 25 are catalogued in the skill with their registry id, name and `allowed_concepts` (the union of allowed concepts is all 61 profile kinds). Every registry viewpoint has `allowed_relationships: []`; that snapshot limitation is unchanged and records no per-viewpoint edge list. All 25 standard viewpoints now map to a seeded conveyor diagram key and no explicit **GAP** remains: the 13 new diagram keys (`organization`, `business_process_cooperation`, `product`, `application_cooperation`, `application_structure`, `application_usage`, `service_realization`, `physical`, `requirements_realization`, `strategy`, `outcome_realization`, `resource`, `layered`) were seeded by migration 0285 (2026-12-23) and carry authored spec-grounded edge rows from the ArchiMate 3.2 specification viewpoint descriptions (Appendix C) and relationship definitions, while ten earlier diagram mappings and two seeded non-diagram mappings (`stakeholder_map` matrix, `driver_goal_objective` catalog) are unchanged and reuse their keys' authored edge rows or the profile-matrix rule. Every authored edge is matrix-legal under the 61-kind profile matrix (`relationship_allowed`); `scripts/ci/tests/archimate_viewpoints.sh` asserts 25 mapped / 0 GAP and rejects a tampered illegal edge. The diagrams (a)–(h) above are unchanged; the catalogue adds no model element, edge or view to `conveyor-target.archimate.json`.
+
+Feature: Standard ArchiMate 3.2 viewpoint catalogue
+
+  As the architecture programme,
+  I want every standard ArchiMate 3.2 registry viewpoint catalogued with profile-legal concepts and edges,
+  so that an archimate-modeller session can name any standard viewpoint without inventing kinds.
+
+  @verify=ARCHVP.1
+  Scenario: The snapshot and the skill name all 25 standard viewpoints
+    Given the registry viewpoint snapshot `docs/evidence/architecture-buildout/archimate-viewpoints-2026-12-22/registry-viewpoints.json`
+    When `bash scripts/ci/tests/archimate_viewpoints.sh ARCHVP.1` runs
+    Then the snapshot carries 25 viewpoints, `ruleset_id`, `license_notice`, source sha256 and fetch date
+    And the archimate-modeller standard catalogue names all 25 standard viewpoint ids and names with their allowed concepts, maps all 25 to seeded keys (0 GAP) and carries 13 authored spec-grounded edge rows
+
+  @verify=ARCHVP.2
+  Scenario: Every authored edge cell and standard allowed concept is matrix-legal
+    Given the 61-kind profile matrix and the 11 relationship kinds in `crates/domain/src/profile/archimate.rs`
+    When `bash scripts/ci/tests/archimate_viewpoints.sh ARCHVP.2` replays every edge cell in the modelling skills' `### Viewpoints` tables
+    Then every edge kind is a profile relationship kind, every endpoint is a profile element kind, every edge is matrix-legal, every standard allowed concept is a profile kind and the 13 authored standard rows are present
+    And a tampered copy with one illegal edge or unknown kind fails the checker (fail-closed)
+
+  @verify=ARCHVP.3
+  Scenario: The Rust viewpoint tests and the skill text agree
+    Given `crates/domain/tests/profile_viewpoints.rs` and the modelling skills
+    When `bash scripts/ci/tests/archimate_viewpoints.sh ARCHVP.3` checks the test names, the 25-entry catalogue and stale viewpoint counts
+    Then the standard catalogue test and existing viewpoint test names appear in both the test file and the skill text and no stale viewpoint count remains

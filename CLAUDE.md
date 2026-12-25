@@ -78,10 +78,15 @@ this repository does not reach the cluster (conveyor#803).
 |---|---|
 | Tranche review, tranche baselines, #302/#303 | `programme-manager` |
 | Programme office: registers, change control, assurance calendar, unit protocol | `pmo-lead` |
-| Architecture contracts, ADM phase/plateau, compliance, waiver, #395 | `programme-architect` |
+| Change-management architecture, programme/tranche: architecture contract chain, ADM phase/plateau, Phase-G compliance, waiver/PDCA, just-in-time architecture, architecture runway, #395 (PR-CMA-01..03, CMA-AS-1) | `programme-architect` |
 | Delivery-level design, analysis/architecture inception, contract request | `solution-architect` |
+| Line-management strategic architecture: Motivation/Strategy model, business model, operating model, go-to-market, three-horizon, enterprise continuum (PR-LMA-01, LMA-AS-1) | `strategic-architect` |
+| Line-management enterprise architecture: baseline/target, ADM profile, artefact standard, governance calendar, maturity/skills (PR-LMA-02, PR-LMA-03, LMA-AS-1) | `enterprise-architect` |
+| Line-management domain architecture: bounded domain baseline/target, artefacts and views, standards conformance (PR-LMA-02/03 inputs, LMA-AS-1) | `domain-architect` |
+| Change-management system architecture: system artefacts, non-functional requirements and architecture-runway enablers (PR-CMA-01/02 inputs, CMA-AS-1) | `system-architect` |
 | ArchiMate models and ADM diagram artefacts (model → render → typed artefact) | `archimate-modeller` |
-| UML models and design diagrams (five diagram families) | `uml-modeller` |
+| Motivation/Strategy model authoring, strategy-set/campaign links and benefit traces under a declared allowlist | `strategy-architect` |
+| UML models and design diagrams (8 diagram families / 25 element kinds) | `uml-modeller` |
 | BPMN 2.0 process diagrams and procedure drafts (human review gate) | `bpmn-modeller` |
 | Benefit profiles, baselines, transitions, realization | `benefits-manager` |
 | Project brief and analysis/architecture inception | `business-analyst` |
@@ -103,6 +108,11 @@ this repository does not reach the cluster (conveyor#803).
 | Reconcile issue/PR/CI facts into the unit record; never invent the live digest | `programme-sync` |
 | Commit and push mechanics on a lane; the failure table and its recovery route | `conveyor-git` |
 | Tiered CI, the preflight compile loop, proven-push skip, queue batching, main as the single integration branch | `conveyor-ci-flow` |
+| Maturity and Skills Framework assessment (9 dimensions, 7 categories, plan) | `architecture-maturity` |
+| RCDA decision cycle and architecture runway practice | `architecture-rcda` |
+| Architecture Board operation (charter, sittings, decisions, compliance, waivers) | `architecture-board-operation` |
+| TOGAF artefact taxonomy and mandatory metadata standard | `artifact-taxonomy` |
+| Architecture principles authoring (AP-01…AP-33) and citation lint | `principles-author` |
 
 A delivery is one issue, one lane and one unit row: `delivery-unit` owns the row,
 `issue-deliver` owns the git/PR mechanics inside it, and `programme-sync` repairs the row from

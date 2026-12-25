@@ -1,0 +1,131 @@
+# AS-07 Models, elements and views — acceptance step bindings for the contract compiler (#2649).
+
+[[step]]
+kind = "given"
+pattern = "an authorised architect in a tenant scope"
+[step.emit]
+kind = "precondition"
+name = "authorised_seat"
+[step.emit.args]
+role = "admin"
+scope = "model:write"
+tenancy = "tenant"
+
+[[step]]
+kind = "given"
+pattern = "a published programme model with canonical element keys"
+[step.emit]
+kind = "precondition"
+name = "programme_model_published"
+
+[[step]]
+kind = "given"
+pattern = "a model whose capability element has no traces link"
+[step.emit]
+kind = "precondition"
+name = "capability_traces_missing"
+
+[[step]]
+kind = "given"
+pattern = "a model whose capability element carries one traces link"
+[step.emit]
+kind = "precondition"
+name = "capability_traces_present"
+
+[[step]]
+kind = "when"
+pattern = "models.create is invoked with a bpmn model"
+[step.emit]
+kind = "when"
+action = "models.create"
+
+[[step]]
+kind = "when"
+pattern = "models.create is invoked with an unknown language"
+[step.emit]
+kind = "when"
+action = "models.create"
+
+[[step]]
+kind = "when"
+pattern = "models.traceability is invoked for that model"
+[step.emit]
+kind = "when"
+action = "models.traceability"
+
+[[step]]
+kind = "when"
+pattern = "models.traceability is invoked after a second traces link is added"
+[step.emit]
+kind = "when"
+action = "models.traceability"
+
+[[step]]
+kind = "then"
+pattern = "the unknown language is refused with a 422"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+code = "unknown_modelling_language"
+
+[[step]]
+kind = "then"
+pattern = "the element counts reconcile to the expected counts"
+[step.emit]
+kind = "clause"
+name = "computed_equals"
+[step.emit.args]
+subject = "element_counts"
+
+[[step]]
+kind = "then"
+pattern = "a duplicate canonical key is named"
+[step.emit]
+kind = "clause"
+name = "outcome"
+[step.emit.args]
+name = "duplicate_named"
+kind = "model_element.meta.key"
+
+[[step]]
+kind = "then"
+pattern = "the missing binding is listed unbound"
+[step.emit]
+kind = "clause"
+name = "response_contains"
+[step.emit.args]
+action = "models.traceability"
+item = "unbound"
+
+[[step]]
+kind = "then"
+pattern = "no trace link is written"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "trace_link"
+count = 0
+
+[[step]]
+kind = "then"
+pattern = "the duplicate trace link is named"
+[step.emit]
+kind = "clause"
+name = "outcome"
+[step.emit.args]
+name = "duplicate_named"
+kind = "trace_link.traces"
+
+[[step]]
+kind = "then"
+pattern = "the binding report is incomplete"
+[step.emit]
+kind = "clause"
+name = "field_equals"
+[step.emit.args]
+entity = "binding_report"
+field = "complete"
+value = "false"

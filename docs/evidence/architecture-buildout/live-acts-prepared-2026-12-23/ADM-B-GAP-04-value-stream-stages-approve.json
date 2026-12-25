@@ -1,0 +1,22 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.artifacts_approve",
+  "subject_gap": "ADM-B-GAP-04",
+  "request": {},
+  "proposed": [
+    {
+      "field": "id",
+      "placeholder": "PLACEHOLDER — artefact id returned by architecture.artifacts_create for seeded key 'value_stream_stages'; not invented"
+    },
+    {
+      "field": "If-Match",
+      "placeholder": "PLACEHOLDER — current version of that artefact (read back with architecture.artifacts_get); not invented"
+    }
+  ],
+  "notes": "Prepared architecture.artifacts_approve payload for the 'value_stream_stages' artefact. Approval must be recorded by an actor distinct from the author (AP-03 dual control; the action records the acting principal as reviewer). No approval, reviewer or version is invented; status live-pending.",
+  "sources": [
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_b.artefacts[3]",
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md"
+  ]
+}

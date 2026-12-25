@@ -1,0 +1,149 @@
+# AS-38 Analysis — acceptance step bindings for the contract compiler (#2649).
+
+[[step]]
+kind = "given"
+pattern = "a stored active page document in a tenant"
+[step.emit]
+kind = "precondition"
+name = "stored_active_page"
+[step.emit.args]
+tenancy = "tenant"
+
+[[step]]
+kind = "given"
+pattern = "two stored analyses of the same kind"
+[step.emit]
+kind = "precondition"
+name = "two_analyses_same_kind"
+
+[[step]]
+kind = "given"
+pattern = "a stored critique analysis"
+[step.emit]
+kind = "precondition"
+name = "stored_critique_analysis"
+
+[[step]]
+kind = "given"
+pattern = "the committed website_review blueprint and a stored page"
+[step.emit]
+kind = "precondition"
+name = "blueprint_and_stored_page"
+[step.emit.args]
+blueprint = "website_review"
+page = "stored"
+
+[[step]]
+kind = "when"
+pattern = "the page-reading analyse actions such as analyse.site and analyse.assess are invoked"
+[step.emit]
+kind = "when"
+action = "analyse.site"
+
+[[step]]
+kind = "when"
+pattern = "analyse.compare is invoked on their ids"
+[step.emit]
+kind = "when"
+action = "analyse.compare"
+
+[[step]]
+kind = "when"
+pattern = "analyse.report_pdf is invoked for its id"
+[step.emit]
+kind = "when"
+action = "analyse.report_pdf"
+
+[[step]]
+kind = "when"
+pattern = "the scan runs through produce.run"
+[step.emit]
+kind = "when"
+action = "produce.run"
+
+[[step]]
+kind = "then"
+pattern = "each returns a typed report and writes no job row"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "job"
+count = 0
+returns = "typed_report"
+
+[[step]]
+kind = "then"
+pattern = "another tenant's document id is refused with a 404"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "404"
+reason = "cross_tenant"
+
+[[step]]
+kind = "then"
+pattern = "shared dimensions and findings are diffed with score deltas"
+[step.emit]
+kind = "clause"
+name = "comparison_diff"
+[step.emit.args]
+dimensions = "shared"
+findings = "diffed"
+deltas = "score"
+
+[[step]]
+kind = "then"
+pattern = "an unknown id is a 404 not_found and differing kinds a 409, writing nothing"
+[step.emit]
+kind = "clause"
+name = "outcome"
+[step.emit.args]
+name = "incomparable_refused"
+unknown_status = "404"
+unknown_code = "not_found"
+kinds_status = "409"
+writes = "none"
+
+[[step]]
+kind = "then"
+pattern = "a PDF returned with its base64, byte count and sha256 has one page per report section"
+[step.emit]
+kind = "clause"
+name = "pdf_report"
+[step.emit.args]
+fields = ["base64", "byte_count", "sha256"]
+pages = "per_report_section"
+
+[[step]]
+kind = "then"
+pattern = "an unknown analysis id is a 404 not_found writing nothing"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "404"
+code = "not_found"
+writes = "none"
+
+[[step]]
+kind = "then"
+pattern = "its capture, analyse, slide plan, slides, report and store phases complete and findings are stored"
+[step.emit]
+kind = "clause"
+name = "phases_complete"
+[step.emit.args]
+phases = ["capture", "analyse", "slide_plan", "slides", "report", "store"]
+findings = "stored"
+
+[[step]]
+kind = "then"
+pattern = "a stage action missing from the registry is refused with a 422 before dispatch writes a row"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+before = "dispatch"
+writes = "none"

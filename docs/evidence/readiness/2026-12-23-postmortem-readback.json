@@ -1,0 +1,52 @@
+{
+  "acceptance": [],
+  "body": "Blameless postmortem, recorded 2026-12-23 from the #1917 baseline evidence for the 2026-12-08 outage.\n\nMechanism: /health/ready ran store::ping plus a per-active-tenant imported_report fan-out (crates/api/src/routes/health.rs:62-101). Under load the record_snapshot statement took 9.013710261 s, pushing readiness to 0.78-1.39 s over 14 samples (5 over the budget) and past the kubelet 1 s readiness probe (timeout 1 s, period 10 s, failureThreshold 3).\n\nEvidence line: sqlx::query slow statement SELECT id, tenant_id, version, source_sha, generated_at, json FROM record_snapshot ... elapsed:9.013710261s at 2026-12-08T18:39:01Z; outbox/andon gauge scraped budget warnings at 18:38-18:39Z; kubelet \"Readiness probe failed ... context deadline exceeded\" events at -12 s and -71 s before 18:41Z.\n\nTimeline: 18:37Z public /health and /design/... returned 503 with zero endpoints and deployment 0/2 ready; 18:39Z deployment 2/2 ready and public /health 10/10 = 200; 18:39-18:41Z readiness flapped above 1 s; the fix landed outside the incident lifecycle as issue #1918 / PR #1919 (READYCACHE.1-3).\n\nDetection gap: the probe budget (1 s) was tighter than the measured readiness latency (0.78-1.39 s), and no readiness latency alert or cache bound exposed the gap before the rollout stopped converging.\n\nMitigation: no cluster write was required to record this historical incident; the recorded mitigation is no_action_required=true (fix already landed as #1918 / #1919).",
+  "created_at": "2026-12-23T12:49:50.004117Z",
+  "id": "01a2a2f3-66d4-708b-9d39-9b60d5ee09f5",
+  "key": "incident-01a2a2f2-7cc0-7541-9e77-ed7f60b668c6",
+  "kind": "postmortem",
+  "lens": {},
+  "links": {
+    "incident_card_id": "01a2a2f2-7cc0-7541-9e77-ed7f60b668c6",
+    "run_id": null
+  },
+  "meta": {
+    "evidence": {
+      "detection_gap": "the kubelet readiness probe timeout was 1 s (period 10 s, failureThreshold 3) while measured readiness latency was 0.78-1.39 s; no readiness-latency alert or cache bound exposed the gap before the rollout stopped converging",
+      "evidence_line": "sqlx::query slow statement SELECT id, tenant_id, version, source_sha, generated_at, json FROM record_snapshot ... elapsed:9.013710261s at 2026-12-08T18:39:01Z",
+      "fix": "issue #1918 / PR #1919 (READYCACHE.1-3); no cluster write was performed to record this incident",
+      "issue": "#1917",
+      "mechanism": "/health/ready ran store::ping plus a per-active-tenant imported_report fan-out (crates/api/src/routes/health.rs:62-101); under load the record_snapshot query took 9.013710261 s, pushing readiness to 0.78-1.39 s over 14 samples (5 over the 1 s probe budget)",
+      "no_cluster_write": true,
+      "outage_date": "2026-12-08",
+      "recorded": "2026-12-23T12:50Z as the historical incident card for #1917 P3 (readiness-cause-recorded); the incident was opened, triaged, mitigated with no_action_required=true and postmortemed under the sanctioned lifecycle",
+      "timeline": [
+        "2026-12-08T18:37Z public /health and /design/... returned 503; deployment 0/2 ready; zero endpoints",
+        "2026-12-08T18:39Z deployment 2/2 ready; public /health 10/10 = 200 (0.19-0.55 s)",
+        "2026-12-08T18:39:01Z record_snapshot statement elapsed 9.013710261 s; outbox/andon gauge scrape-budget warnings 18:38-18:39Z",
+        "2026-12-08T18:39-18:41Z :8930/health/ready measured 0.78-1.39 s over 14 samples; kubelet probe deadline exceeded events at -12 s and -71 s",
+        "fix landed outside the incident lifecycle: issue #1918 / PR #1919 (readiness cache/bound, keys READYCACHE.1-3)"
+      ]
+    },
+    "systemic": false
+  },
+  "owner_user_id": null,
+  "phase_code": null,
+  "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+  "revisions": [
+    {
+      "author_id": null,
+      "content_hash": "577dc02f666d2306a9f1549f32e05acd783330a83426fa3c8ebee7b72da9c56f",
+      "created_at": "2026-12-23T12:49:50.004117Z",
+      "label": "created",
+      "seq": 1,
+      "status": "draft"
+    }
+  ],
+  "status": "draft",
+  "superseded_by_id": null,
+  "supersedes_id": null,
+  "title": "Postmortem: conveyor serves 503 — the readiness route exceeds its 1 s probe (2026-12-08)",
+  "updated_at": "2026-12-23T12:49:50.004117Z",
+  "version": 1
+}

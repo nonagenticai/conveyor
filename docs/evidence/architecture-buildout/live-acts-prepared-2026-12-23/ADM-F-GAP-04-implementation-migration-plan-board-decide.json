@@ -1,0 +1,35 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.board_decide",
+  "subject_gap": "ADM-F-GAP-04",
+  "request": {
+    "subject_kind": "artifact",
+    "evidence": [
+      {
+        "artifact_type_key": "implementation_migration_plan",
+        "title": "Conveyor — Implementation and Migration Plan (Phase F, HLD)",
+        "package": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json"
+      }
+    ]
+  },
+  "proposed": [
+    {
+      "field": "body_id",
+      "placeholder": "PLACEHOLDER — Architecture Board governance_body id (architecture.board_list kind architecture_board); not invented"
+    },
+    {
+      "field": "subject_id",
+      "placeholder": "PLACEHOLDER — id of the 'implementation_migration_plan' architecture_artifact row created above; not invented"
+    },
+    {
+      "field": "decision",
+      "placeholder": "PLACEHOLDER — approved or rejected by the Board; not decided in this pack"
+    }
+  ],
+  "notes": "Prepared architecture.board_decide payload for the 'implementation_migration_plan' artefact. The Board decision id it returns is the approval_id a delivery contract approval cites where relevant; no decision or approval is recorded here (live-pending).",
+  "sources": [
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_f.artefact",
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md"
+  ]
+}

@@ -113,10 +113,10 @@ No test is claimed to pass here; a grep is not evidence.
 
 | Principle | Application |
 |---|---|
-| P1 one record per fact | joins owner rows; no second metrics or decision store |
-| P2 rule → laya → generation → human | the adoption gate is a human gate; the loop never self-approves |
-| P3 / P4 | card, action, evidence; the executor does not approve its own work |
-| P9 / P10 | every call is ledgered and budgeted; the baseline is derived, never maintained |
+| AP-11 one record per fact | joins owner rows; no second metrics or decision store |
+| AP-01 rule → laya → generation → human | the adoption gate is a human gate; the loop never self-approves |
+| AP-02 / AP-03 | card, action, evidence; the executor does not approve its own work |
+| AP-08 / AP-09 | every call is ledgered and budgeted; the baseline is derived, never maintained |
 
 *Requirements:* R1 baseline (§12 C1, D85); R2 causal analysis (§9.4); R3 held-out evaluation
 (§9.3); R4 adoption decision (§9.3, D86); R5 no second store (§10.1, D37); R6 the loop consumes the

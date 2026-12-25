@@ -53,8 +53,10 @@ required = [
     ("e987bc9da22620401f4c52286fe4a18f4569f667", "the window-start commit"),
     ("2026-12-02T22:08:26Z", "the window-start time"),
     ("29229dce542629900cef1157804e28a4d2f29182", "the fixed point"),
-    ("OWNER DECISION: OPEN", "the open owner decision"),
-    ("BLOCKED", "the blocked scenario status"),
+    ("OWNER DECISION: ADOPT", "the owner's adopt decision"),
+    ("georgiedekker", "the owner"),
+    ("2026-12-24", "the decision date"),
+    ("PASS", "the passing scenario status"),
 ]
 problems = [f"{label} is missing ({token!r})" for token, label in required if token not in text]
 if problems:
@@ -88,7 +90,7 @@ if [ ! -s "$doc" ]; then
   bad "CF-1215.1 $doc is missing or empty"
 else
   if check_doc "$doc"; then
-    ok "CF-1215.1 the evidence records the unchanged instrument/prediction, five measured PRs and the open owner decision"
+    ok "CF-1215.1 the evidence records the unchanged instrument/prediction, five measured PRs and the owner's ADOPT decision"
   else
     bad "CF-1215.1 the evidence is missing a required measurement or owner-decision fact"
   fi
@@ -128,6 +130,10 @@ fi
 
 if [ -s "$doc" ] && grep -qE 'OWNER DECISION: OPEN' "$doc"; then
   echo "BLOCKED: CF-1215.1 the window is measured but the owner's adopt/stop decision is OPEN (no owner or date recorded)" >&2
+  exit 1
+fi
+if [ -s "$doc" ] && ! grep -qE 'OWNER DECISION: ADOPT' "$doc"; then
+  echo "BLOCKED: CF-1215.1 the record carries no ADOPT/STOP decision" >&2
   exit 1
 fi
 echo "CF-1215.1 PASS"

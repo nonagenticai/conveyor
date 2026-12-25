@@ -9,6 +9,10 @@
 use serde_json::{Value, json};
 use uuid::Uuid;
 
+/// The committed PF-1 v5 principles snapshot; test fixtures build a valid catalogue from it.
+const PRINCIPLES_V5_SNAPSHOT: &str =
+    include_str!("../../../../docs/architecture/principles/catalogue.v5.json");
+
 use super::support;
 
 /// The admin the actions run as.
@@ -45,6 +49,7 @@ pub async fn fixture() -> Fixture {
     conveyor_store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
         .await
         .expect("the production catalogue seed");
+    seed_job(&pg, seeded.tenant_id, "architect", "Architect").await;
     conveyor_actions::board::matrix::clear_cache();
     let binding = seed_pm_job(&pg, seeded.tenant_id).await;
     let running = support::Running::start(&pg).await;
@@ -58,6 +63,34 @@ pub async fn fixture() -> Fixture {
         delegation,
         owner,
     }
+}
+
+/// Seed one `job_catalogue` position so a skills assessment names a real catalogue job
+/// (#3154 P2). Returns the job row id.
+pub async fn seed_job(pg: &support::Pg, tenant_id: Uuid, job_key: &str, title: &str) -> Uuid {
+    let industry: Uuid = sqlx::query_scalar(
+        "INSERT INTO industry (tenant_id, key, name) VALUES ($1, 'software', 'Software')
+         ON CONFLICT (tenant_id, key) DO UPDATE SET name = excluded.name
+         RETURNING id",
+    )
+    .bind(tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed the industry");
+    sqlx::query_scalar(
+        "INSERT INTO job_catalogue
+             (tenant_id, job_key, industry_id, family, title, status, definition)
+         VALUES ($1, $2, $3, 'architecture', $4, 'active', '{}'::jsonb)
+         ON CONFLICT (tenant_id, job_key) DO UPDATE SET title = excluded.title
+         RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(job_key)
+    .bind(industry)
+    .bind(title)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed the job_catalogue row")
 }
 
 /// A third human in the tenant: the accepting owner of a waived finding, distinct from the
@@ -437,6 +470,16 @@ pub async fn type_id(running: &support::Running, key: &str) -> String {
         .to_owned()
 }
 
+/// The committed PF-1 v5 snapshot hash a principles catalogue pins in `meta.snapshot_sha256`.
+pub fn principles_snapshot_sha256() -> String {
+    let snapshot: Value =
+        serde_json::from_str(PRINCIPLES_V5_SNAPSHOT).expect("the PF-1 v5 snapshot");
+    snapshot["snapshot_sha256"]
+        .as_str()
+        .expect("the PF-1 v5 snapshot hash")
+        .to_owned()
+}
+
 /// Create one artefact; `extra` carries project/type/entries/document.
 pub async fn artifact(
     running: &support::Running,
@@ -460,9 +503,10 @@ pub async fn artifact(
     created(running, "architecture.artifacts_create", input, None).await
 }
 
-/// The content `architecture.artifacts_approve` now requires (#1090): a diagram's document and
-/// viewpoint, or a catalog/principles-catalog/matrix's entries. Test fixtures that only exercise
-/// the phase gate use this so their approval is a legitimate artefact, not an empty row.
+/// The metadata and content `architecture.artifacts_approve` requires (#1090, #3152): the four
+/// mandatory metadata fields, a published document for every kind, a diagram's viewpoint, and a
+/// catalog/principles-catalog/matrix's entries. Test fixtures that only exercise the phase gate
+/// use this so their approval is a legitimate artefact, not an empty row.
 pub async fn artifact_extra(
     f: &Fixture,
     project: &str,
@@ -470,14 +514,51 @@ pub async fn artifact_extra(
     kind: &str,
     artifact_type_id: String,
 ) -> Value {
-    let mut extra = json!({ "project_id": project, "artifact_type_id": artifact_type_id });
+    let document = document(&f.pg, f.seeded.tenant_id, Some(project), key).await;
+    let mut extra = json!({
+        "project_id": project,
+        "artifact_type_id": artifact_type_id,
+        "change_initiative": "the architecture programme",
+        "purpose": format!("evidence the {key} artefact"),
+        "stakeholders": ["the architecture board"],
+        "scope": "the delivery programme's architecture repository",
+        "document_id": document,
+    });
     match kind {
         "diagram" => {
-            let document = document(&f.pg, f.seeded.tenant_id, Some(project), key).await;
-            extra["document_id"] = json!(document);
             extra["meta"] = json!({ "viewpoint": "the delivery chain" });
         }
-        "catalog" | "principles_catalog" | "matrix" => {
+        "principles_catalog" => {
+            let snapshot: Value =
+                serde_json::from_str(PRINCIPLES_V5_SNAPSHOT).expect("the PF-1 v5 snapshot");
+            let entries: Vec<Value> = snapshot["entries"]
+                .as_array()
+                .expect("the PF-1 v5 snapshot entries")
+                .iter()
+                .enumerate()
+                .map(|(position, entry)| {
+                    json!({
+                        "axis_a": entry["id"],
+                        "axis_b": entry["short_name"],
+                        "value": {
+                            "statement": entry["statement"],
+                            "rationale": entry["rationale"],
+                            "implications": entry["implications"],
+                            "enforcement": entry["enforcement"],
+                            "category": entry["category"],
+                            "origin": entry["origin"],
+                        },
+                        "position": position,
+                    })
+                })
+                .collect();
+            let snapshot_sha256 = snapshot["snapshot_sha256"]
+                .as_str()
+                .expect("the PF-1 v5 snapshot hash");
+            extra["entries"] = json!(entries);
+            extra["meta"] = json!({ "snapshot_sha256": snapshot_sha256 });
+        }
+        "catalog" | "matrix" => {
             extra["entries"] = json!([{ "axis_a": key, "axis_b": "value", "value": "present" }]);
         }
         _ => {}
@@ -485,14 +566,79 @@ pub async fn artifact_extra(
     extra
 }
 
-pub async fn approve_artifact(running: &support::Running, id: &str) -> Value {
-    ok(
-        running,
+/// Record an approved, subject-bound architecture-board decision naming one artefact, from an
+/// active, non-stub board. Returns the approval id.
+pub async fn seed_artifact_board_decision(f: &Fixture, id: &str) -> Uuid {
+    let artifact_id = Uuid::parse_str(id).expect("the artefact id");
+    let board_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO governance_body
+            (tenant_id, kind, key, name, charter, commissioning_authority, decision_limits,
+             members, status)
+         VALUES ($1, 'architecture_board', 'test-artifact-board', 'Test Architecture Board',
+                 'Governs artefacts under test', 'Test programme', $2, $3, 'active')
+         ON CONFLICT (tenant_id, key) DO UPDATE SET status = 'active'
+         RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(json!({ "approvals": ["artifacts"] }))
+    .bind(json!([{ "role": "chief architect" }]))
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("seed the test architecture board");
+    sqlx::query_scalar(
+        "INSERT INTO approval
+            (tenant_id, gate, kind, status, required_decisions, meta)
+         VALUES ($1, 'architecture_board', 'architecture_board', 'approved', 1, $2)
+         RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(json!({
+        "body_id": board_id,
+        "subject_kind": "artifact",
+        "subject_id": artifact_id.to_string(),
+    }))
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("seed the artefact's board decision")
+}
+
+/// Approve a draft artefact by the distinct reviewer (never its author); a principles catalogue
+/// carries a seeded subject-bound board decision.
+pub async fn approve_artifact(f: &Fixture, id: &str) -> Value {
+    if let Ok(artifact_id) = Uuid::parse_str(id) {
+        let kind: Option<(String, Option<String>)> = sqlx::query_as(
+            "SELECT a.artifact_kind, t.key
+               FROM architecture_artifact a
+               LEFT JOIN artifact_type t
+                 ON t.tenant_id = a.tenant_id AND t.id = a.artifact_type_id
+              WHERE a.tenant_id = $1 AND a.id = $2",
+        )
+        .bind(f.seeded.tenant_id)
+        .bind(artifact_id)
+        .fetch_optional(&f.pg.super_pool)
+        .await
+        .expect("read the artefact kind and type");
+        let is_principles_catalog = kind.as_ref().is_some_and(|(artifact_kind, type_key)| {
+            artifact_kind == "principles_catalog"
+                || type_key.as_deref() == Some("principles_catalog")
+        });
+        if is_principles_catalog {
+            seed_artifact_board_decision(f, id).await;
+        }
+    }
+    let (status, out) = call_as(
+        &f.running,
+        support::REVIEWER,
         "architecture.artifacts_approve",
         json!({ "id": id }),
         Some("\"1\""),
     )
-    .await
+    .await;
+    assert_eq!(
+        status, 200,
+        "architecture.artifacts_approve as the reviewer: {out}"
+    );
+    out
 }
 
 pub async fn request_contract(
@@ -540,7 +686,7 @@ pub async fn approve_contract(f: &Fixture, id: &str) -> Value {
                 "name": "Contract board",
                 "charter": "Approve the delivery contract",
                 "commissioning_authority": "P0 programme board",
-                "decision_limits": {},
+                "decision_limits": { "approval": "contracts" },
                 "members": [{ "role": "reviewer" }],
             }),
             None,
@@ -617,14 +763,49 @@ pub async fn live_contract(f: &Fixture, project: &str, kind: &str, phase: &str) 
     id
 }
 
-pub async fn advance(running: &support::Running, project: &str, phase: &str) -> (u16, Value) {
-    call(
-        running,
-        "architecture.phases_advance",
-        json!({ "project_id": project, "phase_code": phase }),
-        None,
+/// Record the approved `architecture.phases_advance` gate this fixture's advance names.
+async fn approved_phase_advance(f: &Fixture, project: &str, phase: &str) -> Uuid {
+    let project_id = Uuid::parse_str(project).expect("a project id");
+    sqlx::query_scalar(
+        "INSERT INTO approval
+            (tenant_id, project_id, gate, kind, status, required_decisions, requested_by, meta)
+         VALUES ($1, $2, 'architecture.phases_advance', 'architecture', 'approved', 1, $3, $4)
+         RETURNING id",
     )
+    .bind(f.seeded.tenant_id)
+    .bind(project_id)
+    .bind(f.seeded.user_id)
+    .bind(json!({
+        "proposed_input": { "project_id": project, "phase_code": phase },
+        "description": format!("Advance {project} from phase {phase}"),
+    }))
+    .fetch_one(&f.pg.super_pool)
     .await
+    .expect("insert the phase-advance approval")
+}
+
+/// Advance a phase under an approved `architecture.phases_advance` gate.
+pub async fn advance(f: &Fixture, project: &str, phase: &str) -> (u16, Value) {
+    advance_with_profile(f, project, phase, None).await
+}
+
+/// [`advance`] naming a profile key.
+pub async fn advance_with_profile(
+    f: &Fixture,
+    project: &str,
+    phase: &str,
+    profile_key: Option<&str>,
+) -> (u16, Value) {
+    let approval = approved_phase_advance(f, project, phase).await;
+    let mut input = json!({ "project_id": project, "phase_code": phase });
+    if let Some(key) = profile_key {
+        input["profile_key"] = json!(key);
+    }
+    let (status, body) = f
+        .running
+        .invoke_approved("architecture.phases_advance", TOKEN, input, None, approval)
+        .await;
+    (status, output(&body).clone())
 }
 
 /// Open the Architecture Board and return the row.

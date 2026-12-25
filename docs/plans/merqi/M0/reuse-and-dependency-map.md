@@ -21,7 +21,7 @@ about the old applications is `unverified` until M1.
 |---|---|---|---|
 | `analyse.*` — `analyse.app`, `analyse.brand`, `analyse.content`, `analyse.report`, `analyse.site`, `analyse.video` | measured (`docs/design/data/actions.json`) | brand/ICP extraction, content and site analysis, report and video analysis | which of these serve marketing/sales, and at what cost? |
 | `media.*` — 14 actions incl. `media.generate_image`, `media.produce_video`, `media.compile_video`, `media.transcribe`, `media.ocr`, `media.render_html` | measured | the executor group for rendering, audio and analysis | which render paths move from the Studio stack? |
-| `produce.script`, `produce.speech` | measured (`crates/actions/src/produce.rs`, `integrations/audio.rs`) | script/storyline generation; speech synthesis | does the script path cover the Studio narrative flow? |
+| `produce.script`, `produce.speech` | measured (`crates/actions/src/produce/mod.rs`, `integrations/audio.rs`) | script/storyline generation; speech synthesis | does the script path cover the Studio narrative flow? |
 | `crates/produce` — `manifest.rs` + sixteen blueprints under `blueprints/` | measured | the blueprint vocabulary as data, validated against registered actions | which blueprints become the marketing/sales deliverable types? |
 | `decks.render` | measured | slide decks | which sales collateral becomes a deck? |
 | `youtube.*` — 8 actions | measured | upload, privacy, retract, status | which campaigns publish to YouTube? |

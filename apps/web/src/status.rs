@@ -60,20 +60,14 @@ pub const BUILDING: &[Floor] = &[
         code: "S2",
         title: "Executive strategy",
         ops: &[
-            not_live(
-                "Business Model Canvas",
-                "no route yet — the strategy slices are pending",
-            ),
-            not_live(
-                "Operating Model",
-                "no route yet — the strategy slices are pending",
-            ),
-            not_live(
-                "Go-To-Market",
-                "no route yet — the strategy slices are pending",
-            ),
+            room("Business Model Canvas", "/strategy/business-model-canvas"),
+            room("Operating Model", "/strategy/operating-model"),
+            room("Go-To-Market", "/strategy/go-to-market"),
         ],
-        change: &[],
+        change: &[
+            room("Sales pipeline", "/sales"),
+            room("Marketing & GTM", "/marketing"),
+        ],
     },
     Floor {
         code: "S1",
@@ -275,7 +269,7 @@ const fn open(label: &'static str, href: &'static str) -> Dest {
     }
 }
 
-/// The seven nav groups, transcribed from the shell's sidebar. The sidebar and the map both
+/// The eight nav groups, transcribed from the shell's sidebar. The sidebar and the map both
 /// render this table; a destination is added here once, never in two places.
 pub const NAV: &[Group] = &[
     Group {
@@ -524,6 +518,57 @@ pub const NAV: &[Group] = &[
             ),
             gated("Platform", "/platform", Gate::SuperAdmin),
             gated("Feedback", "/feedback", Gate::Action("feedback.list")),
+        ],
+    },
+    Group {
+        label: "Strategy & growth",
+        items: &[
+            gated(
+                "Business Model Canvas",
+                "/strategy/business-model-canvas",
+                Gate::Any(&["strategy.set_get", "models.list"]),
+            ),
+            gated(
+                "Operating Model",
+                "/strategy/operating-model",
+                Gate::Any(&["strategy.set_get", "models.list"]),
+            ),
+            gated(
+                "Go-To-Market",
+                "/strategy/go-to-market",
+                Gate::Any(&["strategy.set_get", "models.list", "campaign.list"]),
+            ),
+            gated(
+                "Sales pipeline",
+                "/sales",
+                Gate::Any(&[
+                    "pipeline.get",
+                    "company.get",
+                    "contact.get",
+                    "contact.links",
+                    "opportunity.get",
+                    "deal.get",
+                    "sdr.policy_get",
+                    "lead.handover_list",
+                ]),
+            ),
+            gated(
+                "Marketing & GTM",
+                "/marketing",
+                Gate::Any(&[
+                    "campaign.list",
+                    "campaign.get",
+                    "gtm.plan_list",
+                    "gtm.plan_get",
+                    "gtm.cadence_list",
+                    "gtm.cadence_get",
+                    "gtm.run_list",
+                    "gtm.run_get",
+                    "lead.handover_list",
+                    "lead.qualification_get",
+                    "lead.handover_get",
+                ]),
+            ),
         ],
     },
 ];

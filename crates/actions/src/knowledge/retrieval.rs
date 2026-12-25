@@ -56,6 +56,17 @@ pub struct RetrievalTargets {
     credential: Option<RetrievalCredential>,
 }
 
+/// The leaf ids one contributing pack contributed to a retrieval.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RetrievedLeaves {
+    /// The strata pack key.
+    pub pack_key: String,
+    /// The pinned pack version.
+    pub pack_version: i32,
+    /// The leaf ids fetched from strata for the pack and sent to the query.
+    pub leaf_ids: Vec<uuid::Uuid>,
+}
+
 /// The result of one retrieval.
 pub struct Retrieval {
     /// The packs that contributed (`<key>@<version>`), in binding order.
@@ -68,6 +79,8 @@ pub struct Retrieval {
     pub degraded: bool,
     /// Human-readable degradation notes; never a substitute for a failed required pack.
     pub warnings: Vec<String>,
+    /// The fetched leaf ids per contributing pack (persisted with the retrieval, 0251).
+    pub leaves: Vec<RetrievedLeaves>,
 }
 
 /// Resolve the capability, its bindings and the tenant token **without a network call**.
@@ -165,6 +178,7 @@ pub async fn retrieve(
     let mut warnings = Vec::new();
     let mut failed_required = Vec::new();
     let mut hits: Vec<Value> = Vec::new();
+    let mut retrieved_leaves: Vec<RetrievedLeaves> = Vec::new();
 
     let Some(credential) = &targets.credential else {
         return Ok(Retrieval {
@@ -173,13 +187,14 @@ pub async fn retrieve(
             dropped: 0,
             degraded: false,
             warnings,
+            leaves: retrieved_leaves,
         });
     };
     let endpoint = credential.client.base_url().to_owned();
 
     for binding in &targets.packs {
         let pack = format!("{}@{}", binding.pack_key, binding.pack_version);
-        let leaves = match leaves_for(
+        let leaf_ids = match leaves_for(
             &credential.client,
             &credential.token,
             targets.tenant,
@@ -208,7 +223,7 @@ pub async fn retrieve(
                 continue;
             }
         };
-        if leaves.is_empty() {
+        if leaf_ids.is_empty() {
             // A published pack with no leaves is legitimate (nothing curated yet); it yields no
             // hits, not a failed run.
             warnings.push(format!("{pack} is published but has no leaves"));
@@ -218,7 +233,7 @@ pub async fn retrieve(
         let mut body = json!({
             "query": query,
             "top_k": top_k,
-            "leaf_ids": leaves,
+            "leaf_ids": leaf_ids.clone(),
             "metadata": { "capability": targets.capability_code },
         });
         if let Some(min_score) = binding.min_score
@@ -235,6 +250,11 @@ pub async fn retrieve(
             Ok(Value::Array(results)) => {
                 packs.push(pack);
                 hits.extend(results);
+                retrieved_leaves.push(RetrievedLeaves {
+                    pack_key: binding.pack_key.clone(),
+                    pack_version: binding.pack_version,
+                    leaf_ids: leaf_ids.clone(),
+                });
             }
             Ok(other) => {
                 let note = format!("{pack} answered an unexpected result: {other}");
@@ -283,6 +303,7 @@ pub async fn retrieve(
         dropped,
         degraded: !warnings.is_empty(),
         warnings,
+        leaves: retrieved_leaves,
     })
 }
 

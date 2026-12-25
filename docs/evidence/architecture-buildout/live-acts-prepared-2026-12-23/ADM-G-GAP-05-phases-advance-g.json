@@ -1,0 +1,24 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.phases_advance",
+  "subject_gap": "ADM-G-GAP-05",
+  "request": {
+    "phase_code": "g"
+  },
+  "proposed": [
+    {
+      "field": "project_id",
+      "placeholder": "PLACEHOLDER — live architecture project id whose phase g closes; resolve via projects.list; not invented"
+    },
+    {
+      "field": "profile_key",
+      "placeholder": "PLACEHOLDER — optional profile key; omit to use the adopted profile; not invented"
+    }
+  ],
+  "notes": "Prepared architecture.phases_advance payload for the Phase-G SoI gate live proof; requires live delivery_contract, compliance review, waiver when non_conformant/irrelevant and live statement_of_intent. No advance or receipt is claimed (live-pending).",
+  "sources": [
+    "docs/evidence/governance-baseline/soi-gate-live-proof-prepared.md §1",
+    "crates/store/src/architecture.rs"
+  ]
+}

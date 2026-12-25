@@ -11,6 +11,8 @@
 # @verify=DATA-MDM.3 a crosswalk lookup returns system, external id, source and approval state
 # @verify=DATA-MDM.4 an unresolved duplicate identity is reported and no copied row is stored
 # @verify=DATA-MDM.5 the master and crosswalk reads are served data.* operations
+# @verify=DATA-MDM.6 the crosswalk write is a served data.* write action guarding pinned
+#                    references and human approval
 set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -310,6 +312,111 @@ then
   ok "DATA-MDM.5 the master and crosswalk reads are served data.* operations for the Data governance destination"
 else
   bad "DATA-MDM.5 the master or crosswalk read is not served"
+fi
+
+# ── DATA-MDM.6 — the crosswalk write action guards pinned references and human approval ─────
+# A copied payload is refused by the authored checker (negative fixture), and the action and
+# store expose no payload path: the action input is closed with `deny_unknown_fields`, the
+# store setter takes the pinned-reference fields only, and approval/merge is human-gated.
+mkdir -p "$TMP/case6"
+python3 -I - "$DATA" "$TMP/case6/copied-payload.json" <<'PY'
+import json, sys
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+data["crosswalk"]["entries"] = [
+    {
+        "entity": "document",
+        "record_id": "doc-a",
+        "system": "strata",
+        "external_id": "pack:doc:a@1",
+        "source": "document.content_hash",
+        "match_rule": "content_hash",
+        "approval_state": "pending",
+        "payload": {"id": "copied external row"},
+    }
+]
+open(sys.argv[2], "w", encoding="utf-8").write(json.dumps(data))
+PY
+out="$($CHECK --check --data "$TMP/case6/copied-payload.json" 2>&1)"
+rc=$?
+if [ "$rc" -ne 0 ] \
+  && printf '%s\n' "$out" | grep -q "copied row is refused" \
+  && printf '%s\n' "$out" | grep -q "payload"; then
+  if python3 -I - <<'PY'
+import pathlib, re, sys
+
+action = pathlib.Path("crates/actions/src/data_master.rs").read_text(encoding="utf-8")
+store = pathlib.Path("crates/store/src/master_data.rs").read_text(encoding="utf-8")
+tests = pathlib.Path("crates/actions/tests/data_governance.rs").read_text(encoding="utf-8")
+
+problems = []
+name = 'name = "data.crosswalk_set"'
+if name not in action:
+    problems.append(f"action declaration {name} is absent")
+for token in (
+    'effect = "write"',
+    'scopes = ["governance:write"]',
+    'idempotent = true',
+    'kind = "internal"',
+    'tenancy = "tenant"',
+):
+    if token not in action:
+        problems.append(f"data.crosswalk_set declaration lacks {token}")
+handler = re.search(r"async fn data_crosswalk_set\b(.*?)\n}\n", action, re.S)
+if handler is None:
+    problems.append("data_crosswalk_set handler is absent")
+else:
+    body = handler.group(1)
+    for token in (
+        "crosswalk_human_approval_required",
+        "approved_by",
+        "approved_at",
+        "merged_into",
+        "a new crosswalk entry is created pending",
+        "must not set approved_by or approved_at",
+    ):
+        if token not in body:
+            problems.append(f"data_crosswalk_set handler lacks the guard {token!r}")
+closed = re.search(
+    r"#\[serde\(deny_unknown_fields\)\]\s*pub struct CrosswalkSetIn\s*\{(.*?)\n\}",
+    action,
+    re.S,
+)
+if closed is None:
+    problems.append("CrosswalkSetIn is not closed with deny_unknown_fields")
+else:
+    fields = closed.group(1)
+    for forbidden in ("payload", "external_row", "copied_row", "snapshot"):
+        if re.search(rf"\bpub\s+{forbidden}\b", fields):
+            problems.append(f"CrosswalkSetIn declares a copied-row carrier {forbidden!r}")
+for token in (
+    "pub async fn get_crosswalk_entry_tx",
+    "pub async fn set_crosswalk_tx",
+    "pub struct SetCrosswalk",
+    "CROSSWALK_SYSTEMS",
+    "CROSSWALK_MATCH_RULES",
+    "UnknownEntity",
+):
+    if token not in store:
+        problems.append(f"master_data store lacks {token}")
+if "payload" in re.search(r"pub struct SetCrosswalk\b(.*?)\n\}", store, re.S).group(1):
+    problems.append("SetCrosswalk accepts a payload field")
+if 'data.crosswalk_set' not in tests or 'unknown_field' not in tests:
+    problems.append("the data governance action tests do not cover data.crosswalk_set")
+if "http://" in action or "https://" in action or "/api/" in action:
+    problems.append("data.crosswalk_set must not add a private endpoint")
+if problems:
+    for problem in problems:
+        print(problem)
+    sys.exit(1)
+PY
+  then
+    ok "DATA-MDM.6 the crosswalk write action is served, closed to copied payloads and human-approved"
+  else
+    bad "DATA-MDM.6 the crosswalk write action guards are absent or drifted"
+  fi
+else
+  echo "$out"
+  bad "DATA-MDM.6 the copied-payload negative fixture was not refused"
 fi
 
 echo "master_data: passed=$pass failed=$fail"

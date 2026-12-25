@@ -1,0 +1,270 @@
+{
+  "schema": "r04-capability-catalogue-adoption/v1",
+  "issue": 3298,
+  "parent_issue": 3117,
+  "title": "[ARCH] Adopt the full capability catalogue C-01…C-22 (22 defined, 21 active, C-11 DEFERRED until M3) — R-04",
+  "measured_at": "2026-12-22",
+  "phase": "measured-committed-source",
+  "status": "satisfied-by-committed-source",
+  "live_written": false,
+  "live_status": "live-pending",
+  "method": "Read-only comparison of committed sources at HEAD (2026-12-22): decision register, capability catalogue decision, TRACEABILITY, capability model, the capability catalogue Rust test and active-key list, the domain constant, migration 0268, and the absence of any catalogue seed/migration rows. No network, no clock, no database, no live row and no approval were touched; no code was changed. Verified offline by scripts/ci/tests/r04_catalogue_adoption.sh R04.1 and R04.2.",
+  "references": {
+    "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/r04-capability-catalogue-adoption.md",
+    "decision_register": "docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md",
+    "capability_catalogue_decision": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md",
+    "traceability": "docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md",
+    "capability_model": "docs/plans/architecture/capability-model.md",
+    "catalogue_test": "crates/actions/tests/capability_catalogue.rs",
+    "active_keys": "crates/actions/src/model/tools.rs",
+    "domains": "crates/store/src/capability_domain.rs",
+    "portfolio_read": "crates/store/src/capability_portfolio.rs",
+    "migration_domains": "migrations/0288_capability_domain_vocabulary.sql",
+    "migration_drop_business_capability": "migrations/0284_drop_business_capability.sql",
+    "seed_agent_vocabulary": "seed/capability.json",
+    "harness": "scripts/ci/tests/r04_catalogue_adoption.sh"
+  },
+  "catalogue": {
+    "defined": 22,
+    "active": 21,
+    "deferred": 1,
+    "all_ids": [
+      "C-01", "C-02", "C-03", "C-04", "C-05", "C-06", "C-07", "C-08", "C-09", "C-10", "C-11",
+      "C-12", "C-13", "C-14", "C-15", "C-16", "C-17", "C-18", "C-19", "C-20", "C-21", "C-22"
+    ],
+    "active_ids": [
+      "C-01", "C-02", "C-03", "C-04", "C-05", "C-06", "C-07", "C-08", "C-09", "C-10",
+      "C-12", "C-13", "C-14", "C-15", "C-16", "C-17", "C-18", "C-19", "C-20", "C-21", "C-22"
+    ],
+    "deferred_id": "C-11",
+    "deferred_status": "DEFERRED until M3 opens (R-11); defined in the catalogue, not seeded active, excluded from the 21 active rows and planning reads",
+    "entries": [
+      {"id": "C-01", "label": "Portfolio and programme management", "domain": "programme_benefits", "status": "active"},
+      {"id": "C-02", "label": "Enterprise architecture design (ADM)", "domain": "strategy_architecture", "status": "active"},
+      {"id": "C-03", "label": "Project delivery", "domain": "delivery_operations", "status": "active"},
+      {"id": "C-04", "label": "Work-package completion", "domain": "delivery_operations", "status": "active"},
+      {"id": "C-05", "label": "Decision forums", "domain": "organisation_governance", "status": "active"},
+      {"id": "C-06", "label": "Accountability assignment (RACI)", "domain": "organisation_governance", "status": "active"},
+      {"id": "C-07", "label": "Measurement and improvement", "domain": "measurement_data", "status": "active"},
+      {"id": "C-08", "label": "Tool governance", "domain": "platform_tools", "status": "active"},
+      {"id": "C-09", "label": "Software delivery", "domain": "delivery_operations", "status": "active"},
+      {"id": "C-10", "label": "Marketing", "domain": "market_content", "status": "active"},
+      {"id": "C-11", "label": "Sales", "domain": "market_content", "status": "deferred"},
+      {"id": "C-12", "label": "Content production", "domain": "market_content", "status": "active"},
+      {"id": "C-13", "label": "Content analysis", "domain": "market_content", "status": "active"},
+      {"id": "C-14", "label": "Website review and redesign", "domain": "market_content", "status": "active"},
+      {"id": "C-15", "label": "Web presence", "domain": "market_content", "status": "active"},
+      {"id": "C-16", "label": "Knowledge and memory", "domain": "measurement_data", "status": "active"},
+      {"id": "C-17", "label": "Agent integration", "domain": "platform_tools", "status": "active"},
+      {"id": "C-18", "label": "Strategy and motivation modelling", "domain": "strategy_architecture", "status": "active"},
+      {"id": "C-19", "label": "Architecture governance and compliance", "domain": "strategy_architecture", "status": "active"},
+      {"id": "C-20", "label": "Capability-based planning", "domain": "strategy_architecture", "status": "active"},
+      {"id": "C-21", "label": "Benefits realisation management", "domain": "programme_benefits", "status": "active"},
+      {"id": "C-22", "label": "Data architecture and ownership", "domain": "measurement_data", "status": "active"}
+    ],
+    "l1_default_domains": [
+      "strategy_architecture",
+      "programme_benefits",
+      "organisation_governance",
+      "delivery_operations",
+      "market_content",
+      "measurement_data",
+      "platform_tools"
+    ],
+    "adoption": {
+      "register_id": "R-04",
+      "decision_date": "2026-12-19",
+      "adoption_date": "2026-12-19",
+      "excluded_until_m3": "R-11"
+    },
+    "one_definition_two_usages": {
+      "rule": "one definition (`capability`), two usages — business catalogue (domain/portfolio/owner, marked meta.catalogue_id='business') and run capability (`capability_agent`, `action_patterns`, readiness); no second table",
+      "catalogue_marker": "meta.catalogue_id='business'",
+      "catalogue_version": "2026-12-19"
+    }
+  },
+  "acceptance": [
+    {
+      "id": "A1",
+      "text": "The full catalogue C-01…C-22 is recorded with the 21 active ids (`C-01…C-10`, `C-12…C-22`) and `C-11` explicitly DEFERRED until M3 per R-11.",
+      "status": "satisfied-by-committed-source",
+      "checks": [
+        "02-capability-catalogue-decision.md §3 states L1 = 7 domains and L2 = 22 capabilities C-01…C-22 with 21 active seeded rows (C-01…C-10, C-12…C-22) and C-11 DEFERRED and not seeded active until M3 opens.",
+        "02-capability-catalogue-decision.md §3a carries all 22 rows; only C-11 carries DEFERRED.",
+        "TRACEABILITY.md (b) carries all 22 rows; C-11 is marked DEFERRED and not seeded active.",
+        "capability-model.md §2 projects 22 defined / 21 active and marks C-11 DEFERRED.",
+        "DECISION-REGISTER.md R-04 records 22 defined, 21 active seeded, C-11 DEFERRED; R-11 excludes C-11 until M3 opens with active seed = 21.",
+        "capability_catalogue.rs CATALOGUE carries exactly the 21 active entries and asserts 21 active rows with C-11 never created active.",
+        "model/tools.rs ACTIVE_CAPABILITY_KEYS carries 21 keys (c-01…c-10, c-12…c-22; c-11 deferred until M3)."
+      ],
+      "citations": [
+        {"path": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md", "line": 40, "quote_contains": "L2 = 22 capabilities"},
+        {"path": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md", "line": 40, "quote_contains": "C-11 is DEFERRED and not seeded active until M3 opens"},
+        {"path": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md", "line": 58, "quote_contains": "DEFERRED"},
+        {"path": "docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md", "line": 29, "quote_contains": "`C-11` is DEFERRED and not seeded active"},
+        {"path": "docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md", "line": 43, "quote_contains": "DEFERRED, not seeded active"},
+        {"path": "docs/plans/architecture/capability-model.md", "line": 16, "quote_contains": "22 defined"},
+        {"path": "docs/plans/architecture/capability-model.md", "line": 72, "quote_contains": "21 active"},
+        {"path": "docs/plans/architecture/capability-model.md", "line": 90, "quote_contains": "DEFERRED"},
+        {"path": "docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md", "line": 18, "quote_contains": "22 defined, 21 active seeded"},
+        {"path": "docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md", "line": 25, "quote_contains": "C-01…C-10`, `C-12…C-22"},
+        {"path": "crates/actions/tests/capability_catalogue.rs", "line": 99, "quote_contains": "const CATALOGUE: [CatalogueDefinition; 21]"},
+        {"path": "crates/actions/tests/capability_catalogue.rs", "line": 375, "quote_contains": "21 active catalogue capabilities"},
+        {"path": "crates/actions/tests/capability_catalogue.rs", "line": 378, "quote_contains": "C-11 is DEFERRED and never created active"},
+        {"path": "crates/actions/src/model/tools.rs", "line": 32, "quote_contains": "C-11 is deferred until M3"},
+        {"path": "crates/actions/src/model/tools.rs", "line": 33, "quote_contains": "const ACTIVE_CAPABILITY_KEYS: [&str; 21]"}
+      ]
+    },
+    {
+      "id": "A2",
+      "text": "The 7 L1 default domains and the one-definition/two-usages rule are adopted with adoption date 2026-12-19 (R-04).",
+      "status": "satisfied-by-committed-source",
+      "checks": [
+        "DECISION-REGISTER.md §1 records decision date and adoption date 2026-12-19 for every row; R-04 names the 7 L1 default domains and one definition/two usages; §3 sign-off records R-04 Owner 2026-12-19 / 2026-12-19; §1a records the owner outcome R-04.",
+        "02-capability-catalogue-decision.md §3 lists the seven L1 default domains; §3d defines one definition (`capability`), two usages with meta.catalogue_id='business' and no second table.",
+        "migration 0268 seeds the seven default domains (ON CONFLICT DO NOTHING) and remaps the nine legacy domains; capability_domain.rs DOMAIN_CODES carries the seven codes and labels.",
+        "capability_catalogue.rs creates catalogue rows with meta.catalogue_id='business' and catalogue_version='2026-12-19'."
+      ],
+      "citations": [
+        {"path": "docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md", "line": 9, "quote_contains": "Adoption date` = `2026-12-19`"},
+        {"path": "docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md", "line": 18, "quote_contains": "7 L1 default domains"},
+        {"path": "docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md", "line": 18, "quote_contains": "one definition, two usages"},
+        {"path": "docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md", "line": 44, "quote_contains": "Adopt the full catalogue after analysis"},
+        {"path": "docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md", "line": 108, "quote_contains": "| R-04 | Owner | 2026-12-19 | 2026-12-19 |"},
+        {"path": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md", "line": 40, "quote_contains": "L1 = 7 capability domains"},
+        {"path": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md", "line": 115, "quote_contains": "one definition (`capability`), two usages"},
+        {"path": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md", "line": 115, "quote_contains": "meta.catalogue_id='business'"},
+        {"path": "migrations/0288_capability_domain_vocabulary.sql", "line": 36, "quote_contains": "strategy_architecture"},
+        {"path": "migrations/0288_capability_domain_vocabulary.sql", "line": 42, "quote_contains": "platform_tools"},
+        {"path": "crates/store/src/capability_domain.rs", "line": 22, "quote_contains": "pub const DOMAIN_CODES: [(&str, &str); 7]"},
+        {"path": "crates/actions/tests/capability_catalogue.rs", "line": 314, "quote_contains": "catalogue_id"},
+        {"path": "crates/actions/tests/capability_catalogue.rs", "line": 315, "quote_contains": "2026-12-19"},
+        {"path": "docs/plans/architecture/capability-model.md", "line": 103, "quote_contains": "L1 default capability domains"}
+      ]
+    },
+    {
+      "id": "A3",
+      "text": "No `C-11` active row or planning read exists until M3 opens.",
+      "status": "satisfied-by-committed-source",
+      "checks": [
+        "No catalogue seed file exists (seed/capability-catalogue.json absent); seed/capability.json holds the 20 agent-capability codes, none a C-ID and none carrying catalogue_id.",
+        "No migration inserts a C-## capability row: no non-comment C-## token appears in any migrations/*.sql; migration 0268 seeds only the seven domains.",
+        "capability_catalogue.rs creates exactly the 21 active entries (no C-11), asserts no C-11 id is created, and asserts capabilities.get C-11 returns 404.",
+        "model/tools.rs ACTIVE_CAPABILITY_KEYS excludes c-11 and documents.rs expects 21 active capability elements (C-11 excluded).",
+        "The planning read capabilities.portfolio selects only active catalogue rows (c.status='active' AND c.meta->>'catalogue_id'='business'); because no C-11 active catalogue row or seed exists, no C-11 planning read exists."
+      ],
+      "citations": [
+        {"path": "crates/actions/tests/capability_catalogue.rs", "line": 378, "quote_contains": "C-11 is DEFERRED and never created active"},
+        {"path": "crates/actions/tests/capability_catalogue.rs", "line": 439, "quote_contains": "C-11 is absent, not active"},
+        {"path": "crates/actions/tests/capability_catalogue.rs", "line": 538, "quote_contains": "no seed/capability-catalogue.json exists"},
+        {"path": "crates/actions/tests/capability_catalogue.rs", "line": 547, "quote_contains": "the agent-capability vocabulary is 20 rows"},
+        {"path": "crates/actions/src/model/tools.rs", "line": 33, "quote_contains": "ACTIVE_CAPABILITY_KEYS"},
+        {"path": "crates/actions/src/model/documents.rs", "line": 686, "quote_contains": "Expected active capability elements (21, C-11 excluded)."},
+        {"path": "crates/store/src/capability_portfolio.rs", "line": 429, "quote_contains": "AND c.status = 'active'"},
+        {"path": "crates/store/src/capability_portfolio.rs", "line": 430, "quote_contains": "AND c.meta->>'catalogue_id' = 'business'"},
+        {"path": "crates/store/src/capability_portfolio.rs", "line": 105, "quote_contains": "C-11` is DEFERRED and absent active"},
+        {"path": "docs/plans/architecture/capability-model.md", "line": 74, "quote_contains": "the migrations seed no C-01…C-22 rows at this head"}
+      ]
+    },
+    {
+      "id": "A4",
+      "text": "The catalogue definition agrees with `02-capability-catalogue-decision.md` §3a/§3d and `TRACEABILITY.md` (b).",
+      "status": "satisfied-by-committed-source",
+      "checks": [
+        "All 22 ids, labels and domains in the decision §3a table match capability-model.md §2 and TRACEABILITY.md (b); C-11 is the only DEFERRED row.",
+        "The 21 active entries in capability_catalogue.rs match the decision §3a labels and the §3/§3d L1→L2 domain map.",
+        "For all 21 active entries, the code CATALOGUE stages, goals and AP principles match TRACEABILITY.md (b) (resolving ST-05–ST-08 and ST-09–ST-13 ranges and taking the direct goals before the OUT-…→GO-… chain notation; C-01/C-03 direct goals GO-09/GO-12 and GO-09/GO-04 match).",
+        "§3d's one definition/two usages agrees with the code markers meta.catalogue_id='business' and catalogue_version='2026-12-19'."
+      ],
+      "citations": [
+        {"path": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md", "line": 44, "quote_contains": "### 3a. Identity, definition, owner, maturity, delivery"},
+        {"path": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md", "line": 111, "quote_contains": "### 3d. Three capability notions"},
+        {"path": "docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md", "line": 27, "quote_contains": "## (b) C-01…C-22"},
+        {"path": "docs/plans/architecture/capability-model.md", "line": 80, "quote_contains": "Portfolio and programme management"},
+        {"path": "docs/plans/architecture/capability-model.md", "line": 90, "quote_contains": "Sales — **DEFERRED**"},
+        {"path": "crates/actions/tests/capability_catalogue.rs", "line": 99, "quote_contains": "CATALOGUE"}
+      ]
+    }
+  ],
+  "agreement": {
+    "compared": [
+      "02-capability-catalogue-decision.md §3a/§3b/§3d",
+      "TRACEABILITY.md (b)",
+      "docs/plans/architecture/capability-model.md §2",
+      "crates/actions/tests/capability_catalogue.rs CATALOGUE (21 active)"
+    ],
+    "defined_rows": 22,
+    "active_rows_compared": 21,
+    "label_mismatches": 0,
+    "domain_mismatches": 0,
+    "stage_goal_principle_mismatches": 0,
+    "result": "agree"
+  },
+  "c11_absence": {
+    "seed_catalogue_file": "absent (seed/capability-catalogue.json does not exist)",
+    "agent_vocabulary_codes": 20,
+    "agent_vocabulary_c_ids": 0,
+    "migration_c_id_rows": 0,
+    "active_catalogue_entries_in_test": 21,
+    "c11_in_active_keys": false,
+    "c11_get_status": "404 in capability_catalogue.rs test",
+    "portfolio_read_filter": "c.status = 'active' AND c.meta->>'catalogue_id' = 'business' (store/src/capability_portfolio.rs:429-430)"
+  },
+  "local_gaps": [],
+  "live_pending": [
+    {
+      "item": "live tenant capability rows (21 active rows with meta.catalogue_id='business') were not queried; the R-14 owner deviation (2026-12-19) dropped the per-tenant seed import, so rows are created per tenant through capabilities.create + capabilities.publish",
+      "citation": {"path": "docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md", "line": 54, "quote_contains": "No seed import"},
+      "status": "live-pending"
+    },
+    {
+      "item": "no live architecture_artifact adoption row is written or claimed; DECISION-REGISTER.md §3 records the owner sign-off and states no Board approval row is claimed here; a live adoption row is a separate live act and is not fabricated by this pack",
+      "citation": {"path": "docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md", "line": 101, "quote_contains": "no Board approval row is claimed here"},
+      "status": "live-pending"
+    },
+    {
+      "item": "live application of migration 0268 (the seven default domains) was not measured locally; no database was queried",
+      "citation": {"path": "migrations/0288_capability_domain_vocabulary.sql", "line": 1, "quote_contains": "0288_capability_domain_vocabulary.sql"},
+      "status": "live-pending"
+    }
+  ],
+  "observations": [
+    {
+      "note": "Non-blocking comment staleness: capability_domain.rs:21 names the schema-seeding migration as 0237; at HEAD the seven-domain migration is migrations/0288_capability_domain_vocabulary.sql (renumbered from 0232 at the 2026-12-21 merge). Not a contradiction with the decision and not edited.",
+      "path": "crates/store/src/capability_domain.rs",
+      "line": 21
+    },
+    {
+      "note": "capability-model.md §2 keeps the pre-C-U1 wording 'once C-U1 (#3147) lands'; the committed C-U1 catalogue code and tests already carry 21 active entries. Label/domain/status agreement is exact; not edited (path outside this session's allowlist).",
+      "path": "docs/plans/architecture/capability-model.md",
+      "line": 72
+    },
+    {
+      "note": "migrations/0232_tenant_service_endpoint_v2.sql and migrations/0237_inference_call_prompt_ref_shape.sql at HEAD are unrelated to the capability catalogue; the domain migration was renumbered from 0232 to 0268, and the retired table drop is 0284_drop_business_capability.sql.",
+      "path": "migrations/0288_capability_domain_vocabulary.sql",
+      "line": 1
+    },
+    {
+      "note": "Pre-sign-off wording in the decision source: 02-capability-catalogue-decision.md §6 line 227 still sketches the DU3 seed import from seed/capability-catalogue.json via migration 0227. This is the recommendation, superseded by the owner outcome R-14 (DECISION-REGISTER.md §1a line 54: no seed import — the database is the truth) and by the committed DB-truth test (capability_catalogue.rs lines 533-589). The four acceptance bullets and the catalogue definition agree with the owner decision; no seed file exists at HEAD.",
+      "path": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md",
+      "line": 227
+    }
+  ],
+  "harness": {
+    "path": "scripts/ci/tests/r04_catalogue_adoption.sh",
+    "scenarios": [
+      {
+        "id": "R04.1",
+        "command": "bash scripts/ci/tests/r04_catalogue_adoption.sh R04.1",
+        "verifies": "22 defined / 21 active / C-11 DEFERRED; 7 L1 default domains; one definition/two usages; adoption date 2026-12-19; no C-11 active row or planning read; agreement with decision §3a/§3d and TRACEABILITY (b)",
+        "exit_code": 0
+      },
+      {
+        "id": "R04.2",
+        "command": "bash scripts/ci/tests/r04_catalogue_adoption.sh R04.2",
+        "verifies": "evidence pack present and valid plus fail-closed negative fixtures (C-11 active in the decision / TRACEABILITY / code catalogue, tampered adoption date, tampered evidence citations, missing @verify tags)",
+        "exit_code": 0
+      }
+    ]
+  }
+}

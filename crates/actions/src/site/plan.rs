@@ -15,7 +15,8 @@
 //! or locale row changes it.
 //!
 //! The model is deliberately minimal: props are text, integer or boolean; locales are
-//! lower-case BCP-47-ish tags with a title. Richer content is a later card.
+//! lower-case language tags from the supported set (`ar`, `de`, `en`, `es`, `fr`, `he`, `nl`,
+//! `pl`) with a title. Richer content is a later card.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -26,6 +27,8 @@ use sqlx::PgConnection;
 
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::{FieldError, HandlerOutput};
+
+use super::locale::{SUPPORTED_LOCALES, target_path, valid_locale, valid_locale_tag};
 
 fn invalid(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
     ActionError::invalid_input(vec![FieldError {
@@ -83,7 +86,8 @@ pub struct SectionIn {
 #[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LocaleRowIn {
-    /// A lower-case language tag (`en`, `nl-be`): letters, digits and `-`.
+    /// A lower-case language tag from the supported set (`ar`, `de`, `en`, `es`, `fr`, `he`,
+    /// `nl`, `pl`).
     pub locale: String,
     /// The page title for this locale.
     pub title: String,
@@ -184,28 +188,8 @@ fn valid_route(route: &str) -> bool {
     })
 }
 
-fn valid_locale(locale: &str) -> bool {
-    !locale.is_empty()
-        && locale.len() <= 35
-        && !locale.starts_with('-')
-        && !locale.ends_with('-')
-        && locale
-            .chars()
-            .all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '-')
-}
-
 fn valid_prop_key(key: &str) -> bool {
     !key.is_empty() && !key.chars().any(char::is_control)
-}
-
-/// The deterministic target for a route in a locale.
-fn target_path(route: &str, locale: &str) -> String {
-    let route = route.trim_start_matches('/');
-    if route.is_empty() {
-        format!("{locale}/index.html")
-    } else {
-        format!("{locale}/{route}/index.html")
-    }
 }
 
 /// Rebuild `value` with object keys sorted, so the serialised form is canonical
@@ -302,10 +286,22 @@ pub(crate) fn plan(input: &SitePlanIn) -> Result<SitePlanOut, ActionError> {
         let mut locales: BTreeSet<&str> = BTreeSet::new();
         for (locale_index, row) in page.locales.iter().enumerate() {
             if !valid_locale(&row.locale) {
+                let supported = SUPPORTED_LOCALES.join(", ");
+                let detail = if valid_locale_tag(&row.locale) {
+                    format!(
+                        "unknown locale {:?}: the supported locales are {supported}",
+                        row.locale
+                    )
+                } else {
+                    format!(
+                        "the locale is a lower-case language tag from the supported set: \
+                         {supported}"
+                    )
+                };
                 return Err(invalid(
                     &format!("pages[{index}].locales[{locale_index}].locale"),
                     "invalid_locale",
-                    "the locale is a lower-case language tag: letters, digits and '-'",
+                    detail,
                 ));
             }
             if row.title.trim().is_empty() {

@@ -74,6 +74,10 @@ pub enum ModelStoreError {
         /// The value that was refused.
         value: String,
     },
+    /// More than one of `project_id`, `programme_id` and `portfolio_id` was named. 0270's
+    /// `model_scope_anchor_check` is the same invariant at the database.
+    #[error("at most one of project_id, programme_id and portfolio_id may be set on a model")]
+    MultipleAnchors,
     /// An element still has children; deleting it would orphan them.
     #[error("the element still has {count} child element(s)")]
     HasChildren {
@@ -155,8 +159,13 @@ fn finish_page<T>(
 pub struct ModelRecord {
     /// The model id.
     pub id: Uuid,
-    /// The owning project, when it has one.
+    /// The owning project, when it has one. At most one of the three anchors is set
+    /// (`model_scope_anchor_check`, 0270).
     pub project_id: Option<Uuid>,
+    /// The owning programme, when the model is anchored to one (0270).
+    pub programme_id: Option<Uuid>,
+    /// The owning portfolio, when the model is anchored to one (0270).
+    pub portfolio_id: Option<Uuid>,
     /// `archimate` or `uml`.
     pub language: String,
     /// `3.2` or `2.5.1`.
@@ -191,6 +200,10 @@ impl ModelRecord {
 pub struct NewModel {
     /// The owning project, resolved in the caller's tenant when set.
     pub project_id: Option<Uuid>,
+    /// The owning programme, resolved in the caller's tenant when set.
+    pub programme_id: Option<Uuid>,
+    /// The owning portfolio, resolved in the caller's tenant when set.
+    pub portfolio_id: Option<Uuid>,
     /// `archimate` or `uml`.
     pub language: String,
     /// `3.2` or `2.5.1`.
@@ -204,15 +217,22 @@ pub struct NewModel {
 }
 
 /// The editable fields of a model. `None` leaves the column unchanged.
+///
+/// The three scope anchors use `Option<Option<Uuid>>`: `None` leaves the current value
+/// untouched, `Some(None)` clears it, and `Some(Some(id))` sets it. The resulting anchors must
+/// still satisfy 0270's at-most-one rule (`model_scope_anchor_check`).
 #[derive(Clone, Debug, Default)]
 pub struct ModelPatch {
     /// The new title.
     pub title: Option<String>,
     /// The new description.
     pub description: Option<String>,
-    /// Attach the model to a project. `None` leaves the column unchanged; there is no
-    /// "detach" in v1 — a model that was attached stays attached.
-    pub project_id: Option<Uuid>,
+    /// Set or clear the project anchor.
+    pub project_id: Option<Option<Uuid>>,
+    /// Set or clear the programme anchor.
+    pub programme_id: Option<Option<Uuid>>,
+    /// Set or clear the portfolio anchor.
+    pub portfolio_id: Option<Option<Uuid>>,
     /// Replace the metadata document.
     pub meta: Option<Value>,
 }
@@ -221,6 +241,8 @@ pub struct ModelPatch {
 struct ModelRow {
     id: Uuid,
     project_id: Option<Uuid>,
+    programme_id: Option<Uuid>,
+    portfolio_id: Option<Uuid>,
     language: String,
     language_version: String,
     title: String,
@@ -238,6 +260,8 @@ impl From<ModelRow> for ModelRecord {
         Self {
             id: row.id,
             project_id: row.project_id,
+            programme_id: row.programme_id,
+            portfolio_id: row.portfolio_id,
             language: row.language,
             language_version: row.language_version,
             title: row.title,
@@ -252,9 +276,40 @@ impl From<ModelRow> for ModelRecord {
     }
 }
 
-const MODEL_COLUMNS: &str = "id, project_id, language, language_version, title, description, \
-                             head_revision, published_revision_id, meta, version, created_at, \
-                             updated_at";
+const MODEL_COLUMNS: &str = "id, project_id, programme_id, portfolio_id, language, \
+                             language_version, title, description, head_revision, \
+                             published_revision_id, meta, version, created_at, updated_at";
+
+/// Refuse more than one of the three scope anchors, before the statement runs.
+///
+/// Mirrors 0270's `model_scope_anchor_check` so the caller gets a named store error instead
+/// of a `23514` reaching the action layer as a `500`.
+pub fn validate_model_anchors(
+    project_id: Option<Uuid>,
+    programme_id: Option<Uuid>,
+    portfolio_id: Option<Uuid>,
+) -> Result<(), ModelStoreError> {
+    let count = usize::from(project_id.is_some())
+        + usize::from(programme_id.is_some())
+        + usize::from(portfolio_id.is_some());
+    if count > 1 {
+        return Err(ModelStoreError::MultipleAnchors);
+    }
+    Ok(())
+}
+
+/// Map a database error on a model anchor write to the named store error.
+fn anchor_database_error(error: sqlx::Error) -> ModelStoreError {
+    if error
+        .as_database_error()
+        .and_then(|database| database.constraint())
+        == Some("model_scope_anchor_check")
+    {
+        ModelStoreError::MultipleAnchors
+    } else {
+        ModelStoreError::Database(error)
+    }
+}
 
 /// Insert a model inside the caller's transaction.
 pub async fn create_model_tx(
@@ -262,23 +317,29 @@ pub async fn create_model_tx(
     tenant: TenantId,
     input: &NewModel,
 ) -> Result<ModelRecord, ModelStoreError> {
+    validate_model_anchors(input.project_id, input.programme_id, input.portfolio_id)?;
     ensure_optional_parent_tx(&mut *conn, tenant, Parent::Project, input.project_id).await?;
+    ensure_optional_parent_tx(&mut *conn, tenant, Parent::Programme, input.programme_id).await?;
+    ensure_optional_parent_tx(&mut *conn, tenant, Parent::Portfolio, input.portfolio_id).await?;
     let sql = format!(
-        "INSERT INTO model (tenant_id, project_id, language, language_version, title, description,
-                            meta)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+        "INSERT INTO model (tenant_id, project_id, programme_id, portfolio_id, language,
+                            language_version, title, description, meta)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          RETURNING {MODEL_COLUMNS}"
     );
     let row: ModelRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(input.project_id)
+        .bind(input.programme_id)
+        .bind(input.portfolio_id)
         .bind(&input.language)
         .bind(&input.language_version)
         .bind(&input.title)
         .bind(&input.description)
         .bind(&input.meta)
         .fetch_one(&mut *conn)
-        .await?;
+        .await
+        .map_err(anchor_database_error)?;
     Ok(row.into())
 }
 
@@ -321,19 +382,33 @@ pub async fn update_model_tx(
     expected_version: Version,
     patch: &ModelPatch,
 ) -> Result<ModelRecord, ModelStoreError> {
-    ensure_optional_parent_tx(&mut *conn, tenant, Parent::Project, patch.project_id).await?;
+    if let Some(project_id) = patch.project_id {
+        ensure_optional_parent_tx(&mut *conn, tenant, Parent::Project, project_id).await?;
+    }
+    if let Some(programme_id) = patch.programme_id {
+        ensure_optional_parent_tx(&mut *conn, tenant, Parent::Programme, programme_id).await?;
+    }
+    if let Some(portfolio_id) = patch.portfolio_id {
+        ensure_optional_parent_tx(&mut *conn, tenant, Parent::Portfolio, portfolio_id).await?;
+    }
     let row = lock_model_tx(&mut *conn, tenant, id).await?;
     if version_of(row.version) != expected_version {
         return Err(ModelStoreError::VersionMismatch {
             current: version_of(row.version),
         });
     }
+    let project_id = patch.project_id.unwrap_or(row.project_id);
+    let programme_id = patch.programme_id.unwrap_or(row.programme_id);
+    let portfolio_id = patch.portfolio_id.unwrap_or(row.portfolio_id);
+    validate_model_anchors(project_id, programme_id, portfolio_id)?;
     let sql = format!(
         "UPDATE model
             SET title = coalesce($3, title),
                 description = coalesce($4, description),
-                project_id = coalesce($5, project_id),
-                meta = coalesce($6, meta),
+                project_id = CASE WHEN $5::boolean THEN $6::uuid ELSE project_id END,
+                programme_id = CASE WHEN $7::boolean THEN $8::uuid ELSE programme_id END,
+                portfolio_id = CASE WHEN $9::boolean THEN $10::uuid ELSE portfolio_id END,
+                meta = coalesce($11, meta),
                 version = version + 1,
                 updated_at = now()
           WHERE tenant_id = $1 AND id = $2
@@ -344,10 +419,16 @@ pub async fn update_model_tx(
         .bind(id)
         .bind(&patch.title)
         .bind(&patch.description)
-        .bind(patch.project_id)
+        .bind(patch.project_id.is_some())
+        .bind(patch.project_id.flatten())
+        .bind(patch.programme_id.is_some())
+        .bind(patch.programme_id.flatten())
+        .bind(patch.portfolio_id.is_some())
+        .bind(patch.portfolio_id.flatten())
         .bind(&patch.meta)
         .fetch_one(&mut *conn)
-        .await?;
+        .await
+        .map_err(anchor_database_error)?;
     Ok(row.into())
 }
 

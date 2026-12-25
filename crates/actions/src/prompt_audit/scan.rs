@@ -8,13 +8,14 @@
 //! **The action-description surface is absent by construction** (S16 CCR-7): `ActionSpec` carries
 //! no authored description — the OpenAPI text is generated boilerplate (`crates/actions/src/
 //! openapi.rs`). The `actions` surface therefore yields no items until specs carry descriptions.
-//! Process templates, the copilot system prompt and catalogue recipe `System` sections are the
-//! real surfaces.
+//! Process templates, the copilot system prompt and every catalogue recipe section (literal
+//! `System` text plus a JSON descriptor for each rendered section kind) are the real surfaces.
 
-use conveyor_domain::prompt::PromptSource;
+use conveyor_domain::prompt::{PreparePolicy, PromptSource};
 use conveyor_domain::prompt_audit::{Confidence, FindingAction, FindingDraft, Pattern};
 use conveyor_store::process::{ProcessRecord, ProcessStepRecord};
 use conveyor_store::prompt::PromptRecord;
+use serde_json::{Value, json};
 
 /// One piece of prompt text the audit can inspect.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -27,6 +28,10 @@ pub struct SurfaceItem {
     /// from a catalogue recipe. The audit's report and the model's inventory both carry it, so
     /// a finding names the text that was actually compiled, not a surface label alone.
     pub identity: Option<String>,
+    /// True when `text` is the stable JSON descriptor of a non-`System` recipe section, not
+    /// literal prompt text. Signals use this provenance flag, never a guess from the text, so a
+    /// `System` template that happens to look like a descriptor is still scanned as text.
+    pub descriptor: bool,
 }
 
 /// The inventory of one process version: its title, description and every string leaf of every
@@ -39,6 +44,7 @@ pub fn process_items(process: &ProcessRecord, steps: &[ProcessStepRecord]) -> Ve
                 location: format!("process:{}", process.id),
                 text: format!("{part}: {text}"),
                 identity: None,
+                descriptor: false,
             });
         }
     };
@@ -53,6 +59,7 @@ pub fn process_items(process: &ProcessRecord, steps: &[ProcessStepRecord]) -> Ve
                     location: format!("process_step:{}", step.id),
                     text: leaf,
                     identity: None,
+                    descriptor: false,
                 });
             }
         }
@@ -69,26 +76,48 @@ pub fn copilot_items(system_prompt: &str, identity: &str) -> Vec<SurfaceItem> {
         location: "copilot:SYSTEM_PROMPT".to_owned(),
         text: system_prompt.to_owned(),
         identity: Some(identity.to_owned()),
+        descriptor: false,
     }]
 }
 
-/// The literal `System` sections of one catalogue recipe version.
+/// Every section of one catalogue recipe version.
 ///
-/// One item per non-empty `System` section: `recipe:<key>@<version>#<position>` with identity
-/// `<key>@<version> sha256:<section-template sha>`. Non-System sections carry only selector JSON —
-/// no literal text — so they are not scan items.
+/// One item per scanable section, located `recipe:<key>@<version>#<position>` with identity
+/// `<key>@<version> sha256:<section sha>`:
+///
+/// * a non-empty `System` section keeps its literal template as the item text (empty `System`
+///   sections are skipped, exactly as before);
+/// * every non-`System` section (knowledge, memory, process, capability, role, project_card) is
+///   inventoried as a stable compact JSON descriptor
+///   `{"source_kind": ..., "required": ..., "selector": <selector JSON>, "budget_chars": ...}`,
+///   so the whole recipe — not only its instruction text — is visible to the audit.
+///
+/// The section sha is SHA-256 of the same item text the scanner sees: the template for a
+/// `System` section, the JSON descriptor otherwise.
 pub fn recipe_items(prompt: &PromptRecord) -> Vec<SurfaceItem> {
     let key = &prompt.definition.key;
     let version = prompt.definition.version;
     let mut items = Vec::new();
     for section in &prompt.definition.sections {
-        if section.source != PromptSource::System || section.template.trim().is_empty() {
-            continue;
-        }
-        let section_sha = crate::spec::sha256_hex(section.template.as_bytes());
+        let text = if section.source == PromptSource::System {
+            if section.template.trim().is_empty() {
+                continue;
+            }
+            section.template.clone()
+        } else {
+            let descriptor = json!({
+                "source_kind": section.source.as_str(),
+                "required": section.required,
+                "selector": section.selector,
+                "budget_chars": section.budget_chars,
+            });
+            serde_json::to_string(&descriptor).unwrap_or_default()
+        };
+        let section_sha = crate::spec::sha256_hex(text.as_bytes());
         items.push(SurfaceItem {
             location: format!("recipe:{key}@{version}#{}", section.position),
-            text: section.template.clone(),
+            descriptor: section.source != PromptSource::System,
+            text,
             identity: Some(format!("{key}@{version} sha256:{section_sha}")),
         });
     }
@@ -123,7 +152,22 @@ pub fn scan(items: &[SurfaceItem]) -> Vec<FindingDraft> {
 
 /// The shared deterministic verdict input: the scan over a set of items, ordered and deduplicated.
 pub fn query_items(items: &[SurfaceItem]) -> Vec<FindingDraft> {
-    let mut findings: Vec<FindingDraft> = items.iter().flat_map(signals_for).collect();
+    let findings: Vec<FindingDraft> = items.iter().flat_map(signals_for).collect();
+    normalize_findings(findings)
+}
+
+/// The complete deterministic recipe verdict: the item scan plus the recipe-level preparation
+/// signals, in the same stable order.
+pub fn recipe_findings(prompt: &PromptRecord) -> Vec<FindingDraft> {
+    let items = recipe_items(prompt);
+    let mut findings = query_items(&items);
+    findings.extend(recipe_signals(prompt));
+    normalize_findings(findings)
+}
+
+/// Sort and deduplicate findings by `(location, pattern, evidence)`: two runs over the same input
+/// are byte-identical.
+fn normalize_findings(mut findings: Vec<FindingDraft>) -> Vec<FindingDraft> {
     findings.sort_by(|left, right| {
         (&left.location, left.pattern.as_str(), &left.evidence).cmp(&(
             &right.location,
@@ -139,6 +183,65 @@ pub fn query_items(items: &[SurfaceItem]) -> Vec<FindingDraft> {
     findings
 }
 
+/// Recipe-level preparation signals: a knowledge or memory selection section with no whole-prompt
+/// budget ceiling, or a recipe still on the default preparation policy with no tightening.
+///
+/// Both are `low` confidence and never block an activation; they report that preparation has no
+/// authored ceiling to enforce over per-run selection content. The location anchors on the first
+/// knowledge/memory section by position so it is deterministic and validates against the
+/// inventory.
+pub fn recipe_signals(prompt: &PromptRecord) -> Vec<FindingDraft> {
+    let Some(anchor) = prompt
+        .definition
+        .sections
+        .iter()
+        .filter(|section| {
+            matches!(
+                section.source,
+                PromptSource::Knowledge | PromptSource::Memory
+            )
+        })
+        .min_by_key(|section| section.position)
+    else {
+        return Vec::new();
+    };
+    let key = &prompt.definition.key;
+    let version = prompt.definition.version;
+    let location = format!("recipe:{key}@{version}#{}", anchor.position);
+    let mut out = Vec::new();
+    if prompt.definition.budget_chars.is_none() {
+        out.push(FindingDraft {
+            location: location.clone(),
+            evidence: "knowledge/memory sections present with no whole-prompt budget_chars"
+                .to_owned(),
+            pattern: Pattern::MissingStructure,
+            why_obsolete:
+                "per-run knowledge and memory content is unbounded without a whole-prompt \
+                            ceiling; set budget_chars so preparation has a ceiling to enforce"
+                    .to_owned(),
+            confidence: Confidence::Low,
+            action: FindingAction::Flag,
+            replacement: None,
+        });
+    }
+    if prompt.prepare == PreparePolicy::default() {
+        out.push(FindingDraft {
+            location,
+            evidence: "knowledge/memory sections present with the default prepare policy and no \
+                       explicit part budget"
+                .to_owned(),
+            pattern: Pattern::MissingStructure,
+            why_obsolete: "set a prepare policy with an explicit part character budget so \
+                            preparation has an authored tightening over the default selection"
+                .to_owned(),
+            confidence: Confidence::Low,
+            action: FindingAction::Flag,
+            replacement: None,
+        });
+    }
+    out
+}
+
 /// True when at least one finding is `high` and therefore blocks activation/publish until
 /// acknowledged.
 pub fn blocking_high(findings: &[FindingDraft]) -> bool {
@@ -149,6 +252,11 @@ pub fn blocking_high(findings: &[FindingDraft]) -> bool {
 
 /// The findings a single item produces.
 pub fn signals_for(item: &SurfaceItem) -> Vec<FindingDraft> {
+    if item.descriptor
+        && let Some(descriptor) = recipe_descriptor(item)
+    {
+        return recipe_descriptor_signals(item, &descriptor);
+    }
     let text = &item.text;
     let lower = text.to_ascii_lowercase();
     let mut out = Vec::new();
@@ -292,6 +400,60 @@ pub fn signals_for(item: &SurfaceItem) -> Vec<FindingDraft> {
     out
 }
 
+/// The parsed JSON descriptor of a non-`System` recipe section item, when the item is one.
+fn recipe_descriptor(item: &SurfaceItem) -> Option<Value> {
+    if !item.location.starts_with("recipe:") {
+        return None;
+    }
+    let value: Value = serde_json::from_str(&item.text).ok()?;
+    let object = value.as_object()?;
+    (object.contains_key("source_kind") && object.contains_key("selector")).then_some(value)
+}
+
+/// The largest selector count before it is flagged as likely to exceed the prompt budget.
+const MAX_SELECTION_CAP: u64 = 16;
+
+/// Signals for an inventoried recipe section descriptor: selector counts above
+/// [`MAX_SELECTION_CAP`] are flagged medium ("large selection may exceed prompt budget"). The
+/// descriptor text is structured metadata, not prompt instructions, so the free-text pattern
+/// groups do not run over it — high-confidence blocking behaviour stays exactly as it was.
+fn recipe_descriptor_signals(item: &SurfaceItem, descriptor: &Value) -> Vec<FindingDraft> {
+    let source_kind = descriptor
+        .get("source_kind")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let fields: &[&str] = match source_kind {
+        "memory" => &["limit", "step_limit"],
+        "knowledge" => &["top_k"],
+        _ => &[],
+    };
+    let Some(selector) = descriptor.get("selector") else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for field in fields {
+        let Some(count) = selector.get(*field).and_then(Value::as_u64) else {
+            continue;
+        };
+        if count > MAX_SELECTION_CAP {
+            out.push(FindingDraft {
+                location: item.location.clone(),
+                evidence: format!(
+                    "{source_kind} selector {field}={count} exceeds {MAX_SELECTION_CAP}: large selection may exceed prompt budget"
+                ),
+                pattern: Pattern::OverSpecifiedFormat,
+                why_obsolete: "a large selection inflates the prompt part and makes a budget refusal \
+                                likely; select fewer items"
+                    .to_owned(),
+                confidence: Confidence::Medium,
+                action: FindingAction::Flag,
+                replacement: None,
+            });
+        }
+    }
+    out
+}
+
 /// True when a template opens with a `{{…}}` interpolation and then carries substantial static text.
 fn cache_hostile_order(text: &str) -> bool {
     let trimmed = text.trim_start();
@@ -337,6 +499,7 @@ mod tests {
             location: "process_step:abc".to_owned(),
             text: text.to_owned(),
             identity: None,
+            descriptor: false,
         }
     }
 
@@ -381,6 +544,7 @@ mod tests {
                 location: "process:xyz".to_owned(),
                 text: "title: Triage".to_owned(),
                 identity: None,
+                descriptor: false,
             },
         ];
         let first = scan(&items);
@@ -421,7 +585,7 @@ mod tests {
     }
 
     #[test]
-    fn recipe_items_scan_only_non_empty_system_sections_with_section_identity() {
+    fn recipe_items_inventory_every_section_with_system_text_and_non_system_descriptor() {
         let definition = conveyor_domain::prompt::PromptDefinition {
             key: "agent_custom".to_owned(),
             version: 2,
@@ -441,7 +605,7 @@ mod tests {
                     required: false,
                     template: String::new(),
                     selector: serde_json::json!({"limit": 4}),
-                    budget_chars: None,
+                    budget_chars: Some(500),
                 },
                 conveyor_domain::prompt::PromptSection {
                     position: 3,
@@ -468,9 +632,15 @@ mod tests {
             status: "draft".to_owned(),
             superseded_by: None,
             deprecation_note: None,
+            prepare: conveyor_domain::prompt::PreparePolicy::default(),
         };
         let items = recipe_items(&record);
-        assert_eq!(items.len(), 2, "only non-empty system sections: {items:?}");
+        assert_eq!(
+            items.len(),
+            3,
+            "the non-empty system sections and the non-system descriptor: {items:?}"
+        );
+        // System behaviour is unchanged: raw template, same location and identity.
         assert_eq!(items[0].location, "recipe:agent_custom@2#1");
         assert_eq!(items[0].text, "Think step by step and answer.");
         let sha = crate::spec::sha256_hex(items[0].text.as_bytes());
@@ -478,14 +648,195 @@ mod tests {
             items[0].identity.as_deref(),
             Some(format!("agent_custom@2 sha256:{sha}").as_str())
         );
-        assert_eq!(items[1].location, "recipe:agent_custom@2#4");
+        // Non-system section: stable compact JSON descriptor with its own text hash as identity.
+        assert_eq!(items[1].location, "recipe:agent_custom@2#2");
+        let expected_descriptor = serde_json::to_string(&serde_json::json!({
+            "source_kind": "memory",
+            "required": false,
+            "selector": {"limit": 4},
+            "budget_chars": 500,
+        }))
+        .expect("descriptor serializes");
+        assert_eq!(items[1].text, expected_descriptor);
+        let descriptor: serde_json::Value =
+            serde_json::from_str(&items[1].text).expect("descriptor is JSON");
+        assert_eq!(descriptor["source_kind"], "memory");
+        assert_eq!(descriptor["required"], false);
+        assert_eq!(descriptor["selector"], serde_json::json!({"limit": 4}));
+        assert_eq!(descriptor["budget_chars"], 500);
+        let descriptor_sha = crate::spec::sha256_hex(items[1].text.as_bytes());
+        assert_eq!(
+            items[1].identity.as_deref(),
+            Some(format!("agent_custom@2 sha256:{descriptor_sha}").as_str())
+        );
+        assert_eq!(items[2].location, "recipe:agent_custom@2#4");
+        assert_eq!(items[2].text, "Answer briefly.");
         assert!(
-            items
-                .iter()
-                .all(|item| !item.location.contains("#2") && !item.location.contains("#3")),
-            "non-system and empty sections are not scan items"
+            items.iter().all(|item| !item.location.contains("#3")),
+            "an empty system section is still skipped"
         );
         let findings = query_items(&items);
         assert!(blocking_high(&findings), "1d is high confidence");
+    }
+
+    #[test]
+    fn a_large_selection_selector_is_a_medium_non_blocking_signal() {
+        let definition = conveyor_domain::prompt::PromptDefinition {
+            key: "selection_caps".to_owned(),
+            version: 1,
+            title: "Selection caps".to_owned(),
+            sections: vec![
+                conveyor_domain::prompt::PromptSection {
+                    position: 1,
+                    source: PromptSource::System,
+                    required: true,
+                    template: "Answer from the selected knowledge.".to_owned(),
+                    selector: serde_json::json!({}),
+                    budget_chars: None,
+                },
+                conveyor_domain::prompt::PromptSection {
+                    position: 2,
+                    source: PromptSource::Knowledge,
+                    required: false,
+                    template: String::new(),
+                    selector: serde_json::json!({"top_k": 32}),
+                    budget_chars: None,
+                },
+                conveyor_domain::prompt::PromptSection {
+                    position: 3,
+                    source: PromptSource::Memory,
+                    required: false,
+                    template: String::new(),
+                    selector: serde_json::json!({"limit": 20, "step_limit": 4}),
+                    budget_chars: None,
+                },
+            ],
+            budget_chars: None,
+        };
+        let record = PromptRecord {
+            id: uuid::Uuid::nil(),
+            definition,
+            status: "draft".to_owned(),
+            superseded_by: None,
+            deprecation_note: None,
+            prepare: conveyor_domain::prompt::PreparePolicy::default(),
+        };
+        let items = recipe_items(&record);
+        let findings = query_items(&items);
+        assert!(
+            !blocking_high(&findings),
+            "preparation signals never block: {findings:?}"
+        );
+        let large: Vec<_> = findings
+            .iter()
+            .filter(|finding| {
+                finding
+                    .evidence
+                    .contains("large selection may exceed prompt budget")
+            })
+            .collect();
+        assert_eq!(
+            large.len(),
+            2,
+            "knowledge top_k and memory limit: {findings:?}"
+        );
+        assert!(large.iter().all(|finding| {
+            finding.pattern == Pattern::OverSpecifiedFormat
+                && finding.confidence == Confidence::Medium
+        }));
+        assert!(
+            large
+                .iter()
+                .any(|finding| finding.location == "recipe:selection_caps@1#2")
+        );
+        assert!(
+            large
+                .iter()
+                .any(|finding| finding.location == "recipe:selection_caps@1#3")
+        );
+        // A selection at or below the cap is clean.
+        let mut small = record.clone();
+        small.definition.sections[1].selector = serde_json::json!({"top_k": 16});
+        small.definition.sections[2].selector = serde_json::json!({"limit": 8, "step_limit": 8});
+        assert!(
+            query_items(&recipe_items(&small)).is_empty(),
+            "small selections produce no preparation finding"
+        );
+    }
+
+    #[test]
+    fn missing_budget_and_default_prepare_are_low_recipe_signals() {
+        let mut record = PromptRecord {
+            id: uuid::Uuid::nil(),
+            definition: conveyor_domain::prompt::PromptDefinition {
+                key: "unbounded_selection".to_owned(),
+                version: 1,
+                title: "Unbounded selection".to_owned(),
+                sections: vec![
+                    conveyor_domain::prompt::PromptSection {
+                        position: 1,
+                        source: PromptSource::System,
+                        required: true,
+                        template: "Answer from the supplied context.".to_owned(),
+                        selector: serde_json::json!({}),
+                        budget_chars: None,
+                    },
+                    conveyor_domain::prompt::PromptSection {
+                        position: 2,
+                        source: PromptSource::Knowledge,
+                        required: false,
+                        template: String::new(),
+                        selector: serde_json::json!({"top_k": 4}),
+                        budget_chars: None,
+                    },
+                ],
+                budget_chars: None,
+            },
+            status: "draft".to_owned(),
+            superseded_by: None,
+            deprecation_note: None,
+            prepare: PreparePolicy::default(),
+        };
+        let findings = recipe_findings(&record);
+        assert!(!blocking_high(&findings), "{findings:?}");
+        let low: Vec<_> = findings
+            .iter()
+            .filter(|finding| finding.confidence == Confidence::Low)
+            .collect();
+        assert_eq!(
+            low.len(),
+            2,
+            "missing budget and default prepare: {findings:?}"
+        );
+        assert!(
+            low.iter()
+                .all(|finding| finding.pattern == Pattern::MissingStructure)
+        );
+        assert!(
+            low.iter()
+                .any(|finding| finding.evidence.contains("no whole-prompt budget_chars"))
+        );
+        assert!(
+            low.iter()
+                .any(|finding| finding.evidence.contains("default prepare policy"))
+        );
+        assert!(
+            low.iter()
+                .all(|finding| finding.location == "recipe:unbounded_selection@1#2")
+        );
+
+        // Authored budget + non-default prepare policy tighten the recipe: no low signal remains.
+        record.definition.budget_chars = Some(10_000);
+        record.prepare = PreparePolicy {
+            knowledge_budget_chars: Some(4_000),
+            ..PreparePolicy::default()
+        };
+        let tightened = recipe_findings(&record);
+        assert!(
+            tightened
+                .iter()
+                .all(|finding| finding.confidence != Confidence::Low),
+            "a budgeted, tightened recipe has no preparation warning: {tightened:?}"
+        );
     }
 }

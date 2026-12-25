@@ -1,0 +1,95 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.profile_tailor",
+  "subject_gap": "ADM-P-GAP-06",
+  "request": {
+    "key": "conveyor-software-delivery",
+    "name": "Conveyor software delivery — tailored ADM",
+    "phase_set": [
+      "preliminary",
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "f",
+      "g",
+      "h"
+    ],
+    "artifact_requirements": {
+      "preliminary": {
+        "psa": [
+          "principles_catalog",
+          "principle_derivation",
+          "principle_realization"
+        ]
+      },
+      "a": {
+        "psa": [
+          "stakeholder_map",
+          "driver_goal_objective",
+          "requirements_catalog",
+          "solution_concept"
+        ]
+      },
+      "b": {
+        "hld": [
+          "business_capability_map"
+        ]
+      },
+      "c": {
+        "hld": [
+          "data_entity_catalog"
+        ]
+      },
+      "d": {
+        "hld": [
+          "technology_standards"
+        ]
+      },
+      "e": {
+        "hld": [
+          "gap_analysis",
+          "candidate_solutions",
+          "project_context_diagram",
+          "benefits_diagram"
+        ]
+      },
+      "f": {
+        "hld": [
+          "implementation_migration_plan"
+        ]
+      },
+      "g": {
+        "hld": [
+          "compliance_review"
+        ]
+      },
+      "h": {
+        "hld": [
+          "architecture_change_request",
+          "architecture_requirement"
+        ]
+      }
+    },
+    "contract_kinds": {
+      "a": "statement_of_architecture_work",
+      "f": "delivery_contract",
+      "g": "statement_of_intent",
+      "h": "request_for_architecture"
+    }
+  },
+  "proposed": [
+    {
+      "field": "adopt_with_decision_id",
+      "placeholder": "PLACEHOLDER — approved Architecture Board decision id about this adm_profile (see ADM-P-GAP-06-board-decide-adm-profile.json); omit to leave the profile unadopted; not invented"
+    }
+  ],
+  "notes": "Prepared architecture.profile_tailor payload: the same key conveyor-software-delivery with the full seeded mandatory requirement sets for phases e, f, g and h (from phase_preliminary.adm_profile.phase_requirements) and the live receipt's phase_set and contract_kinds. Adopting it requires an approved architecture-board decision; no profile row, adoption or approval is claimed (live-pending).",
+  "sources": [
+    "docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get",
+    "docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1",
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_preliminary.adm_profile"
+  ]
+}

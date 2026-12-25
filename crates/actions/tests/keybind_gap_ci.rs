@@ -1880,7 +1880,9 @@ fn shard_assignment_balances_measured_runtime_and_preserves_coverage_and_affecte
         weights["conveyor-inference-router"]["weight"].as_i64(),
         Some(339)
     );
-    assert_eq!(weights["conveyor-actions"]["weight"].as_i64(), Some(77));
+    // 77 measured seconds + 7 test targets added after run 50806429469 (each unmeasured
+    // target carries the floor weight of 1 s in shard_packages.py).
+    assert_eq!(weights["conveyor-actions"]["weight"].as_i64(), Some(84));
     assert_eq!(
         weights["conveyor-actions"]["test_weights"]["detached_handler"].as_i64(),
         Some(6)

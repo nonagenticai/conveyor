@@ -22,6 +22,8 @@ use uuid::Uuid;
 pub enum Parent {
     /// `programme`.
     Programme,
+    /// `portfolio` — the scope anchor added to `model` by 0270.
+    Portfolio,
     /// `project`.
     Project,
     /// `board`.
@@ -65,6 +67,7 @@ impl Parent {
     pub const fn table(self) -> &'static str {
         match self {
             Parent::Programme => "programme",
+            Parent::Portfolio => "portfolio",
             Parent::Project => "project",
             Parent::Board => "board",
             Parent::List => "list",
@@ -166,6 +169,7 @@ mod tests {
     fn the_whitelist_covers_every_parent_and_only_app_user_is_global() {
         for parent in [
             Parent::Programme,
+            Parent::Portfolio,
             Parent::Project,
             Parent::Board,
             Parent::List,

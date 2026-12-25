@@ -70,7 +70,7 @@
     {"key": "r-32", "kind": "access", "source": "ac-benefits", "target": "do-raci"},
     {"key": "r-33", "kind": "access", "source": "ac-benefits", "target": "do-chain"},
     {"key": "r-34", "kind": "access", "source": "ac-benefits", "target": "do-authority"},
-    {"key": "r-35", "kind": "access", "source": "ac-positions", "target": "node-postgres"},
+    {"key": "r-35", "kind": "association", "source": "ac-positions", "target": "node-postgres"},
     {"key": "r-36", "kind": "access", "source": "ac-resolver", "target": "do-position"},
     {"key": "r-37", "kind": "access", "source": "ac-raci", "target": "do-position"},
     {"key": "r-38", "kind": "access", "source": "ac-queues", "target": "do-chain"},

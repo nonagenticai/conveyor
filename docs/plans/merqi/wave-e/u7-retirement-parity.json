@@ -1,0 +1,44 @@
+{
+  "schema": "merqi-u7-retirement-parity/v1",
+  "document": "merqi/wave-e/u7-merqi-site-retirement",
+  "live_status": "live-pending",
+  "retire_site": "merqi-site",
+  "required_locales": ["ar", "de", "en", "es", "fr", "he", "nl", "pl"],
+  "locales": [
+    {"code": "ar", "re_authored": false, "status": "live-pending"},
+    {"code": "de", "re_authored": false, "status": "live-pending"},
+    {"code": "en", "re_authored": false, "status": "live-pending"},
+    {"code": "es", "re_authored": false, "status": "live-pending"},
+    {"code": "fr", "re_authored": false, "status": "live-pending"},
+    {"code": "he", "re_authored": false, "status": "live-pending"},
+    {"code": "nl", "re_authored": false, "status": "live-pending"},
+    {"code": "pl", "re_authored": false, "status": "live-pending"}
+  ],
+  "replacement_path": {
+    "site_verify": {
+      "status": "live-pending",
+      "markers": ["plan", "route", "locale"],
+      "evidence": null
+    },
+    "release_receipt": {
+      "status": "live-pending",
+      "deployed_revision": null,
+      "evidence": null
+    }
+  },
+  "archived_helpers": [
+    {"name": "merqi-edge", "archived": true, "live_reference": "live-pending"},
+    {"name": "chat-bridge-merqi", "archived": true, "live_reference": "live-pending"}
+  ],
+  "old_apps": [
+    {"name": "sales", "untouched": true, "posture": "read-only input (D4)"},
+    {"name": "marketing", "untouched": true, "posture": "read-only input (D4)"},
+    {"name": "growth", "untouched": true, "posture": "read-only input (D4)"},
+    {"name": "twenty", "untouched": true, "posture": "read-only input (D4)"}
+  ],
+  "live_retirement_act": {
+    "performed": false,
+    "status": "live-pending",
+    "changes": []
+  }
+}

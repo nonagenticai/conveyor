@@ -2,6 +2,88 @@
 
 Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI changes in this branch. The review follows the controls in [game.html](../../../design/game.html), their behavior in [game.js](../../../design/game.js), and the [Gemba Walk specification](../../../design/GEMBA-WALK-SPEC.md). The mock's IndexedDB records and local mutations illustrate workflows. A production equivalent needs an authenticated tenant and the relevant action grants.
 
+## Shared player conversation · 2026-12-24
+
+The HUD now offers a **Messages** button when the tenant grants `messages.list`. It opens a
+modal over the existing `messages.*` collaboration contract: the tenant's threads, the selected
+thread's note log, posting a note with an intent, opening a card thread and resolving a thread.
+
+- [The conversation helpers](../../../../crates/walk-game/src/model/messages.rs) parse the
+  `messages.list` thread list and note log, label threads, notes and subjects, validate bodies
+  and UUIDs before any request, and build the `messages.post`, `messages.open_thread` and
+  `messages.resolve` inputs.
+- [The conversation modal](../../../../crates/walk-game/src/shell/messages.rs) is opened from
+  [the HUD](../../../../crates/walk-game/src/shell/hud.rs) only when `messages.list` is granted;
+  it reads and writes only granted actions, discards late replies on a session or tenant change,
+  and shows server refusals verbatim. The colleague inbox and approval requests stay independent.
+- The fixture check in
+  [messages.world.spec.ts](../../../../crates/walk-game/e2e/messages.world.spec.ts) drives the
+  thread list, note log, access gating, an empty-body refusal, a server refusal, a posted note
+  with its intent, an opened card thread and a resolved thread.
+
+**Still open** The local API returns 502, so live tenant conversations and a real server
+refusal remain unverified. Messages refresh on open and on the Refresh button; no real-time
+message push is wired.
+## Work-package gallery · 2026-12-24
+
+The seeded O1 work-package stations (WP-101, WP-102, WP-103) now open their package's gallery,
+and the work-package screen shows the story, acceptance scenarios, INVEST readiness, per-scenario
+evidence and live record links.
+
+- [The work-package model](../../../../crates/walk-game/src/model/work_package.rs) maps a station
+  room to its package, resolves the project from one `runs.list` row, and degrades to the project
+  catalogue when the package or read cannot be resolved; it builds the INVEST rows, the story
+  sentence, the scenario rows joined to their Definition-of-Done evidence and the record links.
+- [The work-package panel](../../../../crates/walk-game/src/destinations/work_package.rs) draws
+  the gallery from the screen's settled reads; [the station sheet](../../../../crates/walk-game/src/world/sheet.rs)
+  calls [the package entry](../../../../crates/walk-game/src/destinations/plugin.rs).
+- The fixture check in [ui.spec.ts](../../../../crates/walk-game/e2e/ui.spec.ts) opens the
+  gallery from the station, asserts the story, INVEST rows, scenario evidence and the run link,
+  and checks a station without a package still opens its catalogue destination.
+
+**Still open** The live tenant's stored work-package specs and live record links remain
+unverified while the local API returns 502. Physical phones remain open.
+
+## Andon, coach and Kata case chain · 2026-12-24
+
+One Andon case is followed from the cord's transitions through the coach inspection and remedy
+to the linked Kata's Gets, held-out measurement, adoption and release, and the Kata ledger is
+browsable instead of ID-only.
+
+- [The chain model](../../../../crates/walk-game/src/model/chain.rs) parses the cord history,
+  coach queue and Kata ledger, joins the case to its linked Kata, and stops with the reason at a
+  missing ledger row or a foreign record.
+- [The Improve panel](../../../../crates/walk-game/src/destinations/improve.rs) lists the cases
+  and the Kata ledger, loads the selected Kata through `kata.get`, and draws the inspection,
+  remedy, Gets, measurement, adoption, release and cord transitions; the
+  [Andon modal](../../../../crates/walk-game/src/shell/andon.rs) reads the queue and ledger summary
+  and links to the Improve screen.
+- The fixture check in [ui.spec.ts](../../../../crates/walk-game/e2e/ui.spec.ts) opens a case,
+  asserts the chain stages against fixtures, and opens the ledger's Kata detail.
+
+**Still open** Live tenant coach, Kata and cord histories remain unverified while the local API
+returns 502. Physical devices remain open.
+
+## Dedicated Kata lift · 2026-12-24
+
+The Kata tower has its own lift car on the west side of the lobby, serving only T2, T1 and the
+three basements, while the main lift keeps all nine floors.
+
+- [The shaft geometry](../../../../crates/walk-game/src/model/traversal.rs) defines the Kata
+  shaft, its doors, occupancy and supported stops; [the lift model](../../../../crates/walk-game/src/model/lift.rs)
+  carries one car per shaft with independent phase, doors, target and arrival state, and the
+  fixed-step native tests cover both cars, the door rule, the press resolver and a guided
+  Kata-car trip.
+- [The building scene](../../../../crates/walk-game/src/building/scene.rs) spawns, signs,
+  animates and lights both shafts; [the lift panel](../../../../crates/walk-game/src/shell/lift_panel.rs)
+  lists only the open car's stops, [the map](../../../../crates/walk-game/src/shell/map.rs) offers
+  the Kata lift landmark only on its stops, and the prompt reads "Call Kata lift".
+- The fixture check in [ui.spec.ts](../../../../crates/walk-game/e2e/ui.spec.ts) checks the
+  landmark is absent on O1, present on T2, and opens the Kata car while the main car stays closed.
+
+**Still open** The 3D look of the second shaft and physical-device touch checks await owner
+validation; the local API returns 502.
+
 ## Flow, connection, activity and queues · 2026-12-24
 
 The HUD's location plate now shows who is signed in, the active tenant and whether the stream is
@@ -441,7 +523,7 @@ The [Chrome scenarios](../../../../crates/walk-game/e2e/navigation.world.spec.ts
 | First-person reticle and camera reset | Bevy has first and third person, camera orbit, wheel zoom and obstruction avoidance. The mock puts a crosshair in first person and provides a recenter/reset in its overview. Reset view in Controls or R restores default yaw, pitch and distance while retaining the current camera mode and player position. The first-person reticle follows the E target on colleagues and devices, returning to a centre dot when no target projects. Entering first person while seated faces the monitor. | Check targeting near overlapping desks and lift doors. Verify the reset on touch devices and at different zoom levels. |
 | Visible colleague cues and targeting | The mock highlights one visible colleague and shows their name and role. Bevy scores nearby colleagues and stations through one shared [targeting ranker](../../../../crates/walk-game/src/model/targeting.rs) by range, facing and static visibility (`clear_reach`) with a stable key tie-break; the keyboard prompt and pointer pick call the same resolver. First person excludes colleagues behind the walker and hides the player label. The nearby conversation target gets a name and role. Inspection isolates a station. Outside interaction range overlapping plates give priority to nearer colleagues. A closer shoulder camera frames the pair during conversation. Nameplates check static clearance to the camera, including lift door positions. Colleague labels hide on stairs and while riding. The active speaker has priority over the player marker. Nameplates and the reticle compensate for interface zoom. | Check partial obstructions on physical devices and keep the prompt and pointer action consistent; the shared resolver and its native tests cover the static sightline. |
 | Transit wayfinding | Bevy has physical stairs, a working passenger lift and an in-car stop selector. Its HUD can call the lift and open the selector. Physical signs identify the stair destinations and the lift floor. Guided visits show the destination during the ride. The mock also names both stair landings and shows the destination during a ride and on arrival. Its minimap depicts stairs, cabin footprints and Andon. Bevy's minimap shows stairs and lift symbols, with a live heading, route pin, colleague markers and an Andon marker where available. The north-up map names both stair endpoints and the lift target, shows camera direction and estimates remaining distance for the active leg. On the current floor the floor plan's Lift and Andon markers are buttons that walk there, and a legend line names the landmarks. | Verify the landmark actions on physical touch devices and at 200 percent zoom. |
-| Dedicated Kata lift | The specification calls for a second lift serving the Kata tower. Both the mock's physical walk and Bevy have one modeled passenger car. The Kata offices and workbenches are reachable by the normal lift, stairs or shortcuts. | Configure and ride an independent Kata car between its supported stops. Verify door, occupancy, collision and arrival state for both cars. Treat this as a specification gap. |
+| Dedicated Kata lift | The Kata tower has its own lift car serving T2, T1 and B1–B3 with its own shaft, doors, occupancy, collision and arrival state; the main lift keeps all nine floors, the map offers the Kata landmark only at its stops, and guided trips between Kata stops use the Kata car. | Verify the live look and physical-device touch ride; the local API returns 502. |
 | Flow and activity at a glance | Bevy has the physical Andon, its state/history panel and an inbox. The HUD now shows the principal, active tenant and stream state, and an Activity button opens a permission-scoped tenant journal with links to governed record routes and one-control shortcuts to the pending approval and meeting queues. | Verify the journal and queues on a live tenant and physical devices; the local API returns 502. |
 | Company finder and operator index | Bevy's palette finds authored colleagues, rooms, floors and commands. The `/search` screen now submits one ranked `search.query` read, groups results by arm and links requirements and cards to their record routes; catalogue entries and other governed-asset kinds stay plain. The static operator-surface catalogue stays in the design pack and action discovery stays in the action console. | Verify live tenant search results and ranking presentation with the API reachable; check physical devices at narrow widths. |
 | Campus guide and credits | The Controls menu covers movement, camera, inputs, zoom and contrast, and a Campus guide section now outlines routes, workstations, roles and the distribution notices (look manifest, character model licence, repository NOTICE, fonts). The mock additionally describes campus navigation and links to source and notices; Bevy has no clickable notices modal and no mock archive. | Verify the guide text at 390 CSS pixels and link an in-game notices modal if the owner wants a clickable surface. |
@@ -454,7 +536,7 @@ Implementation anchors include [world input and seating](../../../../crates/walk
 | --- | --- | --- |
 | Player presence and shared view | The mock shows other players, their locations and a player roster by sharing positions across tabs or devices. Bevy renders the local avatar and local colleague figures and receives server events for records. It has no player presence feed, player list or remote avatars. | Two principals in one tenant see each other enter, walk, move floors and leave. A different tenant sees none of those events. Design the production path around authenticated presence. |
 | Role selection and saved viewpoint | Bevy supports taking and releasing a nearby workstation seat and shows its role while seated. A player with the roster reads can now assume a configured department or position role as a view preset: the HUD and the player's nameplate show it, the walker moves to the role's authored floor, and the role, floor, room and camera mode are restored from `conveyor.walk.prefs.v1` on reload. The action manifest and authorization are untouched. | Verify the live tenant roster and physical-device reload behaviour; the local API returns 502. |
-| Player messages | The mock has a shared player-message list on its Kanban collaboration tab. Bevy implements colleague questions, run-backed responses and an inbox for notifications and requests. It has no shared player conversation surface. | Add a tenant-scoped conversation path only where the server contract supports it. Keep current colleague threads and approval requests independently accessible. |
+| Player messages | The mock has a shared player-message list on its Kanban collaboration tab. Bevy implements colleague questions, run-backed responses and an inbox for notifications and requests. The HUD now opens a Messages modal over the existing tenant-scoped `messages.list`, `messages.post`, `messages.open_thread` and `messages.resolve` contract: it lists threads, shows a note log, posts with an intent, opens a card thread and resolves a thread while the colleague inbox and approval requests stay independent. | Verify live tenant conversations against the API (local API returns 502); real-time push is not wired. |
 | Tenant-driven floor population | The mock adds a desk when a work package, portfolio, programme, project or staffed position is created. Bevy reads the job and position estate but renders authored room codes, including seeded work-package rooms. | Create each supported record and reconcile the associated station from authoritative data. Keep position, room IDs and deep links stable across refreshes and avoid duplicates after retry. |
 
 ## Operating walls and workstation workflows
@@ -468,9 +550,9 @@ The mock's wall selector has ten entries with tabs and scope selection. Bevy has
 | Portfolio and programme | Bevy exposes portfolio, programme, benefits, tranche and planning data and actions. The mock combines the investment queue, budget/capacity summary, delivery timeline, stakeholders and scoped organisation/RACI in a dashboard. Bevy does not have the same integrated timeline and role-context view. |
 | Kanban and coaching | Bevy has a board with card actions and a separate coach queue. The mock co-locates project selection, WIP and flow policy, throughput/blocked summaries and collaboration. Check lane policy and limits against the server contract, then connect these views to the selected board and its coach. |
 | Project workspace | Bevy has project WBS, baseline, register and change actions. The mock's project wall brings these together with a Gantt-style timeline, scenario/evidence rollup, done-without-proof state, closure and scoped organisation. Bevy does not expose that combined delivery/evidence view. |
-| Work-package room and intake | The mock has a dedicated O1 work-package room and an intake-to-review flow with artifacts, delegation and closure. The dedicated room shows user stories, acceptance scenarios, INVEST readiness, per-scenario evidence and live record links. Bevy has boards, card details, runs and approval gates. Its seeded O1 work-package stations currently open documents, runs or storyboards. There is no equivalent work-package gallery or end-to-end entry from those desks to the specific package and its evidence. |
+| Work-package room and intake | The seeded O1 work-package stations open their package's gallery: the screen shows the user story, acceptance scenarios, INVEST readiness, per-scenario evidence and live record links from the existing reads, and a station without a resolvable package degrades to the projects catalogue. Intake-to-review writes (artifacts, delegation and closure) remain with the card and board screens. | Verify live tenant work-package specs and record links; the local API returns 502. |
 | HR staffing | The mock walks an HR request through research, candidate review and acquisition, then adds a staffed position in the building. Bevy has organisation, role, position, job and agent screens. There is no equivalent staffing-case lifecycle linked to a new in-world desk. Preserve server grants and the separation between player viewpoint and hiring authority. |
-| Coach, Kata and Andon | Bevy supports real Andon engage/release/history, coach interventions and Kata actions. The mock follows one Andon case through coach inspection, mitigation or a linked experiment, observed result, adoption and release. Bevy does not present that chain from one case. The improvement screen also documents that a Kata is looked up by ID rather than browsed in an experiment/adoption ledger. |
+| Coach, Kata and Andon | The Improve screen follows one Andon case from the cord history through the coach inspection and remedy to the linked Kata's Gets, measurement, adoption and release, stops at a missing or foreign link, and browses the Kata ledger by title and status. | Verify live tenant coach, Kata and cord histories; the local API returns 502. |
 | Council | Bevy's meeting room already has agenda, conversation, attendance, decisions and minutes. Executive and architecture board workstations link to Meetings, Decisions and Approvals through Tools. They still lack a scoped Council experience linking the current agenda, decisions, minutes and records. Connect existing meeting flows to those stations and retain the distinction between participant and chair grants. |
 | Runtime floors | Bevy has a run detail, dispatch/execution, platform and operations reads. The B1–B3 racks route to broad screens. The mock provides a rack-specific chain from work package/run and service queue to pod/namespace/node and physical host/OS/storage, with a manual and probes. A faithful version needs verified resource IDs, safe read-only probes and clear handling for metrics the server cannot provide. |
 | Strategy | The mock has separate Business Model Canvas, Operating Model and Go-to-market tabs. Its strategy sheets also show planning placeholders. Bevy's corresponding S2 stations link to generic models, process maps and plans. Dedicated artefact views and decision workflows still need a defined data contract. |

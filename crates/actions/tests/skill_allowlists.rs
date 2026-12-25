@@ -28,7 +28,7 @@ use std::path::{Path, PathBuf};
 
 /// The playbooks that must declare their action set. The `issue-*` skills act through git and
 /// `gh`, not the action route, and are deliberately not here.
-const ROLE_PLAYBOOKS: [&str; 15] = [
+const ROLE_PLAYBOOKS: [&str; 21] = [
     "benefits-manager",
     "business-analyst",
     "delivery-unit",
@@ -44,6 +44,12 @@ const ROLE_PLAYBOOKS: [&str; 15] = [
     "release-manager",
     "solution-architect",
     "standards-author",
+    "strategy-architect",
+    "architecture-maturity",
+    "architecture-rcda",
+    "architecture-board-operation",
+    "artifact-taxonomy",
+    "principles-author",
 ];
 
 fn skills_root() -> PathBuf {
@@ -177,5 +183,137 @@ fn no_role_playbook_names_the_python_record_tool() {
         problems.is_empty(),
         "no role playbook may name the Python recorder:\n{}",
         problems.join("\n")
+    );
+}
+
+/// C-U7 (#3162): the `strategy-architect` allowlist families — authoring and link actions only.
+const STRATEGY_ARCHITECT_PREFIXES: [&str; 6] = [
+    "models.",
+    "architecture.artifacts_",
+    "strategy.",
+    "trace_links.",
+    "capabilities.",
+    "value_streams.",
+];
+const STRATEGY_ARCHITECT_EXACT: [&str; 5] = [
+    "model_elements.create",
+    "model_relationships.create",
+    "campaign.create",
+    "benefits.trace",
+    "trace_links.view",
+];
+
+/// Whether an action name carries an approve/decide verb in any dot segment — the acts this
+/// role must never hold (`architecture.board_decide`, `architecture.artifacts_approve`,
+/// `strategy.claim.approve`, …).
+fn is_approval_or_decision(action: &str) -> bool {
+    action
+        .split('.')
+        .any(|segment| segment.contains("approv") || segment.contains("decid"))
+}
+
+/// Violations for the strategy-architect allowlist: unknown or machine-forbidden names, names
+/// outside the declared action families, and any approve/decide action. Each failure names the
+/// action.
+fn strategy_architect_violations(actions: &[String]) -> Vec<String> {
+    let mut found = violations(actions);
+    for action in actions {
+        let in_family = STRATEGY_ARCHITECT_EXACT.contains(&action.as_str())
+            || STRATEGY_ARCHITECT_PREFIXES
+                .iter()
+                .any(|prefix| action.starts_with(prefix));
+        if !in_family {
+            found.push(format!(
+                "{action}: outside the strategy-architect action families"
+            ));
+        }
+        if is_approval_or_decision(action) {
+            found.push(format!(
+                "{action}: forbidden approve/decide action in the strategy-architect allowlist"
+            ));
+        }
+    }
+    found
+}
+
+/// @verify=CU7.1 — the skill allowlist admits the declared authoring/link families and no
+/// approve/decide action.
+#[test]
+fn cu6_strategy_architect_allowlist() {
+    let path = skills_root().join("strategy-architect").join("SKILL.md");
+    let text =
+        fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    let actions =
+        allowed_actions(&text).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    assert!(
+        !actions.is_empty(),
+        "strategy-architect declares no `allowed-actions`"
+    );
+    let problems = strategy_architect_violations(&actions);
+    assert!(
+        problems.is_empty(),
+        "strategy-architect allowlist must name only machine-grantable authoring/link actions:\n{}",
+        problems.join("\n")
+    );
+
+    let required_families: [&str; 10] = [
+        "models.",
+        "model_elements.create",
+        "model_relationships.create",
+        "architecture.artifacts_",
+        "strategy.",
+        "campaign.create",
+        "trace_links.",
+        "benefits.trace",
+        "capabilities.",
+        "value_streams.",
+    ];
+    for family in required_families {
+        let present = actions
+            .iter()
+            .any(|action| action == family || action.starts_with(family));
+        assert!(
+            present,
+            "strategy-architect allowlist names no action from the required family `{family}`"
+        );
+    }
+    assert!(
+        !actions.iter().any(|action| is_approval_or_decision(action)),
+        "strategy-architect allowlist must hold no approve/decide action"
+    );
+}
+
+/// @verify=CU7.2 — a temporary allowlist carrying an approval/decision action fails naming it.
+#[test]
+fn cu6_forbidden_approval_rejected() {
+    let temp = vec![
+        "models.get".to_owned(),
+        "architecture.board_decide".to_owned(),
+        "strategy.claim.approve".to_owned(),
+    ];
+    let problems = strategy_architect_violations(&temp);
+    let joined = problems.join("\n");
+    assert!(
+        joined.contains("architecture.board_decide"),
+        "the refusal must name architecture.board_decide: {joined}"
+    );
+    assert!(
+        joined.contains("strategy.claim.approve"),
+        "the refusal must name strategy.claim.approve: {joined}"
+    );
+    assert!(
+        joined.contains("forbidden approve/decide action"),
+        "the refusal must state the approve/decide rule: {joined}"
+    );
+
+    let clean = vec![
+        "models.get".to_owned(),
+        "model_elements.create".to_owned(),
+        "campaign.create".to_owned(),
+        "benefits.trace".to_owned(),
+    ];
+    assert!(
+        strategy_architect_violations(&clean).is_empty(),
+        "a clean allowlist from the declared families must pass"
     );
 }

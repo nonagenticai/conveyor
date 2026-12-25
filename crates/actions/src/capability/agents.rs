@@ -78,7 +78,7 @@ async fn capability_agents_create(
     let params = input.params.unwrap_or_else(|| serde_json::json!({}));
     let allowed_actions = input.allowed_actions.unwrap_or_default();
     let max_iterations = input.max_iterations.unwrap_or(DEFAULT_ITERATIONS);
-    // The ceiling is `MAX_TIMEOUT_SECS` (1200 s since 2026-11-29); the DEFAULT a new agent gets stays
+    // The ceiling is `MAX_TIMEOUT_SECS` (1500 s since 2026-12-24; was 1200 s from 2026-11-29); the DEFAULT a new agent gets stays
     // at 300 s, so raising the bound does not silently lengthen every new agent.
     let timeout_secs = input.timeout_secs.unwrap_or(300);
     validate_agent_config(&AgentConfig {

@@ -116,6 +116,9 @@ fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
                 ArchitectureRule::DesignContractMissing => {
                     ActionError::new(409, "architecture_contract_missing", detail)
                 }
+                ArchitectureRule::StatementOfIntentMissing => {
+                    ActionError::new(409, "architecture_soi_missing", detail)
+                }
                 ArchitectureRule::PhaseOutOfOrder { .. } => {
                     ActionError::new(409, "architecture_phase_out_of_order", detail)
                 }
@@ -140,6 +143,18 @@ fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
                 ArchitectureRule::ScoreOutOfRange(_) => {
                     invalid("scores", "score_out_of_range", detail)
                 }
+                ArchitectureRule::SkillJobKeyRequired => {
+                    invalid("job_key", "job_key_required", detail)
+                }
+                ArchitectureRule::SkillJobKeyUnknown(_) => {
+                    invalid("job_key", "job_key_not_found", detail)
+                }
+                ArchitectureRule::SkillRoleMismatch { .. } => {
+                    invalid("role", "role_job_mismatch", detail)
+                }
+                ArchitectureRule::AssessmentNotDuplicate => {
+                    ActionError::new(409, "architecture_assessment_not_duplicate", detail)
+                }
                 ArchitectureRule::WaiverNeedsOwnerAndDate => {
                     invalid("owner_user_id", "owner_and_date_required", detail)
                 }
@@ -155,11 +170,20 @@ fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
                 ArchitectureRule::BoardDecisionRequired => {
                     ActionError::new(409, "architecture_profile_decision_required", detail)
                 }
+                ArchitectureRule::ArtifactBoardDecisionRequired => {
+                    ActionError::new(409, "architecture_board_decision_required", detail)
+                }
+                ArchitectureRule::PhaseAdvanceApprovalRequired => {
+                    ActionError::new(403, "approval_required", detail)
+                }
                 ArchitectureRule::ComplianceReviewMissing => {
                     ActionError::new(409, "architecture_review_missing", detail)
                 }
                 ArchitectureRule::ArtifactTypeRequired => {
                     ActionError::new(409, "architecture_artifact_type_required", detail)
+                }
+                ArchitectureRule::ChartExtentInvalid(detail) => {
+                    invalid("chart_extent", "invalid_value", detail)
                 }
                 ArchitectureRule::ArtifactModelUnpublished { .. } => {
                     ActionError::new(422, "artifact_model_unpublished", detail.clone()).with_errors(
@@ -243,6 +267,26 @@ fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
                 ArchitectureRule::ActiveBodyEditRefused => {
                     ActionError::new(409, "active_body_edit_refused", detail)
                 }
+                ArchitectureRule::PrinciplesCatalogMismatch { .. } => ActionError::new(
+                    422,
+                    "architecture_principles_catalog_mismatch",
+                    detail.clone(),
+                )
+                .with_errors(vec![FieldError {
+                    field: "principles_catalog".to_owned(),
+                    code: "principles_catalog_mismatch".to_owned(),
+                    detail,
+                }]),
+                ArchitectureRule::PrinciplesEvidenceMissing { .. } => ActionError::new(
+                    422,
+                    "architecture_principles_evidence_missing",
+                    detail.clone(),
+                )
+                .with_errors(vec![FieldError {
+                    field: "principles_catalog".to_owned(),
+                    code: "principles_evidence_missing".to_owned(),
+                    detail,
+                }]),
             }
         }
         ArchitectureStoreError::Meeting(error) => crate::meetings::meeting_error(error, action),
@@ -703,7 +747,8 @@ async fn architecture_artifacts_update(
     .with_etag(etag_of(record.version)))
 }
 
-/// `architecture.artifacts_approve`; the approval decision is recorded on the row.
+/// `architecture.artifacts_approve` — approve an artefact, by an actor other than its author.
+/// The approval decision is recorded on the row.
 #[crate::action(
     name = "architecture.artifacts_approve",
     version = 1,
@@ -724,6 +769,19 @@ async fn architecture_artifacts_approve(
         .await
         .map_err(|error| arch_error(error, ctx.action))?
         .ok_or_else(|| ActionError::resource_not_found("such architecture artefact"))?;
+    // The author is recorded at create time; the approver must be a different actor (AP-03
+    // dual control), mirroring `architecture.contracts_approve`. A legacy row with no recorded
+    // author is allowed through, as for a legacy contract with no recorded requester.
+    if current
+        .author_id
+        .is_some_and(|author| author == ctx.actor_id)
+    {
+        return Err(ActionError::new(
+            409,
+            "requester_is_approver",
+            "an artefact is approved by an actor other than the one that authored it",
+        ));
+    }
     let expected =
         require_precondition_with(&ctx, ctx.action, json!({ "version": current.version }))?;
     let record = store::architecture::approve_artifact_tx(
@@ -732,6 +790,7 @@ async fn architecture_artifacts_approve(
         input.id,
         i64::try_from(expected.get()).unwrap_or(i64::MAX),
         ctx.actor_id,
+        None,
     )
     .await
     .map_err(|error| arch_error(error, ctx.action))?;
@@ -1143,6 +1202,9 @@ pub struct ArtifactTypeOut {
     pub mandatory: bool,
     /// Display order.
     pub position: i32,
+    /// TOGAF chart extent of a diagram: `core` or `extension`; null for non-diagrams and for
+    /// diagrams the committed TOGAF chart does not classify.
+    pub chart_extent: Option<String>,
 }
 
 fn type_out(record: &ArtifactTypeRecord) -> ArtifactTypeOut {
@@ -1154,6 +1216,7 @@ fn type_out(record: &ArtifactTypeRecord) -> ArtifactTypeOut {
         phase_code: record.phase_code.clone(),
         plateau: record.plateau.clone(),
         mandatory: record.mandatory,
+        chart_extent: record.chart_extent.clone(),
         position: record.position,
     }
 }
@@ -1180,6 +1243,9 @@ pub struct TypeCreateIn {
     /// Display order.
     #[serde(default)]
     pub position: Option<i32>,
+    /// TOGAF chart extent for a diagram: `core` or `extension`; only a diagram may carry it.
+    #[serde(default)]
+    pub chart_extent: Option<String>,
 }
 
 #[crate::action(
@@ -1223,6 +1289,12 @@ async fn architecture_types_create(
             "artifact_kind must be catalog, matrix, diagram or principles_catalog",
         ));
     }
+    let chart_extent = input.chart_extent.map(|extent| extent.trim().to_owned());
+    if let Err(error) =
+        store::artifact_type_extent::validate_chart_extent(&kind, chart_extent.as_deref())
+    {
+        return Err(invalid("chart_extent", "invalid_value", error.to_string()));
+    }
     let phase = input.phase_code.unwrap_or_else(|| "preliminary".to_owned());
     if !matches!(
         phase.as_str(),
@@ -1262,6 +1334,7 @@ async fn architecture_types_create(
         plateau,
         mandatory: input.mandatory.unwrap_or(false),
         position: input.position.unwrap_or(100),
+        chart_extent,
     };
     let record = store::architecture::create_type_tx(&mut *tx, ctx.tenant, &new)
         .await
@@ -2288,6 +2361,7 @@ async fn architecture_phases_advance(
         input.project_id,
         &input.phase_code,
         input.profile_key.as_deref(),
+        ctx.approval_id,
     )
     .await
     .map_err(|error| arch_error(error, ctx.action))?;
@@ -2756,6 +2830,7 @@ async fn architecture_waivers_renew(
         json!({
             "review_id": record.review_id.to_string(),
             "reassessment_at": record.reassessment_at,
+            "pdca_stage": "check",
         }),
     )
     .await?;
@@ -2834,6 +2909,7 @@ async fn architecture_waivers_close(
         json!({
             "review_id": record.review_id.to_string(),
             "closed_by": ctx.actor_id.to_string(),
+            "pdca_stage": "act",
         }),
     )
     .await?;
@@ -2949,10 +3025,25 @@ async fn architecture_reviews_waive(
     emit_lifecycle(
         &mut *tx,
         &ctx,
+        "architecture_waiver.planned",
+        "architecture_waiver",
+        record.id,
+        json!({
+            "review_id": record.review_id.to_string(),
+            "pdca_stage": "plan",
+        }),
+    )
+    .await?;
+    emit_lifecycle(
+        &mut *tx,
+        &ctx,
         "architecture_waiver.granted",
         "architecture_waiver",
         record.id,
-        json!({ "review_id": record.review_id.to_string() }),
+        json!({
+            "review_id": record.review_id.to_string(),
+            "pdca_stage": "do",
+        }),
     )
     .await?;
     Ok(HandlerOutput::created(waiver_out(&record)))
@@ -3438,6 +3529,8 @@ pub struct MaturityOut {
     pub assessment_id: String,
     /// The stage.
     pub stage: String,
+    /// The seeded runtime role that owns the assessment.
+    pub owner_role: String,
     /// The dimensions.
     pub dimensions: Vec<ScoreOut>,
 }
@@ -3486,6 +3579,10 @@ async fn architecture_maturity_assess(
     Ok(HandlerOutput::created(MaturityOut {
         assessment_id: assessment_id.to_string(),
         stage: input.stage,
+        owner_role: rows
+            .first()
+            .map(|row| row.owner_role.clone())
+            .unwrap_or_else(|| store::architecture::ASSESSMENT_OWNER_ROLE.to_owned()),
         dimensions: rows
             .iter()
             .map(|row: &MaturityRecord| ScoreOut {
@@ -3521,6 +3618,10 @@ pub struct SkillsOut {
     pub assessment_id: String,
     /// The role.
     pub role: String,
+    /// The job key.
+    pub job_key: String,
+    /// The seeded runtime role that owns the assessment.
+    pub owner_role: String,
     /// The categories.
     pub categories: Vec<ScoreOut>,
 }
@@ -3560,7 +3661,18 @@ async fn architecture_skills_assess(
     .map_err(|error| arch_error(error, ctx.action))?;
     Ok(HandlerOutput::created(SkillsOut {
         assessment_id: assessment_id.to_string(),
-        role: input.role,
+        role: rows
+            .first()
+            .map(|row| row.role.clone())
+            .unwrap_or_else(|| input.role.trim().to_owned()),
+        job_key: rows
+            .first()
+            .map(|row| row.job_key.clone())
+            .unwrap_or_else(|| input.job_key.trim().to_owned()),
+        owner_role: rows
+            .first()
+            .map(|row| row.owner_role.clone())
+            .unwrap_or_else(|| store::architecture::ASSESSMENT_OWNER_ROLE.to_owned()),
         categories: rows
             .iter()
             .map(|row: &SkillRecord| ScoreOut {
@@ -3568,6 +3680,63 @@ async fn architecture_skills_assess(
                 score: row.proficiency,
             })
             .collect(),
+    }))
+}
+
+/// `architecture.assessments_remove` — remove a duplicate maturity group (#3154 P1, ART.16).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AssessmentRemoveIn {
+    /// The duplicate assessment group.
+    pub assessment_id: Uuid,
+    /// Why the group is the duplicate.
+    #[serde(default)]
+    pub reason: String,
+}
+
+/// The group removed and the identical group retained.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AssessmentRemoveOut {
+    /// The removed assessment group.
+    pub removed: String,
+    /// The retained group the removal was proved against.
+    pub retained: String,
+    /// Why.
+    pub reason: String,
+}
+
+fn target_assessments_remove(input: &AssessmentRemoveIn) -> Result<String, String> {
+    Ok(format!("maturity_assessment/{}", input.assessment_id))
+}
+
+#[crate::action(
+    name = "architecture.assessments_remove",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "destructive",
+    confirm = "none",
+    tenancy = "tenant",
+    approval_target = "target_assessments_remove"
+)]
+async fn architecture_assessments_remove(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: AssessmentRemoveIn,
+) -> Result<HandlerOutput<AssessmentRemoveOut>, ActionError> {
+    let retained = store::architecture::remove_duplicate_assessment_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.assessment_id,
+    )
+    .await
+    .map_err(|error| arch_error(error, ctx.action))?;
+    bump_record(&mut *tx, &ctx).await?;
+    Ok(HandlerOutput::ok(AssessmentRemoveOut {
+        removed: input.assessment_id.to_string(),
+        retained: retained.to_string(),
+        reason: input.reason,
     }))
 }
 
@@ -3664,6 +3833,7 @@ async fn architecture_maturity_list(
                 out.push(MaturityOut {
                     assessment_id: row.assessment_id.to_string(),
                     stage: row.stage.clone(),
+                    owner_role: row.owner_role.clone(),
                     dimensions: Vec::new(),
                 });
                 index_of.insert(row.assessment_id, out.len() - 1);
@@ -3726,6 +3896,8 @@ async fn architecture_skills_list(
                 out.push(SkillsOut {
                     assessment_id: row.assessment_id.to_string(),
                     role: row.role.clone(),
+                    job_key: row.job_key.clone(),
+                    owner_role: row.owner_role.clone(),
                     categories: Vec::new(),
                 });
                 index_of.insert(key, out.len() - 1);

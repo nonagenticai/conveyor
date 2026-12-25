@@ -261,6 +261,23 @@ EOF
 expect_fail "FRESH.7 private repository slug" "private repository slug" \
   -- python3 "$script" --check-hygiene --root "$d"
 
+# ── FRESH.5 — a seed/live status difference pinned by the acceptance manifest is not drift ─
+# @verify=FRESH.5
+note "FRESH.5 seed/live acceptance pin"
+d="$tmp/fresh5"
+mkdir -p "$d/seed" "$d/docs/design/data" "$d/acceptance/programme"
+printf '{"projects":[{"key":"S05","status":"closed"},{"key":"T18","status":"closed"}]}\n' > "$d/seed/programme.json"
+printf '{"projects":[{"key":"S05","status":"active"},{"key":"T18","status":"active"}]}\n' > "$d/docs/design/data/programme.json"
+expect_fail "FRESH.5 unpinned drift" "seed_live_drift: S05" \
+  -- python3 "$script" --check-seeds --root "$d"
+for k in S05 T18; do
+  printf '[[check]]\nid = "%s-project"\nstatus = "active"\n' "$k" > "$d/acceptance/programme/$k.toml"
+done
+expect_ok "FRESH.5 pinned active matches live" -- python3 "$script" --check-seeds --root "$d"
+printf '[[check]]\nid = "S05-project"\nstatus = "closed"\n' > "$d/acceptance/programme/S05.toml"
+expect_fail "FRESH.5 pin differs from live" "seed_live_drift: S05" \
+  -- python3 "$script" --check-seeds --root "$d"
+
 # ── the real tree ─────────────────────────────────────────────────────────────────────────
 note "real tree"
 if [ ! -f docs/design/data/coverage.json ]; then

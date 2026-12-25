@@ -1,0 +1,67 @@
+{
+  "scenario": "readiness-cause-recorded",
+  "issue": 1917,
+  "related_issue": 3422,
+  "tenant": "nonagentic",
+  "checked_at": "2026-12-23T12:50:30Z",
+  "incident_card_id": "01a2a2f2-7cc0-7541-9e77-ed7f60b668c6",
+  "approval_id": "01a2a2f2-adf7-7d33-815c-37011a3ed1fc",
+  "postmortem_asset_id": "01a2a2f3-66d4-708b-9d39-9b60d5ee09f5",
+  "runbook_procedure_id": "01a1f7f4-73c9-7048-b522-a456390a7434",
+  "commands": [
+    "conveyor admin action invoke --tenant nonagentic --name ops.incident",
+    "conveyor admin action invoke --tenant nonagentic --name ops.triage",
+    "conveyor admin action invoke --tenant nonagentic --name approvals.request --input {gate: ops.mitigate, action: ops.mitigate, input: <no-action mitigation>}",
+    "HTTP POST /api/actions/approvals.decide/invocations (conveyor-approver account, X-Active-Tenant: nonagentic) approve",
+    "conveyor admin action invoke --tenant nonagentic --name ops.mitigate --approval-id 01a2a2f2-adf7-7d33-815c-37011a3ed1fc",
+    "conveyor admin action invoke --tenant nonagentic --name ops.postmortem",
+    "conveyor admin action invoke --tenant nonagentic --name ops.resolve",
+    "conveyor admin action invoke --tenant nonagentic --name cards.get --input {id: 01a2a2f2-7cc0-7541-9e77-ed7f60b668c6}",
+    "conveyor admin action invoke --tenant nonagentic --name governed_assets.get --input {id: 01a2a2f3-66d4-708b-9d39-9b60d5ee09f5}"
+  ],
+  "observed": {
+    "state": "resolved",
+    "card_type_code": "incident",
+    "service": "conveyor",
+    "severity": "sev1",
+    "triaged_at": "2026-12-23T12:48:56.412502345+00:00",
+    "mitigated_at": "2026-12-23T12:49:41.846318718+00:00",
+    "resolved_at": "2026-12-23T12:49:55.179416815+00:00",
+    "mitigation": {
+      "action": "none",
+      "no_action_required": true,
+      "approval_id": "01a2a2f2-adf7-7d33-815c-37011a3ed1fc",
+      "reason": "the readiness fix landed outside the incident lifecycle as issue #1918 / PR #1919 (READYCACHE.1-3); no cluster write was required or executed to record this historical incident"
+    },
+    "postmortem": {
+      "kind": "postmortem",
+      "key": "incident-01a2a2f2-7cc0-7541-9e77-ed7f60b668c6",
+      "title": "Postmortem: conveyor serves 503 \u2014 the readiness route exceeds its 1 s probe (2026-12-08)",
+      "body_sha256": "85344f2ebdaf8cba92b38491c3cbcc7a504d02653e4f833a8650794bc3d994b1",
+      "checks": {
+        "names_mechanism": true,
+        "names_evidence_line": true,
+        "names_detection_gap": true,
+        "names_timeline": true
+      }
+    },
+    "cluster_write_performed": false
+  },
+  "expected": {
+    "card_type_code": "incident",
+    "service": "conveyor",
+    "state": "resolved",
+    "mitigation.action": "none",
+    "mitigation.no_action_required": true,
+    "postmortem.kind": "postmortem",
+    "postmortem.key": "incident-01a2a2f2-7cc0-7541-9e77-ed7f60b668c6",
+    "postmortem_names": [
+      "mechanism",
+      "evidence_line",
+      "detection_gap",
+      "timeline"
+    ],
+    "cluster_write_performed": false
+  },
+  "result": "ok"
+}

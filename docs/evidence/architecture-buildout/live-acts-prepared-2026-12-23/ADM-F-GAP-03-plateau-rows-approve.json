@@ -1,0 +1,21 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.artifacts_approve",
+  "subject_gap": "ADM-F-GAP-03",
+  "request": {},
+  "proposed": [
+    {
+      "field": "id",
+      "placeholder": "PLACEHOLDER — plateau architecture_artifact row id created after the Board answers Q5/Q8; not invented"
+    },
+    {
+      "field": "If-Match",
+      "placeholder": "PLACEHOLDER — current version of that row; not invented"
+    }
+  ],
+  "notes": "Prepared architecture.artifacts_approve payload for the plateau typed row(s); distinct approver required. No row or approval is claimed (live-pending).",
+  "sources": [
+    "docs/plans/architecture/plateau-plan.md §5.2"
+  ]
+}

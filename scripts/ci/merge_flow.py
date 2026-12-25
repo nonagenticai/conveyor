@@ -1,0 +1,353 @@
+#!/usr/bin/env python3
+"""merge_flow.py — the merge-flow sweep for conveyor (issue #3549).
+
+WHY THIS EXISTS
+---------------
+Two measured stalls (2026-12-24):
+
+  * a PR that conflicts with `main` gets NO `pull_request` workflow run at all (GitHub cannot
+    build the merge ref), so its nine required contexts are ABSENT rather than red and it looks
+    pending forever (#3449, #3471, #3517 at head d4603cae9d);
+  * a PR whose nine required contexts are all green sits unarmed when no session runs
+    `gh pr merge --auto` (#3525 head f8d8b8a5b6: `pr_state.py` verdict `ready`, autoMergeRequest
+    null, mergeQueueEntry null).
+
+WHAT IT DOES
+------------
+For every open, non-draft, same-repo PR:
+
+  P1  `git merge-tree --write-tree --name-only origin/<base> refs/remotes/pull/<n>` computes the
+      merge of the head with the base. On a conflict: post ONE comment per head naming the
+      conflicted paths (marker `<!-- merge-flow-conflict:<sha> -->`) and record the non-required
+      `merge-conflict` check run as failure naming the conflict. On a clean head: record the
+      `merge-conflict` check run as success (once per head).
+  P2  read `python3 scripts/ci/pr_state.py <n> --repo <repo> --json` (which counts only the
+      required contexts: classic protection plus the ruleset) and, when the verdict is `ready`
+      and mergeable is `MERGEABLE`, call `enqueuePullRequest` and verify a non-null
+      `mergeQueueEntry`. A PR with a blocker or a conflict is never enqueued.
+
+INVARIANT: it never pushes, merges, approves or labels. Its only writes are the conflict
+comment, the non-required `merge-conflict` check run, and the queue enqueue of a required-green
+head.
+
+Usage:
+    python3 scripts/ci/merge_flow.py --repo owner/name                  # dry-run (default)
+    python3 scripts/ci/merge_flow.py --repo owner/name --apply          # perform the writes
+    python3 scripts/ci/merge_flow.py --repo owner/name --dir . --base main --limit 100
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+BASE_DEFAULT = "main"
+CHECK_NAME = "merge-conflict"
+MARKER_FMT = "<!-- merge-flow-conflict:{sha} -->"
+ENQUEUE_Q = ("mutation($id: ID!) { enqueuePullRequest(input: { pullRequestId: $id }) "
+             "{ mergeQueueEntry { position state } } }")
+QUEUE_Q = ("query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, "
+           "name: $name) { pullRequest(number: $number) { mergeQueueEntry { position state } } } }")
+
+
+class FlowError(RuntimeError):
+    """An instrument failure (fetch, gh, pr_state); never a clean result."""
+
+
+def run(cmd: list[str], *, cwd: str | None = None, timeout: int = 120,
+        stdin_text: str | None = None) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run(cmd, cwd=cwd, input=stdin_text, capture_output=True,
+                              text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise FlowError(f"{cmd[0]}: {exc}") from exc
+
+
+def gh_json(args: list[str], *, payload: object | None = None, timeout: int = 120):
+    """One `gh` call. A payload goes to `--input -` as JSON (POST body); always returns JSON."""
+    cmd = ["gh", *args]
+    text = None
+    if payload is not None:
+        cmd += ["--input", "-"]
+        text = json.dumps(payload)
+    cp = run(cmd, timeout=timeout, stdin_text=text)
+    if cp.returncode != 0:
+        raise FlowError(f"gh {' '.join(args[:4])} failed ({cp.returncode}): {cp.stderr.strip()[:300]}")
+    try:
+        return json.loads(cp.stdout) if cp.stdout.strip() else {}
+    except json.JSONDecodeError as exc:
+        raise FlowError(f"gh {' '.join(args[:4])} returned non-JSON: {exc}") from exc
+
+
+def gh_call(args: list[str], *, timeout: int = 120) -> subprocess.CompletedProcess:
+    """One `gh` call whose stdout is not JSON (e.g. `gh pr comment` prints the comment URL)."""
+    cp = run(["gh", *args], timeout=timeout)
+    if cp.returncode != 0:
+        raise FlowError(f"gh {' '.join(args[:4])} failed ({cp.returncode}): {cp.stderr.strip()[:300]}")
+    return cp
+
+
+def git(args: list[str], cwd: str, timeout: int = 180) -> subprocess.CompletedProcess:
+    return run(["git", *args], cwd=cwd, timeout=timeout)
+
+
+def parse_merge_tree(stdout: str, returncode: int) -> tuple[bool, list[str]]:
+    """(clean, conflicted_paths) from `git merge-tree --write-tree --name-only <base> <head>`.
+
+    git merge-tree exits 0 on a clean merge (stdout: the tree OID) and 1 on conflicts (stdout:
+    the tree OID, then one conflicted path per line, then a blank line and informational
+    messages). Any other exit status is an instrument error, never a clean result.
+    """
+    if returncode == 0:
+        return True, []
+    if returncode == 1:
+        paths: list[str] = []
+        seen: set[str] = set()
+        for line in stdout.splitlines()[1:]:
+            if not line.strip():
+                break
+            path = line.strip()
+            if path not in seen:
+                seen.add(path)
+                paths.append(path)
+        return False, paths
+    raise FlowError(f"git merge-tree exited {returncode}: {stdout.strip()[:200]}")
+
+
+def merge_tree(base_ref: str, head_ref: str, cwd: str) -> tuple[bool, list[str]]:
+    cp = git(["merge-tree", "--write-tree", "--name-only", base_ref, head_ref], cwd)
+    return parse_merge_tree(cp.stdout, cp.returncode)
+
+
+def marker(sha: str) -> str:
+    return MARKER_FMT.format(sha=sha)
+
+
+def conflict_comment_body(sha: str, paths: list[str], base: str) -> str:
+    lines = [
+        marker(sha),
+        f"**merge-flow: this branch conflicts with `{base}` at head `{sha[:12]}`.**",
+        "",
+        "GitHub runs no `pull_request` checks for a conflicted head, so its required contexts "
+        "read ABSENT. Conflicted paths:",
+        "",
+    ]
+    lines += [f"- `{p}`" for p in paths] if paths else ["- (no path reported by git merge-tree)"]
+    lines += [
+        "",
+        f"Resolve with `git fetch origin && git merge origin/{base}` (or rebase), resolve the "
+        "paths above, and push the new head. This comment posts once per head.",
+    ]
+    return "\n".join(lines)
+
+
+def conflict_summary(sha: str, paths: list[str], base: str) -> str:
+    body = ", ".join(paths) if paths else "(no path reported by git merge-tree)"
+    return (f"Head {sha} conflicts with {base}. Conflicted paths: {body}. "
+            f"Merge or rebase origin/{base}, resolve, and push a new head.")
+
+
+def clean_summary(sha: str, base: str) -> str:
+    return f"Head {sha} merges cleanly into {base} (git merge-tree)."
+
+
+def fetch_base(base: str, cwd: str) -> str:
+    """Fetch the base branch from origin; return the remote-tracking ref to merge against."""
+    ref = f"refs/remotes/origin/{base}"
+    cp = git(["fetch", "--no-tags", "origin", f"+refs/heads/{base}:{ref}"], cwd)
+    if cp.returncode != 0:
+        raise FlowError(f"git fetch origin {base} failed: {cp.stderr.strip()[:200]}")
+    return ref
+
+
+def fetch_pr_head(n: int, cwd: str) -> str:
+    """Fetch PR <n>'s head into refs/remotes/pull/<n>; returns that ref."""
+    ref = f"refs/remotes/pull/{n}"
+    cp = git(["fetch", "--no-tags", "origin", f"+refs/pull/{n}/head:{ref}"], cwd)
+    if cp.returncode != 0:
+        raise FlowError(f"git fetch refs/pull/{n}/head failed: {cp.stderr.strip()[:200]}")
+    return ref
+
+
+def list_open_prs(repo: str, limit: int) -> list[dict]:
+    data = gh_json(["pr", "list", "--repo", repo, "--state", "open", "--limit", str(limit),
+                    "--json", "number,headRefOid,headRefName,isDraft,isCrossRepository,mergeable"])
+    return [p for p in data if isinstance(p, dict)] if isinstance(data, list) else []
+
+
+def pr_comments(repo: str, n: int) -> list[str]:
+    data = gh_json(["pr", "view", str(n), "--repo", repo, "--json", "comments"])
+    return [c.get("body") or "" for c in data.get("comments") or [] if isinstance(c, dict)]
+
+
+def head_check_runs(repo: str, sha: str) -> list[dict]:
+    data = gh_json(["api", f"repos/{repo}/commits/{sha}/check-runs?per_page=100"])
+    runs = data.get("check_runs") if isinstance(data, dict) else None
+    return [r for r in runs or [] if isinstance(r, dict)]
+
+
+def has_check(runs: list[dict], conclusion: str) -> bool:
+    return any(r.get("name") == CHECK_NAME
+               and (r.get("conclusion") or "").lower() == conclusion
+               for r in runs)
+
+
+def create_check(repo: str, sha: str, conclusion: str, title: str, summary: str) -> dict:
+    payload = {
+        "name": CHECK_NAME,
+        "head_sha": sha,
+        "status": "completed",
+        "conclusion": conclusion,
+        "output": {"title": title, "summary": summary},
+    }
+    return gh_json(["api", "-X", "POST", f"repos/{repo}/check-runs"], payload=payload)
+
+
+def read_pr_state(n: int, repo: str, cwd: str) -> dict:
+    """The required-context verdict from pr_state.py (classic protection + ruleset only)."""
+    script = Path(__file__).resolve().parent / "pr_state.py"
+    cp = run([sys.executable, str(script), str(n), "--repo", repo, "--json"], cwd=cwd, timeout=180)
+    if cp.returncode != 0:
+        raise FlowError(f"pr_state.py #{n} exited {cp.returncode}: {cp.stderr.strip()[:200]}")
+    try:
+        data = json.loads(cp.stdout)
+    except json.JSONDecodeError as exc:
+        raise FlowError(f"pr_state.py #{n} returned non-JSON: {exc}") from exc
+    if not isinstance(data, dict):
+        raise FlowError(f"pr_state.py #{n} returned no report object")
+    return data
+
+
+def queue_entry(repo: str, n: int) -> dict | None:
+    owner, name = repo.split("/", 1)
+    gql = gh_json(["api", "graphql", "-f", f"query={QUEUE_Q}",
+                   "-F", f"owner={owner}", "-F", f"name={name}", "-F", f"number={n}"])
+    pull = (((gql or {}).get("data") or {}).get("repository") or {}).get("pullRequest") or {}
+    entry = pull.get("mergeQueueEntry")
+    return entry if isinstance(entry, dict) else None
+
+
+def enqueue_pr(repo: str, n: int) -> tuple[bool, str]:
+    """Call enqueuePullRequest once, then verify the PR carries a non-null mergeQueueEntry."""
+    node = gh_json(["pr", "view", str(n), "--repo", repo, "--json", "id"]).get("id")
+    if not node:
+        raise FlowError(f"PR #{n}: node id is unreadable")
+    gh_json(["api", "graphql", "-f", f"query={ENQUEUE_Q}", "-F", f"id={node}"])
+    entry = queue_entry(repo, n)
+    if entry:
+        return True, f"position {entry.get('position')}, state {entry.get('state')}"
+    return False, "enqueue returned but mergeQueueEntry is null"
+
+
+def sweep_one(pr: dict, repo: str, base: str, base_ref: str, cwd: str,
+              apply: bool) -> tuple[str, str]:
+    n = pr.get("number")
+    head = pr.get("headRefOid") or ""
+    if pr.get("isDraft"):
+        return "skip", "draft PR"
+    if pr.get("isCrossRepository"):
+        return "skip", "fork PR (the merge queue needs a same-repo head)"
+    if not n or not head:
+        raise FlowError(f"PR entry missing number/head: {pr!r}")
+
+    head_ref = fetch_pr_head(n, cwd)
+    clean, paths = merge_tree(base_ref, head_ref, cwd)
+    if not clean:
+        bodies = pr_comments(repo, n)
+        commented = any(marker(head) in b for b in bodies)
+        runs = head_check_runs(repo, head)
+        failed_recorded = has_check(runs, "failure")
+        if apply:
+            if not commented:
+                gh_call(["pr", "comment", str(n), "--repo", repo, "--body",
+                         conflict_comment_body(head, paths, base)])
+            if not failed_recorded:
+                create_check(repo, head, "failure", f"Merge conflict with {base}",
+                             conflict_summary(head, paths, base))
+        what = []
+        if not commented:
+            what.append("comment posted" if apply else "would post comment")
+        if not failed_recorded:
+            what.append("check=failure" if apply else "would set check=failure")
+        detail = f"CONFLICT with {base}: {', '.join(paths) or '(no path reported)'}"
+        if what:
+            detail += f" ({', '.join(what)})"
+        else:
+            detail += " (comment and failing check already recorded for this head)"
+        return "conflict", detail
+
+    # A clean head records the merge-conflict check run as success, once per head.
+    runs = head_check_runs(repo, head)
+    if not has_check(runs, "success"):
+        if apply:
+            create_check(repo, head, "success", f"No merge conflict with {base}",
+                         clean_summary(head, base))
+
+    state = read_pr_state(n, repo, cwd)
+    verdict = state.get("verdict")
+    mergeable = state.get("mergeable")
+    if verdict == "ready" and mergeable == "MERGEABLE":
+        if not apply:
+            return "would-enqueue", "required contexts PASS; verdict ready (dry-run)"
+        ok, detail = enqueue_pr(repo, n)
+        if not ok:
+            raise FlowError(f"PR #{n}: enqueue not verified: {detail}")
+        return "enqueued", f"required contexts PASS; merge-queue {detail}"
+    if verdict == "queued":
+        return "queued", "already in the merge queue"
+    blockers = state.get("blockers") or []
+    if blockers:
+        return "blocked", "; ".join(str(b) for b in blockers)
+    return "skip", f"verdict={verdict} mergeable={mergeable}"
+
+
+def sweep(repo: str, base: str, cwd: str, apply: bool, limit: int) -> int:
+    base_ref = fetch_base(base, cwd)
+    prs = list_open_prs(repo, limit)
+    print(f"merge_flow: {len(prs)} open PR(s) on {repo}, base {base_ref}, "
+          f"{'apply' if apply else 'dry-run'}")
+    failures = 0
+    for pr in prs:
+        n = pr.get("number")
+        try:
+            decision, detail = sweep_one(pr, repo, base, base_ref, cwd, apply)
+        except FlowError as exc:
+            failures += 1
+            print(f"PR #{n}: ERROR {exc}", file=sys.stderr)
+            continue
+        print(f"PR #{n}: {decision} — {detail}")
+    return 1 if failures else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="merge_flow.py")
+    ap.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""),
+                    help="owner/name of the repository")
+    ap.add_argument("--base", default=os.environ.get("MERGE_FLOW_BASE", BASE_DEFAULT),
+                    help="base branch (default: main)")
+    ap.add_argument("--dir", default=".", help="git checkout used for merge-tree (default: cwd)")
+    ap.add_argument("--limit", type=int, default=100, help="open PRs to sweep (1..100)")
+    ap.add_argument("--apply", action="store_true",
+                    help="post comments/checks and enqueue (default: dry-run)")
+    ap.add_argument("--dry-run", action="store_true", help="explicit dry-run (the default)")
+    args = ap.parse_args(argv)
+    if not args.repo:
+        ap.error("--repo is required (or set GITHUB_REPOSITORY)")
+    if args.limit < 1 or args.limit > 100:
+        ap.error("--limit must be between 1 and 100")
+    if not Path(args.dir, ".git").exists():
+        ap.error(f"--dir {args.dir!r} is not a git checkout")
+    apply = bool(args.apply and not args.dry_run)
+    try:
+        return sweep(args.repo, args.base, args.dir, apply, args.limit)
+    except FlowError as exc:
+        print(f"merge_flow: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

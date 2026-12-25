@@ -1,0 +1,214 @@
+{
+  "schema": "d100-register/v1",
+  "issue": 3183,
+  "title": "arch: seed the PF-1 v5 decision (D100) into the live decision register and published pack",
+  "prepared_at": "2026-12-22",
+  "phase": "prepared-live-pending",
+  "status": "prepared-live-pending",
+  "references": {
+    "spec": "docs/SPEC_V2.md",
+    "spec_section": "15.1",
+    "spec_decision": "D100",
+    "spec_line": 2871,
+    "source_ref": "issue/3146@44b2276fb5e8defb9066325b31340f9cbcfce0c6",
+    "crosswalk_package": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/01-principles-authoritative.md",
+    "measure": "docs/evidence/architecture-links/principles-v5-reissue.measure.json",
+    "seed_script": "scripts/seed-adr-register.py",
+    "register_check": "scripts/check-registers.py",
+    "seed_test": "scripts/ci/tests/seed_adr_register.sh",
+    "published_pack": "docs/design/data/artefacts.json",
+    "pack_publish": "docs/design/scripts/publish-data.sh",
+    "harness": "scripts/ci/tests/d100_live_register.sh"
+  },
+  "accepted_pack_states": {
+    "note": "The harness accepts exactly three published-pack shapes and fails closed on any other shape (118+adr-0042, 119+adr-0042 without spec-d100, 120, 122, missing row, wrong content hash/status/version, stale spec-d99 last spec key are all refused). Prepared: the 118-row 2026-12-21 snapshot measured below (no adr-0041, adr-0042 or spec-d100; last spec key spec-d99; check-registers --only adr exit 0 with 2 P1 adr_missing_row findings adr-0041 and adr-0042; seed test exit 1). Intermediate: the measured refs/heads/design-pack-data bf709b61bf snapshot with 119 adr rows carrying adr-0041 only (approved, version 3, meta.content_sha256 6f46321bcfaf2d663eb8bef3a75a7b102f6ea82618ef5630fcf3ded77b829085), no adr-0042 and no spec-d100, last spec key spec-d99; check-registers --only adr exit 0 with 1 P1 finding adr_missing_row adr-0042; seed test exit 1 naming adr-0042. Executed: the 121-row refreshed snapshot carrying adr-0041, adr-0042 (approved, version 3, meta.content_sha256 77cc60d0915a552ae8dd9d8efdca82a69a084fb2c377b197dfd0e320e2dfe811) and spec-d100 (approved, version 3, meta.content_sha256 880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8), last spec key spec-d100; check-registers --check exit 0 with 0 findings and adr_rows 121; seed test exit 0. This evidence pack records the prepared state; no intermediate or executed live read-back is claimed here beyond the measured 119-row ref.",
+    "prepared": {
+      "adr_rows": 118,
+      "governed_assets": 311,
+      "last_spec_key": "spec-d99",
+      "adr_0041": "absent",
+      "adr_0042": "absent",
+      "spec_d100": "absent",
+      "check_registers_findings": 2,
+      "check_registers_missing_rows": ["adr-0041", "adr-0042"],
+      "seed_test_exit_code": 1
+    },
+    "intermediate": {
+      "adr_rows": 119,
+      "governed_assets": 312,
+      "last_spec_key": "spec-d99",
+      "adr_0041": {
+        "status": "approved",
+        "version": 3,
+        "content_sha256": "6f46321bcfaf2d663eb8bef3a75a7b102f6ea82618ef5630fcf3ded77b829085"
+      },
+      "adr_0042": "absent",
+      "spec_d100": "absent",
+      "check_registers_findings": 1,
+      "check_registers_missing_rows": ["adr-0042"],
+      "seed_test_exit_code": 1
+    },
+    "executed": {
+      "adr_rows": 121,
+      "last_spec_key": "spec-d100",
+      "adr_0041": {
+        "status": "approved",
+        "version": 3,
+        "content_sha256": "6f46321bcfaf2d663eb8bef3a75a7b102f6ea82618ef5630fcf3ded77b829085"
+      },
+      "adr_0042": {
+        "status": "approved",
+        "version": 3,
+        "content_sha256": "77cc60d0915a552ae8dd9d8efdca82a69a084fb2c377b197dfd0e320e2dfe811"
+      },
+      "spec_d100": {
+        "status": "approved",
+        "version": 3,
+        "content_sha256": "880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8"
+      },
+      "check_registers_exit_code": 0,
+      "check_registers_findings": 0,
+      "seed_test_exit_code": 0
+    }
+  },
+  "measured": {
+    "seed_check": {
+      "command": "python3 -I scripts/seed-adr-register.py --check",
+      "exit_code": 0,
+      "adr_sources": 42,
+      "spec_v2_decisions": 88,
+      "spec_recorded_by_adr": 19,
+      "spec_unrecorded": 69,
+      "rows_total": 111,
+      "rows_adr": 42,
+      "rows_spec": 69,
+      "check": "OK",
+      "spec_d100_in_seed": true,
+      "spec_d100_rows_total_delta": "111 rows includes spec-d100; ADR 0041 and ADR 0042 add 2 adr rows to the 109-row / 40-adr pack (D98-D99 added 2 spec rows, D100 added 1 spec row)",
+      "dispositions": {
+        "approved": 106,
+        "draft": 4,
+        "in_review": 0,
+        "superseded": 1,
+        "archived": 0
+      }
+    },
+    "published_pack": {
+      "path": "docs/design/data/artefacts.json",
+      "generated_at": "2026-12-21T20:41:58.858628+00:00",
+      "schema": "design-snapshot/v1",
+      "governed_assets": 311,
+      "adr_rows": 118,
+      "spec_d100_present": false,
+      "spec_d100_status": "absent",
+      "last_spec_key": "spec-d99",
+      "check_registers_command": "python3 -I scripts/check-registers.py --snapshot docs/design/data --only adr",
+      "check_registers_exit_code": 0,
+      "check_registers_findings": 2,
+      "check_registers_counts": {
+        "P0": 0,
+        "P1": 2,
+        "P2": 0,
+        "adr_rows": 118
+      },
+      "check_registers_clean_for_d100": false,
+      "check_registers_note": "check_adrs in scripts/check-registers.py compares docs/decisions/*.md file-backed ADR rows against the pack; with the 111-row seed (42 adr sources incl. ADR 0041 and ADR 0042) and the 2026-12-21 published pack (118 adr rows, no adr-0041 or adr-0042) it reports 2 P1 findings adr_missing_row adr-0041 and adr_missing_row adr-0042. For SPEC_V2 spec-dNN rows it iterates keys/status only and never checks presence or content against SPEC, so a 0-finding --only adr run would not witness spec-d100 presence either. Presence was measured directly over governed_assets: spec-d100, adr-0041 and adr-0042 are absent; the pack refresh is live-pending. The harness accepts the prepared 118-row state, the measured intermediate 119-row state (adr-0041 only) and the executed 121-row refreshed state with the exact pinned rows in accepted_pack_states; any other pack shape fails closed.",
+      "check_registers_finding": {
+        "check": "adr_missing_row",
+        "severity": "P1",
+        "subject": "adr-0042",
+        "detail": "0042-c1-d1-improvement-baseline.md has no governed_asset(kind='adr') row"
+      },
+      "adr_0042_missing_row": true,
+      "adr_0041_missing_row": true,
+      "check_registers_finding_adr_0041": {
+        "check": "adr_missing_row",
+        "severity": "P1",
+        "subject": "adr-0041",
+        "detail": "0041-prompt-parts-preparation-and-improvement-loop.md has no governed_asset(kind='adr') row"
+      }
+    },
+    "live_register": {
+      "status": "live-pending",
+      "spec_d100_present": false,
+      "rows": 118,
+      "last_spec_key": "spec-d99",
+      "basis": "issue #3183 baseline: read-only decisions.list on 2026-12-20 returned 118 rows with spec-d99 the last SPEC decision row and no spec-d100; ADR 0041 (prompt lane live seed, recorded separately) and ADR 0042 (2026-12-22) are not in that baseline. Not re-read in this local-only session; no live write ran.",
+      "fresh_read": "live-pending"
+    },
+    "seed_test_on_pack": {
+      "command": "bash scripts/ci/tests/seed_adr_register.sh docs/design/data",
+      "exit_code": 1,
+      "note": "The 111-row seed (42 adr + 69 spec, approved 106) is checked against the 118-row published pack: check-registers reports 2 P1 findings adr_missing_row adr-0041 and adr-0042 and seed_adr_register.sh exits 1 in the prepared state (live-pending until the pack is refreshed from the live record). It does not check SPEC spec-dNN rows in the pack either; spec-d100 presence is measured directly over governed_assets (absent). In the intermediate 119-row state (adr-0041 present) it exits 1 naming adr_missing_row adr-0042; in the executed 121-row refreshed state it exits 0 (see accepted_pack_states)."
+    }
+  },
+  "d100_source_row": {
+    "key": "spec-d100",
+    "title": "D100 \u2014 PF-1 v5 principles catalogue \u2014 AP-01\u2026AP-33",
+    "status": "approved",
+    "body": "Adopted 2026-12-19 (owner decisions R-01/R-02; owner direction 2026-12-20: full redo of the principles catalogue in one fresh `AP-01\u2026AP-33` sequence \u2014 20 core principles and 13 data principles \u2014 with the repo-wide citation re-key and citation lint, #3146). The one governed architecture-principles catalogue is PF-1 v5, `architecture_artifact(type='principles_catalog')` `01a29265-dc42-7a32-9421-fda93f18518e` (artifact_version 1, live row version 2, approved 2026-12-20 by conveyor-approver `01a1e8a7-8b23-76a9-9114-aafb95f7a545`, document `01a2757c-9199-7578-9358-31365340f499`), project PLATFORM `01a1d039-0d39-79ce-84b6-1173b94bc67f`, phase preliminary, plateau psa, superseding v4 `01a26a20-e88e-71d6-87b4-8aaacace8015` (superseded 2026-12-20); its hash-bound snapshot is `docs/architecture/principles/catalogue.v5.json` and \u00a73 of this document is the checked projection. The retired old ids \u2014 the earlier proposed `AP-01\u2026AP-20`, `SPEC P1\u2026P11`, `PF-1 v4 P1\u2026P10`, `DP-1\u2026DP-13` \u2014 resolve through the old-to-new crosswalk recorded beside this decision at the end of \u00a715.1",
+    "meta": {
+      "source": "docs/SPEC_V2.md",
+      "spec_section": "15.1",
+      "spec_decision": "D100",
+      "status_line": "approved",
+      "date": "2026-12-20",
+      "content_sha256": "880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8"
+    },
+    "source": "docs/SPEC_V2.md",
+    "spec_decision": "D100",
+    "superseded_by_key": null,
+    "content_sha256": "880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8",
+    "content_sha256_recipe": "sha256 over sha256_text('spec-d100', decision_title, decision_body, 'approved', None, []) with NUL separators, as scripts/seed-adr-register.py build_register"
+  },
+  "prepared_live_act": {
+    "status": "live-pending",
+    "executed": false,
+    "row_key": "spec-d100",
+    "actions": [
+      "decisions.list",
+      "decisions.create",
+      "decisions.transition",
+      "decisions.update"
+    ],
+    "command": "python3 -I scripts/seed-adr-register.py --apply --url \"$CONVEYOR_URL\" --token \"$CONVEYOR_TOKEN\" --tenant nonagentic",
+    "command_local_bin": "python3 -I scripts/seed-adr-register.py --apply --local-bin \"$PROGRAMME_RECORD_LOCAL_BIN\" --actor-id <uuid> --tenant nonagentic",
+    "expected_first_apply": {
+      "created": 3,
+      "updated": 7,
+      "unchanged": 101,
+      "transitions": 6,
+      "note": "against the recorded 118-row 2026-12-21 pack baseline (no adr-0041, adr-0042 or spec-d100), the 111-row seed (42 adr + 69 spec) creates adr-0041, adr-0042 and spec-d100 (each advanced draft -> in_review -> approved, 2 transitions each), updates the 7 seed rows whose live meta.content_sha256 predates SPEC_V2 edits (spec-d24, spec-d26, spec-d27, spec-d50, spec-d68, spec-d79, spec-d85 — measured against the 118-row snapshot), and the remaining 101 seed rows stay content-unchanged; the 10 extra live rows are not in the seed and are never touched. On the measured 119-row bundle bf709b61bf (adr-0041 already staged), the expected apply is created=2 updated=7 unchanged=102 transitions=4. Actual live read-back remains live-pending."
+    },
+    "expected_read_back": {
+      "key": "spec-d100",
+      "kind": "adr",
+      "status": "approved",
+      "title": "D100 \u2014 PF-1 v5 principles catalogue \u2014 AP-01\u2026AP-33",
+      "meta.content_sha256": "880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8",
+      "rows_total_expected": 121,
+      "pre_existing_rows_unchanged": "every pre-existing row keeps its id and meta.content_sha256"
+    },
+    "idempotent_rerun": {
+      "expected_second_apply": "created=0 updated=0 unchanged=111 transitions=0",
+      "rule": "apply_register skips decisions.update when meta.content_sha256 is unchanged and advance_to_approved returns when status is already approved, so a second --apply writes nothing."
+    },
+    "owner_or_approval_written": false,
+    "approval_note": "D100 is already decided (2026-12-19, owner decisions R-01/R-02). The decisions.* actions have no approval gate; no owner, approved_by, SRO or approval row is written by this pack or the seed script."
+  },
+  "pack_refresh": {
+    "status": "live-pending",
+    "executed": false,
+    "requirement": "After the live spec-d100 and adr-0042 rows exist (adr-0041 is already live in refs/heads/design-pack-data bf709b61bf, 119 adr rows), publish the design pack from the live record so docs/design/data/artefacts.json carries adr-0041, adr-0042 and spec-d100 (adr rows 118 prepared -> 119 intermediate -> 121 executed, plus the 7 updated content-mismatched spec rows). The published pack is generated from the live record and is never fabricated or spec-edited by this unit.",
+    "accepted_states_ref": "accepted_pack_states",
+    "command": "CONVEYOR_BIN=<branch-built conveyor> SNAPSHOT_DATABASE_URL=<read-only url> docs/design/scripts/publish-data.sh --data-only",
+    "followed_by": "install the data-only bundle via the leased design-pack publisher (the workflow's one writer); read back with docs/design/scripts/publish-data.sh or check-registers",
+    "read_back_command": "python3 -I scripts/check-registers.py --snapshot docs/design/data --only adr",
+    "read_back_checks": [
+      "spec-d100 present in docs/design/data/artefacts.json governed_assets with status approved and meta.content_sha256 880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8",
+      "adr-0042 present in docs/design/data/artefacts.json governed_assets with status approved and meta.content_sha256 77cc60d0915a552ae8dd9d8efdca82a69a084fb2c377b197dfd0e320e2dfe811",
+      "check-registers --snapshot docs/design/data --only adr reports no adr_missing_row or adr_content_mismatch",
+      "bash scripts/ci/tests/seed_adr_register.sh docs/design/data reports 111 seed rows and no missing/mismatch"
+    ]
+  }
+}

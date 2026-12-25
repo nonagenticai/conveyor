@@ -1,0 +1,40 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.contracts_request",
+  "subject_gap": "ADM-F-GAP-04",
+  "request": {
+    "kind": "delivery_contract",
+    "phase_code": "f"
+  },
+  "proposed": [
+    {
+      "field": "project_id",
+      "placeholder": "PLACEHOLDER — live project id the contract governs; resolve via projects.list; not invented"
+    },
+    {
+      "field": "title",
+      "placeholder": "PLACEHOLDER — contract title; not authored in the package; not invented"
+    },
+    {
+      "field": "body",
+      "placeholder": "PLACEHOLDER — contract body; not authored in the package; not invented"
+    },
+    {
+      "field": "purpose",
+      "placeholder": "PLACEHOLDER — contract purpose (AS-06.3 metadata); not invented"
+    },
+    {
+      "field": "scope",
+      "placeholder": "PLACEHOLDER — contract scope (AS-06.3 metadata); not invented"
+    },
+    {
+      "field": "review_date",
+      "placeholder": "PLACEHOLDER — ISO review date (AS-06.3 metadata); not invented"
+    }
+  ],
+  "notes": "Prepared architecture.contracts_request payload for kind delivery_contract, phase f. No contract row is claimed (live-pending). Phase-F gate: the delivery_contract is approved with a Board decision (approval_id) and closes phase f together with the approved implementation_migration_plan artefact.",
+  "sources": [
+    "docs/plans/architecture/preliminary/governance-baseline.md §5"
+  ]
+}

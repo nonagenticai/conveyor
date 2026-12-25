@@ -1,0 +1,147 @@
+# AS-19 Queues — acceptance step bindings for the contract compiler (#2649).
+
+[[step]]
+kind = "given"
+pattern = "a root seat holding assigned cards, one leased card, one card with a live run, an archived card and a done card"
+[step.emit]
+kind = "precondition"
+name = "root_seat_assigned_cards"
+[step.emit.args]
+leased = 1
+live_run = 1
+archived = 1
+done = 1
+
+[[step]]
+kind = "given"
+pattern = "the same root seat and assigned cards including a leased card and a live-run card"
+[step.emit]
+kind = "precondition"
+name = "root_seat_leased_and_live_run"
+[step.emit.args]
+leased = 1
+live_run = 1
+
+[[step]]
+kind = "given"
+pattern = "a root seat whose command-chain descendants hold and are accountable for project cards"
+[step.emit]
+kind = "precondition"
+name = "team_descendants_hold_cards"
+[step.emit.args]
+overlay = "R/A"
+
+[[step]]
+kind = "given"
+pattern = "a position id and a team-root id that do not exist"
+[step.emit]
+kind = "precondition"
+name = "unknown_position_and_team_root"
+
+[[step]]
+kind = "when"
+pattern = "queues.position is invoked for the root seat"
+[step.emit]
+kind = "when"
+action = "queues.position"
+
+[[step]]
+kind = "when"
+pattern = "queues.working_set is invoked for the root seat"
+[step.emit]
+kind = "when"
+action = "queues.working_set"
+
+[[step]]
+kind = "when"
+pattern = "queues.team is invoked for the team root"
+[step.emit]
+kind = "when"
+action = "queues.team"
+
+[[step]]
+kind = "when"
+pattern = "queues.position, queues.working_set or queues.team is invoked with them"
+[step.emit]
+kind = "when"
+action = "queues.position"
+
+[[step]]
+kind = "then"
+pattern = "the queue returns the assigned cards in board order with lease and run status"
+[step.emit]
+kind = "clause"
+name = "response_contains"
+[step.emit.args]
+order = "board"
+fields = ["leased", "run_status"]
+
+[[step]]
+kind = "then"
+pattern = "archived cards and done lanes are excluded"
+[step.emit]
+kind = "clause"
+name = "excluded"
+[step.emit.args]
+archived = true
+done = true
+
+[[step]]
+kind = "then"
+pattern = "only the leased and live-run cards are returned"
+[step.emit]
+kind = "clause"
+name = "response_contains"
+[step.emit.args]
+predicate = "leased_or_live_run"
+only = true
+
+[[step]]
+kind = "then"
+pattern = "the queue leads with the leased card"
+[step.emit]
+kind = "clause"
+name = "order_leads"
+[step.emit.args]
+card = "leased"
+
+[[step]]
+kind = "then"
+pattern = "descendant cards and the R/A overlay appear depth first"
+[step.emit]
+kind = "clause"
+name = "response_contains"
+[step.emit.args]
+scope = "descendants"
+overlay = "R/A"
+order = "depth_first"
+
+[[step]]
+kind = "then"
+pattern = "vacant-seat rows appear only when include_vacant is requested"
+[step.emit]
+kind = "clause"
+name = "include_vacant_gates_vacant_rows"
+[step.emit.args]
+param = "include_vacant"
+default = false
+
+[[step]]
+kind = "then"
+pattern = "each call is refused with 404"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "404"
+actions = ["queues.position", "queues.working_set", "queues.team"]
+
+[[step]]
+kind = "then"
+pattern = "no queue row is returned"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "queue"
+count = 0

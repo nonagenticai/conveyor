@@ -1,7 +1,7 @@
 ---
 slice: S03
 title: Domain and schema — aggregates, state machines, baseline domain migration
-status: built
+status: unproven
 depends_on: [S02]
 spec_sections: ["§5.3", "§6", "§8 S3", "§11 R8/R10"]
 adds_tables: [programme, project, board, list, card_type, card, run, approval, approval_decision, governed_asset, trace_link, catalogue_entry, revision, andon_state]
@@ -16,6 +16,11 @@ parity_ids: PENDING-S0
 # S03 — Domain and schema
 
 Programme project: S03 · issues none yet
+
+> **Measured status `unproven` (reopened).** The published closure review lists open item
+> `v1-s03-1` (P1), and P2 output provenance is not proved: all 32 S03 outputs carry
+> `provenance.commit` unrecorded (#2918). The `S03-domain-gate` capability check passes; the
+> project is closed only when P1 and P2 both pass.
 
 **Gate (SPEC §8 S3):** proptest on transitions; schema review.
 

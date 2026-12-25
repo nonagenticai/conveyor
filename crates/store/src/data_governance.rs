@@ -9,7 +9,7 @@
 
 use std::collections::HashMap;
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use conveyor_domain::TenantId;
 use serde::{Deserialize, Serialize};
 use sqlx::{AssertSqlSafe, PgConnection};
@@ -444,4 +444,225 @@ pub async fn retention_class_exists_tx(
             .fetch_optional(&mut *conn)
             .await?;
     Ok(found.is_some())
+}
+
+// ── H3-D2: assurance-calendar review references for retention/access evidence ──────────────
+//
+// A retention or access review reference is an existing `compliance_obligation` row with
+// framework `data-governance` and a deterministic clause (`retention:<policy>` or
+// `classification:<table>[.<column>]`). Its `review_at` date is the assurance-calendar entry
+// the compliance dashboard's commitments calendar already reads (0215; compliance.dashboard).
+// No second calendar table is added.
+
+/// The framework an assurance-calendar review reference for data governance carries.
+pub const DATA_GOVERNANCE_REVIEW_FRAMEWORK: &str = "data-governance";
+
+/// One recorded data-governance assurance-calendar review reference.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct DataReviewRecord {
+    /// Deterministic clause (`retention:<policy>` / `classification:<table>[.<column>]`).
+    pub clause: String,
+    /// Obligation title.
+    pub title: String,
+    /// Obligation statement.
+    pub statement: String,
+    /// The next review date on the assurance calendar.
+    pub review_at: NaiveDate,
+    /// The accountable review owner.
+    pub owner_user_id: Uuid,
+    /// active | review_due | retired.
+    pub status: String,
+    /// The optimistic-lock version.
+    pub version: i64,
+}
+
+/// Whether a user is a member of the tenant (the review owner's membership check).
+pub async fn member_exists_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    user_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM membership WHERE tenant_id = $1 AND user_id = $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(user_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(exists)
+}
+
+/// Record or re-date the assurance-calendar review reference for one data-governance clause.
+/// The row is the existing `compliance_obligation` row for framework `data-governance`; a
+/// repeated call re-dates the same clause and bumps its version.
+pub async fn upsert_data_review_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    clause: &str,
+    title: &str,
+    statement: &str,
+    owner_user_id: Uuid,
+    review_at: NaiveDate,
+) -> Result<DataReviewRecord, sqlx::Error> {
+    let sql = "INSERT INTO compliance_obligation \
+                   (tenant_id, framework, clause, source_ref, title, statement, \
+                    owner_user_id, review_at, status) \
+               VALUES ($1, $2, $3, 'data-governance', $4, $5, $6, $7, 'active') \
+               ON CONFLICT (tenant_id, framework, clause) DO UPDATE SET \
+                   source_ref = EXCLUDED.source_ref, \
+                   title = EXCLUDED.title, \
+                   statement = EXCLUDED.statement, \
+                   owner_user_id = EXCLUDED.owner_user_id, \
+                   review_at = EXCLUDED.review_at, \
+                   status = 'active', \
+                   version = compliance_obligation.version + 1, \
+                   updated_at = now() \
+               RETURNING clause, title, statement, review_at, owner_user_id, status, version";
+    sqlx::query_as::<_, DataReviewRecord>(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(DATA_GOVERNANCE_REVIEW_FRAMEWORK)
+        .bind(clause)
+        .bind(title)
+        .bind(statement)
+        .bind(owner_user_id)
+        .bind(review_at)
+        .fetch_one(&mut *conn)
+        .await
+}
+
+/// Every data-governance assurance-calendar review reference of the tenant.
+pub async fn list_data_reviews_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Vec<DataReviewRecord>, sqlx::Error> {
+    let sql = "SELECT clause, title, statement, review_at, owner_user_id, status, version \
+                 FROM compliance_obligation \
+                WHERE tenant_id = $1 AND framework = $2 \
+                ORDER BY clause ASC";
+    sqlx::query_as::<_, DataReviewRecord>(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(DATA_GOVERNANCE_REVIEW_FRAMEWORK)
+        .fetch_all(&mut *conn)
+        .await
+}
+
+// ── H3-D1: read-time evidence for the data maturity read model ─────────────────────────────
+//
+// Every field is a count read from the tenant's current rows (plus the global master-data
+// register and matrix references) at the moment `metrics.data_maturity` is invoked. No level
+// and no aggregate is stored: no table or column carries a data maturity score (D37).
+
+/// The row-derived evidence the data maturity read model evaluates at read time.
+#[derive(Clone, Debug, Default, sqlx::FromRow)]
+pub struct DataMaturityEvidence {
+    /// Ownership rows (all states).
+    pub ownership_rows: i64,
+    /// Approved ownership rows.
+    pub ownership_approved: i64,
+    /// Classification assignment rows (all states).
+    pub classification_rows: i64,
+    /// Approved classification assignment rows.
+    pub classification_approved: i64,
+    /// Retention policy rows (all states).
+    pub retention_rows: i64,
+    /// Approved retention policy rows.
+    pub retention_approved: i64,
+    /// Data quality rules (all states).
+    pub quality_rules: i64,
+    /// Active data quality rules.
+    pub quality_rules_active: i64,
+    /// Data quality rules flagged systemic.
+    pub quality_rules_systemic: i64,
+    /// Rules carrying at least one threshold version.
+    pub quality_rules_with_threshold: i64,
+    /// Data quality threshold rows (versions).
+    pub quality_thresholds: i64,
+    /// Data incident rows.
+    pub data_incidents: i64,
+    /// Open data incident rows.
+    pub data_incidents_open: i64,
+    /// Systemic data incident rows.
+    pub systemic_incidents: i64,
+    /// Systemic incidents linked to a C1 improvement baseline.
+    pub systemic_incidents_linked_baseline: i64,
+    /// Systemic incidents linked to a kata.
+    pub systemic_incidents_linked_kata: i64,
+    /// Closed systemic data incident rows.
+    pub systemic_incidents_closed: i64,
+    /// Master entity register rows (global reference metadata).
+    pub master_entities: i64,
+    /// Source-of-truth matrix rows (global reference metadata).
+    pub source_of_truth_rows: i64,
+    /// Identity crosswalk rows (all states).
+    pub crosswalk_rows: i64,
+    /// Approved identity crosswalk rows.
+    pub crosswalk_approved: i64,
+    /// C1 improvement baseline rows.
+    pub improvement_baselines: i64,
+    /// Distinct (subject_kind, subject_ref) subjects with a baseline.
+    pub improvement_baseline_subjects: i64,
+    /// Trace-link rows (recorded lineage edges).
+    pub trace_link_rows: i64,
+    /// Recorded retention review references on the assurance calendar.
+    pub retention_review_refs: i64,
+    /// Recorded access (classification) review references on the assurance calendar.
+    pub access_review_refs: i64,
+}
+
+/// Read every count the data maturity read model evaluates, from the tenant's current rows.
+pub async fn data_maturity_evidence_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<DataMaturityEvidence, sqlx::Error> {
+    let sql = "SELECT \
+        (SELECT count(*) FROM data_asset_ownership WHERE tenant_id = $1) AS ownership_rows, \
+        (SELECT count(*) FROM data_asset_ownership WHERE tenant_id = $1 \
+            AND approval_state = 'approved') AS ownership_approved, \
+        (SELECT count(*) FROM data_classification WHERE tenant_id = $1) AS classification_rows, \
+        (SELECT count(*) FROM data_classification WHERE tenant_id = $1 \
+            AND approval_state = 'approved') AS classification_approved, \
+        (SELECT count(*) FROM data_retention_policy WHERE tenant_id = $1) AS retention_rows, \
+        (SELECT count(*) FROM data_retention_policy WHERE tenant_id = $1 \
+            AND approval_state = 'approved') AS retention_approved, \
+        (SELECT count(*) FROM data_quality_rule WHERE tenant_id = $1) AS quality_rules, \
+        (SELECT count(*) FROM data_quality_rule WHERE tenant_id = $1 \
+            AND active) AS quality_rules_active, \
+        (SELECT count(*) FROM data_quality_rule WHERE tenant_id = $1 \
+            AND systemic) AS quality_rules_systemic, \
+        (SELECT count(DISTINCT rule_id) FROM data_quality_threshold \
+            WHERE tenant_id = $1) AS quality_rules_with_threshold, \
+        (SELECT count(*) FROM data_quality_threshold WHERE tenant_id = $1) AS quality_thresholds, \
+        (SELECT count(*) FROM data_incident WHERE tenant_id = $1) AS data_incidents, \
+        (SELECT count(*) FROM data_incident WHERE tenant_id = $1 \
+            AND status = 'open') AS data_incidents_open, \
+        (SELECT count(*) FROM data_incident WHERE tenant_id = $1 \
+            AND systemic) AS systemic_incidents, \
+        (SELECT count(*) FROM data_incident WHERE tenant_id = $1 AND systemic \
+            AND nullif(btrim(coalesce(evidence->>'improvement_baseline_id', '')), '') IS NOT NULL \
+        ) AS systemic_incidents_linked_baseline, \
+        (SELECT count(*) FROM data_incident WHERE tenant_id = $1 AND systemic \
+            AND kata_id IS NOT NULL) AS systemic_incidents_linked_kata, \
+        (SELECT count(*) FROM data_incident WHERE tenant_id = $1 AND systemic \
+            AND status = 'closed') AS systemic_incidents_closed, \
+        (SELECT count(*) FROM master_entity) AS master_entities, \
+        (SELECT count(*) FROM source_of_truth_matrix) AS source_of_truth_rows, \
+        (SELECT count(*) FROM identity_crosswalk WHERE tenant_id = $1) AS crosswalk_rows, \
+        (SELECT count(*) FROM identity_crosswalk WHERE tenant_id = $1 \
+            AND approval_state = 'approved') AS crosswalk_approved, \
+        (SELECT count(*) FROM improvement_baseline WHERE tenant_id = $1) \
+            AS improvement_baselines, \
+        (SELECT count(*) FROM (SELECT DISTINCT subject_kind, subject_ref \
+            FROM improvement_baseline WHERE tenant_id = $1) subjects) \
+            AS improvement_baseline_subjects, \
+        (SELECT count(*) FROM trace_link WHERE tenant_id = $1) AS trace_link_rows, \
+        (SELECT count(*) FROM compliance_obligation WHERE tenant_id = $1 \
+            AND framework = 'data-governance' AND clause LIKE 'retention:%') \
+            AS retention_review_refs, \
+        (SELECT count(*) FROM compliance_obligation WHERE tenant_id = $1 \
+            AND framework = 'data-governance' AND clause LIKE 'classification:%') \
+            AS access_review_refs";
+    sqlx::query_as::<_, DataMaturityEvidence>(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .fetch_one(&mut *conn)
+        .await
 }

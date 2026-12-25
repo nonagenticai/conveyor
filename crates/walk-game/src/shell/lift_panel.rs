@@ -7,6 +7,7 @@ use bevy::ui_widgets::Activate;
 
 use crate::model::building::Building;
 use crate::model::simulation::{Press, Presses};
+use crate::model::traversal::Shaft;
 use crate::ui::render::Theme;
 use crate::ui::render::style::{self, TextRole};
 use crate::ui::render::widgets::button::{self, ButtonKind, ButtonSpec};
@@ -39,14 +40,19 @@ pub(crate) fn sync(
 ) {
     let requested = std::mem::take(&mut panel.requested);
     let choice = panel.ride_to.take();
-    let available = avatar.single().is_ok_and(|avatar| {
+    let car = avatar.single().ok().and_then(|avatar| {
         let position = avatar.translation;
-        travel.lift.can_select_floor(position.x, position.z)
+        Shaft::ALL.into_iter().find(|shaft| {
+            travel
+                .lifts
+                .get(*shaft)
+                .can_select_floor(position.x, position.z)
+        })
     });
-    if !available {
+    let Some(shaft) = car else {
         modal::close_modal(&mut commands, &mut stack, KEY);
         return;
-    }
+    };
     // The modal has closed by this Update. The next fixed frame samples fresh keyboard
     // capture, then resolves the choice against the actual cabin, like every other lift press.
     if let Some((from, target)) = choice
@@ -65,13 +71,15 @@ pub(crate) fn sync(
                 &mut stack,
                 &building.0,
                 active.level,
-                travel.lift.target,
+                travel.lifts.get(shaft).target,
                 compact,
+                shaft,
             );
         }
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn open(
     commands: &mut Commands,
     tokens: &Tokens,
@@ -80,6 +88,7 @@ fn open(
     current: u32,
     target: u32,
     compact: bool,
+    shaft: Shaft,
 ) {
     let dialog = modal::open_modal(
         commands,
@@ -87,7 +96,10 @@ fn open(
         stack,
         ModalSpec {
             key: KEY,
-            title: "Passenger lift".to_string(),
+            title: match shaft {
+                Shaft::Main => "Passenger lift".to_string(),
+                Shaft::Kata => "Kata tower lift".to_string(),
+            },
             width: 580.0,
         },
     );
@@ -105,7 +117,11 @@ fn open(
         .id();
     commands.entity(dialog).add_child(grid);
     let mut focus = None;
-    for level in &building.levels {
+    for level in building
+        .levels
+        .iter()
+        .filter(|level| shaft.serves(level.index))
+    {
         let index = level.index;
         let here = index == current;
         let button = button::spawn_button(

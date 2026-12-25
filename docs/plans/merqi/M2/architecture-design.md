@@ -74,7 +74,7 @@ The measured families at `main@2d21f4d61a`: `analyse.*` 9, `media.*` 19, `produc
 | analysis actions on tenant evidence and audit_video | #2107 |
 | BYO vlm/ocr, video dialect, owner URLs | #2106 |
 | fabric procedures/processes/knowledge rows | #2105 |
-| fabric run lifecycle gaps (pause/checkpoint/restart/regenerate) | fabric-run unit |
+| fabric run lifecycle gaps (pause/checkpoint/restart/regenerate) | **locally built source (WP-M6M2; preflight pending; live-pending)**: `runs.pause`, `runs.resume`, `runs.regenerate` in `crates/actions/src/m6_reads.rs`; checkpoint and restart reads (`runs.checkpoints_get`, `runs.checkpoints_edit`, `runs.restart_plan`) already served |
 | artifact review surface | artifact-review unit |
 | video studio W3–W8 | #1749 |
 

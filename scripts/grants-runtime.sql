@@ -141,7 +141,27 @@ BEGIN
         'memory_record_exclusion',
         -- T6 (conveyor#3177): the GitHub channel's fact history is the record of every previous
         -- fact; it is append-only, so an application bug cannot rewrite or erase history.
-        'github_fact_history'
+        'github_fact_history',
+        -- C1-D1 #3342 (0250) and Wave E 2026-12-22 local build-out (0248): append-only
+        -- mechanism records keep history immutable for the runtime role.
+        'improvement_baseline', 'sdr_conversation_export', 'sdr_qualification', 'sdr_handover',
+        'contact_company_link', 'gtm_run_step', 'gtm_measurement',
+        -- Session 21 (2026-12-22 local build-out): append-only diagnostics, sequence step and
+        -- execution ledgers, persisted knowledge leaf ids, typed CRM lead links and proposal
+        -- claim/line records keep history immutable for the runtime role.
+        'campaign_diagnostic', 'demand_sequence_step', 'demand_sequence_step_execution',
+        'knowledge_retrieval_leaf', 'lead_link', 'sales_proposal_claim', 'sales_proposal_line',
+        -- Session 23 (2026-12-22 local build-out): the append-only campaign budget
+        -- crossing link, campaign lifecycle transition log, campaign targets/members.
+        'campaign_budget_approval', 'campaign_transition', 'campaign_target', 'campaign_member',
+        -- Session 23 second batch (2026-12-22): pricing quotes/lines/templates and acceptance
+        -- events, campaign performance reports and discovery records are append-only by trigger.
+        'sales_quote', 'sales_quote_line', 'sales_document_template',
+        'sales_proposal_acceptance', 'sales_contract_acceptance',
+        'campaign_performance_report', 'discovery_record',
+        -- Session 28 (GTM G3, migration 0289): direct produce.qc invocation results are
+        -- append-only by trigger; the runtime role may insert but never rewrite.
+        'produce_qc_result'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(

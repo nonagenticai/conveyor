@@ -19,19 +19,19 @@
     },
     {
       "code": "loose_ledger_references",
-      "status": "open",
+      "status": "closed",
       "owner": "platform",
       "relation": "loose_ledger_reference",
-      "detail": "loose references without foreign keys remain a schema gap owned by platform: event.aggregate_id, audit_event.resource_id, action_invocation.trace_id, inference_call.run_id, eval_trace.eval_run_id, runner_artefact.object_key, document.external_ref, knowledge_retrieval.capability_id/run_id and development_* evidence. The read model resolves each reference when the target row exists and names a nested open gap when it does not.",
-      "evidence": null
+      "detail": "closed by migration 0251 and the typed reference registry in crates/store/src/lineage.rs: eval_trace.eval_run_id and knowledge_retrieval.run_id are tenant-composite foreign keys; typed check constraints validate event.aggregate_type, audit_event.resource_type/resource_id pairing, action_invocation.trace_id, runner_artefact.object_key, document.external_ref and development_closure's pinned reference columns; polymorphic event.aggregate_id/audit_event.resource_id, the correlation id trace_id, external object/URL references, the deliberate no-FK boundaries (knowledge_retrieval.capability_id from 0104; inference_call.run_id, a caller-supplied UsageContext attribution that outlives an absent or pruned run) and development_* evidence are validated at read time by REFERENCE_REGISTRY -- no foreign key is claimed where none exists.",
+      "evidence": "migrations/0251_lineage_gap_closure.sql: eval_trace_eval_run_fk (tenant_id, eval_run_id -> eval_run(tenant_id, id)), knowledge_retrieval_run_fk (tenant_id, run_id -> run(tenant_id, id)), event_aggregate_type_not_blank, audit_event_resource_type_pair, action_invocation_trace_id_shape, runner_artefact_key_shape, document_external_ref_shape, development_closure_reference_shape; crates/store/src/lineage.rs REFERENCE_REGISTRY + load_event/load_audit_event/load_action_invocation/load_knowledge_retrieval validators; development_project_issue_ref_shape (0077); development_step_evidence_is_object (0068) and conveyor_domain::development::validate_evidence; inference_call.run_id and knowledge_retrieval.capability_id remain deliberately non-FK and are validated/read by the registry; lineage no longer emits loose_trace_id_reference"
     },
     {
       "code": "fetched_not_persisted_leaf_ids",
-      "status": "open",
+      "status": "closed",
       "owner": "capabilities",
       "relation": "knowledge_retrieval_leaf_ids",
-      "detail": "knowledge.query fetches leaf_ids live from strata_rag and never persists them; knowledge_retrieval records only pack and hit counts. The lineage read model stops at the knowledge_retrieval row and names this gap with its owner.",
-      "evidence": null
+      "detail": "closed by migration 0251 and the query/store write path: knowledge.query persists each contributing pack's fetched leaf_ids as tenant-scoped knowledge_retrieval_leaf rows (retrieval_id, pack_key, pack_version, leaf_id) in the retrieval transaction; the lineage read model exposes knowledge_retrieval -> knowledge_leaf (fetched_leaf) and knowledge_leaf -> strata_pack (leaf_in_pack) evidence edges and no longer emits the open fetched_not_persisted_leaf_ids gap.",
+      "evidence": "migrations/0251_lineage_gap_closure.sql CREATE TABLE knowledge_retrieval_leaf (RLS ENABLE+FORCE, tenant_isolation policy, tenant-composite FK knowledge_retrieval_leaf_retrieval_fk); crates/store/src/knowledge.rs record_knowledge_retrieval_with_leaves_tx; crates/actions/src/knowledge/retrieval.rs RetrievedLeaves and query.rs persistence call; crates/store/src/lineage.rs load_knowledge_retrieval/load_knowledge_leaf/load_strata_pack leaf edges (evidence table knowledge_retrieval_leaf, columns leaf_id and pack_key)"
     }
   ]
 }

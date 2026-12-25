@@ -49,7 +49,7 @@
     {"key": "r-17", "kind": "access", "source": "ac-organisation", "target": "do-job-binding"},
     {"key": "r-18", "kind": "access", "source": "ac-executor", "target": "do-job-binding"},
     {"key": "r-19", "kind": "access", "source": "ac-decision", "target": "do-decision"},
-    {"key": "r-20", "kind": "access", "source": "ac-organisation", "target": "node-postgres"}
+    {"key": "r-20", "kind": "association", "source": "ac-organisation", "target": "node-postgres"}
   ],
   "views": [
     {

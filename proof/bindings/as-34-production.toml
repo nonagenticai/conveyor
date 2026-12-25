@@ -1,0 +1,152 @@
+# AS-34 Production acceptance step bindings.
+# Patterns are anchored to the whole trimmed step text.
+
+[[step]]
+kind = "given"
+pattern = "a project and a committed blueprint with all phase inputs"
+[step.emit]
+kind = "precondition"
+name = "project_committed_blueprint_inputs"
+
+[[step]]
+kind = "given"
+pattern = "a completed probe job below the required duration floor"
+[step.emit]
+kind = "precondition"
+name = "probe_job_below_duration_floor"
+
+[[step]]
+kind = "given"
+pattern = "a package input with file map, selector totals and readiness reasons"
+[step.emit]
+kind = "precondition"
+name = "package_input_fields"
+[step.emit.args]
+fields = ["file_map", "selector_totals", "readiness_reasons"]
+
+[[step]]
+kind = "given"
+pattern = "a stored PNG background and a title"
+[step.emit]
+kind = "precondition"
+name = "stored_png_background_title"
+[step.emit.args]
+background = "png"
+title = true
+
+[[step]]
+kind = "when"
+pattern = "produce.run is invoked for the blueprint"
+[step.emit]
+kind = "when"
+action = "produce.run"
+
+[[step]]
+kind = "when"
+pattern = "the QC gate step runs in a production procedure"
+[step.emit]
+kind = "when"
+action = "produce.qc"
+
+[[step]]
+kind = "when"
+pattern = "produce.package is invoked with a drifted count or a secret in a document"
+[step.emit]
+kind = "when"
+action = "produce.package"
+
+[[step]]
+kind = "when"
+pattern = "produce.still is invoked"
+[step.emit]
+kind = "when"
+action = "produce.still"
+
+[[step]]
+kind = "then"
+pattern = "one published workflow and one running run are created in blueprint order"
+[step.emit]
+kind = "clause"
+name = "workflow_and_run"
+[step.emit.args]
+workflows = 1
+runs = 1
+state = "running"
+order = "blueprint"
+
+[[step]]
+kind = "then"
+pattern = "an unknown blueprint or missing phase input is a 422 that writes no run"
+[step.emit]
+kind = "clause"
+name = "refused_no_row"
+[step.emit.args]
+status = "422"
+reasons = ["unknown_blueprint", "missing_phase_input"]
+entity = "run"
+count = 0
+
+[[step]]
+kind = "then"
+pattern = "produce.qc records a fail verdict with the finding duration_below_min"
+[step.emit]
+kind = "clause"
+name = "qc_fail_verdict"
+[step.emit.args]
+verdict = "fail"
+finding = "duration_below_min"
+
+[[step]]
+kind = "then"
+pattern = "the run fails without reaching the delivery step"
+[step.emit]
+kind = "clause"
+name = "run_failed"
+[step.emit.args]
+state = "failed"
+delivery_step = "not_reached"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with a typed 422 naming the field or scan finding"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+typed = true
+names = "field_or_scan_finding"
+
+[[step]]
+kind = "then"
+pattern = "no manifest, package document or archive is written"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entities = ["manifest", "package_document", "archive"]
+count = 0
+
+[[step]]
+kind = "then"
+pattern = "one media.render_html job is enqueued in PNG format with the composed HTML and background input"
+[step.emit]
+kind = "clause"
+name = "media_job_enqueued"
+[step.emit.args]
+action = "media.render_html"
+count = 1
+format = "png"
+html = "composed"
+background = "input"
+
+[[step]]
+kind = "then"
+pattern = "a non-image background is refused with a 422 and enqueues no job"
+[step.emit]
+kind = "clause"
+name = "refused_no_job"
+[step.emit.args]
+status = "422"
+reason = "non_image_background"
+job_count = 0

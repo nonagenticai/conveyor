@@ -1,0 +1,113 @@
+# AS-15 Architecture Board sitting — acceptance step bindings for the contract compiler (#2649).
+
+[[step]]
+kind = "given"
+pattern = "a governance body opened as a draft with a charter"
+[step.emit]
+kind = "precondition"
+name = "board_draft_with_charter"
+
+[[step]]
+kind = "given"
+pattern = "a convened governance body and a pending subject approval"
+[step.emit]
+kind = "precondition"
+name = "board_convened_pending_approval"
+
+[[step]]
+kind = "given"
+pattern = "a published model and a draft model"
+[step.emit]
+kind = "precondition"
+name = "published_and_draft_model"
+
+[[step]]
+kind = "given"
+pattern = "a standing delegation held by the deciding principal"
+[step.emit]
+kind = "precondition"
+name = "standing_delegation"
+
+[[step]]
+kind = "when"
+pattern = "architecture.board_decide is invoked before its commissioning decision"
+[step.emit]
+kind = "when"
+action = "architecture.board_decide"
+
+[[step]]
+kind = "when"
+pattern = "architecture.board_sit_open is invoked for the subject"
+[step.emit]
+kind = "when"
+action = "architecture.board_sit_open"
+
+[[step]]
+kind = "when"
+pattern = "architecture.board_sit_decide is invoked for the sitting item"
+[step.emit]
+kind = "when"
+action = "architecture.board_sit_decide"
+
+[[step]]
+kind = "when"
+pattern = "architecture.board_decide is invoked with subject_kind model"
+[step.emit]
+kind = "when"
+action = "architecture.board_decide"
+
+[[step]]
+kind = "when"
+pattern = "architecture.board_decide is invoked with a delegation_ref"
+[step.emit]
+kind = "when"
+action = "architecture.board_decide"
+
+[[step]]
+kind = "then"
+pattern = "the subject approval is decided by the sitting's rule"
+[step.emit]
+kind = "clause"
+name = "outcome"
+[step.emit.args]
+name = "approval_decided_by_sitting"
+by = "type_rule"
+
+[[step]]
+kind = "then"
+pattern = "the decision evidence carries the published content_hash"
+[step.emit]
+kind = "clause"
+name = "response_contains"
+[step.emit.args]
+action = "architecture.board_decide"
+item = "content_hash"
+
+[[step]]
+kind = "then"
+pattern = "an unpublished model is refused"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+
+[[step]]
+kind = "then"
+pattern = "one approval decision row is written naming the delegation"
+[step.emit]
+kind = "clause"
+name = "approval_decision_names_delegation"
+[step.emit.args]
+entity = "approval_decision"
+delegation_ref = "delegation"
+
+[[step]]
+kind = "then"
+pattern = "a delegation cited only in evidence is refused"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "delegation_ref_not_input"

@@ -29,7 +29,7 @@ def make_root(
     actions_registry: list[str] | None = None,
     gaps: dict[str, str] | None = None,
 ) -> Path:
-    ids = [f"svc-{i:02d}.1" for i in range(1, 58)]
+    ids = [f"svc-{i:02d}.1" for i in range(1, 178)]
     gaps = gaps or {}
     contracts = [
         {
@@ -45,6 +45,13 @@ def make_root(
         tmp / "proof/contracts/contracts.json",
         {
             "schema": "conveyor.acceptance-contracts/v1",
+            "sources": [
+                {
+                    "path": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
+                    "sha256": "0" * 64,
+                    "scenarios": len(ids),
+                }
+            ],
             "contracts": contracts,
             "gaps": [
                 {"verify": verify_id, "service": "AS-01", "reason": reason}
@@ -116,8 +123,8 @@ class ClassificationTests(unittest.TestCase):
         make_root(self.root)
         document, errors = bridge_report.build_classification(self.root)
         self.assertEqual(errors, [])
-        self.assertEqual(len(document["scenarios"]), 57)
-        self.assertEqual(document["counts"]["extraction-wall"], 57)
+        self.assertEqual(len(document["scenarios"]), 177)
+        self.assertEqual(document["counts"]["extraction-wall"], 177)
         ids = [s["verify"] for s in document["scenarios"]]
         self.assertEqual(ids, sorted(ids))
 

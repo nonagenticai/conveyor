@@ -1,0 +1,154 @@
+# AS-37 Decks, sheets, music and speech — acceptance step bindings for the contract compiler (#2649).
+
+[[step]]
+kind = "given"
+pattern = "a deck and a motion specification with slide durations"
+[step.emit]
+kind = "precondition"
+name = "deck_and_motion_spec"
+[step.emit.args]
+deck = "present"
+slide_durations = "present"
+
+[[step]]
+kind = "given"
+pattern = "a workbook matrix"
+[step.emit]
+kind = "precondition"
+name = "workbook_matrix"
+
+[[step]]
+kind = "given"
+pattern = "a stored audio document and a non-empty attestation"
+[step.emit]
+kind = "precondition"
+name = "audio_with_attestation"
+[step.emit.args]
+stored = "audio"
+attestation = "non_empty"
+
+[[step]]
+kind = "given"
+pattern = "the Qwen3-TTS speaker catalogue"
+[step.emit]
+kind = "precondition"
+name = "qwen3_tts_catalogue"
+
+[[step]]
+kind = "when"
+pattern = "decks.animate is invoked"
+[step.emit]
+kind = "when"
+action = "decks.animate"
+
+[[step]]
+kind = "when"
+pattern = "sheets.export then sheets.import are invoked"
+[step.emit]
+kind = "when"
+action = "sheets.export"
+
+[[step]]
+kind = "when"
+pattern = "music.register is invoked"
+[step.emit]
+kind = "when"
+action = "music.register"
+
+[[step]]
+kind = "when"
+pattern = "speech.voices is invoked"
+[step.emit]
+kind = "when"
+action = "speech.voices"
+
+[[step]]
+kind = "then"
+pattern = "one media.produce_video clip is stored per slide and assembled into one video document"
+[step.emit]
+kind = "clause"
+name = "clips_assembled"
+[step.emit.args]
+clip_action = "media.produce_video"
+per = "slide"
+document = "video"
+count = 1
+
+[[step]]
+kind = "then"
+pattern = "a failed clip degrades to a still named in degraded_slides while the video is still produced"
+[step.emit]
+kind = "clause"
+name = "degraded_to_still"
+[step.emit.args]
+degraded_field = "degraded_slides"
+video = "produced"
+
+[[step]]
+kind = "then"
+pattern = "an inline export returns XLSX bytes with its sha256 and re-export reproduces the same bytes"
+[step.emit]
+kind = "clause"
+name = "bytes_roundtrip"
+[step.emit.args]
+format = "xlsx"
+sha256 = "present"
+reexport = "identical"
+
+[[step]]
+kind = "then"
+pattern = "export as document stores one document row and one object"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "document"
+count = 1
+object_count = 1
+
+[[step]]
+kind = "then"
+pattern = "one tenant-scoped track row is written naming the document, attestation and acting user"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "music_track"
+count = 1
+tenancy = "tenant"
+names = ["document", "attestation", "acting_user"]
+
+[[step]]
+kind = "then"
+pattern = "an empty attestation is a 422 write-nothing and another tenant's attach is a 404 not_found"
+[step.emit]
+kind = "clause"
+name = "outcome"
+[step.emit.args]
+name = "attestation_required_and_tenant_scoped"
+status = "422"
+writes = "none"
+cross_tenant_status = "404"
+cross_tenant_code = "not_found"
+
+[[step]]
+kind = "then"
+pattern = "nine speakers are returned with exactly one default and each carries its BCP-47 language code"
+[step.emit]
+kind = "clause"
+name = "speaker_catalogue"
+[step.emit.args]
+speakers = 9
+default_count = 1
+language = "BCP-47"
+
+[[step]]
+kind = "then"
+pattern = "an undeclared input member is refused because the schema is closed"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "any"
+schema = "closed"
+reason = "undeclared_member"

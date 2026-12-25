@@ -1,0 +1,155 @@
+# AS-42 Memory — acceptance step bindings for the contract compiler (#2649).
+
+[[step]]
+kind = "given"
+pattern = "a work-package card in a tenant scope"
+[step.emit]
+kind = "precondition"
+name = "work_package_card"
+[step.emit.args]
+tenancy = "tenant"
+
+[[step]]
+kind = "given"
+pattern = "a memory record on a card"
+[step.emit]
+kind = "precondition"
+name = "memory_record_on_card"
+
+[[step]]
+kind = "given"
+pattern = "a card with active memory rows"
+[step.emit]
+kind = "precondition"
+name = "card_with_active_memory"
+
+[[step]]
+kind = "given"
+pattern = "two tenant scopes each with a card holding a memory row"
+[step.emit]
+kind = "precondition"
+name = "two_tenant_memory_fixture"
+[step.emit.args]
+tenants = 2
+rows_per_tenant = 1
+
+[[step]]
+kind = "when"
+pattern = "memory.remember is invoked for the card and memory.record_supersede replaces the claim"
+[step.emit]
+kind = "when"
+action = "memory.remember"
+
+[[step]]
+kind = "when"
+pattern = "memory.record_expire is invoked with a blank reason"
+[step.emit]
+kind = "when"
+action = "memory.record_expire"
+
+[[step]]
+kind = "when"
+pattern = "memory.digest_rebuild is invoked without confirm"
+[step.emit]
+kind = "when"
+action = "memory.digest_rebuild"
+
+[[step]]
+kind = "when"
+pattern = "memory.remember is invoked on a card in the first tenant"
+[step.emit]
+kind = "when"
+action = "memory.remember"
+
+[[step]]
+kind = "then"
+pattern = "the original stays in the history with its exclusion reason"
+[step.emit]
+kind = "clause"
+name = "recorded_not_erased"
+[step.emit.args]
+entity = "memory_record"
+reason = "exclusion_recorded"
+
+[[step]]
+kind = "then"
+pattern = "memory.recall hides the original and returns only the successor"
+[step.emit]
+kind = "clause"
+name = "recall_result"
+[step.emit.args]
+hides = "original"
+returns = "successor"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with a 422"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "422"
+
+[[step]]
+kind = "then"
+pattern = "a valid expiry sets status expired and memory.recall hides the row while the history keeps it"
+[step.emit]
+kind = "clause"
+name = "expiry_effect"
+[step.emit.args]
+status = "expired"
+recall = "hidden"
+history = "kept"
+
+[[step]]
+kind = "then"
+pattern = "it reports changed true and written false with no digest row"
+[step.emit]
+kind = "clause"
+name = "dry_run_report"
+[step.emit.args]
+changed = true
+written = false
+digest_rows = 0
+
+[[step]]
+kind = "then"
+pattern = "with explicit confirm it writes one digest row and a repeated rebuild is a no-op"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "digest"
+count = 1
+repeat = "noop"
+
+[[step]]
+kind = "then"
+pattern = "the second tenant sees none of the first tenant's rows"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "memory_record"
+count = 0
+tenancy = "other_tenant"
+
+[[step]]
+kind = "then"
+pattern = "a supersede naming another card's row is refused"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "any"
+scope = "same_card"
+
+[[step]]
+kind = "then"
+pattern = "a digest covers each unconsolidated row once"
+[step.emit]
+kind = "clause"
+name = "digest_covers_once"
+[step.emit.args]
+each = "unconsolidated_row"
+count = 1

@@ -163,6 +163,8 @@ async fn answer(
 async fn a_scan_assess_report_run_stores_its_findings() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    support::allow_action(&pg, seeded.tenant, "decks.render").await;
+    support::allow_action(&pg, seeded.tenant, "produce.deck").await;
     conveyor_store::seed::catalogue(&pg.owner)
         .await
         .expect("the catalogue seed");
@@ -318,6 +320,8 @@ async fn a_scan_assess_report_run_stores_its_findings() {
 async fn an_unregistered_stage_action_refuses_before_dispatch() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    support::allow_action(&pg, seeded.tenant, "decks.render").await;
+    support::allow_action(&pg, seeded.tenant, "produce.deck").await;
     conveyor_store::seed::catalogue(&pg.owner)
         .await
         .expect("the catalogue seed");
@@ -375,6 +379,8 @@ async fn the_source_ingest_actions_are_proven() {
     let _serial = SERIAL.lock().await;
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    support::allow_action(&pg, seeded.tenant, "decks.render").await;
+    support::allow_action(&pg, seeded.tenant, "produce.deck").await;
     conveyor_store::seed::catalogue(&pg.owner)
         .await
         .expect("the catalogue seed");
@@ -438,6 +444,8 @@ async fn the_source_ingest_actions_are_proven() {
 async fn the_audit_video_blueprint_runs_on_tenant_evidence() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    support::allow_action(&pg, seeded.tenant, "decks.render").await;
+    support::allow_action(&pg, seeded.tenant, "produce.deck").await;
     conveyor_store::seed::catalogue(&pg.owner)
         .await
         .expect("the catalogue seed");

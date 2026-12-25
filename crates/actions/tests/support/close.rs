@@ -243,9 +243,11 @@ pub async fn baseline_kind(running: &super::Running, project: &str, kind: &str, 
 pub async fn board(pg: &super::Pg, tenant: Uuid) -> Uuid {
     sqlx::query_scalar(
         "INSERT INTO governance_body
-             (tenant_id, kind, key, name, charter, commissioning_authority, members, status)
+             (tenant_id, kind, key, name, charter, commissioning_authority, decision_limits,
+              members, status)
          VALUES ($1, 'architecture_board', 'board', 'Conveyor Architecture Board',
                  'Approve the delivery contracts', 'P0 programme board',
+                 '{\"approval\": \"contracts\"}'::jsonb,
                  '[{\"role\": \"chief architect\"}]'::jsonb, 'active')
          RETURNING id",
     )

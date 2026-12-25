@@ -34,3 +34,11 @@ report; the `## Open items` section is `None.`. Verdicts: `docs/evidence/rework/
 - `compose.out` / `compose.err`, `request-publish.out` / `.err`, `gate-request.out` / `.err`,
   `gate-decide.out`, `publish.out` / `.err`, `documents-get.json` / `.err`,
   `gate-readback.json` — raw outputs and read-backs. No `.evidence` staging files remain.
+
+## Superseded
+
+This pack is historical and immutable. The 2026-12-24 09:26 review
+`01a2a75e-eb9d-761e-8c4f-fb848202a177` was superseded on 2026-12-24 by
+`01a2a8a6-afd1-73dc-a449-4c14c70c5d07`, published after the jeveration toolkit publication
+(#3439 / merged #3572): 16 published toolkits, 1 draft (`youtube`), 438 rows / 324 zero-use.
+See `docs/evidence/rework/T14/2026-12-24-jeveration-reconcile/` (issue #3610).

@@ -590,7 +590,8 @@ async fn read_source_token(
     let name = catalogue::credential_name(service);
     match store::secret::open_named_tx(&mut *conn, tenant, &name).await {
         Ok(bytes) => {
-            decode_bearer(bytes, &name)
+            // Slot sync pushes a tenant BYO `api_key`, never a deployment minted licence envelope.
+            decode_bearer(bytes, &name, false)
                 .map(Some)
                 .map_err(|detail| SlotSyncError::InvalidToken {
                     service: service.to_owned(),

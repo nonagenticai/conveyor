@@ -317,7 +317,7 @@ fn open_peers(
                 if stack.top() != Some(PEERS)
                     || !seat.walks()
                     || travel.stairs.is_some()
-                    || travel.lift.locks_movement()
+                    || travel.lifts.locks_movement()
                 {
                     return;
                 }

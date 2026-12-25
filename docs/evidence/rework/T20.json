@@ -161,14 +161,14 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t20-chain-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-24T09:27:52.722495+00:00",
-          "git_sha": "266bb7ac392a68036c5d448cc03b604bf4a7c1c3"
+          "generated_at": "2026-12-24T15:24:35.500425+00:00",
+          "git_sha": "e4cf308a0d36703257601af4cb2479f18fb95129"
         },
         "source_files": {},
         "test_files": {
           "apps/server/tests/organisation_loop.rs": "sha256:44339674d94b895113cad76b4ca6a0f6809b36134d7a113af2fd8fbca054c088",
           "crates/actions/tests/benefits_accountability.rs": "sha256:c238ab5596fd340f701fadf825085ed64a72dee9ef775e168eb77e650dac499a",
-          "crates/actions/tests/development_project.rs": "sha256:7382a3ee54abc5dc49ba05a688bac1a13b69875bbde74faca6a65f6c3faf17c2",
+          "crates/actions/tests/development_project.rs": "sha256:3734a15310e89782dfaff8f812e98aa45cd0cc1cc0772ead205ebf65dc6cd3d5",
           "crates/actions/tests/messages.rs": "sha256:ad831dfe586ad3085777051a2f238326755e1261080bc2d9bcb1013157e156bf",
           "crates/actions/tests/positions.rs": "sha256:e40dfaa7a0cc5eb9da059aa9c8ab83db85329080707de76943e5b4dc4935df71",
           "crates/actions/tests/raci.rs": "sha256:ebf7b722dc19e681ef79c856b8814e0dc4542527f01d1caaff0abe63cd0703bc",
@@ -223,15 +223,15 @@
   ],
   "failures": [],
   "gate": "a programme and a project each render their chart from the one position graph; a seat resolves `accept` to the lowest ancestor holding it and refuses `409 no_authority_in_chain` where none does; a second `A` on a subject is `409 accountable_exists`; one seat as both `R` and `A` is `422 dual_control_same_holder`, while a tenant with exactly one active human member may carry the `R` and the `A` on two seats held by that member; a benefit resolves to its accountable seat through the RACI `A` or the change chain's `approve` class; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is `409 position_vacant` and no note moves a card",
-  "generated_at": "2026-12-24T13:08:15.637124+00:00",
+  "generated_at": "2026-12-24T21:09:12.321412+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T20.toml",
   "name": "Org charts, the chain of command and RACI",
   "project": "T20",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-24T09:27:52.722495+00:00",
-    "git_sha": "266bb7ac392a68036c5d448cc03b604bf4a7c1c3",
+    "generated_at": "2026-12-24T15:24:35.500425+00:00",
+    "git_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
     "path": "docs/design/data"
   },
   "verdict": "green",

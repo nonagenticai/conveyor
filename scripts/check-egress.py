@@ -40,6 +40,9 @@ ALLOW: dict[str, str] = {
     # The selector and the bin link are local legs beside the remote one, which no passthrough
     # action can express; the video leg is `integrations/video.rs` itself.
     "crates/actions/src/studio/providers.rs": "declared transport: studio media generation and URL ingest",
+    # The async media-job transport (POST/GET/DELETE {base}/v1/jobs) shared by the engine and
+    # the studio/caption transports; submit, bounded poll, stored-answer decode, cancel.
+    "crates/actions/src/integrations/jobs.rs": "declared transport: async media jobs",
     # The captions composition (#1819): the ASR call is one leg beside the shot-window mapping,
     # the blank-text refusal and the stored export, which no `HandlerRef::External` passthrough
     # can express; the transport owns its own timeout and error mapping.

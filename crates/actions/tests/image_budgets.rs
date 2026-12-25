@@ -8,7 +8,7 @@
 //! property below is `budget > ceiling` rather than a remembered number.
 //!
 //! The second test pins the budgets that deliberately do NOT move. Several of them are bounded by
-//! another schema (the tool version's `1..=1500` and the agent row's `timeout_secs 1..=1200`) or by
+//! another schema (the tool version's `1..=1500` and the agent row's `timeout_secs 1..=1500`) or by
 //! S09 §5.5's read/write rule; raising those here would make an action's budget unreachable and
 //! contradict the contract that caps the caller. A later "double everything" pass has to argue with
 //! this test instead of silently crossing those caps. The image action's 1,500 s budget covers the
@@ -64,6 +64,7 @@ fn every_shared_host_budget_outlasts_its_host() {
 /// @verify=imagegen-default-step-admissible
 /// @verify=imagegen-default-step-live
 /// @verify=imagegen-broker-timeout-1500
+/// @verify=timeout-tools-call-margin
 ///
 /// The `imagegen-default-step-live` receipt is deployment-gated: the tag binds the admissibility
 /// predicate a default-step call depends on (both budgets outlast the host), while the recorded
@@ -73,16 +74,54 @@ fn a_budget_never_exceeds_the_cap_its_own_callers_enforce() {
     // The tool version's own timeout is 1..=1,500 s (migrations/0269), and the broker carries the
     // same bound: a 50-step image_gen render (measured 647 s, host ceiling 900 s) is reachable on
     // the toolkit path with the same 1,500 s budget as the direct action path.
-    assert_eq!(budget("tools.call"), 1_500_000);
-    assert_eq!(budget("tools.resume"), 1_500_000);
+    // tools.call/resume sit 60 s above the 1,500 s nested action budget (#3563).
+    assert_eq!(budget("tools.call"), 1_560_000);
+    assert_eq!(budget("tools.resume"), 1_560_000);
     assert_eq!(TOOL_TIMEOUT_SECS_CAP, 1_500);
     // S10 §5.5's accepted bound: the copilot's model call is 60 s.
     assert_eq!(budget("completions.create"), 60_000);
-    // The agent row's `timeout_secs` is 1..=1200 (owner ruling 2026-11-29); the workflow loop's
-    // `inference.chat` stays at that cap, so its caller's own timeout remains reachable.
+    // The agent row's `timeout_secs` cap is now 1500 (#3563); the workflow loop's
+    // `inference.chat` keeps its own 1200 s budget, so its caller's timeout remains reachable.
     assert_eq!(budget("inference.chat"), 1_200_000);
     // S09 §5.5: an external read is 5 s, a dispatch is 30 s.
     assert_eq!(budget("retrieval.query"), 5_000);
     assert_eq!(budget("coding_jobs.get"), 5_000);
     assert_eq!(budget("coding_jobs.create"), 30_000);
+}
+
+/// The studio, storyboard and video actions that can wait on the image host carry its full
+/// worst-case budget: 1,500 s = 120 s lock wait + 300 s park wake + 900 s engine, with margin.
+///
+/// @verify=timeout-media-actions-1500
+#[test]
+fn media_actions_survive_the_image_host_worst_case() {
+    for action in [
+        "studio.media_generate",
+        "studio.clip_regenerate",
+        "studio.clip_renarrate",
+        "storyboards.panel_image",
+        "media.generate_video",
+    ] {
+        assert_eq!(
+            budget(action),
+            1_500_000,
+            "{action}: the action budget must cover the 1,320 s image-host worst case"
+        );
+    }
+}
+
+/// OCR and vision callers wait longer than the hosts they call: the OCR host's 900 s ceiling
+/// and the GPU text host's 420 s worst case, each plus margin.
+///
+/// @verify=timeout-ocr-vision-callers
+#[test]
+fn ocr_and_vision_callers_outlast_their_hosts() {
+    assert!(
+        budget("analyse.ocr") >= 1_080_000,
+        "analyse.ocr waits past the 900 s OCR host (+60 s margin)"
+    );
+    assert!(
+        budget("analyse.vision") >= 540_000,
+        "analyse.vision waits past the 420 s text host (+60 s margin)"
+    );
 }

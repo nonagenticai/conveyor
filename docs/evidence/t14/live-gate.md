@@ -378,3 +378,14 @@ against the receipts above and the current seed/catalogue in
   disposition) and matches `seed/toolkits/`; `estate-toolkit-remeasure.json` keeps the
   2026-12-10 historical measurement; `2026-12-21/02b-zero-use-after.json` re-measures the live
   published set (408 rows, 15 toolkits, 295 zero-use).
+
+## 2026-12-24 reconciliation — superseding T14 closure review (issue #3610)
+
+After #3439 / merged #3572 published `jeveration`, the superseding closure review
+`01a2a8a6-afd1-73dc-a449-4c14c70c5d07` (act pack
+`docs/evidence/rework/T14/2026-12-24-jeveration-reconcile/`) restates the current record:
+16 published toolkits (including `jeveration`), 1 draft (`youtube`, #3059), the catalogue at 27
+entries (16 published / 1 draft / 10 disposition), and the newest zero-use report
+`2026-12-23/02b-zero-use-after.json` (`window_days` 30, `since` 2026-11-23T04:09:41.223568607Z;
+438 rows covering the 16 published toolkits, 324 flagged zero-use). `## Open items` is `None.`.
+It supersedes the 2026-12-24 09:26 review `01a2a75e-eb9d-761e-8c4f-fb848202a177`.

@@ -88,14 +88,24 @@ pub mod board;
 pub mod autonomy;
 pub mod bus;
 pub mod capability;
+// conveyor#3147 (C-U1): the `capabilities.portfolio` read model — delivery aggregated by C-ID.
+pub mod capability_portfolio;
 // conveyor#2719 (AS-31): marketing campaign and lead-intake rows.
 pub mod campaign;
+// Session 23 (2026-12-22 local build-out): campaign-programme budget and crossing approval.
+pub mod campaign_budget;
+// conveyor#3160 (C-U5): the read queries behind `benefits.trace` — trace edges, model graph,
+// benefit_link text-ref resolution and realising campaigns.
+pub mod benefit_trace;
 pub mod capability_domain;
 pub mod card;
 pub mod catalogue;
 pub mod channel;
 pub mod coach;
 pub mod halt;
+// The derived programme hierarchy (tranche → project → work package), published as
+// `msp.hierarchy` in every snapshot.
+pub mod hierarchy;
 // T20 U4 (#1169, SPEC_V2 §4.7, §10.3): the collaboration layer — structured requests, the
 // card/approval-anchored threads and the seat-addressed notes over S06's `message`.
 pub mod collaboration;
@@ -185,6 +195,8 @@ pub mod erp;
 pub mod metrics;
 pub mod migrate;
 pub mod model;
+// conveyor#3164 (C-U6): read-only binding-completeness queries for the programme model.
+pub mod model_binding;
 /// conveyor#1820 U2: the tenant music library and the run's one attached audio bed.
 pub mod music;
 pub mod outbox;
@@ -225,7 +237,7 @@ pub mod process_map;
 pub mod project;
 pub mod project_deliverable;
 pub mod project_request;
-// #2377 U2: the shared idempotent tenant-provisioning routine (tenant, portfolio, nine domains,
+// #2377 U2: the shared idempotent tenant-provisioning routine (tenant, portfolio, seven default domains,
 // starter capabilities, licence entitlement, site slug).
 pub mod provisioning;
 // SPEC_V2 §5.3/§5.4 (#744): the delivery-proof certificate a gate resolves as typed evidence.
@@ -255,11 +267,33 @@ pub mod run;
 pub mod run_step_gate;
 pub mod runner;
 pub mod sales;
+// Wave E (2026-12-22 local build-out): sales pipeline, conversational SDR, GTM engine; C1-D1.
+pub mod gtm;
+pub mod i18n;
+pub mod improvements;
+pub mod proposals;
+pub mod sales_pipeline;
 pub mod schedule;
 pub mod scope;
+pub mod sdr;
 pub mod search;
 pub mod secret;
 pub mod seed;
+pub mod sequence;
+// Session 23 (2026-12-22 local build-out): artifact_type chart extent validation.
+pub mod artifact_type_extent;
+// Session 23: pricing quotes/templates/acceptance, campaign performance, discovery, QC read,
+// governance derived reads and coverage reads.
+pub mod campaign_performance;
+pub mod coverage;
+pub mod discovery;
+pub mod governance_reads;
+pub mod pricing;
+pub mod qc_read;
+// Session 23 (2026-12-22 local build-out): ICP/persona/segment profiling and governed
+// strategy artefacts (BMC, operating model, GTM, …).
+pub mod icp;
+pub mod strategy_artefact;
 // conveyor#3209 P2: the provider-slot sync outbox and last-pushed state.
 pub mod seed_benchmark;
 pub mod seed_organisation;

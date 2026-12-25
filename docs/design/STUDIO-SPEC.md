@@ -53,6 +53,9 @@ only when its screen reads real rows; until then the mock's `V2 · PROPOSED` bad
 | Repository connect | `/repositories` | `apps/web/src/screens/repositories.rs` | `repositories.list`, `secrets.list` (writes: `repositories.create`, `repositories.link`, `repositories.update`, `repositories.unlink`, `repositories.delete`); literal `GET /api/projects`, `GET /api/projects/:id` (T18 #3179) |
 | Development project | `/development` | `apps/web/src/screens/development.rs` | `development_projects.list`, `development_projects.get` (writes: `development_projects.charter`, `development_projects.record_step`, `development_projects.review_gate`, `development_projects.merge_gate`, `development_projects.deploy_gate`, `development_projects.close`, `development_projects.rollback`, `approvals.decide`); literal `GET /api/me` (T18 #3179) |
 | Issue backlog | `/issues` | `apps/web/src/screens/issues.rs` | literal `GET /api/issues`, `GET /api/projects?limit=200`; `development_projects.list`, `development_projects.get` (read-only; T18 #3179) |
+| Sales pipeline & SDR | `/sales` | `apps/web/src/screens/sales.rs` | `sdr.policy_get`, `lead.handover_list`, `strategy.icp_list`, `strategy.icp_get`; record lookups `pipeline.get`, `company.get`, `contact.get`, `contact.links`, `opportunity.get`, `deal.get` |
+| Marketing & GTM | `/marketing` | `apps/web/src/screens/marketing.rs` | `campaign.list`, `gtm.plan_list`, `gtm.cadence_list`, `gtm.run_list`, `lead.handover_list`; record lookups `campaign.get`, `gtm.plan_get`, `gtm.cadence_get`, `gtm.run_get`, `lead.qualification_get`, `lead.handover_get`; no served GTM measurement read at HEAD (honest panel) |
+| Business Model Canvas, Operating Model and Go-To-Market | `/strategy/business-model-canvas`, `/strategy/operating-model`, `/strategy/go-to-market` | `apps/web/src/screens/strategy.rs` | `strategy.set_get` (positioning, ICP, personas, messaging, claims and brand identity), `strategy.artefact_list`, `strategy.artefact_get` (the room's strategic artefact category: `business-model-canvas`, `target-operating-model` or `go-to-market`), `strategy.icp_list`, `strategy.icp_get`, `strategy.icp_match`, `models.list`; Go-To-Market adds `campaign.list`; no `strategy.set_list` read exists at HEAD (honest panel: a strategy set is read by id and no canvas block, operating-model element or GTM metric is fabricated) |
 
 The **Capability scope** destination (`scope`) and the architecture-analysis surface inside
 `architecture` are **platform destinations**: they are built as real screens in `apps/web` (T18) and
@@ -242,7 +245,7 @@ and projects), `work` (boards, lists, cards, runs and `project_activity`) and `m
 
 | Level | Route | Renderer | Data |
 |---|---|---|---|
-| L1 portfolio | `#portfolio` | Portfolio dashboard (#2966): **Duration**, **Completion**, **Portfolio-level issues**, **Action items**, plus a compact provenance header | programme dates and `work.project_activity`; the derived `work.progress.portfolio` headline with its exact denominators; open blockers/owner decisions, rework packages, register gaps and closure debt, standards gaps, tranche/integrity flags and stale provenance; a prioritised top-12 action list over the issue registry, queue, closure debt, rework, tranche reviews, ready issues/mergeable PRs, paused/draft projects and stale provenance. It does not render the Gantt, programme queue, Projects table, queue/claims, dependency edges, WSJF backlog, cadence, capacity, metering or state-of-build band. |
+| L1 portfolio | `#portfolio` | Portfolio dashboard (#2966): **Duration**, **Completion**, **Programme progress — tranche → project → work package**, **Portfolio-level issues**, **Action items**, plus a compact provenance header | programme dates and `work.project_activity`; the derived `work.progress.portfolio` headline with its exact denominators; the declared programme hierarchy from `programme.projects` / `meta.tranche`, `msp.tranches`, `msp.wbs_nodes` work packages, `work.progress.project`/`card` and the issue registry (or a derived `programme.hierarchy` section when published), with every gap class counted; open blockers/owner decisions, rework packages, register gaps and closure debt, standards gaps, tranche/integrity flags and stale provenance; a prioritised top-12 action list over the issue registry, queue, closure debt, rework, tranche reviews, ready issues/mergeable PRs, paused/draft projects and stale provenance. It does not render the Gantt, programme queue, Projects table, queue/claims, dependency edges, WSJF backlog, cadence, capacity, metering or state-of-build band. |
 | L2 programme | `#portfolio/<programmeId>` | Gantt + MSP/TOGAF rails | that programme's projects grouped by `meta.tranche`; tranche rail, benefit rail, cadence/capability line |
 | L3 project | `#projects/<projectId>` | Kanban + project record | all the project's boards' lanes as columns, archived cards in their own column; the TOGAF contract/compliance and PMP WBS/register/baseline rows |
 | L4 work package | `#projects/<projectId>/wp/<cardId>` | Execution + kanban | the card's runs/steps, gate, Definition of Done and spend, then its children across their lanes; a childless card is valid |
@@ -265,6 +268,23 @@ and projects), `work` (boards, lists, cards, runs and `project_activity`) and `m
   never 0% or 100%. The supporting measures beside it (project closure, issue registry closure,
   tranche declared state, standards evidenced, benefits realised) are declarations and record
   counts with their own exact denominators, never the evidence-based completion percentage.
+
+- **The programme hierarchy is declared structure, never invented.** The L1 **Programme progress**
+  panel is built by the pure `programmeHierarchy(record, issues)` in `portfolio.js` (reusing
+  `tree()`, `phase()`, `wpLabelProblems()` and `projectKeysOf()`). It groups projects under
+  `msp.tranches` ordered by number by `meta.tranche`, with an **Unassigned** bucket for a missing
+  or invalid tranche; when the snapshot publishes a derived `programme.hierarchy` (or
+  `msp.hierarchy`) section that membership is normalised and used instead, and a row it omits is
+  unassigned rather than assigned by guess. Each project lists its `msp.wbs_nodes`
+  `work_package` rows (title, accepted/open WBS status, card id and card progress if any), its
+  `work.progress.project` evidence `done/total` with the exact scenario and spec denominators or
+  **unmeasured** (never 0%), linked issue phase counts from `wp:<uuid>` labels, project-key labels
+  and legacy `meta.wbs_issues`, and each work package's linked issue numbers/phases or **no
+  issue**. A project with no work packages renders **no work packages**, never 0% or 100%; no
+  percentage is shown in this panel. The gaps section names and counts the five concrete gap
+  classes — projects with no work packages, work packages with no issue, projects without a
+  tranche, issues with no project (programme-level) and malformed/orphan `wp:` labels — with
+  sample issue numbers/project keys, and says so when there is no gap.
 
 - **The standards artefacts are generated from the record.** Besides the raw rows, the snapshot
   computes `msp.benefit_realisation`, `msp.dependencies`, `msp.tranche_reconciliation` and
@@ -918,7 +938,7 @@ it. It is a design study, not a claim that V2 exists.
 
 Three inline-SVG views use the ArchiMate 3.2 notation and layer bands:
 
-- **Organisation and work** (motivation + business): principles P1–P11, the tenant and human
+- **Organisation and work** (motivation + business): principles AP-01…AP-33, the tenant and human
   approver, the PM/coach/kata/delivery/operations/reviewer positions, the four processes, the four
   services and the objects (job release, job binding, card, approval, run, evidence, memory, pack,
   lesson). Solid = V1 implemented; dashed = V2 proposed; each element carries a V1/V2 chip.
@@ -973,7 +993,7 @@ shell" above). Existing page ids and routes are unchanged; new destinations are 
 | V2 destination | Studio page id | Screens | Status |
 |---|---|---|---|
 | Today / programme control | `overview` | Delivery map, integrated plan, gate readiness | R |
-| **Portfolio** | `portfolio` | Public L1 portfolio dashboard (duration, completion, issues, action items); signed-in console: in-flight, programmes, dependencies, backlog & WSJF, cadence & capacity, metering; live L2 programme delivery view at `/portfolio/:programme_id` (#3189) | **live** (`/portfolio`, `/portfolio/:programme_id`) |
+| **Portfolio** | `portfolio` | Public L1 portfolio dashboard (duration, completion, programme progress tranche → project → work package, issues, action items); signed-in console: in-flight, programmes, dependencies, backlog & WSJF, cadence & capacity, metering; live L2 programme delivery view at `/portfolio/:programme_id` (#3189) | **live** (`/portfolio`, `/portfolio/:programme_id`) |
 | **Programme definition** | `programme` | Definition, benefits map & profiles, tranches & reviews, benefits realization | **live** (`/programme`) |
 | **Architecture capability** | `adm` | Capability, ADM phases, artefact repository, board & compliance | **live** (`/design/adm`) |
 | **Meetings** | — (app-only) | Invitations, meeting room, decisions, minutes, messages | **live** (`/meetings`, `/meetings/:id`, T19) |
@@ -998,6 +1018,9 @@ shell" above). Existing page ids and routes are unchanged; new destinations are 
 | **Repository connect** | — (app-only) | repository connect/manage, project link, probe state (`apps/web/src/screens/repositories.rs`) | **live** (`/repositories`, T18 #3179) |
 | **Development project** | — (app-only) | charter, ordered steps, review/merge/deploy gates, close/rollback (`apps/web/src/screens/development.rs`) | **live** (`/development`, T18 #3179) |
 | **Issue backlog** | — (app-only) | live issue registry joined to projects and development units (`apps/web/src/screens/issues.rs`) | **live** (`/issues`, T18 #3179) |
+| **Sales pipeline & SDR** | — (app-only) | the M3 sales records and SDR policy/handover reads (`apps/web/src/screens/sales.rs`) | **live** (`/sales`) |
+| **Marketing & GTM** | — (app-only) | campaigns, GTM plans, cadences, runs and handovers (`apps/web/src/screens/marketing.rs`) | **live** (`/marketing`) |
+| **Strategy rooms** | — (app-only) | Business Model Canvas, Operating Model and Go-To-Market rooms over `strategy.set_get`, `strategy.artefact_list`, `strategy.artefact_get`, `strategy.icp_list`, `strategy.icp_get`, `strategy.icp_match`, `models.list` and `campaign.list` (`apps/web/src/screens/strategy.rs`) | **live** (`/strategy/business-model-canvas`, `/strategy/operating-model`, `/strategy/go-to-market`) |
 | **Capability scope** | `scope` | the outcome chain, the three interaction surfaces, the product applications, the capability domains with their measured status, the CMMI-5 improvement loop and the non-goals (SPEC_V2 §0, D80–D86) | design study (public); app tab `/programme?tab=scope` |
 | **Risk** | `risk` | the risk dashboard from the published snapshot: totals, inherent 5×5 heatmap, top risks, mitigation plans and linked work-package progress (SPEC_V2 §5.5; #2965) | design study (public) |
 | **Governance & compliance** | `governance` | the governance and compliance posture computed from the published snapshot only: boards and board decisions, approvals by gate, policy review dates (when policy rows are published), architecture compliance reviews and waivers, compliance exceptions, obligations and controls with coverage, assessments and control tests, findings, CAPA, the commitments calendar and links to the Claude session records (SPEC_V2 §5.5/§8.1; #2983) | design study (public) |

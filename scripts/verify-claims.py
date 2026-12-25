@@ -17,7 +17,9 @@ This script is the record and the gate:
     keeps an existing row's verdict and evidence when the claim is unchanged;
   * `--check` refuses a claim with no row, a `PROVEN` with no evidence, a `FALSE` with no
     remediation unit, and (with `--staleness`) a proof older than its window;
-  * `--record` writes one agent's observation: the verdict, the evidence file and who observed it;
+  * `--record` writes one agent's observation: the verdict, the evidence file and who observed it,
+    refreshing an action row's `detail.effect` from its source declaration and clearing stale
+    write-run fields (run id, revision, test, hash, status, target) when the row is re-recorded;
   * `--receipts --run-id <id>` classifies each command-bearing project row against the named
     green CI run: a probe whose every command is a cargo test/clippy/fmt or scripts/ci
     invocation carries a receipt (exit, run id, revision); anything else carries an execution
@@ -117,8 +119,18 @@ SKELETON = "The record the section derives from, or an explicit absence."
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 # The classes that need an execution, not a declaration. The measured effect is recorded by the
 # Tier-A sweep in the row's evidence; bindings and residuals speak the same write classes.
-WRITE_CLASSES = ("write", "destructive", "spend", "send")
+# `publish` is the canonical scale's own class (crates/proof-core: read < write < publish < send <
+# spend < destructive): an action that surfaces outside the tenant (a repository, a feed) is named
+# as such rather than folded into write (#3382).
+WRITE_CLASSES = ("write", "publish", "destructive", "spend", "send")
 BINDINGS = ROOT / "scripts" / "claims" / "write-bindings.json"
+WRITE_RUNS = ROOT / "scripts" / "claims" / "write-runs.json"
+# The action declarations under `crates/actions/src` are the source of truth for what an action
+# does; the ledger's `evidence.detail.effect` is a sweep observation and must agree with the
+# declaration for write-class effects.
+ACTION_ATTR = re.compile(r"#\[crate::action\((.*?)\)\]", re.S)
+ACTION_ATTR_NAME = re.compile(r'\bname\s*=\s*"([^"]+)"')
+ACTION_ATTR_EFFECT = re.compile(r'\beffect\s*=\s*"([^"]+)"')
 # A live probe's receipt is only proof when the round trip ran on the scratch tenant; the
 # programme tenant's rows are never the subject of a destructive probe.
 SCRATCH_TENANT = "claims-scratch-conveyor"
@@ -933,6 +945,239 @@ def owner_problem(registry: dict[int, dict], value: object) -> str | None:
     return None
 
 
+def row_action_subject(row: dict) -> str:
+    """The action name a ledger row names: `subject`, or the part after `action:` in its id."""
+    subject = row.get("subject")
+    if isinstance(subject, str) and subject.strip():
+        return subject.strip()
+    return str(row.get("id", "")).partition(":")[2]
+
+
+def evidence_effect(row: dict) -> str | None:
+    """The action effect a row's evidence detail records, or None when it records none."""
+    detail = (row.get("evidence") or {}).get("detail")
+    if not isinstance(detail, dict):
+        return None
+    effect = detail.get("effect")
+    return effect if isinstance(effect, str) else None
+
+
+def declared_action_effects(root: pathlib.Path | None) -> dict[str, str]:
+    """The effect each `#[crate::action(...)]` declaration under `crates/actions/src` sources.
+
+    The declaration is the source of truth for an action's effect; a ledger row is an observation
+    and must not keep a stale class after the declaration changes (for example
+    `prompt_recipes.discard` moved from `write` to `destructive`). Only the attribute declarations
+    are parsed here; manual `inventory::submit!` ActionSpecs remain governed by the ledger sweep.
+    A root with no actions source (a fixture tree) yields an empty map.
+    """
+    if root is None:
+        return {}
+    base = root / "crates" / "actions" / "src"
+    if not base.is_dir():
+        return {}
+    effects: dict[str, str] = {}
+    for path in sorted(base.rglob("*.rs")):
+        try:
+            text = read(path)
+        except (OSError, UnicodeDecodeError):
+            continue
+        for block in ACTION_ATTR.findall(text):
+            name = ACTION_ATTR_NAME.search(block)
+            effect = ACTION_ATTR_EFFECT.search(block)
+            if name and effect:
+                effects[name.group(1)] = effect.group(1).strip().lower()
+    return effects
+
+
+def effect_disagreements(ledger: dict, declared: dict[str, str]) -> list[str]:
+    """Proof-class action rows whose measured ledger effect disagrees with the declaration.
+
+    A declaration in the proof classes (write/publish/destructive/spend/send) is the source of
+    truth; when the sweep measured an effect on the row, it must be that class. A row the sweep
+    never classed (`.effect` absent) is settled by `unclassified_declared_actions` against the
+    bindings map instead.
+    """
+    failures: list[str] = []
+    if not declared:
+        return failures
+    for row in ledger.get("rows", []):
+        if row.get("kind") != "action":
+            continue
+        subject = row_action_subject(row)
+        ledger_effect = evidence_effect(row)
+        declared_effect = declared.get(subject)
+        if (
+            ledger_effect is not None
+            and declared_effect in WRITE_CLASSES
+            and ledger_effect != declared_effect
+        ):
+            failures.append(
+                f"{row.get('id', f'action:{subject}')}: ledger effect {ledger_effect!r} disagrees "
+                f"with the declared effect {declared_effect!r}"
+            )
+    return failures
+
+
+def unclassified_declared_actions(
+    ledger: dict,
+    declared: dict[str, str],
+    bindings: dict | None,
+    root: pathlib.Path | None = None,
+) -> list[str]:
+    """Declared proof-class actions with no measured effect must be classified in the bindings map.
+
+    #3382: an action declaring write/publish/destructive/spend/send whose row the sweep never
+    classed (`.effect` absent) was invisible to the write gate, which iterates measured rows only.
+    It is refused until the bindings map classifies it with the declared class: a binding whose
+    target resolves, a residual with its reason, owner and review date, or a live probe.
+    """
+    if not declared:
+        return []
+    rows: dict[str, dict] = {}
+    for row in ledger.get("rows", []):
+        if row.get("kind") == "action":
+            rows[row_action_subject(row)] = row
+    sections: dict[str, dict] = {}
+    if isinstance(bindings, dict):
+        for key in ("bindings", "residuals", "live_probes"):
+            part = bindings.get(key)
+            if isinstance(part, dict):
+                sections[key] = part
+    failures: list[str] = []
+    for name, declared_effect in sorted(declared.items()):
+        if declared_effect not in WRITE_CLASSES:
+            continue
+        row = rows.get(name)
+        if row is None:
+            failures.append(
+                f"action:{name}: declared effect {declared_effect!r} has no ledger row; run --build"
+            )
+            continue
+        if evidence_effect(row) is not None:
+            continue
+        entry = None
+        kind = ""
+        for key, part in sections.items():
+            if name in part:
+                entry, kind = part[name], key
+                break
+        if entry is None:
+            failures.append(
+                f"action:{name}: declared effect {declared_effect!r} has no measured ledger effect "
+                "and no binding or residual classification in scripts/claims/write-bindings.json"
+            )
+            continue
+        if not isinstance(entry, dict):
+            failures.append(f"action:{name}: its {kind} classification is not an object")
+            continue
+        entry_class = entry.get("class")
+        if entry_class != declared_effect:
+            failures.append(
+                f"action:{name}: declared effect {declared_effect!r} has no measured ledger effect "
+                f"and its {kind} class {entry_class!r} disagrees with the declaration"
+            )
+            continue
+        if kind == "residuals":
+            if not isinstance(entry.get("reason"), str) or not entry.get("reason").strip():
+                failures.append(f"action:{name}: its residual has no reason")
+            elif not isinstance(entry.get("owner"), str) or not entry.get("owner").strip():
+                failures.append(f"action:{name}: its residual has no owner")
+            elif not _valid_iso_date(entry.get("review_at")):
+                failures.append(
+                    f"action:{name}: residual review date {entry.get('review_at')!r} is not an ISO date"
+                )
+        elif kind == "bindings":
+            target = entry.get("target")
+            if isinstance(target, str) and "::" in target:
+                resolves, detail = resolve_target(root or ROOT, target, name)
+                if not resolves:
+                    failures.append(
+                        f"action:{name}: binding target {target!r} does not resolve: {detail}"
+                    )
+            else:
+                failures.append(
+                    f"action:{name}: binding target {target!r} is not <path>::<test fn>"
+                )
+    return failures
+
+
+def write_run_entries(value: object) -> list[dict]:
+    """The run entries in a write-runs document (a `runs` object or a bare list)."""
+    if isinstance(value, dict):
+        entries = value.get("runs")
+    elif isinstance(value, list):
+        entries = value
+    else:
+        entries = []
+    return [entry for entry in entries or [] if isinstance(entry, dict)]
+
+
+def load_write_runs(root: pathlib.Path | None) -> list[dict] | None:
+    """The committed write-run register under `root`, or None when no root was given.
+
+    A root that carries no `scripts/claims/write-runs.json` yields an empty list: a write-run
+    citation then matches no entry and is refused rather than trusted.
+    """
+    if root is None:
+        return None
+    path = root / "scripts" / "claims" / "write-runs.json"
+    if not path.is_file():
+        return []
+    try:
+        return write_run_entries(json.loads(read(path)))
+    except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+        return []
+
+
+def write_run_disagreements(
+    ledger: dict, entries: list[dict], source: str = "scripts/claims/write-runs.json"
+) -> list[str]:
+    """PROVEN/FALSE `write-run` rows must cite an actual entry in the write-run register.
+
+    The citation is the triple `(run_id, test, revision)`; the verdict must also match the entry's
+    recorded status (`passed` -> PROVEN, `failed` -> FALSE). A hand-injected run id that never
+    ran — or a status the register contradicts — proves nothing. Scratch live-probe rows carry a
+    different `probe_id` and are untouched by this rule.
+    """
+    failures: list[str] = []
+    for row in ledger.get("rows", []):
+        if row.get("kind") != "action":
+            continue
+        verdict = row.get("verdict")
+        if verdict not in ("PROVEN", "FALSE"):
+            continue
+        evidence = row.get("evidence")
+        if not isinstance(evidence, dict) or evidence.get("probe_id") != "write-run":
+            continue
+        row_id = row.get("id", "<no id>")
+        run_id = evidence.get("run_id")
+        test = evidence.get("test")
+        revision = evidence.get("revision")
+        expected = "passed" if verdict == "PROVEN" else "failed"
+        matches = [
+            entry
+            for entry in entries
+            if entry.get("run_id") == run_id
+            and entry.get("test") == test
+            and entry.get("revision") == revision
+        ]
+        if not matches:
+            failures.append(
+                f"{row_id}: {verdict} write-run cites run {run_id!r}, test {test!r} at revision "
+                f"{revision!r}, which is not recorded in {source}"
+            )
+            continue
+        statuses = sorted({str(entry.get("status")) for entry in matches})
+        if expected not in statuses:
+            failures.append(
+                f"{row_id}: {verdict} write-run cites run {run_id!r}, test {test!r} at revision "
+                f"{revision!r}, recorded in {source} as {', '.join(statuses) or 'absent'}, not "
+                f"{expected!r}"
+            )
+    return failures
+
+
 def check_rows(
     ledger: dict,
     *,
@@ -940,9 +1185,23 @@ def check_rows(
     now: dt.datetime | None = None,
     write_rows: dict[str, str] | None = None,
     root: pathlib.Path | None = None,
+    declared_effects: dict[str, str] | None = None,
+    write_runs: object = None,
+    bindings: dict | None = None,
 ) -> list[str]:
-    """Every rule the ledger must satisfy. Pure, so the self-test drives it with fixtures."""
+    """Every rule the ledger must satisfy. Pure, so the self-test drives it with fixtures.
+
+    With a `root`, action declarations under `crates/actions/src` and the write-run register under
+    `scripts/claims/write-runs.json` are read from it; callers testing fixtures may pass both
+    explicitly, and a call with no root and no `write_runs` skips the run-provenance rule.
+    """
     failures: list[str] = []
+    if declared_effects is None:
+        declared_effects = declared_action_effects(root)
+    if write_runs is None:
+        runs_entries = load_write_runs(root)
+    else:
+        runs_entries = write_run_entries(write_runs)
     if ledger.get("schema") != SCHEMA:
         failures.append(f"schema is {ledger.get('schema')!r}, expected {SCHEMA!r}")
     registry: dict[int, dict] | None = None
@@ -1058,6 +1317,10 @@ def check_rows(
                 failures.append(
                     f"{row_id}: {verdict} remediation_issue {owner} {problem}"
                 )
+    failures.extend(effect_disagreements(ledger, declared_effects))
+    failures.extend(unclassified_declared_actions(ledger, declared_effects, bindings, root))
+    if runs_entries is not None:
+        failures.extend(write_run_disagreements(ledger, runs_entries))
     return failures
 
 
@@ -1495,15 +1758,30 @@ def resolve_target(root: pathlib.Path, target: str, action: str) -> tuple[bool, 
     return False, "; ".join(dict.fromkeys(reasons))
 
 
-def check_writes(ledger: dict, document: dict, root: pathlib.Path) -> tuple[list[str], dict]:
+def check_writes(
+    ledger: dict,
+    document: dict,
+    root: pathlib.Path,
+    declared_effects: dict[str, str] | None = None,
+    write_runs: object = None,
+) -> tuple[list[str], dict]:
     """WRITE.1/WRITE.2: every write-class claim is bound to a resolving target, proven by a
     scratch-tenant live probe, or named as a residual.
 
     A claim that is none of the three is refused by name; a target that does not resolve, a live
     probe whose receipt proves nothing, and an action named twice are refused by name with the
-    action. The ledger is never written by this check.
+    action. The ledger is never written by this check. A ledger effect, a binding class or a
+    write-run citation that disagrees with the action declaration or the write-run register is
+    refused by name.
     """
     failures = validate_bindings(document)
+    if declared_effects is None:
+        declared_effects = declared_action_effects(root)
+    failures.extend(effect_disagreements(ledger, declared_effects))
+    failures.extend(unclassified_declared_actions(ledger, declared_effects, document, root))
+    runs_entries = load_write_runs(root) if write_runs is None else write_run_entries(write_runs)
+    if runs_entries is not None:
+        failures.extend(write_run_disagreements(ledger, runs_entries))
     bindings = document.get("bindings") if isinstance(document.get("bindings"), dict) else {}
     residuals = document.get("residuals") if isinstance(document.get("residuals"), dict) else {}
     live_probes = document.get("live_probes") if isinstance(document.get("live_probes"), dict) else {}
@@ -1511,11 +1789,28 @@ def check_writes(ledger: dict, document: dict, root: pathlib.Path) -> tuple[list
     for row in ledger.get("rows", []):
         if row.get("kind") != "action":
             continue
-        detail = (row.get("evidence") or {}).get("detail")
-        action_effects[row.get("subject", "")] = (
-            detail.get("effect") if isinstance(detail, dict) else None
-        )
+        action_effects[row_action_subject(row)] = evidence_effect(row)
     measured = {name: effect for name, effect in action_effects.items() if effect in WRITE_CLASSES}
+    for section, entries in (
+        ("binding", bindings),
+        ("residual", residuals),
+        ("live probe", live_probes),
+    ):
+        for name in sorted(entries):
+            entry = entries[name]
+            if not isinstance(entry, dict):
+                continue
+            entry_class = entry.get("class")
+            declared_effect = declared_effects.get(name)
+            if (
+                declared_effect in WRITE_CLASSES
+                and entry_class in WRITE_CLASSES
+                and entry_class != declared_effect
+            ):
+                failures.append(
+                    f"action:{name}: {section} class {entry_class!r} disagrees with the declared "
+                    f"effect {declared_effect!r}"
+                )
     for name in sorted(set(bindings) & set(residuals)):
         failures.append(f"action:{name}: both bound and residual; a claim is one or the other")
     for name in sorted(set(live_probes) & set(bindings)):
@@ -1669,6 +1964,7 @@ def record_runs(
     evidence_path: pathlib.Path,
     now: str | None = None,
     log_source=None,
+    declared_effects: dict[str, str] | None = None,
 ) -> tuple[int, int, int, list[str]]:
     """WRITE.3/WRITE.4: one recorded run proves one bound action; a failed run is FALSE.
 
@@ -1679,8 +1975,15 @@ def record_runs(
     live `gh run view --log`) and the test must appear PASS there; a typed `status` that the log
     does not carry, or that disagrees with it, is refused. Only then is a passed run PROVEN and a
     failed run FALSE (with its remediation issue). Nothing is written until every run is accepted.
+
+    The recorded `detail.effect` comes from the action's current declaration (when it names a
+    write class) and otherwise from the binding's class — never from the row's prior detail, which
+    may be a stale observation. A binding class that disagrees with a declared write-class effect
+    is refused rather than silently recorded.
     """
     failures = validate_bindings(document)
+    if declared_effects is None:
+        declared_effects = declared_action_effects(root)
     bindings = document.get("bindings") if isinstance(document.get("bindings"), dict) else {}
     if runs.get("schema") != 1:
         failures.append(f"runs schema is {runs.get('schema')!r}, expected 1")
@@ -1776,6 +2079,18 @@ def record_runs(
                     f"{label}: test {test!r} is not the test {bound_test!r} bound to action {name}"
                 )
                 continue
+            declared_effect = declared_effects.get(name)
+            binding_class = item.get("class")
+            if (
+                declared_effect in WRITE_CLASSES
+                and binding_class in WRITE_CLASSES
+                and binding_class != declared_effect
+            ):
+                failures.append(
+                    f"{label}: action {name}'s binding class {binding_class!r} disagrees with "
+                    f"the declared effect {declared_effect!r}"
+                )
+                continue
             resolves, detail = resolve_target(root, item.get("target", ""), name)
             if not resolves:
                 failures.append(
@@ -1787,8 +2102,7 @@ def record_runs(
             if row is None:
                 failures.append(f"{label}: action {name} is bound but the ledger has no row for it")
                 continue
-            detail = (row.get("evidence") or {}).get("detail")
-            effect = detail.get("effect") if isinstance(detail, dict) else None
+            effect = declared_effect if declared_effect in WRITE_CLASSES else binding_class
             row["verified_by"] = entry.get("runner") or "verify-claims --writes --record-runs"
             row["evidence"] = {
                 "probe_id": "write-run",
@@ -1798,7 +2112,7 @@ def record_runs(
                 "run_id": run_id,
                 "recorded_at": recorded_at,
                 "detail": {
-                    "effect": effect or item.get("class"),
+                    "effect": effect,
                     "target": item.get("target"),
                     "status": status,
                 },
@@ -2197,6 +2511,9 @@ RESOLVE = {    ("architecture.artifacts_get", "id"): ("architecture.artifacts_li
     ("cards.ledger_list", "card_id"): ("runs.list", {}, "card_id"),
     ("cards.spec_get", "card_id"): ("runs.list", {}, "card_id"),
     ("memory.recall", "card_id"): ("runs.list", {}, "card_id"),
+    # anchor_id — the compiled context manifest's first anchor kind is `run`, so a run id is a
+    # real anchor for the probe (#2997: context.manifest_get needs no input fixture gap).
+    ("context.manifest_get", "anchor_id"): ("runs.list", {}, "id"),
     # model_id — the tenant's model page.
     ("model_elements.list", "model_id"): ("models.list", {}, "id"),
     ("model_relationships.list", "model_id"): ("models.list", {}, "id"),
@@ -3739,7 +4056,17 @@ def evidence_time(evidence: pathlib.Path | None, recorded_at: str | None) -> str
 def record(ledger: dict, subject: str, verdict: str, evidence: pathlib.Path | None,
            verified_by: str, reason: str, remediation: str | None,
            recorded_at: str | None = None,
-           command: str = "", exit_code: int | None = None, revision: str = "") -> dict:
+           command: str = "", exit_code: int | None = None, revision: str = "",
+           declared_effects: dict[str, str] | None = None) -> dict:
+    """Record one observation on a row, refreshing its effect from the action declaration.
+
+    A write-run observation cannot survive a re-record: its run id, revision, test, sha256 hash,
+    status and target described a proof that is no longer this row's record. Recording a row
+    UNPROVEN through `--record` clears those stale write-run fields and refreshes
+    `evidence.detail.effect` from the action's `#[crate::action(...)]` declaration, so the
+    sanctioned route for downgrading a hand-injected or stale write row also corrects a stale
+    effect (and a row with no declaration keeps its prior effect or takes the caller's evidence).
+    """
     row = next((item for item in ledger["rows"] if item["id"] == subject), None)
     if row is None:
         raise ClaimError(f"{subject}: no such claim in the ledger")
@@ -3755,20 +4082,40 @@ def record(ledger: dict, subject: str, verdict: str, evidence: pathlib.Path | No
             "that owns a " + str(row.get("kind") or "claim") + " (--actions --live, --writes, "
             "--projects, --outputs --live, --screens --live, --instruments)"
         )
+    if declared_effects is None:
+        declared_effects = declared_action_effects(ROOT)
+    prior_evidence = row.get("evidence") if isinstance(row.get("evidence"), dict) else {}
+    prior_detail = prior_evidence.get("detail")
+    prior_probe = prior_evidence.get("probe_id")
     row["verdict"] = verdict
     row["reason"] = reason
     row["verified_by"] = verified_by
     row["remediation_issue"] = remediation
-    prior_detail = (row.get("evidence") or {}).get("detail")
+    detail: dict = {}
+    if isinstance(prior_detail, dict):
+        if prior_probe == "write-run":
+            # Keep only the effect from a write-run observation; its status and target described
+            # the cited run, which this new record does not rest on.
+            effect = prior_detail.get("effect")
+            if isinstance(effect, str) and effect:
+                detail["effect"] = effect
+        else:
+            # The sweep's measured detail is the ledger's offline class source for other probes.
+            detail = dict(prior_detail)
+    if row.get("kind") == "action":
+        declared_effect = declared_effects.get(row_action_subject(row))
+        if declared_effect in WRITE_CLASSES:
+            # The source declaration is authoritative: a re-record after an action's effect
+            # changed cannot keep the stale measured class.
+            detail["effect"] = declared_effect
     row["evidence"] = {
         "probe_id": subject,
         "sha256": sha256_file(evidence) if evidence is not None else None,
         "recorded_at": evidence_time(evidence, recorded_at),
         "file": str(evidence) if evidence is not None else None,
     }
-    if isinstance(prior_detail, dict):
-        # The sweep's measured effect is the ledger's offline class source; a re-record keeps it.
-        row["evidence"]["detail"] = prior_detail
+    if detail:
+        row["evidence"]["detail"] = detail
     return row
 
 
@@ -4590,6 +4937,50 @@ def self_test() -> None:
     assert parse_time("2026-12-09T10:00:00Z") == dt.datetime(
         2026, 12, 9, 10, tzinfo=dt.timezone.utc
     )
+    # #3382: publish is a proof class; a declared proof-class action with no measured effect is
+    # refused until the bindings map classifies it with the declared class.
+    declared_fixture = {"widgets.publish": "publish"}
+    unmeasured_fixture = {
+        "schema": SCHEMA,
+        "rows": [
+            {
+                "id": "action:widgets.publish",
+                "kind": "action",
+                "subject": "widgets.publish",
+                "verdict": "UNPROVEN",
+                "reason": "no probe",
+                "evidence": {"detail": {}},
+            }
+        ],
+    }
+    assert any(
+        "no binding or residual classification" in failure
+        for failure in unclassified_declared_actions(unmeasured_fixture, declared_fixture, {})
+    )
+    assert unclassified_declared_actions(
+        unmeasured_fixture,
+        declared_fixture,
+        {
+            "residuals": {
+                "widgets.publish": {
+                    "class": "publish",
+                    "reason": "owned gap",
+                    "owner": "programme owner",
+                    "review_at": "2027-01-12",
+                }
+            }
+        },
+    ) == []
+    stale_publish = {
+        "schema": SCHEMA,
+        "rows": [
+            {**unmeasured_fixture["rows"][0], "evidence": {"detail": {"effect": "write"}}}
+        ],
+    }
+    assert any(
+        "disagrees with the declared effect 'publish'" in failure
+        for failure in effect_disagreements(stale_publish, declared_fixture)
+    )
     print(
         "verify-claims: self-test OK — verdict rules, staleness, evidence, the Tier-A classes, "
         "the output gate rules, the approvals page envelope, the project receipt, receipts, "
@@ -5283,6 +5674,7 @@ def main() -> None:
         # effect is the offline class source; when the bindings file exists, its names widen the
         # set so a row re-recorded by --record cannot lose the class with its evidence.
         write_rows = {row["id"]: effect for row, effect in write_claim_rows(ledger)}
+        document: dict | None = None
         if BINDINGS.exists():
             try:
                 document = load_bindings(BINDINGS)
@@ -5300,7 +5692,9 @@ def main() -> None:
             if isinstance(live_probes, dict):
                 for name in live_probes:
                     write_rows.pop(f"action:{name}", None)
-        failures = check_rows(ledger, staleness=args.staleness, write_rows=write_rows, root=ROOT)
+        failures = check_rows(
+            ledger, staleness=args.staleness, write_rows=write_rows, root=ROOT, bindings=document
+        )
         # #2549: a silent prune is not an internal inconsistency. The published index is the
         # source of the output claim set; when it is available (the design pack, or
         # `--outputs-file`), a ledger that omits a published output is refused by id.

@@ -12,9 +12,11 @@
 //! sends a prepared request lives in `probe.rs` (the single declared transport module) and
 //! applies the destination policy and connect pinning.
 
+use conveyor_domain::TenantId;
 use serde_json::{Map, Value, json};
+use uuid::Uuid;
 
-use crate::invoke::ActionError;
+use crate::invoke::{ActionError, HandlerCtx, tenant_level_project_id};
 use crate::service_endpoint::service::{self, FormatDefinition};
 use crate::spec::FieldError;
 
@@ -77,6 +79,45 @@ pub struct ModelRegistration {
     pub model: Option<String>,
     /// The closed provider settings object.
     pub settings: Value,
+}
+
+/// The caller identity a direct model-gateway call carries on the wire.
+///
+/// The engine's external path (`invoke.rs`) stamps `X-Tenant-Id` on every tenant call and, for a
+/// billable (`captures_usage`) model call, also `X-Actor-Id` and the tenant-level `X-Project-Id`
+/// (billing's owner ruling for a project-less app). A direct transport that bypasses the engine
+/// (`produce::compose::ask`, `integrations::convert::convert`) builds one of these so the same
+/// attribution reaches inference-router instead of booking the cost event with no project.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ModelAttribution {
+    /// The caller's tenant.
+    pub tenant: TenantId,
+    /// The acting principal, when the transport knows one; `None` omits `X-Actor-Id`.
+    pub actor: Option<Uuid>,
+}
+
+impl ModelAttribution {
+    /// The attribution of a handler call: the caller's tenant and actor, with the tenant-level
+    /// project id derived from the tenant.
+    pub fn for_handler(ctx: &HandlerCtx) -> Self {
+        Self {
+            tenant: ctx.tenant,
+            actor: Some(ctx.actor_id),
+        }
+    }
+
+    /// Attribution for a call with a known tenant and no acting principal in hand.
+    pub fn for_tenant(tenant: TenantId) -> Self {
+        Self {
+            tenant,
+            actor: None,
+        }
+    }
+
+    /// The tenant-level project id sent as `X-Project-Id`.
+    pub fn project_id(&self) -> Uuid {
+        tenant_level_project_id(self.tenant)
+    }
 }
 
 /// What the provider answer means to the caller.
@@ -1168,17 +1209,21 @@ impl PreparedRequest {
 ///
 /// The engine path uses the same adapter functions inside its own invocation machinery so that
 /// idempotency, breaker, audit and ledger capture stay in one place; this convenience entry is
-/// for callers that only need the normalized provider answer.
+/// for callers that only need the normalized provider answer. `attribution` carries the same
+/// identity headers the engine's billable model-call path sends (`X-Tenant-Id`, optional
+/// `X-Actor-Id`, tenant-level `X-Project-Id`); `None` sends none of them.
 pub async fn complete(
     registration: &ModelRegistration,
     token: Option<&str>,
     input: &Value,
+    attribution: Option<&ModelAttribution>,
 ) -> Result<Value, GatewayError> {
     let prepared = prepare(registration, input)?;
     let response = crate::service_endpoint::probe::execute_prepared(
         &registration.destination_url,
         &prepared,
         token,
+        attribution,
     )
     .await?;
     finalize(&prepared, &response)

@@ -393,6 +393,10 @@ async fn end_types_admit_the_twenty_one_ends_with_their_tables() {
     for end in new_ends {
         assert!(END_TYPES.contains(&end), "{end} is admitted: {END_TYPES:?}");
     }
+    assert!(
+        END_TYPES.contains(&"architecture_contract"),
+        "architecture_contract is admitted: {END_TYPES:?}"
+    );
     for legacy in [
         "governed_asset",
         "card",

@@ -42,6 +42,10 @@ async fn fixture() -> (support::Pg, support::Seeded, support::Running) {
     conveyor_store::seed::catalogue(&pg.owner)
         .await
         .expect("the catalogue seed");
+    // WP-M6 (D3): blueprints/audits invoke decks.render, which enforces the approval-policy
+    // gate; this fixture admits it through an earned waiver (gate suite: deck_policy.rs).
+    support::allow_action(&pg, seeded.tenant, "decks.render").await;
+    support::allow_action(&pg, seeded.tenant, "produce.deck").await;
     let running = support::Running::start(&pg).await;
     (pg, seeded, running)
 }

@@ -81,8 +81,8 @@ Feature: the CRM facts are native and any governance gap is closed or dispositio
     And no external CRM is introduced
 ```
 
-Verify: `docs/plans/merqi/M6/reopen-decision.md` (to create) — M6.1
-Verify: `docs/plans/merqi/M6/gap-closure.md` (to create) — M6.2
+Verify: `docs/plans/merqi/M6/reopen-decision.md` — M6.1
+Verify: `docs/plans/merqi/M6/gap-closure.md` — M6.2
 Verify: `docs/plans/merqi/M1/disposition-register.md` and the M3/M4 acceptance evidence — M6.3
 
 ## Capabilities

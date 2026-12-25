@@ -83,19 +83,22 @@ Sensitivity and limits:
 
 ## Decision
 
-**OWNER DECISION: OPEN — no adopt/stop decision recorded.**
+**OWNER DECISION: ADOPT — owner georgiedekker, 2026-12-24.**
 
 | Field | Value |
 |---|---|
-| Owner | the delivery system's owner (pending; not recorded by this record) |
-| Date | — (pending) |
-| Decision | **OPEN** (adopt/stop not recorded) |
+| Owner | georgiedekker |
+| Date | 2026-12-24 |
+| Decision | **ADOPT** — the change stays |
 
-The kata never edits the instrument or prediction and never adopts itself; the owner records the
-adopt/stop decision after the window.
+The owner adopted the design-pack change on 2026-12-24: the conflict prediction passed
+(**6** conflicted pack paths before → **0** across the five window PRs). The pack-file clause of
+the pre-registered prediction (each PR head carries **0** pack files) did not hold — 253 pack
+files across 3 of 5 PRs — and is recorded as a measured outcome, not claimed as met. The
+instrument and prediction are unchanged.
 
 ## Status
 
-`@verify=CF-1215.1` — **BLOCKED**: the five-PR window is measured and recorded with the
-pre-registered instrument and prediction unchanged, but the owner's adopt/stop decision with owner
-and date is **OPEN** and not written by this record.
+`@verify=CF-1215.1` — **PASS**: the instrument and prediction are unchanged, the five window PRs
+are measured with their heads, conflicted pack-path counts and pack-file counts, and the owner's
+ADOPT decision with owner and date is recorded.

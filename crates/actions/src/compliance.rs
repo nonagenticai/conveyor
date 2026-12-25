@@ -3046,7 +3046,8 @@ pub struct CommitmentOut {
     pub title: String,
     /// The due date (UTC date).
     pub due_on: NaiveDate,
-    /// overdue | due_soon (within 30 days) | upcoming.
+    /// overdue | due_soon (within 30 days) | upcoming | completed (a completed review-calendar
+    /// row stays readable in the tenant).
     pub status: String,
 }
 
@@ -3751,6 +3752,19 @@ async fn governance_dashboard(
     )
     .await
     .map_err(|error| compliance_error(error, ctx.action))?;
+    // The stored waiver/PDCA review calendar, in the same scope. A waiver that carries a
+    // calendar row contributes its calendar entry to the commitments instead of the bare
+    // reassessment date, so the calendar's PDCA stage is readable in the tenant.
+    let calendar_records = store::architecture::list_review_calendar_tx(
+        &mut *tx,
+        ctx.tenant,
+        scope_project,
+        scope_programme,
+    )
+    .await
+    .map_err(|error| crate::architecture::architecture_error_for_compliance(error, ctx.action))?;
+    let calendar_waiver_ids: BTreeSet<Uuid> =
+        calendar_records.iter().map(|row| row.waiver_id).collect();
     let mut waiver_active = 0i64;
     let mut waiver_expiring = 0i64;
     let mut waiver_expired = 0i64;
@@ -3830,7 +3844,7 @@ async fn governance_dashboard(
         }
     }
     for record in &waiver_records {
-        if exception_is_live(&record.status) {
+        if exception_is_live(&record.status) && !calendar_waiver_ids.contains(&record.id) {
             let due_on = record.reassessment_at.date_naive();
             commitments.push(CommitmentOut {
                 kind: "waiver_reassessment".to_owned(),
@@ -3841,6 +3855,24 @@ async fn governance_dashboard(
                 status: commitment_state(due_on, today).to_owned(),
             });
         }
+    }
+    for record in &calendar_records {
+        let due_on = record.next_review_at.date_naive();
+        // Completed rows stay readable in the tenant (the served review calendar); cancelled
+        // rows are not commitments.
+        let status = match record.status.as_str() {
+            "scheduled" | "active" => commitment_state(due_on, today).to_owned(),
+            "completed" => "completed".to_owned(),
+            _ => continue,
+        };
+        commitments.push(CommitmentOut {
+            kind: "waiver_reassessment".to_owned(),
+            subject_kind: "review_calendar".to_owned(),
+            subject_id: record.id.to_string(),
+            title: format!("{} [{}]", record.reason, record.pdca_stage),
+            due_on,
+            status,
+        });
     }
     for record in &exceptions {
         if exception_is_live(&record.status) {
@@ -3987,7 +4019,8 @@ async fn governance_dashboard(
         match item.status.as_str() {
             "overdue" => commitment_overdue += 1,
             "due_soon" => commitment_due_soon += 1,
-            _ => commitment_upcoming += 1,
+            "upcoming" => commitment_upcoming += 1,
+            _ => {}
         }
     }
     let commitments_section = CommitmentsSectionOut {

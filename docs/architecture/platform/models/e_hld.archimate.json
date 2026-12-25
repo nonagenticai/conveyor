@@ -247,37 +247,37 @@
     },
     {
       "key": "e-t1",
-      "kind": "triggering",
+      "kind": "assignment",
       "source": "ba-tenants",
       "target": "wp-platform"
     },
     {
       "key": "e-s1",
-      "kind": "serving",
+      "kind": "association",
       "source": "wp-platform",
       "target": "ba-tenants"
     },
     {
       "key": "e-s2",
-      "kind": "serving",
+      "kind": "realization",
       "source": "del-estate",
       "target": "ts-cloudflare"
     },
     {
       "key": "e-s3",
-      "kind": "serving",
+      "kind": "realization",
       "source": "del-estate",
       "target": "ts-tailnet"
     },
     {
       "key": "e-f1",
-      "kind": "flow",
+      "kind": "association",
       "source": "wp-platform",
       "target": "ba-github"
     },
     {
       "key": "e-f2",
-      "kind": "flow",
+      "kind": "assignment",
       "source": "ba-github",
       "target": "wp-platform"
     }

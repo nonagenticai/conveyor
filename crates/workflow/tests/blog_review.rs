@@ -15,8 +15,9 @@ use conveyor_blog::{
 };
 use conveyor_domain::template::{StepOutcome, TemplateCtx};
 use conveyor_workflow::blog_review::{
-    EDITOR_SYSTEM, FIXER_SYSTEM, ReviewConvergeIn, ReviewPlanIn, SENTENCE_CAP, VERIFIER_SYSTEM,
-    VERIFIER_USER, agent_node_ids, review_converge, review_definition, review_plan,
+    EDITOR_SYSTEM, FIX_TARGET_CAP, FIXER_SYSTEM, ReviewConvergeIn, ReviewPlanIn, SENTENCE_CAP,
+    VERIFIER_SYSTEM, VERIFIER_USER, agent_node_ids, review_converge, review_definition,
+    review_plan,
 };
 use conveyor_workflow::definition::{Definition, EdgeWhen, NodeKindTag};
 use conveyor_workflow::engine::{Engine, NodeOutcome, RecordedStep, RunStatus};
@@ -102,6 +103,22 @@ fn drive(writer_run: &str, verifier_run: &str, pass_at: Option<u32>) -> Driven {
             id if id.starts_with("render_clean") => {
                 engine.succeeded(&definition, id, None).expect("advance")
             }
+            id if id.starts_with("fixloop") => engine
+                .succeeded(
+                    &definition,
+                    id,
+                    Some(NodeOutcome::LoopItems(vec![json!({
+                        "beat": "transfer",
+                        "beat_text": "the transfer beat",
+                        "dossier_slice": "slice-transfer",
+                        "slice_document_id": "slice-transfer",
+                        "source": "editor_row",
+                        "evidence": "the transfer sentence was judged",
+                        "reason": "the editor failed the transfer row",
+                        "failures_text": "- [editor_row] the transfer sentence was judged"
+                    })])),
+                )
+                .expect("advance"),
             id if id.starts_with("target") || id.starts_with("editor") => {
                 engine.succeeded(&definition, id, None).expect("advance")
             }
@@ -245,7 +262,8 @@ fn b06_4_recheck_is_bounded_through_the_workflow() {
         );
     }
     // R08 adds the per-sentence verifier fan-out, capped at SENTENCE_CAP; the fixed article is
-    // re-verified by the same fan-out on each attempt. The fixer bound stays structural: there is
+    // re-verified by the same fan-out on each attempt. Each fix round also has one bounded
+    // per-beat target loop (FIX_TARGET_CAP), while the attempt bound stays structural: there is
     // still no fix/apply/recheck loop and no fourth attempt.
     let loops: Vec<_> = definition
         .nodes
@@ -257,15 +275,34 @@ fn b06_4_recheck_is_bounded_through_the_workflow() {
             .iter()
             .map(|node| node.id.as_str())
             .collect::<Vec<_>>(),
-        vec!["sentences", "sentences1", "sentences2", "sentences3"],
-        "the initial and per-attempt sentence loops exist"
+        vec![
+            "sentences",
+            "fixloop1",
+            "sentences1",
+            "fixloop2",
+            "sentences2",
+            "fixloop3",
+            "sentences3"
+        ],
+        "the sentence and per-beat fixer loops exist in graph order"
     );
-    assert!(
-        loops
-            .iter()
-            .all(|node| node.max_iterations == Some(SENTENCE_CAP)),
-        "every sentence loop keeps the sentence ceiling"
-    );
+    for loop_node in &loops {
+        if loop_node.id.starts_with("sentences") {
+            assert_eq!(
+                loop_node.max_iterations,
+                Some(SENTENCE_CAP),
+                "{} keeps the sentence ceiling",
+                loop_node.id
+            );
+        } else {
+            assert_eq!(
+                loop_node.max_iterations,
+                Some(FIX_TARGET_CAP),
+                "{} keeps the beat-target ceiling",
+                loop_node.id
+            );
+        }
+    }
 }
 
 /// The gate nodes are wired to the review-gate actions, and the editor/fixer nodes are agents.
@@ -386,6 +423,52 @@ fn the_review_graph_wires_the_gate_actions() {
                 "target1 derives from the initial convergence: {target_input}"
             );
         }
+        let fixloop = definition
+            .node(&format!("fixloop{attempt}"))
+            .expect("the per-attempt per-beat fixer loop exists");
+        assert_eq!(fixloop.kind, NodeKindTag::Loop);
+        assert_eq!(fixloop.max_iterations, Some(FIX_TARGET_CAP));
+        assert_eq!(
+            fixloop.items,
+            Some(json!(format!(
+                "{{{{nodes.target{attempt}.output.targets}}}}"
+            ))),
+            "fixloop{attempt} iterates the derived targets"
+        );
+        assert!(
+            definition.edges.iter().any(|edge| {
+                edge.from == format!("target{attempt}")
+                    && edge.to == format!("fixloop{attempt}")
+                    && edge.when.is_none()
+            }),
+            "target{attempt} enters fixloop{attempt}"
+        );
+        assert!(definition.edges.iter().any(|edge| {
+            edge.from == format!("fixloop{attempt}")
+                && edge.to == format!("fix{attempt}")
+                && edge.when == Some(EdgeWhen::Each)
+        }));
+        assert!(definition.edges.iter().any(|edge| {
+            edge.from == format!("fix{attempt}")
+                && edge.to == format!("fixloop{attempt}")
+                && edge.when.is_none()
+        }));
+        assert!(definition.edges.iter().any(|edge| {
+            edge.from == format!("fixloop{attempt}")
+                && edge.to == format!("apply{attempt}")
+                && edge.when == Some(EdgeWhen::Done)
+        }));
+        let apply_input = serde_json::to_string(
+            &definition
+                .node(&format!("apply{attempt}"))
+                .expect("the apply node exists")
+                .input_template,
+        )
+        .expect("apply input json");
+        assert!(
+            apply_input.contains(&format!("loops.fixloop{attempt}.outputs")),
+            "apply{attempt} applies the loop's per-beat fixer outputs: {apply_input}"
+        );
         assert_eq!(action_of(&format!("apply{attempt}")), "blog.review_fix");
         assert_eq!(action_of(&format!("render{attempt}")), "blog.render");
         assert_eq!(action_of(&format!("check{attempt}")), "blog.check");
@@ -504,12 +587,14 @@ fn the_review_graph_wires_the_gate_actions() {
                 .input_template,
         )
         .expect("input json");
+        let item = format!("loops.fixloop{attempt}.item");
         assert!(
-            fix_input.contains(&format!("nodes.target{attempt}.output.beat"))
-                && fix_input.contains(&format!("nodes.target{attempt}.output.beat_text"))
-                && fix_input.contains(&format!("nodes.target{attempt}.output.evidence"))
-                && fix_input.contains(&format!("nodes.target{attempt}.output.reason"))
-                && fix_input.contains(&format!("nodes.target{attempt}.output.dossier_slice"))
+            fix_input.contains(&format!("{item}.beat"))
+                && fix_input.contains(&format!("{item}.beat_text"))
+                && fix_input.contains(&format!("{item}.evidence"))
+                && fix_input.contains(&format!("{item}.reason"))
+                && fix_input.contains(&format!("{item}.dossier_slice"))
+                && fix_input.contains(&format!("{item}.failures_text"))
                 && !fix_input.contains("run.inputs.dossier_slice")
                 && !fix_input.contains("run.inputs.failing_beat")
                 && !fix_input.contains("dossier_toml"),
@@ -997,15 +1082,25 @@ fn drive_convergence_review(fix_succeeds: bool) -> ConvergenceRun {
                             .cloned()
                             .expect("the failing sentence occurs in a beat");
                         let beat_text = sections.beats.get(&beat).cloned().unwrap_or_default();
-                        let output = json!({
+                        let failures_text =
+                            format!("- [convergence] {sentence}\n  reason: {reason}");
+                        let target = json!({
                             "beat": beat,
                             "beat_text": beat_text,
                             "dossier_slice": format!("slice body for {beat}"),
                             "slice_document_id": "doc-slice",
                             "source": "convergence",
-                            "evidence": sentence,
-                            "reason": reason
+                            "evidence": sentence.clone(),
+                            "reason": reason.clone(),
+                            "failures": [{
+                                "source": "convergence",
+                                "evidence": sentence,
+                                "reason": reason
+                            }],
+                            "failures_text": failures_text
                         });
+                        let mut output = target.clone();
+                        output["targets"] = json!([target]);
                         run.target_outputs.insert(id.to_owned(), output.clone());
                         Ok(output)
                     }
@@ -1046,16 +1141,42 @@ fn drive_convergence_review(fix_succeeds: bool) -> ConvergenceRun {
                         let sections: ArticleSections =
                             serde_json::from_value(request.input["sections"].clone())
                                 .expect("apply sections");
-                        let fixer: FixerRequest = match &request.input["request"] {
-                            Value::String(text) => {
-                                serde_json::from_str(text).expect("fixer JSON text")
+                        let requests = request.input["requests"]
+                            .as_array()
+                            .expect("the apply input carries the per-beat requests array");
+                        let mut next = sections.clone();
+                        let mut requested_beats = Vec::new();
+                        for raw in requests {
+                            let value = match raw.get("output") {
+                                Some(inner) => inner.clone(),
+                                None => raw.clone(),
+                            };
+                            let fixer: FixerRequest = match value {
+                                Value::String(text) => {
+                                    serde_json::from_str(&text).expect("fixer JSON text")
+                                }
+                                other => serde_json::from_value(other).expect("FixerRequest"),
+                            };
+                            if !requested_beats.contains(&fixer.failing_beat) {
+                                requested_beats.push(fixer.failing_beat.clone());
                             }
-                            other => serde_json::from_value(other.clone()).expect("FixerRequest"),
-                        };
-                        let next = apply_fixer(&sections, &fixer).expect("known beat");
+                            next = apply_fixer(&next, &fixer).expect("known beat");
+                        }
                         let changed = changed_beats(&sections, &next);
+                        let unchanged_beats: Vec<String> = requested_beats
+                            .iter()
+                            .filter(|beat| sections.beats.get(*beat) == next.beats.get(*beat))
+                            .cloned()
+                            .collect();
+                        let progressed = !changed.is_empty();
                         run.changed_beats.push((id.to_owned(), changed.clone()));
-                        Ok(json!({"sections": next, "changed_beats": changed}))
+                        Ok(json!({
+                            "sections": next,
+                            "changed_beats": changed,
+                            "unchanged_beats": unchanged_beats,
+                            "requested_beats": requested_beats,
+                            "progressed": progressed
+                        }))
                     }
                     id if id.starts_with("render") => {
                         run.render_inputs
@@ -1493,18 +1614,18 @@ fn review_prompts_require_declared_source_citation_and_fixer_repair() {
         );
         assert_eq!(user, expected_prefix, "{id} user prompt matches v11");
     }
-    for (id, target, attempt) in [
-        ("fix1", "target1", 1),
-        ("fix2", "target2", 2),
-        ("fix3", "target3", 3),
+    for (id, loop_id, attempt) in [
+        ("fix1", "fixloop1", 1),
+        ("fix2", "fixloop2", 2),
+        ("fix3", "fixloop3", 3),
     ] {
         assert_eq!(system_of(id), FIXER_SYSTEM, "{id} carries FIXER_SYSTEM");
         let user = user_of(id);
         assert!(
             user.starts_with(&format!(
-                "Attempt {attempt}/3. Failing beat: {{{{nodes.{target}.output.beat}}}}. Current beat text: {{{{nodes.{target}.output.beat_text}}}}. Failure source: {{{{nodes.{target}.output.source}}}}. Failing evidence: {{{{nodes.{target}.output.evidence}}}}. Reason: {{{{nodes.{target}.output.reason}}}}. Dossier slice: {{{{nodes.{target}.output.dossier_slice}}}}."
+                "Attempt {attempt}/3. Failing beat: {{{{loops.{loop_id}.item.beat}}}}. Current beat text: {{{{loops.{loop_id}.item.beat_text}}}}. Failure source: {{{{loops.{loop_id}.item.source}}}}. Failing evidence: {{{{loops.{loop_id}.item.evidence}}}}. Reason: {{{{loops.{loop_id}.item.reason}}}}. Dossier slice: {{{{loops.{loop_id}.item.dossier_slice}}}}. All failures recorded for this beat: {{{{loops.{loop_id}.item.failures_text}}}}."
             )),
-            "{id} user prompt binds attempt {attempt}/{target}: {user}"
+            "{id} user prompt binds attempt {attempt}/{loop_id}: {user}"
         );
         for marker in [
             "If Failure source is check_finding or the Failing evidence names a declared source that is never cited, your replacement MUST include that source's \\{{cite:<source-id>, <locator>}} marker from the Dossier slice (e.g. \\{{cite:imai-gemba-kaizen, §2 The stream}}); rewording prose without a cite marker does not fix the finding.",

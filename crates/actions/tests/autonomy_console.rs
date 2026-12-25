@@ -13,7 +13,7 @@
 //! Automatic into Approval, names `halt`, and writes exactly one `authority.halt_set`
 //! invocation and audit row.
 //! @verify=U2-CONSOLE.5 `two_tenants_different_modes_and_operations_visible_to_a`: two tenants
-//! resolve different modes; tenant A's nine domains include `operations`.
+//! resolve different modes; tenant A's seven default domains include `organisation_governance`.
 //! @verify=U2-CONSOLE.6 `a_cannot_read_b_or_c_console_data`: tenant A cannot read B's or C's
 //! capabilities, domains, approvals, audit rows or autonomy reads.
 //! @verify=U2-CONSOLE.7 `provisioning_three_tenants_twice_is_idempotent`: C, A and B are
@@ -470,7 +470,7 @@ async fn halt_collapses_automatic_and_writes_one_audit_row() {
     assert_eq!(audits, 1, "exactly one authority.halt_set audit row");
 }
 
-/// Two tenants resolve different modes, and tenant A sees the `operations` domain.
+/// Two tenants resolve different modes, and tenant A sees the `organisation_governance` domain.
 #[tokio::test]
 async fn two_tenants_different_modes_and_operations_visible_to_a() {
     let pg = support::Pg::fresh().await;
@@ -509,36 +509,39 @@ async fn two_tenants_different_modes_and_operations_visible_to_a() {
         "two tenants resolve different modes"
     );
 
-    // operations is visible to tenant A (D12 ruling 16): all nine domains, operations included,
-    // and the operations starter capability sits in that domain.
+    // organisation_governance is visible to tenant A: all seven default domains, including it,
+    // and the operations_governance starter capability sits in that domain (C-U1).
     let domains = call(&pg, &a, "capability_domains.list", json!({}))
         .await
         .expect("capability_domains.list (A)");
     let codes = domain_codes(&domains);
     let expected: BTreeSet<String> = [
-        "content",
-        "website",
-        "marketing",
-        "sales_crm",
-        "fulfilment",
-        "conversation",
-        "research",
-        "money",
-        "operations",
+        "strategy_architecture",
+        "programme_benefits",
+        "organisation_governance",
+        "delivery_operations",
+        "market_content",
+        "measurement_data",
+        "platform_tools",
     ]
     .into_iter()
     .map(str::to_owned)
     .collect();
-    assert_eq!(codes, expected, "tenant A sees the nine domains: {domains}");
+    assert_eq!(
+        codes, expected,
+        "tenant A sees the seven default domains: {domains}"
+    );
 
-    let operations_domain_id = domains
+    let governance_domain_id = domains
         .as_array()
         .expect("domains array")
         .iter()
-        .find(|domain| domain.get("code").and_then(Value::as_str) == Some("operations"))
+        .find(|domain| {
+            domain.get("code").and_then(Value::as_str) == Some("organisation_governance")
+        })
         .and_then(|domain| domain.get("id").and_then(Value::as_str))
-        .expect("the operations domain id");
-    let operations_capability = call(
+        .expect("the organisation_governance domain id");
+    let governance_capability = call(
         &pg,
         &a,
         "capabilities.get",
@@ -547,9 +550,24 @@ async fn two_tenants_different_modes_and_operations_visible_to_a() {
     .await
     .expect("capabilities.get operations_governance");
     assert_eq!(
-        operations_capability["domain_id"].as_str(),
-        Some(operations_domain_id),
-        "the operations capability is visible in the operations domain: {operations_capability}"
+        governance_capability["domain_id"].as_str(),
+        Some(governance_domain_id),
+        "the operations_governance starter sits in organisation_governance: {governance_capability}"
+    );
+    let content_capability = call(&pg, &a, "capabilities.get", json!({ "code": "content" }))
+        .await
+        .expect("capabilities.get content");
+    let market_domain_id = domains
+        .as_array()
+        .expect("domains array")
+        .iter()
+        .find(|domain| domain.get("code").and_then(Value::as_str) == Some("market_content"))
+        .and_then(|domain| domain.get("id").and_then(Value::as_str))
+        .expect("the market_content domain id");
+    assert_eq!(
+        content_capability["domain_id"].as_str(),
+        Some(market_domain_id),
+        "the content starter maps to market_content: {content_capability}"
     );
 
     // Cross-tenant capability reads are not found, not hidden.
@@ -646,7 +664,7 @@ async fn a_cannot_read_b_or_c_console_data() {
         );
     }
 
-    // Domains are tenant rows too: A sees its nine and none of B's or C's ids.
+    // Domains are tenant rows too: A sees its seven and none of B's or C's ids.
     let domains_a = call(&pg, &a, "capability_domains.list", json!({}))
         .await
         .expect("capability_domains.list (A)");
@@ -751,7 +769,7 @@ async fn provisioning_three_tenants_twice_is_idempotent() {
     for first in [&first_c, &first_a, &first_b] {
         assert!(first.licence_active, "the entitlement is active");
         assert!(first.licence_secret_created, "the bearer is sealed once");
-        assert_eq!(first.domains, 9, "nine domains are ensured");
+        assert_eq!(first.domains, 7, "seven default domains are ensured");
         assert_eq!(first.created_capabilities, starters);
         assert_eq!(first.total_capabilities, starters);
     }
@@ -777,7 +795,7 @@ async fn provisioning_three_tenants_twice_is_idempotent() {
             "a second run seals no second secret"
         );
         assert_eq!(second.total_capabilities, starters);
-        assert_eq!(second.domains, 9);
+        assert_eq!(second.domains, 7);
         assert!(!second.created_admin, "the admin human row already exists");
     }
 
@@ -816,7 +834,7 @@ async fn provisioning_three_tenants_twice_is_idempotent() {
     .fetch_one(&pg.super_pool)
     .await
     .expect("domain count");
-    assert_eq!(domain_count, 27, "nine domains each, no duplicates");
+    assert_eq!(domain_count, 21, "seven domains each, no duplicates");
 
     let capability_count: i64 =
         sqlx::query_scalar("SELECT count(*)::bigint FROM capability WHERE tenant_id = ANY($1)")
@@ -908,13 +926,21 @@ async fn provisioning_three_tenants_twice_is_idempotent() {
     // ── RLS from both sides ────────────────────────────────────────────────────────────────
     // Superuser bypasses RLS (the positive control), the schema owner sees zero rows unscoped
     // (FORCE RLS), and the runtime role scoped to A sees A's rows only and cannot forge B's.
+    // Migration 0232 seeds the seven defaults for every tenant row, including the system
+    // `kata` tenant from 0113 — the superuser total is seven per tenant row (the three
+    // provisioned tenants plus any pre-existing system tenant).
+    let tenant_rows: i64 = sqlx::query_scalar("SELECT count(*)::bigint FROM tenant")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("tenant count");
     let super_domains: i64 = sqlx::query_scalar("SELECT count(*)::bigint FROM capability_domain")
         .fetch_one(&pg.super_pool)
         .await
         .expect("superuser domain count");
     assert_eq!(
-        super_domains, 27,
-        "superuser sees all three tenants' domains"
+        super_domains,
+        tenant_rows * 7,
+        "superuser sees seven default domains for every tenant row"
     );
     let super_caps: i64 = sqlx::query_scalar("SELECT count(*)::bigint FROM capability")
         .fetch_one(&pg.super_pool)
@@ -957,8 +983,8 @@ async fn provisioning_three_tenants_twice_is_idempotent() {
     .await
     .expect("foreign domain count as A");
     assert_eq!(
-        a_domains, 9,
-        "runtime scoped to A sees only A's nine domains"
+        a_domains, 7,
+        "runtime scoped to A sees only A's seven domains"
     );
     assert_eq!(
         a_caps, starters as i64,

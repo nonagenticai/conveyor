@@ -1,0 +1,89 @@
+# merge-flow — a conflicted PR names its blocker, and a required-green PR enters the queue.
+#
+# WHY THIS EXISTS
+# ---------------
+# Two measured stalls on 2026-12-24 (#3549):
+#
+#  1. GitHub runs no `pull_request` workflow for a PR whose head conflicts with `main` (the merge
+#     ref cannot be built), so its nine required contexts read ABSENT rather than red and the PR
+#     looks pending forever (#3449, #3471, #3517 at head d4603cae9d). `scripts/ci/merge_flow.py`
+#     runs `git merge-tree` for every open PR, posts ONE comment per conflicted head naming the
+#     conflicted paths, and records a non-required `merge-conflict` check run (failure naming the
+#     conflict; success once the head is clean).
+#  2. A PR whose nine required contexts are green sits unarmed when no session runs
+#     `gh pr merge --auto` (#3525 head f8d8b8a5b6: `pr_state.py` verdict ready, autoMergeRequest
+#     null, mergeQueueEntry null). The same sweep reads `pr_state.py --json` per open PR and, for
+#     a PR whose verdict is `ready` and mergeable is `MERGEABLE`, calls `enqueuePullRequest` and
+#     verifies a non-null `mergeQueueEntry`. Required contexts only; a blocker or a conflict is
+#     never enqueued.
+#
+# INVARIANT: this workflow never merges a pull request, never approves a review, never pushes
+# and never labels. Its writes are one conflict comment per head, the non-required
+# `merge-conflict` check run, and the queue enqueue of a required-green head.
+#
+# WHY PUSH IS A TRIGGER, NOT ONLY THE CRON
+# ----------------------------------------
+# GitHub's `schedule` event is best-effort and this repository drops most of its fires (measured
+# 2026-11-17: no scheduled run on any workflow after 19:00Z; see delivery.yml). A merge to main is
+# also exactly when the queue and open PRs change, so `push: [main]` is the backstop that makes
+# the sweep actually run; the cron stays as the second net.
+
+# The default workflow token is read-only on this repo, so every write is granted per job, never
+# at workflow level.
+
+name: merge-flow
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Print the sweep plan and write nothing (the default)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: merge-flow
+  # Never cancel an in-flight sweep: the group is global, writes are idempotent but a cancelled
+  # run could stop halfway through a PR list. Queued runs wait (cancel-in-progress: false).
+  cancel-in-progress: false
+
+jobs:
+  merge-flow:
+    runs-on: arc-small
+    timeout-minutes: 20
+    permissions:
+      # contents: write — the merge-queue enqueue call (`enqueuePullRequest` in
+      # scripts/ci/merge_flow.py), same requirement queue-alarm.yml records for the same call.
+      contents: write
+      # checks: write — the non-required `merge-conflict` check run on the PR head.
+      checks: write
+      # pull-requests: write — the conflict comment on the PR and the merge-queue enqueue.
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Full history: `git merge-tree` needs the merge base between origin/main and the PR
+          # head ref fetched by merge_flow.py.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: merge-flow sweep
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          args=(--repo "$GITHUB_REPOSITORY")
+          if [ "${DRY_RUN:-false}" = "true" ]; then
+            args+=(--dry-run)
+          else
+            args+=(--apply)
+          fi
+          python3 scripts/ci/merge_flow.py "${args[@]}"

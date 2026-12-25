@@ -124,10 +124,13 @@ the call boundary in `crates/actions/src/process/call.rs` (`process.call` starts
    citation marker (`{{cite:<source-id>, § <heading>}}` or `{{cite:<source-id>, <capture URL>}}`
    for a secondary source, `ch. N, pp. X–Y` for a primary source; never `ch. N` for a secondary
    source); a file-path locator is converted to its `§ <heading>` form and a citation is never
-   dropped; a citation is attached to the sentence discussing that source's idea; a `{{claim:…}}`
-   marker is not a citation and does not satisfy the rule; an `origins` article meets the
-   commission word target inside the 1400–2200-word band; and prose carries no raw HTML or `<`/`>`
-   characters (the mandatory `PROSE FORMAT RULE` on both prompts).
+   dropped; **every** external/classical assertion sentence carries its own citation marker (one
+   citation at the start of a paragraph does not cover later sentences), and design-only or
+   requirement-only artefacts are stated with design/requirement attribution rather than
+   unattributed present-tense mechanism prose; a `{{claim:…}}` marker is not a citation and does
+   not satisfy the rule; an `origins` article meets the commission word target inside the
+   1400–2200-word band; and prose carries no raw HTML or `<`/`>` characters (the mandatory
+   `PROSE FORMAT RULE` on both prompts).
 6. `shape.guard` — tool `blog.check_shape`. Asserts the seven `<section id>`s in fixed order:
    `claim`, `classical`, `transfer`, `mechanism`, `evidence`, `frontier`, `action`; then a
    `questions` section of 3–5 Q&A pairs, each answer ≤60 words; and that `claim` is verbatim the

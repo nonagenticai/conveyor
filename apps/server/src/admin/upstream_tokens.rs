@@ -54,6 +54,8 @@ pub const IMAGE_GEN_TOKEN_SECRET: &str = "image_gen.token";
 pub const TTS_TOKEN_SECRET: &str = "tts.token";
 /// The sealed secret the service_endpoint `asr` row carries (`media.transcribe`).
 pub const ASR_TOKEN_SECRET: &str = "asr.token";
+/// The canonical sealed secret the `strata_ingest` row carries (`strata_ingest.token`).
+pub const STRATA_INGEST_TOKEN_SECRET: &str = "strata_ingest.token";
 /// The sealed secret the service_endpoint `vlm` row carries (`analyse.vision`).
 pub const VLM_TOKEN_SECRET: &str = "vlm.token";
 /// The sealed secret the service_endpoint `ocr` row carries (`analyse.ocr`).
@@ -75,9 +77,13 @@ pub enum UpstreamService {
     /// The strata retriever (`retrieval.query`); its licence gate accepts only `strata-rag`.
     ///
     /// This variant is retrieval-only, so it manages the canonical `strata_rag.token` row read
-    /// by `resolve_strata_dependency(..., StrataService::Rag, ...)`. The separate ingest
-    /// `strata_ingest.token` row is not managed here.
+    /// by `resolve_strata_dependency(..., StrataService::Rag, ...)`. The ingest
+    /// `strata_ingest.token` row is managed by [`UpstreamService::StrataIngest`].
     Strata,
+    /// The strata ingest service (`documents.ingest`, `strata_ingest` actions); bundle app
+    /// `strata-ingest`, sealed as the canonical `strata_ingest.token` row.
+    #[value(name = "strata_ingest")]
+    StrataIngest,
     /// The Lean prover (`lean4.check`, `lean4.elaborate`, `lean4.prove`).
     ///
     /// Its own app key and its own secret: the prover is a separate service with a separate
@@ -122,11 +128,12 @@ impl UpstreamService {
     /// The last four are the service_endpoint vocabulary's `tts`, `asr`, `vlm` and `ocr` keys:
     /// their sealed rows carry 365-day licence envelopes minted on the active `conveyor` licence,
     /// so the refresh must visit them before they expire silently.
-    pub const ALL: [UpstreamService; 10] = [
+    pub const ALL: [UpstreamService; 11] = [
         UpstreamService::Laya,
         UpstreamService::Inference,
         UpstreamService::Speech,
         UpstreamService::Strata,
+        UpstreamService::StrataIngest,
         UpstreamService::Lean4,
         UpstreamService::ImageGen,
         UpstreamService::Tts,
@@ -143,6 +150,7 @@ impl UpstreamService {
             Self::Inference => LLM_MEDIUM_TOKEN_SECRET,
             Self::Speech => SPEECH_TOKEN_SECRET,
             Self::Strata => STRATA_TOKEN_SECRET,
+            Self::StrataIngest => STRATA_INGEST_TOKEN_SECRET,
             Self::Lean4 => conveyor_actions::integrations::lean4::LEAN4_TOKEN_SECRET,
             Self::ImageGen => IMAGE_GEN_TOKEN_SECRET,
             Self::Tts => TTS_TOKEN_SECRET,
@@ -162,6 +170,7 @@ impl UpstreamService {
             Self::Inference => &[LLM_MEDIUM_TOKEN_SECRET],
             Self::Speech => &[SPEECH_TOKEN_SECRET],
             Self::Strata => &[STRATA_TOKEN_SECRET],
+            Self::StrataIngest => &[STRATA_INGEST_TOKEN_SECRET],
             Self::Lean4 => &[conveyor_actions::integrations::lean4::LEAN4_TOKEN_SECRET],
             Self::ImageGen => &[IMAGE_GEN_TOKEN_SECRET],
             Self::Tts => &[TTS_TOKEN_SECRET],
@@ -178,6 +187,7 @@ impl UpstreamService {
             Self::Inference => "inference-router",
             Self::Speech => "speech",
             Self::Strata => "strata-rag",
+            Self::StrataIngest => "strata-ingest",
             Self::Lean4 => "lean4-prover",
             Self::ImageGen | Self::Tts | Self::Asr | Self::Vlm | Self::Ocr => "conveyor",
         }
@@ -632,6 +642,12 @@ mod tests {
                 "strata-rag",
                 false,
             ),
+            (
+                UpstreamService::StrataIngest,
+                "strata_ingest.token",
+                "strata-ingest",
+                false,
+            ),
             (UpstreamService::Lean4, "lean4.token", "lean4-prover", false),
             (
                 UpstreamService::ImageGen,
@@ -651,7 +667,7 @@ mod tests {
         }
         // Every variant the refresh walks is in the table above: a new service cannot be added
         // to ALL and skipped by this check.
-        assert_eq!(UpstreamService::ALL.len(), 10);
+        assert_eq!(UpstreamService::ALL.len(), 11);
         assert_eq!(
             UpstreamService::ALL,
             [
@@ -659,6 +675,7 @@ mod tests {
                 UpstreamService::Inference,
                 UpstreamService::Speech,
                 UpstreamService::Strata,
+                UpstreamService::StrataIngest,
                 UpstreamService::Lean4,
                 UpstreamService::ImageGen,
                 UpstreamService::Tts,

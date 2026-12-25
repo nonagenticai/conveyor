@@ -2128,7 +2128,7 @@
         "label": "Open an improvement",
         "destructive": false
       },
-      "note": "There is no kata list read: an improvement is named by its id and opened through the action console (kata.get)."
+      "note": "The census reads coach.list and lessons.list; the game panel follows one Andon case through the coach queue into its linked Kata (kata.get), browses the Kata ledger through kata.list, and reads the tenant cord history (andon.history)."
     },
     {
       "path": "/execution",
@@ -2474,7 +2474,7 @@
         "label": "Open an improvement",
         "destructive": false
       },
-      "note": "There is no kata list read: an improvement is named by its id and opened through the action console (kata.get)."
+      "note": "The census reads coach.list and lessons.list; the game panel follows one Andon case through the coach queue into its linked Kata (kata.get), browses the Kata ledger through kata.list, and reads the tenant cord history (andon.history)."
     },
     {
       "path": "/jobs",
@@ -4209,7 +4209,7 @@
     {
       "path": "/projects/:project_id/wp/:card_id",
       "title": "Work package",
-      "lede": "One work package's L4 board: its §5.8 spec, derived progress, execution, child cards and architecture artefacts.",
+      "lede": "One work package's gallery: its story, acceptance scenarios, INVEST readiness, per-scenario evidence and live record links.",
       "level": 4,
       "reads": [
         {
@@ -4956,7 +4956,7 @@
     {
       "path": "/modes",
       "title": "Modes",
-      "lede": "Each capability's derived autonomy mode over the nine domains, with the stored ceiling and the change of a ceiling through its action sheet.",
+      "lede": "Each capability's derived autonomy mode over the seven domains, with the stored ceiling and the change of a ceiling through its action sheet.",
       "level": 1,
       "reads": [
         {
@@ -5288,6 +5288,427 @@
           ]
         }
       ]
+    },
+    {
+      "path": "/sales",
+      "title": "Sales pipeline & SDR",
+      "lede": "The conversational SDR policy, the lead handovers and the typed contact-company links from the served sdr.policy_get, lead.handover_list and contact.links reads; the console's Sales screen owns /sales.",
+      "level": 8,
+      "reads": [
+        {
+          "action": "sdr.policy_get",
+          "input": {},
+          "title": "SDR policy",
+          "columns": [
+            {
+              "label": "Policy key",
+              "key": "policy_key"
+            },
+            {
+              "label": "Threshold",
+              "key": "qualification_threshold"
+            },
+            {
+              "label": "Channels",
+              "key": "allowed_channels"
+            },
+            {
+              "label": "Criteria",
+              "key": "required_criteria"
+            },
+            {
+              "label": "No outbound send",
+              "key": "no_outbound_send"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            }
+          ]
+        },
+        {
+          "action": "lead.handover_list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Lead handovers",
+          "columns": [
+            {
+              "label": "Handover",
+              "key": "handover_id"
+            },
+            {
+              "label": "Card",
+              "key": "card_id"
+            },
+            {
+              "label": "Score",
+              "key": "score"
+            },
+            {
+              "label": "Band",
+              "key": "band"
+            },
+            {
+              "label": "Address",
+              "key": "address"
+            },
+            {
+              "label": "Owner",
+              "key": "owner_id"
+            },
+            {
+              "label": "Created",
+              "key": "created_at"
+            }
+          ]
+        },
+        {
+          "action": "contact.links",
+          "input": {
+            "limit": 50
+          },
+          "title": "Contact links",
+          "columns": [
+            {
+              "label": "Contact card",
+              "key": "contact_card_id"
+            },
+            {
+              "label": "Company card",
+              "key": "company_card_id"
+            },
+            {
+              "label": "Relation",
+              "key": "relation"
+            },
+            {
+              "label": "Role",
+              "key": "role_title"
+            },
+            {
+              "label": "Primary",
+              "key": "is_primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/marketing",
+      "title": "Marketing & GTM",
+      "lede": "Campaigns, lead handovers and the governed GTM engine (plans, cadences and loop runs) from the served campaign.*, gtm.* and lead.* reads; the console's Marketing & GTM screen owns /marketing.",
+      "level": 8,
+      "reads": [
+        {
+          "action": "campaign.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Campaigns",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Strategy set",
+              "key": "strategy_set.title"
+            },
+            {
+              "label": "Programme",
+              "key": "programme.name"
+            },
+            {
+              "label": "Captured",
+              "key": "lead_counts.captured"
+            },
+            {
+              "label": "Qualified",
+              "key": "lead_counts.qualified"
+            },
+            {
+              "label": "Handed over",
+              "key": "lead_counts.handed_over"
+            }
+          ]
+        },
+        {
+          "action": "gtm.plan_list",
+          "input": {
+            "limit": 50
+          },
+          "title": "GTM plans",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Subject",
+              "key": "subject"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Strategy set",
+              "key": "strategy_set_id"
+            },
+            {
+              "label": "Programme",
+              "key": "programme_id"
+            },
+            {
+              "label": "Project",
+              "key": "project_id"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            }
+          ]
+        },
+        {
+          "action": "gtm.cadence_list",
+          "input": {
+            "limit": 50
+          },
+          "title": "GTM cadences",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Plan",
+              "key": "plan_id"
+            },
+            {
+              "label": "Cron",
+              "key": "cron"
+            },
+            {
+              "label": "Enabled",
+              "key": "enabled"
+            },
+            {
+              "label": "Next run",
+              "key": "next_run_at"
+            },
+            {
+              "label": "Last run",
+              "key": "last_run_at"
+            }
+          ]
+        },
+        {
+          "action": "gtm.run_list",
+          "input": {
+            "limit": 50
+          },
+          "title": "GTM runs",
+          "columns": [
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Stage",
+              "key": "current_stage"
+            },
+            {
+              "label": "Procedure",
+              "key": "procedure_key"
+            },
+            {
+              "label": "Plan",
+              "key": "plan_id"
+            },
+            {
+              "label": "Campaign",
+              "key": "campaign_id"
+            },
+            {
+              "label": "Started",
+              "key": "started_at"
+            },
+            {
+              "label": "Completed",
+              "key": "completed_at"
+            }
+          ]
+        },
+        {
+          "action": "lead.handover_list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Lead handovers",
+          "columns": [
+            {
+              "label": "Handover",
+              "key": "handover_id"
+            },
+            {
+              "label": "Card",
+              "key": "card_id"
+            },
+            {
+              "label": "Score",
+              "key": "score"
+            },
+            {
+              "label": "Band",
+              "key": "band"
+            },
+            {
+              "label": "Address",
+              "key": "address"
+            },
+            {
+              "label": "Source",
+              "key": "source"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/strategy/business-model-canvas",
+      "title": "Business Model Canvas",
+      "lede": "The strategy room for the tenant's business model: the strategy set read from strategy.set_get and the architecture models from models.list that ground it.",
+      "level": 8,
+      "reads": [
+        {
+          "action": "models.list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Tenant architecture models",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Language",
+              "key": "language"
+            },
+            {
+              "label": "Version",
+              "key": "language_version"
+            },
+            {
+              "label": "Head revision",
+              "key": "head_revision"
+            }
+          ]
+        }
+      ],
+      "note": "strategy.set_get requires a chosen strategy set id (the screen offers an id lookup, and no strategy set list read exists at HEAD); the catalog lists the architecture models it anchors."
+    },
+    {
+      "path": "/strategy/operating-model",
+      "title": "Operating Model",
+      "lede": "The strategy room for the tenant's operating model: the strategy set read from strategy.set_get and the architecture models from models.list that ground it.",
+      "level": 8,
+      "reads": [
+        {
+          "action": "models.list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Tenant architecture models",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Language",
+              "key": "language"
+            },
+            {
+              "label": "Version",
+              "key": "language_version"
+            },
+            {
+              "label": "Head revision",
+              "key": "head_revision"
+            }
+          ]
+        }
+      ],
+      "note": "strategy.set_get requires a chosen strategy set id (the screen offers an id lookup, and no strategy set list read exists at HEAD); the catalog lists the architecture models that ground the operating model."
+    },
+    {
+      "path": "/strategy/go-to-market",
+      "title": "Go-To-Market",
+      "lede": "The strategy room for go-to-market: the strategy set read from strategy.set_get, the architecture models from models.list and the tenant's campaign anchors from campaign.list.",
+      "level": 8,
+      "reads": [
+        {
+          "action": "models.list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Tenant architecture models",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Language",
+              "key": "language"
+            },
+            {
+              "label": "Version",
+              "key": "language_version"
+            },
+            {
+              "label": "Head revision",
+              "key": "head_revision"
+            }
+          ]
+        },
+        {
+          "action": "campaign.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Campaign anchors",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Captured",
+              "key": "lead_counts.captured"
+            },
+            {
+              "label": "Qualified",
+              "key": "lead_counts.qualified"
+            },
+            {
+              "label": "Handed over",
+              "key": "lead_counts.handed_over"
+            }
+          ]
+        }
+      ],
+      "note": "strategy.set_get requires a chosen strategy set id (the screen offers an id lookup, and no strategy set list read exists at HEAD); the catalog lists the architecture models and the campaign anchors."
     }
   ]
 }

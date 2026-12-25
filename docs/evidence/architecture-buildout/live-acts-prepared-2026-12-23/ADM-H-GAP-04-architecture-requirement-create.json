@@ -1,0 +1,57 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.artifacts_create",
+  "subject_gap": "ADM-H-GAP-04",
+  "request": {
+    "phase_code": "h",
+    "plateau": "hld",
+    "artifact_kind": "catalog",
+    "title": "Conveyor — Architecture Requirements for CHG-01 (Phase H, HLD)",
+    "purpose": "Prepared Phase-H architecture requirements that accompany change unit CHG-01; prepared package content, not live rows.",
+    "scope": "Compliance-review coverage for live architecture_contract rows and the waiver reassessment calendar",
+    "stakeholders": [
+      "Architecture Board",
+      "Programme governance seats"
+    ],
+    "entries": [
+      {
+        "axis_a": "AR-01",
+        "axis_b": "",
+        "value": {
+          "requirement": "Every live architecture_contract row carries one recorded architecture_compliance_review level through architecture.reviews_record.",
+          "rationale": "Closes the recorded coverage gap G-07 (100 of 151 live contracts without a review).",
+          "status": "prepared — live-pending",
+          "source": "docs/plans/architecture/preliminary/governance-baseline.md §3; docs/plans/T9-architecture-capability.md §4.4; docs/SPEC_V2.md §8.1"
+        },
+        "position": 0
+      },
+      {
+        "axis_a": "AR-02",
+        "axis_b": "",
+        "value": {
+          "requirement": "Each active waiver has a stored reassessment calendar row (architecture_review_calendar) driven through the PDCA stages plan -> do -> check -> act.",
+          "rationale": "Waiver reassessment and the PDCA cycle are adopted under P-BA-06; the calendar table is migration 0280_waiver_review_calendar.sql.",
+          "status": "prepared — live-pending",
+          "source": "docs/plans/architecture/preliminary/governance-baseline.md §4; migrations/0280_waiver_review_calendar.sql"
+        },
+        "position": 1
+      }
+    ]
+  },
+  "proposed": [
+    {
+      "field": "project_id",
+      "placeholder": "PLACEHOLDER — live project id that owns the artefact (hint: programme architecture practice); resolve via projects.list; not invented"
+    },
+    {
+      "field": "artifact_type_id",
+      "placeholder": "PLACEHOLDER — artifact_type row id for seeded key 'architecture_requirement'; resolve via architecture.profile_get; not invented"
+    }
+  ],
+  "notes": "Prepared architecture.artifacts_create payload from docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_h.artefacts[1]. No live row, no approval and no content_hash is claimed. Live act: resolve the proposed ids (project_id, artifact_type_id; document_id and model/view hashes for a diagram) and call architecture.artifacts_create, then architecture.artifacts_approve by a distinct approver and Architecture Board decision (architecture.board_decide, subject_kind artifact) as prepared in this pack.",
+  "sources": [
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_h.artefacts[1]",
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md"
+  ]
+}

@@ -6,7 +6,8 @@
 //! order and the output target of every page and locale row, and `plan_sha` is the canonical
 //! snapshot hash. This action renders those targets as deterministic HTML carrying stable markers
 //! (a `conveyor-plan-sha` meta tag, the route and locale, one `<section data-kind=…>` per section)
-//! so a later `site.verify` can assert them on the live page.
+//! so a later `site.verify` can assert them on the live page. The `<html>` element carries
+//! `lang="<locale>"` and, for the right-to-left locales `ar` and `he`, `dir="rtl"` (WVE.5.3).
 //!
 //! It composes the existing Git Data transport (`crates/actions/src/integrations/github.rs`) once
 //! and **never merges**: the PR is the human gate. The branch is deterministic per site
@@ -26,6 +27,7 @@ use crate::integrations::github::{GitHub, GitHubError, RepoRef, TreeChange, git_
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::{FieldError, HandlerOutput};
 
+use super::locale::is_rtl;
 use super::plan::{PageIn, PropValue, SectionIn, SitePlanIn, SitePlanOut, plan};
 
 fn invalid(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
@@ -106,7 +108,8 @@ fn prop_value(value: &PropValue) -> (String, &'static str) {
 ///
 /// The markers are literal and stable: `conveyor-site`, `conveyor-plan-sha`, `conveyor-route`
 /// and `conveyor-locale` meta tags plus matching `<main>` data attributes, and one
-/// `<section data-kind="…">` per section in authored order.
+/// `<section data-kind="…">` per section in authored order. The `<html>` element carries the
+/// page locale as `lang` and `dir="rtl"` for the right-to-left locales `ar` and `he`.
 fn render_target(
     site: &str,
     plan_sha: &str,
@@ -123,7 +126,8 @@ fn render_target(
 
     let mut out = String::new();
     out.push_str("<!doctype html>\n");
-    out.push_str(&format!("<html lang=\"{locale_attr}\">\n"));
+    let dir_attr = if is_rtl(locale) { " dir=\"rtl\"" } else { "" };
+    out.push_str(&format!("<html lang=\"{locale_attr}\"{dir_attr}>\n"));
     out.push_str("<head>\n");
     out.push_str("<meta charset=\"utf-8\">\n");
     out.push_str(&format!("<title>{title_text}</title>\n"));

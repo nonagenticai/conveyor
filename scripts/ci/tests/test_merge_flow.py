@@ -1,0 +1,471 @@
+#!/usr/bin/env python3
+"""Acceptance tests for #3549 — scripts/ci/merge_flow.py and .github/workflows/merge-flow.yml.
+
+# @verify=MQFLOW.1 a conflicted head gets one comment and a failing named check, and a clean head turns it green
+# @verify=MQFLOW.2 a ready PR with a failing non-required check is enqueued once
+# @verify=MQFLOW.3 a red required context or a conflict is never enqueued; the report names each blocker
+
+Offline: a fake `gh` on PATH records every call and serves fixture JSON, and a real temp git repo
+(bare origin + checkout) is the merge-tree fixture. No network, no auth, no compile.
+
+Usage: python3 scripts/ci/tests/test_merge_flow.py [MQFLOW.1|MQFLOW.2|MQFLOW.3|all]
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+REPO = "nonagenticai/conveyor"
+REQUIRED = ["no-private-refs", "image", "secret-scan", "service-image", "walk-gate",
+            "web-gate", "design-pack", "checks-fast", "checks"]
+
+DESCRIPTIONS = {
+    "MQFLOW.1": "a conflicted head gets one comment and a failing named check; a clean head turns it green",
+    "MQFLOW.2": "a ready PR with a failing non-required preflight check is enqueued once",
+    "MQFLOW.3": "a red required context or a conflict is never enqueued; the report names each blocker",
+}
+
+FAKE_GH = r'''#!/usr/bin/env python3
+import json, os, re, sys
+
+STATE = os.environ["FAKE_GH_STATE"]
+CALLS = os.environ["FAKE_GH_CALLS"]
+
+
+def load():
+    with open(STATE) as f:
+        return json.load(f)
+
+
+def save(st):
+    with open(STATE, "w") as f:
+        json.dump(st, f, indent=1)
+
+
+def record(rec):
+    with open(CALLS, "a") as f:
+        f.write(json.dumps(rec) + "\n")
+
+
+def die(msg):
+    print("fake gh: " + msg, file=sys.stderr)
+    sys.exit(99)
+
+
+def flag(name, args):
+    if name in args:
+        i = args.index(name)
+        if i + 1 < len(args):
+            return args[i + 1]
+    for a in args:
+        if a.startswith(name + "="):
+            return a[len(name) + 1:]
+    return ""
+
+
+args = sys.argv[1:]
+
+if args[:1] == ["pr"]:
+    st = load()
+    sub = args[1] if len(args) > 1 else ""
+    if sub == "list":
+        record({"op": "list"})
+        print(json.dumps(st["prs"]))
+        sys.exit(0)
+    n = args[2]
+    if sub == "view":
+        fields = flag("--json", args)
+        record({"op": "view", "pr": n, "fields": fields})
+        if fields == "comments":
+            print(json.dumps({"comments": [{"body": b} for b in st["comments"].get(n, [])]}))
+        elif fields == "id":
+            print(json.dumps({"id": st.get("node_to_pr", {}).get(n, "PR_" + n)}))
+        else:
+            print(json.dumps(st["pr_view"][n]))
+        sys.exit(0)
+    if sub == "comment":
+        body = flag("--body", args)
+        if not body:
+            body = sys.stdin.read()
+        st.setdefault("comments", {}).setdefault(n, []).append(body)
+        save(st)
+        record({"op": "comment", "pr": n, "body": body})
+        print("https://github.com/%s/pull/%s#issuecomment-1" % (st["repo"], n))
+        sys.exit(0)
+    die("unsupported pr subcommand: %s" % sub)
+
+if args[:1] == ["api"]:
+    st = load()
+    method = flag("-X", args) or "GET"
+    stdin_payload = None
+    if "--input" in args:
+        raw = sys.stdin.read()
+        stdin_payload = json.loads(raw) if raw.strip() else {}
+    fields = {}
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a in ("-f", "-F") and i + 1 < len(args):
+            k, _, v = args[i + 1].partition("=")
+            fields[k] = v
+            i += 2
+            continue
+        i += 1
+    skip = False
+    path = ""
+    for a in args[1:]:
+        if skip:
+            skip = False
+            continue
+        if a in ("-X", "-f", "-F", "--input", "-H"):
+            skip = True
+            continue
+        if a.startswith("-"):
+            continue
+        path = a
+        break
+    repo = st["repo"]
+    if path == "graphql":
+        q = fields.get("query", "")
+        if "enqueuePullRequest" in q:
+            pr = st.get("node_to_pr", {}).get(fields.get("id", ""), "")
+            if not pr:
+                die("unknown pull request node: %r" % fields.get("id"))
+            record({"op": "enqueue", "pr": pr})
+            st.setdefault("queue", {})[pr] = {"position": 1, "state": "AWAITING_CHECKS"}
+            save(st)
+            print(json.dumps({"data": {"enqueuePullRequest": {
+                "mergeQueueEntry": st["queue"][pr]}}}))
+            sys.exit(0)
+        if "mergeQueueEntry" in q:
+            pr = str(fields.get("number", ""))
+            print(json.dumps({"data": {"repository": {"pullRequest": {
+                "id": "PR_" + pr,
+                "mergeQueueEntry": st.get("queue", {}).get(pr)}}}}))
+            sys.exit(0)
+        die("unsupported graphql query: " + q[:80])
+    m = re.match(r"^repos/[^/]+/[^/]+/commits/([0-9a-fA-F]+)/check-runs", path)
+    if m and method.upper() == "GET":
+        sha = m.group(1)
+        runs = st.setdefault("check_runs", {}).get(sha, [])
+        print(json.dumps({"total_count": len(runs), "check_runs": runs}))
+        sys.exit(0)
+    if path == "repos/%s/check-runs" % repo and method.upper() == "POST":
+        payload = stdin_payload or {}
+        nid = st.get("next_check_id", 5000)
+        st["next_check_id"] = nid + 1
+        out = payload.get("output") or {}
+        run = {"id": nid, "name": payload.get("name"),
+               "status": payload.get("status", "completed"),
+               "conclusion": payload.get("conclusion"),
+               "head_sha": payload.get("head_sha"), "output": out}
+        st.setdefault("check_runs", {}).setdefault(payload.get("head_sha", ""), []).append(run)
+        save(st)
+        record({"op": "create_check", "sha": payload.get("head_sha"), "name": run["name"],
+                "conclusion": run["conclusion"], "title": out.get("title", ""),
+                "summary": out.get("summary", "")})
+        print(json.dumps(run))
+        sys.exit(0)
+    if path == "repos/%s/rulesets" % repo and method.upper() == "GET":
+        print(json.dumps([{"id": st["ruleset"]["id"], "name": st["ruleset"]["name"]}]))
+        sys.exit(0)
+    if path == "repos/%s/rulesets/%s" % (repo, st["ruleset"]["id"]) and method.upper() == "GET":
+        print(json.dumps(st["ruleset"]))
+        sys.exit(0)
+    if path == "repos/%s/branches/main/protection" % repo and method.upper() == "GET":
+        print(json.dumps(st["protection"]))
+        sys.exit(0)
+    if path.startswith("repos/%s/compare/" % repo) and method.upper() == "GET":
+        print(json.dumps({"status": "ahead", "ahead_by": 1, "behind_by": 0}))
+        sys.exit(0)
+    die("unsupported api call: %s %s" % (method, path))
+
+die("unsupported gh call: " + " ".join(args))
+'''
+
+
+def git(cwd: Path, *args: str) -> str:
+    cp = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    if cp.returncode != 0:
+        raise RuntimeError(f"git {' '.join(args)} failed: {cp.stderr.strip()[:300]}")
+    return cp.stdout.strip()
+
+
+def build_git(tmp: Path) -> dict:
+    """A bare origin with main + refs/pull/<n>/head branches, and a checkout for merge-tree."""
+    origin = tmp / "origin.git"
+    work = tmp / "work"
+    git(tmp, "init", "-q", "--bare", str(origin))
+    git(tmp, "clone", "-q", str(origin), str(work))
+    git(work, "config", "user.email", "t@example.test")
+    git(work, "config", "user.name", "t")
+
+    def commit_and_push(ref: str, files: dict[str, str], msg: str, push: str) -> str:
+        for name, body in files.items():
+            (work / name).write_text(body)
+        git(work, "add", "-A")
+        git(work, "commit", "-q", "-m", msg)
+        sha = git(work, "rev-parse", "HEAD")
+        git(work, "push", "-q", "origin", f"{sha}:{push}")
+        return sha
+
+    git(work, "checkout", "-q", "-b", "main")
+    base = commit_and_push("main", {"a.txt": "base\n"}, "base", "refs/heads/main")
+    main_tip = commit_and_push("main", {"a.txt": "main\n"}, "main advance", "refs/heads/main")
+    git(origin, "symbolic-ref", "HEAD", "refs/heads/main")
+
+    git(work, "checkout", "-q", "-b", "conflict", base)
+    sha101 = commit_and_push("conflict", {"a.txt": "feat\n"}, "conflict", "refs/pull/101/head")
+
+    git(work, "checkout", "-q", "-b", "clean", main_tip)
+    sha202 = commit_and_push("clean", {"c.txt": "c\n"}, "clean", "refs/pull/202/head")
+
+    git(work, "checkout", "-q", "-b", "clean303", main_tip)
+    sha303 = commit_and_push("clean303", {"d.txt": "d\n"}, "clean303", "refs/pull/303/head")
+
+    git(work, "checkout", "-q", "-b", "conflict2", base)
+    sha304 = commit_and_push("conflict2", {"a.txt": "other\n"}, "conflict2", "refs/pull/304/head")
+
+    git(work, "checkout", "-q", "-b", "clean101", main_tip)
+    sha101b = commit_and_push("clean101", {"e.txt": "e\n"}, "clean101", "refs/pull/101/clean")
+
+    checkout = tmp / "checkout"
+    git(tmp, "clone", "-q", str(origin), str(checkout))
+    return {
+        "origin": origin, "work": work, "checkout": checkout, "base": base,
+        "main_tip": main_tip, "sha101": sha101, "sha202": sha202, "sha303": sha303,
+        "sha304": sha304, "sha101b": sha101b,
+    }
+
+
+def prl(n: int, sha: str, ref: str) -> dict:
+    return {"number": n, "headRefOid": sha, "headRefName": ref, "isDraft": False,
+            "isCrossRepository": False, "mergeable": "MERGEABLE"}
+
+
+def pr_view(sha: str, ref: str, mergeable: str = "MERGEABLE") -> dict:
+    return {"state": "OPEN", "mergeStateStatus": "CLEAN", "mergeable": mergeable,
+            "headRefOid": sha, "headRefName": ref, "baseRefName": "main",
+            "url": "https://github.com/%s/pull/1" % REPO, "title": "t",
+            "autoMergeRequest": None}
+
+
+def check_runs_for(sha: str, *, failing=(), pending=(), extra=()) -> list[dict]:
+    runs = []
+    rid = 1
+    for name in REQUIRED:
+        if name in pending:
+            status, conclusion = "in_progress", None
+        elif name in failing:
+            status, conclusion = "completed", "failure"
+        else:
+            status, conclusion = "completed", "success"
+        runs.append({"id": rid, "name": name, "status": status,
+                     "conclusion": conclusion, "head_sha": sha})
+        rid += 1
+    for name, conclusion in extra:
+        runs.append({"id": rid, "name": name, "status": "completed",
+                     "conclusion": conclusion, "head_sha": sha})
+        rid += 1
+    return runs
+
+
+def base_state(prs, pr_views, check_runs) -> dict:
+    return {
+        "repo": REPO,
+        "prs": prs,
+        "pr_view": pr_views,
+        "comments": {},
+        "queue": {},
+        "check_runs": check_runs,
+        "next_check_id": 5000,
+        "node_to_pr": {f"PR_{n}": str(n) for n in pr_views},
+        "protection": {"required_status_checks": {"contexts": REQUIRED, "checks": []}},
+        "ruleset": {"id": 27178695, "name": "main", "rules": [
+            {"type": "merge_queue",
+             "parameters": {"grouping_strategy": "ALLGREEN", "max_entries_to_build": 3}}]},
+    }
+
+
+def make_env(tmp: Path, state: dict):
+    bindir = tmp / "bin"
+    bindir.mkdir(exist_ok=True)
+    gh = bindir / "gh"
+    gh.write_text(FAKE_GH)
+    gh.chmod(0o755)
+    state_path = tmp / "gh_state.json"
+    calls_path = tmp / "gh_calls.jsonl"
+    state_path.write_text(json.dumps(state))
+    calls_path.write_text("")
+    env = os.environ.copy()
+    env["PATH"] = f"{bindir}{os.pathsep}{env.get('PATH', '')}"
+    env["FAKE_GH_STATE"] = str(state_path)
+    env["FAKE_GH_CALLS"] = str(calls_path)
+    return env, state_path, calls_path
+
+
+def run_sweep(fx: dict, env: dict) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(ROOT / "scripts/ci/merge_flow.py"), "--repo", REPO,
+         "--dir", str(fx["checkout"]), "--apply"],
+        env=env, capture_output=True, text=True, timeout=180)
+
+
+def calls(calls_path: Path) -> list[dict]:
+    return [json.loads(line) for line in calls_path.read_text().splitlines() if line.strip()]
+
+
+def check_wiring() -> None:
+    wf = (ROOT / ".github" / "workflows" / "merge-flow.yml").read_text()
+    assert "merge_flow.py" in wf, "workflow does not run scripts/ci/merge_flow.py"
+    assert "checks: write" in wf, "workflow cannot create the merge-conflict check run"
+    assert "pull-requests: write" in wf, "workflow cannot comment or enqueue"
+    assert "contents: write" in wf, "workflow cannot call enqueuePullRequest"
+    gates = json.loads((ROOT / "scripts/ci/workflow_gates.json").read_text())
+    entry = gates["workflows"].get("merge-flow.yml")
+    assert entry is not None, "workflow_gates.json has no merge-flow.yml entry"
+    assert entry["class"] == "non-pr-event", entry["class"]
+
+
+# ── MQFLOW.1 ───────────────────────────────────────────────────────────────────────────────────
+def scenario_1(tmp: Path) -> None:
+    fx = build_git(tmp)
+    sha101 = fx["sha101"]
+    st = base_state(
+        prs=[prl(101, sha101, "issue/101-conflict")],
+        pr_views={"101": pr_view(sha101, "issue/101-conflict")},
+        check_runs={sha101: check_runs_for(sha101)},
+    )
+    env, sp, cp = make_env(tmp, st)
+
+    r1 = run_sweep(fx, env)
+    assert r1.returncode == 0, f"sweep 1 exited {r1.returncode}: {r1.stderr}"
+    calls1 = calls(cp)
+    comment_calls = [c for c in calls1 if c["op"] == "comment"]
+    assert len(comment_calls) == 1, f"expected one comment, got {comment_calls}"
+    body = comment_calls[0]["body"]
+    assert "a.txt" in body, f"comment does not name the conflicted path: {body!r}"
+    assert f"<!-- merge-flow-conflict:{sha101} -->" in body, "comment marker missing"
+    state = json.loads(sp.read_text())
+    assert len(state["comments"]["101"]) == 1
+    runs = [r for r in state["check_runs"][sha101] if r["name"] == "merge-conflict"]
+    assert len(runs) == 1 and runs[0]["conclusion"] == "failure", runs
+    text = (runs[0]["output"].get("title", "") + " " + runs[0]["output"].get("summary", "")).lower()
+    assert "a.txt" in text and "conflict" in text, f"check run does not name the conflict: {text!r}"
+    assert "CONFLICT" in r1.stdout, r1.stdout
+    assert not any(c["op"] == "enqueue" for c in calls1), "a conflicted PR was enqueued"
+
+    r2 = run_sweep(fx, env)
+    assert r2.returncode == 0, f"sweep 2 exited {r2.returncode}: {r2.stderr}"
+    calls2 = calls(cp)[len(calls1):]
+    wrote = [c for c in calls2 if c["op"] in ("comment", "create_check", "enqueue")]
+    assert not wrote, f"second sweep for the same head wrote again: {wrote}"
+    state = json.loads(sp.read_text())
+    assert len(state["comments"]["101"]) == 1
+    assert len([r for r in state["check_runs"][sha101] if r["name"] == "merge-conflict"]) == 1
+
+    # A later clean head sets the merge-conflict check run to success.
+    git(fx["origin"], "update-ref", "refs/pull/101/head", fx["sha101b"])
+    state = json.loads(sp.read_text())
+    state["prs"] = [prl(101, fx["sha101b"], "issue/101-conflict")]
+    state["pr_view"]["101"] = pr_view(fx["sha101b"], "issue/101-conflict")
+    state["check_runs"][fx["sha101b"]] = check_runs_for(fx["sha101b"], pending=("checks",))
+    sp.write_text(json.dumps(state))
+    r3 = run_sweep(fx, env)
+    assert r3.returncode == 0, f"sweep 3 exited {r3.returncode}: {r3.stderr}"
+    state = json.loads(sp.read_text())
+    ok_runs = [r for r in state["check_runs"][fx["sha101b"]]
+               if r["name"] == "merge-conflict" and r["conclusion"] == "success"]
+    assert len(ok_runs) == 1, f"clean head did not get merge-conflict success: {state['check_runs'].get(fx['sha101b'])}"
+    assert not any(c["op"] == "enqueue" for c in calls(cp)), "a pending head was enqueued"
+
+
+# ── MQFLOW.2 ───────────────────────────────────────────────────────────────────────────────────
+def scenario_2(tmp: Path) -> None:
+    fx = build_git(tmp)
+    sha202 = fx["sha202"]
+    st = base_state(
+        prs=[prl(202, sha202, "issue/202-ready")],
+        pr_views={"202": pr_view(sha202, "issue/202-ready")},
+        check_runs={sha202: check_runs_for(sha202, extra=[("preflight", "failure")])},
+    )
+    env, sp, cp = make_env(tmp, st)
+
+    r1 = run_sweep(fx, env)
+    assert r1.returncode == 0, f"sweep 1 exited {r1.returncode}: {r1.stderr}"
+    calls1 = calls(cp)
+    enq = [c for c in calls1 if c["op"] == "enqueue"]
+    assert len(enq) == 1 and enq[0]["pr"] == "202", f"expected one enqueue of #202, got {enq}"
+    state = json.loads(sp.read_text())
+    assert state["queue"].get("202") is not None, "mergeQueueEntry not verified/non-null"
+    assert "enqueued" in r1.stdout, r1.stdout
+    assert not state["comments"], f"a clean PR got a comment: {state['comments']}"
+    mc = [r for r in state["check_runs"][sha202] if r["name"] == "merge-conflict"]
+    assert len(mc) == 1 and mc[0]["conclusion"] == "success", mc
+
+    r2 = run_sweep(fx, env)
+    assert r2.returncode == 0, f"sweep 2 exited {r2.returncode}: {r2.stderr}"
+    calls2 = calls(cp)
+    assert len([c for c in calls2 if c["op"] == "enqueue"]) == 1, \
+        f"second sweep enqueued again: {[c for c in calls2 if c['op'] == 'enqueue']}"
+    state = json.loads(sp.read_text())
+    assert len([r for r in state["check_runs"][sha202] if r["name"] == "merge-conflict"]) == 1
+    assert "queued" in r2.stdout, r2.stdout
+
+
+# ── MQFLOW.3 ───────────────────────────────────────────────────────────────────────────────────
+def scenario_3(tmp: Path) -> None:
+    fx = build_git(tmp)
+    sha303, sha304 = fx["sha303"], fx["sha304"]
+    st = base_state(
+        prs=[prl(303, sha303, "issue/303-red"), prl(304, sha304, "issue/304-conflict")],
+        pr_views={"303": pr_view(sha303, "issue/303-red"),
+                  "304": pr_view(sha304, "issue/304-conflict", "CONFLICTING")},
+        check_runs={sha303: check_runs_for(sha303, failing=("checks",)),
+                    sha304: check_runs_for(sha304)},
+    )
+    env, sp, cp = make_env(tmp, st)
+
+    r = run_sweep(fx, env)
+    assert r.returncode == 0, f"sweep exited {r.returncode}: {r.stderr}"
+    assert not any(c["op"] == "enqueue" for c in calls(cp)), \
+        f"an ineligible PR was enqueued: {[c for c in calls(cp) if c['op'] == 'enqueue']}"
+    assert "required context 'checks' is FAIL" in r.stdout, r.stdout
+    assert "PR #303: blocked" in r.stdout, r.stdout
+    assert "PR #304: conflict" in r.stdout and "a.txt" in r.stdout, r.stdout
+
+
+SCENARIOS = {"MQFLOW.1": scenario_1, "MQFLOW.2": scenario_2, "MQFLOW.3": scenario_3}
+
+
+def main(argv: list[str]) -> int:
+    want = argv[1] if len(argv) > 1 else "all"
+    if want != "all" and want not in SCENARIOS:
+        print(f"usage: {argv[0]} MQFLOW.1|MQFLOW.2|MQFLOW.3|all", file=sys.stderr)
+        return 2
+    selected = list(SCENARIOS) if want == "all" else [want]
+    failed = 0
+    for sid in selected:
+        tmp = Path(tempfile.mkdtemp(prefix="merge-flow-"))
+        try:
+            check_wiring()
+            SCENARIOS[sid](tmp)
+            print(f"ok: {sid} {DESCRIPTIONS[sid]}")
+        except (AssertionError, RuntimeError) as exc:
+            failed = 1
+            print(f"FAIL: {sid}: {exc}", file=sys.stderr)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

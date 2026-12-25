@@ -690,6 +690,31 @@ fn standalone_theme_xml(body: &Value) -> String {
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
+/// An in-force earned auto waiver for `decks.render` in the seeded tenant, so the standalone
+/// deck writer comparison keeps its subject while the WP-M6 D3 gate reads the tenant policy.
+async fn allow_decks_render(pg: &support::Pg, tenant: conveyor_domain::TenantId) {
+    let mut tx = conveyor_store::scope::begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scope the decks.render approval policy");
+    conveyor_store::approval_policy::set(
+        &mut tx,
+        tenant,
+        &conveyor_store::approval_policy::ApprovalPolicy {
+            action: "decks.render".to_owned(),
+            approval: conveyor_store::approval_policy::ApprovalRequirement::Waived,
+            self_approval: conveyor_store::approval_policy::SelfApproval::Forbidden,
+            approver_kind: conveyor_domain::development::ApproverKind::Auto,
+            conditions: json!({"max_reverts": 0}),
+            expires_at: Some(chrono::Utc::now() + chrono::Duration::days(1)),
+            required_decisions: 1,
+        },
+        None,
+    )
+    .await
+    .expect("seed the decks.render waiver");
+    tx.commit().await.expect("commit the decks.render waiver");
+}
+
 /// Invoke `decks.animate` over the stub worker and return the two generated motion pages.
 async fn animate_pages(pg: &support::Pg, seeded: &support::Seeded, input: Value) -> Vec<String> {
     let before = composed_jobs(&pg.super_pool, seeded.tenant_id).await.len();
@@ -759,6 +784,7 @@ async fn theme_profile_matches_standalone_deck() {
     let _serial = SERIAL.lock().await;
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    allow_decks_render(&pg, seeded.tenant).await;
     let running = support::Running::start(&pg).await;
     let worker = spawn_worker(&pg, seeded.tenant_id, Stub::Succeeds);
 

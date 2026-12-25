@@ -366,7 +366,7 @@ async fn eval_subject_kind_check_carries_prompt_and_the_pin_rule() {
 /// @verify=JPRICE.1 — the embedded ledger and the migrations directory agree, including the
 /// Jeveration price migration 0273, above the reserved gaps 0232 and 0247-0266.
 #[tokio::test]
-async fn the_migration_ledger_is_gapless_apart_from_the_reserved_six() {
+async fn the_migration_ledger_is_gapless_apart_from_the_reserved_gaps() {
     let db = support::TestDb::fresh().await;
 
     let versions: Vec<i64> =
@@ -398,18 +398,19 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_six() {
 /// 135–139 ship with the #1590–#1594 lane: 135/136 are the numbers main reserved for it, and
 /// its 137–138 renumbered to 138–139 above #1575's 0134 and conveyor#1577's 0137 at the
 /// integration merge. 217–222 are reserved for the #3044 memory lane (its migrations
-/// 0217–0222); the conversation-surface lane starts at 0223. Reserved numbers stay allowed
-/// whether or not the owning lane has landed, so this test is green before and after it.
-const RESERVED_GAPS: [i64; 9] = [6, 84, 87, 217, 218, 219, 220, 221, 222];
+/// 0217–0222); the conversation-surface lane starts at 0223. 262 was skipped during the
+/// 2026-12-22 session-23 migration allocation and never shipped (0261 is followed by 0263);
+/// it stays reserved so the shipped numbers 0263–0266 keep matching the lane's pins and docs.
+/// Reserved numbers stay allowed whether or not the owning lane has landed, so this test is
+/// green before and after it.
+const RESERVED_GAPS: [i64; 10] = [6, 84, 87, 217, 218, 219, 220, 221, 222, 262];
 
-/// Numbers held by another in-flight lane on this branch alone: C-U1's `0232`
-/// (capability domain vocabulary) has not merged yet, and C-U2 ships `0233_trace_link_meta.sql`.
-/// 247–266 are the reserved gap created when the self-development migrations were renumbered to
-/// `0267`–`0268` above main's `0246` per conveyor#3441; other in-flight lanes hold ranges there.
-const IN_FLIGHT_GAPS: [i64; 21] = [
-    232, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264,
-    265, 266,
-];
+/// Numbers held by another in-flight lane on this branch alone: none. Main's `0267`–`0272`
+/// (self-development, #3501, #3532 and #3538, plus the 0272 slot sync secret trigger) were kept
+/// and the architecture-buildout lane's block became `0280`–`0289` at the 2026-12-24 third
+/// merge; the lane's `0239`–`0266` and `0280`–`0289` are in the tree, so every number from 1 to
+/// 282 ships except the reserved gaps above.
+const IN_FLIGHT_GAPS: [i64; 0] = [];
 
 /// The highest version this test knows when it was written. A migration above it needs no edit
 /// here — but every known version below it must exist, so deleting the highest migration file

@@ -359,9 +359,8 @@ async fn create_project_tx(
         .status
         .or_else(|| spec.programme_id.map(|_| "draft".to_owned()));
 
-    // An architecture project is born with its ADM phase nodes (T9): a phase gate with no
-    // nodes to advance can never pass, so the rows are part of creating the project.
-    let materialise_adm = spec.project_type_code.as_deref() == Some("architecture");
+    // An architecture-governed project is born with its ADM phase nodes (T9): a phase gate
+    // with no nodes to advance can never pass, so the rows are part of creating the project.
     let project = store::project::insert_project_tx(
         &mut *tx,
         ctx.tenant,
@@ -383,20 +382,37 @@ async fn create_project_tx(
     .await
     .map_err(|error| project_store_error(error, action))?;
 
+    if let Some(tranche_id) = spec.tranche_id {
+        // The matrix reads `project_tranche_membership` and the start gate reads the `tranche_id`
+        // column, so a project born in a tranche opens its active membership in the same
+        // transaction; a rollback leaves neither row behind.
+        store::portfolio::assign_project_tranche_tx(
+            &mut *tx, ctx.tenant, project.id, tranche_id, None,
+        )
+        .await
+        .map_err(|error| crate::portfolio::portfolio_error(error, action))?;
+    }
+
     if let Some(parent_id) = spec.parent_project_id {
         store::project::set_project_parent_tx(&mut *tx, ctx.tenant, project.id, Some(parent_id))
             .await
             .map_err(|error| project_store_error(error, action))?;
     }
 
-    if materialise_adm {
-        store::architecture::materialise_adm_phases_tx(&mut *tx, ctx.tenant, project.id)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "materialise architecture phases");
-                ActionError::internal()
-            })?;
-    }
+    // Materialise the nine ADM phase nodes for project_type_code = "architecture" and for a
+    // project declaring meta.adm_phase (the helper is idempotent and never duplicates a phase).
+    store::architecture::materialise_adm_phases_for_project_tx(
+        &mut *tx,
+        ctx.tenant,
+        project.id,
+        project.project_type_code.as_deref(),
+        &project.meta,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "materialise architecture phases");
+        ActionError::internal()
+    })?;
 
     insert_board_from_template(&mut *tx, ctx, project.id, None).await?;
 
@@ -2080,6 +2096,20 @@ async fn projects_update(
             ActionError::internal()
         }
     })?;
+    // Reconcile the ADM phase nodes when a project is or becomes architecture-governed (its
+    // type is architecture, or its meta declares adm_phase).
+    store::architecture::materialise_adm_phases_for_project_tx(
+        &mut *tx,
+        ctx.tenant,
+        updated.id,
+        updated.project_type_code.as_deref(),
+        &updated.meta,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "projects.update: materialise ADM phases");
+        ActionError::internal()
+    })?;
     let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, updated.id)
         .await
         .map_err(|error| store_error(error, action))?;
@@ -2109,6 +2139,19 @@ fn programme_tranche_number(value: &serde_json::Value) -> Option<i32> {
         serde_json::Value::String(raw) => raw.trim().parse::<i32>().ok(),
         _ => None,
     }
+}
+
+/// Read a project's `tranche_id` column inside the caller's transaction.
+async fn project_tranche_id_tx(
+    tx: &mut PgConnection,
+    tenant: conveyor_store::TenantId,
+    project_id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    sqlx::query_scalar("SELECT tranche_id FROM project WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .fetch_one(&mut *tx)
+        .await
 }
 
 /// Resolve the `tranche_id` column a `projects.programme_meta` `meta.tranche` write assigns.
@@ -2258,9 +2301,9 @@ async fn replace_meta_depends_on_blocks_tx(
 ///
 /// Two programme-owned keys feed gates, so the write maintains the typed rows those gates read:
 /// `meta.depends_on` replaces the project's `meta.depends_on`-derived `blocks` edges with the
-/// supplied list (edges from other sources stay), and `meta.tranche` writes the `tranche_id`
-/// column to the programme's tranche row of that number (or NULL when no row matches) while
-/// keeping the meta key for display.
+/// supplied list (edges from other sources stay), and `meta.tranche` keeps the `tranche_id`
+/// column and the active `project_tranche_membership` in step with the programme's tranche row
+/// of that number (or clears both when no row matches) while keeping the meta key for display.
 #[crate::action(
     name = "projects.programme_meta",
     version = 1,
@@ -2337,7 +2380,28 @@ async fn projects_programme_meta(
         let mut merged = project.meta.clone();
         if let serde_json::Value::Object(target) = &mut merged {
             for (key, value) in extra {
-                target.insert(key.clone(), value.clone());
+                // The ADM phase vocabulary is lowercase on write and case-insensitive on read.
+                let value = if key == "adm_phase" {
+                    let Some(raw) = value.as_str() else {
+                        return Err(invalid(
+                            "adm_phase",
+                            "invalid_value",
+                            "adm_phase must be an ADM phase code",
+                        ));
+                    };
+                    let phase = raw.trim().to_ascii_lowercase();
+                    if !conveyor_domain::architecture::is_phase(&phase) {
+                        return Err(invalid(
+                            "adm_phase",
+                            "invalid_value",
+                            "adm_phase must be preliminary or a..h",
+                        ));
+                    }
+                    serde_json::Value::String(phase)
+                } else {
+                    value.clone()
+                };
+                target.insert(key.clone(), value);
             }
         }
         Some(merged)
@@ -2398,9 +2462,41 @@ async fn projects_programme_meta(
         }
     })?;
     if let Some(tranche_id) = tranche_change {
-        store::project::set_project_tranche_tx(&mut *tx, ctx.tenant, updated.id, tranche_id)
+        let current_tranche = project_tranche_id_tx(&mut *tx, ctx.tenant, updated.id)
             .await
             .map_err(|error| store_error(error, action))?;
+        match tranche_id {
+            // `assign_project_tranche_tx` closes any open membership into history, opens the
+            // new one and syncs the `tranche_id` column the start gate reads.
+            Some(tranche_id) if current_tranche != Some(tranche_id) => {
+                store::portfolio::assign_project_tranche_tx(
+                    &mut *tx, ctx.tenant, updated.id, tranche_id, None,
+                )
+                .await
+                .map_err(|error| crate::portfolio::portfolio_error(error, action))?;
+            }
+            // Unchanged: no new membership history row, no column write.
+            Some(_) => {}
+            // `null`, or a tranche number with no matching row: close the active membership
+            // (which also clears the column), and clear a stray column when none was open.
+            None => match store::portfolio::unassign_project_tranche_tx(
+                &mut *tx, ctx.tenant, updated.id,
+            )
+            .await
+            {
+                Ok(()) => {}
+                Err(store::portfolio::PortfolioStoreError::NoActiveMembership { .. }) => {
+                    if current_tranche.is_some() {
+                        store::project::set_project_tranche_tx(
+                            &mut *tx, ctx.tenant, updated.id, None,
+                        )
+                        .await
+                        .map_err(|error| store_error(error, action))?;
+                    }
+                }
+                Err(error) => return Err(crate::portfolio::portfolio_error(error, action)),
+            },
+        }
     }
     if let Some(extra) = meta_extra
         && let Some(raw) = extra.get("depends_on")
@@ -2415,6 +2511,20 @@ async fn projects_programme_meta(
         )
         .await?;
     }
+    // Reconcile the ADM phase nodes for a project that declares meta.adm_phase (or is type
+    // architecture): the programme-owned phase write gets the nine nodes exactly once.
+    store::architecture::materialise_adm_phases_for_project_tx(
+        &mut *tx,
+        ctx.tenant,
+        updated.id,
+        updated.project_type_code.as_deref(),
+        &updated.meta,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "projects.programme_meta: materialise ADM phases");
+        ActionError::internal()
+    })?;
     let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, updated.id)
         .await
         .map_err(|error| store_error(error, action))?;
@@ -2477,6 +2587,31 @@ async fn projects_clone(
     )
     .await
     .map_err(|error| project_store_error(error, action))?;
+    // A cloned architecture-governed project reconciles the nine ADM phase nodes exactly once.
+    store::architecture::materialise_adm_phases_for_project_tx(
+        &mut *tx,
+        ctx.tenant,
+        cloned.id,
+        cloned.project_type_code.as_deref(),
+        &cloned.meta,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "projects.clone: materialise ADM phases");
+        ActionError::internal()
+    })?;
+    let cloned_tranche = project_tranche_id_tx(&mut *tx, ctx.tenant, cloned.id)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    if let Some(tranche_id) = cloned_tranche {
+        // `clone_project_tx` copies the source's `tranche_id` column; open the matching active
+        // membership in this transaction so the matrix and the column agree on the clone.
+        store::portfolio::assign_project_tranche_tx(
+            &mut *tx, ctx.tenant, cloned.id, tranche_id, None,
+        )
+        .await
+        .map_err(|error| crate::portfolio::portfolio_error(error, action))?;
+    }
     insert_board_from_template(&mut *tx, &ctx, cloned.id, None).await?;
     let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, cloned.id)
         .await

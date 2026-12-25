@@ -213,7 +213,7 @@ pub const TIMEOUT_CLASS_FAST_SECS: i32 = 30;
 /// See [`TIMEOUT_CLASS_FAST_SECS`].
 pub const TIMEOUT_CLASS_STANDARD_SECS: i32 = 300;
 /// See [`TIMEOUT_CLASS_FAST_SECS`].
-pub const TIMEOUT_CLASS_SLOW_SECS: i32 = 1_200;
+pub const TIMEOUT_CLASS_SLOW_SECS: i32 = 1_500;
 
 /// The timeout a class names, or `None` for a value that is not a class.
 pub fn timeout_class_secs(class: &str) -> Option<i32> {

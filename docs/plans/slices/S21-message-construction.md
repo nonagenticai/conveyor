@@ -909,3 +909,25 @@ until a bearer is supplied). The command also checks that the two live licence l
 MEASURED or GATED with their refusal and the exact command
 (`docs/evidence/receipts/2094/P2-licence-gated.md`): exit 0 is the offline verdict; the live verdict
 is the two recorded runs. The per-step receipts in §§9–23 remain the detail behind it.
+
+
+## 25. Prompt parts and preparation (2026-12-22, ADR 0041)
+
+The seven section kinds are grouped into three knowledge parts (`PromptPart`): knowledge
+(`knowledge`), procedure (`system`, `process`) and context (`capability`, `role`, `project_card`,
+`memory`). Every compile runs one preparation stage before rendering: deterministic validation and
+pruning against part caps (explicit `prepare` policy caps or shares of the whole-prompt ceiling),
+one laya `prompt_prepare` decision when the tenant authored that policy (real three-call ladder
+path; absent policy skips with `laya_no_policy`), and agent compaction through the seeded
+`prompt_compact@1` recipe when a part is still over budget (strict id-subset JSON, at most
+`max_compactions` calls, recorded as `inference_call` with `call_role='compaction'`). Over budget
+after compaction still refuses with the measured size. The manifest records `budget.parts` and
+`budget.preparation`; no compiled or compacted text is stored. `prompt_recipes.update` creates the
+next draft from any version.
+
+## 26. Action effect-class reconciliation (#3382, 2026-12-22)
+
+The write-claim proof set is the canonical `Effect` scale minus read: write, publish, destructive,
+spend, send. `blog.publish` declares and is recorded as `publish`; a declared proof-class action
+without a measured ledger effect is refused until classified in `scripts/claims/write-bindings.json`
+(binding, residual or live probe) with the declared class.

@@ -1,0 +1,33 @@
+{
+  "schema": "conveyor.live-act-prepared/v1",
+  "status": "live-pending",
+  "action": "architecture.board_decide",
+  "subject_gap": "ADM-D-GAP-04",
+  "request": {
+    "subject_kind": "model",
+    "evidence": [
+      {
+        "model": "docs/architecture/conveyor-technology/models/technology_hld.archimate.json",
+        "project_key": "CONVEYOR-TECHNOLOGY"
+      }
+    ]
+  },
+  "proposed": [
+    {
+      "field": "body_id",
+      "placeholder": "PLACEHOLDER — Architecture Board governance_body id (architecture.board_list kind architecture_board); not invented"
+    },
+    {
+      "field": "subject_id",
+      "placeholder": "PLACEHOLDER — model id for project CONVEYOR-TECHNOLOGY returned by models.create; not invented"
+    },
+    {
+      "field": "decision",
+      "placeholder": "PLACEHOLDER — approved or rejected by the Board; not decided in this pack"
+    }
+  ],
+  "notes": "Prepared Architecture Board decision about the model revision; no decision or approval is recorded here.",
+  "sources": [
+    "docs/architecture/conveyor-technology/models/technology_hld.archimate.json"
+  ]
+}

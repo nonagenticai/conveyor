@@ -160,7 +160,7 @@ fn valid_plan() -> Value {
             "target_seconds": 60,
             "scenes": [
                 {
-                    "id": "P-01",
+                    "id": "SC-01",
                     "target_seconds": 30,
                     "url": "https://app.example/start",
                     "capability": "planning.orders",
@@ -173,7 +173,7 @@ fn valid_plan() -> Value {
                     "status": "gherkin_ready"
                 },
                 {
-                    "id": "P-02",
+                    "id": "SC-02",
                     "target_seconds": 30,
                     "url": "https://app.example/orders",
                     "capability": "planning.confirm",
@@ -208,7 +208,7 @@ async fn scene_list_renders_scenes_and_action_manifest() {
             "target_seconds": 60,
             "scenes": [
                 {
-                    "id": "P-01",
+                    "id": "SC-01",
                     "target_seconds": 30,
                     "url": "https://app.example/start",
                     "capability": "planning.orders",
@@ -223,7 +223,7 @@ async fn scene_list_renders_scenes_and_action_manifest() {
                     "session": "planner-session"
                 },
                 {
-                    "id": "P-02",
+                    "id": "SC-02",
                     "target_seconds": 30,
                     "url": "https://app.example/orders",
                     "capability": "planning.confirm",
@@ -235,7 +235,7 @@ async fn scene_list_renders_scenes_and_action_manifest() {
                     "expected_state": "Order confirmed",
                     "status": "gherkin_ready",
                     "session": "planner-session",
-                    "depends_on": "P-01"
+                    "depends_on": "SC-01"
                 }
             ]
         }],
@@ -262,12 +262,12 @@ async fn scene_list_renders_scenes_and_action_manifest() {
     let film_doc = &scenes_doc["films"][0];
     let scenes = film_doc["scenes"].as_array().expect("two scenes");
     assert_eq!(scenes.len(), 2);
-    assert_eq!(scenes[0]["id"], "P-01");
+    assert_eq!(scenes[0]["id"], "SC-01");
     assert_eq!(scenes[0]["url"], "https://app.example/start");
     assert_eq!(scenes[0]["actions"][1], "I click \"#start\"");
     assert_eq!(scenes[0]["selectors"][0], "start-button");
     assert_eq!(scenes[0]["status"], "gherkin_ready");
-    assert_eq!(scenes[1]["id"], "P-02");
+    assert_eq!(scenes[1]["id"], "SC-02");
     assert_eq!(scenes[1]["url"], "https://app.example/orders");
     assert_eq!(scenes[1]["status"], "gherkin_ready");
     assert_eq!(scenes_doc["timing"][0]["scenes_seconds"], 60);
@@ -284,13 +284,13 @@ async fn scene_list_renders_scenes_and_action_manifest() {
     let manifest_scenes = manifest["scenes"].as_array().expect("manifest scenes");
     let dependent = manifest_scenes
         .iter()
-        .find(|scene| scene["id"] == "P-02")
+        .find(|scene| scene["id"] == "SC-02")
         .expect("dependent scene");
     let note = dependent["continuation_note"]
         .as_str()
         .expect("the continuation note");
     assert!(note.contains("single scenario"), "{note}");
-    assert!(note.contains("P-01"), "{note}");
+    assert!(note.contains("SC-01"), "{note}");
     assert!(note.contains("planner-session"), "{note}");
 
     let feature_ref = document_ref(&output, "feature", Some("planner"), "runnable_feature");
@@ -317,14 +317,14 @@ async fn scene_plan_refuses_duplicate_budget_and_selector_ref_errors() {
 
     // Duplicate scene id.
     let mut input = valid_plan();
-    input["films"][0]["scenes"][1]["id"] = json!("P-01");
+    input["films"][0]["scenes"][1]["id"] = json!("SC-01");
     let error = call(&pg, &seeded, input)
         .await
         .expect_err("a duplicate scene id is refused");
     assert_eq!(error.status, 422, "{error:?}");
     let entry = has_error(&error, "duplicate_scene_id");
-    assert_eq!(entry.field, "films.planner.scenes.P-01.id");
-    assert!(entry.detail.contains("P-01"), "{}", entry.detail);
+    assert_eq!(entry.field, "films.planner.scenes.SC-01.id");
+    assert!(entry.detail.contains("SC-01"), "{}", entry.detail);
 
     // Wrong duration sum.
     let mut input = valid_plan();
@@ -347,8 +347,8 @@ async fn scene_plan_refuses_duplicate_budget_and_selector_ref_errors() {
         .expect_err("an unknown selector reference is refused");
     assert_eq!(error.status, 422, "{error:?}");
     let entry = has_error(&error, "unknown_selector");
-    assert_eq!(entry.field, "films.planner.scenes.P-02.selectors");
-    assert!(entry.detail.contains("P-02"), "{}", entry.detail);
+    assert_eq!(entry.field, "films.planner.scenes.SC-02.selectors");
+    assert!(entry.detail.contains("SC-02"), "{}", entry.detail);
     assert!(entry.detail.contains("ghost-selector"), "{}", entry.detail);
 
     // A pending selector on a ready scene.
@@ -359,8 +359,8 @@ async fn scene_plan_refuses_duplicate_budget_and_selector_ref_errors() {
         .expect_err("a pending selector on a ready scene is refused");
     assert_eq!(error.status, 422, "{error:?}");
     let entry = has_error(&error, "pending_selector_on_ready_scene");
-    assert_eq!(entry.field, "films.planner.scenes.P-01.selectors");
-    assert!(entry.detail.contains("P-01"), "{}", entry.detail);
+    assert_eq!(entry.field, "films.planner.scenes.SC-01.selectors");
+    assert!(entry.detail.contains("SC-01"), "{}", entry.detail);
     assert!(entry.detail.contains("start-button"), "{}", entry.detail);
 
     // An undeclared blocking gap.
@@ -372,8 +372,8 @@ async fn scene_plan_refuses_duplicate_budget_and_selector_ref_errors() {
         .expect_err("an undeclared blocking gap is refused");
     assert_eq!(error.status, 422, "{error:?}");
     let entry = has_error(&error, "undeclared_gap");
-    assert_eq!(entry.field, "films.planner.scenes.P-02.blocking_gap");
-    assert!(entry.detail.contains("P-02"), "{}", entry.detail);
+    assert_eq!(entry.field, "films.planner.scenes.SC-02.blocking_gap");
+    assert!(entry.detail.contains("SC-02"), "{}", entry.detail);
     assert!(entry.detail.contains("gap-missing"), "{}", entry.detail);
 
     assert_eq!(
@@ -398,7 +398,7 @@ async fn ready_scenes_render_a_feature_and_placeholders_render() {
             "target_seconds": 90,
             "scenes": [
                 {
-                    "id": "P-01",
+                    "id": "SC-01",
                     "target_seconds": 30,
                     "url": "https://app.example/{{day}}/{{start}}",
                     "capability": "planning.start",
@@ -413,7 +413,7 @@ async fn ready_scenes_render_a_feature_and_placeholders_render() {
                     "session": "shared"
                 },
                 {
-                    "id": "P-02",
+                    "id": "SC-02",
                     "target_seconds": 30,
                     "url": "https://app.example/next",
                     "capability": "planning.next",
@@ -425,10 +425,10 @@ async fn ready_scenes_render_a_feature_and_placeholders_render() {
                     "expected_state": "Next step",
                     "status": "gherkin_ready",
                     "session": "shared",
-                    "depends_on": "P-01"
+                    "depends_on": "SC-01"
                 },
                 {
-                    "id": "P-03",
+                    "id": "SC-03",
                     "target_seconds": 30,
                     "url": "https://app.example/solo",
                     "capability": "planning.solo",
@@ -482,8 +482,8 @@ async fn ready_scenes_render_a_feature_and_placeholders_render() {
         Some(end) => &shared_rest[..end],
         None => shared_rest,
     };
-    assert!(shared_block.contains("# scene P-01"), "{feature}");
-    assert!(shared_block.contains("# scene P-02"), "{feature}");
+    assert!(shared_block.contains("# scene SC-01"), "{feature}");
+    assert!(shared_block.contains("# scene SC-02"), "{feature}");
     assert!(shared_block.contains("I click \"#next\""), "{feature}");
     assert!(
         !feature.contains("{{"),
@@ -646,7 +646,7 @@ async fn blocked_scenes_stay_specification_only_and_bad_steps_are_refused() {
             "title": "Bad step",
             "target_seconds": 10,
             "scenes": [{
-                "id": "P-01",
+                "id": "SC-01",
                 "target_seconds": 10,
                 "url": "https://app.example/start",
                 "capability": "planning.orders",
@@ -664,7 +664,7 @@ async fn blocked_scenes_stay_specification_only_and_bad_steps_are_refused() {
         .expect_err("an unsupported step is refused");
     assert_eq!(error.status, 422, "{error:?}");
     let entry = has_error(&error, "step_not_supported");
-    assert_eq!(entry.field, "films.planner.scenes.P-01.actions");
+    assert_eq!(entry.field, "films.planner.scenes.SC-01.actions");
     assert!(
         entry.detail.contains("I drag \"#card\" onto \"#done\""),
         "{}",
@@ -683,7 +683,7 @@ async fn blocked_scenes_stay_specification_only_and_bad_steps_are_refused() {
             "title": "Bad selector",
             "target_seconds": 10,
             "scenes": [{
-                "id": "P-01",
+                "id": "SC-01",
                 "target_seconds": 10,
                 "url": "https://app.example/start",
                 "capability": "planning.orders",
@@ -701,7 +701,7 @@ async fn blocked_scenes_stay_specification_only_and_bad_steps_are_refused() {
         .expect_err("a compound selector is refused");
     assert_eq!(error.status, 422, "{error:?}");
     let entry = has_error(&error, "selector_not_supported");
-    assert_eq!(entry.field, "films.planner.scenes.P-01.actions");
+    assert_eq!(entry.field, "films.planner.scenes.SC-01.actions");
     assert!(entry.detail.contains("div > p"), "{}", entry.detail);
     assert_eq!(
         document_count(&pg, seeded.tenant_id).await,
@@ -951,7 +951,7 @@ fn deterministic_input() -> Value {
             "target_seconds": 50,
             "scenes": [
                 {
-                    "id": "P-01",
+                    "id": "SC-01",
                     "target_seconds": 20,
                     "url": "https://app.example/start",
                     "capability": "planning.orders",
@@ -966,7 +966,7 @@ fn deterministic_input() -> Value {
                     "session": "s"
                 },
                 {
-                    "id": "P-02",
+                    "id": "SC-02",
                     "target_seconds": 20,
                     "url": "https://app.example/orders",
                     "capability": "planning.confirm",
@@ -978,10 +978,10 @@ fn deterministic_input() -> Value {
                     "expected_state": "Confirmed",
                     "status": "gherkin_ready",
                     "session": "s",
-                    "depends_on": "P-01"
+                    "depends_on": "SC-01"
                 },
                 {
-                    "id": "P-03",
+                    "id": "SC-03",
                     "target_seconds": 10,
                     "url": "https://app.example/blocked",
                     "capability": "planning.blocked",

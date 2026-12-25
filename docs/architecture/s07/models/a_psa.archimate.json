@@ -42,9 +42,9 @@
     {"key": "r-12", "kind": "composition", "source": "ac-actions", "target": "ac-compare"},
     {"key": "r-13", "kind": "composition", "source": "ac-actions", "target": "ac-quality"},
     {"key": "r-14", "kind": "composition", "source": "ac-actions", "target": "ac-store"},
-    {"key": "r-15", "kind": "access", "source": "ac-store", "target": "node-postgres"},
-    {"key": "r-16", "kind": "access", "source": "ac-search", "target": "node-postgres"},
-    {"key": "r-17", "kind": "access", "source": "ac-migration", "target": "node-postgres"},
+    {"key": "r-15", "kind": "association", "source": "ac-store", "target": "node-postgres"},
+    {"key": "r-16", "kind": "association", "source": "ac-search", "target": "node-postgres"},
+    {"key": "r-17", "kind": "association", "source": "ac-migration", "target": "node-postgres"},
     {"key": "r-18", "kind": "serving", "source": "ac-eval", "target": "ba-architect"}
   ],
   "views": [

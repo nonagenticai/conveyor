@@ -45,6 +45,17 @@ fn action_timeout_ms() -> u32 {
         .timeout_ms
 }
 
+/// The slow timeout class and the agent/tool ceiling agree on 1,500 s (#3563).
+///
+/// @verify=timeout-ceiling-1500
+#[test]
+fn the_slow_ceiling_is_1500_everywhere() {
+    assert_eq!(manifest::TIMEOUT_CLASS_SLOW_SECS, 1_500);
+    assert_eq!(manifest::timeout_class_secs("slow"), Some(1_500));
+    assert_eq!(conveyor_domain::capability::MAX_TIMEOUT_SECS, 1_500);
+    assert_eq!(manifest::TOOL_TIMEOUT_SECS_CAP, 1_500);
+}
+
 /// The acceptance scenario: a `fast` class publishes a 30-second tool. A lower class only changes
 /// *this* publish — every existing binding pins a toolkit version, so none is touched by it.
 #[test]

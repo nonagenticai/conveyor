@@ -4,9 +4,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use conveyor_blog::ledger::{
-    LedgerInput, check_dossier, dossier_source_ids, dossier_source_locators,
+    LedgerInput, check_dossier, dossier_source_ids, dossier_source_locators, split_locator,
 };
-use conveyor_blog::{dossier_process_leak, is_repository_document_reference};
+use conveyor_blog::model::has_chapter;
+use conveyor_blog::{
+    claim_map::process_leak_reason, dossier_process_leak, is_repository_document_reference,
+};
+
+const WAYBACK_URL: &str = "https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/";
+const BARE_WORD_COUNT_QUESTION: &str = "What does visual management mean beyond the lean.org definition, given the captured page returned only 44 words?";
 
 const LIVE_DOSSIER: &str = r#"
 [meta]
@@ -118,4 +124,98 @@ fn dossier_process_leak_detects_live_open_question() {
     assert_eq!(leak.leak, "document truncation");
     assert!(leak.text.contains("SPEC_V2.md"));
     assert!(dossier_process_leak("[meta]\nslug = \"clean\"\ntitle = \"Clean\"\n").is_none());
+}
+
+/// `@verify=B023DET.1` — chapter locators require a standalone marker at a word boundary, so the
+/// Wayback archive URL yields no bogus `chive.org` chapter while legitimate chapter forms survive.
+#[test]
+fn chapter_locator_requires_standalone_marker_and_wayback_url_has_no_chapter() {
+    assert_eq!(split_locator(WAYBACK_URL), (None, None));
+    assert_eq!(
+        split_locator("https://example.test/research/archive.html"),
+        (None, None),
+        "a chapter substring inside a path is not a locator"
+    );
+    assert_eq!(
+        split_locator("ch. 3, pp. 41–50"),
+        (Some("ch. 3".to_owned()), Some("pp. 41–50".to_owned()))
+    );
+    assert_eq!(
+        split_locator("ch. 4, pp. 61–74"),
+        (Some("ch. 4".to_owned()), Some("pp. 61–74".to_owned()))
+    );
+    assert_eq!(
+        split_locator("chapter 12"),
+        (Some("chapter 12".to_owned()), None)
+    );
+    assert_eq!(
+        split_locator("chapters 4"),
+        (Some("chapters 4".to_owned()), None)
+    );
+    assert_eq!(split_locator("ch. "), (None, None));
+
+    assert!(has_chapter("ch. 8"));
+    assert!(has_chapter("Chapter 12"));
+    assert!(has_chapter("CH 4"));
+    assert!(has_chapter("chapters 4"));
+    assert!(!has_chapter(WAYBACK_URL));
+    assert!(!has_chapter("archive.org"));
+    assert!(!has_chapter("ch. "));
+}
+
+/// `@verify=B023DET.2` — bare word-count commentary in capture/process context fails as a word
+/// count process leak, while ordinary prose containing “words” stays clean.
+#[test]
+fn bare_word_count_process_commentary_is_a_process_leak() {
+    for leak in [
+        BARE_WORD_COUNT_QUESTION,
+        "The captured page contained 44 words.",
+        "The page returned 44 words.",
+        "Only 44 words were extracted from the source.",
+        "The 44-word capture did not define the term.",
+    ] {
+        assert_eq!(
+            process_leak_reason(leak),
+            Some("word count"),
+            "{leak:?} must be a word-count process leak"
+        );
+    }
+    for benign in [
+        "In other words, the board shows the state of work.",
+        "The essay uses 300 words to explain the board.",
+        "A checkerboard pattern marks the finished column.",
+        "A word about trust matters.",
+    ] {
+        assert_eq!(
+            process_leak_reason(benign),
+            None,
+            "{benign:?} is ordinary prose, not a process leak"
+        );
+    }
+}
+
+/// `@verify=B023DET.3` — a dossier open question carrying the captured-page word-count phrase is
+/// detected deterministically, and a clean content question passes.
+#[test]
+fn dossier_process_leak_detects_bare_word_count_open_question() {
+    let dossier = format!(
+        "[meta]\nslug = \"word-count\"\ntitle = \"Word count\"\n\n[[open_question]]\ntext = \"{BARE_WORD_COUNT_QUESTION}\"\n"
+    );
+    let leak = dossier_process_leak(&dossier).expect("the word-count open question leaks");
+    assert_eq!(leak.row, "open_question 1");
+    assert_eq!(leak.leak, "word count");
+    assert!(leak.text.contains("44 words"));
+
+    let clean = r#"
+[meta]
+slug = "clean-question"
+title = "Clean question"
+
+[[open_question]]
+text = "How does a daily management system sustain a visible board when the team is distributed across sites?"
+"#;
+    assert!(
+        dossier_process_leak(clean).is_none(),
+        "a clean content open question passes the filter"
+    );
 }

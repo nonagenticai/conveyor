@@ -6,11 +6,14 @@
 # bot workflow, so it sat days behind GitHub: measured 2026-12-18, `generated_at`
 # 2026-12-14T13:28:32Z and the newest row #2941 against a repository past #3046.
 #
-# This workflow regenerates it on a schedule, on every push to main (the trigger this repository
-# does not drop — see board.yml), and on issue state changes (open, close, reopen). #3332:
-# labeled/unlabeled were dropped from `on.issues.types` — label churn alone fired 123 runs for
-# 16 bot PRs (measured 2026-12-23); label changes are picked up by the next push/schedule, and
-# the burst throttle below collapses repeated state events against an in-flight refresh PR.
+# This workflow regenerates it on a schedule and on issue changes that can alter a row (open,
+# edit, close, reopen). It deliberately does NOT trigger on `push: main` (#3344: measured
+# 2026-12-22, 9 registry-refresh PRs merged in one day because each merged refresh is itself a
+# push to main, so every merge spawned the next refresh; a merged refresh changes no issue
+# facts). #3332: labeled/unlabeled were dropped from `on.issues.types` — label churn alone
+# fired 123 runs for 16 bot PRs (measured 2026-12-23); label changes are picked up by the next
+# schedule, and the burst throttle below collapses repeated events against an open refresh
+# PR. #3344 keeps `edited` so a body edit that changes readiness/derived rows refreshes at once.
 # Main's classic protection requires a pull request, so the refresh lands as ONE narrow pull
 # request from a fresh `automation/issue-registry-*` branch with auto-merge armed:
 # required approvals are 0 and the merge queue proves the head, so no human is in the loop, and
@@ -27,11 +30,10 @@
 name: issue-registry
 
 on:
-  push:
-    branches: [main]
   issues:
-    # #3332: state changes only; label churn is picked up by the next refresh (see header).
-    types: [opened, closed, reopened]
+    # #3332: state and body-edit changes only; label churn is dropped, and the burst throttle
+    # below collapses repeated events against an in-flight refresh PR. #3344: edited stays.
+    types: [opened, edited, closed, reopened]
   schedule:
     - cron: "23 */6 * * *"
   workflow_dispatch:

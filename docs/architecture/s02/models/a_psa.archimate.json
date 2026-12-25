@@ -46,10 +46,10 @@
     {"key": "r-12", "kind": "serving", "source": "ac-api", "target": "ba-operators"},
     {"key": "r-13", "kind": "serving", "source": "ac-store", "target": "ba-tenants"},
     {"key": "r-14", "kind": "serving", "source": "ac-auth", "target": "ba-auth-reviewer"},
-    {"key": "r-15", "kind": "access", "source": "ac-store", "target": "node-postgres"},
-    {"key": "r-16", "kind": "access", "source": "ac-sse", "target": "node-redis"},
-    {"key": "r-17", "kind": "access", "source": "ac-auth", "target": "node-keycloak"},
-    {"key": "r-18", "kind": "access", "source": "ac-auth", "target": "node-licences"}
+    {"key": "r-15", "kind": "association", "source": "ac-store", "target": "node-postgres"},
+    {"key": "r-16", "kind": "association", "source": "ac-sse", "target": "node-redis"},
+    {"key": "r-17", "kind": "association", "source": "ac-auth", "target": "node-keycloak"},
+    {"key": "r-18", "kind": "association", "source": "ac-auth", "target": "node-licences"}
   ],
   "views": [
     {

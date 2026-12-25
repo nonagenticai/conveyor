@@ -160,6 +160,8 @@ mod model_render;
 mod notifications;
 #[path = "ops_incident.rs"]
 mod ops_incident;
+#[path = "platform_members.rs"]
+mod platform_members;
 #[path = "platform_portal_admin.rs"]
 mod platform_portal_admin;
 #[path = "platform_provisioning.rs"]
@@ -243,6 +245,8 @@ mod arch;
 mod common;
 #[path = "copilot/mod.rs"]
 mod copilot;
+#[path = "keybind_gap_readiness.rs"]
+mod keybind_gap_readiness;
 #[path = "meetings_support/mod.rs"]
 mod meetings;
 #[path = "../../actions/tests/support/mod.rs"]

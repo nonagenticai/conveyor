@@ -412,6 +412,24 @@ pub async fn take_named_tx(
     sealer()?.open(tenant, &ciphertext, &key_id)
 }
 
+/// Delete every secret with this name in the tenant's scope and return how many rows went.
+///
+/// The statement runs inside the caller's tenant-scoped transaction (`secret` is FORCE RLS),
+/// so a tenant can only ever delete its own rows. Zero is the idempotent re-run (the secret is
+/// already revoked). No plaintext is read or returned.
+pub async fn delete_named_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    name: &str,
+) -> Result<u64, SecretError> {
+    let done = sqlx::query("DELETE FROM secret WHERE tenant_id = $1 AND name = $2")
+        .bind(tenant.as_uuid())
+        .bind(name)
+        .execute(&mut *conn)
+        .await?;
+    Ok(done.rows_affected())
+}
+
 /// Whether this tenant has a secret with this name — a configuration check that does not
 /// decrypt anything (S06d's `channels.bind` verifies the names a connector config declares).
 pub async fn exists_named_tx(

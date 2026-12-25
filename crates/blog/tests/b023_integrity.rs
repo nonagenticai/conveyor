@@ -152,6 +152,7 @@ fn process_leak_sentences_fail_in_claim_map() {
         "The lean.org visual management page returned minimal text content (44 words).",
         "The record could not be extracted from the document.",
         "The open question remains unverified (44 words).",
+        "What does visual management mean beyond the lean.org definition, given the captured page returned only 44 words?",
     ] {
         let mapped = map(body);
         let sentence = &mapped.sentences[0];
@@ -167,6 +168,7 @@ fn process_leak_sentences_fail_in_claim_map() {
 
     for benign in [
         "A claim is one sentence.",
+        "In other words, the board shows the state of work.",
         "The essay uses 300 words to explain the board.",
         "A checkerboard pattern marks the finished column.",
     ] {

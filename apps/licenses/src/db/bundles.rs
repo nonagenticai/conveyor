@@ -13,6 +13,10 @@
 //! | [`bundle_app_licences`] | `DatabaseManager.find_bundle_app_licences` (:6814) |
 //! | [`tenant_level_app_licences`] | `list_tenant_app_licences` (:6709) + `shared_tenant_licences` (`bundle_ensure.py:604`) |
 //! | [`create_api_token`] | `DatabaseManager.create_token` (:8786), explicit-expiry path |
+//! | [`get_bundle_by_key`] | `DatabaseManager.get_bundle_by_key` (:6535) |
+//! | [`create_bundle`] | `DatabaseManager.create_bundle` (:6543) |
+//! | [`ensure_bundle_app`] | `DatabaseManager.ensure_bundle_app` (:6681) |
+//! | [`list_tenant_app_licences`] | `DatabaseManager.list_tenant_app_licences` (:6709) |
 //!
 //! The Python functions filter `License.is_active()` in memory after the SQL; the equivalent
 //! time-window predicate is spelled out here (`status='active'`, `deleted_at IS NULL`,
@@ -195,6 +199,115 @@ pub async fn tenant_level_app_licences(
             AND (l.expires_at IS NULL OR l.expires_at >= $3)
             AND s.keycloak_realm <> 'cp-tenant'
             AND (s.keycloak_sub LIKE 'svc:%' OR s.keycloak_realm = 'service')
+          ORDER BY l.created_at, l.id",
+    )
+    .bind(tenant_id)
+    .bind(app_id)
+    .bind(now)
+    .fetch_all(pool)
+    .await
+}
+
+/// One `bundle` row, the fields the seed/provision path reads.
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct BundleRow {
+    pub id: Uuid,
+    pub key: String,
+    pub revoked: bool,
+}
+
+/// One licence row for the `(tenant, app)` listing a provision script prints.
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct TenantAppLicenceRow {
+    pub id: Uuid,
+    pub status: String,
+    pub bundle_id: Option<Uuid>,
+}
+
+/// `DatabaseManager.get_bundle_by_key`: read-only lookup by key.
+pub async fn get_bundle_by_key(pool: &PgPool, key: &str) -> Result<Option<BundleRow>, sqlx::Error> {
+    sqlx::query_as("SELECT id, key, revoked FROM bundle WHERE key = $1 LIMIT 1")
+        .bind(key)
+        .fetch_optional(pool)
+        .await
+}
+
+/// `DatabaseManager.create_bundle`: the bundle AND its `bundle_ensurer` rows in ONE transaction.
+///
+/// `ensurers` is de-duplicated preserving first-seen order (the reference's `dict.fromkeys`).
+pub async fn create_bundle(
+    pool: &PgPool,
+    key: &str,
+    name: &str,
+    description: Option<&str>,
+    ensurers: &[String],
+) -> Result<BundleRow, sqlx::Error> {
+    let mut seen = std::collections::BTreeSet::new();
+    let mut tx = pool.begin().await?;
+    let row: BundleRow = sqlx::query_as(
+        "INSERT INTO bundle (key, name, description) VALUES ($1, $2, $3)
+         RETURNING id, key, revoked",
+    )
+    .bind(key)
+    .bind(name)
+    .bind(description)
+    .fetch_one(&mut *tx)
+    .await?;
+    for owner in ensurers {
+        if seen.insert(owner.as_str()) {
+            sqlx::query("INSERT INTO bundle_ensurer (bundle_id, owner_key) VALUES ($1, $2)")
+                .bind(row.id)
+                .bind(owner)
+                .execute(&mut *tx)
+                .await?;
+        }
+    }
+    tx.commit().await?;
+    Ok(row)
+}
+
+/// `DatabaseManager.ensure_bundle_app`: put `app_id` in bundle `bundle_id`, idempotently.
+///
+/// True iff a row was inserted. A duplicate `(bundle_id, app_id)` is absorbed by
+/// `ON CONFLICT DO NOTHING`; an FK violation (unknown bundle/app) is returned as an error,
+/// exactly as the reference re-raises a non-duplicate `IntegrityError`.
+pub async fn ensure_bundle_app(
+    pool: &PgPool,
+    bundle_id: Uuid,
+    app_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let inserted = sqlx::query(
+        "INSERT INTO bundle_app (bundle_id, app_id) VALUES ($1, $2)
+         ON CONFLICT (bundle_id, app_id) DO NOTHING",
+    )
+    .bind(bundle_id)
+    .bind(app_id)
+    .execute(pool)
+    .await?;
+    Ok(inserted.rows_affected() > 0)
+}
+
+/// `DatabaseManager.list_tenant_app_licences`: every effectively-active, non-deleted licence for
+/// `(tenant, app)`, oldest first.
+///
+/// The filter is the reference's `list_tenant_app_licences` plus `License.is_active()`:
+/// `status = 'active'`, not soft-deleted, `starts_at <= now`, and `expires_at` NULL or `>= now`
+/// (`effective_status` expires only on `< now`). Includes licences bound to ANY bundle.
+pub async fn list_tenant_app_licences(
+    pool: &PgPool,
+    tenant_id: Uuid,
+    app_id: Uuid,
+    now: DateTime<Utc>,
+) -> Result<Vec<TenantAppLicenceRow>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT l.id, l.status, l.bundle_id
+           FROM license l
+          WHERE l.tenant_id = $1
+            AND l.app_id = $2
+            AND l.status = 'active'
+            AND l.deleted_at IS NULL
+            AND l.starts_at <= $3
+            AND (l.expires_at IS NULL OR l.expires_at >= $3)
           ORDER BY l.created_at, l.id",
     )
     .bind(tenant_id)

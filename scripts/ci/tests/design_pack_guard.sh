@@ -170,4 +170,46 @@ assert register == ledger, "the carry left two different registers"
 keys = [p.get("key") for p in register.get("packages") or []]
 assert len(keys) > 10, f"the carry published only {len(keys)} package(s)"
 PY
-echo "design_pack_guard: the outrun register is refused by name; the builder carries its own"
+
+# @verify=adrcarry.1 — #3463: a branch adding an ADR source derives its governed_asset row in the
+# pinned snapshot under the carry flag; the row carries the file's content hash, the ADR parser's
+# metadata and the snapshot label, and it lands in both the artefacts half and snapshot.js.
+mkdir -p "$tmp/docs/decisions"
+cat > "$tmp/docs/decisions/9999-carry-fixture-adr.md" <<'ADR'
+# 9999 — Carry fixture ADR
+
+**Status:** Accepted · Date: 2026-12-23 - **Scope:** the pinned snapshot carry test.
+
+The fixture ADR proves a source file without a snapshot row is carried.
+ADR
+if ! PACK_CARRY_REGISTER=1 bash docs/design/scripts/publish-standards.sh > "$tmp/adr-carry.log" 2>&1; then
+  echo "FAIL: the builder refused the ADR carry" >&2
+  cat "$tmp/adr-carry.log" >&2
+  exit 1
+fi
+python3 - "$tmp/docs/design/data/artefacts.json" "$tmp/docs/design/data/snapshot.js" \
+  "$tmp/docs/decisions/9999-carry-fixture-adr.md" <<'ADRCHECK'
+import hashlib
+import json
+import sys
+
+artefacts = json.load(open(sys.argv[1], encoding="utf-8"))
+text = open(sys.argv[2], encoding="utf-8").read()
+prefix = "window.CONVEYOR_SNAPSHOT = "
+assert text.startswith(prefix) and text.rstrip().endswith(";")
+payload = json.loads(text[len(prefix):].rstrip().rstrip(";"))
+expected = hashlib.sha256(open(sys.argv[3], "rb").read()).hexdigest()
+for label, rows in (
+    ("artefacts.json", artefacts.get("governed_assets") or []),
+    ("snapshot.js", (payload.get("artefacts") or {}).get("governed_assets") or []),
+):
+    row = next((r for r in rows if r.get("key") == "adr-9999"), None)
+    assert row is not None, f"{label} lacks the carried adr-9999 row"
+    assert row.get("kind") == "adr" and row.get("status") == "approved", row
+    meta = row.get("meta") or {}
+    assert meta.get("content_sha256") == expected, f"{label} content hash mismatch: {meta}"
+    assert meta.get("decided_at") == "2026-12-23", meta
+    assert meta.get("deciders") == ["the programme owner"], meta
+    assert meta.get("source") == "docs/decisions/9999-carry-fixture-adr.md", meta
+ADRCHECK
+echo "design_pack_guard: the outrun register is refused by name; the builder carries its own and a new ADR source"

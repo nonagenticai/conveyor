@@ -164,3 +164,29 @@ scripts/ci/pr_body_check.sh <pr>      # same checker, same flags, locally from t
 
 Validate the body locally first: `python3 scripts/ci/pr_contract.py --pr-body <body> --issue-body
 <issue> --issue-number <n> --issue-created YYYY-MM-DD`.
+
+## A conflicted PR, or a required-green PR — the merge-flow sweep (#3549)
+
+`scripts/ci/merge_flow.py` (`.github/workflows/merge-flow.yml`: `push: [main]`, a 15-minute cron
+and `workflow_dispatch`, whose `dry_run` input defaults to true) sweeps every open non-draft
+same-repo PR:
+
+- **Conflict**: `git merge-tree --write-tree --name-only refs/remotes/origin/<base>
+  refs/remotes/pull/<n>` exits 1 — the sweep posts ONE comment on the head naming the conflicted
+  paths (marker `<!-- merge-flow-conflict:<sha> -->`) and records the non-required `merge-conflict`
+  check run as failure naming the conflict. A second sweep for the same head posts nothing new;
+  a later clean head records the check run as success.
+- **Ready**: the sweep reads `python3 scripts/ci/pr_state.py <n> --repo <repo> --json`; when the
+  verdict is `ready` (required contexts only — classic protection plus the ruleset) and mergeable
+  is `MERGEABLE`, it calls `enqueuePullRequest` and verifies a non-null `mergeQueueEntry`. A PR
+  with a blocker or a conflict is never enqueued; the sweep never merges, approves, pushes or
+  labels.
+
+Limits: it is a report + enqueue helper, not a merge authority — the queue still gates the merge.
+The `merge-conflict` check run is non-required. Run it locally (read-only) with:
+
+```bash
+python3 scripts/ci/merge_flow.py --repo nonagenticai/conveyor --dir .            # dry-run plan
+```
+
+Tests: `bash scripts/ci/tests/merge_flow.sh MQFLOW.1|MQFLOW.2|MQFLOW.3|all` (offline).

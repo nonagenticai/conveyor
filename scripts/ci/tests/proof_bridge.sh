@@ -256,12 +256,16 @@ import json, sys
 
 problems = []
 contracts = json.loads(Path("proof/contracts/contracts.json").read_text(encoding="utf-8"))
+corpus = json.loads(Path("proof/audit/corpus.json").read_text(encoding="utf-8"))
+expected_total = int(corpus.get("scenario_count", 0))
+if not expected_total:
+    problems.append("corpus.json has no scenario_count")
 total = len(contracts.get("contracts", [])) + len(contracts.get("gaps", []))
-if total != 57:
-    problems.append(f"expected 57 scenarios across contracts and gaps, found {total}")
+if total != expected_total:
+    problems.append(f"expected {expected_total} scenarios across contracts and gaps, found {total}")
 ids = {c["verify"] for c in contracts.get("contracts", [])} | {g["verify"] for g in contracts.get("gaps", [])}
-if len(ids) != 57:
-    problems.append(f"expected 57 distinct @verify ids, found {len(ids)}")
+if len(ids) != expected_total:
+    problems.append(f"expected {expected_total} distinct @verify ids, found {len(ids)}")
 for gap in contracts.get("gaps", []):
     if not str(gap.get("reason", "")).startswith("no binding for "):
         problems.append(f"{gap.get('verify')}: gap reason is not named: {gap.get('reason')!r}")
@@ -274,16 +278,23 @@ for contract in contracts.get("contracts", []):
     if not contract.get("given") or not contract.get("then"):
         problems.append(f"{contract.get('verify')}: missing given/then clauses")
 services = {c.get("service") for c in contracts.get("contracts", [])} | {g.get("service") for g in contracts.get("gaps", [])}
-if len(services) != 14:
-    problems.append(f"expected 14 AS services in contracts/gaps, found {len(services)}")
+expected_services = {row.get("service") for row in corpus.get("scenarios", [])}
+if services != expected_services:
+    problems.append(
+        f"expected {len(expected_services)} AS services in contracts/gaps, found {len(services)} "
+        f"(missing={sorted(expected_services - services)}, extra={sorted(services - expected_services)})"
+    )
 lean = Path("proof/lean/Conveyor/Scenarios.lean").read_text(encoding="utf-8")
 for contract in contracts.get("contracts", []):
     ident = "".join(ch if ch.isalnum() else "_" for ch in contract["verify"])
     if f"def {ident} : Scenario :=" not in lean:
         problems.append(f"Scenarios.lean is missing def {ident}")
 bindings = {p.name for p in Path("proof/bindings").glob("as-*.toml")}
-if len(bindings) < 14:
-    problems.append(f"expected at least 14 binding files (one per AS service), found {len(bindings)}")
+expected_bindings = int(corpus.get("source_count", 0))
+if len(bindings) < expected_bindings:
+    problems.append(
+        f"expected at least {expected_bindings} binding files (one per AS service), found {len(bindings)}"
+    )
 for p in problems:
     print(f"FAIL: {p}", file=sys.stderr)
 sys.exit(1 if problems else 0)
@@ -307,9 +318,13 @@ import json, re, sys
 
 problems = []
 evidence = json.loads(Path("proof/classification/evidence.json").read_text(encoding="utf-8"))
+verdicts = json.loads(Path("proof/audit/verdicts.json").read_text(encoding="utf-8"))
 contradicted = evidence.get("contradicted", {})
-if len(contradicted) != 1:
-    problems.append(f"expected 1 contradicted evidence row (svc-31.2 after #2718 fixed 11), found {len(contradicted)}")
+expected_contradicted = int((verdicts.get("counts") or {}).get("contradicted", 0))
+if len(contradicted) != expected_contradicted:
+    problems.append(
+        f"expected {expected_contradicted} contradicted evidence rows (matching verdicts.json), found {len(contradicted)}"
+    )
 runner = Path("proof/audit/witnesses/proof_bridge.py")
 if not runner.is_file():
     problems.append("executable witness runner proof/audit/witnesses/proof_bridge.py is missing")
@@ -358,12 +373,23 @@ import json, sys
 problems = []
 classification = json.loads(Path("proof/classification.json").read_text(encoding="utf-8"))
 verdicts = json.loads(Path("proof/audit/verdicts.json").read_text(encoding="utf-8"))
+contracts_doc = json.loads(Path("proof/contracts/contracts.json").read_text(encoding="utf-8"))
+gaps = {g["verify"] for g in contracts_doc.get("gaps", [])}
 by_class = {row["verify"]: row["status"] for row in classification["scenarios"]}
 audit = {row["verify"]: row["classification"] for row in verdicts["verdicts"]}
 if set(by_class) != set(audit):
     problems.append(f"id sets differ: only pipeline={sorted(set(by_class)-set(audit))} only audit={sorted(set(audit)-set(by_class))}")
+# A contracts gap has no compiled contract, so the pipeline labels it unformalised while the
+# audit still classes the implemented acceptance criterion; only gaps may carry that pipeline status.
+unformalised = {verify for verify, status in by_class.items() if status == "unformalised"}
+if unformalised != gaps:
+    problems.append(
+        f"pipeline unformalised {sorted(unformalised)} != contracts gaps {sorted(gaps)}"
+    )
 status_map = {"proven": "proved", "extraction-wall": "extraction-wall", "unimplemented": "unimplemented", "contradicted": "contradicted"}
 for verify in sorted(set(by_class) & set(audit)):
+    if verify in gaps:
+        continue
     expected = status_map.get(audit[verify], audit[verify])
     if by_class[verify] != expected:
         problems.append(f"{verify}: pipeline {by_class[verify]!r} != audit {audit[verify]!r}")
@@ -416,6 +442,7 @@ checks = [
     ("svc-08.1", "charter_asset_id" in json.dumps(contracts["svc-08.1"]) and "charter_artifact" not in json.dumps(contracts["svc-08.1"]) and "job_binding" in json.dumps(contracts["svc-08.1"]), "svc-08.1 names charter_asset_id and the PM job binding"),
     ("svc-08.2", "approval_decision" in json.dumps(contracts["svc-08.2"]) and '"status": "409"' in json.dumps(contracts["svc-08.2"], indent=2), "svc-08.2 counts approval_decision rows and refuses 409"),
     ("svc-31.4", action_of("svc-31.4") == "messages.send", "svc-31.4 binds the real outbound surface messages.send"),
+    ("svc-12.4", action_of("svc-12.4") == "ops.k8s_scale", "svc-12.4 binds the destructive action ops.k8s_scale (last named gap closed)"),
     ("svc-41.4", classification["svc-41.4"]["status"] == "spec-mismatch" and "contract_sha256" in evidence.get("spec_mismatch", {}).get("svc-41.4", {}), "svc-41.4 is reclassified spec-mismatch with the contract digest"),
 ]
 for verify, ok, what in checks:

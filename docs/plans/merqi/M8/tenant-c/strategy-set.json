@@ -1,0 +1,1106 @@
+{
+  "schema": "merqi/tenant-c-strategy-set/v1",
+  "version": 1,
+  "status": "local-definitions-live-pending",
+  "title": "commonpractice — strategy and brand set (tenant C)",
+  "subject": {
+    "name": "commonpractice",
+    "tenant_role": "C",
+    "tenant_slug": "commonpractice",
+    "site_slug": "commonpractice",
+    "market_position": "the Common Practice book-and-coaching subject, served as tenant C (`commonpractice`) through the same tenant-isolated strategy.* actions and campaign procedures as tenant A, on one commonpractice site with books and coaching as sections/routes"
+  },
+  "package": {
+    "path": "docs/plans/merqi/M8/tenant-c",
+    "manifest": "docs/plans/merqi/M8/tenant-c/manifest.json",
+    "brand_facts": "docs/plans/merqi/M8/tenant-c/brand-facts.json",
+    "evidence": "docs/plans/merqi/M8/tenant-c/evidence.json",
+    "evidence_markdown": "docs/plans/merqi/M8/tenant-c/evidence.md"
+  },
+  "live_status": {
+    "authoring": "live-pending",
+    "person_approval": "live-pending",
+    "agent_self_approval": "not claimed",
+    "approval_rows_claimed": false,
+    "note": "Local Wave E.4 definition only: no live document, strategy set, claim, brand identity, campaign, lead, conversation or approval row exists for this package; the owner acts are recorded in evidence.json and evidence.md. The live run is blocked by the Wave D tenant A proof (#3164, #3337), owner approval and the Wave E ruling 26 lift scope (local definitions only)."
+  },
+  "positioning": {
+    "statement": "commonpractice (tenant C) is the Common Practice book-and-coaching subject: books and coaching are sections/routes of one site and one channel, served by the same evidence-backed, person-approved strategy + brand set and tenant-isolated conveyor procedures and actions as tenant A (C-01, C-02, C-03, C-11, C-12, C-35).",
+    "market": "The Common Practice book-and-coaching audience on the one commonpractice site, with books and coaching as sections/routes of one site and one channel and coaching.nonagentic.ai redirecting to it (C-02, C-03, C-09, C-23). External market sizing, firmographics and buyer titles are not recorded in published sources (live-pending).",
+    "category": "book-and-coaching subject and second strategy subject (tenant C), separate from tenant A (merqi) and tenant B (RMT) with its own tenant data boundary, on one commonpractice site (C-01, C-02, C-03, C-08).",
+    "value_proposition": "The book funnel and coaching site run on the conveyor's generic primitives as the reference campaign: strategy + brand set, campaign, lead capture/qualification/handover and diagnostics, with every claim citing an approved source and a person approving every claim and the brand identity (C-04, C-11, C-12, C-26, C-35).",
+    "differentiator": "The same five strategy.* actions and the same pull-demand procedures serve commonpractice with tenant isolation and no fork: no separate strategy capability, no forked procedure, no cross-tenant sharing, and a person — never an agent — approves every claim and the brand identity (C-11, C-12, C-20, C-21, C-30, C-33).",
+    "derived_from_claims": [
+      "C-01",
+      "C-02",
+      "C-03",
+      "C-04",
+      "C-07",
+      "C-08",
+      "C-09",
+      "C-11",
+      "C-12",
+      "C-13",
+      "C-14",
+      "C-15",
+      "C-16",
+      "C-17",
+      "C-20",
+      "C-21",
+      "C-25",
+      "C-26",
+      "C-30",
+      "C-31",
+      "C-33",
+      "C-34",
+      "C-35",
+      "C-37"
+    ],
+    "live_pending": [
+      "External market sizing, firmographics and buyer titles for the Common Practice book-and-coaching subject are not recorded in published repository sources; no segment size or buyer title is invented.",
+      "No pricing, offer, revenue or unit-cost model is recorded: BUSINESS-ARCHITECTURE.md § 2 records the commercial model as GAP.",
+      "The book product is a separate product with its own platform and separate GTM (ruling 29); no book plan or book GTM is authored here."
+    ]
+  },
+  "icp": {
+    "label": "the Common Practice book-and-coaching subject as client tenant C (`commonpractice`), the second strategy subject, served through the same strategy.* actions and procedures as tenant A (C-01, C-03, C-11, C-12, C-15, C-21)",
+    "first_subject": {
+      "subject": "commonpractice",
+      "tenant_role": "C",
+      "tenant_slug": "commonpractice",
+      "site_slug": "commonpractice",
+      "claim_refs": ["C-01", "C-02", "C-03", "C-08", "C-11", "C-12", "C-15", "C-18", "C-21"]
+    },
+    "current_tenants": [
+      {
+        "slug": "commonpractice",
+        "role": "C",
+        "industry": "books and coaching (one Common Practice site)",
+        "claim_refs": ["C-01", "C-03", "C-04", "C-23"]
+      },
+      {
+        "slug": "merqi",
+        "role": "A",
+        "industry": "not recorded in the cited source (GAP)",
+        "claim_refs": ["C-01", "C-18"]
+      },
+      {
+        "slug": "raisemyticket",
+        "role": "B",
+        "industry": "not recorded in the cited source (GAP)",
+        "claim_refs": ["C-01", "C-18"]
+      }
+    ],
+    "product_applications": [
+      {
+        "name": "the one commonpractice site (books and coaching)",
+        "claim_refs": ["C-02", "C-03", "C-09"]
+      },
+      {
+        "name": "book-fulfillment",
+        "claim_refs": ["C-23", "C-24", "C-29", "C-38"]
+      },
+      {
+        "name": "commonpractice-coaching",
+        "claim_refs": ["C-07", "C-23", "C-24", "C-29", "C-38"]
+      },
+      {
+        "name": "merqi.nl",
+        "claim_refs": ["C-28"]
+      },
+      {
+        "name": "raisemytickets.com",
+        "claim_refs": ["C-28"]
+      },
+      {
+        "name": "w2v estate",
+        "claim_refs": ["C-28"]
+      }
+    ],
+    "fit_signals": [
+      {
+        "signal": "Tenant C (`commonpractice`) is its own tenant beside A (merqi) and B (RMT), beside a cleaner data boundary for the Common Practice brand, provising three real tenants and staying dormant until stage 8 after its stage-3 provisioning (C-01, C-02, C-08).",
+        "claim_refs": ["C-01", "C-02", "C-08"]
+      },
+      {
+        "signal": "One `commonpractice` site where books and coaching are sections/routes of one site and one channel, with commerce-first v1 sections and an English-first cutover that re-homes every locale (C-03, C-06, C-09, C-37).",
+        "claim_refs": ["C-03", "C-06", "C-09", "C-37"]
+      },
+      {
+        "signal": "The book funnel is the reference campaign that proves the generic primitives, with a separate book product, separate platform and separate GTM; full endpoint parity precedes deleting its two services (C-04, C-05, C-13, C-26).",
+        "claim_refs": ["C-04", "C-05", "C-13", "C-26"]
+      },
+      {
+        "signal": "The same five strategy.* actions serve commonpractice with tenant row-level security, no fork and no separate procedure, with person approval of every claim and the brand identity (C-11, C-12, C-21, C-30, C-31, C-33, C-34).",
+        "claim_refs": ["C-11", "C-12", "C-21", "C-30", "C-31", "C-33", "C-34"]
+      },
+      {
+        "signal": "Pull-based marketing runs inside the same governed system; Sales is deferred at lead capture, qualification and handover; strict campaign.create anchors to the tenant's own strategy set and a published course-of-action element (C-16, C-19, C-20, C-40).",
+        "claim_refs": ["C-16", "C-19", "C-20", "C-40"]
+      },
+      {
+        "signal": "Coaching uses the in-cluster inference-router and v1 outbound stays behind the governed email.send action; marketing and sales work rides the existing Portfolio & plan destinations as work and walk role presets (C-07, C-10, C-36).",
+        "claim_refs": ["C-07", "C-10", "C-36"]
+      }
+    ],
+    "live_pending": [
+      "External ICP firmographics, segment sizing and buyer titles for commonpractice and the book-and-coaching audience are not recorded in published sources.",
+      "No pricing, revenue or unit-cost model is recorded: BUSINESS-ARCHITECTURE.md § 2 records the commercial model as GAP.",
+      "No subject-specific strategy approval exists: every claim and the brand identity are live-pending person approval.",
+      "No book plan and no book GTM are authored here (ruling 29)."
+    ]
+  },
+  "personas": [
+    {
+      "id": "PER-01",
+      "name": "Common Practice reader / book-and-coaching audience",
+      "role_basis": "D12 rulings 12 and 15; SH-08 product-application audiences in ARCHITECTURE-VISION §2",
+      "needs": [
+        "One Common Practice site where books and coaching are sections/routes of one site and one channel.",
+        "Commerce-first v1 sections and an English-first cutover that re-homes every locale without deleting one.",
+        "A coaching runtime on the in-cluster inference-router with reader-transcript egress per the router chain, and evidence-backed claims approved by a person."
+      ],
+      "message_claims": ["C-03", "C-04", "C-06", "C-07", "C-22", "C-26", "C-37", "C-38"],
+      "evidence": {
+        "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+        "section": "Decision",
+        "quotes": ["books and coaching are sections/routes of one site and one channel", "reader-transcript egress per the router chain is accepted"]
+      }
+    },
+    {
+      "id": "PER-02",
+      "name": "Tenant operator (tenant C)",
+      "role_basis": "SH-06 in ARCHITECTURE-VISION §2; BA-01..BA-03 in BUSINESS-ARCHITECTURE §3.1",
+      "needs": [
+        "Tenant-scoped defaults and catalogue rows for tenant C (`commonpractice`), isolated from tenant A and tenant B by row-level security.",
+        "Auditable, licensed marketing and sales work inside the same governed record, with no shared data across tenants and no external CRM.",
+        "The Common Practice app and book/coaching backends' own repo CI, not a static-site assumption."
+      ],
+      "message_claims": ["C-01", "C-02", "C-08", "C-09", "C-11", "C-18", "C-20", "C-21", "C-24", "C-30", "C-36"],
+      "evidence": {
+        "path": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md",
+        "section": "2. Stakeholders and concerns `[S]` (inventory `01-prior/02 §3.1`; concern mapping `[N]`)",
+        "quotes": ["Tenants (`nonagentic`, `AHTAPol`, `w2v`) and `app_user` seats", "Tenant-scoped defaults and catalogue rows"]
+      }
+    },
+    {
+      "id": "PER-03",
+      "name": "Delivery team and agent session",
+      "role_basis": "SH-05 in ARCHITECTURE-VISION §2; BA-09 in BUSINESS-ARCHITECTURE §3.1",
+      "needs": [
+        "The same five strategy.* actions and the same procedures as tenant A, run under tenant C's own row-level security.",
+        "Every claim citing an approved source and a strict campaign.create anchored to the tenant's own strategy set and published course-of-action element.",
+        "Person approval that keeps agents from self-approving claims or the brand identity, and full endpoint parity before deleting the legacy services."
+      ],
+      "message_claims": ["C-05", "C-11", "C-12", "C-19", "C-20", "C-25", "C-30", "C-31", "C-33", "C-34", "C-40"],
+      "evidence": {
+        "path": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md",
+        "section": "2. Stakeholders and concerns `[S]` (inventory `01-prior/02 §3.1`; concern mapping `[N]`)",
+        "quotes": ["Implementers bound via `job_binding`; claim units as issues/lanes"]
+      }
+    },
+    {
+      "id": "PER-04",
+      "name": "Programme owner / SRO",
+      "role_basis": "SH-01 in ARCHITECTURE-VISION §2; BA-04 in BUSINESS-ARCHITECTURE §3.1",
+      "needs": [
+        "A coherent capability and benefit case across the estate, with commonpractice as the second strategy subject.",
+        "A person-approved strategy + brand set for tenant C before any campaign runs live.",
+        "No agent self-approval and a book product kept separate with its own platform and GTM."
+      ],
+      "message_claims": ["C-01", "C-02", "C-08", "C-11", "C-12", "C-13", "C-14", "C-15", "C-30", "C-35"],
+      "evidence": {
+        "path": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md",
+        "section": "2. Stakeholders and concerns `[S]` (inventory `01-prior/02 §3.1`; concern mapping `[N]`)",
+        "quotes": ["Accountable for coherent capability and benefits; authorises mandate, brief, tranches"]
+      }
+    },
+    {
+      "id": "PER-05",
+      "name": "Marketing/sales staff (role preset)",
+      "role_basis": "Marketing staff role preset in M0/stakeholders.md; D5 work and walk role presets",
+      "needs": [
+        "Campaigns, targets and content reachable on the existing Portfolio & plan destinations.",
+        "One Common Practice site with commerce-first sections and governed outbound email through `email.send`.",
+        "Evidence-backed claims and a brand identity approved by a person before use."
+      ],
+      "message_claims": ["C-06", "C-10", "C-16", "C-20", "C-25", "C-36", "C-40"],
+      "evidence": {
+        "path": "docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md",
+        "section": "Decision",
+        "quotes": ["**Marketing and Sales exist as work and as walk role presets.**", "**No Marketing or Sales rooms in the walk.**"]
+      }
+    }
+  ],
+  "claims": [
+    {
+      "id": "C-01",
+      "text": "The book funnel is tenant C = commonpractice, its own tenant beside A (merqi) and B (RMT); it is provisioned in stage 3 and dormant until stage 8.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+        "section": "Decision",
+        "evidence_quotes": [
+          "**The book funnel is tenant C = `commonpractice`**, its own tenant beside A (merqi) and B (RMT). It is provisioned in stage 3 and dormant until stage 8."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md § Decision"
+    },
+    {
+      "id": "C-02",
+      "text": "The book is the Common Practice brand and its data boundary is cleaner as tenant C.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+        "section": "Alternatives",
+        "evidence_quotes": [
+          "the book is the Common Practice brand and its data boundary is cleaner as tenant C."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md § Alternatives"
+    },
+    {
+      "id": "C-03",
+      "text": "One commonpractice site: books and coaching are sections/routes of one site and one channel; coaching.nonagentic.ai 301s to it.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+        "section": "Decision",
+        "evidence_quotes": [
+          "**One `commonpractice` site**: books and coaching are sections/routes of one site and one channel; `coaching.nonagentic.ai` 301s to it."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md § Decision"
+    },
+    {
+      "id": "C-04",
+      "text": "The book funnel is not special — it is one tenant's instance of product fulfilment, marketing and engagement, and it is the reference campaign that proves the generic primitives.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+        "section": "Decision",
+        "evidence_quotes": [
+          "**The book funnel is not special** — it is one tenant's instance of product fulfilment, marketing and engagement, and it is the reference campaign that proves the generic primitives."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md § Decision"
+    },
+    {
+      "id": "C-05",
+      "text": "Stage order is unchanged: the book campaign stays stage 8 after the console and outbound; full endpoint parity is required before book-fulfillment and commonpractice-coaching are deleted.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+        "section": "Decision",
+        "evidence_quotes": [
+          "**Stage order is unchanged.** The book campaign stays stage 8, after the console and outbound; **full endpoint parity** is required before `book-fulfillment` and `commonpractice-coaching` are deleted."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md § Decision"
+    },
+    {
+      "id": "C-06",
+      "text": "Websites v1 sections are commerce-first: hero, prose, pricing/plans, FAQ, form/CTA; blog post, demo/canvas and the chat-driven estimator come later.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+        "section": "Decision",
+        "evidence_quotes": [
+          "**Websites v1 sections are commerce-first**: hero, prose, pricing/plans, FAQ, form/CTA. Blog post, demo/canvas and the chat-driven estimator come later."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md § Decision"
+    },
+    {
+      "id": "C-07",
+      "text": "Coaching uses the in-cluster inference-router; router policy decides the model, and reader-transcript egress per the router chain is accepted.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+        "section": "Decision",
+        "evidence_quotes": [
+          "**Coaching uses the in-cluster inference-router**; router policy decides the model, and reader-transcript egress per the router chain is accepted."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md § Decision"
+    },
+    {
+      "id": "C-08",
+      "text": "The console (stage 3) provisions three real tenants, not two; tenant C stays dormant until stage 8.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+        "section": "Consequences",
+        "evidence_quotes": [
+          "The console (stage 3) provisions three real tenants, not two; tenant C stays dormant until stage 8."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md § Consequences"
+    },
+    {
+      "id": "C-09",
+      "text": "The website model is one app with three site slugs (merqi, raisemytickets, commonpractice), a commerce-first section set, and an English-first route set at cutover.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+        "section": "Consequences",
+        "evidence_quotes": [
+          "The website model is one app with three site slugs (`merqi`, `raisemytickets`, `commonpractice`), a commerce-first section set, and an English-first route set at cutover."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md § Consequences"
+    },
+    {
+      "id": "C-10",
+      "text": "v1 outbound keeps the Microsoft 365 sender behind the governed email.send action; maddy is deferred to bulk.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+        "section": "Decision",
+        "evidence_quotes": [
+          "**v1 outbound keeps the Microsoft 365 sender** (OAuth client credentials, From the owner's nonagentic.ai sender address) behind the governed `email.send` action; maddy is deferred to bulk."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md § Decision"
+    },
+    {
+      "id": "C-11",
+      "text": "commonpractice (tenant C) is the second strategy subject, authored through the same actions — no fork, no separate procedure — and all strategy data is isolated by row-level security.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M8/strategy-capability.md",
+        "section": "Tenant isolation and subjects",
+        "evidence_quotes": [
+          "The **second subject is commonpractice (tenant C)**, authored through the **same actions** — no fork, no separate procedure.",
+          "All strategy data is isolated by row-level security: tenant A cannot read tenant C's strategy documents or rows (the read is refused), and one tenant's strategy set is invisible to another."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M8/strategy-capability.md § Tenant isolation and subjects"
+    },
+    {
+      "id": "C-12",
+      "text": "The same strategy capability serves the first subject conveyor (tenant A) and then commonpractice (tenant C).",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M8/strategy-capability.md",
+        "section": "Outcome",
+        "evidence_quotes": [
+          "The same capability serves the first subject **conveyor (tenant A)** and then **commonpractice (tenant C)**."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M8/strategy-capability.md § Outcome"
+    },
+    {
+      "id": "C-13",
+      "text": "The book is a fully separate product with its own platform and separate GTM, taken out of the merqi v2 strategy/marketing roadmap and U9; book.* on PR #2460 stays as shipped; commonpractice stays the second strategy subject.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/V2-ROADMAP.md",
+        "section": "Rulings 25–36",
+        "evidence_quotes": [
+          "**The book is a fully separate product** with its own platform and separate GTM",
+          "taken out of the merqi v2 strategy/marketing roadmap and U9; `book.*` on PR #2460 stays as shipped; commonpractice stays the second strategy subject"
+        ]
+      },
+      "source_ref": "docs/plans/merqi/V2-ROADMAP.md § Rulings 25–36"
+    },
+    {
+      "id": "C-14",
+      "text": "First proving ground is conveyor's own GTM — tenant A (nonagentic); client tenants (B, C) reuse the same procedures afterwards.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/V2-ROADMAP.md",
+        "section": "Rulings 25–36",
+        "evidence_quotes": [
+          "First proving ground is conveyor's own GTM — tenant A (`nonagentic`)",
+          "client tenants (B, C) reuse the same procedures afterwards"
+        ]
+      },
+      "source_ref": "docs/plans/merqi/V2-ROADMAP.md § Rulings 25–36"
+    },
+    {
+      "id": "C-15",
+      "text": "The strategy capability is its own project row M8; its first subject is conveyor itself (tenant A), then commonpractice.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/V2-ROADMAP.md",
+        "section": "Rulings 25–36",
+        "evidence_quotes": [
+          "The strategy capability is **its own project row M8**",
+          "first subject conveyor itself (tenant A), then commonpractice"
+        ]
+      },
+      "source_ref": "docs/plans/merqi/V2-ROADMAP.md § Rulings 25–36"
+    },
+    {
+      "id": "C-16",
+      "text": "The merqi v2 pull-based motion is to study the target, build a relevant hyper-personal asset, place it where the target already spends time; consent at capture, no bought lists, no bulk spam; diagnostics grade the loop; Sales is deferred (ruling 26) at lead capture, qualification and a handover record.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/V2-ROADMAP.md",
+        "section": "Vision",
+        "evidence_quotes": [
+          "study the target, build a relevant hyper-personal asset, place it where the target already spends time; consent at capture, no bought lists, no bulk spam; diagnostics grade the loop.",
+          "**Sales is deferred** (ruling 26): V1 stops at **lead capture + qualification + a handover record** to a manual sales process."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/V2-ROADMAP.md § Vision"
+    },
+    {
+      "id": "C-17",
+      "text": "merqi v2 is usable for strategy and marketing for conveyor itself first (tenant A), then for commonpractice (tenant C) and the other client tenants.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/V2-ROADMAP.md",
+        "section": "Vision",
+        "evidence_quotes": [
+          "usable for strategy and marketing** — for **conveyor itself first (tenant A)**, then for **commonpractice (tenant C)** and the other client tenants"
+        ]
+      },
+      "source_ref": "docs/plans/merqi/V2-ROADMAP.md § Vision"
+    },
+    {
+      "id": "C-18",
+      "text": "The canonical tenant slugs are commonpractice, merqi and raisemyticket, and the site slugs are commonpractice, merqi and raisemytickets, written for tenant C first and reused.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/wave-e/client-tenant-campaigns.md",
+        "section": "What exists at HEAD",
+        "evidence_quotes": [
+          "documents the canonical tenant slugs `commonpractice`, `merqi` and `raisemyticket`, and the site slugs `commonpractice`, `merqi` and `raisemytickets`, written for tenant C first and reused"
+        ]
+      },
+      "source_ref": "docs/plans/merqi/wave-e/client-tenant-campaigns.md § What exists at HEAD"
+    },
+    {
+      "id": "C-19",
+      "text": "Strict campaign.create requires a reviewed brief, an accountable seat, a strategy_set_id, a published course_of_action_element_id, a programme/project and a CRM board/list.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/wave-e/client-tenant-campaigns.md",
+        "section": "What exists at HEAD",
+        "evidence_quotes": [
+          "Strict `campaign.create`: requires a reviewed brief, an accountable seat, `strategy_set_id`, a published `course_of_action_element_id`, programme/project and a CRM board/list"
+        ]
+      },
+      "source_ref": "docs/plans/merqi/wave-e/client-tenant-campaigns.md § What exists at HEAD"
+    },
+    {
+      "id": "C-20",
+      "text": "Client-tenant campaigns reuse the same pull-demand procedures proven first in tenant A; no new actions per client, no shared data across tenants, no external CRM (D4) and no sales pipeline (ruling 26).",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/wave-e/client-tenant-campaigns.md",
+        "section": "Local definition",
+        "evidence_quotes": [
+          "client-tenant campaigns are the same pull-demand procedures proven first in tenant A (ruling 27), run per tenant; no new actions per client, no shared data across tenants, no external CRM (D4), and no sales pipeline (ruling 26)."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/wave-e/client-tenant-campaigns.md § Local definition"
+    },
+    {
+      "id": "C-21",
+      "text": "Client tenants reuse the same procedures and actions as tenant A (ruling 27), with no forked procedure and no cross-tenant sharing; tenant C (commonpractice) is the second strategy subject and tenant B is raisemytickets (D12 ruling 8).",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/wave-e/client-tenant-campaigns.md",
+        "section": "What is absent or designed",
+        "evidence_quotes": [
+          "client tenants reuse the same procedures and actions as tenant A (ruling 27)",
+          "there is no forked procedure and no cross-tenant sharing",
+          "Tenant C (`commonpractice`) is the second strategy subject; tenant B is `raisemytickets` (D12 ruling 8)."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/wave-e/client-tenant-campaigns.md § What is absent or designed"
+    },
+    {
+      "id": "C-22",
+      "text": "books.nonagentic.ai (book fulfilment) and coaching.nonagentic.ai are API hosts behind site pages: their roots redirect to nonagentic.ai (only /api/* is served) and both /health and /api/stats answered 200 on 2026-12-12.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/web-presence/site-parity-inventory.md",
+        "section": "2.4 books.nonagentic.ai and coaching.nonagentic.ai — API hosts behind site pages",
+        "evidence_quotes": [
+          "| book fulfilment root | `curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' https://books.nonagentic.ai/` | `302` → `https://nonagentic.ai/` (only `/api/*` is served) |",
+          "| book fulfilment health/stats | `...` `/health`, `/api/stats` | `200`, `200` |",
+          "| coaching root | `... https://coaching.nonagentic.ai/` | `302` → `https://nonagentic.ai/` |",
+          "| coaching health/stats | `...` `/health`, `/api/stats` | `200`, `200` |"
+        ]
+      },
+      "source_ref": "docs/plans/web-presence/site-parity-inventory.md § 2.4 books.nonagentic.ai and coaching.nonagentic.ai — API hosts behind site pages"
+    },
+    {
+      "id": "C-23",
+      "text": "Common Practice's app and its book and coaching backends run as live estate workloads: commonpractice-backend and commonpractice-frontend, book-fulfillment and commonpractice-coaching.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/web-presence/site-parity-inventory.md",
+        "section": "1. Hosts → tunnel → VirtualService → backend → source",
+        "evidence_quotes": [
+          "`commonpractice-backend:8790` + `commonpractice-frontend:3000`",
+          "`book-fulfillment/book-fulfillment:8080`",
+          "`commonpractice-coaching/…:8080`"
+        ]
+      },
+      "source_ref": "docs/plans/web-presence/site-parity-inventory.md § 1. Hosts → tunnel → VirtualService → backend → source"
+    },
+    {
+      "id": "C-24",
+      "text": "The three Bun/Node services (commonpractice, book-fulfillment, commonpractice-coaching) do not have a static-site build command; their build and test commands are their own repo CI, and the websites replacement does not inherit them.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/web-presence/site-parity-inventory.md",
+        "section": "1. Hosts → tunnel → VirtualService → backend → source",
+        "evidence_quotes": [
+          "Named gaps in this table (not assumed away): the three Bun/Node services (`commonpractice`, `book-fulfillment`, `commonpractice-coaching`) do not have a static-site build command — their build and test commands are their own repo CI, and the `websites` replacement does not inherit them"
+        ]
+      },
+      "source_ref": "docs/plans/web-presence/site-parity-inventory.md § 1. Hosts → tunnel → VirtualService → backend → source"
+    },
+    {
+      "id": "C-25",
+      "text": "The book.* actions and migrations 0196_book_catalog, 0197_book_requests_downloads, 0198_book_followup and 0199_book_coaching stay as shipped; no book plan and no book GTM are authored here; commonpractice remains the second strategy subject through the same strategy.* actions.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/wave-e/README.md",
+        "section": "Out of scope",
+        "evidence_quotes": [
+          "The `book.*` actions",
+          "migrations `migrations/0196_book_catalog.sql`, `migrations/0197_book_requests_downloads.sql`, `migrations/0198_book_followup.sql`, `migrations/0199_book_coaching.sql` stay as shipped.",
+          "**No book plan and no book GTM are authored here**",
+          "commonpractice remains the second strategy subject (ruling 31) through the same `strategy.*` actions."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/wave-e/README.md § Out of scope"
+    },
+    {
+      "id": "C-26",
+      "text": "The book campaign is a consumer of the generic primitives, and its acceptance is the route-by-route parity checklist, not a demonstration that the flow works.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+        "section": "Consequences",
+        "evidence_quotes": [
+          "The book campaign is a consumer of the generic primitives, and its acceptance is the route-by-route parity checklist, not a demonstration that the flow works."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md § Consequences"
+    },
+    {
+      "id": "C-27",
+      "text": "For product applications, the conveyor authors and publishes the marketing, sales and website content and does not absorb the runtime (D80, D82); website scaffolding and hosting are a shared harness the conveyor does not own.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/SPEC_V2.md",
+        "section": "0.4 Product applications and tenants",
+        "evidence_quotes": [
+          "For each, the conveyor authors and publishes the marketing, sales and website **content**; it does not absorb the product application's runtime (D80, D82).",
+          "Website **scaffolding and hosting** are a separate harness repository that the product sites share; the conveyor authors and publishes content into it and does not own the harness."
+        ]
+      },
+      "source_ref": "docs/SPEC_V2.md § 0.4 Product applications and tenants"
+    },
+    {
+      "id": "C-28",
+      "text": "merqi.nl, raisemytickets.com, the w2v estate and future tenant applications are product applications whose marketing, sales and website content the conveyor authors and publishes.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/SPEC_V2.md",
+        "section": "15.1 V2 decisions (D28–D100; D1–D27 of V1 stand, except D14 and D22 as amended below)",
+        "evidence_quotes": [
+          "merqi.nl, raisemytickets.com, the w2v estate and future tenant applications are **product applications** whose marketing, sales and website content the conveyor authors and publishes."
+        ]
+      },
+      "source_ref": "docs/SPEC_V2.md § 15.1 V2 decisions (D28–D100; D1–D27 of V1 stand, except D14 and D22 as amended below)"
+    },
+    {
+      "id": "C-29",
+      "text": "Product applications are clients, not backends; commonpractice (+ coaching) and book-fulfillment are named among them.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/SPEC_V2.md",
+        "section": "11.2 The estate — what exists today (measured 2026-11-11)",
+        "evidence_quotes": [
+          "**Product applications are clients, not backends:** `commonpractice` (+ coaching), `book-fulfillment`, `frappe`, `tsymeon-*`, `merqi-*`, `chat-bridge*`, `raisemytickets-site`, `nonagentic-homepage`, `early-access-intake`."
+        ]
+      },
+      "source_ref": "docs/SPEC_V2.md § 11.2 The estate — what exists today (measured 2026-11-11)"
+    },
+    {
+      "id": "C-30",
+      "text": "A person approves every claim and the brand identity and an agent cannot self-approve either; an unapproved claim cannot be used or published.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M8/strategy-capability.md",
+        "section": "Person approval",
+        "evidence_quotes": [
+          "**A person approves every claim and the identity**, and an agent cannot self-approve either.",
+          "**An unapproved claim cannot be used or published**: the publish path (`documents.request_publish` / `documents.publish`) and any consuming strategy action refuse a claim or identity without a current person approval for its version."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M8/strategy-capability.md § Person approval"
+    },
+    {
+      "id": "C-31",
+      "text": "Every claim must cite an approved source (an existing governed document or evidence record in the tenant); saving a claim without a source is refused with 422 naming the missing source.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M8/strategy-capability.md",
+        "section": "Evidence citation",
+        "evidence_quotes": [
+          "Every claim must cite an approved source (an existing governed document or evidence record in the tenant).",
+          "Saving a claim without a source is refused with **422** naming the missing source."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M8/strategy-capability.md § Evidence citation"
+    },
+    {
+      "id": "C-32",
+      "text": "The brand identity is grounded in BrandFacts supplied by analyse.brand or brand facts recorded by the caller, with provenance stored alongside so the identity can be traced to its input.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M8/strategy-capability.md",
+        "section": "Brand identity and brand facts",
+        "evidence_quotes": [
+          "is grounded in `BrandFacts` supplied by **`analyse.brand` (#2435)** — palette, typography and voice vocabulary — or brand facts recorded by the caller.",
+          "The brand facts and their provenance (the analysed document, the action/source and the recorded facts) are stored alongside the identity so the identity can be traced to its input."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M8/strategy-capability.md § Brand identity and brand facts"
+    },
+    {
+      "id": "C-33",
+      "text": "The strategy module governs the strategy + brand set through five actions: strategy.set_create, strategy.set_get, strategy.claim_add, strategy.claim_use and strategy.brand_identity_set.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M8/strategy-capability.md",
+        "section": "Design",
+        "evidence_quotes": [
+          "governs authoring and reading the strategy + brand set: `strategy.set_create`, `strategy.set_get`, `strategy.claim_add`, `strategy.claim_use` and `strategy.brand_identity_set`"
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M8/strategy-capability.md § Design"
+    },
+    {
+      "id": "C-34",
+      "text": "Every strategy action resolves to a capability in the autonomy model — it is never ungoverned — and the strategy.* starter capability pattern is provisioned in the starter capability set (crates/store/src/provisioning.rs).",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M8/strategy-capability.md",
+        "section": "Capability and autonomy",
+        "evidence_quotes": [
+          "Every strategy action resolves to a capability in the autonomy model — it is never **ungoverned**.",
+          "Starter capability patterns for the `strategy.*` actions are provisioned in the starter capability set (`crates/store/src/provisioning.rs`)"
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M8/strategy-capability.md § Capability and autonomy"
+    },
+    {
+      "id": "C-35",
+      "text": "The strategy + brand set carries positioning, ICP, personas, evidence-backed claims, messaging and brand identity (name, voice, visuals, narrative and Perceived Value Index candidate identity), each as a governed conveyor document with a version.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M8/strategy-capability.md",
+        "section": "The strategy + brand set",
+        "evidence_quotes": [
+          "the subject's place in its market and the value it claims",
+          "the ideal customer profile the motion targets",
+          "the human roles inside the ICP and what each needs",
+          "the claims the subject makes, each citing an approved source",
+          "the message hierarchy per persona and placement, derived from the approved claims",
+          "**name**, **voice**, **visuals**, **narrative** and the **Perceived Value Index candidate identity**",
+          "Each element is a governed conveyor document with a version"
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M8/strategy-capability.md § The strategy + brand set"
+    },
+    {
+      "id": "C-36",
+      "text": "Marketing and Sales exist as work and walk role presets, not line-management departments, with no Marketing or Sales rooms in the walk; campaign, lead and pipeline work rides the existing Portfolio & plan destinations.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md",
+        "section": "Decision",
+        "evidence_quotes": [
+          "**No line-management structure.**",
+          "**Marketing and Sales exist as work and as walk role presets.**",
+          "**No Marketing or Sales rooms in the walk.** Campaign, lead and pipeline work rides the existing Portfolio & plan destinations"
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md § Decision"
+    },
+    {
+      "id": "C-37",
+      "text": "English-first cutover on the new stack: localized pages stay on the old hosts until conveyor re-authors them per locale, the Wave 0 inventory records a per-host, per-locale disposition, and no locale is deleted, only re-homed.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+        "section": "Decision",
+        "evidence_quotes": [
+          "**English-first cutover on the new stack.** Localized pages stay on the old hosts until conveyor re-authors them per locale; the Wave 0 inventory records a per-host, per-locale disposition. No locale is deleted, only re-homed."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md § Decision"
+    },
+    {
+      "id": "C-38",
+      "text": "Measured 2026-12-13: book-fulfillment exposes 7 route families and 10 migrations; commonpractice-coaching carries 10 prompt files and an inference-router client.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+        "section": "Evidence",
+        "evidence_quotes": [
+          "`book-fulfillment` exposes 7 route families and 10 migrations; `commonpractice-coaching` carries 10 prompt files and an inference-router client."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md § Evidence"
+    },
+    {
+      "id": "C-39",
+      "text": "The per-tenant campaign sequence is approved strategy + brand set (strategy.*) → campaign created with campaign.create (strategy set + published course of action) → Wave D rows D1/D3/D5/D6 and shipped D4 lead capture/qualification/handover → diagnostics measurement; every step tenant-scoped.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/wave-e/client-tenant-campaigns.md",
+        "section": "Local definition",
+        "evidence_quotes": [
+          "approved strategy + brand set (`strategy.*`) → campaign created with `campaign.create` (strategy set + published course of action) → Wave D rows D1/D3/D5/D6 and the shipped D4 lead capture/qualification/handover → diagnostics measurement; every step tenant-scoped."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/wave-e/client-tenant-campaigns.md § Local definition"
+    },
+    {
+      "id": "C-40",
+      "text": "commonpractice remains the second strategy subject (ruling 31) through the same strategy.* actions, with no book plan and no book GTM authored in Wave E.",
+      "status": "prepared",
+      "approval_status": "live-pending",
+      "source": {
+        "path": "docs/plans/merqi/wave-e/README.md",
+        "section": "Out of scope",
+        "evidence_quotes": [
+          "**No book plan and no book GTM are authored here**",
+          "commonpractice remains the second strategy subject (ruling 31) through the same `strategy.*` actions."
+        ]
+      },
+      "source_ref": "docs/plans/merqi/wave-e/README.md § Out of scope"
+    }
+  ],
+  "messaging": {
+    "hierarchy": {
+      "primary": {
+        "message": "commonpractice (tenant C) is the Common Practice book-and-coaching subject, served as the second strategy subject on one commonpractice site where books and coaching are sections/routes of one site and one channel, running the same person-approved strategy + brand set and tenant-isolated procedures as tenant A.",
+        "derived_from_claims": ["C-01", "C-02", "C-03", "C-04", "C-11", "C-12", "C-15", "C-21", "C-30", "C-35"]
+      },
+      "supporting": [
+        {
+          "message": "Tenant C (`commonpractice`) is its own tenant beside A (merqi) and B (RMT), provisioned in stage 3 and dormant until stage 8; three real tenants are provisioned, not two.",
+          "derived_from_claims": ["C-01", "C-02", "C-08", "C-18"]
+        },
+        {
+          "message": "One commonpractice site: books and coaching are sections/routes of one site and one channel, coaching.nonagentic.ai redirects to it, v1 sections are commerce-first and the cutover is English-first with no locale deleted.",
+          "derived_from_claims": ["C-03", "C-06", "C-09", "C-37"]
+        },
+        {
+          "message": "The book funnel is not special — it is the reference campaign that proves the generic primitives; the book is a fully separate product with its own platform and GTM, the book campaign stays stage 8, and full endpoint parity precedes deleting its legacy services.",
+          "derived_from_claims": ["C-04", "C-05", "C-13", "C-26"]
+        },
+        {
+          "message": "commonpractice is the second strategy subject through the same five strategy.* actions with tenant row-level security — no fork, no separate procedure — and every claim cites an approved source while a person approves every claim and the brand identity.",
+          "derived_from_claims": ["C-11", "C-12", "C-21", "C-30", "C-31", "C-32", "C-33", "C-34", "C-35"]
+        },
+        {
+          "message": "Coaching uses the in-cluster inference-router with router-chosen models and accepted reader-transcript egress; v1 outbound stays behind the governed email.send action.",
+          "derived_from_claims": ["C-07", "C-10"]
+        },
+        {
+          "message": "Pull-based marketing runs inside the same governed system with Sales deferred at lead capture, qualification and handover; strict campaign.create anchors to the tenant's own strategy set and a published course-of-action element.",
+          "derived_from_claims": ["C-16", "C-19", "C-20", "C-39"]
+        },
+        {
+          "message": "Product-application content is authored and published by conveyor into a shared harness it does not own, and no product runtime is absorbed; marketing and sales work rides the existing Portfolio & plan destinations.",
+          "derived_from_claims": ["C-27", "C-28", "C-29", "C-36"]
+        }
+      ]
+    },
+    "placements": [
+      {
+        "id": "MP-01",
+        "placement": "product_site",
+        "surface": "the one `commonpractice` site (site slug `commonpractice`) — books and coaching sections/routes; coaching.nonagentic.ai 301s to it",
+        "persona_ids": ["PER-01", "PER-02", "PER-04", "PER-05"],
+        "message": "Common Practice is one site: books and coaching are sections/routes of one site and one channel, with commerce-first v1 sections and an English-first cutover that re-homes every locale without deleting one.",
+        "derived_from_claims": ["C-02", "C-03", "C-06", "C-09", "C-37"],
+        "placement_evidence": [
+          {
+            "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+            "section": "Decision",
+            "quotes": ["**One `commonpractice` site**: books and coaching are sections/routes of one site and one channel; `coaching.nonagentic.ai` 301s to it."]
+          },
+          {
+            "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+            "section": "Consequences",
+            "quotes": ["The website model is one app with three site slugs (`merqi`, `raisemytickets`, `commonpractice`)"]
+          }
+        ]
+      },
+      {
+        "id": "MP-02",
+        "placement": "app_and_api_hosts",
+        "surface": "commonpractice-app.nonagentic.ai (backend + frontend), books.nonagentic.ai (book fulfilment) and coaching.nonagentic.ai API hosts behind site pages",
+        "persona_ids": ["PER-01", "PER-02"],
+        "message": "The Common Practice app and its book and coaching backends are API hosts behind site pages; their roots redirect to nonagentic.ai (only /api/* is served) and both /health and /api/stats answered 200 on 2026-12-12.",
+        "derived_from_claims": ["C-22", "C-23", "C-24", "C-38"],
+        "placement_evidence": [
+          {
+            "path": "docs/plans/web-presence/site-parity-inventory.md",
+            "section": "2.4 books.nonagentic.ai and coaching.nonagentic.ai — API hosts behind site pages",
+            "quotes": ["| book fulfilment root | `curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' https://books.nonagentic.ai/` | `302` → `https://nonagentic.ai/` (only `/api/*` is served) |", "| coaching health/stats | `...` `/health`, `/api/stats` | `200`, `200` |"]
+          },
+          {
+            "path": "docs/plans/web-presence/site-parity-inventory.md",
+            "section": "1. Hosts → tunnel → VirtualService → backend → source",
+            "quotes": ["`commonpractice-backend:8790` + `commonpractice-frontend:3000`", "`commonpractice-backend:8790` + `commonpractice-frontend:3000` | commonpractice |"]
+          }
+        ]
+      },
+      {
+        "id": "MP-03",
+        "placement": "website_harness",
+        "surface": "the shared `websites` harness site slug `commonpractice` — commerce-first sections, English-first at cutover",
+        "persona_ids": ["PER-01", "PER-02", "PER-05"],
+        "message": "The commonpractice site is one of three site slugs in one website model: commerce-first sections (hero, prose, pricing/plans, FAQ, form/CTA), English-first at cutover, and the shared website harness is not owned by conveyor.",
+        "derived_from_claims": ["C-06", "C-09", "C-27", "C-37"],
+        "placement_evidence": [
+          {
+            "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+            "section": "Decision",
+            "quotes": ["**Websites v1 sections are commerce-first**: hero, prose, pricing/plans, FAQ, form/CTA."]
+          },
+          {
+            "path": "docs/SPEC_V2.md",
+            "section": "0.4 Product applications and tenants",
+            "quotes": ["Website **scaffolding and hosting** are a separate harness repository that the product sites share; the conveyor authors and publishes content into it and does not own the harness."]
+          }
+        ]
+      },
+      {
+        "id": "MP-04",
+        "placement": "outbound_email",
+        "surface": "governed `email.send` with the Microsoft 365 sender in v1",
+        "persona_ids": ["PER-01", "PER-05"],
+        "message": "Outbound email keeps the Microsoft 365 sender behind the governed email.send action, with one usage row per send and maddy deferred to bulk.",
+        "derived_from_claims": ["C-10", "C-16"],
+        "placement_evidence": [
+          {
+            "path": "docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md",
+            "section": "Decision",
+            "quotes": ["behind the governed `email.send` action; maddy is deferred to bulk."]
+          }
+        ]
+      },
+      {
+        "id": "MP-05",
+        "placement": "existing_destinations",
+        "surface": "existing Portfolio & plan destinations in the operator app and Gemba Walk — no new walk room (D5)",
+        "persona_ids": ["PER-02", "PER-03", "PER-05"],
+        "message": "Marketing and sales run as work and walk role presets on the existing Portfolio & plan destinations, with no Marketing or Sales rooms and no line-management structure.",
+        "derived_from_claims": ["C-20", "C-36"],
+        "placement_evidence": [
+          {
+            "path": "docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md",
+            "section": "Decision",
+            "quotes": ["**Marketing and Sales exist as work and as walk role presets.**", "Campaign, lead and pipeline work rides the existing Portfolio & plan destinations"]
+          }
+        ]
+      },
+      {
+        "id": "MP-06",
+        "placement": "operator_ui",
+        "surface": "the tenant C console: strategy.* authoring, approvals and campaign.create",
+        "persona_ids": ["PER-02", "PER-03", "PER-04"],
+        "message": "Tenant C authors its own strategy + brand set through the same five strategy.* actions under tenant row-level security, cites an approved source for every claim, and creates campaigns only with its own anchored strategy set and a published course-of-action element.",
+        "derived_from_claims": ["C-11", "C-12", "C-19", "C-30", "C-31", "C-33", "C-34", "C-39"],
+        "placement_evidence": [
+          {
+            "path": "docs/plans/merqi/M8/strategy-capability.md",
+            "section": "Tenant isolation and subjects",
+            "quotes": ["The **second subject is commonpractice (tenant C)**, authored through the **same actions** — no fork, no separate procedure."]
+          },
+          {
+            "path": "docs/plans/merqi/wave-e/client-tenant-campaigns.md",
+            "section": "What exists at HEAD",
+            "quotes": ["Strict `campaign.create`: requires a reviewed brief, an accountable seat, `strategy_set_id`, a published `course_of_action_element_id`, programme/project and a CRM board/list"]
+          }
+        ]
+      }
+    ],
+    "live_pending": [
+      "No campaign copy, offer, price, CTA or placement schedule is published for commonpractice; offers, pricing and campaign runs are Wave D or later owner acts.",
+      "No book plan and no book GTM are authored here (ruling 29); the book product is a separate product with its own platform and separate GTM.",
+      "The live run is blocked by the Wave D tenant A proof (#3164, #3337) and owner approval."
+    ]
+  },
+  "brand_identity": {
+    "name": "commonpractice",
+    "name_recorded_variants": ["commonpractice", "Common Practice", "commonpractice.nonagentic.ai", "commonpractice-app.nonagentic.ai"],
+    "voice": {
+      "attributes": [
+        {
+          "rule_id": "V-01",
+          "attribute": "Evidence-first: state the source or mark unverified; never make an as-is claim without a source."
+        },
+        {
+          "rule_id": "V-02",
+          "attribute": "Honest pending states: no invented metrics, no placeholder success, no \"completed\" without the acceptance output."
+        },
+        {
+          "rule_id": "V-03",
+          "attribute": "Separation of duties: the role that builds a gate's subject never certifies it, and the human signs."
+        },
+        {
+          "rule_id": "V-04",
+          "attribute": "Person approval: a person approves every claim and the brand identity; an agent cannot self-approve either."
+        },
+        {
+          "rule_id": "V-05",
+          "attribute": "Published copy carries no private host, credential or repository path."
+        },
+        {
+          "rule_id": "V-06",
+          "attribute": "Fail closed on missing configuration: refuse before the first model call or action, naming what is missing."
+        }
+      ],
+      "brand_voice_terms": {
+        "required_terms": [],
+        "forbidden_terms": []
+      },
+      "note": "The repository records no commonpractice-specific BrandVoice term allow-list or deny-list; both term lists are left empty rather than invented (live-pending owner act).",
+      "source": "brand-facts.json#facts.voice_rules"
+    },
+    "visuals": {
+      "palette_light": {},
+      "palette_dark": {},
+      "brand_mark": null,
+      "typography": [],
+      "recorded_colours": [],
+      "tagline": {
+        "status": "unavailable — no published tagline recorded; canonical selection live-pending owner act",
+        "variants": [],
+        "source": "brand-facts.json#facts.tagline"
+      },
+      "unavailable": {
+        "light_palette": "GAP — no published source records a commonpractice light palette.",
+        "dark_palette": "GAP — no published source records a commonpractice dark palette.",
+        "brand_mark": "GAP — no published source records a commonpractice brand mark.",
+        "typography": "GAP — no published source records commonpractice typography.",
+        "tagline": "GAP — no published source records a commonpractice tagline."
+      },
+      "source": "brand-facts.json#facts.visuals"
+    },
+    "narrative": "commonpractice (tenant C) is the Common Practice book-and-coaching subject: books and coaching are sections/routes of one site and one channel, on one commonpractice site with commerce-first v1 sections and an English-first cutover that re-homes every locale. It is its own tenant beside tenant A (merqi) and tenant B (RMT), provisioned in stage 3 and dormant until stage 8, and it is the second strategy subject: the same five strategy.* actions and the same procedures serve it under tenant row-level security, with no fork and no cross-tenant sharing. Every claim cites an approved source and a person — never an agent — approves every claim and the brand identity. The book funnel is the reference campaign that proves the generic primitives; the book product stays a separate product with its own platform and GTM, and Sales is deferred at lead capture, qualification and handover.",
+    "narrative_derived_from_claims": [
+      "C-01",
+      "C-02",
+      "C-03",
+      "C-04",
+      "C-06",
+      "C-08",
+      "C-09",
+      "C-11",
+      "C-12",
+      "C-13",
+      "C-16",
+      "C-20",
+      "C-21",
+      "C-26",
+      "C-30",
+      "C-31",
+      "C-35",
+      "C-37"
+    ],
+    "perceived_value_index": {
+      "candidate": true,
+      "status": "candidate identity — live-pending owner approval",
+      "candidate_identity": {
+        "subject": "commonpractice",
+        "name": "commonpractice",
+        "value_proposition": "The book funnel and coaching site run on the conveyor's generic primitives as the reference campaign: strategy + brand set, campaign, lead capture/qualification/handover and diagnostics, with every claim citing an approved source.",
+        "differentiator": "The same five strategy.* actions and the same procedures serve commonpractice with tenant isolation and no fork, and a person approves every claim and the brand identity.",
+        "proof_claims": [
+          "C-01",
+          "C-03",
+          "C-04",
+          "C-11",
+          "C-12",
+          "C-21",
+          "C-30",
+          "C-31",
+          "C-32",
+          "C-33",
+          "C-34",
+          "C-35",
+          "C-39"
+        ]
+      },
+      "scoring": {
+        "status": "live-pending",
+        "definition": null,
+        "score": null,
+        "note": "No published Perceived Value Index definition, dimensions, formula or score exists in the repository; the candidate identity is authored and scoring is a live-pending owner act. No score is invented."
+      },
+      "approval_status": "live-pending"
+    },
+    "brand_facts": {
+      "palette": [],
+      "typography": [],
+      "voice": {
+        "required_terms": [],
+        "forbidden_terms": []
+      }
+    },
+    "brand_facts_provenance": {
+      "source": "caller",
+      "document_id": null,
+      "note": "Caller-recorded facts from published repository sources: docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md (name commonpractice and Common Practice; site; stage 3/8); docs/plans/web-presence/site-parity-inventory.md § 1 (hosts commonpractice.nonagentic.ai, commonpractice-app.nonagentic.ai) and § 2.4; docs/plans/merqi/M0/governance.md; docs/plans/merqi/M0/mandate.md; docs/plans/merqi/M8/strategy-capability.md; docs/SPEC_V2.md. No analyse.brand extraction has run; palettes, brand mark, typography and tagline are recorded as unavailable GAPs, not invented."
+    },
+    "approval_status": "live-pending"
+  }
+}

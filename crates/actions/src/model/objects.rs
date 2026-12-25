@@ -90,6 +90,20 @@ async fn view_objects_create(
         }
     }
 
+    if let Some(parent_id) = input.parent_object_id {
+        let parent = get_object_tx(&mut *tx, ctx.tenant, parent_id)
+            .await
+            .map_err(|error| model_error(error, action))?
+            .ok_or_else(|| ActionError::resource_not_found("such parent view object"))?;
+        if parent.view_id != input.view_id {
+            return Err(invalid(
+                "parent_object_id",
+                "invalid_value",
+                "the parent object belongs to a different view",
+            ));
+        }
+    }
+
     let record = store::view::create_object_tx(
         &mut *tx,
         ctx.tenant,

@@ -53,7 +53,7 @@ Baseline: main@70d31773, 2026-11-21 (content reviewed at main@61edfcf8, 2026-11-
 
 ## Build vs reuse
 
-- **GitHub client: reuse and extend.** It owns the token boundary and the HTTP stack — no new crate; a merge verb elsewhere would create a second credential path (P9). Constraint: a public repo may call only public actions, and no self-hosted runner may be reachable from a fork PR.
+- **GitHub client: reuse and extend.** It owns the token boundary and the HTTP stack — no new crate; a merge verb elsewhere would create a second credential path (AP-08). Constraint: a public repo may call only public actions, and no self-hosted runner may be reachable from a fork PR.
 - **PR-only publisher: reuse the discipline, not the job.** `dev.implement` is a new job kind with the same sealed-secret, one-branch, one-PR, never-merge rules.
 - **Coding fleet: reuse through T13's broker.** `coding_jobs.*` is migrated by T13 and must not be called directly from a dev step.
 - **CI: reuse unchanged.** The local gate runs the same commands, so CI is not a debugger; T6 edits nothing in the workflow.
@@ -80,5 +80,5 @@ Baseline: main@70d31773, 2026-11-21 (content reviewed at main@61edfcf8, 2026-11-
 
 - Project brief: https://conveyor.nonagentic.ai/design/docs/output-01a1e008-8640-73e4-a90a-6bf8c250a0af.html
 - Issue #80: https://github.com/nonagenticai/conveyor/issues/80
-- SPEC_V2 §12 T6 (gate), §9.1 (procedure), §9.3 (guardrails), §5.2 (types), §5.4 (gates), §10.4 (actions), §3 (P1–P11).
+- SPEC_V2 §12 T6 (gate), §9.1 (procedure), §9.3 (guardrails), §5.2 (types), §5.4 (gates), §10.4 (actions), §3 (AP-01…AP-11).
 - P0 artefact standard: https://conveyor.nonagentic.ai/design/docs/output-01a1e9d1-2720-776c-9741-a5deb322086e.html

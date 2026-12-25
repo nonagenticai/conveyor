@@ -5,7 +5,7 @@ status: built
 depends_on: [T1, T3, P0]
 spec_sections: ["§8.1", "§8.5", "§10.3", "§10.4", "§10.5", "§12 T9", "D63"]
 adds_tables: [artifact_type, architecture_artifact, architecture_artifact_entry, architecture_artifact_link, adm_profile, architecture_contract, architecture_compliance_review, architecture_waiver, governance_body, architecture_maturity, architecture_skill_assessment]
-adds_actions: [architecture.artifacts_list, architecture.artifacts_get, architecture.artifacts_entries, architecture.artifacts_links, architecture.artifacts_create, architecture.artifacts_update, architecture.artifacts_approve, architecture.artifacts_supersede, architecture.artifacts_link, architecture.artifacts_retire, architecture.artifacts_delete, architecture.repository_search, architecture.contracts_request, architecture.contracts_get, architecture.contracts_list, architecture.contracts_approve, architecture.contracts_supersede, architecture.phases_advance, architecture.reviews_record, architecture.reviews_waive, architecture.reviews_get, architecture.reviews_list, architecture.waivers_list, architecture.board_open, architecture.board_get, architecture.board_list, architecture.board_decide, architecture.board_sit_open, architecture.board_sit_decide, architecture.maturity_assess, architecture.maturity_plan, architecture.maturity_list, architecture.skills_assess, architecture.skills_list, architecture.types_create, architecture.profile_get, architecture.profile_tailor, architecture.iterations_create, architecture.iterations_list, architecture.iterations_get, architecture.iterations_focus_set, architecture.iterations_focus_clear, architecture.waivers_close, architecture.waivers_renew]
+adds_actions: [architecture.artifacts_list, architecture.artifacts_get, architecture.artifacts_entries, architecture.artifacts_links, architecture.artifacts_create, architecture.artifacts_update, architecture.artifacts_approve, architecture.artifacts_supersede, architecture.artifacts_link, architecture.artifacts_retire, architecture.artifacts_delete, architecture.assessments_remove, architecture.repository_search, architecture.contracts_request, architecture.contracts_get, architecture.contracts_list, architecture.contracts_approve, architecture.contracts_supersede, architecture.phases_advance, architecture.reviews_record, architecture.reviews_waive, architecture.reviews_get, architecture.reviews_list, architecture.waivers_list, architecture.board_open, architecture.board_get, architecture.board_list, architecture.board_decide, architecture.board_sit_open, architecture.board_sit_decide, architecture.maturity_assess, architecture.maturity_plan, architecture.maturity_list, architecture.skills_assess, architecture.skills_list, architecture.types_create, architecture.profile_get, architecture.profile_tailor, architecture.iterations_create, architecture.iterations_list, architecture.iterations_get, architecture.iterations_focus_set, architecture.iterations_focus_clear, architecture.waivers_close, architecture.waivers_renew]
 adds_events: [architecture_artifact.changed, architecture_phase.closed, compliance_review.recorded, architecture_waiver.granted]
 adds_modules: [architecture]
 parity_ids: []
@@ -70,9 +70,20 @@ rendering catalogues/matrices as live models; full TOGAF conformance; a portfoli
 T1 plan rows and T3 PM job (consumed, never rebuilt); the T10 tranche reviews and benefits
 realization (they consume the architecture artefacts, not the reverse).
 
-**UI surface declared for the console**: the **Architecture** destination with four tabs —
-Capability (Preliminary), ADM phases, Artefact repository, Board & compliance — plus the artefact
-inspector (metadata, entries, links, document) and the phase-advance refusal.
+**Expected boundary — the TOGAF standard's own evolution.** conveyor implements the ADM, the
+Architecture Board and governance for the enterprise's own architecture records; it deliberately
+does not govern the TOGAF standard's own evolution (The Open Group Architecture Forum, how TOGAF's
+own artefacts change). That absence is expected scope, not a gap — the artefacts are there; the
+framework's governance is missing. No unit, issue or acceptance criterion tracks the standard's
+evolution.
+
+> "If you expect TOGAF's governance — that the framework controls how its own artefacts evolve —
+> you will find the ADM structure in conveyor, but no mechanism for the standard's own evolution.
+> The artefacts are there; the framework's governance is missing."
+
+**UI surface declared for the console**: the **Architecture** destination with five tabs —
+Capability (Preliminary), ADM phases, Artefact repository, Board & compliance, Decisions — plus
+the artefact inspector (metadata, entries, links, document) and the phase-advance refusal.
 
 ## 4. The model
 
@@ -141,9 +152,13 @@ contract row.
 `architecture_contract` carries four kinds across the ADM: `statement_of_architecture_work`
 (Phase A — assignment, scope, responsibilities, acceptance criteria; distinct from the designs
 produced under it), `delivery_contract` (after F — delivery commitments and the method for assessing
-compliance), `statement_of_intent` (at completion — intended use, ownership, measures of
-effectiveness) and `request_for_architecture` (Phase H — further architecture work). A contract
-change is a new version and re-opens its gate; the approved body is immutable.
+compliance), `statement_of_intent` (Phase G — intended use, ownership, measures of effectiveness;
+the adopted profile maps `g` to `statement_of_intent`) and `request_for_architecture` (Phase H —
+further architecture work). The chain is also a trace chain: approving a contract records a
+`trace_link` edge from its live predecessor in the four-kind order
+(`request_for_architecture` → `statement_of_architecture_work` → `delivery_contract` →
+`statement_of_intent`). A contract change is a new version and re-opens its gate; the approved
+body is immutable.
 
 ### 4.4 Delivery compliance and change management
 
@@ -159,8 +174,10 @@ recorded verdict cannot close the phase. A `request_for_architecture` is the thi
 change review — it opens further architecture work when the current architecture no longer meets its
 purpose.
 
-The delivery design gate resolves only against a live approved contract trace-linked to the delivery
-project; absent, draft or superseded all refuse, and no approval row is written.
+The delivery design gate resolves only against the live delivery contract trace-linked to the
+delivery project and the project's live `statement_of_intent` contract; absent, draft or superseded
+all refuse (`architecture_soi_missing` when the Statement of Intent is absent), and no approval row
+is written.
 
 ## 5. Deliverables
 
@@ -241,10 +258,10 @@ Work.
 
 ### D6 — The console surface and the seed
 
-The Architecture destination (four tabs); the artefact inspector; the phase-advance refusal; the
+The Architecture destination (five tabs); the artefact inspector; the phase-advance refusal; the
 seed's T9 gate and the T9/P0 expected-output categories.
 
-- Given the console, when the Architecture destination opens, then the four tabs render and each
+- Given the console, when the Architecture destination opens, then the five tabs render and each
   interaction changes its recorded state.
   `Verify:` `node docs/design/scripts/check-v2.cjs`
 - Given the frozen seed, then T9's gate text is the §12 row's.

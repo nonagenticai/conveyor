@@ -67,7 +67,6 @@ flowchart TB
   end
 
   subgraph PROC["Procedure and capability (SPEC 5.6, 10.3)"]
-    BUSINESS_CAP["business_capability"]:::v1
     CAPABILITY["capability"]:::v1
     PROCEDURE["procedure"]:::v1
     PROCEDURE_STEP["procedure_step"]:::v1
@@ -167,7 +166,6 @@ flowchart TB
   DEC_POLICY --> DECISION
   DECISION --> RUN
 
-  BUSINESS_CAP --> CAPABILITY
   CAPABILITY --> PROCEDURE
   PROCEDURE --> PROCEDURE_STEP
 

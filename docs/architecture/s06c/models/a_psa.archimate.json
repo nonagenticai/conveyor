@@ -35,7 +35,7 @@
     {"key": "r-08", "kind": "composition", "source": "ac-conveyor", "target": "ac-store"},
     {"key": "r-09", "kind": "composition", "source": "ac-conveyor", "target": "ac-worker"},
     {"key": "r-10", "kind": "composition", "source": "ac-conveyor", "target": "ac-registry"},
-    {"key": "r-11", "kind": "access", "source": "ac-store", "target": "node-postgres"}
+    {"key": "r-11", "kind": "association", "source": "ac-store", "target": "node-postgres"}
   ],
   "views": [
     {

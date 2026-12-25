@@ -193,19 +193,19 @@
     },
     {
       "key": "r02",
-      "kind": "assignment",
+      "kind": "association",
       "source": "br-product-owner",
       "target": "ac-shell"
     },
     {
       "key": "r03",
-      "kind": "assignment",
+      "kind": "association",
       "source": "br-programme",
       "target": "ac-shell"
     },
     {
       "key": "r04",
-      "kind": "assignment",
+      "kind": "association",
       "source": "br-reviewer",
       "target": "ac-shell"
     },
@@ -343,7 +343,7 @@
     },
     {
       "key": "r27",
-      "kind": "serving",
+      "kind": "realization",
       "source": "art-bevy",
       "target": "ac-world"
     },

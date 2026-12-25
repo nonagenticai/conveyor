@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "STUDIO",
+  "artifact_type_key": "sequence_diagram",
+  "authoring_key": "studio-sequence_diagram-speech-document-v1",
+  "model": "studio-content-tools.uml.json",
+  "view": "view-speech-document-sequence",
+  "title": "STUDIO \u2014 produce.speech document path",
+  "purpose": "The ordered produce.speech path: the tenant operator's Voice pane (/studio/voice) invokes produce.speech, the action handler reaches the audio model host, and the document store records and serves the rendered document. Bound to the seeded sequence_diagram row (migration 0286).",
+  "scope": "STUDIO \u2014 the produce.speech document sequence (C/HLD offline draft; no live row).",
+  "stakeholders": [
+    "The programme office",
+    "the programme architect"
+  ],
+  "building_block": "UML 2.5.1",
+  "viewpoint": "Sequence",
+  "metamodel": "UML 2.5.1",
+  "notation": "UML 2.5.1",
+  "ruleset": "conveyor-uml-2.5.1-v1",
+  "format": "svg",
+  "entries_from_view": true,
+  "links": []
+}

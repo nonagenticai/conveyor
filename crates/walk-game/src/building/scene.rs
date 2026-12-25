@@ -33,7 +33,7 @@ use crate::model::simulation::{Press, Presses, WallClock};
 use crate::model::targeting;
 use crate::model::traversal::{
     LIFT_BACK, LIFT_DOOR, LIFT_LEAF_DEPTH, LIFT_WIDTH, LIFT_X, Mouth, STAIR_BOTTOM, STAIR_LEFT,
-    STAIR_RIGHT, STAIR_RISER, STAIR_STEPS, STAIR_TOP, STAIR_TREAD, StairLinks, floor_base,
+    STAIR_RIGHT, STAIR_RISER, STAIR_STEPS, STAIR_TOP, STAIR_TREAD, Shaft, StairLinks, floor_base,
 };
 use crate::ui::render::focus::UiKey;
 use crate::world::character::DemoModel;
@@ -298,7 +298,8 @@ pub fn furnish(
         spawn_figure(parent, station, level, index, occupant);
     }
 
-    spawn_lift(parent, &cube, &plane, art, colliders, level);
+    spawn_lift(parent, &cube, &plane, art, colliders, level, Shaft::Main);
+    spawn_lift(parent, &cube, &plane, art, colliders, level, Shaft::Kata);
     spawn_stair_landing(parent, &cube, art, colliders, &building.stairs, level);
     if plan.fixtures.cord {
         spawn_cord(parent, &cube, &cylinder, art, colliders);
@@ -378,6 +379,16 @@ fn spawn_gallery(
         art,
         &signs.lift,
         Vec3::new(LIFT_X, 3.10, LIFT_DOOR),
+        2.68,
+        false,
+    );
+    suspended_sign(
+        parent,
+        cube,
+        plane,
+        art,
+        &signs.lift,
+        Vec3::new(Shaft::Kata.x(), 3.10, Shaft::Kata.door()),
         2.68,
         false,
     );
@@ -929,8 +940,13 @@ fn slab(
 ) {
     let lift_left = LIFT_X - LIFT_WIDTH / 2.0;
     let lift_right = LIFT_X + LIFT_WIDTH / 2.0;
+    let kata = Shaft::Kata;
+    let kata_left = kata.x() - kata.width() / 2.0;
+    let kata_right = kata.x() + kata.width() / 2.0;
     for (left, right, cutout) in [
-        (-16.0, lift_left, None),
+        (-16.0, kata_left, None),
+        (kata_left, kata_right, Some((kata.back(), kata.door()))),
+        (kata_right, lift_left, None),
         (lift_left, lift_right, Some((LIFT_BACK, LIFT_DOOR))),
         (lift_right, STAIR_LEFT, None),
         (
@@ -1617,10 +1633,14 @@ fn spawn_figure(
 }
 
 #[derive(Component)]
-pub(crate) struct LiftCar(u32);
+pub(crate) struct LiftCar {
+    shaft: Shaft,
+    level: u32,
+}
 
 #[derive(Component)]
 pub(crate) struct LiftDoor {
+    shaft: Shaft,
     side: f32,
     level: u32,
 }
@@ -1632,15 +1652,20 @@ fn spawn_lift(
     art: &Art,
     colliders: &mut CollisionMap,
     level: u32,
+    shaft: Shaft,
 ) {
-    let depth = LIFT_DOOR - LIFT_BACK;
-    let centre_z = (LIFT_BACK + LIFT_DOOR) / 2.0;
-    let half_width = LIFT_WIDTH / 2.0;
+    let x0 = shaft.x();
+    let back = shaft.back();
+    let door = shaft.door();
+    let width = shaft.width();
+    let depth = door - back;
+    let centre_z = (back + door) / 2.0;
+    let half_width = width / 2.0;
     // The fixed shaft wraps the moving car, so a departing lift never
     // leaves a hole in the aisle wall. The fluted panels face both approaches.
     let signs = &art.signs[&level];
     for side in [-1., 1.] {
-        let x = LIFT_X + side * (half_width + 0.079);
+        let x = x0 + side * (half_width + 0.079);
         cube_at(
             parent,
             cube,
@@ -1705,9 +1730,9 @@ fn spawn_lift(
             parent,
             cube,
             &signs.trim,
-            LIFT_X + side * (half_width - 0.065),
+            x0 + side * (half_width - 0.065),
             1.27,
-            LIFT_DOOR + 0.124,
+            door + 0.124,
             0.024,
             2.52,
             0.012,
@@ -1717,10 +1742,10 @@ fn spawn_lift(
         parent,
         cube,
         &art.fins,
-        LIFT_X,
+        x0,
         ROOM_HEIGHT * 0.5,
-        LIFT_BACK - 0.085,
-        LIFT_WIDTH,
+        back - 0.085,
+        width,
         ROOM_HEIGHT,
         0.025,
     );
@@ -1728,35 +1753,35 @@ fn spawn_lift(
         .spawn((
             Mesh3d(cube.clone()),
             MeshMaterial3d(art.cove.clone()),
-            Transform::from_xyz(LIFT_X + half_width + 0.12, 1.25, LIFT_DOOR + 0.05)
+            Transform::from_xyz(x0 + half_width + 0.12, 1.25, door + 0.05)
                 .with_scale(Vec3::new(0.23, 0.42, 0.13)),
             FixtureMarker { kind: "lift" },
         ))
         .observe(on_lift_click);
     for side in [-1.0, 1.0] {
-        let x = LIFT_X + side * half_width;
+        let x = x0 + side * half_width;
         cube_at(
             parent,
             cube,
             &art.dark_metal,
             x,
             1.39,
-            LIFT_DOOR,
+            door,
             0.20,
             2.78,
             0.24,
         );
         solid(colliders, x, centre_z, 0.12, depth);
     }
-    solid(colliders, LIFT_X, LIFT_BACK, LIFT_WIDTH, 0.12);
+    solid(colliders, x0, back, width, 0.12);
     cube_at(
         parent,
         cube,
         &art.dark_metal,
-        LIFT_X,
+        x0,
         2.7,
-        LIFT_DOOR,
-        LIFT_WIDTH,
+        door,
+        width,
         0.26,
         0.24,
     );
@@ -1764,15 +1789,19 @@ fn spawn_lift(
         parent,
         cube,
         &art.cove,
-        LIFT_X,
+        x0,
         2.71,
-        LIFT_DOOR + 0.14,
+        door + 0.14,
         0.72,
         0.08,
         0.04,
     );
     parent
-        .spawn((Transform::default(), Visibility::default(), LiftCar(level)))
+        .spawn((
+            Transform::default(),
+            Visibility::default(),
+            LiftCar { shaft, level },
+        ))
         .with_children(|car| {
             // Mount the directory, handrails and light channels to the moving
             // car. These shallow details stay within the existing wall margin.
@@ -1780,9 +1809,9 @@ fn spawn_lift(
                 car,
                 cube,
                 &art.dark_metal,
-                LIFT_X,
+                x0,
                 1.71,
-                LIFT_BACK + 0.078,
+                back + 0.078,
                 1.32,
                 1.21,
                 0.025,
@@ -1790,7 +1819,7 @@ fn spawn_lift(
             car.spawn((
                 Mesh3d(plane.clone()),
                 MeshMaterial3d(art.cabin_directory.clone()),
-                Transform::from_xyz(LIFT_X, 1.71, LIFT_BACK + 0.094)
+                Transform::from_xyz(x0, 1.71, back + 0.094)
                     .with_rotation(Quat::from_rotation_x(std::f32::consts::FRAC_PI_2))
                     .with_scale(Vec3::new(1.27, 1., 1.16)),
                 Pickable::IGNORE,
@@ -1801,9 +1830,9 @@ fn spawn_lift(
                     car,
                     cube,
                     &art.fins,
-                    LIFT_X + side * 1.04,
+                    x0 + side * 1.04,
                     1.30,
-                    LIFT_BACK + 0.073,
+                    back + 0.073,
                     0.54,
                     2.50,
                     0.014,
@@ -1812,14 +1841,14 @@ fn spawn_lift(
                     car,
                     cube,
                     &art.cove,
-                    LIFT_X + side * 0.735,
+                    x0 + side * 0.735,
                     1.30,
-                    LIFT_BACK + 0.082,
+                    back + 0.082,
                     0.022,
                     2.48,
                     0.017,
                 );
-                let x = LIFT_X + side * (half_width - 0.085);
+                let x = x0 + side * (half_width - 0.085);
                 cube_at(
                     car,
                     cube,
@@ -1857,7 +1886,7 @@ fn spawn_lift(
                     car,
                     cube,
                     &art.cove,
-                    LIFT_X + side * 0.91,
+                    x0 + side * 0.91,
                     2.54,
                     centre_z,
                     0.05,
@@ -1866,40 +1895,28 @@ fn spawn_lift(
                 );
             }
             cube_at(
-                car, cube, &art.wood, LIFT_X, 0.015, centre_z, LIFT_WIDTH, 0.025, depth,
+                car, cube, &art.wood, x0, 0.015, centre_z, width, 0.025, depth,
             );
-            cube_at(
-                car,
-                cube,
-                &art.wainscot,
-                LIFT_X,
-                1.3,
-                LIFT_BACK,
-                LIFT_WIDTH,
-                2.6,
-                0.13,
-            );
+            cube_at(car, cube, &art.wainscot, x0, 1.3, back, width, 2.6, 0.13);
             cube_at(
                 car,
                 cube,
                 &art.ceiling,
-                LIFT_X,
+                x0,
                 2.62,
                 centre_z,
-                LIFT_WIDTH,
+                width,
                 0.12,
                 depth,
             );
-            cube_at(
-                car, cube, &art.cove, LIFT_X, 2.55, centre_z, 1.75, 0.035, 0.48,
-            );
+            cube_at(car, cube, &art.cove, x0, 2.55, centre_z, 1.75, 0.035, 0.48);
             cube_at(
                 car,
                 cube,
                 &art.mullion,
-                LIFT_X,
+                x0,
                 0.98,
-                LIFT_BACK + 0.15,
+                back + 0.15,
                 2.3,
                 0.04,
                 0.08,
@@ -1909,7 +1926,7 @@ fn spawn_lift(
                     car,
                     cube,
                     &art.wood_dark,
-                    LIFT_X + side * half_width,
+                    x0 + side * half_width,
                     1.35,
                     centre_z,
                     0.12,
@@ -1919,16 +1936,16 @@ fn spawn_lift(
                 car.spawn((
                     Mesh3d(cube.clone()),
                     MeshMaterial3d(art.metal.clone()),
-                    Transform::from_xyz(LIFT_X + side * half_width / 2.0, 1.3, LIFT_DOOR)
+                    Transform::from_xyz(x0 + side * half_width / 2.0, 1.3, door)
                         .with_scale(Vec3::new(half_width, 2.59, LIFT_LEAF_DEPTH)),
-                    LiftDoor { side, level },
+                    LiftDoor { shaft, side, level },
                     Pickable::IGNORE,
                 ));
             }
             car.spawn((
                 Mesh3d(cube.clone()),
                 MeshMaterial3d(art.cove.clone()),
-                Transform::from_xyz(LIFT_X + 1.31, 1.24, LIFT_DOOR - 0.65)
+                Transform::from_xyz(x0 + 1.31, 1.24, door - 0.65)
                     .with_scale(Vec3::new(0.05, 0.47, 0.27)),
             ))
             .observe(on_lift_panel_click);
@@ -1942,24 +1959,28 @@ pub(crate) fn animate_lift(
     mut doors: Query<(&LiftDoor, &mut Transform), Without<LiftCar>>,
 ) {
     for (part, mut transform, mut visibility) in &mut car {
-        transform.translation.y = if part.0 == active.level {
-            travel.lift.car_offset
+        let lift = travel.lifts.get(part.shaft);
+        transform.translation.y = if part.level == active.level {
+            lift.car_offset
         } else {
             0.0
         };
-        *visibility = if part.0 != active.level && travel.lift.locks_movement() {
+        *visibility = if part.level != active.level && lift.locks_movement() {
             Visibility::Hidden
         } else {
             Visibility::Inherited
         };
     }
     for (door, mut transform) in &mut doors {
+        let lift = travel.lifts.get(door.shaft);
         let open = if door.level == active.level {
-            travel.lift.doors
+            lift.doors
         } else {
             0.0
         };
-        transform.translation.x = LIFT_X + door.side * (LIFT_WIDTH / 4.0 + LIFT_WIDTH / 2.0 * open);
+        let geometry = door.shaft;
+        transform.translation.x =
+            geometry.x() + door.side * (geometry.width() / 4.0 + geometry.width() / 2.0 * open);
     }
 }
 
@@ -2603,7 +2624,7 @@ fn on_device_click(
                 let visible = crate::world::sightline_clear(
                     Some(&*colliders),
                     active.level,
-                    &travel.lift,
+                    &travel.lifts,
                     eye,
                     focus,
                 );
@@ -2706,7 +2727,7 @@ fn on_colleague_click(
                 let visible = crate::world::sightline_clear(
                     Some(&*colliders),
                     active.level,
-                    &travel.lift,
+                    &travel.lifts,
                     eye,
                     head,
                 );

@@ -293,7 +293,7 @@ pub(super) fn drive_avatar(
     } else {
         motion.ground.speed
     };
-    let moving = speed > 0.18 && !travel.lift.locks_movement();
+    let moving = speed > 0.18 && !travel.lifts.locks_movement();
     let direction = if seat.occupied {
         Vec2::NEG_Y
     } else if seat_distance > 0.0 {
@@ -308,7 +308,7 @@ pub(super) fn drive_avatar(
             heading * 0.8 + motion.ground.intent * 0.2
         }
     } else if motion.ground.intent == Vec2::ZERO
-        && !travel.lift.locks_movement()
+        && !travel.lifts.locks_movement()
         && let Some((other, marker, _)) = prompt.speaking.and_then(|id| figures.get(id).ok())
         && marker.level == floor.level
     {

@@ -488,6 +488,11 @@ pub async fn list_incidents_tx(
 }
 
 /// Close an open incident with its resolution and optional improvement/programme links.
+///
+/// `improvement_baseline_id` is recorded in the incident's evidence object (the
+/// `improvement_baseline_id` key validated by migration 0252's trigger as a same-tenant
+/// `improvement_baseline` row); an existing link is preserved.
+#[allow(clippy::too_many_arguments)]
 pub async fn close_incident_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -496,6 +501,7 @@ pub async fn close_incident_tx(
     closed_by: Uuid,
     kata_id: Option<Uuid>,
     project_register_item_id: Option<Uuid>,
+    improvement_baseline_id: Option<Uuid>,
 ) -> Result<Option<IncidentRecord>, DataQualityStoreError> {
     let sql = format!(
         "UPDATE data_incident \
@@ -505,10 +511,14 @@ pub async fn close_incident_tx(
                 closed_at = now(), \
                 kata_id = COALESCE($5::uuid, kata_id), \
                 project_register_item_id = COALESCE($6::uuid, project_register_item_id), \
+                evidence = CASE WHEN $7::text IS NULL THEN evidence \
+                                ELSE jsonb_set(evidence, '{{improvement_baseline_id}}', \
+                                               to_jsonb($7::text), true) END, \
                 updated_at = now() \
           WHERE tenant_id = $1 AND id = $2 \
           RETURNING {INCIDENT_COLUMNS}"
     );
+    let baseline_text = improvement_baseline_id.map(|id| id.to_string());
     let row = sqlx::query_as::<_, IncidentRecord>(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(incident_id)
@@ -516,6 +526,7 @@ pub async fn close_incident_tx(
         .bind(closed_by)
         .bind(kata_id)
         .bind(project_register_item_id)
+        .bind(baseline_text)
         .fetch_optional(&mut *conn)
         .await?;
     Ok(row)
@@ -533,6 +544,23 @@ pub async fn kata_exists_tx(
             .bind(kata_id)
             .fetch_one(&mut *conn)
             .await?;
+    Ok(exists)
+}
+
+/// Whether an improvement baseline exists in the tenant (the C1 improvement-loop link a
+/// systemic data incident may name, H3-D2).
+pub async fn improvement_baseline_exists_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    baseline_id: Uuid,
+) -> Result<bool, DataQualityStoreError> {
+    let exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM improvement_baseline WHERE tenant_id = $1 AND id = $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(baseline_id)
+    .fetch_one(&mut *conn)
+    .await?;
     Ok(exists)
 }
 

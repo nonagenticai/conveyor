@@ -2,11 +2,9 @@
 
 use bevy::prelude::*;
 
-use crate::model::camera::{CameraArm, clear_reach, crowd_reach};
+use crate::model::camera::{CameraArm, clear_reach_lifts, crowd_reach};
 use crate::model::collision::{AVATAR_RADIUS, CollisionMap};
-use crate::model::traversal::{
-    LIFT_DOOR, LIFT_X, STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, floor_base,
-};
+use crate::model::traversal::{STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, Shaft, floor_base};
 
 use super::{ActiveFloor, Avatar, Boom, travel::Travel};
 
@@ -103,12 +101,17 @@ pub(super) fn follow_camera(
     let p = avatar.translation;
     let portrait = windows.single().is_ok_and(|w| w.width() < w.height());
     // Ease the shoulder onto the door centreline before the jamb passes the lens.
-    let cabin = ((2.20 - (p.x - LIFT_X).abs()) / 1.15).clamp(0., 1.)
-        * ((LIFT_DOOR + 1.95 - p.z) / 1.4).clamp(0., 1.)
-        * ((p.z - 1.) / 0.9).clamp(0., 1.);
+    let cabin = Shaft::ALL
+        .into_iter()
+        .map(|shaft| {
+            ((2.20 - (p.x - shaft.x()).abs()) / 1.15).clamp(0., 1.)
+                * ((shaft.door() + 1.95 - p.z) / 1.4).clamp(0., 1.)
+                * ((p.z - 1.) / 0.9).clamp(0., 1.)
+        })
+        .fold(0.0_f32, f32::max);
     shot.cabin += (cabin - shot.cabin) * ease(10.);
     shot.stairs += (f32::from(shaft) - shot.stairs) * ease(9.);
-    let pace = if shaft || prompt.speaking.is_some() || travel.lift.in_use(p.x, p.z) {
+    let pace = if shaft || prompt.speaking.is_some() || travel.lifts.in_use(p.x, p.z) {
         0.
     } else {
         (motion.ground.speed / crate::model::locomotion::WALK_SPEED).min(1.25)
@@ -131,7 +134,7 @@ pub(super) fn follow_camera(
     // A speaker is the subject of the shot, never an obstacle. Retain the
     // exclusion when the player opens that colleague's workstation.
     bystanders.clear();
-    if !shaft && !travel.lift.locks_movement() {
+    if !shaft && !travel.lifts.locks_movement() {
         let floor = Vec3::Y * floor_base(active.level);
         bystanders.extend(figures.iter().filter_map(|(id, pose, marker)| {
             (marker.level == active.level && Some(id) != shot.partner)
@@ -165,7 +168,14 @@ pub(super) fn follow_camera(
         let lateral = if portrait { 0.58 } else { 0.91 };
         let score = |sign: f32| {
             let end = focus + reverse * depth + side * lateral * sign + Vec3::Y * 0.22;
-            let reach = clear_reach(focus, end, &colliders, active.level, shaft, &travel.lift);
+            let reach = clear_reach_lifts(
+                focus,
+                end,
+                &colliders,
+                active.level,
+                shaft,
+                &[&travel.lifts.main, &travel.lifts.kata],
+            );
             let safe = crowd_reach(focus, end, reach, &bystanders);
             let eye = focus + (end - focus).normalize_or_zero() * safe;
             let target = focus + shot.offset;
@@ -238,13 +248,13 @@ pub(super) fn follow_camera(
         + right * shot.shoulder * if portrait { 0.58 } else { 0.91 }
         + Vec3::Y * 0.22;
     let desired = focus + walk.lerp(close, w);
-    let eye = arm.resolve(
+    let eye = arm.resolve_lifts(
         focus,
         desired,
         &colliders,
         active.level,
         shaft,
-        &travel.lift,
+        &[&travel.lifts.main, &travel.lifts.kata],
         &bystanders,
         dt,
     );

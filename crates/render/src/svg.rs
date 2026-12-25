@@ -497,6 +497,7 @@ fn layer_colours(layer: Option<Layer>) -> (&'static str, &'static str) {
         Some(Layer::Motivation) => ("#e6dcf0", "#8b6aa8"),
         Some(Layer::Implementation) => ("#ffe6cc", "#c47f36"),
         Some(Layer::Composite) => ("#f1f5f9", "#94a3b8"),
+        Some(Layer::Physical) => ("#fce7f3", "#be185d"),
         None => ("#ffffff", "#475569"),
     }
 }

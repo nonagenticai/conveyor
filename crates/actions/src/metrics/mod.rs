@@ -24,6 +24,10 @@ use uuid::Uuid;
 use crate::board::views::CardCreateIn;
 use crate::invoke::{ActionError, HandlerCtx};
 
+// C2 H3-D1: the data maturity read model (`metrics.data_maturity`), computed read time from
+// the catalogue, governance, lineage, quality and C1 improvement rows.
+mod data_maturity;
+
 /// The default evidence window when a caller names none: the last 90 days.
 const DEFAULT_WINDOW_DAYS: i64 = 90;
 

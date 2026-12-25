@@ -435,6 +435,26 @@ pub(crate) fn validate_api_format(
     }
 }
 
+/// Resolve the effective `api_format` for a registered service row.
+///
+/// One shared rule for every model caller: a registered format must be one of the service's
+/// `formats` (`invalid_format`); otherwise the catalogue default (or the single catalogue
+/// format) applies, and an unresolvable format is `missing_required_field`. Never default a
+/// missing registration to `inference_router`.
+pub(crate) fn resolve_registered_api_format(
+    found: &Service,
+    raw: Option<&str>,
+) -> Result<String, ActionError> {
+    match validate_api_format(found, raw)? {
+        Some(format) => Ok(format),
+        None => Err(field_error(
+            "missing_required_field",
+            "api_format",
+            format!("api_format is required for service {:?}", found.key),
+        )),
+    }
+}
+
 /// Validate a provider label against the service's field allowance and closed value set.
 pub(crate) fn validate_provider(
     found: &Service,
@@ -462,7 +482,7 @@ pub(crate) fn validate_provider(
         && !values.contains(&trimmed)
     {
         return Err(field_error(
-            "invalid_setting",
+            "invalid_field",
             "provider",
             format!(
                 "provider must be one of [{}] for service {:?}",
@@ -1335,7 +1355,7 @@ mod tests {
         );
         let error = validate_provider(video, Some("kling-pro")).expect_err("not a dialect");
         assert_eq!(error.errors[0].field, "provider");
-        assert_eq!(error.errors[0].code, "invalid_setting");
+        assert_eq!(error.errors[0].code, "invalid_field");
         assert!(error.errors[0].detail.contains("runway"));
     }
 

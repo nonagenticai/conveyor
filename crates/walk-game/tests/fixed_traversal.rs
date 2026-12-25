@@ -89,6 +89,7 @@ impl Replay {
                         intent: input,
                         running: false,
                         lift_doors: self.lift.doors,
+                        kata_doors: 0.0,
                         dt,
                     },
                 );
@@ -231,6 +232,7 @@ fn check_walk_across_flight(stairs: &StairLinks, from: u32, to: u32, mouth_z: f3
                 intent: Vec2::Y * direction,
                 running: false,
                 lift_doors: 0.0,
+                kata_doors: 0.0,
                 dt: STEP.as_secs_f32(),
             },
         );

@@ -67,7 +67,7 @@ D4. A tenant binding is `scope='tenant'`, `job_binding_id NULL`; the broker reso
 
 D5. Promotion is `toolkits.promote` → kata/development (alternative: admin copy); consequence: platform version reviewed and versioned; tenant version stays scoped.
 
-D6a. "Tenant-configurable" is a policy-table extension, not a new store: `approval_policy` carries only `approval` and `self_approval` today (`migrations/0050_approval_policies.sql:approval_policy`), so approver kind, count and expiry are new columns on that table (to create at #86). Alternative: a second policy table — refused (P1).
+D6a. "Tenant-configurable" is a policy-table extension, not a new store: `approval_policy` carries only `approval` and `self_approval` today (`migrations/0050_approval_policies.sql:approval_policy`), so approver kind, count and expiry are new columns on that table (to create at #86). Alternative: a second policy table — refused (AP-11).
 
 D7. Promotion opens a kata/development request; the platform-catalogue promotion itself is out of scope per #86 and is never a toggle. Consequence: no authoring path stamps a platform version.
 
@@ -96,7 +96,7 @@ The gate (§12) reads verbatim: “a tool generated from a spec is published and
 
 ### PSA set at inception
 
-Principles applied: P1 one record per fact; import writes no action row. P2 import produces a draft, never a decision. P3 draft/review/publish are actions with evidence. P4 publisher ≠ approver. P5 replay and probe precede publication. P8 unresolved binding, probe or policy refuses `409 tool_not_ready`. P10 no speculative aggregate; columns only on T13's rows. P11 approval and ceiling are tenant rows.
+Principles applied: AP-11 one record per fact; import writes no action row. AP-01 import produces a draft, never a decision. AP-02 draft/review/publish are actions with evidence. AP-03 publisher ≠ approver. AP-04 replay and probe precede publication. AP-07 unresolved binding, probe or policy refuses `409 tool_not_ready`. AP-09 no speculative aggregate; columns only on T13's rows. AP-10 approval and ceiling are tenant rows.
 
 Requirements: R-T15-1 OpenAPI draft import, closed schemas, effect default `read` (§11.5(1), §11.6(1)). R2 service-scaffold registration (§11.6(2)). R3 remote MCP binding-scoped discovery (§11.5(2)). R4 tenant binding narrowed by job/tenant/operation (§11.1, §11.4). R5 human-default, tenant-configurable publication (§5.4, §12). R6 promotion via kata/development (§11.5). R7 one `tool_call`, no credential, drift opens a kata (§11.3, §11.9).
 
@@ -130,7 +130,7 @@ TA-1.6 | Promotion path | `toolkits.promote` opens a kata/development request | 
 
 ## Migration and rollout
 
-Sequence: T13 (#76) → T6 → T15. The T15 migration (to create, next after T13's) extends the `governed_asset.kind` CHECK with `tool_draft`, adds `toolkit.kind`, `scope`, `source_asset_id`, `source_hash`, and adds `tool_binding.scope` with nullable `job_binding_id`; forced RLS ships with it (P3). No policy seed: an absent `approval_policy` row is the safe default.
+Sequence: T13 (#76) → T6 → T15. The T15 migration (to create, next after T13's) extends the `governed_asset.kind` CHECK with `tool_draft`, adds `toolkit.kind`, `scope`, `source_asset_id`, `source_hash`, and adds `tool_binding.scope` with nullable `job_binding_id`; forced RLS ships with it (AP-13). No policy seed: an absent `approval_policy` row is the safe default.
 
 Rollout: register actions and regenerate the served-spec lock; publish one OpenAPI fixture; exercise service registration through a T6 job; enable BYO by policy row. Rollback: retire bindings then versions; drafts become `archived`/`superseded`; forward-only.
 

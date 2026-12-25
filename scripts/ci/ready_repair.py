@@ -7,7 +7,8 @@ of truth) and derives everything that is mechanically derivable from the unit's 
 
   * the Baseline line (`main@<sha>` at the moment it runs);
   * every cited path's resolution at that ref, and the ones that do not resolve;
-  * the Tranche from the issue's `T<n>` label;
+  * the Tranche from the issue's label: an `M#` merqi project label for a merqi unit
+    (decision #2450: never `T14`/`T15`/`T16`), or `T<n>` for a V2 slice project;
   * a `## Definition of done` table with one row per scenario, keyed by its `@verify` id and
     carrying the scenario's own `Verify:` command;
   * the `Blocker:` line when the label is `status:blocked` and the Dependencies table names it.
@@ -42,6 +43,26 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 VERIFY_LINE_RE = re.compile(r"^\s*[*_`]*verify\s*:\s*(.+?)\s*$", re.IGNORECASE)
 BASELINE_RE = re.compile(r"main@([0-9a-f]{7,40})")
 TRANCHE_LABEL_RE = re.compile(r"^T(\d+)$")
+# The merqi project tranche placement (decision #2450; `docs/plans/00-INDEX.md`). A merqi or
+# content unit carries its `M#` project label — never the V2 slice project-key labels
+# `T14`/`T15`/`T16`, which belong to the slice projects (T15 = Tool authoring and BYO).
+MERQI_TRANCHE = {
+    "M0": "14",
+    "M1": "14",
+    "M2": "14",
+    "M3": "15",
+    "M4": "15",
+    "M5A": "15",
+    "M5B": "15",
+    "M5C": "15",
+    "M5T": "15",
+    "M5V": "15",
+    "M6": "15",
+    "M7": "16",
+    "M8": "15",
+}
+COLLIDING_SLICE_LABELS = frozenset({"T14", "T15", "T16"})
+MERQI_SEGMENT_RE = re.compile(r"^(M\d+[A-Z]?)(?:[-.]|$)")
 BACKTICKED = re.compile(r"`([^`]+)`")
 # A path this repository owns. `#N`, a URL and a bare symbol are not references to resolve.
 PATH_RE = re.compile(r"^(?:docs|scripts|crates|apps|proof|seed|\.github|\.claude)/")
@@ -76,21 +97,54 @@ def dod_skeleton(body: str) -> str:
     return "\n".join(rows)
 
 
-def programme_rows(body: str, labels: set[str]) -> dict[str, str]:
-    """The Programme fields that are derivable from the unit's labels, empty when not."""
-    derived: dict[str, str] = {}
-    for label in labels:
-        match = TRANCHE_LABEL_RE.match(label)
-        if match:
-            derived["Tranche"] = match.group(1)
-            break
+def cited_plans(body: str) -> list[str]:
+    """The live `docs/**` paths cited as the unit's plan/audit source."""
     source = contract.section_lines(body, "Plan / audit source") or []
     cited = [hit for line in source for hit in BACKTICKED.findall(line)]
     live = [path for path in cited if (REPO_ROOT / path).exists()]
     # A Brief is a plan or audit document, never a code file the unit happens to cite.
-    plans = [path for path in live if path.startswith("docs/")]
+    return [path for path in live if path.startswith("docs/")]
+
+
+def merqi_project(labels: set[str], plans: list[str]) -> str | None:
+    """The merqi project key (`M#`) of a unit, from its label or its merqi brief path.
+
+    A merqi unit is recognised by an `M#` project label or a `docs/plans/merqi/` brief. Its
+    tranche comes only from that `M#` project key (decision #2450): the V2 slice project-key
+    labels `T14`/`T15`/`T16` collide with merqi content work and are never its tranche source.
+    """
+    keys = sorted(label for label in labels if label in MERQI_TRANCHE)
+    if keys:
+        return keys[0]
+    for path in plans:
+        if not path.startswith("docs/plans/merqi/"):
+            continue
+        found: list[str] = []
+        for segment in path.split("/")[3:]:
+            match = MERQI_SEGMENT_RE.match(segment)
+            if match and match.group(1) in MERQI_TRANCHE:
+                found.append(match.group(1))
+        if found:
+            return found[-1]
+    return None
+
+
+def programme_rows(body: str, labels: set[str]) -> dict[str, str]:
+    """The Programme fields that are derivable from the unit's labels, empty when not."""
+    derived: dict[str, str] = {}
+    plans = cited_plans(body)
     if plans:
         derived["Brief"] = f"`{plans[0]}` (the plan/audit source this unit implements)"
+    project = merqi_project(labels, plans)
+    if project is not None:
+        derived["Tranche"] = MERQI_TRANCHE[project]
+    else:
+        # A genuine V2 slice-labelled unit keeps deriving its Tranche from its `T<n>` label.
+        for label in labels:
+            match = TRANCHE_LABEL_RE.match(label)
+            if match:
+                derived["Tranche"] = match.group(1)
+                break
     return derived
 
 
@@ -158,6 +212,13 @@ def repair_report(body: str, labels: set[str] | None = None) -> dict:
     # The route rule is forward-only in the gate, so it is named here rather than folded into
     # `gaps`: an author sees what the next claim will refuse, on the unit that is being repaired.
     human.extend(contract.acceptance_gaps(body))
+    merqi = merqi_project(labels, cited_plans(body))
+    stale = sorted(labels & COLLIDING_SLICE_LABELS)
+    if merqi is not None and stale:
+        human.append(
+            f"labels: this merqi unit ({merqi}) carries the V2 slice project-key label "
+            f"{', '.join(stale)} — remove it and keep `{merqi}` (decision #2450)"
+        )
     if any("User story" in gap for gap in gaps):
         human.append(
             "the user story: `As a <live actor>, I want <capability>, so that <observable "
@@ -263,6 +324,22 @@ def self_test() -> int:
     check("the DoD skeleton has one row per scenario", "| RT.1 |" in skeleton and "RT.1`" in skeleton, skeleton)
     rows = programme_rows(body, {"unit", "T7"})
     check("the Tranche derives from the label", rows.get("Tranche") == "7", repr(rows))
+    check("a genuine V2 slice unit still derives its Tranche from T<n>",
+          programme_rows(body, {"unit", "T15"}).get("Tranche") == "15",
+          repr(programme_rows(body, {"unit", "T15"})))
+    check("a merqi M# project label derives its Tranche, never a colliding T label",
+          programme_rows(body, {"unit", "M5A", "T14"}).get("Tranche") == "15",
+          repr(programme_rows(body, {"unit", "M5A", "T14"})))
+    merqi_m7 = body.replace(
+        "docs/plans/03-DELIVERY.md", "docs/plans/merqi/M0/briefs/M7-cutover-decommission.md"
+    )
+    check("a merqi unit with only a colliding T15 label derives from its merqi brief (M7 -> 16)",
+          programme_rows(merqi_m7, {"unit", "T15"}).get("Tranche") == "16",
+          repr(programme_rows(merqi_m7, {"unit", "T15"})))
+    merqi_report = repair_report(merqi_m7, {"unit", "M7", "T15"})
+    check("a merqi unit carrying a V2 slice label is named for relabelling",
+          any("V2 slice project-key label" in item for item in merqi_report["human"]),
+          repr(merqi_report["human"]))
     check("the Brief derives from a live cited path", "docs/plans/03-DELIVERY.md" in rows.get("Brief", ""), repr(rows))
     check("an unresolvable path is named", "scripts/ci/does-not-exist.sh" in unresolved_references(
         "see `scripts/ci/does-not-exist.sh`", "origin/main"
