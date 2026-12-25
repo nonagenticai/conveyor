@@ -25,18 +25,28 @@ review), `01a29783-8ccc-722c-acdf-0780c3a02efe` (tranche 10 addendum), `01a29792
   `publish-reauth.py` unpublished each superseded source after publishing its successor.
   Receipts: `reauth.json`, `decisions.json`, `publish.json`, `reauth.json.evidence.md` (this dir).
 
-## Bundle rebuild (local only — NOT pushed)
+## Bundle rebuild
 
 `docs/design/scripts/publish-data.sh --data-only` against a read-only tunnel to the live primary,
-with the origin/main-equivalent binary: bundle commit
-`691b57a1cfee4ee1a1e35945c4c59365fa56dda9` (2,225 outputs, migration 289, git_sha `e1da7b1dc8`,
-generated_at 2026-12-25T11:08:50Z). The push to `refs/heads/design-pack-data` and the
-`design-pack-publish` dispatch are deferred to the next session.
+with the origin/main-equivalent binary: the bundle rebuilt for this PR is
+`ee5d33075d06cccf82715884395afe78c7986827` (2,225 outputs, migration 289, git_sha `9881ea20ab`,
+generated_at 2026-12-25T11:08:50Z, manifest sha256
+`e233620857024b89d6f2849805e02afd65134447ed082c3258552e5367114372`); the first staged build
+from the same live record was `691b57a1cfee4ee1a1e35945c4c59365fa56dda9` (same 2,225 outputs).
+`ee5d33075d` was pushed to the staging ref `refs/heads/design-pack-data` (updating it from
+`17b17c4c6d`); the `design-pack-publish` dispatch stays with the publish lane (its main run is red
+on another lane's atomic-ref step).
 
 ## Re-measure
 
 `docs/evidence/rework/P0/2026-12-16-outputs-provenance.json` re-measured from the rebuilt pack:
 211 P0 outputs, with_gate 211, with_commit 211, placeholders 0, test_identity_owners 0, thin 0,
-retrospective 90. `docs/evidence/claims.json` intake added 9 derived UNPROVEN rows for outputs
-published since the committed ledger (3 re-authored successors here, 6 from the #3654 lane's live
-SAFe outputs).
+retrospective 90, and the snapshot block now names the pushed bundle `ee5d33075d`.
+
+The claims-ledger intake of the 9 outputs published since the committed ledger (the 3 re-authored
+successors here and 6 from the #3654 lane's live SAFe outputs) and the rekey of the superseded
+source rows are NOT in this PR: the pinned 2026-12-24 snapshot (2,220 outputs, study figures,
+`design-pack-snapshot-pin.json`) is the base every PR gate installs and
+`closure_record_reconciliation.sh` RECON.14/15/16/20 require the ledger's output rows to equal the
+study snapshot's 2,220 documents. Both move with the snapshot refresh (#3350) that publishes this
+bundle and re-measures the study evidence and pin.
