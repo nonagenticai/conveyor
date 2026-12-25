@@ -1,0 +1,14 @@
+{
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "kind": "pi",
+  "period": "tranche-15",
+  "tranche_id": "01a249bc-72cf-700f-b323-eea5181a52b1",
+  "starts_on": "2026-12-15",
+  "ends_on": "2026-12-21",
+  "meta": {
+    "tranche_id": "01a249bc-72cf-700f-b323-eea5181a52b1",
+    "tranche_number": 15,
+    "board_id": "01a1e14c-50f2-7773-ab40-4181cddcfb29",
+    "card_type_code": "development_feature_new"
+  }
+}

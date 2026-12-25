@@ -528,6 +528,9 @@ DATA=(
   "bash scripts/ci/tests/record_hygiene.sh"
   "bash scripts/ci/tests/claims27.sh"
   "RECON_REQUIRE_SNAPSHOT=1 bash scripts/ci/tests/closure_record_reconciliation.sh"
+  # conveyor#3654: T10 SAFe record completion for tranches 15-17 — cadences, PI outputs,
+  # superseding closure review, receipt/claims and study snapshot pins, negative fixtures.
+  "bash scripts/ci/tests/safet_tranches_15_17.sh"
   # #1778: the L1 rows group by the portfolio membership the snapshot carries.
   "bash scripts/ci/tests/portfolio_membership.sh"
   # #1848: the programme view rolls its live member projects' cards up from their existing boards.

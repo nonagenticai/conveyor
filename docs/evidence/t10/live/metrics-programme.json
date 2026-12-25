@@ -376,10 +376,10 @@
       "with_evidence": 0
     },
     {
-      "approved": 283,
-      "decided": 283,
+      "approved": 318,
+      "decided": 318,
       "gate": "architecture_board",
-      "latency_seconds": 0.09165367844522969,
+      "latency_seconds": 0.08156600943396226,
       "never_refused": true,
       "refused": 0,
       "rejected": 0,
@@ -426,8 +426,18 @@
       "with_evidence": 1
     },
     {
-      "approved": 25,
-      "decided": 25,
+      "approved": 0,
+      "decided": 9,
+      "gate": "blog.review",
+      "latency_seconds": 0.0,
+      "never_refused": false,
+      "refused": 9,
+      "rejected": 9,
+      "with_evidence": 9
+    },
+    {
+      "approved": 28,
+      "decided": 28,
       "gate": "cadences.approve_plan",
       "latency_seconds": 0.0,
       "never_refused": true,
@@ -566,12 +576,12 @@
       "with_evidence": 1
     },
     {
-      "approved": 2401,
-      "decided": 2401,
+      "approved": 2429,
+      "decided": 2429,
       "gate": "documents.publish",
-      "latency_seconds": 290.32931444106623,
+      "latency_seconds": 287.2575119444216,
       "never_refused": false,
-      "refused": 12,
+      "refused": 45,
       "rejected": 0,
       "with_evidence": 0
     },
@@ -686,10 +696,10 @@
       "with_evidence": 0
     },
     {
-      "approved": 5,
-      "decided": 5,
+      "approved": 6,
+      "decided": 6,
       "gate": "ops.mitigate",
-      "latency_seconds": 24.4359608,
+      "latency_seconds": 24.153285666666665,
       "never_refused": false,
       "refused": 6,
       "rejected": 0,
@@ -766,12 +776,12 @@
       "with_evidence": 0
     },
     {
-      "approved": 3,
-      "decided": 3,
+      "approved": 4,
+      "decided": 4,
       "gate": "secrets.rotate",
-      "latency_seconds": 10.764766333333334,
+      "latency_seconds": 29.58281075,
       "never_refused": false,
-      "refused": 5,
+      "refused": 6,
       "rejected": 0,
       "with_evidence": 0
     },
@@ -846,10 +856,10 @@
       "with_evidence": 0
     },
     {
-      "approved": 18,
-      "decided": 18,
+      "approved": 19,
+      "decided": 19,
       "gate": "tranches.review",
-      "latency_seconds": 6.900210777777778,
+      "latency_seconds": 6.986847263157895,
       "never_refused": false,
       "refused": 2,
       "rejected": 0,
@@ -885,14 +895,25 @@
   "planned": 13,
   "realised": 8,
   "rework": {
-    "by_defect_class": [],
+    "by_defect_class": [
+      {
+        "approvals": 8,
+        "checklist_row": "C5",
+        "units": 1
+      },
+      {
+        "approvals": 1,
+        "checklist_row": "C6",
+        "units": 1
+      }
+    ],
     "completed_units": 331,
     "retried_units": 46,
-    "returned_approvals": 10,
-    "returned_units": 2,
-    "rework_per_100_completed_units": 0.6042296072507553,
-    "rework_runs": 701,
-    "total_runs": 851,
+    "returned_approvals": 19,
+    "returned_units": 3,
+    "rework_per_100_completed_units": 0.906344410876133,
+    "rework_runs": 762,
+    "total_runs": 937,
     "unlinked_rejections": 8
   },
   "risks": [
@@ -1066,8 +1087,8 @@
     }
   ],
   "risks_overdue": 0,
-  "runs": 851,
-  "tokens": 47852561,
+  "runs": 937,
+  "tokens": 50577803,
   "tranches": [
     {
       "decision": "continue",
@@ -1150,14 +1171,14 @@
       "state": "authorised"
     },
     {
-      "decision": null,
+      "decision": "continue",
       "number": 16,
-      "state": "planned"
+      "state": "closed"
     },
     {
       "decision": null,
       "number": 17,
-      "state": "planned"
+      "state": "authorised"
     }
   ]
 }
