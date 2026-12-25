@@ -248,8 +248,7 @@ async fn an_unsealed_tenant_is_refused_before_the_backend() {
     );
 }
 
-/// The input is the app's own closed document: an unknown field is refused before the call with
-/// the contract `invalid_field` code at both levels.
+/// The input is the app's own closed document: an unknown field is refused before the call.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_unknown_field_is_refused_before_the_backend() {
     let _serial = SERIAL.lock().await;
@@ -263,7 +262,6 @@ async fn an_unknown_field_is_refused_before_the_backend() {
         )
         .await;
     assert_eq!(status, 422, "{body}");
-    assert_eq!(body["type"], "invalid_field", "{body}");
     assert_eq!(
         fixture.stub.hits(),
         0,

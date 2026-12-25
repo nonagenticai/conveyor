@@ -8,7 +8,8 @@
 //! this operator command, for every tenant holding a sealed `licence.token` and missing the
 //! `media_discovery` row or secret, inserts the row (`https://media-discovery.internal`, format
 //! `native`, settings `{}`) and seals the raw licence bearer (unwrapping a `{"token": …}`
-//! envelope) as `media_discovery.token`, writing one audit event per changed tenant.
+//! envelope) as `media_discovery.token`, writing one outbox event and one `audit_event` row per
+//! changed tenant.
 //!
 //! Idempotent: a second run sees the row and secret and changes nothing. `--dry-run` reports the
 //! planned changes and writes nothing. The token value is never printed or logged.
@@ -244,6 +245,19 @@ async fn backfill_tenant(
     store::outbox::append_occurrence(&mut tx, tenant, &audit)
         .await
         .map_err(|error| format!("tenant {slug:?}: append the backfill audit event: {error}"))?;
+    let mut audit_row = store::audit::AuditEntry::service("service_endpoint.backfill", "ok");
+    audit_row.resource_type = Some("tenant_service_endpoint".to_owned());
+    audit_row.resource_id = Some(tenant.as_uuid());
+    audit_row.details = json!({
+        "service": SERVICE,
+        "destination_url": DESTINATION_URL,
+        "api_format": API_FORMAT,
+        "row_inserted": row_inserted,
+        "token_sealed": secret_sealed,
+    });
+    store::audit::record(&mut tx, tenant, &audit_row)
+        .await
+        .map_err(|error| format!("tenant {slug:?}: record the backfill audit row: {error}"))?;
     tx.commit()
         .await
         .map_err(|error| format!("tenant {slug:?}: commit the backfill: {error}"))?;

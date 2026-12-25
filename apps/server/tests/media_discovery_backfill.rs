@@ -102,8 +102,17 @@ async fn backfill_is_idempotent_and_dry_run_writes_nothing() {
     .await
     .expect("count events");
     assert_eq!(events, 0, "the dry run wrote no audit event");
+    let audit_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit_event
+          WHERE tenant_id = $1 AND action = 'service_endpoint.backfill'",
+    )
+    .bind(holder)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count audit rows");
+    assert_eq!(audit_rows, 0, "the dry run wrote no audit_event row");
 
-    // Real run: row + sealed token + audit event.
+    // Real run: row + sealed token + audit event + audit_event row.
     let report = media_discovery_backfill::run(&db.super_pool, false)
         .await
         .expect("backfill");
@@ -195,6 +204,37 @@ async fn backfill_is_idempotent_and_dry_run_writes_nothing() {
     .await
     .expect("count events after the second run");
     assert_eq!(events, 1, "the second run wrote no second audit event");
+    let audit: (
+        String,
+        String,
+        String,
+        Option<String>,
+        i64,
+        serde_json::Value,
+    ) = sqlx::query_as(
+        "SELECT action, status, actor_kind, resource_type, count(*) OVER (), details
+           FROM audit_event
+          WHERE tenant_id = $1 AND action = 'service_endpoint.backfill'",
+    )
+    .bind(holder)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the audit_event row");
+    assert_eq!(audit.0, "service_endpoint.backfill");
+    assert_eq!(audit.1, "ok");
+    assert_eq!(audit.2, "service");
+    assert_eq!(audit.3.as_deref(), Some("tenant_service_endpoint"));
+    assert_eq!(audit.4, 1, "the second run wrote no second audit_event row");
+    assert_eq!(
+        audit.5["destination_url"],
+        "https://media-discovery.internal"
+    );
+    assert_eq!(audit.5["token_sealed"], true);
+    assert!(
+        !audit.5.to_string().contains("licence-bearer-abc"),
+        "the audit_event details never carry the token: {}",
+        audit.5
+    );
     let rows_no_licence: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM tenant_service_endpoint
           WHERE tenant_id = $1 AND service = 'media_discovery'",

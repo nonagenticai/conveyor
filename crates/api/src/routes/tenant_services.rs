@@ -578,9 +578,9 @@ mod tests {
         use axum::extract::FromRequest;
 
         // Unknown field on the PUT body.
-        let error = parse_write_body(Ok(Json(serde_json::json!({"bogus": true}))))
-            .err()
-            .expect("an unknown member is refused");
+        let Err(error) = parse_write_body(Ok(Json(serde_json::json!({"bogus": true})))) else {
+            panic!("an unknown member is refused");
+        };
         let response = error.into_response();
         assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
         assert_eq!(
@@ -601,9 +601,10 @@ mod tests {
         assert_eq!(body["errors"][0]["code"], "invalid_field", "{body}");
 
         // Wrong field type.
-        let error = parse_write_body(Ok(Json(serde_json::json!({"destination_url": 7}))))
-            .err()
-            .expect("a numeric destination_url is refused");
+        let Err(error) = parse_write_body(Ok(Json(serde_json::json!({"destination_url": 7}))))
+        else {
+            panic!("a numeric destination_url is refused");
+        };
         let response = error.into_response();
         assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
         let bytes = to_bytes(response.into_body(), 64 * 1024)
@@ -625,9 +626,9 @@ mod tests {
         let rejection = Json::<Value>::from_request(request, &())
             .await
             .expect_err("a non-JSON content type is rejected before parsing");
-        let error = parse_write_body(Err(rejection))
-            .err()
-            .expect("the rejection is a contract problem");
+        let Err(error) = parse_write_body(Err(rejection)) else {
+            panic!("the rejection is a contract problem");
+        };
         let response = error.into_response();
         assert_eq!(response.status(), StatusCode::UNSUPPORTED_MEDIA_TYPE);
         assert_eq!(
