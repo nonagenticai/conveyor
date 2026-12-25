@@ -2,6 +2,31 @@
 
 Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI changes in this branch. The review follows the controls in [game.html](../../../design/game.html), their behavior in [game.js](../../../design/game.js), and the [Gemba Walk specification](../../../design/GEMBA-WALK-SPEC.md). The mock's IndexedDB records and local mutations illustrate workflows. A production equivalent needs an authenticated tenant and the relevant action grants.
 
+## Portfolio and programme dashboard · 2026-12-25
+
+The Portfolio (`/portfolio`) and Programme (`/portfolio/:programme_id`) screens now carry one
+dashboard each: the portfolio dashboard combines the investment queue, budget and capacity,
+stakeholders and scoped organisation/RACI, and the programme dashboard combines the delivery
+timeline, benefits, programme metrics and streams, stakeholders and scoped RACI.
+
+- [The dashboard model](../../../../crates/walk-game/src/model/programme_dashboard.rs) parses the
+  settled `portfolio.in_flight`, `value_stream_budgets.list`, `stakeholders.list`,
+  `metrics.flow`, `positions.chart`, `raci.matrix`, `benefits.list`, `tranches.list`,
+  `metrics.programme` and `programmes.stream_list` outputs into labelled rows and never invents
+  a missing record or figure.
+- [The dashboard panels](../../../../crates/walk-game/src/destinations/programme.rs) group them
+  into the sections and draw loading, denied, empty and the server's refusal verbatim;
+  [the screen catalogue](../../../../crates/walk-game/data/screens.json) adds the reads to both
+  screens and [the screen dispatch](../../../../crates/walk-game/src/destinations/screen.rs)
+  draws the dashboards beside the existing catalogue tables and actions.
+- The fixture checks in
+  [programme.world.spec.ts](../../../../crates/walk-game/e2e/programme.world.spec.ts) drive both
+  dashboards, a verbatim refused read, a refused tranche read on reopen and the denied-read
+  state without fabricated rows.
+
+**Still open** Live tenant portfolio and programme data and physical devices remain unverified
+while the local API returns 502.
+
 ## Shared player conversation · 2026-12-24
 
 The HUD now offers a **Messages** button when the tenant grants `messages.list`. It opens a
@@ -547,7 +572,7 @@ The mock's wall selector has ten entries with tabs and scope selection. Bevy has
 | --- | --- |
 | Cross-wall navigation | The mock has a common switcher, scope picker and related record links for Architecture, Portfolio, Programme, Kanban, Project, Coach, Kata, Council, Runtime and Strategy. Each station opens its primary destination and offers related workspaces through Tools. There is no common wall view that carries the project, programme, meeting or work-package scope across those destinations. |
 | Architecture | Bevy has architecture, ADM, requirements and models destinations. The mock's phase overview, artefact repository, contracts and waivers, organisation context and related records are grouped in one wall. Verify each register and connect these surfaces through the Architecture Board and the EA desk. |
-| Portfolio and programme | Bevy exposes portfolio, programme, benefits, tranche and planning data and actions. The mock combines the investment queue, budget/capacity summary, delivery timeline, stakeholders and scoped organisation/RACI in a dashboard. Bevy does not have the same integrated timeline and role-context view. |
+| Portfolio and programme | The Portfolio (`/portfolio`) and Programme (`/portfolio/:programme_id`) screens now carry one dashboard each: the investment queue from `portfolio.in_flight`, budget and capacity from `value_stream_budgets.list` and `metrics.flow`, delivery timeline from `tranches.list`, benefits from `benefits.list`, programme metrics from `metrics.programme`, streams from `programmes.stream_list`, stakeholders from `stakeholders.list` and scoped organisation/RACI from `positions.chart` and `raci.matrix`, with denied or refused reads shown honestly. | Verify live tenant portfolio and programme data; the local API returns 502. |
 | Kanban and coaching | Bevy has a board with card actions and a separate coach queue. The mock co-locates project selection, WIP and flow policy, throughput/blocked summaries and collaboration. Check lane policy and limits against the server contract, then connect these views to the selected board and its coach. |
 | Project workspace | Bevy has project WBS, baseline, register and change actions. The mock's project wall brings these together with a Gantt-style timeline, scenario/evidence rollup, done-without-proof state, closure and scoped organisation. Bevy does not expose that combined delivery/evidence view. |
 | Work-package room and intake | The seeded O1 work-package stations open their package's gallery: the screen shows the user story, acceptance scenarios, INVEST readiness, per-scenario evidence and live record links from the existing reads, and a station without a resolvable package degrades to the projects catalogue. Intake-to-review writes (artifacts, delegation and closure) remain with the card and board screens. | Verify live tenant work-package specs and record links; the local API returns 502. |
