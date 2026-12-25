@@ -6,8 +6,9 @@
 #   bash scripts/ci/tests/merqi_pricing_acceptance.sh PRICING.1
 #   bash scripts/ci/tests/merqi_pricing_acceptance.sh PRICING.2
 #   bash scripts/ci/tests/merqi_pricing_acceptance.sh PRICING.3
-#   bash scripts/ci/tests/merqi_pricing_acceptance.sh PRICING   # runs all three scenarios
-#   bash scripts/ci/tests/merqi_pricing_acceptance.sh           # runs all three scenarios
+#   bash scripts/ci/tests/merqi_pricing_acceptance.sh PRICING.4
+#   bash scripts/ci/tests/merqi_pricing_acceptance.sh PRICING   # runs all four scenarios
+#   bash scripts/ci/tests/merqi_pricing_acceptance.sh           # runs all four scenarios
 #
 # Reads committed source and docs only: no network, no clock, no database, no cargo compile.
 # Each scenario prints one `ok: PRICING.<n> ...` / `FAIL: PRICING.<n> ...` line and exits
@@ -43,6 +44,19 @@
 #                 live-pending upgraded, dropped story/action/migration/preflight status,
 #                 dropped INVEST/DoD/scenarios, dropped non-e-signature non-claim, dropped 0260
 #                 from docs) refused.
+# @verify=PRICING.4 the owner-directed sales-acceptance → ERP invoice bridge is built locally
+#                 (2026-12-25): migration 0290_sales_acceptance_invoice_bridge.sql adds the
+#                 nullable tenant-composite FK + per-acceptance UNIQUE link on erp_invoice;
+#                 crates/store/src/erp.rs implements create_invoice_from_acceptance_tx;
+#                 crates/actions/src/erp/invoice.rs declares erp.invoice_from_acceptance
+#                 (erp:write) mapping an accepted sales contract to a draft receivable invoice
+#                 with the typed refusals invoice_exists (409, existing id),
+#                 sales_contract_amount_zero (422) and erp_contract_not_active (409); tests
+#                 bind @verify=PRICING.4 and both docs record the built disposition; negative
+#                 fixtures (renamed action, renamed refusal, removed store function, weakened FK,
+#                 dropped UNIQUE, NOT NULL column, stale "designed, not built" doc wording,
+#                 removed doc action, removed test @verify) refused. actions.json is regenerated
+#                 separately (WP-8), so this scenario checks source only.
 #
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 set -euo pipefail
@@ -64,7 +78,7 @@ from pathlib import Path
 
 ROOT = Path.cwd()
 TAG = sys.argv[1]
-if TAG not in ("PRICING.1", "PRICING.2", "PRICING.3"):
+if TAG not in ("PRICING.1", "PRICING.2", "PRICING.3", "PRICING.4"):
     print(f"FAIL: {TAG} unknown scenario")
     raise SystemExit(2)
 
@@ -82,6 +96,10 @@ DESIGN_NOTE = "docs/plans/merqi/wave-e/pricing-acceptance.md"
 M3_DOC = "docs/plans/merqi/M3/acceptance/proposal-contract.md"
 WAVE_E_DOC = "docs/plans/merqi/wave-e/proposals-pricing-contracts.md"
 HARNESS = "scripts/ci/tests/merqi_pricing_acceptance.sh"
+INVOICE_ACTION = "crates/actions/src/erp/invoice.rs"
+ERP_STORE = "crates/store/src/erp.rs"
+BRIDGE_MIGRATION = "migrations/0290_sales_acceptance_invoice_bridge.sql"
+BRIDGE_TESTS = "crates/actions/tests/sales_invoice_bridge.rs"
 
 REQUIRED_FILES = {
     "PRICING.1": [MIGRATION, FOLLOWUP],
@@ -96,6 +114,14 @@ REQUIRED_FILES = {
         SALES_TESTS,
     ],
     "PRICING.3": [DESIGN_NOTE, M3_DOC, WAVE_E_DOC],
+    "PRICING.4": [
+        BRIDGE_MIGRATION,
+        INVOICE_ACTION,
+        ERP_STORE,
+        BRIDGE_TESTS,
+        WAVE_E_DOC,
+        M3_DOC,
+    ],
 }
 
 TABLES = [
@@ -1085,8 +1111,14 @@ def wave_e_doc_problems(text):
         "erp.invoice_create",
         "crates/actions/src/erp/invoice.rs",
         "migrations/0243_erp_register.sql",
-        "designed, not built",
-        "owner decision pending",
+        "erp.invoice_from_acceptance",
+        "crates/store/src/erp.rs",
+        "migrations/0290_sales_acceptance_invoice_bridge.sql",
+        "built 2026-12-25",
+        "sales_contract_amount_zero",
+        "invoice_exists",
+        "erp_contract_not_active",
+        "terms_snapshot_sha256",
     ):
         if needle not in text:
             problems.append(f"{WAVE_E_DOC} must name {needle!r}")
@@ -1095,6 +1127,10 @@ def wave_e_doc_problems(text):
         "WP-PRICE integration pending",
         "reported for the integration pass",
         "no invoice workflow",
+        "designed, not built",
+        "owner decision pending",
+        "no sales-acceptance to invoice bridge",
+        "no sales-acceptance invoice bridge",
     ):
         if stale in text:
             problems.append(f"{WAVE_E_DOC} still carries stale wording: {stale!r}")
@@ -1110,6 +1146,146 @@ def wave_e_doc_problems(text):
     for pattern, label in FORBIDDEN_LIVE:
         if pattern.search(text):
             problems.append(f"{WAVE_E_DOC}: forbidden live claim ({label})")
+    return problems
+
+
+def bridge_migration_problems(text):
+    problems = []
+    flat_text = flat(text)
+    if (
+        "ALTER TABLE erp_invoice ADD COLUMN sales_contract_acceptance_id uuid"
+        not in flat_text
+    ):
+        problems.append(
+            f"{BRIDGE_MIGRATION} must add a nullable column "
+            "sales_contract_acceptance_id uuid to erp_invoice"
+        )
+    if "sales_contract_acceptance_id uuid NOT NULL" in flat_text:
+        problems.append(
+            f"{BRIDGE_MIGRATION} must add a nullable column "
+            "(existing invoices have no acceptance)"
+        )
+    composite = (
+        "FOREIGN KEY (tenant_id, sales_contract_acceptance_id) REFERENCES "
+        "sales_contract_acceptance (tenant_id, id)"
+    )
+    if composite not in flat_text:
+        problems.append(
+            f"{BRIDGE_MIGRATION}: erp_invoice sales_contract_acceptance_id must be a "
+            "tenant-composite FK to sales_contract_acceptance (tenant_id, id)"
+        )
+    if "UNIQUE (tenant_id, sales_contract_acceptance_id)" not in flat_text:
+        problems.append(
+            f"{BRIDGE_MIGRATION} must add UNIQUE (tenant_id, sales_contract_acceptance_id)"
+        )
+    for forbidden in (
+        "DISABLE ROW LEVEL SECURITY",
+        "NO FORCE ROW LEVEL SECURITY",
+        "DROP COLUMN",
+    ):
+        if forbidden in flat_text.upper():
+            problems.append(f"{BRIDGE_MIGRATION} must not {forbidden.lower()}")
+    return problems
+
+
+def bridge_action_problems(text):
+    problems = []
+    decls = action_decls(text)
+    decl = decls.get("erp.invoice_from_acceptance")
+    if decl is None:
+        problems.append(
+            f"{INVOICE_ACTION} must declare erp.invoice_from_acceptance"
+        )
+    else:
+        for needle in (
+            'scopes = ["erp:write"]',
+            'effect = "write"',
+            'tenancy = "tenant"',
+        ):
+            if needle not in decl:
+                problems.append(
+                    f"erp.invoice_from_acceptance declaration must carry {needle!r}"
+                )
+    for needle in (
+        "InvoiceFromAcceptanceIn",
+        "InvoiceFromAcceptanceOut",
+        "acceptance_id",
+        "due_at",
+        "issued_at",
+        "erp_contract_id",
+        "sales_contract_acceptance_id",
+        "terms_snapshot_sha256",
+    ):
+        if needle not in text:
+            problems.append(f"{INVOICE_ACTION} must name {needle!r}")
+    for label, literal in (
+        ("invoice_exists", '"invoice_exists"'),
+        ("sales_contract_amount_zero", '"sales_contract_amount_zero"'),
+        ("erp_contract_not_active", '"erp_contract_not_active"'),
+    ):
+        if literal not in text:
+            problems.append(f"{INVOICE_ACTION} must name {label!r}")
+    return problems
+
+
+def bridge_store_problems(text):
+    problems = []
+    for needle in (
+        "pub async fn create_invoice_from_acceptance_tx",
+        "AcceptanceInvoiceError",
+        "InvoiceExists",
+        "SalesContractAmountZero",
+        "ErpContractNotActive",
+        "sales_contract_acceptance_id",
+        "terms_snapshot_sha256",
+        '"source": "sales_acceptance"',
+    ):
+        if needle not in text:
+            problems.append(f"{ERP_STORE} must name {needle!r}")
+    return problems
+
+
+def bridge_test_problems(text):
+    problems = []
+    if "@verify=PRICING.4" not in text:
+        problems.append(f"{BRIDGE_TESTS} must bind @verify=PRICING.4")
+    for needle in (
+        "erp.invoice_from_acceptance",
+        "invoice_exists",
+        "sales_contract_amount_zero",
+        "erp_contract_not_active",
+        "erp_contract_id",
+        "erp.invoice_get",
+    ):
+        if needle not in text:
+            problems.append(f"{BRIDGE_TESTS} must name {needle!r}")
+    return problems
+
+
+def bridge_docs_problems(wave_text, m3_text):
+    problems = []
+    for doc, text in ((WAVE_E_DOC, wave_text), (M3_DOC, m3_text)):
+        flat_text = flat(text)
+        for needle in (
+            "erp.invoice_from_acceptance",
+            "0290_sales_acceptance_invoice_bridge.sql",
+            "sales_contract_amount_zero",
+            "invoice_exists",
+            "erp_contract_not_active",
+            "2026-12-25",
+        ):
+            if needle not in flat_text:
+                problems.append(f"{doc} must name {needle!r}")
+        lowered = flat_text.lower()
+        for stale in (
+            "designed, not built",
+            "owner decision pending",
+            "no invoice workflow",
+            "no sales-acceptance to invoice bridge",
+            "no sales-acceptance invoice bridge",
+        ):
+            if stale in lowered:
+                problems.append(f"{doc} still carries stale wording: {stale!r}")
     return problems
 
 
@@ -1150,6 +1326,14 @@ def base_errors(data):
             + binding_problems(
                 data[SALES_ACTIONS], data[SALES_STORE], data[SALES_TESTS]
             )
+        )
+    if TAG == "PRICING.4":
+        return (
+            bridge_migration_problems(data[BRIDGE_MIGRATION])
+            + bridge_action_problems(data[INVOICE_ACTION])
+            + bridge_store_problems(data[ERP_STORE])
+            + bridge_test_problems(data[BRIDGE_TESTS])
+            + bridge_docs_problems(data[WAVE_E_DOC], data[M3_DOC])
         )
     return (
         design_note_problems(data[DESIGN_NOTE])
@@ -1579,6 +1763,106 @@ elif TAG == "PRICING.2":
         "versioning, the seeded default templates and opportunity.step_document template "
         "composition; tests bind PRICING.2"
     )
+elif TAG == "PRICING.4":
+    fixtures = [
+        (
+            "bridge action declaration renamed",
+            "must declare erp.invoice_from_acceptance",
+            replace_in(
+                INVOICE_ACTION,
+                'name = "erp.invoice_from_acceptance"',
+                'name = "erp.invoice_unknown"',
+            ),
+        ),
+        (
+            "bridge action scope lightened",
+            "declaration must carry",
+            replace_in(
+                INVOICE_ACTION,
+                '    name = "erp.invoice_from_acceptance",\n'
+                "    version = 1,\n"
+                '    kind = "internal",\n'
+                '    scopes = ["erp:write"],',
+                '    name = "erp.invoice_from_acceptance",\n'
+                "    version = 1,\n"
+                '    kind = "internal",\n'
+                '    scopes = ["portfolio:read"],',
+            ),
+        ),
+        (
+            "bridge action refusal code renamed",
+            "must name 'invoice_exists'",
+            replace_in(INVOICE_ACTION, '"invoice_exists"', '"invoice_duplicate"'),
+        ),
+        (
+            "bridge store function removed",
+            "must name 'pub async fn create_invoice_from_acceptance_tx'",
+            replace_in(
+                ERP_STORE,
+                "pub async fn create_invoice_from_acceptance_tx",
+                "pub async fn removed_bridge",
+            ),
+        ),
+        (
+            "bridge migration composite FK weakened",
+            "tenant-composite FK to sales_contract_acceptance (tenant_id, id)",
+            replace_in(
+                BRIDGE_MIGRATION,
+                "FOREIGN KEY (tenant_id, sales_contract_acceptance_id)\n"
+                "    REFERENCES sales_contract_acceptance (tenant_id, id)",
+                "FOREIGN KEY (sales_contract_acceptance_id)\n"
+                "    REFERENCES sales_contract_acceptance (id)",
+            ),
+        ),
+        (
+            "bridge migration UNIQUE dropped",
+            "must add UNIQUE (tenant_id, sales_contract_acceptance_id)",
+            replace_in(
+                BRIDGE_MIGRATION,
+                "UNIQUE (tenant_id, sales_contract_acceptance_id)",
+                "UNIQUE (sales_contract_acceptance_id)",
+            ),
+        ),
+        (
+            "bridge migration column made NOT NULL",
+            "must add a nullable column",
+            replace_in(
+                BRIDGE_MIGRATION,
+                "ADD COLUMN sales_contract_acceptance_id uuid;",
+                "ADD COLUMN sales_contract_acceptance_id uuid NOT NULL;",
+            ),
+        ),
+        (
+            "bridge test @verify marker removed",
+            "must bind @verify=PRICING.4",
+            replace_in(BRIDGE_TESTS, "@verify=PRICING.4", "@verify=REMOVED"),
+        ),
+        (
+            "bridge doc action removed",
+            "must name 'erp.invoice_from_acceptance'",
+            replace_in(
+                WAVE_E_DOC,
+                "erp.invoice_from_acceptance",
+                "erp.invoice_unknown",
+            ),
+        ),
+        (
+            "bridge doc refusal code removed",
+            "must name 'invoice_exists'",
+            replace_in(M3_DOC, "invoice_exists", "invoice_duplicate"),
+        ),
+        (
+            "bridge doc stale designed wording restored",
+            "stale wording: 'designed, not built'",
+            regex_in(WAVE_E_DOC, r"\Z", "\n\ndesigned, not built\n"),
+        ),
+    ]
+    summary = (
+        "migration 0290 adds the nullable tenant-composite acceptance link on erp_invoice, "
+        "erp.invoice_from_acceptance maps an accepted sales contract to a draft receivable "
+        "invoice with typed refusals, tests bind PRICING.4 and both docs record the built "
+        "disposition"
+    )
 else:
     fixtures = [
         (
@@ -1720,14 +2004,15 @@ PY
 }
 
 case "$scenario" in
-  PRICING.1 | PRICING.2 | PRICING.3) run_check "$scenario" ;;
+  PRICING.1 | PRICING.2 | PRICING.3 | PRICING.4) run_check "$scenario" ;;
   PRICING | "")
     run_check PRICING.1
     run_check PRICING.2
     run_check PRICING.3
+    run_check PRICING.4
     ;;
   *)
-    echo "usage: bash scripts/ci/tests/merqi_pricing_acceptance.sh PRICING.1|PRICING.2|PRICING.3|PRICING" >&2
+    echo "usage: bash scripts/ci/tests/merqi_pricing_acceptance.sh PRICING.1|PRICING.2|PRICING.3|PRICING.4|PRICING" >&2
     exit 2
     ;;
 esac

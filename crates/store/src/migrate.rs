@@ -1121,6 +1121,10 @@ mod tests {
                 // GTM G3: the append-only tenant-scoped read model for direct `produce.qc`
                 // invocation verdicts/findings/evidence (0289_produce_qc_result.sql).
                 (289, "produce qc result".to_owned()),
+                // Owner direction 2026-12-25: the sales-acceptance → ERP invoice bridge; an
+                // `erp_invoice` may record the accepted `sales_contract_acceptance` it was
+                // generated from (0290_sales_acceptance_invoice_bridge.sql).
+                (290, "sales acceptance invoice bridge".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

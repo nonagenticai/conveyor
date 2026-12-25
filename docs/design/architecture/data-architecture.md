@@ -277,7 +277,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-370 tables in 13 bounded contexts; 4612 columns; 28 core entities.
+370 tables in 13 bounded contexts; 4613 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -338,7 +338,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `erp_commitment` | delivery | force | mutable | 15 | `0243_erp_register.sql` |
 | `erp_contract` | delivery | force | mutable | 13 | `0243_erp_register.sql` |
 | `erp_delivery` | delivery | force | mutable | 13 | `0243_erp_register.sql` |
-| `erp_invoice` | delivery | force | mutable | 15 | `0243_erp_register.sql` |
+| `erp_invoice` | delivery | force | mutable | 16 | `0243_erp_register.sql` |
 | `erp_party` | delivery | force | mutable | 11 | `0243_erp_register.sql` |
 | `erp_payment` | delivery | force | mutable | 17 | `0243_erp_register.sql` |
 | `feature` | delivery | force | mutable | 14 | `0145_safe_work_items.sql` |
