@@ -255,6 +255,26 @@ pub enum PlanError {
         /// The approval the caller cited.
         approval_id: Uuid,
     },
+    /// Only a closed or authorised tranche can be reopened.
+    #[error("the tranche is {state}; only a closed or authorised tranche can be reopened")]
+    TrancheNotReopenable {
+        /// The state the row carries.
+        state: String,
+    },
+    /// The cited gate does not authorise reopening this tranche.
+    #[error("approval {approval_id} is not an approved tranche.reopen gate naming this tranche")]
+    TrancheReopenApprovalMissing {
+        /// The approval the caller cited.
+        approval_id: Uuid,
+    },
+    /// Only the programme's genesis tranche can be re-authorised by a reopen.
+    #[error(
+        "tranche {number} cannot be re-authorised; only the programme's genesis tranche can be reopened to authorised"
+    )]
+    TrancheReopenNotGenesis {
+        /// The tranche number that was refused.
+        number: i32,
+    },
     /// The cadence's kind does not match the operation that reads it.
     #[error("the cadence is {actual:?}; this operation needs {expected:?}")]
     CadenceWrongKind {

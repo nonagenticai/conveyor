@@ -319,6 +319,29 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
                 ),
             )
         }
+        PlanStoreError::Illegal(PlanError::TrancheNotReopenable { state }) => ActionError::new(
+            409,
+            "tranche_not_reopenable",
+            format!("the tranche is {state}; only a closed or authorised tranche can be reopened"),
+        ),
+        PlanStoreError::Illegal(PlanError::TrancheReopenApprovalMissing { approval_id }) => {
+            invalid(
+                "approval_id",
+                "approval_missing",
+                format!(
+                    "approval {approval_id} is not an approved tranche.reopen gate naming this \
+                 tranche"
+                ),
+            )
+        }
+        PlanStoreError::Illegal(PlanError::TrancheReopenNotGenesis { number }) => ActionError::new(
+            409,
+            "tranche_reopen_not_genesis",
+            format!(
+                "tranche {number} cannot be re-authorised by reopen; only the programme's \
+                 genesis tranche can be reopened to authorised"
+            ),
+        ),
         PlanStoreError::Illegal(PlanError::RetroFindingWithoutLesson(key)) => invalid(
             "cadence_id",
             "retro_finding_without_lesson",
@@ -1121,6 +1144,8 @@ pub struct TrancheOut {
     pub authorised_at: Option<DateTime<Utc>>,
     /// The review that authorised it.
     pub authorisation_review_id: Option<String>,
+    /// The approved `tranche.reopen` gate that re-authorised it, when a reopen set it.
+    pub authorisation_approval_id: Option<String>,
     /// The If-Match version.
     pub version: i64,
 }
@@ -1139,6 +1164,7 @@ fn tranche_out(record: &TrancheRecord) -> TrancheOut {
         retired_reason: record.retired_reason.clone(),
         authorised_at: record.authorised_at,
         authorisation_review_id: record.authorisation_review_id.map(|id| id.to_string()),
+        authorisation_approval_id: record.authorisation_approval_id.map(|id| id.to_string()),
         version: record.version,
     }
 }
@@ -3910,6 +3936,74 @@ async fn tranches_resume(
     .await
     .map_err(|error| spine_error(error, ctx.action))?;
     emit_spine_event(&mut *tx, &ctx, "programme_tranche", record.id, "resumed").await?;
+    Ok(HandlerOutput::ok(tranche_out(&record)).with_etag(etag_of(record.version)))
+}
+
+/// The gate a tranche reopen is authorised under.
+pub const TRANCHE_REOPEN_GATE: &str = "tranche.reopen";
+
+/// `tranches.reopen` — return a closed or authorised tranche to the remediation sequence, or
+/// re-authorise the programme's genesis tranche, under its approved gate.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct TrancheReopenIn {
+    /// The closed or authorised tranche.
+    pub tranche_id: Uuid,
+    /// The approved `tranche.reopen` gate naming this tranche.
+    pub approval_id: Uuid,
+    /// The state to move to: `planned` (default) or `authorised` (genesis tranche only).
+    #[serde(default)]
+    pub to_state: Option<String>,
+    /// Why the tranche reopens; recorded with the reopen.
+    pub reason: String,
+    /// The decision document the reopen cites, if any.
+    #[serde(default)]
+    pub decision_ref: Option<Uuid>,
+}
+
+#[crate::action(
+    name = "tranches.reopen",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn tranches_reopen(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: TrancheReopenIn,
+) -> Result<HandlerOutput<TrancheOut>, ActionError> {
+    let reason = input.reason.trim();
+    if reason.is_empty() {
+        return Err(invalid(
+            "reason",
+            "invalid_value",
+            "a tranche reopen must state why the tranche reopens",
+        ));
+    }
+    let to_state = input.to_state.as_deref().unwrap_or("planned").trim();
+    if !matches!(to_state, "planned" | "authorised") {
+        return Err(invalid(
+            "to_state",
+            "invalid_value",
+            "to_state must be planned or authorised",
+        ));
+    }
+    let record = store::spine::reopen_tranche_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.tranche_id,
+        input.approval_id,
+        to_state,
+        reason,
+        input.decision_ref,
+    )
+    .await
+    .map_err(|error| spine_error(error, ctx.action))?;
+    emit_spine_event(&mut *tx, &ctx, "programme_tranche", record.id, "reopened").await?;
     Ok(HandlerOutput::ok(tranche_out(&record)).with_etag(etag_of(record.version)))
 }
 

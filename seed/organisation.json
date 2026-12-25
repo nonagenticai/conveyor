@@ -607,6 +607,7 @@
           {"op": "tranches.create", "max_side_effect": "write"},
           {"op": "tranches.delete", "max_side_effect": "destructive"},
           {"op": "tranches.list", "max_side_effect": "read"},
+          {"op": "tranches.reopen", "max_side_effect": "write"},
           {"op": "tranches.resume", "max_side_effect": "write"},
           {"op": "tranches.retire", "max_side_effect": "write"},
           {"op": "tranches.review", "max_side_effect": "write"},
