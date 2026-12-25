@@ -342,8 +342,10 @@ if issues_text:
         if "DU4" not in title or "business_capability" not in title:
             error(f"issue #3165 is not the DU4 business_capability drop contract: {title!r}")
         labels = {l.get("name") for l in (du4.get("labels") or []) if isinstance(l, dict)}
-        if du4.get("state") != "OPEN" or "status:blocked" not in labels:
-            error(f"issue #3165 is not open/status:blocked: state={du4.get('state')!r} labels={sorted(labels)}")
+        # #3165 was unblocked to status:ready on 2026-12-25; the canonical migration is still
+        # live-pending while the issue stays open, so either open queue label satisfies the gate.
+        if du4.get("state") != "OPEN" or not ({"status:blocked", "status:ready"} & labels):
+            error(f"issue #3165 is not open with a queue status: state={du4.get('state')!r} labels={sorted(labels)}")
     parent = by_number.get(3117)
     if not parent or "R-04" not in str(parent.get("title") or "") or "business_capability" not in str(parent.get("title") or ""):
         error("issue #3117 is absent or no longer the R-04 / business_capability remainder")
