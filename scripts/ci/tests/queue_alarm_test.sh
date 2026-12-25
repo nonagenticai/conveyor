@@ -9,9 +9,12 @@
 # measured on an older head must never label and must clear a stale queue-red — in dry-run and
 # in acting mode — while a run measured on the current head labels as before. No network and no
 # repository state: the alarm runs from a throwaway fixture root.
-# @verify=ci-followup.queue-alarm.2 — workflow_run covers ci/web/walk for the restored sweep;
+# @verify=ci-followup.queue-alarm.2 — workflow_run covers ci completions for the restored sweep;
 #                                      pull_request synchronize, workflow_dispatch and the alarm
 #                                      job remain
+# @verify=QATRIG.1.1 — workflow_run trigger is ci completions only (workflows [ci], types [completed])
+# @verify=QATRIG.1.2 — the alarm job keeps the ci merge_group failure/success and ci pull_request failure conditions
+# @verify=QATRIG.1.3 — widened workflow_run triggers (requested/in_progress types, web/walk workflows) are refused
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"

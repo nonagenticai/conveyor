@@ -24,6 +24,7 @@
 # @verify=CI-LATENCY.7 same-repo PR rust-cache saves are PR-scoped; forks never save; main key distinct
 # @verify=CI-LATENCY.8 conveyor-ci-flow skill documents the new CI contract
 # @verify=ci-followup.queue-alarm.1 the queue_sweep script, tests and queue-alarm sweep job are present and their absence is refused
+# @verify=QATRIG.1.4 the sweep job keeps its ci merge_group guard and queue-alarm conditions on no web/walk workflow_run
 # @verify=ci-followup.queue-alarm.4 merge_group runs are guarded from workflow concurrency cancellation, with mutation control
 # @verify=alarm-scope.1 the queue-alarm alarm job's write set is exactly its derived minimum and widening/narrowing mutants are refused
 # @verify=alarm-scope.2 every load-bearing write scope carries its per-action justification and stripping one is refused
