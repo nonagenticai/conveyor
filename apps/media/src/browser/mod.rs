@@ -15,6 +15,7 @@ pub mod inspect;
 pub mod mermaid;
 pub mod poll;
 pub mod produce;
+pub mod qa_page;
 pub mod record;
 pub mod render;
 pub mod selector_probe;
@@ -39,6 +40,7 @@ pub const KINDS: &[&str] = &[
     inspect::KIND,
     mermaid::KIND,
     produce::KIND,
+    qa_page::KIND,
     record::KIND,
     render::KIND,
     selector_probe::KIND,
@@ -48,7 +50,12 @@ pub const KINDS: &[&str] = &[
 ///
 /// A conveyor-native kind is not coverage of a captured service, so it is declared here and
 /// checked separately, never added to a `capabilities.txt`.
-pub const NATIVE_KINDS: &[&str] = &[inspect::KIND, mermaid::KIND, selector_probe::KIND];
+pub const NATIVE_KINDS: &[&str] = &[
+    inspect::KIND,
+    mermaid::KIND,
+    qa_page::KIND,
+    selector_probe::KIND,
+];
 
 /// The captured contracts whose kinds this image owns.
 pub const CAPTURES: &[Capture] = &[
@@ -204,6 +211,7 @@ pub fn dispatch(
             inspect::KIND => inspect::inspect(&params, &config).await,
             mermaid::KIND => mermaid::render(&params, &config).await,
             produce::KIND => produce::produce(&params, &config).await,
+            qa_page::KIND => qa_page::qa_page(&params, &config).await,
             record::KIND => record::record(&params, &config).await,
             render::KIND => render::render(&params, &config).await,
             selector_probe::KIND => selector_probe::probe(&params, &config).await,
