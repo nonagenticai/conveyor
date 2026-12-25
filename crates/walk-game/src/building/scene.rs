@@ -25,8 +25,8 @@ use crate::model::building::{Building, carpet_colour, hex_to_srgb};
 use crate::model::character_motion::attention::{Turn, Welcome};
 use crate::model::collision::{Aabb2, CollisionMap, WALL_THICKNESS};
 use crate::model::layout::{
-    COLUMN_CLEARANCE, COLUMN_SOLID, COLUMN_XS, COLUMN_Z, GLASS_Z, PLANTER_SOLID, PLANTERS,
-    map_floor,
+    COLUMN_CLEARANCE, COLUMN_SOLID, COLUMN_XS, COLUMN_Z, CORD_SOLID, GLASS_Z, PLANTER_SOLID,
+    PLANTERS, map_floor,
 };
 use crate::model::navigation::ClickWalk;
 use crate::model::picking::{HoverTarget, Spot, highlighted_spot, tooltip_text};
@@ -2078,7 +2078,10 @@ pub(crate) fn spawn_stair_flights(
     }
 }
 
-pub(crate) const CORD_POSITION: Vec2 = Vec2::new(0.0, 5.65);
+pub(crate) const CORD_POSITION: Vec2 = Vec2::new(
+    crate::model::layout::CORD_POSITION.0,
+    crate::model::layout::CORD_POSITION.1,
+);
 
 pub(crate) fn near_andon_cord(position: Vec3) -> bool {
     position.xz().distance(CORD_POSITION) <= 1.65
@@ -2105,7 +2108,13 @@ fn spawn_cord(
             handle.insert(FixtureMarker { kind: "cord" });
         }
     }
-    solid(colliders, CORD_POSITION.x, CORD_POSITION.y, 0.2, 0.2);
+    solid(
+        colliders,
+        CORD_POSITION.x,
+        CORD_POSITION.y,
+        CORD_SOLID,
+        CORD_SOLID,
+    );
 }
 
 fn on_cord_click(

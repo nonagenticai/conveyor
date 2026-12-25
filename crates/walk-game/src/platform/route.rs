@@ -189,24 +189,58 @@ mod tests {
             dest: Some("/projects/11111111-1111-4111-8111-111111111111".to_string()),
         };
         assert_eq!(Route::parse(&route.hash()), route);
-        // The widened alphabet rejects markup, separators, escapes and an over-long id.
+        // `safe_room` accepts authored labels, a bare kind word and dynamic ids; it refuses
+        // separators, spaces, dots, percent escapes, non-ASCII, markup and over-long ids.
+        assert!(safe_room("S3-D01"));
+        assert!(safe_room("project"));
+        assert!(safe_room(project));
+        let longest = format!("work-package:{}", "x".repeat(64));
+        assert!(
+            safe_room(&longest),
+            "the longest supported station id (kind + 64-byte record id) fits the bound"
+        );
         let too_long = format!("project:{}", "x".repeat(73));
         for bad in [
+            "",
+            "project:a/b",
+            "project a",
+            "project.a",
+            "project%2F",
             "project:../escape",
             "project:<script>",
-            "project:has space",
-            "project:a/b",
-            "project",
+            "projéct",
             too_long.as_str(),
         ] {
-            let hash = format!("#/floor/4/room/{bad}");
-            let parsed = Route::parse(&hash);
-            assert_eq!(parsed.room, None, "room id {bad:?} is refused");
+            assert!(!safe_room(bad), "safe_room refuses {bad:?}");
         }
-        // The longest supported station id (work-package + 64-byte record id) fits the bound.
-        let longest = format!("work-package:{}", "x".repeat(64));
-        assert!(safe_room(&longest));
-        assert!(!safe_room(&format!("project:{}", "x".repeat(73))));
+        // The fragment parser applies the same alphabet to the room segment: the unsafe
+        // shapes that reach it are refused. `project` alone is a valid room id, and the slash
+        // in `project:a/b` ends the room segment as `project:a` (the parser splits on `/`).
+        for fragment in [
+            "#/floor/2/room/".to_string(),
+            "#/floor/4/room/project.a".to_string(),
+            "#/floor/4/room/project a".to_string(),
+            "#/floor/4/room/project%2F".to_string(),
+            "#/floor/4/room/project:../escape".to_string(),
+            "#/floor/4/room/project:<script>".to_string(),
+            "#/floor/4/room/projéct".to_string(),
+            format!("#/floor/4/room/{too_long}"),
+        ] {
+            assert_eq!(
+                Route::parse(&fragment).room,
+                None,
+                "fragment {fragment:?} refuses its room segment"
+            );
+        }
+        assert_eq!(
+            Route::parse("#/floor/4/room/project").room.as_deref(),
+            Some("project")
+        );
+        assert_eq!(
+            Route::parse("#/floor/4/room/project:a/b").room.as_deref(),
+            Some("project:a"),
+            "the fragment splits on `/`, so the safe prefix is the room segment"
+        );
     }
 
     #[test]
@@ -237,7 +271,8 @@ mod tests {
             Route::parse("#/floor/3/room/S3-D01/dest/runs/abc-123").dest,
             Some("/runs/abc-123".to_string())
         );
-        // A UUID is a legal record id: 36 characters, past the room label's 32-character cap.
+        // A UUID is a legal record id: 36 characters, longer than the authored room label's
+        // 32-byte cap (the room segment's own alphabet and bound are `safe_room`'s).
         let uuid = "00000000-0000-4000-8000-000000000000";
         assert_eq!(
             Route::parse(&format!("#/floor/5/dest/runs/{uuid}")).dest,

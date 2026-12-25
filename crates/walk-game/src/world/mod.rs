@@ -114,10 +114,11 @@ impl Default for Boom {
 #[derive(Resource, Default)]
 pub struct PendingFloor(pub Option<u32>);
 
-/// Set when the tenant population changed the active floor's dynamic station set (#3684
-/// BGG.28): the active floor is rebuilt in place by `scene::rebuild_stale_floor`.
+/// The floors whose dynamic tenant station set changed (#3684 BGG.28): `scene::rebuild_stale_floor`
+/// rebuilds the active floor in place when it is listed and invalidates any cached preview
+/// root on a listed floor so entering it rebuilds from the updated building.
 #[derive(Resource, Default)]
-pub struct FloorStale(pub bool);
+pub struct FloorStale(pub Vec<u32>);
 
 /// The look surface: what the material and light setup actually built, published by `state`.
 #[derive(Resource)]

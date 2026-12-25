@@ -33,6 +33,11 @@ pub const PLANTERS: [(f32, f32); 4] = [(-13.4, 6.4), (-5.4, 6.4), (5.4, 6.4), (1
 pub const PLANTER_SOLID: f32 = 0.55;
 /// The clearance a planter's foliage keeps from a dynamic station's occupied box.
 pub const PLANTER_CLEARANCE: f32 = 0.65;
+/// The andon cord's floor point and the square solid it registers.
+pub const CORD_POSITION: (f32, f32) = (0.0, 5.65);
+pub const CORD_SOLID: f32 = 0.20;
+/// The player's spawn and unsafe-landing point on every floor.
+pub const SPAWN_POINT: (f32, f32) = (-3.0, 4.2);
 /// The desk body (`StationKind::Desk.footprint()`), chair and standing figure a dynamic
 /// station occupies; a native test in `building` pins these to the scene geometry.
 pub const DYNAMIC_DESK_FOOTPRINT: (f32, f32) = (1.75, 0.93);
@@ -67,37 +72,40 @@ pub fn dynamic_footprint(x: f32, z: f32) -> (f32, f32, f32, f32) {
 }
 
 /// The free-slot table the reconciled tenant stations occupy on any floor (#3684), computed
-/// against the real floor geometry — the structural columns, the planters, the glass rail, the
-/// main and Kata lifts, the stairwell and the authored zone band — and pinned by
+/// against the real floor geometry — the walls, the glass rail, the structural columns, the
+/// andon cord, the main and Kata lift shafts and lobbies, the stairwell, the planters, the
+/// player's spawn point and the authored zone band — and pinned by
 /// `every_dynamic_slot_is_clear_of_the_floor_fixtures`. A floor with more dynamic stations than
 /// slots reports the rest in [`FloorLayout::overflow`] instead of dropping them.
 pub const DYNAMIC_SLOTS: &[(f32, f32)] = &[
-    (-8.40, 3.70),
-    (-5.50, 3.70),
-    (-2.60, 3.70),
-    (0.30, 3.70),
-    (-11.30, 5.50),
-    (-8.40, 5.50),
-    (-2.60, 5.50),
-    (0.30, 5.50),
-    (-11.30, 7.30),
-    (-8.40, 7.30),
-    (-2.60, 7.30),
-    (0.30, 7.30),
-    (-8.40, 9.10),
-    (0.30, 9.10),
-    (6.10, 9.10),
-    (9.00, 9.10),
-    (-14.20, 10.90),
-    (-11.30, 10.90),
-    (-8.40, 10.90),
-    (-5.50, 10.90),
-    (-2.60, 10.90),
-    (0.30, 10.90),
-    (3.20, 10.90),
-    (6.10, 10.90),
-    (9.00, 10.90),
-    (11.90, 10.90),
+    (-8.90, 3.60),
+    (-6.10, 3.60),
+    (-0.50, 3.60),
+    (2.30, 3.60),
+    (13.50, 3.60),
+    (-8.90, 5.40),
+    (-3.30, 5.40),
+    (2.30, 5.40),
+    (-8.90, 7.20),
+    (-3.30, 7.20),
+    (-0.50, 7.20),
+    (2.30, 7.20),
+    (-14.50, 9.00),
+    (-8.90, 9.00),
+    (-0.50, 9.00),
+    (7.90, 9.00),
+    (13.50, 9.00),
+    (-14.50, 10.80),
+    (-11.70, 10.80),
+    (-8.90, 10.80),
+    (-6.10, 10.80),
+    (-3.30, 10.80),
+    (-0.50, 10.80),
+    (2.30, 10.80),
+    (5.10, 10.80),
+    (7.90, 10.80),
+    (10.70, 10.80),
+    (13.50, 10.80),
 ];
 
 /// The world point of one dynamic-station free slot on any floor, or `None` past the last
@@ -318,39 +326,23 @@ mod tests {
 
     #[test]
     fn every_dynamic_slot_is_clear_of_the_floor_fixtures() {
-        use crate::model::collision::WALL_THICKNESS;
+        use crate::model::collision::{AVATAR_RADIUS, WALL_THICKNESS};
         use crate::model::traversal::{
-            KATA_LIFT_X, LIFT_BACK, LIFT_DOOR, LIFT_WIDTH, LIFT_X, STAIR_BOTTOM, STAIR_LEFT,
-            STAIR_RIGHT, STAIR_TOP,
+            LIFT_WIDTH, STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP, Shaft,
         };
 
         let lift_jamb = 0.12;
-        let lift_front = LIFT_DOOR + DYNAMIC_MARGIN;
-        let lifts: [(&str, Rect); 2] = [
-            (
-                "main lift",
-                (
-                    LIFT_X - LIFT_WIDTH / 2.0 - lift_jamb,
-                    LIFT_BACK,
-                    LIFT_X + LIFT_WIDTH / 2.0 + lift_jamb,
-                    lift_front,
-                ),
-            ),
-            (
-                "Kata lift",
-                (
-                    KATA_LIFT_X - LIFT_WIDTH / 2.0 - lift_jamb,
-                    LIFT_BACK,
-                    KATA_LIFT_X + LIFT_WIDTH / 2.0 + lift_jamb,
-                    lift_front,
-                ),
-            ),
-        ];
         let stairs: Rect = (
             STAIR_LEFT - 0.12,
             STAIR_BOTTOM,
             STAIR_RIGHT + 0.12,
             STAIR_TOP + 0.15,
+        );
+        let cord: Rect = (
+            CORD_POSITION.0 - CORD_SOLID / 2.0,
+            CORD_POSITION.1 - CORD_SOLID / 2.0,
+            CORD_POSITION.0 + CORD_SOLID / 2.0,
+            CORD_POSITION.1 + CORD_SOLID / 2.0,
         );
         let column_half = COLUMN_SOLID.max(COLUMN_CLEARANCE) / 2.0;
         let inner_x_min = SLAB_X + WALL_THICKNESS;
@@ -360,7 +352,7 @@ mod tests {
         let authored_clear_z = BAND_Z + BAND_D + 1.4;
         let planter_clear = PLANTER_SOLID / 2.0 + PLANTER_CLEARANCE;
 
-        assert_eq!(DYNAMIC_SLOTS.len(), 26, "the verified free-slot capacity");
+        assert_eq!(DYNAMIC_SLOTS.len(), 28, "the verified free-slot capacity");
         for (index, &(x, z)) in DYNAMIC_SLOTS.iter().enumerate() {
             assert_eq!(
                 dynamic_slot(index),
@@ -384,12 +376,38 @@ mod tests {
                 footprint.1 >= authored_clear_z,
                 "slot {index} at ({x}, {z}) intrudes on the authored zone band"
             );
-            for (name, lift) in lifts {
+            for shaft in Shaft::ALL {
+                let body: Rect = (
+                    shaft.x() - LIFT_WIDTH / 2.0 - lift_jamb,
+                    shaft.back(),
+                    shaft.x() + LIFT_WIDTH / 2.0 + lift_jamb,
+                    shaft.door(),
+                );
+                let lobby: Rect = (
+                    shaft.x() - 1.65,
+                    shaft.door(),
+                    shaft.x() + 1.65,
+                    shaft.door() + 1.30,
+                );
                 assert!(
-                    !rects_overlap(footprint, lift),
-                    "slot {index} at ({x}, {z}) overlaps the {name}"
+                    !rects_overlap(footprint, body),
+                    "slot {index} at ({x}, {z}) overlaps the {} shaft",
+                    shaft.label()
+                );
+                assert!(
+                    !rects_overlap(footprint, lobby),
+                    "slot {index} at ({x}, {z}) enters the {} lobby",
+                    shaft.label()
                 );
             }
+            assert!(
+                !rects_overlap(footprint, cord),
+                "slot {index} at ({x}, {z}) overlaps the andon cord"
+            );
+            assert!(
+                rect_point_distance(footprint, SPAWN_POINT.0, SPAWN_POINT.1) >= AVATAR_RADIUS,
+                "slot {index} at ({x}, {z}) covers the spawn point"
+            );
             assert!(
                 !rects_overlap(footprint, stairs),
                 "slot {index} at ({x}, {z}) overlaps the stairwell"

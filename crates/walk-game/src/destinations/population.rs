@@ -16,9 +16,10 @@ use bevy::prelude::*;
 use serde_json::{Value, json};
 use wasm_bindgen_futures::spawn_local;
 
+use crate::model::building::{LEVELS, Room};
 use crate::model::population::{Population, RecordReads, StationRecord, project_ids, reconcile};
 use crate::platform::runtime;
-use crate::world::{ActiveFloor, BuildingData, FloorStale, Selection};
+use crate::world::{BuildingData, FloorStale, Selection};
 
 /// At most this many projects' WBS trees are read in one refresh.
 const WBS_PROJECT_CAP: usize = 50;
@@ -143,34 +144,40 @@ fn start_fetch(session: (String, String), generation: u64) {
     });
 }
 
-/// The room ids on one floor, in building order: compared before and after an apply so the
-/// active floor is rebuilt only when its own station set changed.
-fn floor_rooms(building: &crate::model::building::Building, level: u32) -> Vec<String> {
+/// The dynamic tenant stations drawn on one floor, in building order: compared before and
+/// after an apply so any rendered change (a new or vanished room, or an in-place label, task,
+/// role, zone or link change) marks that floor's station set moved.
+fn dynamic_rooms(building: &crate::model::building::Building, level: u32) -> Vec<Room> {
     building
         .rooms_on(level)
-        .iter()
-        .map(|room| room.id.clone())
+        .into_iter()
+        .filter(|room| crate::model::population::is_dynamic_room(room))
+        .map(Room::clone)
         .collect()
 }
 
 /// Applies one population to the building: the authored rooms stay fixed, the dynamic rooms
-/// become this population's stations, the active floor is flagged stale only when its own
-/// station set moved, and the sheet's selection is reconciled: a room that vanished is cleared
-/// and a room that exists is re-marked so the sheet rebuilds for a station restored from the
-/// fragment after this population landed.
+/// become this population's stations, every floor whose dynamic station set changed — by id
+/// or by any rendered field — is listed in `stale` so the active floor rebuilds in place and
+/// any cached root on another listed floor is invalidated, and the sheet's selection is
+/// reconciled whether or not anything changed: a room that vanished is cleared and a room
+/// that exists is re-marked so the sheet rebuilds for a station restored from the fragment
+/// after this population landed.
 fn apply_population(
     building: &mut crate::model::building::Building,
     population: &Population,
-    level: u32,
     stale: &mut FloorStale,
     selection: &mut Selection,
 ) {
-    let before = floor_rooms(building, level);
-    if !population.apply_to_building(building) {
-        return;
-    }
-    if floor_rooms(building, level) != before {
-        stale.0 = true;
+    let before: Vec<Vec<Room>> = (0..LEVELS)
+        .map(|level| dynamic_rooms(building, level))
+        .collect();
+    population.apply_to_building(building);
+    for (index, previous) in before.iter().enumerate() {
+        let level = index as u32;
+        if &dynamic_rooms(building, level) != previous && !stale.0.contains(&level) {
+            stale.0.push(level);
+        }
     }
     match selection.room.clone() {
         Some(id) if building.rooms.iter().any(|room| room.id == id) => {
@@ -186,7 +193,6 @@ fn apply_population(
 /// stations to the loaded building.
 pub(crate) fn sync(
     mut building: ResMut<BuildingData>,
-    active: Res<ActiveFloor>,
     mut stale: ResMut<FloorStale>,
     mut selection: ResMut<Selection>,
 ) {
@@ -226,13 +232,7 @@ pub(crate) fn sync(
         // A session or tenant change: the previous tenant's stations never stay on the floor.
         let mut cleared = Population::new();
         cleared.apply_stations(Vec::new());
-        apply_population(
-            &mut building.0,
-            &cleared,
-            active.level,
-            &mut stale,
-            &mut selection,
-        );
+        apply_population(&mut building.0, &cleared, &mut stale, &mut selection);
     }
     if let Some((session, generation)) = launch.1 {
         start_fetch(session, generation);
@@ -250,11 +250,5 @@ pub(crate) fn sync(
     };
     let mut population = Population::new();
     population.apply_stations(stations);
-    apply_population(
-        &mut building.0,
-        &population,
-        active.level,
-        &mut stale,
-        &mut selection,
-    );
+    apply_population(&mut building.0, &population, &mut stale, &mut selection);
 }

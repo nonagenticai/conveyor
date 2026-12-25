@@ -16,13 +16,15 @@ canonical deep links, while the 72 authored rooms stay fixed.
   missing label is refused before any station is drawn.
 - [The layout](../../../../crates/walk-game/src/model/layout.rs) keeps every authored room point
   where it was and places the reconciled stations in a verified free-slot table on the open
-  aisle (`dynamic_slot`, 26 slots per floor; `dynamic_footprint` covers the desk, chair and
-  standing figure, and the native test proves every slot clear of the walls, the glass rail,
-  the four structural columns, the four planters, the main and Kata lifts, the stairwell and
-  the authored zone band); the stations stand on O2 (projects), T2 (programmes, portfolios),
-  T1 (staffed positions) and O1 (work packages). Dynamic stations beyond the slot capacity are
-  reported in the layout's and inventory's `overflow`/`unplaced` lists, never silently
-  dropped.
+  aisle (`dynamic_slot`, 28 slots per floor; `dynamic_footprint` covers the desk, chair and
+  standing figure plus a margin). The native test proves every slot (and its margin) clear of
+  the west, north and east walls, the glass rail, the four structural columns, the andon cord,
+  the main and Kata lift shafts and both lift lobbies (`near_lift`), the stairwell, the four
+  planters, the player's spawn/unsafe-landing point, and the authored zone band, and proves
+  the slots pairwise disjoint; the stations stand on O2 (projects), T2 (programmes,
+  portfolios), T1 (staffed positions) and O1 (work packages). Dynamic stations beyond the slot
+  capacity are reported in the layout's and inventory's `overflow`/`unplaced` lists, never
+  silently dropped.
 - [The population sync](../../../../crates/walk-game/src/destinations/population.rs) fetches the
   granted reads once per session/tenant (again when the manifest or a stream frame moves),
   discards a late reply whose session or generation no longer matches, clears the previous

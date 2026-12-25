@@ -130,7 +130,11 @@ pub(crate) fn setup(
 
     // The player: the rigged glTF character on its own root so it moves between floors; the
     // walk clip and its player are attached once the asset has loaded (`character` module).
-    let avatar_start = Vec3::new(-3.0, floor_base(active.level), 4.2);
+    let avatar_start = Vec3::new(
+        crate::model::layout::SPAWN_POINT.0,
+        floor_base(active.level),
+        crate::model::layout::SPAWN_POINT.1,
+    );
     commands.spawn((
         Avatar,
         Transform::from_translation(avatar_start)
@@ -240,14 +244,18 @@ pub fn spawn_floor(
     root
 }
 
-/// Rebuilds the active floor in place when the reconciled tenant population changed the active
-/// floor's dynamic stations (#3684 BGG.28): the old floor root is despawned and a fresh one is
-/// furnished from the same building, so a new station is drawn once and a vanished record's
-/// station is gone while the authored rooms are redrawn unchanged. The flag is only raised
-/// when the active floor's own room set moved. A preview root other than the active floor is
-/// dropped here too and re-spawned from the updated building by `apply_floor_change`'s preview
-/// logic on the next frame. A floor change requested for this frame wins: the rebuild waits
-/// for the next frame so the floor is never doubled.
+/// Rebuilds a stale active floor in place and invalidates cached roots on every floor whose
+/// reconciled tenant station set changed (#3684 BGG.28).
+///
+/// `FloorStale` names each floor whose dynamic station set moved — by room id or by any
+/// rendered field. On every listed floor the cached `FloorRoot` (active, preview or otherwise)
+/// is despawned, so entering that floor never reuses an old root or its collision boxes; when
+/// the active floor is listed a fresh root is furnished from the same building, so a new
+/// station is drawn once and a vanished record's station is gone while the authored rooms are
+/// redrawn unchanged. A preview root on a non-active stale floor is re-spawned by
+/// `apply_floor_change`'s preview logic from the updated building. A floor change requested
+/// for this frame wins: the listed floors stay queued for the next frame so the floor is
+/// never doubled.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn rebuild_stale_floor(
     mut commands: Commands,
@@ -263,23 +271,28 @@ pub(super) fn rebuild_stale_floor(
     mut look: ResMut<LookStats>,
     roots: Query<(Entity, &FloorRoot)>,
 ) {
-    if !stale.0 || pending.0.is_some() || arrival.target.is_some() {
+    if stale.0.is_empty() || pending.0.is_some() || arrival.target.is_some() {
         return;
     }
-    stale.0 = false;
-    for (root, _) in &roots {
-        commands.entity(root).despawn();
+    let levels: Vec<u32> = std::mem::take(&mut stale.0);
+    let active_stale = levels.contains(&active.level);
+    for (root, floor) in &roots {
+        if levels.contains(&floor.level) {
+            commands.entity(root).despawn();
+        }
     }
-    spawn_floor(
-        &mut commands,
-        &mut meshes,
-        &mut materials,
-        &art,
-        &building.0,
-        active.level,
-        colliders.as_mut(),
-    );
-    look.colliders = colliders.len();
+    if active_stale {
+        spawn_floor(
+            &mut commands,
+            &mut meshes,
+            &mut materials,
+            &art,
+            &building.0,
+            active.level,
+            colliders.as_mut(),
+        );
+        look.colliders = colliders.len();
+    }
 }
 
 /// Applies a requested floor change: free the old floor, move the avatar and camera, draw the
@@ -364,8 +377,8 @@ pub(super) fn apply_floor_change(
                         .iter()
                         .any(|solid| solid.expand(0.33).contains(position.x, position.z));
                 if unsafe_landing {
-                    avatar.translation.x = -3.0;
-                    avatar.translation.z = 4.2;
+                    avatar.translation.x = crate::model::layout::SPAWN_POINT.0;
+                    avatar.translation.z = crate::model::layout::SPAWN_POINT.1;
                 }
             }
         }

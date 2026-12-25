@@ -85,6 +85,8 @@ for needle in (
     "pub const GLASS_Z: f32 = 12.45;",
     "pub const COLUMN_XS: [f32; 4]",
     "pub const PLANTERS: [(f32, f32); 4]",
+    "pub const CORD_POSITION: (f32, f32) = (0.0, 5.65);",
+    "pub const SPAWN_POINT: (f32, f32) = (-3.0, 4.2);",
     "pub fn dynamic_slot(index: usize) -> Option<(f32, f32)>",
     "pub fn dynamic_footprint(x: f32, z: f32) -> (f32, f32, f32, f32)",
     "pub overflow: Vec<String>",
@@ -101,6 +103,15 @@ for needle in (
     "rects_overlap",
     "rect_point_distance",
     "the glass rail",
+    "Shaft::ALL",
+    "shaft.door() + 1.30",
+    "CORD_POSITION.0 - CORD_SOLID / 2.0",
+    "SPAWN_POINT.0, SPAWN_POINT.1",
+    "AVATAR_RADIUS",
+    "DYNAMIC_SLOTS.len(), 28",
+    "overlaps the andon cord",
+    "enters the {} lobby",
+    "covers the spawn point",
 ):
     if needle not in layout:
         problems.append(f"model/layout.rs fixture clearance lacks {needle!r}")
@@ -172,10 +183,11 @@ for needle in (
     "pub(crate) fn sync(",
     "network.manifest_len == manifest_len",
     "network.seen_frames == frames",
-    "apply_to_building(building)",
+    "fn dynamic_rooms(building: &crate::model::building::Building, level: u32) -> Vec<Room>",
+    "population.apply_to_building(building);",
+    "&dynamic_rooms(building, level) != previous",
+    "stale.0.push(level);",
     "fn apply_population(",
-    "floor_rooms(building, level) != before",
-    "stale.0 = true",
     "selection.room = Some(id);",
     "selection.room = None",
 ):
@@ -186,7 +198,7 @@ if "pub mod population;" not in dmod:
 if "population::sync," not in plugin:
     problems.append("destinations/plugin.rs does not run the population sync")
 for needle in (
-    "pub struct FloorStale(pub bool);",
+    "pub struct FloorStale(pub Vec<u32>);",
     ".init_resource::<FloorStale>()",
     "scene::rebuild_stale_floor,",
     ".after(crate::building::scene::apply_zone_filter)",
@@ -195,7 +207,12 @@ for needle in (
         problems.append(f"world/mod.rs lacks {needle!r}")
 if world.find("scene::rebuild_stale_floor,") > world.find("scene::apply_floor_change,"):
     problems.append("world/mod.rs runs rebuild_stale_floor after apply_floor_change")
-for needle in ("pub(super) fn rebuild_stale_floor(", "stale.0 = false;"):
+for needle in (
+    "pub(super) fn rebuild_stale_floor(",
+    "let levels: Vec<u32> = std::mem::take(&mut stale.0);",
+    "let active_stale = levels.contains(&active.level);",
+    "if levels.contains(&floor.level) {",
+):
     if needle not in wscene:
         problems.append(f"world/scene.rs lacks {needle!r}")
 for needle in (
@@ -212,6 +229,8 @@ for needle in (
     "const MAX_ROOM_ID: usize = 80;",
     "b == b':'",
     "fn a_dynamic_station_room_id_round_trips_and_refuses_unsafe_ids",
+    "safe_room refuses",
+    "Some(\"project\")",
 ):
     if needle not in route:
         problems.append(f"platform/route.rs lacks {needle!r}")
@@ -235,6 +254,9 @@ for needle in (
     "call.input.status === \"active\"",
     "else expect(input).toEqual({})",
     "expect(floor.unplaced).toEqual([]);",
+    "async function focusCanvas(page: Page)",
+    "bridge.status !== \"booting\"",
+    "await focusCanvas(page);",
 ):
     if needle not in spec:
         problems.append(f"e2e/population.world.spec.ts lacks {needle!r}")

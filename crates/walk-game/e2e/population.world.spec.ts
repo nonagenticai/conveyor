@@ -156,6 +156,18 @@ async function clickNode(page: Page, key: string): Promise<void> {
 
 async function shellSignedIn(page: Page): Promise<ShellPlatform> {
   const status = async () => page.evaluate(() => window.__walkGame.platform());
+  // Wait for the boot to settle: the platform starts `booting` (no sign-in control exists
+  // yet) and reaches `signed-out` or `signed-in` once `/api/me` has answered.
+  await page.waitForFunction(
+    () => {
+      const bridge = (
+        window as unknown as { __walkGame?: { platform?: () => ShellPlatform } }
+      ).__walkGame?.platform?.();
+      return bridge !== undefined && bridge.status !== "booting";
+    },
+    undefined,
+    { timeout: t(30_000) },
+  );
   if ((await status()).status !== "signed-in") {
     await clickNode(page, "platform.signin");
     await page.waitForFunction(
@@ -170,6 +182,13 @@ async function shellSignedIn(page: Page): Promise<ShellPlatform> {
     );
   }
   return status();
+}
+
+/** Restores DOM keyboard focus to the canvas (winit's key listener lives on it); Chromium
+ * resets focus to the body after a reload. Bevy's own UI focus is untouched. */
+async function focusCanvas(page: Page): Promise<void> {
+  await page.locator("#walk-game-canvas").waitFor();
+  await page.locator("#walk-game-canvas").focus();
 }
 
 type ActionCall = { action: string; input: Record<string, unknown> };
@@ -338,7 +357,7 @@ test("a tenant record's station appears on the floor, opens its deep link and di
   ).toBe(true);
 
   // Walk up one storey from O1 to O2 (the projects floor) and wait for the reconciled station.
-  await page.locator("#walk-game-canvas").focus();
+  await focusCanvas(page);
   await page.keyboard.press("PageUp");
   await expect.poll(async () => (await state(page)).floor, { timeout: t(30_000) }).toBe(PROJECT_FLOOR);
   await expect
@@ -365,7 +384,7 @@ test("a tenant record's station appears on the floor, opens its deep link and di
 
   // Open the reconciled station through the directory (F3 -> floors -> Tab to rooms -> its
   // row -> Enter): it is listed once and opens the sheet on the canonical deep link.
-  await page.locator("#walk-game-canvas").focus();
+  await focusCanvas(page);
   await page.keyboard.press("F3");
   await expect.poll(async () => (await snapshot(page)).focus).toBe("directory.floors");
   await expect
@@ -391,6 +410,9 @@ test("a tenant record's station appears on the floor, opens its deep link and di
   // segment, and a reload restores the same sheet on the same floor with the station present.
   const roomHash = `#/floor/${PROJECT_FLOOR}/room/${STATION_ID}`;
   await expect.poll(async () => hash(page)).toBe(roomHash);
+
+  // Reload with the dynamic room's sheet in the fragment: the room id round-trips, the same
+  // floor is restored with the station present, and the sheet opens on the restored room.
   await page.reload();
   await page.waitForFunction(() => {
     const game = window.__walkGame;
@@ -409,7 +431,9 @@ test("a tenant record's station appears on the floor, opens its deep link and di
     .toBe(1);
   await expect.poll(async () => (await snapshot(page)).focus).toBe("world.workstation");
 
-  // Enter on the focused workstation button opens the record's canonical deep link.
+  // With DOM focus restored on the canvas, Enter on the focused workstation button opens the
+  // record's canonical deep link.
+  await focusCanvas(page);
   await page.keyboard.press("Enter");
   await page.waitForFunction(
     (want) => window.__walkGame.destinations().open === want,
