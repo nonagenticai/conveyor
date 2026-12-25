@@ -105,3 +105,12 @@ review output is UNPROVEN `#2997`), the wave-2 receipts, T13 output provenance, 
 2026-12-24, page §5 figures, shortcut register, `PROGRAMME-PROGRESS.md` and the count/date pins.
 The evidence pack is `docs/evidence/rework/3610/snapshot-refresh/`. The #3590 resolution above
 stays recorded (bundle `4a205e3633cd04ed4fc63a79fd34c974c79fcebe`).
+
+## Resolution (2026-12-25, issue #1163)
+
+Resolved again by issue #1163: bundle `2513384d524594ac3be7e640cbfb46c92e853b51` (manifest sha256
+`b6f5ec59c3890bb6fdd729a117776648a66f9835d70396a7e5f5175c5c681817`, generated_at
+2026-12-24T15:24:35.500425+00:00, git_sha `e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee`, migration 289)
+carries 321 contracts (153 live) and 2,220 outputs; the pin, study snapshot, page §5,
+`PROGRAMME-PROGRESS.md` and T14/T15 receipts were regenerated and the evidence pack is
+`docs/evidence/rework/1163/snapshot-refresh/`.

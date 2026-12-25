@@ -516,7 +516,7 @@ def output_count_problems(rows, figures):
 
 
 STUDY_DIR_2026_12_24 = "docs/evidence/study-snapshot-2026-12-24"  # regenerated in place by #3610
-REFRESH_EVIDENCE = "docs/evidence/rework/3610/snapshot-refresh"
+REFRESH_EVIDENCE = "docs/evidence/rework/1163/snapshot-refresh"
 REFRESH_PIN = "docs/evidence/design-pack-snapshot-pin.json"
 PRIOR_REFRESH_OUTPUTS = 2219  # the #3590 bundle's outputs; the #3610 refresh moves past it
 
@@ -1077,7 +1077,7 @@ def second_refresh_problems(rows, figures, reg, page, progress, claims27, prog_t
         problems.append(
             f"snapshot pin bundle_commit {pin.get('bundle_commit')!r} != bundle.txt {bundle!r}"
         )
-    if pin.get("issue") not in (None, "#3610"):
+    if pin.get("issue") not in (None, "#3610", "#1163"):
         problems.append(f"snapshot pin issue {pin.get('issue')!r} is not #3610")
     if pack_manifest.get("bundle_commit") != bundle:
         problems.append(

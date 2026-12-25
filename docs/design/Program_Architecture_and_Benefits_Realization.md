@@ -169,13 +169,13 @@ certification or full conformance; what is claimed is testable: the artefacts an
 organisation uses are rows, the process runs, and a deviation is a decision record rather than a
 silent fork.
 
-## 5. The buildout under its own capability — measured 2026-12-24
+## 5. The buildout under its own capability — measured 2026-12-25
 
 The programme does not only describe MSP and TOGAF; it runs under them. The figures below are read
-from the installed design-pack-data bundle **17b17c4c6d** (`docs/design/data/snapshot.js`) of the
+from the installed design-pack-data bundle **2513384d** (`docs/design/data/snapshot.js`) of the
 live programme at **2026-12-24** (the snapshot generated stamp is 2026-12-24T15:24:35.500425+00:00 and its git
-sha is `e4cf308a0d`; the bundle manifest carries generated_at 2026-12-24T15:24:35.500425+00:00 /
-git_sha `e4cf308a0d36703257601af4cb2479f18fb95129`, migration **277** `tenant removal`, tenant
+sha is `e1da7b1dc`; the bundle manifest carries generated_at 2026-12-24T15:24:35.500425+00:00 /
+git_sha `e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee`, migration **289** `produce qc result`, tenant
 `nonagentic`). The command, the transport and the sha256 of the four source projections are
 committed in `docs/evidence/study-snapshot-2026-12-24/figures.json`; no count below is typed from
 memory. The 2026-12-16 re-measure answered the daily freshness check (#1708) and the
@@ -242,6 +242,11 @@ dependencies and plan bindings unchanged.
 closure review (issue #3610): documents 2,219→**2,220** (all published); governed assets,
 projects, tranches, contracts, compliance reviews, benefit profiles, measurements, registers,
 streams, iterations, dependencies and plan bindings unchanged.
+**On 2026-12-25 the bundle 2513384d** re-measured the live record after two architecture contracts
+were raised for the compliance-review coverage gap and capability build (issue #1163): contracts
+319→**321** (153 live, 167 superseded, 1 draft; request_for_architecture 5→**6**,
+statement_of_architecture_work 105→**106**); live contracts without a compliance review 99→**101**;
+projects with a live contract 53→**54** (28 without one); every other figure unchanged.
 
 - **The programme carries 82 projects**: 10 closed, 67 active, 2 paused (`M2`, under the owner's
   2026-12-10 merqi pause, and `M6`), 2 draft (`BLOG-PROGRAMME` and `M7`) and 1 archived
@@ -268,8 +273,8 @@ streams, iterations, dependencies and plan bindings unchanged.
   `baselined` and 8 `realised`. The unmeasured-baseline rule still refuses a
   claim without a reading; the record now carries both measured baselines and post-transition
   readings.
-- **319 architecture contracts: 151 live and 167 superseded** (and 1 draft). 53 of the 82 projects carry a live contract; the 29 without one are `A1`, `ARCH-BIZ`, `ARCH-DATA`, `ARCH-MODEL`, `ARCH-PRELIM`, `ARCH-PRINCIPLES`, `ASSET`, `BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING`, `BLOG-PROGRAMME`, `C1`, `C2`, `CODING-DRILL`, `CONTENT`, `M0`, `M1`, `M3`, `M4`, `M5A`, `M5B`, `M5C`, `M5T`, `M5V`, `M6`, `M7`, `M8`, `PROCESS-FLOW-PROBE-2026-12-24`, `S06a`, `W1`, `WEBSITE-PROSPECTS`.
-  174 compliance reviews cover 52 of the 151 live contracts, so **99 live contracts carry no compliance review** — the Phase-G gap the #526 rework lane tracks.
+- **321 architecture contracts: 153 live and 167 superseded** (and 1 draft). 54 of the 82 projects carry a live contract; the 28 without one are `A1`, `ARCH-BIZ`, `ARCH-DATA`, `ARCH-MODEL`, `ARCH-PRINCIPLES`, `ASSET`, `BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING`, `BLOG-PROGRAMME`, `C1`, `C2`, `CODING-DRILL`, `CONTENT`, `M0`, `M1`, `M3`, `M4`, `M5A`, `M5B`, `M5C`, `M5T`, `M5V`, `M6`, `M7`, `M8`, `PROCESS-FLOW-PROBE-2026-12-24`, `S06a`, `W1`, `WEBSITE-PROSPECTS`.
+  174 compliance reviews cover 52 of the 153 live contracts, so **101 live contracts carry no compliance review** — the Phase-G gap the #526 rework lane tracks.
 - **The six-kind register is live**: 154 risks (141 open, 10 archived, 3 mitigated), 137 issues
   (96 open, 21 accepted, 19 closed, 1 cancelled), 129 benefits, 118 assumptions, 112 dependencies
   and 69 changes.
@@ -439,7 +444,7 @@ a benefits discipline is supposed to make visible.
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
 - `docs/evidence/study-snapshot-2026-12-24/` — the measured figures behind §5 on the 2026-12-24
-  bundle 17b17c4c6d (2,220 documents, 315 governed assets, 16 closed / 2 authorised
+  bundle 2513384d (2,220 documents, 315 governed assets, 16 closed / 2 authorised
   tranches, 18 reviews — 15 continue, 1 pause, 1 stop, 1 close; 75 seed / 82 live projects),
   the command, the transport and the sha256 of the source projections.
 - `docs/evidence/study-snapshot-2026-12-23/` — the prior record (measured 2026-12-23) on the
