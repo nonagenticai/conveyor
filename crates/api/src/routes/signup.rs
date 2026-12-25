@@ -625,10 +625,14 @@ impl FromRequestParts<AppState> for SignupOperator {
 
 // ── signup core ─────────────────────────────────────────────────────────────────────────────
 
-struct SignupActor {
-    decided_by: Option<String>,
-    decided_via: &'static str,
-    decider_actor: String,
+/// The decision actor recorded on the signup row and its audit/notification evidence.
+pub struct SignupActor {
+    /// The acting conveyor `app_user.id`; `None` for the portal-admin service door.
+    pub decided_by: Option<String>,
+    /// The decision channel; the column CHECK admits `onboarding` and `telegram`.
+    pub decided_via: &'static str,
+    /// The door-prefixed actor (`super_admin:<uuid>` or `portal_admin:<actor_ref>`).
+    pub decider_actor: String,
 }
 
 impl SignupOperator {
@@ -638,7 +642,7 @@ impl SignupOperator {
     /// `onboarding` and `telegram`, and the portal console is an onboarding surface. The
     /// `decider_actor` prefix names the door (`super_admin:<uuid>` / `portal_admin:<actor_ref>`),
     /// and only a conveyor session carries a `decided_by` app_user id.
-    fn actor(&self) -> SignupActor {
+    pub fn actor(&self) -> SignupActor {
         match self {
             Self::Session { actor } => {
                 let id = actor.to_string();
@@ -2750,27 +2754,6 @@ pub async fn resolve(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// @verify=SIGNUP.ADMIN.4 — the portal door's decision actor carries the hashed portal
-    /// operator reference with no conveyor `app_user.id`, while a super-admin session keeps its
-    /// user id and `super_admin` prefix.
-    #[test]
-    fn portal_door_actor_records_the_actor_ref_without_a_user_id() {
-        let portal = SignupOperator::Portal {
-            actor_ref: "portal-actor-ref-hash".to_owned(),
-        };
-        let actor = portal.actor();
-        assert_eq!(actor.decided_by, None, "the portal door has no app_user id");
-        assert_eq!(actor.decided_via, "onboarding");
-        assert_eq!(actor.decider_actor, "portal_admin:portal-actor-ref-hash");
-
-        let id = Uuid::now_v7();
-        let session = SignupOperator::Session { actor: id };
-        let actor = session.actor();
-        assert_eq!(actor.decided_by.as_deref(), Some(id.to_string().as_str()));
-        assert_eq!(actor.decided_via, "onboarding");
-        assert_eq!(actor.decider_actor, format!("super_admin:{id}"));
-    }
 
     #[test]
     fn locales_are_lenient_and_unknown_means_english() {

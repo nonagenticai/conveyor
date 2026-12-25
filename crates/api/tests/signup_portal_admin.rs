@@ -12,6 +12,7 @@
 
 use crate::support;
 
+use conveyor_api::routes::signup::SignupOperator;
 use conveyor_store::signup;
 use serde_json::json;
 use uuid::Uuid;
@@ -220,4 +221,25 @@ async fn super_admin_session_path_is_unchanged() {
         )
         .await;
     assert_eq!(status, 403, "a tenant member is refused: {body}");
+}
+
+/// @verify=SIGNUP.ADMIN.4 — the portal door's decision actor carries the hashed portal
+/// operator reference with no conveyor `app_user.id`, while a super-admin session keeps its
+/// user id and `super_admin` prefix.
+#[test]
+fn portal_door_actor_records_the_actor_ref_without_a_user_id() {
+    let portal = SignupOperator::Portal {
+        actor_ref: "portal-actor-ref-hash".to_owned(),
+    };
+    let actor = portal.actor();
+    assert_eq!(actor.decided_by, None, "the portal door has no app_user id");
+    assert_eq!(actor.decided_via, "onboarding");
+    assert_eq!(actor.decider_actor, "portal_admin:portal-actor-ref-hash");
+
+    let id = Uuid::now_v7();
+    let session = SignupOperator::Session { actor: id };
+    let actor = session.actor();
+    assert_eq!(actor.decided_by.as_deref(), Some(id.to_string().as_str()));
+    assert_eq!(actor.decided_via, "onboarding");
+    assert_eq!(actor.decider_actor, format!("super_admin:{id}"));
 }
