@@ -94,6 +94,20 @@ fn spawn_sheet(
             format!("Department · {}", room.dept),
         );
     }
+    if matches!(room.id.as_str(), "ea" | "board") {
+        // The EA desk and the Architecture Board open the grouped Architecture wall (#3665
+        // BGG.19); the destination button below opens `/architecture` or `/design/adm`.
+        let wall = style::spawn_line(
+            commands,
+            panel,
+            tokens,
+            TextRole::Hint,
+            "Architecture wall - phases, artefacts, contracts, waivers, reviews, organisation and board records",
+        );
+        commands
+            .entity(wall)
+            .insert(UiKey::new("world.architecture_wall"));
+    }
     if let Some(package) = work_package::station_package(&room.id) {
         // An O1 work-package station opens its own package's gallery (#3586 BGG.9); the
         // entry read resolves the project and degrades to the catalogue when it cannot.

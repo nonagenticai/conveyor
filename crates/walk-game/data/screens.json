@@ -308,6 +308,193 @@
             }
           ],
           "row_route": "/design/models/:model_id"
+        },
+        {
+          "action": "architecture.profile_get",
+          "input": {},
+          "title": "The adopted profile",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Adopted",
+              "key": "adopted_at"
+            }
+          ]
+        },
+        {
+          "action": "architecture.board_list",
+          "input": {"limit": 20},
+          "title": "Board decisions",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "architecture.contracts_list",
+          "input": {"limit": 50},
+          "title": "Delivery contracts",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Phase",
+              "key": "phase_code"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Approved by",
+              "key": "approved_by"
+            }
+          ]
+        },
+        {
+          "action": "architecture.artifacts_list",
+          "input": {},
+          "title": "Artefacts",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Kind",
+              "key": "artifact_kind"
+            },
+            {
+              "label": "Phase",
+              "key": "phase_code"
+            },
+            {
+              "label": "Plateau",
+              "key": "plateau"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "architecture.repository_search",
+          "input": {},
+          "title": "Artefact repository search",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Kind",
+              "key": "artifact_kind"
+            },
+            {
+              "label": "Phase",
+              "key": "phase_code"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "architecture.waivers_list",
+          "input": {},
+          "title": "Waivers",
+          "columns": [
+            {
+              "label": "Reason",
+              "key": "reason"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Reassess",
+              "key": "reassessment_at"
+            }
+          ]
+        },
+        {
+          "action": "architecture.reviews_list",
+          "input": {},
+          "title": "Reviews",
+          "columns": [
+            {
+              "label": "Project",
+              "key": "project_id"
+            },
+            {
+              "label": "Contract",
+              "key": "contract_id"
+            },
+            {
+              "label": "Level",
+              "key": "level"
+            },
+            {
+              "label": "Reviewed",
+              "key": "reviewed_at"
+            }
+          ]
+        },
+        {
+          "action": "positions.chart",
+          "input": {"scope_kind": "tenant"},
+          "title": "Organisation seats",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Scope",
+              "key": "scope_kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "departments.list",
+          "input": {},
+          "title": "Departments",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            }
+          ]
         }
       ]
     },
@@ -1101,6 +1288,128 @@
             {
               "label": "Approved by",
               "key": "approved_by"
+            }
+          ]
+        },
+        {
+          "action": "architecture.artifacts_list",
+          "input": {},
+          "title": "Artefacts",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Kind",
+              "key": "artifact_kind"
+            },
+            {
+              "label": "Phase",
+              "key": "phase_code"
+            },
+            {
+              "label": "Plateau",
+              "key": "plateau"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "architecture.repository_search",
+          "input": {},
+          "title": "Artefact repository search",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Kind",
+              "key": "artifact_kind"
+            },
+            {
+              "label": "Phase",
+              "key": "phase_code"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "architecture.waivers_list",
+          "input": {},
+          "title": "Waivers",
+          "columns": [
+            {
+              "label": "Reason",
+              "key": "reason"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Reassess",
+              "key": "reassessment_at"
+            }
+          ]
+        },
+        {
+          "action": "architecture.reviews_list",
+          "input": {},
+          "title": "Reviews",
+          "columns": [
+            {
+              "label": "Project",
+              "key": "project_id"
+            },
+            {
+              "label": "Contract",
+              "key": "contract_id"
+            },
+            {
+              "label": "Level",
+              "key": "level"
+            },
+            {
+              "label": "Reviewed",
+              "key": "reviewed_at"
+            }
+          ]
+        },
+        {
+          "action": "positions.chart",
+          "input": {"scope_kind": "tenant"},
+          "title": "Organisation seats",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Scope",
+              "key": "scope_kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "departments.list",
+          "input": {},
+          "title": "Departments",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
             }
           ]
         }

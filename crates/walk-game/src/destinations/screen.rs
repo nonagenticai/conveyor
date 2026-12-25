@@ -659,6 +659,16 @@ fn spawn(
             spawn_read(commands, root, tokens, index, read);
         }
         super::improve::spawn(commands, root, tokens);
+    } else if spec.path == "/design/adm" || spec.path == "/architecture" {
+        // The Architecture wall (#3665 BGG.18-19): grouped phases, artefacts, contracts,
+        // waivers, reviews, organisation and board records from the screen's settled reads.
+        if spec.write.is_some() {
+            spawn_write(commands, root, tokens, spec, forms, preserved);
+        }
+        for (index, read) in spec.reads.iter().enumerate() {
+            spawn_read(commands, root, tokens, index, read);
+        }
+        super::architecture::spawn(commands, root, tokens);
     } else if is_storyboard(&spec.path) {
         // The storyboard destination (conveyor#1839): the board library and one board's
         // ordered panels and voice-over. The catalog still owns the two reads
