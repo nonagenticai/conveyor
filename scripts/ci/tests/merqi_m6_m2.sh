@@ -347,12 +347,12 @@ def check_m6r2():
     # M2 docs reconciled: the old gap text is gone and the new primitives are named.
     require(errors, "runs.pause" in orch and "runs.resume" in orch and "runs.regenerate" in orch, f"{M2_ORCH} must name runs.pause/resume/regenerate")
     require(errors, "runs.checkpoints_get" in orch and "runs.restart_plan" in orch, f"{M2_ORCH} must name the existing checkpoint/restart reads")
-    require(errors, "locally built source" in orch and "preflight pending" in orch and "live-pending" in orch, f"{M2_ORCH} must record preflight pending/live-pending")
+    require(errors, "locally built source" in orch and "merged in PR #3449" in orch and "deployed 2026-12-25" in orch and "live-pending" in orch, f"{M2_ORCH} must record the PR #3449 merge/deploy and live-pending")
     require(errors, "a free pause is a gap" not in orch, f"{M2_ORCH} must not keep the stale free-pause gap")
     require(errors, not has(orch, r"\| checkpoints and restart plan \|[^\n]*\*\*gap\*\*"), f"{M2_ORCH} must not keep the stale checkpoint/restart gap row")
     require(errors, not has(orch, r"\| regenerate a stage \|[^\n]*\*\*gap\*\*"), f"{M2_ORCH} must not keep the stale regenerate gap row")
     require(errors, "WP-M6M2" in arch and "runs.pause" in arch and "runs.regenerate" in arch, f"{M2_ARCH} must carry the WP-M6M2 reconciliation")
-    require(errors, "preflight pending" in arch or "locally built source" in arch, f"{M2_ARCH} must state local build state")
+    require(errors, ("merged in PR #3449" in arch and "deployed 2026-12-25" in arch) or "locally built source" in arch, f"{M2_ARCH} must state local build state")
 
     rows = m5a_rows(m5a)
     expected = {
@@ -368,7 +368,7 @@ def check_m6r2():
             actual = rows[op][1].strip("`")
             require(errors, actual == primitive, f"{M5A_MAP} {op} must name primitive {primitive}, got {actual!r}")
             require(errors, "scheduler" not in " ".join(rows[op]).lower(), f"{M5A_MAP} {op} must not name a scheduler")
-    require(errors, "preflight pending" in m5a and "live-pending" in m5a, f"{M5A_MAP} must record preflight pending and live-pending")
+    require(errors, "merged in PR #3449" in m5a and "deployed 2026-12-25" in m5a and "live-pending" in m5a, f"{M5A_MAP} must record the PR #3449 merge/deploy and live-pending")
     return errors
 
 
@@ -401,7 +401,8 @@ def check_m6r3():
         "governance.capability_matrix",
         "governance.policy_history",
         "G4 re-measure note",
-        "preflight pending",
+        "merged in PR #3449",
+        "deployed 2026-12-25",
         "live-pending",
         "Definition of Done",
         "INVEST",
@@ -416,7 +417,8 @@ def check_m6r3():
         for pattern, reason in FORBIDDEN_LIVE:
             require(errors, not pattern.search(text), f"{rel}: {reason}: {pattern.pattern}")
     for rel, text in ((M2_ORCH, orch), (M2_ARCH, arch), (M5A_MAP, m5a)):
-        require(errors, "preflight pending" in text, f"{rel} must state preflight pending")
+        require(errors, "merged in PR #3449" in text, f"{rel} must state the PR #3449 merge status")
+        require(errors, "deployed 2026-12-25" in text, f"{rel} must state the 2026-12-25 deployment")
         require(errors, "live-pending" in text, f"{rel} must keep live clauses live-pending")
     require(errors, "owner-pending" in m6, f"{DOC_M6} must keep the owner-pending state")
     require(errors, "No gap has\nbeen confirmed live" in m6 or "no gap has been confirmed live" in m6.lower(), f"{DOC_M6} must not claim a live confirmed gap")
@@ -429,7 +431,8 @@ def check_m6r3():
         "@verify=COVR.3",
         "INVEST",
         "Definition of Done",
-        "preflight pending",
+        "merged in PR #3449",
+        "deployed 2026-12-25",
         "live-pending",
         "never inventing a figure",
         "main-thread wiring landed",
@@ -493,7 +496,7 @@ else:
         ("doc drops verify tag", DOC_M6, lambda t: t.replace("@verify=M6R.1", "@verify=M6R.9"), "@verify=M6R.1"),
         ("doc drops story", DOC_M6, lambda t: t.replace("As a programme governor", "A governor"), "BDD user story"),
         ("doc drops DoD", DOC_M6, lambda t: t.replace("Definition of Done", "Definition of finished"), "Definition of Done"),
-        ("doc preflight pending upgraded", DOC_M6, lambda t: t.replace("preflight pending", "preflight completed"), "preflight pending"),
+        ("doc PR merge status dropped", DOC_M6, lambda t: t.replace("merged in PR #3449", "withdrawn build"), "merged in PR #3449"),
         ("doc live-pending upgraded", DOC_M6, lambda t: t.replace("live-pending", "live-verified"), "live claim"),
         ("doc owner approval row injected", DOC_M6, lambda t: t + "\napproved_by: someone\n", "owner/approval row"),
         ("coverage note drops story", COV_NOTE, lambda t: t.replace("As an architecture or programme reviewer", "A reviewer"), "architecture or programme reviewer"),

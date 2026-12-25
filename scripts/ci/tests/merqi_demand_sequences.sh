@@ -353,14 +353,16 @@ def check_seq_3():
         "| Testable |",
         "Definition of Done",
         "live-pending",
-        "not claimed",
+        "No live engagement is claimed",
+        "merged in PR #3449",
+        "deployed 2026-12-25",
     ):
         require(problems, doc, marker, DOC)
     lower_doc = doc.lower()
-    if "runtime/preflight pending" not in lower_doc and "runtime/preflight pending" not in lower_doc.replace("compile/", ""):
-        problems.append(f"{DOC} lacks the runtime/preflight pending honesty marker")
-    if "runtime/preflight pending" not in note.lower():
-        problems.append(f"{NOTE} lacks the runtime/preflight pending honesty marker")
+    if "runtime verdict is from pr #3449 ci" not in lower_doc or "deployed 2026-12-25" not in lower_doc:
+        problems.append(f"{DOC} lacks the PR #3449 CI runtime-verdict / deployed honesty marker")
+    if "pr #3449 ci" not in note.lower() or "deployed 2026-12-25" not in note.lower():
+        problems.append(f"{NOTE} lacks the PR #3449 CI / deployed honesty marker")
 
     for rel in (
         MIGRATION,

@@ -286,8 +286,13 @@ def doc_problems(text, actions=None):
     bullets = [ln for ln in nonclaims.splitlines() if ln.strip().startswith("- ")]
     if len(bullets) < 2:
         problems.append(f"{rel}: '## Non-claims' needs at least two explicit non-claims")
-    if "not shipped" not in nonclaims.lower():
-        problems.append(f"{rel}: '## Non-claims' must state the pipeline is not shipped")
+    nonclaims_flat = " ".join(nonclaims.lower().split())
+    if "not shipped" not in nonclaims_flat and "and not live" not in nonclaims_flat:
+        problems.append(f"{rel}: '## Non-claims' must state the pipeline is not live/shipped")
+    if "merged in PR #3449" not in nonclaims_flat and "shipped in `b9b96f9849`" not in nonclaims_flat:
+        problems.append(f"{rel}: '## Non-claims' must state the PR #3449 merge/deploy state")
+    if "deployed 2026-12-25" not in nonclaims_flat:
+        problems.append(f"{rel}: '## Non-claims' must state the 2026-12-25 deployment")
     impl = sections.get("## Local implementation status", "")
     for token in (
         MIG_REL,

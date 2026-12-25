@@ -20,11 +20,11 @@ This review covers the **full scope of conveyor data**: every store the conveyor
 
 **Evidence rule.** Every count and claim below was measured at `main@cb09be41de` with a command or derived from a file at that baseline. A fact that could not be measured is marked `to measure`; no number is copied from a plan or from memory. The principal measurements:
 
-**Re-measured at the merged lane tree (2026-12-23).** `python3 -I scripts/check-data-architecture.py --root . --check`
-reports **370 tables in 13 bounded contexts**, 4612 columns and 28 core entities, clean
-(**284 migration files**, `0001_platform.sql` … `0289_produce_qc_result.sql`: main's `0267_tenant_service_endpoint_contract_drop.sql`, `0268_dev_gate_set.sql`, `0269_tool_timeout_bound_1500.sql`, `0270_tool_row_timeout_backfill.sql`, `0271_tool_row_timeout_backfill_rls.sql` and `0272_slot_sync_secret_trigger.sql`, `0273_jeveration_price.sql`, `0274_project_tranche_membership_backfill.sql`–`0277_tenant_removal.sql` keep their numbers; the lane's block is `0280`–`0289` (`0280_waiver_review_calendar.sql` … `0289_produce_qc_result.sql`)). The catalogue
-carries 370 entities, 13 `tenancy_allowlist` tables (357 force-RLS, 13 none), 249 mutable / 110 append-only / 11 configuration lifecycle classes, 912 foreign-key relationships on 332 entities,
-1753 glossary terms (`glossary_term` non-empty on all 370 rows) and notes on 59 tables. The HEAD
+**Re-measured at the merged lane tree (2026-12-25).** `python3 -I scripts/check-data-architecture.py --root . --check`
+reports **370 tables in 13 bounded contexts**, 4613 columns and 28 core entities, clean
+(**285 migration files**, `0001_platform.sql` … `0290_sales_acceptance_invoice_bridge.sql`: main's `0267_tenant_service_endpoint_contract_drop.sql`, `0268_dev_gate_set.sql`, `0269_tool_timeout_bound_1500.sql`, `0270_tool_row_timeout_backfill.sql`, `0271_tool_row_timeout_backfill_rls.sql` and `0272_slot_sync_secret_trigger.sql`, `0273_jeveration_price.sql`, `0274_project_tranche_membership_backfill.sql`–`0277_tenant_removal.sql` keep their numbers; the lane's block is `0280`–`0290` (`0280_waiver_review_calendar.sql` … `0290_sales_acceptance_invoice_bridge.sql`)). The catalogue
+carries 370 entities, 13 `tenancy_allowlist` tables (357 force-RLS, 13 none), 249 mutable / 110 append-only / 11 configuration lifecycle classes, 913 foreign-key relationships on 332 entities,
+1754 glossary terms (`glossary_term` non-empty on all 370 rows) and notes on 59 tables. The HEAD
 `6b56c67aa7` measurement above is kept as recorded; the session-24 tree (2026-12-23) held 270 migration files through `0286_architecture_standard_diagram_types.sql`, before the merges added the lane's `0283`–`0285` and main's `0269`. The findings register (§4) records the gaps as measured
 at the 2026-12-15 baseline; the counts in this section and §2.1 are the merged-tree measurement. Snapshot
 evidence paths cited by this re-measurement: `docs/design/architecture/data-entities.json`,
@@ -40,8 +40,8 @@ evidence paths cited by this re-measurement: `docs/design/architecture/data-enti
 | Measurement | Command | Result |
 |---|---|---|
 | Record catalogue counts | `python3 -I scripts/check-data-architecture.py --check` | 370 tables, 28 core, 13 contexts, clean |
-| Migration files | `ls migrations/*.sql \| wc -l` | 284 (`0001_platform.sql` … `0289_produce_qc_result.sql`; main keeps `0267`–`0279`; the lane's block is `0280`–`0289`; `0289` adds the direct `produce.qc` result read model; the earlier `6b56c67aa7` baseline held 269 through `0285_phase_d_technology_artifact_types.sql`) |
-| Catalogue shape | `python3 -I -c "import json; d=json.load(open('docs/design/architecture/data-entities.json')); …"` | 370 entities, 13 contexts, 13 allowlist tables, 28 core; keys `table, context, created_in, tenancy, lifecycle_class, definition, glossary_term, owner, classification, retention_class, core, notes, relationships, lifecycle_exceptions, columns`; 3 entities with `renamed_in`; 912 FK relationships on 332 entities; 1753 glossary terms; 4612 columns; notes non-empty on 59 entities |
+| Migration files | `ls migrations/*.sql \| wc -l` | 285 (`0001_platform.sql` … `0290_sales_acceptance_invoice_bridge.sql`; main keeps `0267`–`0279`; the lane's block is `0280`–`0290`; `0289` adds the direct `produce.qc` result read model and `0290` links `erp_invoice` to `sales_contract_acceptance`; the earlier `6b56c67aa7` baseline held 269 through `0285_phase_d_technology_artifact_types.sql`) |
+| Catalogue shape | `python3 -I -c "import json; d=json.load(open('docs/design/architecture/data-entities.json')); …"` | 370 entities, 13 contexts, 13 allowlist tables, 28 core; keys `table, context, created_in, tenancy, lifecycle_class, definition, glossary_term, owner, classification, retention_class, core, notes, relationships, lifecycle_exceptions, columns`; 3 entities with `renamed_in`; 913 FK relationships on 332 entities; 1754 glossary terms; 4613 columns; notes non-empty on 59 entities |
 | Lifecycle / tenancy split | same catalogue | lifecycle: 249 `mutable`, 110 `append-only`, 11 `configuration`; tenancy: 357 `force`, 13 `none`; zero soft-delete tables |
 | External app stores | `python3 -I` replay of `apps/*/migrations/*.sql` and `apps/research/discovery-migrations/*.sql` | 4 services, 24 migration files, 88 `CREATE TABLE` statements (research 10, licenses 22, inference-router 9, scientific 47) |
 | SQL comments | `rg -n 'COMMENT ON' migrations/` | 74 table/column comments across 25 migrations (18 tables, 56 columns), plus 1 `COMMENT ON FUNCTION` in `migrations/0252_data_maturity_improvement.sql` |
@@ -55,10 +55,10 @@ The record DB is one Postgres schema born-locked to the conveyor service (AP-21)
 
 | Context | Tables | What it owns |
 |---|---:|---|
-| `delivery` | 49 | portfolio, programme, tranche, project, WBS, baselines, registers, benefits links, development project/step/closure, proofs, record snapshot |
+| `delivery` | 57 | portfolio, programme, tranche, project, WBS, baselines, registers, benefits links, development project/step/closure, proofs, record snapshot |
 | `spine` | 46 | tenancy, identity, approval ladder, decisions, events, audit, schedules, channels, action registry |
-| `knowledge` | 46 | documents, authoring, procedures, retrieval, storyboards, music, narration, blog evidence |
-| `work` | 86 | boards, cards, runs, processes, conversations, tasks, review items |
+| `knowledge` | 50 | documents, authoring, procedures, retrieval, storyboards, music, narration, blog evidence |
+| `work` | 87 | boards, cards, runs, processes, conversations, tasks, review items |
 | `architecture` | 39 | ADM artefacts, contracts, compliance, waivers, models, governed assets, revisions, trace links, maturity |
 | `inference` | 28 | prompts, tools, toolkits, bindings, calls, runner, capabilities, endpoints |
 | `organisation` | 21 | industry, department, job catalogue/release/binding, positions, authority, RACI, meetings, collaboration |

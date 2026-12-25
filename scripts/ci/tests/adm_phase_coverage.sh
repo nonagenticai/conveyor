@@ -927,15 +927,15 @@ elif tag == "ADMC.4":
             error(f"implementation_migration_plan {eid} has unknown category {cat!r}")
     ms = phase_f.get("migration_state") or {}
     highest = str(ms.get("highest_committed_migration", ""))
-    if highest != "migrations/0289_produce_qc_result.sql":
-        error(f"highest committed migration is {highest!r}, expected migrations/0289_produce_qc_result.sql")
+    if highest != "migrations/0290_sales_acceptance_invoice_bridge.sql":
+        error(f"highest committed migration is {highest!r}, expected migrations/0290_sales_acceptance_invoice_bridge.sql")
     if not (ROOT / highest).is_file():
         error("highest committed migration file does not exist")
-    if ms.get("highest_version") != 289 or ms.get("next_free_id") != "0290":
-        error(f"migration_state highest_version/next_free_id are {ms.get('highest_version')!r}/{ms.get('next_free_id')!r}, expected 289/0290")
+    if ms.get("highest_version") != 290 or ms.get("next_free_id") != "0291":
+        error(f"migration_state highest_version/next_free_id are {ms.get('highest_version')!r}/{ms.get('next_free_id')!r}, expected 290/0291")
     migrate_text = read("crates/store/src/migrate.rs")
-    if not re.search(r'\(\s*289,\s*"produce qc result"', migrate_text):
-        error("crates/store/src/migrate.rs vector does not pin migration 289")
+    if not re.search(r'\(\s*290,\s*"sales acceptance invoice bridge"', migrate_text):
+        error("crates/store/src/migrate.rs vector does not pin migration 290")
     if not re.search(r'\(\s*285,\s*"phase d technology artifact types"', migrate_text):
         error("crates/store/src/migrate.rs vector does not pin migration 279")
     renumbered = ms.get("renumbered_landed") or {}
@@ -1281,15 +1281,15 @@ elif tag == "ADMC.5":
                  "conveyor-software-delivery", "architecture-reads-20261210T194140Z.json")
     # ---- Phase C measured state and seeded views ----
     ms = pc.get("measured_state") or {}
-    for key, want in (("tables", 370), ("contexts", 13), ("columns", 4612), ("core_entities", 28),
-                      ("glossary_terms", 1753), ("tenancy_allowlist", 13), ("force_rls_tables", 357),
-                      ("fk_relationships", 912), ("entities_with_fk", 332), ("external_stores", 7),
-                      ("committed_migration_files", 284), ("highest_version", 289), ("migrate_rs_pin", 289)):
+    for key, want in (("tables", 370), ("contexts", 13), ("columns", 4613), ("core_entities", 28),
+                      ("glossary_terms", 1754), ("tenancy_allowlist", 13), ("force_rls_tables", 357),
+                      ("fk_relationships", 913), ("entities_with_fk", 332), ("external_stores", 7),
+                      ("committed_migration_files", 285), ("highest_version", 290), ("migrate_rs_pin", 290)):
         if ms.get(key) != want:
             error(f"Phase C measured_state.{key} is {ms.get(key)!r}, expected {want!r}")
     if ms.get("measured_head") != "3ac1bab42d":
         error(f"Phase C measured_head is {ms.get('measured_head')!r}, expected 3ac1bab42d")
-    if ms.get("highest_committed_migration") != "migrations/0289_produce_qc_result.sql":
+    if ms.get("highest_committed_migration") != "migrations/0290_sales_acceptance_invoice_bridge.sql":
         error(f"Phase C highest_committed_migration is {ms.get('highest_committed_migration')!r}")
     want_contexts = {"delivery": 57, "spine": 46, "work": 87, "knowledge": 50, "architecture": 39,
                      "inference": 28, "organisation": 21, "eval": 12, "operations": 10, "kata": 7,
@@ -1332,8 +1332,8 @@ elif tag == "ADMC.5":
         error("conceptual_data must not invent an organisation-context entry (ADM-C-GAP-06)")
     for path, needle in (
         ("docs/plans/architecture/data-architecture-review.md", "370 tables in 13 bounded contexts"),
-        ("docs/plans/architecture/data-architecture-review.md", "284 migration files"),
-        ("docs/plans/architecture/data-architecture-review.md", "1753 glossary terms"),
+        ("docs/plans/architecture/data-architecture-review.md", "285 migration files"),
+        ("docs/plans/architecture/data-architecture-review.md", "1754 glossary terms"),
         ("docs/design/architecture/data-entities.json", "external_stores"),
         ("crates/store/src/migrate.rs", '"locale catalog"'),
     ):
@@ -1392,8 +1392,8 @@ elif tag == "ADMC.5":
         "`logical_data`",
         "`data_dissemination`",
         "370 tables",
-        "4612 columns",
-        "0289_produce_qc_result.sql",
+        "4613 columns",
+        "0290_sales_acceptance_invoice_bridge.sql",
         "3ac1bab42d",
         "closed 2026-12-22",
         "open — live-pending",
@@ -1744,7 +1744,7 @@ elif tag == "ADMC.4":
     print(
         "ok: ADMC.4 Phase F carries a prepared implementation_migration_plan catalogue (26 "
         "entries: evolution phases 0-4, waves 1-4, measured migration files and the plateau "
-        "roadmap) with highest committed migration 0289_produce_qc_result.sql measured at HEAD 3ac1bab42d; Phase G carries a "
+        "roadmap) with highest committed migration 0290_sales_acceptance_invoice_bridge.sql measured at HEAD 3ac1bab42d; Phase G carries a "
         "prepared compliance_review catalogue (13 entries: six compliance levels, review/waiver/"
         "PDCA calendar, Phase-G gate refusals, adopted governance baseline, prepared #3185 live "
         "acts and contract chain); gaps are closed or live-pending with no approval or live "
@@ -1757,8 +1757,8 @@ elif tag == "ADMC.5":
         "architecture capability project plan from PROGRAMME.md (5 projects, 11 milestones, 28 "
         "work packages); Phase C carries prepared conceptual_data (10), logical_data (12) and "
         "data_dissemination (10) diagram views under the seeded c/hld types with the measured "
-        "committed-HEAD state (370 tables, 13 contexts, 4612 columns, 1753 glossary terms, 277 "
-        "committed migration files ending 0289, next free 0288); gaps are closed or live-pending "
+        "committed-HEAD state (370 tables, 13 contexts, 4613 columns, 1754 glossary terms, 285 "
+        "committed migration files ending 0290, next free 0291); gaps are closed or live-pending "
         "with no live row, profile "
         "row or approval claimed"
     )
