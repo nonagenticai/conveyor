@@ -36,6 +36,6 @@ transaction (`pm::apply_gate_effect_tx`); no separate `governed_assets.approve` 
 `projects-get-after.json`, `projects-get-before.json`, `documents-get-01a29733-before.json`,
 `documents-get-01a29733-after.json`, `documents-get-01a2a33d.json`,
 `documents-update-open-items-input.json`, `documents-update-open-items-evidence.md`,
-`documents-update-open-items.out`, and their `.err` logs. `T20.toml` stays `status = "active"`
+`documents-update-open-items.out`, and the corresponding `.err` logs where present. `T20.toml` stays `status = "active"`
 with no closure checks; `docs/evidence/rework/T20.json` is green (12 checks) on the fresh
 snapshot.
