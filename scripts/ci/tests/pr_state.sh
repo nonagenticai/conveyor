@@ -30,7 +30,12 @@ args="$*"
 case "$args" in
   "pr view "*) cat "$FIXTURE_DIR/pr_view.json" ;;
   "api graphql "*) cat "$FIXTURE_DIR/graphql.json" ;;
-  "api repos/"*"/branches/"*"/protection") cat "$FIXTURE_DIR/protection.json" ;;
+  "api repos/"*"/branches/"*"/protection")
+    if [ -f "$FIXTURE_DIR/protection_500" ]; then
+      echo "gh: Server Error (HTTP 500)" >&2
+      exit 1
+    fi
+    cat "$FIXTURE_DIR/protection.json" ;;
   "api repos/"*"/rulesets/"*) cat "$FIXTURE_DIR/ruleset.json" ;;
   "api repos/"*"/rulesets") cat "$FIXTURE_DIR/rulesets.json" ;;
   "api repos/"*"/commits/"*"/check-runs"*)
@@ -314,6 +319,7 @@ fi
 unset PR_STATE_WAIT_INTERVAL
 
 # @verify=ciflow.readiness.1
+# @verify=ciflow.readiness.3
 # Classic protection requires a code-owner review on the paths CODEOWNERS owns
 # (.github/workflows/**, scripts/ci/**); the enqueue returned HTTP 422 "Waiting on code owner
 # review from nonagenticai/maintainers" while every visible check was green (#3674).
@@ -355,6 +361,19 @@ cat >"$d/pr_view.json" <<'EOF'
 EOF
 check "ciflow.readiness.2 a PR outside the CODEOWNERS paths stays ready" "$d" \
   'r["reviews"]["satisfied"] is True and r["verdict"] == "ready" and r["blockers"] == []'
+
+
+# @verify=ciflow.readiness.3
+# An unreadable classic protection response (HTTP 500) still fails closed.
+d="$tmp/protection-500"
+fixture "$d" "completed" '"success"' 1 'null' 'null'
+: >"$d/protection_500"
+check "ciflow.readiness.3 an HTTP 500 protection response blocks and names the read failure" "$d" \
+  'r["classic_protection"]["read_failed"] is True and r["verdict"] == "blocked" and any("classic branch protection" in b for b in r["blockers"])'
+rc=0
+FIXTURE_DIR="$d" $P 42 --repo nonagenticai/conveyor --gate >/dev/null 2>&1 || rc=$?
+if [ "$rc" -eq 1 ]; then ok "ciflow.readiness.3 --gate exits 1 on a protection HTTP 500"
+else bad "ciflow.readiness.3 --gate exited $rc on a protection HTTP 500"; fi
 
 if [ "$fail" -ne 0 ]; then echo "pr_state fixture matrix FAILED"; exit 1; fi
 echo "ok: CI-HK.1 classic protection is read, unioned with the ruleset, listed with states and blocks on failure"

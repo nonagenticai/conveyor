@@ -37,6 +37,7 @@ expect run issues 1000000 ""
 expect run workflow_dispatch 1000000 1000000
 # The daily schedule is throttled like any other non-dispatch trigger.
 expect skip schedule 1000000 999000
+# @verify=ciflow.refresh.1
 # Hard-age override (#3674): an old open refresh PR runs even while updatedAt is inside the window.
 expect run issues 1000000 1000000 1800 990000 7200
 expect skip issues 1000000 1000000 1800 999000 7200

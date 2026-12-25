@@ -2525,6 +2525,26 @@ class ProjectProbe(unittest.TestCase):
         self.assertEqual([row["id"] for row in fixture["rows"]], ["project:M5V"])
         self.assertEqual(fixture["rows"][0]["verdict"], "UNPROVEN")
 
+    # @verify=ciflow.registry.3
+    def test_claimed_status_only_preserves_the_reconciled_project_verdicts(self) -> None:
+        import copy
+
+        module = load_verify_claims()
+        original = copy.deepcopy(ledger())
+        refreshed = copy.deepcopy(original)
+        module.refresh_project_claims(refreshed, ROOT, probe=False)
+        before = {r["id"]: r for r in original["rows"] if r["kind"] == "project"}
+        after = {r["id"]: r for r in refreshed["rows"] if r["kind"] == "project"}
+        self.assertEqual(set(before), set(after))
+        for row_id, row in before.items():
+            self.assertEqual(after[row_id]["verdict"], row["verdict"], row_id)
+            self.assertEqual(after[row_id].get("reason"), row.get("reason"), row_id)
+            self.assertEqual(after[row_id].get("evidence"), row.get("evidence"), row_id)
+        for key in ("T6", "T7", "T13", "T14", "T15", "T16"):
+            self.assertEqual(after[f"project:{key}"]["verdict"], "PROVEN", key)
+        for key in ("T12", "T20"):
+            self.assertEqual(after[f"project:{key}"]["verdict"], "UNPROVEN", key)
+
     # @verify=ciflow.registry.1
     def test_claimed_status_only_skips_the_probe_and_keeps_verdicts(self) -> None:
         module = load_verify_claims()

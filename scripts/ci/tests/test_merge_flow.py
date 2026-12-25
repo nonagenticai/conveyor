@@ -393,6 +393,7 @@ def scenario_1(tmp: Path) -> None:
     assert not any(c["op"] == "enqueue" for c in calls(cp)), "a pending head was enqueued"
 
 
+# @verify=ciflow.mergeflow.1
 # ── MQFLOW.2 ───────────────────────────────────────────────────────────────────────────────────
 def scenario_2(tmp: Path) -> None:
     fx = build_git(tmp)
@@ -448,6 +449,7 @@ def scenario_3(tmp: Path) -> None:
     assert "PR #304: conflict" in r.stdout and "a.txt" in r.stdout, r.stdout
 
 
+# @verify=ciflow.mergeflow.2
 # ── MQFLOW.4 ───────────────────────────────────────────────────────────────────────────────────
 def scenario_4(tmp: Path) -> None:
     fx = build_git(tmp)

@@ -60,6 +60,7 @@ PY
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/issue-registry-fresh.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
+# @verify=ciflow.registry.2
 claims_wf_ok() { # <workflow file> — the #3125 claims refresh is in the refresh step
   grep -qF 'verify-claims.py --projects' "$1" &&
     grep -qF -- '--claimed-status-only' "$1" &&
@@ -258,6 +259,7 @@ if [ "$found" -eq 0 ]; then
   bad "REG.3 no workflow reference was read from the headers"
 fi
 
+# @verify=ciflow.refresh.2
 # ── REG.6 — a stale-red open refresh PR is superseded, not blocking forever (#3674) ──────────
 stuck_guard_ok() { # <workflow file> — the hard-age throttle input and the supersede path exist
   python3 -I - "$1" <<'PY'
