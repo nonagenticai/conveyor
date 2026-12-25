@@ -20,6 +20,9 @@ The dry-run reported 24 items:
 - For each of the 21 stale claims, verified no `issue/<n>-*` branch on origin, no open PR and
   no worktree, then `status:claimed` -> `status:ready` with a dated release comment naming the
   verification. If a session held local unpushed work it can re-claim with a pushed branch.
+  20 issues stayed `status:ready`; `#2944` was moved `status:ready` -> `status:blocked` at
+  2026-12-25T11:26:47Z by the board contract check (`Board contract check: status:ready ->
+  status:blocked`), so it is currently `unit,status:blocked,T15,programme`.
 - `#3565`: added `## Programme` (Tranche 0; Package none), `## Claim`, `## References`,
   `## Baseline`, and a per-scenario `Verify:` line for CIP.1.1–CIP.1.4; removed `status:not-ready`.
 - `#3181`: Programme Tranche `20` -> `10` (T20 is registered in tranche 10) and ADM
