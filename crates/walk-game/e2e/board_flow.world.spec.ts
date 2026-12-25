@@ -340,7 +340,7 @@ async function openBoard(page: Page): Promise<void> {
 
 test("the board shows each lane's WIP limit against its card count and the flow and blocked summary", async ({ page }) => {
   test.setTimeout(t(150_000));
-  await fixture(page);
+  const calls = await fixture(page);
   await openBoard(page);
   await waitNode(page, "board.policy.0");
   await text(page, "board.policy.0", "Active - 2 cards - WIP limit 1 - over limit");
@@ -355,6 +355,10 @@ test("the board shows each lane's WIP limit against its card count and the flow 
   await text(page, "board.flow.6", "queue_time - not computed - no ledger yet");
   await text(page, "board.blocked.0", "Draft spec - blocked - waiting on platform");
   await text(page, "board.blocked.1", "Ship - blocked");
+  // The metrics.flow pointer resolves against the board view's project_id.
+  expect(calls.find((call) => call.action === "metrics.flow")?.input).toEqual({
+    project_id: "p1",
+  });
   await waitNode(page, "dest.board.lane.l1");
   await waitNode(page, "dest.board.lane.l2");
 });

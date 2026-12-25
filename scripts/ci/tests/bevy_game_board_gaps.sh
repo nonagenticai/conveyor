@@ -109,7 +109,12 @@ if actions != ["boards.get", "metrics.flow", "coach.list", "messages.list"]:
 else:
     if reads[0].get("input") != {"id": "$board_id"}:
         problems.append(f"boards.get input is {reads[0].get('input')!r}")
-    if reads[1].get("input") != {"project_id": "@0:board.project_id"}:
+    pointer = reads[1].get("input", {}).get("project_id")
+    if not (isinstance(pointer, str) and pointer.startswith("@0:/")):
+        problems.append(
+            f"metrics.flow project_id pointer is {pointer!r}; it must be a '/'-rooted JSON pointer"
+        )
+    if reads[1].get("input") != {"project_id": "@0:/board/project_id"}:
         problems.append(f"metrics.flow input is {reads[1].get('input')!r}")
 sections = row.get("sections", [])
 if not sections or sections[0].get("kind") != "board":

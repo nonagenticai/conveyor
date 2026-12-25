@@ -533,7 +533,7 @@
         {
           "action": "metrics.flow",
           "input": {
-            "project_id": "@0:board.project_id"
+            "project_id": "@0:/board/project_id"
           },
           "title": "Flow summary",
           "columns": [
