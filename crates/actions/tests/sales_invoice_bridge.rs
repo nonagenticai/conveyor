@@ -113,6 +113,7 @@ async fn accepted_contract(
 }
 
 /// @verify=PRICING.4
+/// @verify=REF.5
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn pricing_4_acceptance_bridges_to_receivable_invoice() {
     let pg = support::Pg::fresh().await;

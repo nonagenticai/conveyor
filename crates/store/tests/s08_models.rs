@@ -304,6 +304,7 @@ async fn publish_freezes_one_revision_and_supersedes_the_previous() {
     tx.rollback().await.expect("rollback");
 }
 
+/// @verify=REF.4
 #[tokio::test]
 async fn the_revision_cap_is_a_refusal_not_a_truncation() {
     let db = support::TestDb::fresh().await;

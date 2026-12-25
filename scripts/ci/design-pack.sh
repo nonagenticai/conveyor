@@ -724,6 +724,7 @@ DATA=(
   "bash scripts/ci/tests/arch_programme_model_core.sh CU9.1"
   "bash scripts/ci/tests/arch_programme_model_core.sh CU9.2"
   "bash scripts/ci/tests/arch_programme_model_core.sh CU9.3"
+  "bash scripts/ci/tests/arch_companion_projects.sh COMPANION.1"
   "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.1"
   "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.2"
   "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.3"
