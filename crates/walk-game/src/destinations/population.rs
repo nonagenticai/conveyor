@@ -18,7 +18,7 @@ use wasm_bindgen_futures::spawn_local;
 
 use crate::model::population::{Population, RecordReads, StationRecord, project_ids, reconcile};
 use crate::platform::runtime;
-use crate::world::{BuildingData, FloorStale, Selection};
+use crate::world::{ActiveFloor, BuildingData, FloorStale, Selection};
 
 /// At most this many projects' WBS trees are read in one refresh.
 const WBS_PROJECT_CAP: usize = 50;
@@ -143,11 +143,50 @@ fn start_fetch(session: (String, String), generation: u64) {
     });
 }
 
+/// The room ids on one floor, in building order: compared before and after an apply so the
+/// active floor is rebuilt only when its own station set changed.
+fn floor_rooms(building: &crate::model::building::Building, level: u32) -> Vec<String> {
+    building
+        .rooms_on(level)
+        .iter()
+        .map(|room| room.id.clone())
+        .collect()
+}
+
+/// Applies one population to the building: the authored rooms stay fixed, the dynamic rooms
+/// become this population's stations, the active floor is flagged stale only when its own
+/// station set moved, and the sheet's selection is reconciled: a room that vanished is cleared
+/// and a room that exists is re-marked so the sheet rebuilds for a station restored from the
+/// fragment after this population landed.
+fn apply_population(
+    building: &mut crate::model::building::Building,
+    population: &Population,
+    level: u32,
+    stale: &mut FloorStale,
+    selection: &mut Selection,
+) {
+    let before = floor_rooms(building, level);
+    if !population.apply_to_building(building) {
+        return;
+    }
+    if floor_rooms(building, level) != before {
+        stale.0 = true;
+    }
+    match selection.room.clone() {
+        Some(id) if building.rooms.iter().any(|room| room.id == id) => {
+            selection.room = Some(id);
+        }
+        Some(_) => selection.room = None,
+        None => {}
+    }
+}
+
 /// The population system: starts one fetch per session/tenant (again when the manifest or a
 /// stream frame moves), drops a reply from a previous session, and applies the reconciled
 /// stations to the loaded building.
 pub(crate) fn sync(
     mut building: ResMut<BuildingData>,
+    active: Res<ActiveFloor>,
     mut stale: ResMut<FloorStale>,
     mut selection: ResMut<Selection>,
 ) {
@@ -187,16 +226,13 @@ pub(crate) fn sync(
         // A session or tenant change: the previous tenant's stations never stay on the floor.
         let mut cleared = Population::new();
         cleared.apply_stations(Vec::new());
-        if cleared.apply_to_building(&mut building.0) {
-            stale.0 = true;
-            let gone = selection
-                .room
-                .as_deref()
-                .is_some_and(|id| !building.0.rooms.iter().any(|room| room.id == id));
-            if gone {
-                selection.room = None;
-            }
-        }
+        apply_population(
+            &mut building.0,
+            &cleared,
+            active.level,
+            &mut stale,
+            &mut selection,
+        );
     }
     if let Some((session, generation)) = launch.1 {
         start_fetch(session, generation);
@@ -214,14 +250,11 @@ pub(crate) fn sync(
     };
     let mut population = Population::new();
     population.apply_stations(stations);
-    if population.apply_to_building(&mut building.0) {
-        stale.0 = true;
-        let gone = selection
-            .room
-            .as_deref()
-            .is_some_and(|id| !building.0.rooms.iter().any(|room| room.id == id));
-        if gone {
-            selection.room = None;
-        }
-    }
+    apply_population(
+        &mut building.0,
+        &population,
+        active.level,
+        &mut stale,
+        &mut selection,
+    );
 }

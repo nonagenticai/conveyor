@@ -47,6 +47,8 @@ import pathlib, sys
 model = pathlib.Path("crates/walk-game/src/model/population.rs").read_text(errors="replace")
 layout = pathlib.Path("crates/walk-game/src/model/layout.rs").read_text(errors="replace")
 building = pathlib.Path("crates/walk-game/src/model/building.rs").read_text(errors="replace")
+bmod = pathlib.Path("crates/walk-game/src/building/mod.rs").read_text(errors="replace")
+inventory = pathlib.Path("crates/walk-game/src/building/inventory.rs").read_text(errors="replace")
 mod = pathlib.Path("crates/walk-game/src/model/mod.rs").read_text(errors="replace")
 gaps = pathlib.Path("docs/plans/inception/GEMBA-WALK/bevy-game-reference-gaps.md").read_text(
     errors="replace"
@@ -79,17 +81,41 @@ for needle in (
     if needle not in model:
         problems.append(f"model/population.rs lacks {needle!r}")
 for needle in (
-    "pub const DYNAMIC_COLUMNS: usize = 7;",
-    "pub const DYNAMIC_SLOTS: usize = DYNAMIC_COLUMNS * DYNAMIC_ROWS;",
+    "pub const DYNAMIC_SLOTS: &[(f32, f32)]",
+    "pub const GLASS_Z: f32 = 12.45;",
+    "pub const COLUMN_XS: [f32; 4]",
+    "pub const PLANTERS: [(f32, f32); 4]",
     "pub fn dynamic_slot(index: usize) -> Option<(f32, f32)>",
+    "pub fn dynamic_footprint(x: f32, z: f32) -> (f32, f32, f32, f32)",
+    "pub overflow: Vec<String>",
     "filter(|room| !is_dynamic_room(room))",
-    "fn every_dynamic_slot_sits_in_the_open_slab_clear_of_the_fixtures",
+    "fn every_dynamic_slot_is_clear_of_the_floor_fixtures",
+    "fn a_floor_past_the_slot_capacity_reports_its_unplaced_stations",
     "fn the_authored_points_do_not_move_when_dynamic_stations_are_added",
 ):
     if needle not in layout:
         problems.append(f"model/layout.rs lacks {needle!r}")
+for needle in (
+    "COLUMN_SOLID",
+    "COLUMN_CLEARANCE",
+    "rects_overlap",
+    "rect_point_distance",
+    "the glass rail",
+):
+    if needle not in layout:
+        problems.append(f"model/layout.rs fixture clearance lacks {needle!r}")
 if "pub link: Option<String>," not in building:
     problems.append("model/building.rs lacks the Room link field")
+for needle in (
+    "pub overflow: Vec<String>",
+    "overflow: layout.overflow",
+    "fn the_dynamic_slot_footprint_matches_the_desk_and_chair_geometry",
+):
+    if needle not in bmod:
+        problems.append(f"building/mod.rs lacks {needle!r}")
+for needle in ("unplaced: super::plan_floor(&building.0, active.level)",):
+    if needle not in inventory:
+        problems.append(f"building/inventory.rs lacks {needle!r}")
 if "pub mod population;" not in mod:
     problems.append("model/mod.rs does not register the population module")
 for needle in (
@@ -122,6 +148,8 @@ plugin = pathlib.Path("crates/walk-game/src/destinations/plugin.rs").read_text(e
 world = pathlib.Path("crates/walk-game/src/world/mod.rs").read_text(errors="replace")
 wscene = pathlib.Path("crates/walk-game/src/world/scene.rs").read_text(errors="replace")
 sheet = pathlib.Path("crates/walk-game/src/world/sheet.rs").read_text(errors="replace")
+bs = pathlib.Path("crates/walk-game/src/building/scene.rs").read_text(errors="replace")
+route = pathlib.Path("crates/walk-game/src/platform/route.rs").read_text(errors="replace")
 spec = pathlib.Path("crates/walk-game/e2e/population.world.spec.ts").read_text(errors="replace")
 gaps = pathlib.Path("docs/plans/inception/GEMBA-WALK/bevy-game-reference-gaps.md").read_text(
     errors="replace"
@@ -144,8 +172,11 @@ for needle in (
     "pub(crate) fn sync(",
     "network.manifest_len == manifest_len",
     "network.seen_frames == frames",
-    "apply_to_building(&mut building.0)",
+    "apply_to_building(building)",
+    "fn apply_population(",
+    "floor_rooms(building, level) != before",
     "stale.0 = true",
+    "selection.room = Some(id);",
     "selection.room = None",
 ):
     if needle not in sync:
@@ -158,12 +189,32 @@ for needle in (
     "pub struct FloorStale(pub bool);",
     ".init_resource::<FloorStale>()",
     "scene::rebuild_stale_floor,",
+    ".after(crate::building::scene::apply_zone_filter)",
 ):
     if needle not in world:
         problems.append(f"world/mod.rs lacks {needle!r}")
+if world.find("scene::rebuild_stale_floor,") > world.find("scene::apply_floor_change,"):
+    problems.append("world/mod.rs runs rebuild_stale_floor after apply_floor_change")
 for needle in ("pub(super) fn rebuild_stale_floor(", "stale.0 = false;"):
     if needle not in wscene:
         problems.append(f"world/scene.rs lacks {needle!r}")
+for needle in (
+    "art.notebooks.get(&station.room)",
+    "art.boards.get(&station.room)",
+    "COLUMN_XS",
+    "PLANTERS",
+    "COLUMN_Z",
+    "PLANTER_SOLID",
+):
+    if needle not in bs:
+        problems.append(f"building/scene.rs lacks {needle!r}")
+for needle in (
+    "const MAX_ROOM_ID: usize = 80;",
+    "b == b':'",
+    "fn a_dynamic_station_room_id_round_trips_and_refuses_unsafe_ids",
+):
+    if needle not in route:
+        problems.append(f"platform/route.rs lacks {needle!r}")
 for needle in (
     "if let Some(link) = room.link.clone()",
     "pending.0 = Some(link.clone());",
@@ -180,6 +231,10 @@ for needle in (
     "setRemoved(true)",
     "page.reload()",
     "roomsOnFloor).toBe(AUTHORED_ON_PROJECT_FLOOR)",
+    "const roomHash = `#/floor/${PROJECT_FLOOR}/room/${STATION_ID}`;",
+    "call.input.status === \"active\"",
+    "else expect(input).toEqual({})",
+    "expect(floor.unplaced).toEqual([]);",
 ):
     if needle not in spec:
         problems.append(f"e2e/population.world.spec.ts lacks {needle!r}")

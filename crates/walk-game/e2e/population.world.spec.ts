@@ -54,6 +54,7 @@ type Inventory = {
   name: string;
   roomsOnFloor: number;
   stations: Station[];
+  unplaced: string[];
   counts: Record<string, number>;
   fixtures: Record<string, boolean>;
   figures: number;
@@ -261,7 +262,11 @@ async function populationFixture(
         next_cursor: null,
       };
     } else if (action === "positions.list") {
-      expect(input).toEqual({ status: "active" });
+      // The seat map (world/input.rs refresh_seats) and the role roster call positions.list
+      // with `{}` once per session; the population fetch sends `{status:"active"}`. Both are
+      // fulfilled alike, and the input is checked against the one shape each caller sends.
+      if ("status" in input) expect(input).toEqual({ status: "active" });
+      else expect(input).toEqual({});
       output = [{ id: POSITION_ID, title: "Delivery lead", status: "active" }];
     } else if (action === "wbs.list") {
       output = {
@@ -307,11 +312,30 @@ test("a tenant record's station appears on the floor, opens its deep link and di
   // programme, portfolio, position and WBS reads are invoked.
   await expect.poll(async () => fixture.projectReads(), { timeout: t(30_000) }).toBeGreaterThanOrEqual(1);
   await expect
-    .poll(async () => fixture.calls.some((call) => call.action === "wbs.list"), { timeout: t(30_000) })
+    .poll(
+      async () =>
+        fixture.calls.some(
+          (call) => call.action === "wbs.list" && call.input.project_id === PROJECT_ID,
+        ),
+      { timeout: t(30_000) },
+    )
     .toBe(true);
+  // The population fetch is the caller that sends `{status:"active"}`; the seat map's `{}`
+  // call may also land in the same window and must never carry the status filter.
   await expect
-    .poll(async () => fixture.calls.some((call) => call.action === "positions.list"))
+    .poll(
+      async () =>
+        fixture.calls.some(
+          (call) => call.action === "positions.list" && call.input.status === "active",
+        ),
+      { timeout: t(30_000) },
+    )
     .toBe(true);
+  expect(
+    fixture.calls
+      .filter((call) => call.action === "positions.list")
+      .every((call) => call.input.status === undefined || call.input.status === "active"),
+  ).toBe(true);
 
   // Walk up one storey from O1 to O2 (the projects floor) and wait for the reconciled station.
   await page.locator("#walk-game-canvas").focus();
@@ -337,6 +361,7 @@ test("a tenant record's station appears on the floor, opens its deep link and di
   expect(station.label).toBe("P1 Alpha project");
   expect(station.kind).toBe("desk");
   expect(station.zone).toBe("ops");
+  expect(floor.unplaced).toEqual([]);
 
   // Open the reconciled station through the directory (F3 -> floors -> Tab to rooms -> its
   // row -> Enter): it is listed once and opens the sheet on the canonical deep link.
@@ -360,6 +385,28 @@ test("a tenant record's station appears on the floor, opens its deep link and di
   await page.keyboard.press("Enter");
   await expect.poll(async () => (await state(page)).selected).toBe(STATION_ID);
   await expect.poll(async () => (await state(page)).sheetOpen).toBe(true);
+  await expect.poll(async () => (await snapshot(page)).focus).toBe("world.workstation");
+
+  // The selected dynamic station's id (`project:<uuid>`) round-trips in the fragment's room
+  // segment, and a reload restores the same sheet on the same floor with the station present.
+  const roomHash = `#/floor/${PROJECT_FLOOR}/room/${STATION_ID}`;
+  await expect.poll(async () => hash(page)).toBe(roomHash);
+  await page.reload();
+  await page.waitForFunction(() => {
+    const game = window.__walkGame;
+    return game !== undefined && game.ui !== undefined && game.ui().frame > 10;
+  });
+  await shellSignedIn(page);
+  await expect.poll(async () => (await state(page)).floor, { timeout: t(30_000) }).toBe(PROJECT_FLOOR);
+  await expect.poll(async () => (await state(page)).selected, { timeout: t(30_000) }).toBe(STATION_ID);
+  await expect.poll(async () => (await state(page)).sheetOpen, { timeout: t(30_000) }).toBe(true);
+  await expect.poll(async () => hash(page)).toBe(roomHash);
+  await expect
+    .poll(
+      async () => (await inventory(page)).stations.filter((row) => row.room === STATION_ID).length,
+      { timeout: t(30_000) },
+    )
+    .toBe(1);
   await expect.poll(async () => (await snapshot(page)).focus).toBe("world.workstation");
 
   // Enter on the focused workstation button opens the record's canonical deep link.

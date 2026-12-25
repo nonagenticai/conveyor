@@ -240,11 +240,14 @@ pub fn spawn_floor(
     root
 }
 
-/// Rebuilds the active floor in place when the reconciled tenant population changed the
-/// building's dynamic stations (#3684 BGG.28): the old floor root is despawned and a fresh one
-/// is furnished from the same building, so a new station is drawn once and a vanished record's
-/// station is gone while the authored rooms are redrawn unchanged. A floor change requested for
-/// this frame wins: the rebuild waits for the next frame so the floor is never doubled.
+/// Rebuilds the active floor in place when the reconciled tenant population changed the active
+/// floor's dynamic stations (#3684 BGG.28): the old floor root is despawned and a fresh one is
+/// furnished from the same building, so a new station is drawn once and a vanished record's
+/// station is gone while the authored rooms are redrawn unchanged. The flag is only raised
+/// when the active floor's own room set moved. A preview root other than the active floor is
+/// dropped here too and re-spawned from the updated building by `apply_floor_change`'s preview
+/// logic on the next frame. A floor change requested for this frame wins: the rebuild waits
+/// for the next frame so the floor is never doubled.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn rebuild_stale_floor(
     mut commands: Commands,

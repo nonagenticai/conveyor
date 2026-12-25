@@ -24,7 +24,10 @@ use crate::model::building::ZoneFilter;
 use crate::model::building::{Building, carpet_colour, hex_to_srgb};
 use crate::model::character_motion::attention::{Turn, Welcome};
 use crate::model::collision::{Aabb2, CollisionMap, WALL_THICKNESS};
-use crate::model::layout::map_floor;
+use crate::model::layout::{
+    COLUMN_CLEARANCE, COLUMN_SOLID, COLUMN_XS, COLUMN_Z, GLASS_Z, PLANTER_SOLID, PLANTERS,
+    map_floor,
+};
 use crate::model::navigation::ClickWalk;
 use crate::model::picking::{HoverTarget, Spot, highlighted_spot, tooltip_text};
 pub(crate) use crate::model::routine::FloorRoutine;
@@ -60,8 +63,6 @@ pub(crate) const ACOUSTIC_RAFTS: [(f32, f32, f32); 7] = [
 ];
 /// The ceiling slab's thickness.
 const CEILING_THICKNESS: f32 = 0.12;
-/// The glass curtain wall sits on the slab's south edge, inset by the wall thickness.
-const GLASS_Z: f32 = 12.45;
 /// Six ceiling lights per floor; the sun is the seventh light and the only shadow caster.
 pub const FLOOR_LIGHTS: usize = 6;
 /// A pointer-selected colleague remains available while the player stands within this distance.
@@ -799,14 +800,14 @@ fn spawn_shell(
     }
 
     // The structural columns: one row near the glazing.
-    for x in [-12.0_f32, -4.0, 4.0, 12.0] {
+    for x in COLUMN_XS {
         cube_at(
             parent,
             cube,
             &art.concrete,
             x,
             half_h,
-            9.0,
+            COLUMN_Z,
             0.56,
             ROOM_HEIGHT,
             0.56,
@@ -820,7 +821,15 @@ fn spawn_shell(
             (3.25, 0.385, &art.wood_dark),
         ] {
             cube_at(
-                parent, cube, material, x, height, 9., 0.615, thickness, 0.615,
+                parent,
+                cube,
+                material,
+                x,
+                height,
+                COLUMN_Z,
+                COLUMN_CLEARANCE,
+                thickness,
+                COLUMN_CLEARANCE,
             );
         }
         // Recessed floor-coloured sconces face both the desks and the
@@ -838,14 +847,14 @@ fn spawn_shell(
                     mat,
                     x,
                     1.61,
-                    9. + side * offset,
+                    COLUMN_Z + side * offset,
                     width,
                     height,
                     0.01,
                 );
             }
         }
-        solid(colliders, x, 9.0, 0.62, 0.62);
+        solid(colliders, x, COLUMN_Z, COLUMN_SOLID, COLUMN_SOLID);
     }
 
     // Warmer task lighting at the back contrasts with skylight by the glass.
@@ -1335,14 +1344,18 @@ fn spawn_station(
                 0.02,
                 0.16,
             );
-            parent.spawn((
-                Mesh3d(plane.clone()),
-                MeshMaterial3d(art.notebooks[&station.room].clone()),
-                Transform::from_xyz(x + 0.52, 0.798, z + 0.02)
-                    .with_scale(Vec3::new(0.22, 1., 0.30)),
-                Pickable::IGNORE,
-                NotShadowCaster,
-            ));
+            // A reconciled tenant desk has no authored notebook print: draw it only when the
+            // art library carries one for the room (#3684).
+            if let Some(notebook) = art.notebooks.get(&station.room).cloned() {
+                parent.spawn((
+                    Mesh3d(plane.clone()),
+                    MeshMaterial3d(notebook),
+                    Transform::from_xyz(x + 0.52, 0.798, z + 0.02)
+                        .with_scale(Vec3::new(0.22, 1., 0.30)),
+                    Pickable::IGNORE,
+                    NotShadowCaster,
+                ));
+            }
         }
         StationKind::Council => {
             for dx in [-w * 0.4, w * 0.4] {
@@ -1471,15 +1484,18 @@ fn spawn_station(
                 Vec3::new(x, 1.16, z - 0.085),
                 Vec3::new(1.7, 1.5, 0.03),
             );
-            parent.spawn((
-                Mesh3d(plane.clone()),
-                MeshMaterial3d(art.boards[&station.room].clone()),
-                Transform::from_xyz(x, 1.16, z - 0.066)
-                    .with_rotation(Quat::from_rotation_x(std::f32::consts::FRAC_PI_2))
-                    .with_scale(Vec3::new(1.66, 1., 1.46)),
-                Pickable::IGNORE,
-                NotShadowCaster,
-            ));
+            // Only an authored board has a brief print in the art library (#3684).
+            if let Some(board) = art.boards.get(&station.room).cloned() {
+                parent.spawn((
+                    Mesh3d(plane.clone()),
+                    MeshMaterial3d(board),
+                    Transform::from_xyz(x, 1.16, z - 0.066)
+                        .with_rotation(Quat::from_rotation_x(std::f32::consts::FRAC_PI_2))
+                        .with_scale(Vec3::new(1.66, 1., 1.46)),
+                    Pickable::IGNORE,
+                    NotShadowCaster,
+                ));
+            }
             // Flush aluminium feet, illuminated sill and lower speaker grille.
             for dx in [-0.73, 0.73] {
                 cube_at(
@@ -2127,7 +2143,7 @@ fn spawn_plants(
     art: &Art,
     colliders: &mut CollisionMap,
 ) {
-    for (x, z) in [(-13.4_f32, 6.4), (-5.4, 6.4), (5.4, 6.4), (13.4, 6.4)] {
+    for (x, z) in PLANTERS {
         mesh_at(
             parent,
             cylinder,
@@ -2162,7 +2178,7 @@ fn spawn_plants(
                 Pickable::IGNORE,
             ));
         }
-        solid(colliders, x, z, 0.55, 0.55);
+        solid(colliders, x, z, PLANTER_SOLID, PLANTER_SOLID);
     }
 }
 

@@ -114,8 +114,8 @@ impl Default for Boom {
 #[derive(Resource, Default)]
 pub struct PendingFloor(pub Option<u32>);
 
-/// Set when the tenant population changed the building's dynamic stations (#3684 BGG.28): the
-/// active floor is rebuilt in place by `scene::rebuild_stale_floor`.
+/// Set when the tenant population changed the active floor's dynamic station set (#3684
+/// BGG.28): the active floor is rebuilt in place by `scene::rebuild_stale_floor`.
 #[derive(Resource, Default)]
 pub struct FloorStale(pub bool);
 
@@ -365,6 +365,16 @@ impl Plugin for WorldPlugin {
                     scene::rebuild_stale_floor,
                     scene::apply_floor_change,
                     crate::building::scene::apply_zone_filter,
+                )
+                    .chain(),
+            )
+            // The floor's render-follow systems run after the floor change and the zone
+            // filter. This is a second chained tuple: Bevy's `chain()` covers at most twenty
+            // systems, and the whole Update order (including the population rebuild) is split
+            // across the two tuples.
+            .add_systems(
+                Update,
+                (
                     // The floor renders what the simulation writes: the gold tile follows the
                     // Selection state, after the floor change that may have cleared it.
                     crate::building::scene::apply_selection_highlight,
@@ -381,7 +391,8 @@ impl Plugin for WorldPlugin {
                     // target (#2147 G1970.P4.1).
                     crate::building::scene::hover_tooltip,
                 )
-                    .chain(),
+                    .chain()
+                    .after(crate::building::scene::apply_zone_filter),
             )
             .add_systems(
                 PostUpdate,

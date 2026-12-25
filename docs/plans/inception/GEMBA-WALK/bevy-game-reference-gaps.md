@@ -15,16 +15,23 @@ canonical deep links, while the 72 authored rooms stay fixed.
   station in place, a vanished record removes only its own station, and a malformed record id or
   missing label is refused before any station is drawn.
 - [The layout](../../../../crates/walk-game/src/model/layout.rs) keeps every authored room point
-  where it was and places the reconciled stations in the free-slot grid on the open aisle
-  (`dynamic_slot`, 14 slots per floor, clear of the lifts, stairs and planters); the stations
-  stand on O2 (projects), T2 (programmes, portfolios), T1 (staffed positions) and O1 (work
-  packages).
+  where it was and places the reconciled stations in a verified free-slot table on the open
+  aisle (`dynamic_slot`, 26 slots per floor; `dynamic_footprint` covers the desk, chair and
+  standing figure, and the native test proves every slot clear of the walls, the glass rail,
+  the four structural columns, the four planters, the main and Kata lifts, the stairwell and
+  the authored zone band); the stations stand on O2 (projects), T2 (programmes, portfolios),
+  T1 (staffed positions) and O1 (work packages). Dynamic stations beyond the slot capacity are
+  reported in the layout's and inventory's `overflow`/`unplaced` lists, never silently
+  dropped.
 - [The population sync](../../../../crates/walk-game/src/destinations/population.rs) fetches the
   granted reads once per session/tenant (again when the manifest or a stream frame moves),
   discards a late reply whose session or generation no longer matches, clears the previous
   tenant's stations on a session change and applies the reconciled stations to the loaded
   building; [the scene](../../../../crates/walk-game/src/world/scene.rs) rebuilds the active
-  floor in place when the set moved.
+  floor in place only when that floor's own station set moved, and dynamic desks draw without
+  an authored notebook or board print (no art-library index panic). The dynamic station id
+  round-trips in the fragment's room segment: [the route](../../../../crates/walk-game/src/platform/route.rs)
+  accepts the `<kind>:<record_id>` alphabet up to 80 bytes.
 - [The work sheet](../../../../crates/walk-game/src/world/sheet.rs) offers the record's canonical
   deep link (`/projects/:project_id`, `/portfolio/:programme_id`, `/portfolio`,
   `/organisation/positions/:id`, `/projects/:project_id/wp/:card_id`) for a reconciled station.

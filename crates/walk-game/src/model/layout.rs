@@ -18,30 +18,93 @@ pub const SLAB_D: f32 = 21.6;
 pub const BAND_Z: f32 = -8.25;
 pub const BAND_D: f32 = 9.72;
 
-/// The free-slot grid the reconciled tenant stations occupy on a floor (#3684): two rows of
-/// seven stations in the open aisle south of the zone bands (z 8.9 and 11.3), clear of the
-/// main and Kata lifts, the stairwell and the planters.
-pub const DYNAMIC_COLUMNS: usize = 7;
-pub const DYNAMIC_ROWS: usize = 2;
-pub const DYNAMIC_SLOTS: usize = DYNAMIC_COLUMNS * DYNAMIC_ROWS;
-const DYNAMIC_X0: f32 = -13.5;
-const DYNAMIC_DX: f32 = 3.25;
-const DYNAMIC_Z0: f32 = 8.9;
-const DYNAMIC_DZ: f32 = 2.4;
+/// The glass curtain wall's z and the rail/mullion depth framing it; the scene uses the same
+/// constant and the free-slot grid stays clear of the rail.
+pub const GLASS_Z: f32 = 12.45;
+pub const GLASS_RAIL_DEPTH: f32 = 0.22;
+/// The four structural columns near the glazing: their x centres, their z, and the solid and
+/// collar extents the floor carries (the scene registers the solid collider).
+pub const COLUMN_XS: [f32; 4] = [-12.0, -4.0, 4.0, 12.0];
+pub const COLUMN_Z: f32 = 9.0;
+pub const COLUMN_SOLID: f32 = 0.62;
+pub const COLUMN_CLEARANCE: f32 = 0.615;
+/// The four planters in the open aisle and the square solid each one registers.
+pub const PLANTERS: [(f32, f32); 4] = [(-13.4, 6.4), (-5.4, 6.4), (5.4, 6.4), (13.4, 6.4)];
+pub const PLANTER_SOLID: f32 = 0.55;
+/// The clearance a planter's foliage keeps from a dynamic station's occupied box.
+pub const PLANTER_CLEARANCE: f32 = 0.65;
+/// The desk body (`StationKind::Desk.footprint()`), chair and standing figure a dynamic
+/// station occupies; a native test in `building` pins these to the scene geometry.
+pub const DYNAMIC_DESK_FOOTPRINT: (f32, f32) = (1.75, 0.93);
+pub const DYNAMIC_CHAIR_WIDTH: f32 = 0.60;
+/// The clearance every dynamic slot keeps around its occupied box.
+pub const DYNAMIC_MARGIN: f32 = 0.10;
+
+/// The occupied box of one dynamic desk station — desk body, chair and standing figure — with
+/// [`DYNAMIC_MARGIN`] on every side: `(min_x, min_z, max_x, max_z)`.
+pub fn dynamic_footprint(x: f32, z: f32) -> (f32, f32, f32, f32) {
+    let desk_half_w = DYNAMIC_DESK_FOOTPRINT.0 / 2.0;
+    let desk_half_d = DYNAMIC_DESK_FOOTPRINT.1 / 2.0;
+    let chair_half = DYNAMIC_CHAIR_WIDTH / 2.0;
+    let standing_x = x + crate::model::seating::STANDING_X;
+    let standing_z = z + crate::model::seating::STANDING_Z;
+    let radius = crate::model::collision::COLLEAGUE_RADIUS;
+    let chair_z = z + crate::model::seating::CHAIR_Z;
+    let minimum_x = (x - desk_half_w).min(x - chair_half);
+    let maximum_x = (standing_x + radius)
+        .max(x + chair_half)
+        .max(x + desk_half_w);
+    let minimum_z = z - desk_half_d;
+    let maximum_z = (chair_z + chair_half)
+        .max(standing_z + radius)
+        .max(z + desk_half_d);
+    (
+        minimum_x - DYNAMIC_MARGIN,
+        minimum_z - DYNAMIC_MARGIN,
+        maximum_x + DYNAMIC_MARGIN,
+        maximum_z + DYNAMIC_MARGIN,
+    )
+}
+
+/// The free-slot table the reconciled tenant stations occupy on any floor (#3684), computed
+/// against the real floor geometry — the structural columns, the planters, the glass rail, the
+/// main and Kata lifts, the stairwell and the authored zone band — and pinned by
+/// `every_dynamic_slot_is_clear_of_the_floor_fixtures`. A floor with more dynamic stations than
+/// slots reports the rest in [`FloorLayout::overflow`] instead of dropping them.
+pub const DYNAMIC_SLOTS: &[(f32, f32)] = &[
+    (-8.40, 3.70),
+    (-5.50, 3.70),
+    (-2.60, 3.70),
+    (0.30, 3.70),
+    (-11.30, 5.50),
+    (-8.40, 5.50),
+    (-2.60, 5.50),
+    (0.30, 5.50),
+    (-11.30, 7.30),
+    (-8.40, 7.30),
+    (-2.60, 7.30),
+    (0.30, 7.30),
+    (-8.40, 9.10),
+    (0.30, 9.10),
+    (6.10, 9.10),
+    (9.00, 9.10),
+    (-14.20, 10.90),
+    (-11.30, 10.90),
+    (-8.40, 10.90),
+    (-5.50, 10.90),
+    (-2.60, 10.90),
+    (0.30, 10.90),
+    (3.20, 10.90),
+    (6.10, 10.90),
+    (9.00, 10.90),
+    (11.90, 10.90),
+];
 
 /// The world point of one dynamic-station free slot on any floor, or `None` past the last
 /// slot. Slots are deterministic and identical on every storey; the authored layout never
 /// moves to make room for them.
 pub fn dynamic_slot(index: usize) -> Option<(f32, f32)> {
-    if index >= DYNAMIC_SLOTS {
-        return None;
-    }
-    let column = index % DYNAMIC_COLUMNS;
-    let row = index / DYNAMIC_COLUMNS;
-    Some((
-        DYNAMIC_X0 + column as f32 * DYNAMIC_DX,
-        DYNAMIC_Z0 + row as f32 * DYNAMIC_DZ,
-    ))
+    DYNAMIC_SLOTS.get(index).copied()
 }
 
 /// A zone's band on the floor.
@@ -73,11 +136,14 @@ pub struct RoomPoint {
     pub index: usize,
 }
 
-/// A floor's laid-out bands and points.
+/// A floor's laid-out bands, points and any dynamic stations beyond the slot capacity.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FloorLayout {
     pub bands: Vec<ZoneBand>,
     pub points: Vec<RoomPoint>,
+    /// Dynamic station room ids on the floor that had no free slot: reported, never silently
+    /// dropped.
+    pub overflow: Vec<String>,
 }
 
 /// Lays out one floor exactly as the mock's `mapFloor()` does for the authored rooms; the
@@ -141,23 +207,28 @@ pub fn map_floor(rooms: &[&Room]) -> FloorLayout {
         }
         start += width;
     }
+    let mut overflow = Vec::new();
     for (slot, room) in rooms
         .iter()
         .copied()
         .filter(|room| is_dynamic_room(room))
         .enumerate()
     {
-        let Some((x, z)) = dynamic_slot(slot) else {
-            break;
-        };
-        points.push(RoomPoint {
-            room: room.id.clone(),
-            x,
-            z,
-            index: authored.len() + slot,
-        });
+        match dynamic_slot(slot) {
+            Some((x, z)) => points.push(RoomPoint {
+                room: room.id.clone(),
+                x,
+                z,
+                index: authored.len() + slot,
+            }),
+            None => overflow.push(room.id.clone()),
+        }
     }
-    FloorLayout { bands, points }
+    FloorLayout {
+        bands,
+        points,
+        overflow,
+    }
 }
 
 #[cfg(test)]
@@ -233,40 +304,179 @@ mod tests {
         }
     }
 
+    type Rect = (f32, f32, f32, f32);
+
+    fn rects_overlap(a: Rect, b: Rect) -> bool {
+        a.0 < b.2 && b.0 < a.2 && a.1 < b.3 && b.1 < a.3
+    }
+
+    fn rect_point_distance(a: Rect, px: f32, pz: f32) -> f32 {
+        let dx = (a.0 - px).max(0.0).max(px - a.2);
+        let dz = (a.1 - pz).max(0.0).max(pz - a.3);
+        dx.hypot(dz)
+    }
+
     #[test]
-    fn every_dynamic_slot_sits_in_the_open_slab_clear_of_the_fixtures() {
-        let mut seen = Vec::new();
-        for index in 0..DYNAMIC_SLOTS {
-            let (x, z) = dynamic_slot(index).expect("a slot in the grid");
-            assert!(x >= SLAB_X && x <= SLAB_X + SLAB_W, "slot {index} x {x}");
-            assert!(z >= SLAB_Z && z <= SLAB_Z + SLAB_D, "slot {index} z {z}");
+    fn every_dynamic_slot_is_clear_of_the_floor_fixtures() {
+        use crate::model::collision::WALL_THICKNESS;
+        use crate::model::traversal::{
+            KATA_LIFT_X, LIFT_BACK, LIFT_DOOR, LIFT_WIDTH, LIFT_X, STAIR_BOTTOM, STAIR_LEFT,
+            STAIR_RIGHT, STAIR_TOP,
+        };
+
+        let lift_jamb = 0.12;
+        let lift_front = LIFT_DOOR + DYNAMIC_MARGIN;
+        let lifts: [(&str, Rect); 2] = [
+            (
+                "main lift",
+                (
+                    LIFT_X - LIFT_WIDTH / 2.0 - lift_jamb,
+                    LIFT_BACK,
+                    LIFT_X + LIFT_WIDTH / 2.0 + lift_jamb,
+                    lift_front,
+                ),
+            ),
+            (
+                "Kata lift",
+                (
+                    KATA_LIFT_X - LIFT_WIDTH / 2.0 - lift_jamb,
+                    LIFT_BACK,
+                    KATA_LIFT_X + LIFT_WIDTH / 2.0 + lift_jamb,
+                    lift_front,
+                ),
+            ),
+        ];
+        let stairs: Rect = (
+            STAIR_LEFT - 0.12,
+            STAIR_BOTTOM,
+            STAIR_RIGHT + 0.12,
+            STAIR_TOP + 0.15,
+        );
+        let column_half = COLUMN_SOLID.max(COLUMN_CLEARANCE) / 2.0;
+        let inner_x_min = SLAB_X + WALL_THICKNESS;
+        let inner_x_max = SLAB_X + SLAB_W - WALL_THICKNESS;
+        let inner_z_min = SLAB_Z + WALL_THICKNESS;
+        let glass_rail = GLASS_Z - GLASS_RAIL_DEPTH / 2.0;
+        let authored_clear_z = BAND_Z + BAND_D + 1.4;
+        let planter_clear = PLANTER_SOLID / 2.0 + PLANTER_CLEARANCE;
+
+        assert_eq!(DYNAMIC_SLOTS.len(), 26, "the verified free-slot capacity");
+        for (index, &(x, z)) in DYNAMIC_SLOTS.iter().enumerate() {
+            assert_eq!(
+                dynamic_slot(index),
+                Some((x, z)),
+                "slot {index} is reachable by index"
+            );
+            let footprint = dynamic_footprint(x, z);
             assert!(
-                z > BAND_Z + BAND_D + 0.5,
-                "slot {index} clears the zone bands"
+                footprint.0 >= inner_x_min && footprint.2 <= inner_x_max,
+                "slot {index} at ({x}, {z}) crosses the west or east wall"
             );
             assert!(
-                !crate::model::traversal::stairwell().contains(x, z),
-                "slot {index} avoids the stairs"
+                footprint.1 >= inner_z_min,
+                "slot {index} at ({x}, {z}) crosses the north wall"
             );
             assert!(
-                !crate::model::traversal::Shaft::ALL
-                    .into_iter()
-                    .any(|shaft| shaft.inside_lift(x, z) || shaft.near_lift(x, z)),
-                "slot {index} avoids the lifts"
+                footprint.3 <= glass_rail,
+                "slot {index} at ({x}, {z}) reaches the glass rail ({GLASS_Z})"
             );
-            for (px, pz) in [(-13.4_f32, 6.4_f32), (-5.4, 6.4), (5.4, 6.4), (13.4, 6.4)] {
+            assert!(
+                footprint.1 >= authored_clear_z,
+                "slot {index} at ({x}, {z}) intrudes on the authored zone band"
+            );
+            for (name, lift) in lifts {
                 assert!(
-                    (x - px).hypot(z - pz) > 1.2,
-                    "slot {index} avoids the planter at ({px}, {pz})"
+                    !rects_overlap(footprint, lift),
+                    "slot {index} at ({x}, {z}) overlaps the {name}"
                 );
             }
             assert!(
-                !seen.contains(&(x.to_bits(), z.to_bits())),
-                "slot {index} is distinct"
+                !rects_overlap(footprint, stairs),
+                "slot {index} at ({x}, {z}) overlaps the stairwell"
             );
-            seen.push((x.to_bits(), z.to_bits()));
+            for column in COLUMN_XS {
+                let column_rect: Rect = (
+                    column - column_half,
+                    COLUMN_Z - column_half,
+                    column + column_half,
+                    COLUMN_Z + column_half,
+                );
+                assert!(
+                    !rects_overlap(footprint, column_rect),
+                    "slot {index} at ({x}, {z}) overlaps the column at x={column}"
+                );
+            }
+            for (px, pz) in PLANTERS {
+                assert!(
+                    rect_point_distance(footprint, px, pz) >= planter_clear,
+                    "slot {index} at ({x}, {z}) crowds the planter at ({px}, {pz})"
+                );
+            }
+            for (earlier, &(ex, ez)) in DYNAMIC_SLOTS.iter().enumerate().take(index) {
+                assert!(
+                    !rects_overlap(footprint, dynamic_footprint(ex, ez)),
+                    "slot {index} at ({x}, {z}) overlaps slot {earlier} at ({ex}, {ez})"
+                );
+            }
         }
-        assert!(dynamic_slot(DYNAMIC_SLOTS).is_none());
+        assert!(dynamic_slot(DYNAMIC_SLOTS.len()).is_none());
+    }
+
+    #[test]
+    fn a_floor_past_the_slot_capacity_reports_its_unplaced_stations() {
+        let items: Vec<serde_json::Value> = (0..30)
+            .map(|i| {
+                serde_json::json!({
+                    "id": format!("p{i:02}"),
+                    "key": format!("P{i}"),
+                    "name": format!("Project {i}"),
+                    "status": "active"
+                })
+            })
+            .collect();
+        let mut population = crate::model::population::Population::new();
+        population.apply(&crate::model::population::RecordReads {
+            projects: Some(serde_json::json!({"items": items})),
+            ..Default::default()
+        });
+        let mut building = Building::load();
+        assert!(population.apply_to_building(&mut building));
+        let plan = crate::building::plan_floor(&building, 4).expect("the O2 floor plans");
+        let placed: Vec<&str> = plan
+            .stations
+            .iter()
+            .filter(|station| station.room.starts_with("project:"))
+            .map(|station| station.room.as_str())
+            .collect();
+        assert_eq!(placed.len(), DYNAMIC_SLOTS.len(), "every slot is used");
+        assert_eq!(
+            plan.stations.len(),
+            10 + DYNAMIC_SLOTS.len(),
+            "the ten authored O2 rooms stay plus the placed stations"
+        );
+        assert_eq!(
+            plan.overflow.len(),
+            30 - DYNAMIC_SLOTS.len(),
+            "past the capacity the remaining stations are reported, not dropped"
+        );
+        let mut reported: Vec<&str> = placed
+            .iter()
+            .copied()
+            .chain(plan.overflow.iter().map(String::as_str))
+            .collect();
+        reported.sort_unstable();
+        let mut expected: Vec<String> = (0..30).map(|i| format!("project:p{i:02}")).collect();
+        expected.sort_unstable();
+        assert_eq!(
+            reported,
+            expected.iter().map(String::as_str).collect::<Vec<_>>(),
+            "every dynamic room is placed or reported in overflow exactly once"
+        );
+        assert_eq!(
+            building.rooms_on(4).len(),
+            10 + 30,
+            "the directory still lists every room on the floor"
+        );
     }
 
     #[test]
@@ -308,5 +518,6 @@ mod tests {
         let dynamic = &layout.points[17];
         assert_eq!(dynamic.room, "work-package:c1");
         assert_eq!((dynamic.x, dynamic.z), dynamic_slot(0).unwrap());
+        assert!(layout.overflow.is_empty());
     }
 }
