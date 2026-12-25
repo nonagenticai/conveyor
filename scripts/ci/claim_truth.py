@@ -25,6 +25,14 @@ A project claim is `PROVEN` / `built` only when ALL of the following hold:
 4. **closure gate decided by a distinct approver** — the project has an approved `closure`
    gate whose latest approved row carries an `approve` decision by an approver other than the
    gate's requester (or taker), targeting this project when the gate records a target.
+5. **behavioural receipt at the snapshot commit** (2026-12-25 remediation U3.3) — the receipt
+   carries at least one behavioural check (a command receipt with exit 0 at the receipt's
+   snapshot commit, a scenario run keyed by `@verify` id, a live probe receipt, or CI at the
+   merge SHA); snapshot/file-shape checks alone prove only the record's shape. A receipt is
+   fresh only at the installed snapshot `git_sha`; an older receipt is stale, not green.
+6. **scenario runs** — every scenario declared by the project's work package specs has a
+   succeeded run in the snapshot's `work.json` whose `scenario_keys` carry its `@verify` id (or
+   scenario key).
 
 A manifest `[[check]]` with `check = "project"` and `status = "closed"` proves the row status
 only: it is never a substitute for conditions 2–4. A closed row whose `meta.measured_status`
@@ -40,6 +48,7 @@ import importlib.util
 import json
 import pathlib
 import re
+import tomllib
 from typing import Any, Callable, NamedTuple
 
 
@@ -468,6 +477,7 @@ def project_claim_problems(
     project_row: dict | None = None,
     seed_row: dict | None = None,
     require_manifest: bool = False,
+    include_closure: bool = True,
 ) -> list[str]:
     """Every reason the project claim is not PROVEN/built, in reporting order."""
     problems: list[str] = []
@@ -495,15 +505,16 @@ def project_claim_problems(
         seed_problem = project_row_problem(seed_row, label="the seed project row")
         if seed_problem:
             problems.append(seed_problem)
-    problems.extend(
-        closure_truth_problems(
-            project_row=project_row,
-            closure_reviews=closure_reviews,
-            approvals=approvals,
-            decisions=decisions,
-            project_id=project_id,
+    if include_closure:
+        problems.extend(
+            closure_truth_problems(
+                project_row=project_row,
+                closure_reviews=closure_reviews,
+                approvals=approvals,
+                decisions=decisions,
+                project_id=project_id,
+            )
         )
-    )
     return problems
 
 
@@ -582,6 +593,372 @@ def receipt_problem(
     if age > window:
         return f"the acceptance receipt is {age} days old (window {window}); re-probe"
     return None
+
+
+# --------------------------------------------------------- behavioural proof (remediation U3.3)
+
+# A check that proves behaviour rather than the shape of the record. A `command` check is a
+# command receipt at the receipt's snapshot commit; the others name a scenario run keyed by
+# `@verify` id, a live probe receipt, or CI at the merge SHA.
+BEHAVIOURAL_CHECK_KINDS = (
+    "command",
+    "scenario",
+    "scenario_run",
+    "live_probe",
+    "probe",
+    "ci_evidence_pin",
+    "ci",
+    "scope_coverage",
+)
+# File-existence / file-shape checks prove a file, never the behaviour a claim asserts.
+FILE_SHAPE_CHECK_KINDS = (
+    "file",
+    "files",
+    "file_exists",
+    "file_existence",
+    "file_shape",
+    "shape",
+    "exists",
+)
+HEX40 = re.compile(r"^[0-9a-f]{40}$")
+HEX64 = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _check_kind(check: dict) -> str:
+    return str(check.get("kind") or check.get("check") or "").strip().lower()
+
+
+def _check_field(check: dict, name: str) -> object:
+    if name in check:
+        return check.get(name)
+    detail = check.get("detail")
+    if isinstance(detail, dict):
+        return detail.get(name)
+    return None
+
+
+def behavioural_check_problem(check: object) -> str | None:
+    """Why one receipt check proves no behaviour, or None when it does.
+
+    A `command` check is behavioural only with `result == pass` and `exit == 0` — a command
+    receipt at the commit. A `scenario`/`scenario_run`, `live_probe`/`probe`, `ci_evidence_pin`
+    or `ci` check is behavioural with `result == pass`; a `ci` check, when it names a head/commit
+    or run id, must carry its 40-hex commit and a passing conclusion.
+    """
+    if not isinstance(check, dict):
+        return "a check is not an object"
+    kind = _check_kind(check)
+    identifier = str(check.get("id") or "?")
+    if kind in FILE_SHAPE_CHECK_KINDS:
+        return (
+            f"check {identifier} is a file-shape/file-existence check; file existence proves "
+            "a file, not the behaviour the claim asserts"
+        )
+    if kind not in BEHAVIOURAL_CHECK_KINDS:
+        return f"check {identifier} is {kind or 'untyped'}, not a behavioural check"
+    if str(check.get("result")) != "pass":
+        return f"behavioural check {identifier} did not pass (result {check.get('result')!r})"
+    if kind == "command":
+        if not str(check.get("command") or "").strip():
+            return f"command check {identifier} names no command"
+        exit_code = check.get("exit")
+        if exit_code != 0:
+            return f"command check {identifier} exited {exit_code!r}, not 0"
+        return None
+    if kind in ("ci", "ci_evidence_pin"):
+        commit = str(_check_field(check, "head_sha") or _check_field(check, "commit") or "")
+        run_id = str(_check_field(check, "run_id") or "")
+        if commit or run_id:
+            if not HEX40.match(commit):
+                return (
+                    f"CI check {identifier} names no 40-hex merge SHA "
+                    f"(got {commit or None!r})"
+                )
+            if not run_id:
+                return f"CI check {identifier} names no run id"
+            conclusion = str(
+                _check_field(check, "conclusion") or _check_field(check, "verdict") or "success"
+            ).lower()
+            if conclusion not in ("success", "passed", "pass"):
+                return f"CI check {identifier} conclusion is {conclusion!r}, not success"
+        exit_code = check.get("exit")
+        if exit_code is not None and exit_code != 0:
+            return f"CI check {identifier} exited {exit_code!r}, not 0"
+        return None
+    return None
+
+
+def receipt_behaviour_problems(
+    receipt: object, snapshot_sha: str | None = None
+) -> list[str]:
+    """Why a receipt proves no behaviour or is stale, or [] when it is behavioural proof.
+
+    Reads the checks only: a receipt must carry at least one behavioural check, may not rely on
+    a file-shape/file-existence check, and must name the installed snapshot's `git_sha` when a
+    snapshot is installed (an older receipt is stale, not green).
+    """
+    if not isinstance(receipt, dict):
+        return ["the acceptance receipt is not a JSON object"]
+    problems: list[str] = []
+    checks = [check for check in (receipt.get("checks") or []) if isinstance(check, dict)]
+    shape_checks = [check for check in checks if _check_kind(check) in FILE_SHAPE_CHECK_KINDS]
+    if shape_checks:
+        first = str(shape_checks[0].get("id") or shape_checks[0].get("check") or "?")
+        problems.append(
+            f"the receipt check {first} is a file-shape/file-existence check; a file's "
+            "existence proves a file, not the behaviour a claim asserts"
+        )
+    behavioural = []
+    for check in checks:
+        if _check_kind(check) not in BEHAVIOURAL_CHECK_KINDS:
+            continue
+        problem = behavioural_check_problem(check)
+        if problem is None:
+            behavioural.append(check)
+        else:
+            problems.append(problem)
+    if not behavioural:
+        problems.append(
+            "the acceptance receipt carries no behavioural check (a scenario run keyed by "
+            "@verify, a live probe receipt, a command receipt at the commit, or CI at the merge "
+            "SHA); snapshot/file-shape checks prove only the record's shape"
+        )
+    if snapshot_sha:
+        snapshot = receipt.get("snapshot")
+        recorded = snapshot.get("git_sha") if isinstance(snapshot, dict) else None
+        if recorded != snapshot_sha:
+            problems.append(
+                f"the acceptance receipt is stale: it names snapshot {recorded or 'none'}, the "
+                f"installed snapshot is {snapshot_sha}; a receipt proves only at the snapshot "
+                "git_sha"
+            )
+    return problems
+
+
+def snapshot_git_sha(root: pathlib.Path) -> str | None:
+    """The installed design-pack snapshot's git_sha, or None when no snapshot is installed."""
+    path = root / "docs" / "design" / "data" / "manifest.json"
+    if not path.is_file():
+        return None
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return None
+    sha = document.get("git_sha") if isinstance(document, dict) else None
+    return str(sha) if isinstance(sha, str) and sha else None
+
+
+def _load_snapshot_work(root: pathlib.Path) -> dict:
+    path = root / "docs" / "design" / "data" / "work.json"
+    if not path.is_file():
+        return {}
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return {}
+    return document if isinstance(document, dict) else {}
+
+
+def project_scenario_plan(root: pathlib.Path, key: str) -> list[dict]:
+    """Every scenario the project's work package specs declare: {card_id, key, verify}.
+
+    A card belongs to the project through its board (`boards[].project_id`). The spec is the
+    card's `spec` (or `work_package_spec`): parsed `scenarios` carry `key` (the scenario-name
+    slug) and `verify` (the `@verify` id); when only the `feature` text is published, each
+    `@verify=<id>` tag names a scenario. Cards with no spec declare no scenario.
+    """
+    work = _load_snapshot_work(root)
+    project_row = load_project_row(root, key)
+    project_id = str(project_row.get("id")) if isinstance(project_row, dict) and project_row.get("id") else None
+    if not project_id:
+        return []
+    boards = {
+        str(board.get("id"))
+        for board in work.get("boards", [])
+        if isinstance(board, dict) and str(board.get("project_id") or "") == project_id
+    }
+    if not boards:
+        return []
+    plan: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    for card in work.get("cards", []):
+        if not isinstance(card, dict) or str(card.get("board_id") or "") not in boards:
+            continue
+        spec = card.get("spec") or card.get("work_package_spec")
+        if not isinstance(spec, dict):
+            continue
+        card_id = str(card.get("id") or "")
+        scenarios = spec.get("scenarios")
+        if isinstance(scenarios, list) and scenarios:
+            for scenario in scenarios:
+                if not isinstance(scenario, dict):
+                    continue
+                scenario_key = str(scenario.get("key") or "").strip()
+                verify = str(scenario.get("verify") or "").strip()
+                if not scenario_key and not verify:
+                    continue
+                marker = (card_id, verify or scenario_key)
+                if marker in seen:
+                    continue
+                seen.add(marker)
+                plan.append({"card_id": card_id, "key": scenario_key, "verify": verify})
+            continue
+        feature = str(spec.get("feature") or "")
+        for verify in re.findall(r"@verify=([A-Za-z0-9._:/-]+)", feature):
+            marker = (card_id, verify)
+            if marker in seen:
+                continue
+            seen.add(marker)
+            plan.append({"card_id": card_id, "key": dry_slug(verify), "verify": verify})
+    return plan
+
+
+def dry_slug(text: str) -> str:
+    """The lower-case hyphen slug style scenario keys use, for a tag-only feature."""
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def project_scenario_runs(root: pathlib.Path, key: str) -> dict[str, list[dict]]:
+    """The project's runs/steps carrying a scenario key, keyed by each declared key/id.
+
+    A succeeded run (or succeeded run_step of a run of this project) whose `scenario_keys`
+    carry the scenario key or its `@verify` id proves that scenario ran. Cancelled and failed
+    attempts are returned with their status so the reason can name them, never counted.
+    """
+    work = _load_snapshot_work(root)
+    project_row = load_project_row(root, key)
+    project_id = str(project_row.get("id")) if isinstance(project_row, dict) and project_row.get("id") else None
+    if not project_id:
+        return {}
+    runs_by_id = {
+        str(run.get("id")): run
+        for run in work.get("runs", [])
+        if isinstance(run, dict) and run.get("id")
+    }
+    outcomes: dict[str, list[dict]] = {}
+    for run in runs_by_id.values():
+        if str(run.get("project_id") or "") != project_id:
+            continue
+        keys = [str(item) for item in (run.get("scenario_keys") or []) if str(item).strip()]
+        if not keys:
+            continue
+        record = {
+            "run_id": str(run.get("id")),
+            "status": str(run.get("status") or ""),
+            "source": "run",
+        }
+        for scenario_key in keys:
+            outcomes.setdefault(scenario_key, []).append(record)
+    for step in work.get("run_steps", []):
+        if not isinstance(step, dict):
+            continue
+        run = runs_by_id.get(str(step.get("run_id") or ""))
+        if not run or str(run.get("project_id") or "") != project_id:
+            continue
+        keys = [str(item) for item in (step.get("scenario_keys") or []) if str(item).strip()]
+        if not keys:
+            continue
+        record = {
+            "run_id": str(step.get("run_id")),
+            "step_id": str(step.get("id") or ""),
+            "status": str(step.get("status") or ""),
+            "source": "run_step",
+        }
+        for scenario_key in keys:
+            outcomes.setdefault(scenario_key, []).append(record)
+    return outcomes
+
+
+def project_scenario_run_problems(root: pathlib.Path, key: str) -> list[str]:
+    """Every declared work-package scenario of the project without a succeeded scenario run."""
+    plan = project_scenario_plan(root, key)
+    if not plan:
+        return []
+    outcomes = project_scenario_runs(root, key)
+    problems: list[str] = []
+    for scenario in plan:
+        names = [name for name in (scenario.get("verify"), scenario.get("key")) if name]
+        records = [record for name in names for record in outcomes.get(name, [])]
+        if any(record.get("status") == "succeeded" for record in records):
+            continue
+        label = scenario.get("verify") or scenario.get("key")
+        card_id = scenario.get("card_id") or "?"
+        if records:
+            statuses = sorted({record.get("status") or "unknown" for record in records})
+            problems.append(
+                f"the work package scenario {label!r} (card {card_id}) has no succeeded scenario "
+                f"run keyed by its @verify id; recorded attempts are {', '.join(statuses)}"
+            )
+        else:
+            problems.append(
+                f"the work package scenario {label!r} (card {card_id}) has no succeeded scenario "
+                "run keyed by its @verify id"
+            )
+    return problems
+
+
+def project_proof_problems(
+    root: pathlib.Path,
+    key: str,
+    receipt: object,
+    now: dt.datetime,
+    window: int,
+) -> list[str]:
+    """Every reason a project claim is not PROVEN under the corrected receipt rule.
+
+    The receipt must be green (`receipt_problem`), behavioural (at least one command receipt,
+    scenario run, live probe or CI check at the merge SHA) and fresh at the installed snapshot
+    `git_sha`; the manifest must declare no open acceptance; closure truth must hold when the
+    snapshot's outputs index is installed; and every declared scenario must have a succeeded
+    scenario run keyed by its `@verify` id.
+    """
+    problems: list[str] = []
+    basic = receipt_problem(receipt, key, now, window)
+    if basic:
+        problems.append(basic)
+    problems.extend(receipt_behaviour_problems(receipt, snapshot_git_sha(root)))
+    manifest: dict | None = None
+    manifest_problem: str | None = None
+    manifest_path = root / "acceptance" / "programme" / f"{key}.toml"
+    if manifest_path.is_file():
+        try:
+            manifest = tomllib.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
+            manifest_problem = f"the acceptance manifest is unreadable: {error}"
+    # The live snapshot's project row and closure record are gate inputs only when the pack is
+    # installed: a bare checkout carries the frozen seed (older statuses) and no outputs index,
+    # so the probe cannot judge status-pin or closure truth there and must not misread them.
+    snapshot_installed = (
+        root / "docs" / "design" / "data" / "programme.json"
+    ).is_file()
+    project_row = load_project_row(root, key) if snapshot_installed else None
+    seed_row = load_seed_row(root, key) if snapshot_installed else None
+    project_id = (
+        str(project_row.get("id"))
+        if isinstance(project_row, dict) and project_row.get("id")
+        else None
+    )
+    approvals, decisions = load_work_records(root)
+    reviews = load_closure_reviews(root, key, project_id)
+    closure_available = snapshot_installed and (
+        root / "docs" / "design" / "docs" / "outputs.js"
+    ).is_file()
+    problems.extend(
+        project_claim_problems(
+            manifest=manifest,
+            receipt_problem=manifest_problem,
+            closure_reviews=reviews,
+            approvals=approvals,
+            decisions=decisions,
+            project_id=project_id,
+            project_row=project_row,
+            seed_row=seed_row,
+            require_manifest=manifest is None and manifest_problem is None,
+            include_closure=closure_available,
+        )
+    )
+    problems.extend(project_scenario_run_problems(root, key))
+    return problems
 
 
 # --------------------------------------------------------------------------- readers

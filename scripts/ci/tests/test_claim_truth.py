@@ -141,7 +141,17 @@ def write_receipt(
                 "description": "the fixture project row",
                 "result": check_result,
                 "detail": "project row",
-            }
+            },
+            {
+                "id": f"{key}-gate",
+                "kind": "command",
+                "severity": "P0",
+                "description": "the fixture behavioural gate",
+                "command": "true",
+                "exit": 0,
+                "result": "pass",
+                "detail": "exit 0",
+            },
         ],
         "failures": failures or [],
         "warnings": [],
