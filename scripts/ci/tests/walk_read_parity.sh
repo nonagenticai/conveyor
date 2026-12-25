@@ -46,6 +46,14 @@ EXEMPT = {
         "/settings/inference redirects to /settings/services; approval_policies.list is read on /organisation and /approvals",
     ("/knowledge", "capabilities.list"):
         "the Sources & retrieval screen (sources.rs) reads capabilities.list; /knowledge mounts it in the #2670 workbench",
+    ("/board/:board_id", "boards.get"):
+        "the game's Board flow panel reads boards.get lanes (wip_limit, card_count); the console BoardScreen reads the same lanes through GET /api/boards/:id",
+    ("/board/:board_id", "metrics.flow"):
+        "the game's Board flow summary reads metrics.flow; the console board screen has no flow panel",
+    ("/board/:board_id", "coach.list"):
+        "the game's Board flow panel reads the board's coach queue items; the console coach queue lives on /improve",
+    ("/board/:board_id", "messages.list"):
+        "the game's Board flow panel reads the board's collaboration threads; the console messages.list lives on the meetings screen",
 }
 
 registry = set(json.load(open("docs/design/data/actions.json"))["actions"])

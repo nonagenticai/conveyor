@@ -705,6 +705,11 @@ fn spawn(
         if spec.write.is_some() {
             spawn_write(commands, root, tokens, spec, forms, preserved);
         }
+        if spec.path == "/board/:board_id" {
+            // The board flow panel (#3676 BGG.22–23): lane WIP policy, flow and blocked
+            // summaries, the board's coach queue and collaboration threads.
+            super::board_flow::spawn(commands, root, tokens);
+        }
     }
 
     if spec.console {

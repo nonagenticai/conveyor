@@ -2,6 +2,40 @@
 
 Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI changes in this branch. The review follows the controls in [game.html](../../../design/game.html), their behavior in [game.js](../../../design/game.js), and the [Gemba Walk specification](../../../design/GEMBA-WALK-SPEC.md). The mock's IndexedDB records and local mutations illustrate workflows. A production equivalent needs an authenticated tenant and the relevant action grants.
 
+## Kanban board flow · 2026-12-25
+
+The Board screen at `/board/:board_id` now carries a **Board flow** panel beside its lanes and
+cards, reading `boards.get`, `metrics.flow`, `coach.list` and `messages.list` beside the board and
+cards GETs:
+
+- [The board flow model](../../../../crates/walk-game/src/model/board_flow.rs) parses each lane's
+  server `wip_limit` against its `card_count` (a lane without a limit says `no WIP limit`), the
+  flow summary from `metrics.flow` (WIP, throughput, blocked and lead times, flow efficiency,
+  rework and every figure the server reports unavailable with its reason; a null figure is
+  `not computed`, never zero), the blocked cards on the board (a card carrying a checklist task
+  whose server `status` is `blocked`, with its blocker), the board's coach queue items (the
+  `coach.list` rows whose interrupted or coach card is on the board, with state, triage class and
+  remedy class), and the board's collaboration threads (`messages.list` threads whose subject is a
+  board card).
+- [The board flow panel](../../../../crates/walk-game/src/destinations/board_flow.rs) draws each
+  section loading, denied, empty or the server's refusal verbatim; a denied or failed read never
+  hides the granted sections and the board's lanes and cards stay usable. Each coach item carries
+  an **Open in Improve** button that opens `/improve`.
+- The fixture check in
+  [board_flow.world.spec.ts](../../../../crates/walk-game/e2e/board_flow.world.spec.ts) drives
+  the WIP policy rows, flow and blocked summaries, the coach queue with its Improve link, the
+  collaboration threads, a refused coach read shown verbatim and an ungranted read shown denied.
+
+**Still open** The local API returns 502, so live tenant boards, flow metrics and coach queues
+remain unverified. `coach.list` carries no board or project filter, so the panel scopes items to
+the board by the cards page's own ids; there is no tenant-wide board collaboration read, so the
+panel reads the `messages.list` threads whose subject is a board card.
+
+**Contract notes** Lane `wip_limit` and `card_count` are read from `boards.get`; changing a limit
+stays on the existing lane `lists.update` action (out of scope for this read-only panel).
+`metrics.predictability` and `metrics.threshold_get` exist but the acceptance scenario asks for
+the throughput and blocked summaries from `metrics.flow`, so they are not read here.
+
 ## Shared player conversation · 2026-12-24
 
 The HUD now offers a **Messages** button when the tenant grants `messages.list`. It opens a
@@ -548,7 +582,7 @@ The mock's wall selector has ten entries with tabs and scope selection. Bevy has
 | Cross-wall navigation | The mock has a common switcher, scope picker and related record links for Architecture, Portfolio, Programme, Kanban, Project, Coach, Kata, Council, Runtime and Strategy. Each station opens its primary destination and offers related workspaces through Tools. There is no common wall view that carries the project, programme, meeting or work-package scope across those destinations. |
 | Architecture | Bevy has architecture, ADM, requirements and models destinations. The mock's phase overview, artefact repository, contracts and waivers, organisation context and related records are grouped in one wall. Verify each register and connect these surfaces through the Architecture Board and the EA desk. |
 | Portfolio and programme | Bevy exposes portfolio, programme, benefits, tranche and planning data and actions. The mock combines the investment queue, budget/capacity summary, delivery timeline, stakeholders and scoped organisation/RACI in a dashboard. Bevy does not have the same integrated timeline and role-context view. |
-| Kanban and coaching | Bevy has a board with card actions and a separate coach queue. The mock co-locates project selection, WIP and flow policy, throughput/blocked summaries and collaboration. Check lane policy and limits against the server contract, then connect these views to the selected board and its coach. |
+| Kanban and coaching | The Board screen at `/board/:board_id` carries a Board flow panel beside its lanes and cards: each lane's server `wip_limit` against its `card_count` (a lane without a limit says so), the flow summary from `metrics.flow` and the blocked cards (blocked checklist tasks), the board's coach queue items with an **Open in Improve** button, and the board's collaboration threads; a denied or refused read stays honest and the board stays usable. Changing a lane limit remains on `lists.update`; live tenant boards, metrics and coach queues are unverified (local API 502). |
 | Project workspace | Bevy has project WBS, baseline, register and change actions. The mock's project wall brings these together with a Gantt-style timeline, scenario/evidence rollup, done-without-proof state, closure and scoped organisation. Bevy does not expose that combined delivery/evidence view. |
 | Work-package room and intake | The seeded O1 work-package stations open their package's gallery: the screen shows the user story, acceptance scenarios, INVEST readiness, per-scenario evidence and live record links from the existing reads, and a station without a resolvable package degrades to the projects catalogue. Intake-to-review writes (artifacts, delegation and closure) remain with the card and board screens. | Verify live tenant work-package specs and record links; the local API returns 502. |
 | HR staffing | The mock walks an HR request through research, candidate review and acquisition, then adds a staffed position in the building. Bevy has organisation, role, position, job and agent screens. There is no equivalent staffing-case lifecycle linked to a new in-world desk. Preserve server grants and the separation between player viewpoint and hiring authority. |
