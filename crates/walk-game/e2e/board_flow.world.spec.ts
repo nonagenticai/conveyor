@@ -3,10 +3,10 @@ import { t } from "./timeouts";
 
 // #3676 — the Board flow panel on `/board/:board_id`:
 //
-//   @verify=BGG.22 lane WIP policy (wip_limit against card_count, no invented limit), flow
-//                  summary from metrics.flow and blocked cards
-//   @verify=BGG.23 the board's coach queue items, an item opens /improve, and a denied or
-//                  refused read is shown honestly while the board stays usable
+//   BGG.22 — lane WIP policy (wip_limit against card_count, no invented limit), flow
+//            summary from metrics.flow and blocked cards
+//   BGG.23 — the board's coach queue items, an item opens /improve, and a denied or
+//            refused read is shown honestly while the board stays usable
 //
 // The board and cards reads are the section's two GETs; the panel reads boards.get,
 // metrics.flow, coach.list and messages.list through the action mock. The spec drives keyed
