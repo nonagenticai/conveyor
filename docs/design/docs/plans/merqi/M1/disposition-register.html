@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M1 — disposition register · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M1/disposition-register.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m1--disposition-register">M1 — disposition register</h1>
+<p>One disposition per inventory row in <code>docs/plans/merqi/M1/capability-inventory.md</code>. The taxonomy is <code>M0/analysis-plan.md</code> §2.3: <strong>keep</strong> (real, used, serves the objective), <strong>refactor</strong> (real and needed, wrong shape), <strong>drop</strong> (hallucinated, broken, unwanted or duplicated), <strong>reuse</strong> (already in conveyor or an external dependency), <strong>unknown</strong> (not enough evidence).</p>
+<p>A <code>drop</code> means <em>not carried into conveyor</em>; D4 leaves the running old systems untouched. Every drop names a row in <code>docs/plans/merqi/M1/drop-register.md</code> whose <code>signature</code> is <code>pending</code>. No session signs the register; the owner signs.</p>
+<h2 id="1-register-107-rows">1. Register (107 rows)</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Disposition</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CI-A01</td>
+<td>keep</td>
+<td>registered action; applied by 1 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A02</td>
+<td>keep</td>
+<td>registered action; applied by 5 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A03</td>
+<td>keep</td>
+<td>registered action; applied by 1 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A04</td>
+<td>keep</td>
+<td>registered action; applied by 2 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A05</td>
+<td>keep</td>
+<td>registered action; applied by 1 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A06</td>
+<td>keep</td>
+<td>registered action; applied by 1 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A07</td>
+<td>keep</td>
+<td>registered action; applied by 7 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A08</td>
+<td>keep</td>
+<td>registered action; applied by 6 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A09</td>
+<td>keep</td>
+<td>registered action; applied by 1 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A10</td>
+<td>keep</td>
+<td>registered action; applied by 1 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A11</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A12</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A13</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A14</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A15</td>
+<td>keep</td>
+<td>registered action; applied by 7 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A16</td>
+<td>keep</td>
+<td>registered action; applied by 1 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A17</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A18</td>
+<td>keep</td>
+<td>registered action; applied by 2 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A19</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A20</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A21</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A22</td>
+<td>keep</td>
+<td>registered action; applied by 1 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A23</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A24</td>
+<td>keep</td>
+<td>registered action; applied by 1 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A25</td>
+<td>keep</td>
+<td>registered action; applied by 4 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A26</td>
+<td>keep</td>
+<td>registered action; applied by 2 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A27</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A28</td>
+<td>keep</td>
+<td>registered action; applied by 1 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A29</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A30</td>
+<td>keep</td>
+<td>registered action; applied by 4 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A31</td>
+<td>keep</td>
+<td>registered action; applied by 2 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A32</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A33</td>
+<td>keep</td>
+<td>registered action; applied by 2 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A34</td>
+<td>keep</td>
+<td>registered action; applied by 5 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A35</td>
+<td>keep</td>
+<td>registered action; applied by 4 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A36</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A37</td>
+<td>keep</td>
+<td>registered action; applied by 1 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A38</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A39</td>
+<td>keep</td>
+<td>registered action; applied by 3 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-A40</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A41</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A42</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A43</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A44</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A45</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A46</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A47</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A48</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A49</td>
+<td>keep</td>
+<td>registered action; no blueprint phase binds it</td>
+</tr>
+<tr>
+<td>CI-A50</td>
+<td>keep</td>
+<td>registered action; applied by 1 blueprint phase(s)</td>
+</tr>
+<tr>
+<td>CI-B01</td>
+<td>keep</td>
+<td>committed blueprint; every phase names a registered action (unresolved ledger empty)</td>
+</tr>
+<tr>
+<td>CI-B02</td>
+<td>keep</td>
+<td>committed blueprint; every phase names a registered action (unresolved ledger empty)</td>
+</tr>
+<tr>
+<td>CI-B03</td>
+<td>keep</td>
+<td>committed blueprint; every phase names a registered action (unresolved ledger empty)</td>
+</tr>
+<tr>
+<td>CI-B04</td>
+<td>keep</td>
+<td>committed blueprint; every phase names a registered action (unresolved ledger empty)</td>
+</tr>
+<tr>
+<td>CI-B05</td>
+<td>keep</td>
+<td>committed blueprint; every phase names a registered action (unresolved ledger empty)</td>
+</tr>
+<tr>
+<td>CI-B06</td>
+<td>keep</td>
+<td>committed blueprint; every phase names a registered action (unresolved ledger empty)</td>
+</tr>
+<tr>
+<td>CI-B07</td>
+<td>keep</td>
+<td>committed blueprint; every phase names a registered action (unresolved ledger empty)</td>
+</tr>
+<tr>
+<td>CI-B08</td>
+<td>keep</td>
+<td>committed blueprint; every phase names a registered action (unresolved ledger empty)</td>
+</tr>
+<tr>
+<td>CI-B09</td>
+<td>keep</td>
+<td>committed blueprint; every phase names a registered action (unresolved ledger empty)</td>
+</tr>
+<tr>
+<td>CI-B10</td>
+<td>keep</td>
+<td>committed blueprint; every phase names a registered action (unresolved ledger empty)</td>
+</tr>
+<tr>
+<td>CI-B11</td>
+<td>keep</td>
+<td>committed blueprint; every phase names a registered action (unresolved ledger empty)</td>
+</tr>
+<tr>
+<td>CI-B12</td>
+<td>keep</td>
+<td>committed blueprint; every phase names a registered action (unresolved ledger empty)</td>
+</tr>
+<tr>
+<td>CI-B13</td>
+<td>keep</td>
+<td>committed blueprint; every phase names a registered action (unresolved ledger empty)</td>
+</tr>
+<tr>
+<td>CI-B14</td>
+<td>keep</td>
+<td>committed blueprint; every phase names a registered action (unresolved ledger empty)</td>
+</tr>
+<tr>
+<td>CI-B15</td>
+<td>keep</td>
+<td>committed blueprint; every phase names a registered action (unresolved ledger empty)</td>
+</tr>
+<tr>
+<td>CI-B16</td>
+<td>keep</td>
+<td>committed blueprint; every phase names a registered action (unresolved ledger empty)</td>
+</tr>
+<tr>
+<td>CI-B17</td>
+<td>keep</td>
+<td>measured empty ledger; the manifest test pins it to the loaded set</td>
+</tr>
+<tr>
+<td>CI-C01</td>
+<td>keep</td>
+<td>measured conveyor licensing/metering surface; registered; the host gate resolves the tenant from the sealed <code>licence.token</code> envelope (docstring, measured #410)</td>
+</tr>
+<tr>
+<td>CI-C02</td>
+<td>keep</td>
+<td>measured conveyor licensing/metering surface; registered; the host rejects an anonymous call with <code>401 INVALID_TOKEN</code> (docstring, measured #410)</td>
+</tr>
+<tr>
+<td>CI-C03</td>
+<td>keep</td>
+<td>measured conveyor licensing/metering surface; registered; the image host mounts no licence gate and is reachable only inside the cluster (<code>auth: None</code>)</td>
+</tr>
+<tr>
+<td>CI-C04</td>
+<td>keep</td>
+<td>measured conveyor licensing/metering surface; registered; declared <code>captures_usage: true</code></td>
+</tr>
+<tr>
+<td>CI-C05</td>
+<td>keep</td>
+<td>measured conveyor licensing/metering surface; measured: every <code>captures_usage</code> action adds the run budget gate before dispatch</td>
+</tr>
+<tr>
+<td>CI-C06</td>
+<td>keep</td>
+<td>measured conveyor licensing/metering surface; measured: a capturing action is refused without a declared budget (D45)</td>
+</tr>
+<tr>
+<td>CI-C07</td>
+<td>keep</td>
+<td>measured conveyor licensing/metering surface; registered; the M5T mint chain is <code>POST /licenses/...</code> with the conveyor app key (<code>docs/plans/merqi/M5T/tool-estate-spec.md</code> §7)</td>
+</tr>
+<tr>
+<td>CI-C08</td>
+<td>keep</td>
+<td>measured conveyor licensing/metering surface; registered; precedence tenant row → environment → <code>unconfigured</code>; credential run alias → tenant <code>&lt;service&gt;.token</code> → action secret → none (<code>tool-estate-spec.md</code> §2, §5)</td>
+</tr>
+<tr>
+<td>CI-C09</td>
+<td>keep</td>
+<td>measured conveyor licensing/metering surface; registered (all four actions in the dump)</td>
+</tr>
+<tr>
+<td>CI-C10</td>
+<td>keep</td>
+<td>measured conveyor licensing/metering surface; designed: <code>/image-gen/</code> bound to the conveyor app; <code>/tts/</code> and <code>/asr/</code> tuples widen; the live exposure is not re-measured in this unit</td>
+</tr>
+<tr>
+<td>CI-D01</td>
+<td>reuse</td>
+<td>already in conveyor: the sixteen blueprint documents express the project-type vocabulary (<code>crates/produce/blueprints/</code>)</td>
+</tr>
+<tr>
+<td>CI-D02</td>
+<td>refactor</td>
+<td>the ordered StageSpec list converts to blueprint phase data; the deliverable probe has no conveyor field (documents + manifests carry delivery)</td>
+</tr>
+<tr>
+<td>CI-D03</td>
+<td>refactor</td>
+<td>46 stage files are 9 operations; the operations map to registered actions and the ordering to procedures (tool-estate-spec §1)</td>
+</tr>
+<tr>
+<td>CI-D04</td>
+<td>refactor</td>
+<td>style presets convert to knowledge rows; no conveyor preset exists today</td>
+</tr>
+<tr>
+<td>CI-D05</td>
+<td>refactor</td>
+<td>prompt templates convert to knowledge rows; a template in a repository file is out of contract (D2)</td>
+</tr>
+<tr>
+<td>CI-D06</td>
+<td>reuse</td>
+<td>conveyor <code>runs.*</code> (7 actions) and the stage I/O ledger carry the lifecycle</td>
+</tr>
+<tr>
+<td>CI-D07</td>
+<td>reuse</td>
+<td>conveyor captures usage on <code>captures_usage</code> actions and reports through <code>inference_usage.report</code>/<code>billing.*</code></td>
+</tr>
+<tr>
+<td>CI-D08</td>
+<td>reuse</td>
+<td>conveyor <code>storyboards.*</code> (11 actions) and <code>produce.storyboard</code> carry the surface</td>
+</tr>
+<tr>
+<td>CI-D09</td>
+<td>reuse</td>
+<td>conveyor <code>annotations.*</code> (5 actions) carry the lifecycle</td>
+</tr>
+<tr>
+<td>CI-D10</td>
+<td>reuse</td>
+<td>conveyor <code>review.*</code> (6 actions) carry the queue</td>
+</tr>
+<tr>
+<td>CI-D11</td>
+<td>reuse</td>
+<td>conveyor <code>music.*</code> (3 actions) carry the library and ducking seam</td>
+</tr>
+<tr>
+<td>CI-D12</td>
+<td>reuse</td>
+<td>conveyor <code>media.captions</code> carries the pipeline</td>
+</tr>
+<tr>
+<td>CI-D13</td>
+<td>reuse</td>
+<td>conveyor <code>youtube.*</code> (10 actions) carry publish, privacy and retract</td>
+</tr>
+<tr>
+<td>CI-D14</td>
+<td>reuse</td>
+<td>conveyor <code>documents.*</code> and <code>produce.deliver</code> carry the deliverable record</td>
+</tr>
+<tr>
+<td>CI-D15</td>
+<td>reuse</td>
+<td>conveyor tenants.*, <code>licences.get</code> and <code>service_endpoint.*</code> carry tenancy and licensing</td>
+</tr>
+<tr>
+<td>CI-D16</td>
+<td>reuse</td>
+<td>absorbed as <code>analyse.*</code> (9 actions registered); the service repository is not an input to this unit</td>
+</tr>
+<tr>
+<td>CI-D17</td>
+<td>reuse</td>
+<td>absorbed as <code>media.*</code> (19 actions registered) and <code>apps/media</code></td>
+</tr>
+<tr>
+<td>CI-D18</td>
+<td>reuse</td>
+<td>absorbed as <code>decks.render</code> and <code>media.generate_deck</code></td>
+</tr>
+<tr>
+<td>CI-D19</td>
+<td>reuse</td>
+<td>absorbed as <code>produce.script</code> and <code>crates/produce/src/script.rs</code></td>
+</tr>
+<tr>
+<td>CI-D20</td>
+<td>drop</td>
+<td>the Studio SPA is not a target (D2, 05 §2); no conveyor surface is proposed in its place</td>
+</tr>
+<tr>
+<td>CI-D21</td>
+<td>drop</td>
+<td>owner ruling 2026-11-15: deferred outright; U6 composes <code>analyse.*</code>/<code>produce.*</code> and must not resurrect it (08 §3 U6)</td>
+</tr>
+<tr>
+<td>CI-D22</td>
+<td>drop</td>
+<td>model-server boundary: the hosts stay external HTTP; conveyor carries <code>media.generate_image</code>/<code>media.generate_video</code> clients</td>
+</tr>
+<tr>
+<td>CI-D23</td>
+<td>drop</td>
+<td>no measured consumer (05 §2); conveyor <code>youtube.*</code> carries publish</td>
+</tr>
+<tr>
+<td>CI-D24</td>
+<td>drop</td>
+<td>the service is subsumed; conveyor <code>produce.redesign</code> carries the capability</td>
+</tr>
+<tr>
+<td>CI-D25</td>
+<td>drop</td>
+<td>archived before this programme; subsumed by the site-analysis and content services (05 §2)</td>
+</tr>
+<tr>
+<td>CI-D26</td>
+<td>drop</td>
+<td>dissolved into existing crates; no destination of its own (05 §2)</td>
+</tr>
+<tr>
+<td>CI-D27</td>
+<td>drop</td>
+<td>D2 and 04 §6: the orchestrator is not a target; its procedures convert and its scheduler is not carried</td>
+</tr>
+<tr>
+<td>CI-D28</td>
+<td>drop</td>
+<td>model-server boundary: the hosts stay external HTTP; conveyor <code>produce.speech</code> carries synthesis</td>
+</tr>
+<tr>
+<td>CI-D29</td>
+<td>reuse</td>
+<td>absorbed as <code>media.analyze_video</code>/<code>media.analyze_audio</code>/<code>media.ocr</code> and <code>analyse.video</code>/<code>analyse.extract_frames</code></td>
+</tr>
+<tr>
+<td>CI-D30</td>
+<td>reuse</td>
+<td>absorbed as <code>media.produce_video</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-summary-measured-from-the-table-above">2. Summary (measured from the table above)</h2>
+<table>
+<thead>
+<tr>
+<th>Disposition</th>
+<th>Rows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>keep</td>
+<td>77</td>
+</tr>
+<tr>
+<td>refactor</td>
+<td>4</td>
+</tr>
+<tr>
+<td>drop</td>
+<td>9</td>
+</tr>
+<tr>
+<td>reuse</td>
+<td>17</td>
+</tr>
+<tr>
+<td>unknown</td>
+<td>0</td>
+</tr>
+<tr>
+<td><strong>total</strong></td>
+<td><strong>107</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The 77 <code>keep</code> rows are the 50 registered actions, the 16 committed blueprints plus their unresolved ledger, and the 10 licensing/metering surfaces. The four <code>refactor</code> rows are w2v capabilities that convert to procedures or knowledge rows. The 9 <code>drop</code> rows are w2v services and libraries with no conveyor destination; their drop-register rows wait for the owner's signature.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M1/disposition-register.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

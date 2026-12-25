@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>C2 — Data governance and management (project brief) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/C2/00-project-brief.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="c2--data-governance-and-management-project-brief">C2 — Data governance and management (project brief)</h1>
+<ul>
+<li><strong>Status:</strong> draft</li>
+<li><strong>Version:</strong> 1</li>
+<li><strong>Author / date:</strong> conveyor programme session / 2026-12-15</li>
+<li><strong>Reviewer / review date:</strong> SRO / 2027-01-15</li>
+<li><strong>Related project:</strong> C2 — Data governance and management (the data maturity roadmap) · plan <code>docs/plans/maturity/C2-data-governance-and-management.md</code> · tranche 15</li>
+<li><strong>Rationale:</strong> state the inception basis for C2 — the owner approved the standing data-management project on 2026-12-15 (D87, answer to the <code>docs/plans/architecture/data-maturity-roadmap.md</code> §8 open question) after the measured review <code>docs/plans/architecture/data-architecture-review.md</code> found the data-management gap <code>DA-R01</code>–<code>DA-R10</code>.</li>
+<li><strong>Published document:</strong> pending — this file is the draft body; publication is a separate act.</li>
+<li><strong>Contract:</strong> pending</li>
+<li><strong>ADM phase / plateau:</strong> Preliminary / HLD</li>
+<li><strong>Entries:</strong> outcome, boundary, reuse sources, inception units, dependencies, acceptance, capabilities, plan.</li>
+<li><strong>Derivation / realization / reuse / dependency:</strong> derived from SPEC_V2 §0.2, §10.1, §12 C2 and D87; realized by the C2 units at build (#2781–#2784 and #2796, none already built); reuse sources below; depends on T9 and T11.</li>
+<li><strong>Links:</strong> <code>docs/SPEC_V2.md</code> §0.2, §10.1, §12 C2; <code>docs/plans/maturity/C2-data-governance-and-management.md</code>; <code>docs/plans/architecture/data-architecture-review.md</code>; <code>docs/plans/architecture/data-maturity-roadmap.md</code>; <code>01-inception-analysis.md</code>; <code>02-architecture-design.md</code>.</li>
+</ul>
+<h2 id="outcome">Outcome</h2>
+<p>The conveyor's data is catalogued, governed, traceable, identity-resolved and measured: every table and column has a recorded definition, lifecycle class, owner, classification and retention class; the record's ledgers and pinned references answer provenance end to end; master entities and their cross-system identities are registered; and data maturity is computed from rows (<code>docs/plans/architecture/data-maturity-roadmap.md</code> §1–§2).</p>
+<h2 id="boundary">Boundary</h2>
+<p><strong>In:</strong> the record DB (239 tables in 13 contexts), the four external service stores under <code>apps/*</code>, <code>strata</code>, MinIO, the served record and design pack, the execution references; the ten maturity dimensions of the roadmap; four ordered data units — metadata management (#2781), data governance (#2782), data lineage (#2783) and master data management (#2784) — the application-surface unit (#2796), and the proposed measured loop (H3, owner decision).</p>
+<p><strong>Out:</strong> a second metrics store, decision store or shadow history (D37, <code>data-architecture.md</code> §8); a new model vendor, runtime or executor; video and render production (D7, SPEC_V2 §0.6); a CMMI or DAMA-DMBOK appraisal or certification; any copy of an external system's rows (SPEC_V2 §10.1).</p>
+<p>C2 adds no private path. Its units consume the action registry or add the proposed rows and actions of the roadmap §4–§5 through the normal contract; a unit that proves composition can express a row adds no migration.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<ul>
+<li><code>docs/design/architecture/data-architecture.md</code> + <code>data-entities.json</code> + <code>scripts/check-data-architecture.py</code> — the 239-table catalogue, the principles P1–P6 and the drift gate.</li>
+<li><code>docs/plans/architecture/data-architecture-review.md</code> — the measured full-scope landscape and findings <code>DA-R01</code>–<code>DA-R10</code>.</li>
+<li><code>docs/plans/architecture/data-maturity-roadmap.md</code> — the ten dimensions, as-is levels and horizons H0–H3 mapped to #2781–#2784 and #2796.</li>
+<li><code>crates/store/src/trace_link.rs</code>, <code>docs/design/architecture/data-architecture.md</code> §8 — the existing evidence ledgers and the bounded <code>trace_links.view</code>.</li>
+<li><code>migrations/0054_architecture.sql</code> (<code>governance_body</code>, <code>architecture_maturity</code>), <code>migrations/0059_metrics.sql</code> (<code>metric_threshold</code>), <code>crates/actions/src/metrics/mod.rs</code> — the governance, maturity and read-time metric instruments.</li>
+<li><code>docs/plans/maturity/C1-measurement-and-improvement.md</code> — the CMMI-5 improvement loop a systemic data-quality breach can open.</li>
+</ul>
+<h2 id="inception-units">Inception units</h2>
+<ol type="1">
+<li><code>inception-analysis</code> — <code>01-inception-analysis.md</code> (this set; draft).</li>
+<li><code>architecture-design</code> — <code>02-architecture-design.md</code> (this set; draft).</li>
+</ol>
+<p>Both are drafts. The inception gate is met only when they are published; this set authorises no tranche and claims no completion.</p>
+<h2 id="dependencies">Dependencies</h2>
+<ul>
+<li><strong>T9</strong> — the architecture capability, governance bodies, approvals, revisions and trace links.</li>
+<li><strong>T11</strong> — the read-time metric discipline (D37) and versioned thresholds.</li>
+<li><strong>C1</strong> — the CMMI-5 loop; C2's H3 improvement path reuses it.</li>
+</ul>
+<h2 id="acceptance">Acceptance</h2>
+<p>The project gate, recorded in <code>docs/SPEC_V2.md</code> §12 C2 and D87:</p>
+<blockquote>
+<p>every catalogued table resolves to an owner, classification and retention class; every column has a definition; a lineage query returns the provenance path or names the missing edge; every roadmap unit is accepted through its own Gherkin scenarios</p>
+</blockquote>
+<h2 id="capabilities">Capabilities</h2>
+<p>C2 realizes the data-management side of the existing capabilities: governance and modelling (C-07 in <code>docs/plans/architecture/capability-model.md</code>), measurement and improvement, and the knowledge and tools estate; it adds no new business capability row and no benefit profile.</p>
+<h2 id="plan">Plan</h2>
+<p><code>docs/plans/maturity/C2-data-governance-and-management.md</code> is the project plan; the standing implementation roadmap is <code>docs/plans/architecture/data-maturity-roadmap.md</code>, and the measured baseline is <code>docs/plans/architecture/data-architecture-review.md</code>. The units are #2781, #2782, #2783, #2784 and #2796.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/C2/00-project-brief.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

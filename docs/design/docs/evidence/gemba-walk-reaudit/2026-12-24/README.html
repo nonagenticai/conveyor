@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>GEMBA-WALK live record re-audit — 2026-12-24 (conveyor#1061) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/gemba-walk-reaudit/2026-12-24/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="gemba-walk-live-record-re-audit--2026-12-24-conveyor1061">GEMBA-WALK live record re-audit — 2026-12-24 (conveyor#1061)</h1>
+<p>Owner decision (2026-12-24): <strong>re-audit as new work</strong> — verify the charter, three baselines and registers on the live record again and close through a fresh acceptance run or new PR, not on the superseded 2026-11-30 comment.</p>
+<h2 id="target-and-reads">Target and reads</h2>
+<ul>
+<li>Deployed engine: <code>ghcr.io/nonagenticai/conveyor:latest@sha256:bad2e6e88c82db6935c3fedd9d92ce3dff683be2b9880799d4dc973012f7461a</code>, pods <code>conveyor-769776d7d4-qxnvk</code> (started 2026-12-24T14:16:39Z) and <code>-t5dxt</code> (14:13:58Z).</li>
+<li>Read window: 2026-12-24T15:01Z–15:03Z, through <code>scripts/programme-record.py --check</code> (read-only <code>conveyor admin action invoke</code> in the deployed pod, tenant <code>nonagentic</code>).</li>
+<li>Project: <code>01a21af4-f064-79b3-b302-7d9d81f9d072</code> (<strong>GEMBA-WALK</strong>).</li>
+<li>The exported rows are the raw responses filtered to this project (or contract): <code>project.json</code> (<code>projects.get</code>), <code>baselines.json</code> (<code>baselines.list</code>), <code>registers.json</code> (<code>registers.list</code>), <code>contracts.json</code> (<code>architecture.contracts_list</code>), <code>reviews.json</code> (<code>architecture.reviews_list</code>), <code>approvals.json</code> (<code>approvals.list</code>).</li>
+</ul>
+<h2 id="measured-on-the-live-record">Measured on the live record</h2>
+<h3 id="project-row-projectjson">Project row (<code>project.json</code>)</h3>
+<p><code>projects.get</code> reads: <strong>status <code>closed</code>, version 10</strong>; <code>meta.viability = rework</code>; <code>meta.expected_outputs</code> = 17 entries; <code>meta.reopen_decision_ref = 01a2328a-2a42-7458-b60b-276d2ccd5d9a</code>; <code>meta.reopened_at = 2026-12-01T16:58:22.883956+00:00</code>; <code>meta.close_reason</code> = "GEMBA-WALK closes with its published closure review GW-A9 (2026-12-08)". Since the 2026-11-30 measurement the governed reopen (#1166) and the re-close have both happened; the row is now closed at v10.</p>
+<h3 id="p1--the-charter-gate-and-the-closure-gate-are-approved">P1 — the charter gate (and the closure gate) are approved</h3>
+<ul>
+<li><strong>Charter gate</strong> <code>01a227ca-257b-743f-8cba-1bcffd99f9a5</code> (<code>kind=pm</code>, <code>gate=charter</code>, status <code>approved</code>, v2): decision <code>approve</code> by <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>) at 2026-11-29T14:51:36Z, <code>decided_by_kind=rule</code>, delegation <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>.</li>
+<li><strong>Closure gate</strong> <code>01a227b7-5900-7170-bbf6-7d63d409c4f0</code> (<code>kind=pm</code>, <code>gate=closure</code>, status <code>approved</code>, v2): decision <code>approve</code> by the same approver at 2026-11-29T14:31:17Z under the same delegation. <strong>Correction to the 2026-11-30 comment:</strong> that comment called <code>01a227b7-5900-…</code> the charter gate; it is the closure gate. Both are approved on the record.</li>
+</ul>
+<h3 id="p2--the-three-baselines-are-approved-the-older-scope-row-is-not">P2 — the three baselines are approved; the older scope row is not</h3>
+<table>
+<thead>
+<tr>
+<th>Baseline</th>
+<th>id</th>
+<th>kind</th>
+<th>approved_by</th>
+<th>taken_at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>scope</td>
+<td><code>01a227ca-b75c-7d35-b283-d29cc845de6d</code></td>
+<td>scope</td>
+<td><code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code></td>
+<td>2026-11-29T14:52:06.337654Z</td>
+</tr>
+<tr>
+<td>schedule</td>
+<td><code>01a227ca-d1cf-7e9b-8b07-33a6820b6d0d</code></td>
+<td>schedule</td>
+<td><code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code></td>
+<td>2026-11-29T14:52:13.113417Z</td>
+</tr>
+<tr>
+<td>cost</td>
+<td><code>01a227ca-d609-71e2-bcf4-6af8a0532fb3</code></td>
+<td>cost</td>
+<td><code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code></td>
+<td>2026-11-29T14:52:14.183980Z</td>
+</tr>
+<tr>
+<td>older scope</td>
+<td><code>01a21bf7-b7b2-7480-99ea-438e630f4a9c</code></td>
+<td>scope</td>
+<td><strong>null (unapproved)</strong></td>
+<td>2026-11-27T07:45:48.357890Z</td>
+</tr>
+</tbody>
+</table>
+<p>Their approval gates <code>01a227ca-b764-7dd6-9fe8-55706094c2e2</code> (scope), <code>01a227ca-d1d7-782c-a09e-6f9075d209b7</code> (schedule) and <code>01a227ca-d618-7e5b-beab-8f67e7a2c796</code> (cost) are each <code>approved</code> under the same delegation.</p>
+<h3 id="p3--the-register-rows-are-on-the-live-record">P3 — the register rows are on the live record</h3>
+<p><code>registers.list</code> returns <strong>11 rows</strong> on the project: both changes — CR-WALK-001 (<code>01a21bf7-d0a1-7a30-a17b-bd0e4809b9df</code>, v2, <code>approved</code>) and "Accept the S4 deliverable at closure" (<code>01a227cb-749b-7f45-ad9e-9bf5316d7fef</code>, v1, <code>approved</code>); four issues, all <code>open</code> (GEMBA-I1/I2 plus the ops service URL gap and the primacy decision); two risks (<code>mitigated</code>, <code>open</code>); the assumption (<code>held</code>); the dependency (<code>satisfied</code>); and benefit B8 (<code>01a23d2a-0a50-7de2-9e2e-aa04ff11da33</code>, <code>identified</code>).</p>
+<h3 id="p4--the-live-delivery-contract-and-its-compliant-review">P4 — the live delivery contract and its compliant review</h3>
+<ul>
+<li>Contract <code>01a21bfb-1241-7db1-9874-eacca12914b4</code> (<code>delivery_contract</code>, <code>live</code>, approved 2026-11-27T07:49:35Z).</li>
+<li>Review <code>01a227b6-2944-7dbd-9934-8b9cbf0b34f9</code> on that contract: <code>level = compliant</code>, reviewed 2026-11-29T14:29:39Z.</li>
+<li>Other live contracts on the project: <code>01a23fac-…</code> statement_of_intent, <code>01a23f9c-…</code> request_for_architecture, <code>01a21bf7-f6f5-…</code> statement_of_architecture_work v2; the older <code>01a21af7-fb85-…</code> SAW is <code>superseded</code>.</li>
+</ul>
+<h3 id="p5--documents-out-of-this-units-re-audit">P5 — documents (out of this unit's re-audit)</h3>
+<p><code>documents.list</code> filtered to the project returns a first page of 50 active documents with a <code>next_cursor</code> (render segments, artifact instances, waivers, statement of intent, evidence, …). Document authoring remains carried by the documents unit; this re-audit does not claim it.</p>
+<h2 id="re-running">Re-running</h2>
+<pre class="bash"><code>export CONVEYOR_SSH_KEY=&lt;key&gt; CONVEYOR_HOST=&lt;host&gt;
+python3 scripts/programme-record.py --check --action projects.get \
+  --input &#39;{&quot;id&quot;:&quot;01a21af4-f064-79b3-b302-7d9d81f9d072&quot;}&#39;
+python3 scripts/programme-record.py --check --action baselines.list \
+  --input &#39;{&quot;project_id&quot;:&quot;01a21af4-f064-79b3-b302-7d9d81f9d072&quot;}&#39;
+python3 scripts/programme-record.py --check --action registers.list \
+  --input &#39;{&quot;project_id&quot;:&quot;01a21af4-f064-79b3-b302-7d9d81f9d072&quot;}&#39;
+python3 scripts/programme-record.py --check --action approvals.list \
+  --input &#39;{&quot;project_id&quot;:&quot;01a21af4-f064-79b3-b302-7d9d81f9d072&quot;}&#39;</code></pre>
+<p>The offline assertions over these files are <code>bash scripts/ci/tests/gemba_walk_record.sh</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/gemba-walk-reaudit/2026-12-24/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

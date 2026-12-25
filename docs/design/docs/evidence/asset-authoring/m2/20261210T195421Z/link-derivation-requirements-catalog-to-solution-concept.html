@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Re-point the requirements → solution-concept derivation at the model-backed head · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/asset-authoring/m2/20261210T195421Z/link-derivation-requirements-catalog-to-solution-concept.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="re-point-the-requirements--solution-concept-derivation-at-the-model-backed-head">Re-point the requirements → solution-concept derivation at the model-backed head</h1>
+<p>Action <code>architecture.artifacts_link</code>: <code>requirements_catalog</code> (<code>01a26171-d450-7f9e-8a48-b726640d38c4</code>) -<code>derivation</code>-&gt; <code>solution_concept</code> head (<code>01a26186-9685-7403-97a9-3204ba512eae</code>).</p>
+<p>Why: <code>architecture.artifacts_supersede</code> copies an artefact's body (entries) but not its link edges. The handmade row <code>01a26171-e22d-7834-bed3-0771084f82e0</code> carried the derivation edge <code>01a26172-56f6-7899-81c3-7ee3c196a79a</code> from the requirements catalog; the model-backed head replaces the row, so the same edge is re-pointed at the head. No new architecture decision is made — the edge is the one the record already carried.</p>
+<p>This is recorded so a later apply is not surprised by the edge: the harness's <code>ensure_all_links</code> creates only binding-declared links, and the M2 unit has a single diagram binding.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/asset-authoring/m2/20261210T195421Z/link-derivation-requirements-catalog-to-solution-concept.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

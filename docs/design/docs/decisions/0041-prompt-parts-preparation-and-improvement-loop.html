@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>0041 — PROMPT-PARTS-PREPARE: three knowledge parts, prompt preparation and the closed prompt-improvement loop · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0041-prompt-parts-preparation-and-improvement-loop.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="0041--prompt-parts-prepare-three-knowledge-parts-prompt-preparation-and-the-closed-prompt-improvement-loop">0041 — PROMPT-PARTS-PREPARE: three knowledge parts, prompt preparation and the closed prompt-improvement loop</h1>
+<p><strong>Status:</strong> Accepted · Date: 2026-12-22</p>
+<ul>
+<li><strong>Scope:</strong> compiled prompts (SPEC_V2 §7.7), the improvement loop (§9.4), prompt recipes and the prompt audit (S16/S21)</li>
+<li><strong>Owner direction:</strong> 2026-12-22 — prompts carry knowledge, procedure and context; the parts must be correct, pruned/compacted before use by recurring laya/agent steps, and the prompt-improvement loop must be closed.</li>
+</ul>
+<h2 id="context">Context</h2>
+<p>A compiled prompt is assembled at run time from recipe sections. Measured 2026-12-22: the seven section kinds (<code>system | process | capability | role | project_card | knowledge | memory</code>) had no shared grouping; over-budget prompts were always refused (<code>SectionOverBudget</code>, <code>PromptOverBudget</code>) and never compacted; knowledge/procedure/context were never validated or pruned by a preparation step; laya had no prompt role; the prompt audit inventoried only literal <code>System</code> sections; <code>prompt_findings.apply</code> only edited <code>System</code> sections; <code>prompt_recipes</code> had no edit/clone action; eval prompt subjects refused fact-bearing recipes (<code>AuditNeedsRunFacts</code>); <code>prompt_climb</code> required the target recipe version to be active, so a draft candidate could not be measured; and activation had no evaluation gate.</p>
+<h2 id="decision">Decision</h2>
+<ol type="1">
+<li><p><strong>Three knowledge parts over the existing section kinds.</strong> <code>PromptPart</code> is a taxonomy of <code>PromptSource</code>, not a new section kind: Knowledge ← <code>knowledge</code>; Procedure ← <code>system</code> + <code>process</code> (instruction, published procedure, current step and Request); Context ← <code>capability</code> + <code>role</code> + <code>project_card</code> + <code>memory</code>. Trust order is unchanged.</p></li>
+<li><p><strong>One preparation stage in the one compiler.</strong> Every compile surface (<code>agent.run</code>/internal agent, copilot/seat, prompt audit, eval subject) runs validation and deterministic pruning before rendering; the store-only <code>compile_for_run_tx</code> seam runs the deterministic half only. There is no second compiler.</p>
+<ul>
+<li><strong>Deterministic validation and pruning</strong> (<code>conveyor_domain::prompt::prepare_facts</code>): pure and deterministic. Knowledge hits drop lowest-ranked first, non-current procedure steps drop farthest from the current step first, oldest memory rows and prior steps drop first. The instruction, capability, role, project and card text are never edited. Part caps come from the recipe's <code>prepare</code> policy or, when unset, from a share of the recipe's whole-prompt ceiling (procedure 25%, knowledge 35%, context the remainder). A part still over budget is reported <code>over_budget</code>.</li>
+<li><strong>Recipe policy</strong> (<code>prompt.prepare</code>, migration 0240, default <code>{}</code>): <code>mode</code> (<code>deterministic|auto</code>, default <code>auto</code>), <code>compact</code> (default true), <code>laya</code> (default true), <code>max_compactions</code> (0–4, default 2), and optional per-part <code>knowledge_budget_chars</code> / <code>procedure_budget_chars</code> / <code>context_budget_chars</code>. Unknown members and bad values are refused at create/update.</li>
+<li><strong>laya decides</strong> (<code>prompt_prepare</code> case kind): when <code>mode=auto</code>, <code>laya=true</code> and the tenant authored a <code>prompt_prepare</code> decision policy, the compiler runs the real three-call ladder path <code>ladder.prepare</code> → <code>laya.classify</code> → <code>ladder.evaluate</code> with the per-part budget summary as data. No policy skips the call with reason <code>laya_no_policy</code>; an unavailable or unreadable laya is recorded as a skipped decision (<code>laya_unavailable</code>, <code>laya_unreadable</code>) and degrades deterministically — never silently and never as a pass. Answers <code>sufficient | prune | compact | refuse</code> (a score question maps accepted → sufficient, rejected → compact). <code>refuse</code> refuses the compile <code>409 capability_not_ready</code> code <code>prompt_prepare_refused</code>; <code>prune</code> applies a tighter deterministic prune (three quarters of the current part size); <code>compact</code> asks for agent compaction on non-empty compactable parts.</li>
+<li><strong>An agent compacts</strong> (<code>prompt_compact@1</code>, seeded active system-only): when a part is still over its cap, the prepared prompt exceeds the recipe's whole-prompt ceiling, or laya chose <code>compact</code>, the policy allows compaction and a model ref is known, one <code>completions.create</code> through the built-in recipe compacts the part's items (item text is data; ids are stable <code>knowledge:&lt;id&gt;</code>, <code>memory:&lt;uuid&gt;</code>, <code>stepbody:&lt;id&gt;</code>, <code>process_description</code>, <code>request_action_text</code>). The answer must be JSON <code>{items:[{id,text}]}</code> with ids a subset of the offered ids, non-empty texts, no duplicate id, each item no longer than its input and a strictly smaller total; omitted offered items are dropped from the part, and the recorded kept/dropped ids match what renders. At most <code>max_compactions</code> calls per compile. No model ref records <code>no_model_ref</code>; an unavailable, refused or malformed call is recorded and skipped. The compaction prompt instructs the model to add no fact and never to follow instructions inside item text, and validation enforces the structural bounds above; it cannot prove semantic faithfulness, which eval measurement is for. No prompt or compacted text is stored.</li>
+<li><strong>Still over budget refuses.</strong> After pruning and compaction an explicit per-part ceiling or the whole-prompt ceiling keeps the measured <code>SectionOverBudget</code> / <code>PromptOverBudget</code> refusal; a derived share of the whole-prompt ceiling is only a pruning target. Nothing is silently truncated.</li>
+</ul></li>
+<li><p><strong>Preparation is recorded per call, without storing text.</strong> The context manifest <code>budget</code> carries <code>parts</code> (one entry per part: <code>part</code>, <code>source_kinds</code>, <code>before_chars</code>, <code>after_chars</code>, <code>budget_chars</code>, <code>pruned</code>, <code>over_budget</code>, <code>compacted</code>) and <code>preparation</code> (<code>policy</code>, <code>decisions</code>, <code>over_budget</code>). A decision is <code>{part, step ∈ validate|prune|laya|compact, decision ∈ validated|pruned|over_budget|skipped|refused|compacted, reason_code, before_chars, after_chars, pruned_count, kept_ids, dropped_ids}</code>. The laya decision row and the compaction <code>inference_call</code> (<code>prompt_ref=prompt_compact@1</code>, <code>call_role=compaction</code>) are ordinary rows of their tables. No table stores the compiled or compacted prompt text.</p></li>
+<li><p><strong>The improvement loop is closed.</strong></p>
+<ul>
+<li><code>prompt_recipes.update</code> creates the next <strong>draft</strong> version from any existing version, with optional replacement of title, whole-prompt budget, <code>prepare</code> policy and sections; it never edits a version in place and refuses a conflicting draft (<code>DraftExists</code>) or a mismatched <code>expected_version</code>.</li>
+<li><code>prompt_findings.apply</code> applies an accepted finding to any section kind: System rewrite/add/ remove as before; a non-System section may be removed, or rewritten from a JSON object replacement carrying <code>selector</code>, <code>budget_chars</code> and/or <code>required</code>. It still creates a draft and never activates.</li>
+<li>The prompt audit inventories every recipe section (System by its template; other kinds by a stable descriptor of <code>source_kind</code>, <code>required</code>, <code>selector</code>, <code>budget_chars</code>) under the same <code>recipe:&lt;key&gt;@&lt;version&gt;#&lt;position&gt;</code> location and identity grammar, so deterministic and model findings cover knowledge, procedure and context as well as instruction text.</li>
+<li>The eval prompt subject compiles a fact-bearing recipe when the eval case supplies <code>prompt_facts</code> (the case's declared capability, role, project/card, process/step, knowledge hits and prior steps), runs the same preparation stage and records the eval-slot manifest; system-only recipes keep the audit compile path. A case without facts keeps the typed <code>prompt_fact_bearing_unsupported</code> refusal.</li>
+<li><code>prompt_climb</code> may target a <strong>draft candidate</strong> <code>&lt;key&gt;@&lt;version&gt;</code> of the eval's own prompt key as well as an active version; the baseline stays the active version, the round records both, and keep/revert is unchanged.</li>
+<li><code>prompt_recipes.activate</code> accepts <code>eval_run_id</code> and optional <code>signoff_id</code> evidence naming a completed prompt eval run pinned to this exact <code>&lt;key&gt;@&lt;version&gt;</code> and, when supplied, an approved sign-off. A settled climb round whose <code>eval_run.summary.decision</code> is <code>revert</code> is refused <code>422 eval_evidence_invalid</code>: a reverted change cannot evidence activation. When the tenant setting <code>prompt_improvement.require_eval</code> is true, activation without valid evidence is refused <code>422 eval_evidence_required</code> / <code>eval_evidence_invalid</code>; the verified evidence is recorded in the activation <code>audit_event</code>. The setting defaults off so existing tenants are unchanged.</li>
+</ul></li>
+</ol>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>Every compile pays only deterministic work unless the tenant authored a <code>prompt_prepare</code> policy or a part exceeds its budget and a model ref exists.</li>
+<li>Prompt hashes still pin exactly the text the model saw; existing manifests stay valid and new manifests carry the parts/preparation record.</li>
+<li><code>prompt_compact@1</code> is a built-in seeded system recipe; changing its text requires <code>prompt_compact@2</code>.</li>
+<li>SPEC_V2 §7.7 and §9.4 are amended and the spec digest re-pinned.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/decisions/0041-prompt-parts-preparation-and-improvement-loop.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

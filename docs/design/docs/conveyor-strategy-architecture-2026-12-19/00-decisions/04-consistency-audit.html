@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ArchiMate decision documents — consistency audit · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/conveyor-strategy-architecture-2026-12-19/00-decisions/04-consistency-audit.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="archimate-decision-documents--consistency-audit">ArchiMate decision documents — consistency audit</h1>
+<blockquote>
+<p><strong>REVIEW RECORD — historical, not a decision.</strong> This document is the consistency audit and the two fixer logs (§8 audit fixes, §9 final-review fixes) written on 2026-12-19; it records how the decisions were checked and corrected, not a decision of its own. <strong>Verdict as written:</strong> "CONSISTENT WITH FIXES" (§1) — 13 mismatches and 6 factual corrections applied in §8, and the final-review items MF-1…MF-5, SF-1…SF-8, NT-1…NT-2 applied in §9. <strong>Disposition:</strong> all findings were applied or explicitly superseded; the post-review corrections to the decided docs (repo-fact line-ref refreshes, 06 unit-count/migration mapping, 03 §4 ledger statement, 02 §6 alias crosswalk, package-relative headers, addenda) are recorded in <strong>§10 (Corrections applied 2026-12-19)</strong> below. <strong>Current status:</strong> the decisions are complete and <strong>owner sign-off is pending</strong> — see the top-level <code>DECISION-REGISTER.md</code> for the decision rows and <code>UNITS.md</code> for the canonical unit set. §1–§9 are kept as the historical review trail; where a past-tense verdict conflicts with the current status, this banner and §9–§10 govern.</p>
+</blockquote>
+<p><strong>Auditor:</strong> fresh, read-only. <strong>Date:</strong> 2026-12-19. <strong>Evidence base:</strong> re-verified at <code>origin/main</code> <code>719bff5352</code> (2026-12-19); line citations in §1–§8 were originally measured at <code>d1e3b86951</code> and are to be refreshed at issue pickup (NT-1). <strong>Historical note (fixer, 2026-12-19):</strong> migration ids <code>0217</code>/<code>0218</code>/<code>0219</code> cited in this audit are the <em>originally proposed</em> ids; the applied decisions now use <strong><code>0226</code>/<code>0227</code>/<code>0228</code></strong> (renumbered because main ends <code>0225</code> and the memory lane <code>issue/3044-memory-defects</code> holds <code>0217</code>–<code>0222</code> — MF-1, §9). <strong>Documents audited:</strong> <code>archimate-principle-catalogue-authoritative.md</code> (P), <code>archimate-capability-catalogue-decision.md</code> (C), <code>archimate-data-architecture-evolution.md</code> (D), vs prior report <code>archimate-conveyor-strategy-architecture-report-plan.md</code> (R).</p>
+<h2 id="1-verdict">1. Verdict</h2>
+<p><strong>CONSISTENT WITH FIXES</strong> — the three decisions agree on the substance (AP-01…20, C-01…22, the same 7 domain codes, VS-01…03/ST-01…14, COA-01…07, <code>0217</code>/<code>0218</code>/<code>0219</code>, 30 kinds/11 relations). Fixes needed before issue creation:</p>
+<ul>
+<li><strong>One contradiction on the capability seed path</strong> (C "materialised via <code>capabilities.create|publish</code>" vs D "seed_catalogue import, not migration, not approval-gated publish") and <strong>one on AP trace</strong> (P "trace_link to entry / link meta" vs D D-8 "no entry end, no meta column").</li>
+<li><strong>C still carries the prior report's wrong G-12</strong> ("restore <code>coverage.json</code>") and "repair <code>build-programme-seed.py</code>"; D has the verified truth (both are build/retired by design) — P must align too.</li>
+<li><strong>U1/U2/U3 collide</strong> between P and C; C U1's migration slot ("<code>0217</code> if U4 does not take it") contradicts the fixed <code>0217</code>/<code>0218</code> split.</li>
+<li>Six factual/citation errors found (parent_id nullability, <code>architecture.*</code> count, allowlist count, <code>check-p0-notation.py</code> line, <code>serves</code> vs <code>serving</code>, <code>claims.json:782</code>).</li>
+<li>No AP-01…AP-20 violation intrinsic to the design; AP-03/AP-11/AP-09 items below need an explicit owner decision or fix.</li>
+</ul>
+<h2 id="2-mismatches-fileline">2. Mismatches (file:line)</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Where</th>
+<th>What</th>
+<th>Proposed fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M-1</td>
+<td>P:233/246/258 vs C:203/211/219, D:176</td>
+<td><strong>Unit-ID collision</strong>: <code>U1/U2/U3</code> mean PF-1 publish/namespace/derivation in P, but catalogue rows/trace ends/model-binding in C; D:176 "U2/CU1" is ambiguous</td>
+<td>Prefix units (<code>P-U1..3</code>, <code>C-U0..7</code> or use CU# only); qualify D:176</td>
+</tr>
+<tr>
+<td>M-2</td>
+<td>C:209 vs C:185/227, D:135-142</td>
+<td>C U1 says domain migration takes "next free id; <code>0217</code> if U4 does not take it"; U4 does take <code>0217</code>, D fixes domain migration as <code>0218</code> (DU2)</td>
+<td>Make C U1 reference <code>0218</code> (DU2); keep <code>0217</code> for U4/DU1</td>
+</tr>
+<tr>
+<td>M-3</td>
+<td>C:182,205 vs D:11,153,162</td>
+<td>Seed import: C says rows "materialised via <code>capabilities.create|publish</code>" and U1 test "given the migration and <code>seed/capability-catalogue.json</code>, when applied"; D says <code>store::seed::seed_catalogue</code> create-only import, <strong>not migration, not <code>capabilities.publish</code></strong> (gate at <code>capabilities.rs:382-426</code>)</td>
+<td>Adopt D's mechanism (one path); update C U1 verify; see AP-03 finding</td>
+</tr>
+<tr>
+<td>M-4</td>
+<td>P:135-137,154-156 vs D:78,251 (D-8)</td>
+<td>P says record AP entry uid in link <code>meta</code> or "pending CU1 end-type extension", and capability cites AP via <code>trace_link (derives|satisfies) + entry uid</code>; D-8 says no entry end <strong>and no trace meta column</strong>; <code>trace_link</code> has no <code>meta</code> column (<code>0002_domain.sql:303-315</code>)</td>
+<td>Adopt D-8: <code>capability.meta.principles</code> + element <code>meta.pf1_entry_uid</code>; remove link-meta/entry-end wording from P</td>
+</tr>
+<tr>
+<td>M-5</td>
+<td>P:46,107,193,263,288 vs D:169,221,251 (D-7)</td>
+<td>P treats missing <code>scripts/build-programme-seed.py</code> as an evidence <strong>defect to repair/replace</strong>; D says <strong>retired by design</strong>, re-point evidence, do not restore. Verified <code>seed_programme.rs:5-7</code> ("<code>build-programme-seed.py</code> is retired"), <code>publish-data.sh:413</code></td>
+<td>P aligns to D-7: re-point to <code>seed_programme.rs</code>, <code>build-coverage.py --check</code>, <code>audit-programme-conformance.py</code>; no repair</td>
+</tr>
+<tr>
+<td>M-6</td>
+<td>C:166,286 vs D:12,169,222,251</td>
+<td>C still repeats prior report's G-12: "<code>coverage.json</code> absent" and "restore <code>coverage.json</code> in U0"; D says gitignored build product verified by <code>build-coverage.py --check</code> (confirmed <code>.gitignore:45-47</code>, <code>scripts/build-coverage.py</code>, <code>build-design-pack.sh:46-50</code>)</td>
+<td>Drop G-12 restore from C; state build-product wording as D</td>
+</tr>
+<tr>
+<td>M-7</td>
+<td>C:22,115; D:21 vs D:83; <code>0187:31-44</code></td>
+<td>Both C and D:21 say <code>portfolio_id</code>/<code>parent_id</code>/<code>domain_id</code> NOT NULL; D:83 correctly says <code>parent_id NULL</code>. Verified: only <code>portfolio_id</code> (0187:42) and <code>domain_id</code> (0188) are NOT NULL; <strong><code>parent_id</code> is nullable</strong></td>
+<td>Correct C:22,115 and D:21 to "<code>portfolio_id</code> and <code>domain_id</code> NOT NULL; <code>parent_id</code> nullable"</td>
+</tr>
+<tr>
+<td>M-8</td>
+<td>D:71 vs D:115,133</td>
+<td>D §3.1 says model "anchored by <strong>exactly one</strong> of project_id/programme_id/portfolio_id (CHECK <code>num_nonnulls(...) &lt;= 1</code>)"; §4.1 says all columns nullable, existing rows stay unanchored, CHECK <code>&lt;= 1</code> permits zero</td>
+<td>State "at most one" everywhere (matches the CHECK and expand-only rule)</td>
+</tr>
+<tr>
+<td>M-9</td>
+<td>C:114 vs <code>archimate.rs:172</code>, D:73</td>
+<td>Relationship written <code>capability -[serves]-&gt; value_stream</code>; profile kind is <code>serving</code> (not <code>serves</code>); D uses <code>serving</code></td>
+<td>Change to <code>-[serving]-&gt;</code> in C (a literal <code>serves</code> would fail <code>models.validate</code>)</td>
+</tr>
+<tr>
+<td>M-10</td>
+<td>C:9 vs C:7,54,56,59; <code>capability-model.md:78,75,81</code></td>
+<td>"12 unchanged definitions (C-03…C-17)" is wrong twice: C-03…C-17 is <strong>15</strong> IDs, and C-09's definition changed (adds "operate incidents/runbooks/postmortems"), while C-07/C-12 "Built by" drop C2/BLOG-PROGRAMME</td>
+<td>Say "15 kept IDs; definitions unchanged except C-09 (evidence the ops addition)" or restore C-09 wording; note moved delivery links</td>
+</tr>
+<tr>
+<td>M-11</td>
+<td>C:269 (O-4), D:251 (D-2); P:12-16; D:251 (D-1)</td>
+<td>Prior-report decisions 1–2 are decided, yet C O-4 still lists "ratify one definition two usages; amend §8.2/D79" as a required owner decision while C:115 calls it decided; D-1 lists PF-1 v5 adoption while P declares it decided (delegated)</td>
+<td>Relabel O-4 / D-1 / D-2 as <strong>formal sign-off of already-decided substance</strong> (or remove from "still required"); keep only the genuinely new choices</td>
+</tr>
+<tr>
+<td>M-12</td>
+<td>D:145, C:178 vs <code>seed/output-standard.json</code> concepts[6], <code>framework_targets.rs:32</code></td>
+<td>Re-point cites only <code>framework_targets.rs:32</code>; that line is just <code>REQUIRED_CONCEPTS</code>; the concept→<code>{table: business_capability}</code> mapping lives in <code>seed/output-standard.json</code></td>
+<td>Add <code>seed/output-standard.json</code> concept <code>business_capability</code> implementation → <code>capability</code> to the re-point list (and <code>framework_targets.rs</code> test text)</td>
+</tr>
+<tr>
+<td>M-13</td>
+<td>C:205 vs D:162, DU3:206</td>
+<td>C U1 verify expects catalogue rows from "the migration and <code>seed/capability-catalogue.json</code>"; D assigns catalogue rows to seed import (DU3), migration <code>0218</code> only to domains</td>
+<td>Remove seed from U1 test; point cap-cat-1/4 at DU3's seed test</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-prior-report-corrections-newer-docs-vs-r--which-is-right">3. Prior-report corrections (newer docs vs R — which is right)</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>R</th>
+<th>Newer docs</th>
+<th>Verified at <code>origin/main</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docs/design/data/coverage.json</code> (G-12)</td>
+<td>absent = gap D-04; "restore to origin/main or fix SPEC §0.2 pointer" (R:67,230)</td>
+<td>D:12,169,222: gitignored build product, CI runs <code>--check</code></td>
+<td><strong>D right.</strong> <code>.gitignore:45-47</code> (<code>45 /docs/design/data/*</code>, <code>46 !actions.json</code>, <code>47 !issues.json</code>; corrected from the earlier off-by-one 46–48, see §9) ignores <code>/docs/design/data/*</code> except <code>actions.json</code>/<code>issues.json</code>; <code>scripts/build-coverage.py</code> builds+checks it; <code>build-design-pack.sh:46-50</code> runs it. Not a gap</td>
+</tr>
+<tr>
+<td><code>scripts/ci/check-migration-ledger.py</code> vs <code>scripts/</code></td>
+<td>R:40,206,307 names <code>scripts/check-migration-ledger.py</code> (never <code>scripts/ci/</code>)</td>
+<td>D:255 same, adding "(at <code>scripts/</code>, not <code>scripts/ci/</code>)"</td>
+<td><strong>Both right; task premise wrong.</strong> Only <code>scripts/check-migration-ledger.py</code> exists</td>
+</tr>
+<tr>
+<td><code>build-programme-seed.py</code> missing</td>
+<td>R never mentions it</td>
+<td>P:46 calls it a defect to repair; D:169 says retired by design</td>
+<td><strong>D right.</strong> <code>seed_programme.rs:5-7</code> "<code>build-programme-seed.py</code> is retired"; <code>publish-data.sh:413</code></td>
+</tr>
+<tr>
+<td>Owner decisions 1–2 (R §10) now decided</td>
+<td>R listed as open</td>
+<td>P:12-18, C:115, D:12 state decided</td>
+<td>Substance decided, but C O-4 / D D-1,D-2 still list them under "owner decisions still required" (M-11); only formal Board/owner sign-off + adoption date should remain</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-evidence-spot-checks-against-d1e3b86951">4. Evidence spot-checks against <code>d1e3b86951</code></h2>
+<table>
+<thead>
+<tr>
+<th>Claim (doc)</th>
+<th>Source verified</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Latest migration 0216; 213 <code>.sql</code></td>
+<td><code>migrations/0216_process_step_wait_kind.sql</code>; 214 tree entries incl. README (at <code>d1e3b86951</code>; <strong>at <code>719bff5352</code>: latest <code>0225_autonomy_ceiling.sql</code>, 216 <code>.sql</code>, vector ends 225</strong>)</td>
+<td>CONFIRMED at <code>d1e3b86951</code></td>
+</tr>
+<tr>
+<td><code>migrate.rs</code> vector ends <code>(216,"process step wait kind")</code></td>
+<td><code>crates/store/src/migrate.rs:905</code></td>
+<td>CONFIRMED (doc range 902-905)</td>
+</tr>
+<tr>
+<td><code>trace_link</code> has no from/to CHECK; kind 5 values</td>
+<td><code>0002_domain.sql:303-315</code></td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td>Profile 30 kinds / 11 relationships; <code>constraint</code> deferred</td>
+<td><code>crates/domain/src/profile/archimate.rs</code> (30 ElementKind, 11 RelationshipKind; Motivation 7/10, no <code>constraint</code>)</td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>PRINCIPLE_KEYS = p1..p10</code> in <code>scripts/ci/check-p0-notation.py:30</code></td>
+<td>Content yes; it is <strong>line 27</strong></td>
+<td>WRONG line (27 not 30)</td>
+</tr>
+<tr>
+<td><code>scripts/ci/check-principles.py</code> does not exist</td>
+<td><code>git ls-tree</code></td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>DOMAIN_CODES</code> 9</td>
+<td><code>crates/store/src/capability_domain.rs:21-31</code></td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>seed/capability.json</code> 20 rows; note says "18"</td>
+<td>20 codes; source_note "The 18 capability codes…"</td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>business_capability</code> exists; <code>framework_targets.rs:32</code> refs it</td>
+<td><code>0145_safe_work_items.sql:15</code>; <code>framework_targets.rs:32</code>; output-standard maps table <code>business_capability</code></td>
+<td>CONFIRMED (but re-point also needs output-standard — M-12)</td>
+</tr>
+<tr>
+<td><code>.gitignore</code> ignores <code>/docs/design/data/*</code> except actions/issues</td>
+<td>lines <strong>45-47</strong> (<code>45 /docs/design/data/*</code>, <code>46 !actions.json</code>, <code>47 !issues.json</code>; re-verified at <code>719bff5352</code>)</td>
+<td>CONFIRMED; the earlier "46-48" was the off-by-one (corrected in §9)</td>
+</tr>
+<tr>
+<td><code>seed_programme.rs</code> says <code>build-programme-seed.py</code> retired</td>
+<td><code>seed_programme.rs:5-7</code>; <code>publish-data.sh:413</code></td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>capabilities.*</code> actions exist (create/update/retire/design/publish/list/get/bind_knowledge); <code>capability_domains.list|update</code></td>
+<td><code>crates/actions/src/capability/capabilities.rs</code>, <code>domains.rs</code></td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>architecture_phase_review.rs:17-21</code> Preliminary = <code>principles_catalog</code>, <code>principle_derivation</code>, <code>principle_realization</code>; <code>business_capability_map</code> at B/F</td>
+<td><code>architecture_phase_review.rs:17-21,34,41</code></td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>programme-architecture.md</code> draft, §2 "PF-1 = SPEC P1–P11 adopted unchanged"</td>
+<td><code>:4</code>, <code>:36-54</code></td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>capability</code> <code>portfolio_id</code>/<code>parent_id</code>/<code>domain_id</code> NOT NULL (C:22, D:21)</td>
+<td>0187:42 sets only <code>portfolio_id</code>; 0188 sets <code>domain_id</code>; <code>parent_id</code> nullable</td>
+<td><strong>WRONG</strong> (parent_id nullable)</td>
+</tr>
+<tr>
+<td><code>architecture.*</code> actions count "42" (C:31,295)</td>
+<td>44 distinct registered <code>architecture.*</code> named actions</td>
+<td><strong>WRONG</strong> (44)</td>
+</tr>
+<tr>
+<td><code>tenancy_allowlist</code> "14" entries (D:30,260)</td>
+<td><code>data-entities.json</code> <code>tenancy_allowlist</code> length <strong>13</strong></td>
+<td><strong>WRONG</strong> (13)</td>
+</tr>
+<tr>
+<td><code>principles.list</code> returned no rows (<code>claims.json:782</code>)</td>
+<td><code>:781</code> (principles.get reason) says "principles.list returned no rows"; <code>:782</code> is the 200 read-proof</td>
+<td>WRONG citation (:781, not :782)</td>
+</tr>
+<tr>
+<td><code>approval_policies.rs:6</code> cites §5.4/P4</td>
+<td>line 6 "…<code>self_approval</code> is the requester's exclusion under §5.4/P4"; lines 10-11 are <code>mod support</code>/use (re-verified at <code>719bff5352</code>)</td>
+<td>CONFIRMED — P4 is at <strong>line 6</strong> (corrected in §9)</td>
+</tr>
+<tr>
+<td><code>data-entities.json</code>: 296 entities, 13 contexts, 1466 glossary; 296 tables/3652 cols; <code>data-architecture.md:276,328</code></td>
+<td>parsed JSON; doc lines</td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>seed/programme.json</code> 75 projects; T9/T19F closed; T20/T3/T5 active; M2/M6 paused; M7 draft; M3 active</td>
+<td>parsed seed</td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td>P0 model <code>p1…p10</code>; stale row <code>01a2024a-b65e…</code> in model + manifest; v4 id/<code>01a2757c</code> page PROVEN <code>claims.json:1580</code> at <code>origin/main</code> (<code>:1576</code> at <code>d1e3b86951</code>)</td>
+<td>model, manifest, reissue evidence, claims:1580 (verdict PROVEN)</td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td>Successor derivation has 7 edges (B5→P1; B1→P4/P5/P7; B4→P9; B6→P8; B2→P10); realization cites <code>build-programme-seed.py</code></td>
+<td><code>successors/01a2024b-189b-…md</code>, <code>…6fec-…md</code></td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>docs/design/architecture/data/</code> and <code>docs/architecture/principles/</code> absent</td>
+<td>git cat-file</td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>seed/catalogue.json</code> notes 17 capability rows moved</td>
+<td>line 2106 <code>capabilities_note</code></td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>0044:314,377</code>; <code>0144:16</code>; <code>0147:14</code>; <code>0200:14-38/37</code>; <code>0208:13-30</code>; <code>0009:41-59</code>; <code>0054:26,153,222</code>; <code>capability-model.md:17,69-85,199,313</code></td>
+<td>read</td>
+<td>CONFIRMED</td>
+</tr>
+<tr>
+<td><code>trace_link.rs</code> <code>END_TYPES</code> 10, <code>end_table</code> 10 arms; <code>store/model.rs:1353-1364</code> counts model_element</td>
+<td>read</td>
+<td>CONFIRMED</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Spot-check tally:</strong> ~24 confirmed, 5 wrong (4 factual/count + 2 line/citation offsets counted in the 5).</p>
+<h2 id="5-principle-compliance-findings-ap-01ap-20">5. Principle-compliance findings (AP-01…AP-20)</h2>
+<ul>
+<li><strong>AP-03 / AP-12 (seed bypasses publish gate):</strong> D:11,153,162 imports C-01…C-22 as <code>status='active'</code> via <code>seed::seed_catalogue</code> and explicitly avoids <code>capabilities.publish</code> (whose human gate is <code>capabilities.rs:382-426</code>); C:182 says <code>capabilities.create|publish</code>. Either seed as <code>draft</code> and publish through the action, or record an owner-approved bootstrap exception. Fix M-3 together with this.</li>
+<li><strong>AP-11 (two representations, disclosed):</strong> <code>capability</code> row ↔︎ <code>capability</code> element and SAFe <code>value_stream</code> row ↔︎ <code>value_stream</code> element (C §3d:113-117, O-5) put each concept in two tables bound by <code>trace_link</code>. Mitigation is claimed (authoritative row, one-to-one binding); owner must ratify O-5 or record an AP-11 exception. Also <code>capability.meta.principles</code> duplicates AP citations that <code>principle -[influence]-&gt; goal/outcome</code> edges express — pick one canonical citation or document the redundancy.</li>
+<li><strong>AP-09 (reader for every row/column):</strong> D §3.4 names readers for new columns/rows and adds no tables — good. Two caveats: (a) C-11 is seeded with <code>meta.consumer='not yet read'</code> (C:87, D:83); AP-09 says zero-use is retired, so the owner must ratify keeping C-11 or exclude it until M3 opens; (b) D:98 lists <code>campaign.create</code>/<code>phases_advance</code> as readers of <code>model.programme_id/portfolio_id</code> — confirm a real reader (e.g. <code>models.list</code> filter by programme/portfolio) or drop the claim; <code>campaign.project_id</code> has an FK but no partial index (D:126-131 indexes only programme/strategy_set).</li>
+<li><strong>AP-13 (RLS):</strong> existing <code>model</code>/<code>strategy_set</code>/<code>campaign</code> are FORCE-RLS (<code>0009:207-243</code>, <code>0200:45-49</code>, <code>0208:33-37</code>); 0218 (now <code>0227</code>) lifts/restores FORCE in-transaction. Residual: 0217 (now <code>0226</code>) FKs were single-column <code>REFERENCES programme(id)</code> etc (D:112-129), not tenant-composite; <strong>fixed in §9 (MF-3)</strong> — <code>0226</code> now uses tenant-composite FKs with <code>UNIQUE (tenant_id, id)</code> on <code>programme</code>/<code>project</code>/<code>portfolio</code> and composite <code>model_project_fk</code>; ensure the new/changed actions (<code>campaign.create</code>, <code>trace_links.create</code>) test foreign-tenant ends (U2/U4 tests say they do).</li>
+<li><strong>AP-16 (computed truth):</strong> D fixes the evidence paths (<code>build-coverage.py --check</code>, <code>seed_programme.rs</code>); P still lists the missing <code>build-programme-seed.py</code> as a realization path (M-5).</li>
+<li><strong>AP-04 (measurement before adoption):</strong> no frozen instrument/noise band is proposed for new procedures (<code>benefits.trace</code>, <code>capabilities.portfolio</code>, seed import); if AP-04 is read to cover procedure changes, state the instrument or the reason it does not apply.</li>
+<li><strong>AP-01, AP-02, AP-05, AP-06, AP-07, AP-08, AP-10, AP-14, AP-15, AP-17, AP-18, AP-19, AP-20:</strong> no violation found — Board approval (AP-03), skill allowlist forbids approve/decide (U7 <code>arch-skill-2</code>), strict <code>campaign.create</code> refusal, phase-advance refusal, <code>documents.publish</code>, versioned/receipted rows, no new service. AP-10 note: the 7 domain codes stay hard-coded in migration/<code>DOMAIN_CODES</code>/trigger (existing vocabulary pattern, labels tenant-editable).</li>
+</ul>
+<h2 id="6-archimate-legality-findings">6. ArchiMate-legality findings</h2>
+<ul>
+<li><strong>Elements:</strong> every proposed kind is in the 30-kind profile — Strategy: <code>resource</code>, <code>capability</code>, <code>course_of_action</code>, <code>value_stream</code>; Motivation: <code>stakeholder</code>, <code>driver</code>, <code>assessment</code>, <code>goal</code>, <code>outcome</code>, <code>requirement</code>, <code>principle</code>; plus <code>application_component</code>/<code>system_software</code>/<code>artifact</code>/<code>business_service</code> for realization. <code>outcome</code> is <code>Layer::Motivation</code> (<code>archimate.rs:113-116</code>) ✔. No <code>constraint</code> kind (constraints = <code>requirement</code> tagged <code>meta.type='constraint'</code>) ✔.</li>
+<li><strong>Relationships:</strong> all proposed kinds are in the 11-kind profile — <code>composition</code>, <code>flow</code>, <code>assignment</code>, <code>realization</code>, <code>serving</code>, <code>influence</code>. No <code>restricts</code> ✔. Directions legal: <code>capability -[realization]-&gt; course_of_action</code>; <code>outcome -[realization]-&gt; goal</code>; <code>value_stream -[realization]-&gt; outcome</code>; <code>requirement -[realization]-&gt; principle</code>; <code>resource -[assignment]-&gt; capability</code>; <code>course_of_action -[realization]-&gt; goal|outcome</code>; <code>driver|assessment|principle -[influence]-&gt; goal|outcome</code>; application/technology <code>-[realization]-&gt; capability|principle</code> ✔.</li>
+<li><strong>Same-layer rule (<code>archimate.rs:152-157</code>):</strong> <code>composition</code> is SameLayer; stages are modelled as <code>value_stream</code> elements (no <code>stage</code> kind), so <code>value_stream -[composition]-&gt; stage</code> and <code>stage -[flow]-&gt; stage</code> are profile-legal; note a stage is not an ArchiMate 3.2 concept — keep the <code>meta.key='st-xx'</code> convention and do not claim a <code>stage</code> kind (§8.6 wording stands).</li>
+<li><strong>P0 view rules (<code>check-p0-notation.py:89-100,106-116</code>):</strong> derivation-view connections must be driver/assessment <code>influence→goal</code>, outcome <code>realization→goal</code>, or principle <code>influence→goal|outcome</code>; realization-view connections must be core element (<code>application_component|system_software|artifact|business_service</code>) <code>-[realization]-&gt; principle</code>. The v5 plan (all 20 principles influence→goal/outcome; core realization→principle) satisfies both provided no other edge is put in those two views.</li>
+<li><strong>One defect:</strong> C:114 writes <code>capability -[serves]-&gt; value_stream</code> — must be <code>serving</code> (M-9).</li>
+</ul>
+<h2 id="7-what-remains-genuinely-open-for-the-owner-deduped">7. What remains genuinely open for the owner (deduped)</h2>
+<ol type="1">
+<li>Formal owner/Board approval of PF-1 v5 AP-01…AP-20 text/IDs, the decision row and adoption date (P:290-292; D:251 D-1).</li>
+<li>Whether DP-1…DP-13 fold into v5 now or stay a crosswalked domain extension (P:290-292; D:251 D-1).</li>
+<li>Waiver for live compliance reviews still citing old <code>P#</code>s (P:290-292).</li>
+<li>Formal sign-off of the decided capability catalogue C-01…C-22, the 7 L1 domains and "one definition, two usages" (C O-1…O-4:266-269; D:251 D-2) — substance decided, listed as still open (M-11).</li>
+<li>Keep SAFe <code>value_stream</code> row and ArchiMate <code>value_stream</code> element as two linked concepts; stages and course-of-action model-only (C O-5:270).</li>
+<li>Capability catalogue as planning/reporting unit; the 17 envelope projects stay delivery work packages; new <code>capabilities.portfolio</code>; Board <code>subject_kind='model'</code> (C O-6:271; D:251 D-5).</li>
+<li><code>0217</code> (now <code>0226</code>) anchors + strict <code>campaign.create</code> (strategy set, published COA, programme/project) + conveyor as campaign/lead system of record (C O-7:272; D:251 D-5; R decisions 3–6).</li>
+<li>NEW <code>strategy-architect</code> skill and updated role/skill table entries (C O-8:273).</li>
+<li><code>0218</code> (now <code>0227</code>): delete the nine legacy domain rows in-migration vs hide them (D:251 D-3).</li>
+<li>Per-tenant catalogue seed create-only import for every active tenant (C O-3:268; D:251 D-4).</li>
+<li><code>0219</code> (now <code>0228</code>) timing (≥1 release after DU3) and keeping <code>capability.code</code> tenant-unique (D:251 D-6).</li>
+<li><code>build-programme-seed.py</code> stays retired and <code>coverage.json</code> stays a build product (D:251 D-7) — data doc's recommendation, formally still listed as a decision.</li>
+<li>No <code>architecture_artifact_entry</code> trace end / no trace meta column; AP citation via <code>meta.principles</code> + element meta (D:251 D-8).</li>
+</ol>
+<h2 id="8-fixes-applied-by-fixer-agent-2026-12-19">8. Fixes applied (by fixer agent, 2026-12-19)</h2>
+<p>Files edited: <code>archimate-principle-catalogue-authoritative.md</code> (P), <code>archimate-capability-catalogue-decision.md</code> (C), <code>archimate-data-architecture-evolution.md</code> (D), and this audit file (append only). No other files modified; no separate fixes file created.</p>
+<table>
+<thead>
+<tr>
+<th>Fix</th>
+<th>Files</th>
+<th>Applied change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M-1</td>
+<td>P, C, D</td>
+<td>Prefixed principle units <code>P-U1…P-U3</code>; capability units <code>C-U0…C-U7</code> (keeping <code>= CU#</code> aliases); added unit-prefix legends in P §5, C §6, D §7; qualified D §6 phase refs (<code>C-U2/CU1</code>, <code>C-U3/CU2</code>, <code>C-U4/CU3</code>, <code>C-U5/CU4</code>, <code>C-U6/CU7</code>, <code>C-U7/CU6</code>). D:176 <code>U2/CU1</code> was qualified as <code>C-U2/CU1</code>, not <code>P-U2/CU1</code>: the trace-bridge unit is the capability doc's U2 (= CU1); <code>P-U2</code> is the principle namespace migration.</td>
+</tr>
+<tr>
+<td>M-2</td>
+<td>C</td>
+<td>C-U1 dependency now names migration <code>0218</code> (now <code>0227</code>; DU2) and says <code>0217</code> (now <code>0226</code>) is the join migration (DU1/C-U4); §5 domain row also cites <code>0218</code>/DU2.</td>
+</tr>
+<tr>
+<td>M-3</td>
+<td>C, D</td>
+<td>Single seed truth: C-01…C-22 imported per tenant by <code>store::seed::seed_catalogue</code> from NEW <code>seed/capability-catalogue.json</code>, create-only/idempotent, not a migration, not via <code>capabilities.create|publish</code>; AP-03 bootstrap recorded as open owner decision C O-9 / D D-9 (recommended: seed as <code>draft</code> + publish through <code>capabilities.publish</code>; exception only with catalogue-level approval); C cap-cat-1 and D DU3/D-9 statuses aligned; D §4.4 gate cited as <code>capabilities.rs:382-426</code>.</td>
+</tr>
+<tr>
+<td>M-4</td>
+<td>P</td>
+<td>Removed link-<code>meta</code>/entry-uid-end/<code>pending CU1</code> wording; AP citation now <code>capability.meta.principles</code> + element <code>meta.pf1_entry_uid</code> + <code>principle -[influence]-&gt; goal|outcome</code> edges; explicitly no <code>architecture_artifact_entry</code> end and no trace meta column (<code>0002_domain.sql:303-315</code>) per D-8; <code>model_element</code> end only for C-U2/CU1 binding.</td>
+</tr>
+<tr>
+<td>M-5</td>
+<td>P, D</td>
+<td>Aligned P to D-7: <code>build-programme-seed.py</code> <strong>retired by design</strong> (<code>seed_programme.rs:5-7</code>, <code>publish-data.sh:413</code>), not missing/repairable; evidence re-pointed to <code>seed_programme.rs</code>, <code>scripts/build-coverage.py --check</code>, <code>scripts/audit-programme-conformance.py</code>; removed repair/replace wording from P (AP-16, change list, P-U3 verify, risks, verification log). D wording clarified to “retired by design”.</td>
+</tr>
+<tr>
+<td>M-6</td>
+<td>C, D</td>
+<td>C: replaced “coverage.json absent G-12”/“restore coverage.json in U0” with gitignored build product (<code>.gitignore:45-47</code>; corrected in §9 from the earlier wrong 46–48; <code>scripts/build-coverage.py --check</code>; run by <code>scripts/ci/build-design-pack.sh</code>). D: same line citation fixed. P had no occurrence.</td>
+</tr>
+<tr>
+<td>M-7</td>
+<td>C, D</td>
+<td>Corrected to <code>portfolio_id</code> and <code>domain_id</code> NOT NULL; <code>parent_id</code> nullable (C §2 aggregate, C §3d, C verification log, D §2 capability row).</td>
+</tr>
+<tr>
+<td>M-8</td>
+<td>D</td>
+<td>D §3.1 changed “exactly one” to “at most one” (matches CHECK <code>&lt;= 1</code>, expand-only).</td>
+</tr>
+<tr>
+<td>M-9</td>
+<td>C</td>
+<td><code>capability -[serves]-&gt; value_stream</code> → <code>capability -[serving]-&gt; value_stream</code>.</td>
+</tr>
+<tr>
+<td>M-10</td>
+<td>C</td>
+<td>Replaced “12 unchanged definitions (C-03…C-17)” with <strong>15 kept IDs C-03…C-17, definitions unchanged except C-09</strong> (ops clause); restored C-07 delivery <code>C2</code> and C-12 delivery <code>BLOG-PROGRAMME</code> from <code>capability-model.md</code>.</td>
+</tr>
+<tr>
+<td>M-11</td>
+<td>P, C, D</td>
+<td>Relabelled already-decided substance as formal Board/owner sign-off + adoption date: C O-4, D D-1/D-2, P §6 owner call; headings updated to “owner decisions and formal sign-offs”; genuinely open decisions kept.</td>
+</tr>
+<tr>
+<td>M-12</td>
+<td>C, D</td>
+<td>Added <code>seed/output-standard.json</code> concept <code>business_capability</code> implementation → <code>capability</code> alongside <code>framework_targets.rs:32</code> in D §4.3, §6 phase 4, risk row, DU4 verify/DoD, verification log, and C §5 SPEC row.</td>
+</tr>
+<tr>
+<td>M-13</td>
+<td>C</td>
+<td>C-U1 <code>cap-cat-1</code> no longer claims catalogue rows arrive from migration; points to DU3 seed import/test (<code>@verify=data-cap-seed-1</code>), with <code>0218</code> (now <code>0227</code>) only creating/remapping domains.</td>
+</tr>
+<tr>
+<td>§4 factual corrections</td>
+<td>P, C, D</td>
+<td><code>PRINCIPLE_KEYS</code> line 27 (P ×3); <code>.gitignore</code> <strong>45-47</strong> (D ×3, C; corrected in §9 from the wrong 46-48); <code>architecture.*</code> actions 44 (C ×2); <code>tenancy_allowlist</code> 13 (D ×2); <code>claims.json:781</code> (P ×2, D); <code>approval_policies.rs:6</code> (P ×2; corrected in §9 from 6,10-11); <code>capabilities.rs:382-426</code> (D).</td>
+</tr>
+<tr>
+<td>M-6 correction</td>
+<td>C, D</td>
+<td>The original M-6 fix propagated <code>.gitignore:46-48</code>, an off-by-one; corrected to <strong>45-47</strong> (<code>45 /docs/design/data/*</code>, <code>46 !actions.json</code>, <code>47 !issues.json</code>) in §9 (SF-1).</td>
+</tr>
+<tr>
+<td>SF-2 correction</td>
+<td>P</td>
+<td><code>approval_policies.rs</code> P4 is at <strong>line 6</strong>, not 10-11 (lines 10-11 are <code>mod support</code>/use); corrected in §9.</td>
+</tr>
+<tr>
+<td>Principle-compliance owner rows (item 14)</td>
+<td>P, C, D</td>
+<td>Added four open owner-decision rows with recommendations: (a) AP-03 seed bootstrap (C O-9 / D D-9); (b) AP-11 disclosed dual representations + <code>meta.principles</code> redundancy (C O-10 / D D-10); (c) AP-09 C-11 <code>not yet read</code> (C O-11 / D D-11); (d) AP-04 instruments for <code>benefits.trace</code>, <code>capabilities.portfolio</code>, seed import (C O-12 / D D-12). Also reflected as risk/decision notes and in P §6 cross-doc list.</td>
+</tr>
+<tr>
+<td>§6 stage convention (item 15)</td>
+<td>C, D</td>
+<td>C §3d now states a stage is <strong>not an ArchiMate kind</strong> — each <code>ST-xx</code> is a <code>value_stream</code> element with <code>meta.key='st-xx'</code> per §8.6 convention; C O-5 repeats it; D §3.1 also states it explicitly. §8.6 wording preserved.</td>
+</tr>
+</tbody>
+</table>
+<p>Unresolved: none. The only interpretive choice was the D:176 unit qualification noted under M-1 (qualified <code>C-U2/CU1</code> for semantic accuracy rather than the literal <code>P-U2/CU1</code> example).</p>
+<h2 id="9-final-review-fixes-applied-fixer-agent-2026-12-19">9. Final-review fixes applied (fixer agent, 2026-12-19)</h2>
+<p><strong>Evidence re-verified at <code>origin/main</code> <code>719bff5352</code> (2026-12-19)</strong>; facts checked with <code>git show 719bff5352:&lt;path&gt;</code> / <code>git grep</code> / <code>gh api</code>. <strong>Files edited:</strong> <code>archimate-principle-catalogue-authoritative.md</code> (P), <code>archimate-capability-catalogue-decision.md</code> (C), <code>archimate-data-architecture-evolution.md</code> (D), and this audit (append-only §9 plus corrections to §3/§4/§8). The two review files (<code>archimate-final-review-adversarial.md</code>, <code>archimate-final-review-readiness.md</code>) and all other files were not modified. <strong>Migrations renumbered:</strong> <code>0217</code>→<strong><code>0226</code></strong> (<code>0226_strategy_architecture_join.sql</code>), <code>0218</code>→<strong><code>0227</code></strong> (<code>0227_capability_domain_vocabulary.sql</code>), <code>0219</code>→<strong><code>0228</code></strong> (<code>0228_drop_business_capability.sql</code>); main now ends <code>0225_autonomy_ceiling.sql</code> with 216 <code>.sql</code> files, vector ends 225; the memory lane <code>issue/3044-memory-defects</code> holds <code>0217_active_memory.sql</code>…<code>0222_read_model_indexes.sql</code> (verified via <code>gh api .../contents/migrations?ref=issue/3044-memory-defects</code>).</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Status</th>
+<th>Files / sections changed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>MF-1</strong> migration ids / baseline</td>
+<td><strong>APPLIED</strong></td>
+<td>P header, §7 heading; C header, §5 rows (domain, seed, join), C-U1, C-U2 (unchanged), C-U4 heading, §7 O-7, §8 item 8 + new item 9; D header, §1, §2 table, §3.4, §4 ledger/§4.1–4.3, §5, §6 phases 1/2/4, §7 DU1–DU4, §8 risks/decisions, §9 item 1; audit header historical note and §2/§4/§5/§8 annotations. Note added: “renumbered from proposed 0217–0219; next free ids after main 0225 and memory-lane 0217–0222; re-check <code>migrations/README.md</code> at pickup”. Migration count/vector updated to 0225/216/225.</td>
+</tr>
+<tr>
+<td><strong>MF-2</strong> seed importer &amp; AP-12</td>
+<td><strong>APPLIED</strong></td>
+<td>C §1, §5 seed row, C-U1, O-9 (renamed AP-03 + AP-12), §8 item 9; D §1, §3.3, §4.4 seed import, §5 content row, DU3 (<code>data-cap-seed-1/2/3</code>), §8 risks, D-9, §9 item 4; P §6(a) owner decision. Specified: <code>CapabilityImport</code> (today <code>crates/store/src/capability.rs:290-301</code>) extended with <code>domain</code>/<code>owner_role</code>; <code>import_capability_tx</code> (<code>:740-808</code>) changed from its update-on-diff upsert (hard-coded default portfolio <code>:753</code>, domain <code>"operations"</code> <code>:758-760</code>) to create-only <code>ON CONFLICT DO NOTHING</code> per <code>(tenant_id, code)</code>, domain/portfolio from seed row; recorded as a direct store write (not via the action envelope) so AP-12 bootstrap sits with AP-03 in O-9/D-9, tied to the seed-file hash.</td>
+</tr>
+<tr>
+<td><strong>MF-3</strong> composite tenant FKs</td>
+<td><strong>APPLIED</strong></td>
+<td>D §4.1 SQL (<code>0226</code>) now adds <code>programme_tenant_id_key</code>/<code>project_tenant_id_key</code>/<code>portfolio_tenant_id_key</code> <code>UNIQUE (tenant_id, id)</code> (verified unused at <code>719bff5352</code>; <code>strategy_set_tenant_id_key</code> exists <code>0200:37</code>), all new FKs tenant-composite, <code>model_project_fk</code> dropped/re-added composite; <code>campaign_project_idx</code> added; scope checks/indexes kept. D §1, §3.3, §3.4, §6, DU1 (<code>data-join-1</code>, new <code>data-join-5</code> foreign-tenant case); C §5 join row, C-U4 (<code>arch-join-1/3/5</code>), O-7, §8 item 9; audit §5 AP-13 annotated.</td>
+</tr>
+<tr>
+<td><strong>MF-4</strong> C-U4/C-U6 ordering deadlock</td>
+<td><strong>APPLIED</strong></td>
+<td>C §6: new <strong>C-U9</strong> (Wave 2) publishes the programme Motivation/Strategy model core (COA-01…07, VS-01…03 + ST-01…14, 21 active capability elements, Motivation spine, AP-01…20; no campaign/benefit bindings; depends C-U2, C-U3, C-U1, P-U1) and is a precondition for C-U4; C-U4 depends on C-U9 and inventories/updates every <code>campaign.create</code> caller in <code>crates/actions/tests/campaign_lead.rs</code> (new <code>arch-join-5</code>); C-U6 re-scoped to bind the published model to campaigns/benefits/strategy sets + live authoring + committed mirror + binding-completeness check (Phase 3); C §5 adds the C-U9 row and C-U6 binding row; <code>capabilities.portfolio</code> assigned to C-U1 alone (residual review item); D §1, §3.1, §5, §6 Wave 2 adds C-U9, DU6 depends C-U9, §8 decisions.</td>
+</tr>
+<tr>
+<td><strong>MF-5</strong> domain vocabulary + <code>operations</code> mapping</td>
+<td><strong>APPLIED</strong></td>
+<td>Mapping corrected (<code>operations</code>→<code>organisation_governance</code>) in C §3d, §5, C-U1 (<code>cap-cat-2</code>), O-2; D §1, §3.3, §4.2 SQL + code list, DU2, D-3, risks; 7 codes are <strong>seeded per-tenant defaults</strong> tenants may relabel/extend (trigger ensures defaults only; migration seeds defaults for every tenant and remaps existing rows; no CHECK freezing code set; labels tenant-editable; tenant custom codes untouched; legacy 9 deleted only when unreferenced); <code>DOMAIN_CODES</code> is the default seed set; store fallback default chosen: <code>organisation_governance</code> (or tenant's first domain if absent); provisioning starters mapped (<code>operations_governance</code> starter capability's <code>operations</code> domain→<code>organisation_governance</code>); C §3/O-2/O-3 updated.</td>
+</tr>
+<tr>
+<td><strong>SF-1</strong> <code>.gitignore</code> lines</td>
+<td><strong>APPLIED</strong></td>
+<td>C §4 step 9 and §7 risk row → <code>.gitignore:45-47</code>; D §2, §5, §9 item 7 → <code>45-47</code>; audit §3, §4, §8 corrected to <code>45-47</code> with the earlier 46–48 explicitly logged as the inverted off-by-one (verified at <code>719bff5352</code>: 45 <code>/docs/design/data/*</code>, 46 <code>!actions.json</code>, 47 <code>!issues.json</code>).</td>
+</tr>
+<tr>
+<td><strong>SF-2</strong> <code>approval_policies.rs</code> P4 line</td>
+<td><strong>APPLIED</strong></td>
+<td>P §4b change list and §7 verification log item 7 → <code>crates/actions/tests/approval_policies.rs:6</code> (P4 under §5.4; lines 10-11 are <code>mod support</code>/use); audit §4 spot-check row corrected and §8 log updated (verified at <code>719bff5352</code>).</td>
+</tr>
+<tr>
+<td><strong>SF-3</strong> DU4 re-point list</td>
+<td><strong>APPLIED</strong></td>
+<td>C-U0 re-point bullet and C §5 SPEC row; D §2 <code>capability</code> row, §4.3, §6 phase 4, DU4 (<code>data-contract-2</code>), §8 risks/decisions; audit §9. Added <code>crates/actions/tests/safe_work_items.rs:639-643</code> and <code>scripts/check-data-architecture.py:112</code> alongside <code>framework_targets.rs:32</code> and <code>seed/output-standard.json</code>.</td>
+</tr>
+<tr>
+<td><strong>SF-4</strong> <code>stakeholder_profile</code> binding</td>
+<td><strong>APPLIED</strong></td>
+<td>D §3.1 binding sentence: binds only via <code>model_element.meta.stakeholder_profile_id</code>; no <code>trace_link</code> end for <code>stakeholder_profile</code> (the <code>nonfunctional_requirement</code> end is for NFR rows).</td>
+</tr>
+<tr>
+<td><strong>SF-5</strong> C-11 / 22-vs-21 counts</td>
+<td><strong>APPLIED</strong></td>
+<td>C §1, §3 Levels/L2 map/§3a C-11/§3b C-11/§3d, §4 step 2, §5 target and rows, C-U0, C-U1, C-U6, O-1/O-11, risks, §8; D §1, §2, §3.1, §3.3, §3.4, §5, §6, DU3, DU6, D-11, risks; P §6(a)/(c). Explicit distinction everywhere: catalogue defines <strong>22</strong>; active seed = <strong>21</strong> (C-01…C-10, C-12…C-22); C-11 DEFERRED, not seeded active, excluded from planning reads until M3; DU6/C-U6 expect <strong>21 bound elements</strong>; O-11 adopts the recommended exclusion as default (owner may override).</td>
+</tr>
+<tr>
+<td><strong>SF-6</strong> one-to-one uniqueness semantics</td>
+<td><strong>APPLIED</strong></td>
+<td>C §3, §3d, C-U6 (<code>arch-model-2</code>), C-U9 (<code>arch-model-core-3</code>); D §3.3, §3.4, DU6 (<code>data-mirror-2/4/5</code>), D-10/risks. Stated as test/constraint-enforced: exactly one active <code>traces</code> trace_link per capability row↔︎element, and unique <code>model_element.meta.key</code> per model.</td>
+</tr>
+<tr>
+<td><strong>SF-7</strong> <code>check-principles.py</code> lint rule</td>
+<td><strong>APPLIED</strong></td>
+<td>P §3 conformity checking (exact scan set: <code>docs/**</code> incl. <code>docs/SPEC_V2.md</code>, <code>.claude/skills/**</code>, <code>crates/**</code>, <code>scripts/**</code>, <code>seed/**</code>; named allowlist <code>seed/output-standard.json</code> severity labels, <code>seed/catalogue.json</code> labels, immutable approved artefact bodies/historical evidence, historical design-pack snapshots, §4a crosswalk table; <code>docs/design/v2.js</code> migrated not allowlisted; ambiguous <code>P&lt;n&gt;</code> refused with <code>file:line</code>); P §4b new-file bullet; P-U2 <code>principles-ns-1</code>; P §6 risk row.</td>
+</tr>
+<tr>
+<td><strong>SF-8</strong> <code>trace_link</code> append-only wording</td>
+<td><strong>APPLIED</strong></td>
+<td>D §2 <code>trace_link</code> row: “append-only in place (UPDATE revoked; <code>trace_links.delete</code> action allows delete+recreate)” (verified <code>scripts/grants-runtime.sql:48-50</code>, <code>crates/actions/src/governance/trace.rs:173</code>).</td>
+</tr>
+<tr>
+<td><strong>NT-1</strong> baseline / line drift (minimal)</td>
+<td><strong>APPLIED (minimal)</strong></td>
+<td>Header evidence statements of P/C/D/audit plus verification-log headings updated: re-verified at <code>origin/main</code> <code>719bff5352</code> (2026-12-19), line citations originally measured at <code>d1e3b86951</code>, to be refreshed at issue pickup. Trivially verified refs refreshed: latest migration <code>0225</code>/216 <code>.sql</code>/vector 225, <code>data-entities.json</code> glossary 1471 (was 1466), <code>data-architecture.md</code> 3667 columns (was 3652), <code>claims.json:781</code> confirmed, <code>approval_policies.rs:6</code>, <code>.gitignore:45-47</code>, <code>seed_programme.rs</code> notes unchanged; remaining line cites left at pinned sha with the pickup note.</td>
+</tr>
+<tr>
+<td><strong>NT-2</strong> O-5/O-10 circular text</td>
+<td><strong>APPLIED</strong></td>
+<td>C §7 O-5 now states the choice only (“this is the choice; O-10 is the decision that ratifies it”); O-10 reads “Ratifies O-5 and picks the canonical citation rule…”.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Verification after edits:</strong> grep on the three decision docs confirms no current migration-id references to <code>0217_strategy_architecture_join</code>, <code>0218_capability_domain_vocabulary</code>, <code>0219_drop_business_capability</code>; the only <code>0217</code>/<code>0218</code>/<code>0219</code> strings in P/C/D are the historical renumbering notes (<code>renumbered from proposed 0217–0219</code>, memory-lane <code>0217–0222</code>, and main's renumbered <code>0223</code>–<code>0225</code>). Audit §1–§8 retain historical ids with the header annotation; §9 records the renumbering. <code>.gitignore</code> cites in P/C/D/audit are 45–47; <code>approval_policies.rs</code> P4 cite is line 6.</p>
+<p><strong>Interpretive note (MF-4 × SF-5):</strong> the adversarial review's MF-4 wording said “22 capability elements” for the C-U9 model core; SF-5 requires C-11 excluded from active seeding/reads and DU6's “21 bound elements”. To keep counts consistent everywhere, C-U9 publishes <strong>21 active capability elements</strong> (C-01…C-10, C-12…C-22); C-11 remains defined in the catalogue as DEFERRED with no model element until M3 opens. No item was left not-applied.</p>
+<h2 id="10-corrections-applied-2026-12-19-post-review-change-log-for-the-decided-docs">10. Corrections applied 2026-12-19 (post-review change log for the decided docs)</h2>
+<p><strong>Scope:</strong> post-review corrections applied after §9, re-verified against <code>origin/main</code> <code>719bff5352</code>. Decision substance is unchanged (§1–§6 of the decisions are untouched except the factual corrections listed); this section is the change log.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Files</th>
+<th>Correction applied</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>01, 02, 03, 04, 06</td>
+<td><strong>Repo-fact line-ref refreshes</strong> at <code>origin/main</code> <code>719bff5352</code> (drift from <code>d1e3b86951</code>): SPEC §8.1 <code>:1273</code>→<code>:1519</code> (01 §1, §7); SPEC §8.2 business-capability row <code>:1380</code>→<code>:1626</code>, note <code>:1387–1389</code>→<code>:1633–1636</code>, D79 <code>:2455</code>→<code>:2718</code>, §8.2 heading <code>:1360</code>→<code>:1606</code> (02 §3d, §5, §8; 03 §9); SPEC body P# re-key list and decisions §15 range <code>L2405–2463</code>→<code>L2648–2748</code> with D-row lines (01 §4b, §7); P0 model <code>p1…p10</code> <code>:39-63</code>→<code>:37-94</code>, <code>d4–d13</code>/<code>r1–r10</code>→<code>:147-206</code>/<code>:207-266</code> (01 §7); <code>claims.json</code> principles PROVEN <code>:1576</code>→<code>:1580</code> at origin (<code>:1576</code> at d1e3) (01 §7, 04 §4); T9 PF-1 pointer <code>:48</code>→<code>:47-50</code> (phrase <code>:50</code>) (01 §7); <code>docs/architecture/p0/models/*.archimate.json</code> = Preliminary/A/B/E incl. <code>b_hld</code> (02 §2); glossary terms <code>1466</code>→<code>1471</code> (03 §2; 03 §9 already noted both); <code>togaf_architecture_phases</code> test exists at <code>crates/api/tests/togaf_architecture_phases.rs</code> / <code>conveyor-api</code> (06 §2 notes, §6).</td>
+</tr>
+<tr>
+<td>2</td>
+<td>06</td>
+<td><strong>Unit set and migration mapping:</strong> canonical set 13→<strong>14</strong> — <strong>C-U9</strong> added (MF-4; 02 §6; <code>INDEX.md</code>): §1 canonical table row + C-U4 deps add C-U9 + C-U6 deps add C-U9, waves aligned (C-U5 wave 3, C-U9 wave 2, C-U6 wave 4 after C-U7, DU4 wave 4), critical paths add C-U9; §2 gap table adds C-U9 (count 149 across 14; 138 across the original 13); §5 chain B adds C-U9; §6 migration mapping corrected to <strong><code>0226</code> = C-U4</strong> (join anchors), <strong><code>0227</code> = C-U1</strong> (capability domain vocabulary 9→7), <strong><code>0228</code> = DU4</strong> (drop <code>business_capability</code>), replacing the swapped <code>0226</code>(C-U1)/<code>0227</code>(C-U4) line; §3 owner rows updated to <code>0226</code>/<code>0227</code>/<code>0228</code>, row 9 cites audit §8 item 14 (was "audit 14a"), row 11 C-11 "DEFERRED, not seeded active" (was "not yet read"); §6 "original <code>.pptx</code> decks absent" corrected — both decks are <strong>present in <code>04-originals/</code></strong>; "14 owner-local <code>archimate-*.md</code> files" corrected to <strong>16</strong> source files and package layout; stale line refs in §1/§3 removed/superseded (no guessed replacements).</td>
+</tr>
+<tr>
+<td>3</td>
+<td>03</td>
+<td><strong>§4 ledger statement corrected:</strong> <code>0223</code>–<code>0225</code> are main's own migrations (<code>0223_conversation_surface.sql</code>, <code>0224_project_request_intake.sql</code>, <code>0225_autonomy_ceiling.sql</code>), not renumbered <code>0217</code>–<code>0219</code>; the proposed <code>0217</code>–<code>0218</code>–<code>0219</code> became <code>0226</code>–<code>0227</code>–<code>0228</code>. <strong>§7 note added</strong> above the DU table: DU1→C-U4, DU2+DU3→C-U1, DU5→P-U3, DU6→C-U6 per 06 §1 as amended (14-unit set, <code>INDEX.md</code>, <code>UNITS.md</code>); only DU4 remains standalone.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>02</td>
+<td><strong>§6 legend corrected:</strong> <code>CU#</code> is <strong>not</strong> an identity alias for <code>C-U#</code>; explicit prior-report → canonical crosswalk table added (C-U2=CU1, C-U3=CU2, C-U4=CU3, C-U5=CU4, C-U6=CU7, C-U7=CU6, C-U8=CU5 prior, C-U1 new, C-U9 new, C-U0=capability half of CU0) plus the list of sections where bare legacy aliases remain (§3a, §3b, §4A, §4B, §5, §6 headings/note, §7, §8; and 03 §6/§7 slash pairs).</td>
+</tr>
+<tr>
+<td>5</td>
+<td>01</td>
+<td><strong><code>scripts/ci/check-data-architecture.py</code> → <code>scripts/check-data-architecture.py</code></strong> (§4b). Unit prefix legends in 01 §5 and 03 §7 now point to the 02 §6 crosswalk instead of equating <code>C-U#</code>/<code>CU#</code>.</td>
+</tr>
+<tr>
+<td>6</td>
+<td>01, 02, 03, 06</td>
+<td><strong>Headers are package-relative:</strong> owner-local <code>archimate-*.md</code> input references replaced by <code>00-decisions/…</code>, <code>01-prior/…</code>, <code>02-inputs/…</code>, <code>03-sources/…</code> paths (01, 02, 03 inputs; 06 evidence); no owner-local path reference remains in <code>00-decisions/</code>.</td>
+</tr>
+<tr>
+<td>7</td>
+<td>01, 02, 03</td>
+<td><strong>Enhancement addenda</strong> appended at end of each doc — "Enhancement addendum (2026-12-19, post-review)", clearly marked NEW and not part of the decided text; every new item labelled PROPOSED or GAP: 01 TOGAF Preliminary/Phase G compliance, six compliance categories and waiver cycle (deck slides 2, 7, 13, 18, 49, 51), PF-1 v5 derivation/realization obligation; 02 owner/Board viewpoints and ADM Phase B gaps; 03 data views and ADM Phase C/F positioning.</td>
+</tr>
+<tr>
+<td>8</td>
+<td>04, 05, 06</td>
+<td><strong>Review-record banners</strong> added at top, marking them historical review records (not decisions), stating verdict as written, disposition (applied/superseded per §8/§9/§10), and current status (decisions complete; owner sign-off pending; <code>DECISION-REGISTER.md</code>; <code>UNITS.md</code>). Historical verdict text is retained.</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/conveyor-strategy-architecture-2026-12-19/00-decisions/04-consistency-audit.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

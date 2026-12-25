@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S09 — status reconciled to the measured acceptance (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S09/2026-12-16-status-reopen.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s09--status-reconciled-to-the-measured-acceptance-2026-12-16">S09 — status reconciled to the measured acceptance (2026-12-16)</h1>
+<p>Unit #2874, P3. The issue's rule: the live row is <code>closed</code> only when P1 (the executable acceptance manifest green on fresh evidence) and P2 (every published output's gate, commit, owner and body) pass; otherwise the row is reopened or held open with the remaining gaps recorded.</p>
+<h2 id="measured-state-before-the-action">Measured state before the action</h2>
+<ul>
+<li>Live row <code>01a1d039-0d2d-71f1-a403-c9abe52c1888</code> (<code>S09</code>) was <code>closed</code> at version 16, with <code>meta.close_reason</code> = <code>the retrospective rework of tranche 4 (#526)</code> and <code>meta.viability</code> = <code>rework</code>.</li>
+<li>P1: <code>acceptance/programme/S09.toml</code> now binds the capability check <code>S09-feature-gate</code>; <code>python3 -I scripts/check-s09-feature-gate.py --self-test</code> exits 0 with <code>7 clauses and 13 tests are mapped and bound</code>, and the refreshed receipt <code>docs/evidence/rework/S09.json</code> records <code>S09-feature-gate</code> as <code>pass</code> (<code>python3 scripts/verify-project.py --project S09</code> exited 1, however: the manifest is <strong>red</strong> on <code>S09-review</code> — the live delivery contract <code>01a23cfd-29af-785f-b782-be939267b2e6</code> carries Phase-G review <code>01a223f3-489c-7ee9-9453-0240acde63fa</code> whose <code>delegation_ref</code> <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code> is unpublished in the 2026-12-16 snapshot — which also reds the <code>gate</code> check, and the pre-reopen snapshot carries <code>closed-on-red</code>).</li>
+<li>P2: measured on the installed snapshot (<code>outputs.js</code> <code>generated_at</code> 2026-12-16T14:38:59Z): 34 S09 outputs; 34/34 carry <code>provenance.gate</code> and owner <code>georgiedekker</code>; <strong>0/34 carry a recorded commit</strong> (all pages render <code>Rendered from unrecorded</code>); <strong>14/34 are retrospective bulk authoring</strong>; 0 thin/TODO. The shared commit-provenance mechanism is delivered by #2918 / the batch branch and is outside this unit's scope. See <code>2026-12-16-provenance.md</code>.</li>
+</ul>
+<h2 id="governed-actions">Governed actions</h2>
+<ol type="1">
+<li><code>projects.reopen</code> through <code>scripts/programme-record.py</code>, with the reason, decision reference (<code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>, the published re-authored standing delegation extension), measured cost and scope recorded on the row's <code>meta</code>.</li>
+<li><code>projects.update</code> (<code>--if-match 17</code>, <code>meta</code> merge) to amend <code>meta.reopen_reason</code> and <code>meta.reopen_scope</code> so they record the measured <code>S09-review</code> delegation gap as well as the P2 provenance gap.</li>
+</ol>
+<h2 id="result--reopened-read-back-verified">Result — reopened (read-back verified)</h2>
+<p>Both writes exited 0 and <code>programme-record.py</code> read the row back with <code>projects.get</code> (<code>docs/evidence/rework/S09/2026-12-16-projects-get.json</code>). The row now reads:</p>
+<ul>
+<li><code>status</code>: <code>active</code> (version 18, previously <code>closed</code> at version 16)</li>
+<li><code>meta.reopen_reason</code>: P1 manifest is red on <code>S09-review</code> (review <code>01a223f3-489c-7ee9-9453-0240acde63fa</code> cites unpublished delegation <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>), while <code>S09-feature-gate</code> passes; P2 output provenance fails (34/34 outputs carry <code>provenance.commit</code> unrecorded; 14/34 retrospective bulk authoring, tranche-4 rework #526); the project must not stay closed on the retrospective shortcut record.</li>
+<li><code>meta.reopen_decision_ref</code>: <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code></li>
+<li><code>meta.reopen_cost</code>: <code>one acceptance repair unit (#2874); no scope or delivery change</code></li>
+<li><code>meta.reopen_scope</code>: the standing <code>S09-feature-gate</code> capability check; the Phase-G review delegation reference (<code>01a1fb9f</code> unpublished) and output commit provenance plus retrospective bulk authoring remain open (shared provenance mechanism #2918).</li>
+<li><code>meta.reopened_at</code>: <code>2026-12-16T16:48:55.421915+00:00</code></li>
+</ul>
+<p>The refreshed receipt <code>docs/evidence/rework/S09.json</code> (snapshot <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T14:38:59Z — taken before the reopen) is red at 20 checks, 3 failures:</p>
+<ul>
+<li><code>S09-review</code> (P0) — the live contract's Phase-G review cites the unpublished delegation <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>.</li>
+<li><code>gate</code> (P0) — aggregates <code>S09-review</code>.</li>
+<li><code>closed-on-red</code> (P0) — the snapshot row is closed while its manifest is red; the live row is now <code>active</code> (version 18) with the gaps recorded.</li>
+</ul>
+<p>Passing includes the new executable capability check <code>S09-feature-gate</code> (<code>python3 -I scripts/check-s09-feature-gate.py --self-test</code> → 7 clauses and 13 tests mapped and bound, exit 0).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/S09/2026-12-16-status-reopen.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

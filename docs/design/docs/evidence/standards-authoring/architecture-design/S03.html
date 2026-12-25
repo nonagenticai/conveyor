@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture Design — S03 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-authoring/architecture-design/S03.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-design--s03">Architecture Design — S03</h1>
+<h2 id="context-and-boundary">Context and boundary</h2>
+<p>S03 turns the domain into fourteen aggregates as total Rust functions plus the one migration that stores them, so no later slice invents a table. It builds on S02's eleven platform tables and <code>conveyor_runtime</code> RLS scope; the gate is SPEC §8 S3: proptest on transitions and schema review. In scope are the fourteen aggregates of §2.3/§2.4, <code>may_move</code>, the run/approval/asset transitions, store modules taking <code>TenantId</code> under a <code>_tx</code> convention, <code>0002_domain.sql</code> with columns, FKs, partial uniques, indexes, <code>ENABLE</code>+<code>FORCE</code> RLS and fourteen policies, and the <code>catalogue_entry.kind</code> vocabulary. Out of scope are every route and action, board satellites, channels and delivery, outlines/quality/project_request, models/views/portfolio, documents/repositories/secrets, conversations, procedures, workflow, and the later forward references <code>run.procedure_id</code>, <code>run.workflow_id</code>, <code>run.capability_id</code> and <code>run.capability_agent_id</code>.</p>
+<h2 id="aggregates-tables-and-actions">Aggregates, tables and actions</h2>
+<p>The migration creates fourteen tables: <code>programme</code>, <code>project</code>, <code>board</code>, <code>list</code>, <code>card_type</code>, <code>card</code>, <code>run</code>, <code>approval</code>, <code>approval_decision</code>, <code>governed_asset</code>, <code>trace_link</code>, <code>catalogue_entry</code>, <code>revision</code> and <code>andon_state</code>; it adds no action. The Rust domain carries <code>ListKind</code> (<code>Intake|Active|Waiting|Done|Archive</code>), <code>RunStatus</code> (<code>Queued|Running|WaitingApproval|Succeeded|Failed|Cancelled</code>), <code>ApprovalStatus</code> (<code>Pending|Approved|Rejected|Expired|Voided</code>), <code>AssetKind</code> (<code>Requirement|Principle|Adr</code>) and <code>AssetStatus</code> (<code>Draft|InReview|Approved|Superseded|Archived</code>), with <code>may_move(card, from, to, rules)</code>, <code>Run::transition</code>, <code>Approval::decide</code>/<code>expire</code> and <code>GovernedAsset::transition</code>. <code>Card</code> has no <code>state</code> field and no accessor naming one; list is the state, and <code>archived_at</code> plus <code>list.kind='archive'</code> are two depths — the kind is a positionable lane, the stamp is exclusion from every hot index. The partial uniques are <code>uq_run_live</code> on root runs and <code>uq_appr_pending</code> on <code>(tenant_id, run_id, gate) WHERE status='pending'</code>; <code>catalogue_entry.kind</code> has no CHECK by design and S03 fixes eleven values, with the project-type matrix stored as one <code>project_type</code> row under <code>meta.matrix</code>.</p>
+<h2 id="decisions">Decisions</h2>
+<p>S3-D1 stores the matrix as one row (<code>kind='project_type'</code>, <code>code = project_type_code</code>, <code>meta.matrix</code>) rather than a separate matrix kind; S3-D2 makes <code>archived_at ⇒ list.kind='archive'</code> the one proptestable archive invariant, with the UI archiving by list kind and only the sweep stamping; S3-D3 denies an absent matrix entry, card type or row. S3-D4 makes <code>revision.seq = governed_asset.version</code>, both from 1, so "revision 7" means one thing everywhere; and S3-D5 makes <code>approval_decision</code> immutable without a <code>version</code>, <code>andon_state</code> one lazily created row per tenant keyed by <code>tenant_id</code>, and claim TTL a store parameter <code>DEFAULT_CLAIM_TTL = 900 s</code>. The design rejects a derived <code>CardState</code> cache, <code>UPDATE card SET status</code>, Planka's floating-point position with an unwritten compaction job, and porting fr's 224 migrations; <code>position numeric</code> uses midpoint insert <code>(a+b)/2</code> with <code>max+1024</code> on append, and a move writes <code>list_id, prev_list_id, list_changed_at, position</code> in one statement.</p>
+<h2 id="acceptance">Acceptance</h2>
+<p>The gate runs <code>cargo test -p conveyor-domain</code> (proptests (a) and (d) with ≥256 cases), <code>cargo test -p conveyor-store</code> (database cases (b) and (c)), <code>migrate</code> twice, and SQL checks for at least two <code>_sqlx_migrations</code> rows, zero <code>card</code> columns named <code>state</code>/<code>status</code>, zero <code>CREATE TYPE</code>, and exactly fourteen <code>FORCE ROW LEVEL SECURITY</code> lines. Property (a) has no transition leaving <code>list.kind</code> and <code>archived_at</code> contradictory; property (b) races 32 distinct users on one card and requires exactly one <code>Some</code>, 31 <code>None</code>, strict fence growth, and a stale fence writing nothing; property (c) runs 16 concurrent approval inserts and requires one <code>Ok</code>, fifteen <code>ApprovalConflict</code> and a pending count of one; property (d) requires a terminal run to reject every transition, revision seq dense from 1, and <code>is_prunable("model")</code> true past 50 while <code>"requirement"</code> is false at any depth. RLS is re-run for all fourteen tables as <code>conveyor_runtime</code> with the owner seeing zero and a superuser seeing both, and the schema review is a second reader against §2.3/§2.4 line by line with zero deviations or a reviewed list.</p>
+<h2 id="architecture-artefacts">Architecture artefacts</h2>
+<p>The design record is <code>migrations/0002_domain.sql</code>, the <code>crates/domain</code> modules (<code>id</code>, <code>version</code>, <code>catalogue</code>, <code>board</code>, <code>run</code>, <code>approval</code>, <code>governance</code>), the <code>crates/store</code> modules (<code>project</code>, <code>board</code>, <code>list</code>, <code>card</code>, <code>run</code>, <code>approval</code>, <code>governance</code>, <code>catalogue</code>, <code>revision</code>, <code>andon</code>), and the tests <code>rls_domain</code>, <code>claim_race</code>, <code>approval_race</code> and <code>transitions</code>. The card-state proof is three executable checks: <code>information_schema.columns</code> returns zero rows for <code>card</code> with <code>state</code>/<code>status</code>, an <code>insta</code> snapshot pins <code>serde_json::to_value(&amp;Card)</code>, and the migration grep is supplementary because <code>andon_state</code> does not match on a word boundary. The migration is the schema contract and the proptests are its executable acceptance; no typed <code>architecture_artifact</code> row or diagram is recorded by this plan.</p>
+<p>Sources: docs/plans/slices/S03-domain-schema.md</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-authoring/architecture-design/S03.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

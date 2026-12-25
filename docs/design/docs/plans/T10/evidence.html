@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T10 (#3134) — operate SAFe 6.0 and MSP on the live record · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T10/evidence.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t10-3134--operate-safe-60-and-msp-on-the-live-record">T10 (#3134) — operate SAFe 6.0 and MSP on the live record</h1>
+<p>Evidence plan for the wave-2 slice on <code>slice/spec-v2-wave2/3134-t10</code>. Repository code, Rust integration proofs and the offline live-governance verifier are delivered here; the serialised live-record window was executed on 2026-12-21 against tenant <code>nonagentic</code> with the integrated lane binary; every claim below is backed by the committed read-backs in <code>docs/evidence/t10/live/</code>.</p>
+<h2 id="scenario-bindings">Scenario bindings</h2>
+<p>Every scenario has one proving integration test in <code>crates/actions/tests/t10_live_governance.rs</code> (real HTTP + fresh Postgres 19). The verifier <code>scripts/ci/tests/t10_live_governance.sh &lt;id&gt;</code> (and <code>--all</code>) checks the test exists, is annotated, asserts and is not ignored, checks the implementation markers and gate clauses, and runs <code>scripts/check-t10-cadence-gate.py --self-test</code>. When <code>docs/evidence/t10/live/</code> contains the committed live read-backs, it also asserts the live-record outcome for that scenario; <code>T10_REQUIRE_LIVE=1</code> makes missing live read-backs a failure.</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Proving test (<code>crates/actions/tests/t10_live_governance.rs</code>)</th>
+<th>Live read-backs (<code>docs/evidence/t10/live/</code>)</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T10P1.1</td>
+<td><code>t10p1_1_pi_cadences_are_approved_timeboxed_and_materialised</code></td>
+<td><code>cadences-list.json</code>, <code>approvals.json</code>, <code>msp.json</code></td>
+<td>offline proof green; live read-back green</td>
+</tr>
+<tr>
+<td>T10P1.2</td>
+<td><code>t10p1_2_safe_artefacts_are_typed_linked_rows</code></td>
+<td><code>msp.json</code>, <code>architecture.json</code></td>
+<td>offline proof green; live read-back green</td>
+</tr>
+<tr>
+<td>T10P1.3</td>
+<td><code>t10p1_3_demo_credits_share_the_approval_record</code></td>
+<td><code>msp.json</code>, <code>approvals.json</code>, <code>credit-lists.json</code></td>
+<td>offline proof green; live read-back green</td>
+</tr>
+<tr>
+<td>T10P1.4</td>
+<td><code>t10p1_4_retros_close_and_lessons_belong_to_closed_retros</code></td>
+<td><code>msp.json</code></td>
+<td>offline proof green; live read-back green</td>
+</tr>
+<tr>
+<td>T10P1.5</td>
+<td><code>t10p1_5_cadences_refine_shares_one_implementation</code></td>
+<td><code>msp.json</code></td>
+<td>offline proof green; live read-back green</td>
+</tr>
+<tr>
+<td>T10P2.1</td>
+<td><code>t10p2_1_tranche_reviews_carry_evidence_and_document</code></td>
+<td><code>msp.json</code>, <code>artefacts.json</code>, <code>approvals.json</code>, <code>tranche-review-list.json</code></td>
+<td>offline proof green; live read-back green</td>
+</tr>
+<tr>
+<td>T10P2.2</td>
+<td><code>t10p2_2_benefit_profiles_are_six_group_gated_and_register_linked</code></td>
+<td><code>msp.json</code>, <code>benefits-list.json</code>, <code>approvals.json</code></td>
+<td>offline proof green; live read-back green</td>
+</tr>
+<tr>
+<td>T10P2.3</td>
+<td><code>t10p2_3_transition_baselines_are_measured_and_plan_names_owner</code></td>
+<td><code>msp.json</code>, <code>artefacts.json</code>, <code>realization-plan.json</code></td>
+<td>offline proof green; live read-back green</td>
+</tr>
+<tr>
+<td>T10P2.4</td>
+<td><code>t10p2_4_benefit_status_agrees_with_realisation</code></td>
+<td><code>msp.json</code>, <code>programme-health.json</code>, <code>metrics-programme.json</code></td>
+<td>offline proof green; live read-back green</td>
+</tr>
+<tr>
+<td>T10P2.5</td>
+<td><code>t10p2_5_never_refused_gate_flag_has_a_governance_consumer</code></td>
+<td><code>programme-health.json</code>, <code>approvals.json</code></td>
+<td>offline proof green; live read-back green</td>
+</tr>
+</tbody>
+</table>
+<p>Machine-readable binding: <code>docs/evidence/t10/plan.json</code>. Exact live input plan generated from the observed snapshot (<code>origin/design-pack-data@7867867c</code>): <code>docs/evidence/t10/live-plan.json</code>.</p>
+<h2 id="code-delivered">Code delivered</h2>
+<ul>
+<li><strong>P1.1 PI cadence operations</strong> — <code>cadences.create</code>/<code>cadences.update</code> carry the timebox, tranche and board/card-type metadata; <code>cadences.approve_plan</code> records human or delegated rule approval; <code>cadences.plan</code> / <code>materialise_pi_tx</code> materialises against the configured board and card type, and <code>ensure_pi_cadence_tx</code> resolves the timeboxed ART.</li>
+<li><strong>P1.2 SAFe artefact actions</strong> — the ten concept actions remain the only writers; the snapshot publishes all ten arrays and the test drives each through the HTTP action surface (<code>teams.create</code>, <code>tranche_teams.add</code>, <code>pi_objectives.create</code>, <code>pi_risks.create</code>, <code>pi_confidence_votes.cast</code>, <code>epics.create</code>, <code>features.create</code>, <code>strategic_themes.create</code>, <code>value_streams.create</code>, <code>value_stream_budgets.create</code>, <code>nonfunctional_requirements.create</code>).</li>
+<li><strong>P1.3 One demo-credit record</strong> — <code>credit_demo_record_tx</code> is the single writer for the <code>cadences.demo</code> approval row; <code>cadences.demo</code>, <code>cadences.credit_demo</code> and the worker tick all traverse it. The snapshot's <code>demo_credits</code> reads the approval rows, never <code>programme_demo_credit</code>; unaccepted and untyped evidence are refused.</li>
+<li><strong>P1.4 Retros and lessons</strong> — <code>retros.record_findings</code> / <code>retros.close</code> close against the retro card and lessons; <code>propose_lesson_tx</code> attaches an existing unlinked lesson with the same statement/fingerprint to the named retro instead of duplicating it.</li>
+<li><strong>P1.5 One refinement implementation</strong> — <code>refine_cadence_tx</code> is called by both <code>cadences.refine</code> and the worker tick (<code>apps/server/src/cadence.rs</code>): it re-scores the programme backlog into <code>meta.wsjf_history</code>, runs the shared stale/unscorable flagging, and materialises the cadence in the same transaction. <code>refine_backlog_tx</code> remains for its existing tests.</li>
+<li><strong>P2.1 Tranche reviews</strong> — <code>tranches.review</code> requires a published active <code>tranche-review</code> document, four-class UUID evidence and a pinned <code>snapshot_sha</code>; <code>review_tranche_tx</code> repairs a legacy incomplete same-decision review in place and continues to refuse a second complete review. The snapshot projection exposes <code>document_id</code>.</li>
+<li><strong>P2.2 Benefit profiles</strong> — six field-group validation naming missing groups, approval- gated <code>active</code>/<code>realized</code> status via the <code>benefit_profile</code> gate, and register links that must name a <code>kind='benefit'</code> row. <code>BenefitOut</code> exposes <code>register_item_id</code>.</li>
+<li><strong>P2.3 Transition baselines and plan owner</strong> — <code>sync_transition_typed_values_tx</code> records <code>baseline_measured_at</code>/<code>post_measured_at</code> from readings; <code>benefits.realization_plan</code> (now a write action) accepts <code>governed_asset_id</code> + <code>post_closure_owner</code>, validates the durable <code>job</code> row and merges <code>meta.post_closure_owner</code>.</li>
+<li><strong>P2.4 Status agreement</strong> — <code>benefit_status_agrees</code> is shared by the snapshot and <code>metrics.programme</code>; snapshot rows and programme health report <code>status_disagreement(s)</code>. The snapshot recognises <code>evidence.post</code>/top-level <code>post_value</code> so B1/B5's recorded post readings make their transitioned/realised state agree with <code>realized</code>.</li>
+<li><strong>P2.5 Never-refused consumer</strong> — <code>programme_health.governance</code> reads the tenant approval and <code>gate_refusal</code> ledgers and lists every gate with decided approvals and no rejection or refusal as <code>broken</code> (<code>broken_gates</code>), clearing when a rejection or refusal is recorded.</li>
+</ul>
+<h2 id="verification-commands">Verification commands</h2>
+<pre class="bash"><code>bash scripts/ci/early-gate.sh
+cargo fmt --all -- --check
+bash scripts/ci/tests/t10_live_governance.sh T10P1.1
+# ... each T10P1.1..T10P2.5, or:
+bash scripts/ci/tests/t10_live_governance.sh --all
+python3 -I scripts/check-t10-cadence-gate.py --self-test
+python3 -I scripts/ci/tests/test_audit_t10.py</code></pre>
+<p>Rust proofs run in <code>preflight.yml</code> (push to the slice branch) and the PR's <code>ci-public.yml</code>. No local compiling cargo is used.</p>
+<h2 id="live-window-lead-after-deploy">Live window (lead, after deploy)</h2>
+<p>Exact inputs are in <code>docs/evidence/t10/live-plan.json</code>. The serialised order is:</p>
+<ol type="1">
+<li><strong>P1.1</strong> — for each of the 16 PI cadences: <code>cadences.update</code> with live If-Match, timebox, tranche, merged meta (<code>board_id</code> = live board with intake/active lanes; <code>card_type_code</code> = a live card type such as <code>development_feature_new</code>); <code>cadences.approve_plan</code> with <code>decision=approve</code> as the designated human approver (HTTP user token); <code>cadences.plan</code>.</li>
+<li><strong>P1.2</strong> — create the typed SAFe rows through the registered actions in <code>live-plan.json.safe_artefacts</code> (team → tranche_team → PI objective/risk/vote; epic → feature → NFR; theme; value stream → budget).</li>
+<li><strong>P1.3</strong> — call <code>cadences.credit_demo</code> for all 216 legacy (cadence, deliverable) pairs; capture <code>cadences.credit_list</code> per demo cadence in <code>credit-lists.json</code>.</li>
+<li><strong>P1.4</strong> — update the 14 planned retro cadences with <code>meta.board_id</code>/<code>meta.card_type_code</code> (<code>coach</code>), record their findings from the existing lesson rows, close them with <code>retros.close</code>; attach the four unlinked lessons with <code>programme_lessons.propose</code> to the closed tranche-0 and tranche-14 retros (the two failed-run lessons carry their live card and run ids as the two independent evidence references, with a blank finding key).</li>
+<li><strong>P2.1</strong> — create/publish the missing tranche-1 review document (compose + publish gate), request/approve one <code>tranches.review</code> gate per reviewed tranche (reuse the existing approved tranche-1 gate <code>01a1ffa9-76b2-7956-98ba-c1d0be651017</code>), then record all 17 reviews with four-class UUID arrays, pinned snapshot sha and the mapped published document id.</li>
+<li><strong>P2.2</strong> — create the six missing benefit register rows (B-LOOP, B1, B9-B12), approve the <code>benefit_profile</code> gate for all 13 profiles, update B3 capabilities/risks and B8 risks to arrays, link every profile to a kind='benefit' register row, and set B-LOOP and B3 status <code>realized</code> (approval-gated; their baseline/post readings exist).</li>
+<li><strong>P2.3</strong> — record <code>benefits.baseline</code> for B9-B12 (the four null baselines), then call <code>benefits.realization_plan</code> with the approved plan asset <code>01a2417f-ae1e-7122-8190-596dd8a6cd80</code>, a benefit id and a live tenant <code>job</code> id as <code>post_closure_owner</code>.</li>
+<li><strong>P2.5</strong> — record negative-path refusals (invalid tranche-review evidence; invalid benefit gate request) and read <code>approvals.list</code>, <code>tranches.review_list</code>, <code>benefits.list</code>, <code>metrics.programme</code>, the refreshed snapshot <code>msp.json</code>, <code>architecture.json</code>, <code>artefacts.json</code> and <code>programme_health</code> into <code>docs/evidence/t10/live/</code>.</li>
+<li>Run <code>T10_REQUIRE_LIVE=1 bash scripts/ci/tests/t10_live_governance.sh --all</code>.</li>
+</ol>
+<p><code>docs/evidence/rework/T10.json</code> is regenerated by <code>scripts/verify-project.py --project T10</code> against the fresh snapshot after the live window; its existing cadence-gate content block and receipt are left as generated until then.</p>
+<h2 id="live-window-execution--2026-12-21-tenant-nonagentic">Live window execution — 2026-12-21 (tenant <code>nonagentic</code>)</h2>
+<p>Executed serially from this slice worktree with <code>/tmp/live-ops-3136/conveyor-lane</code> and the <code>conveyor-approver</code> HTTP token (minted per window; never stored in the repository). No direct SQL writes or hand-edited snapshots were used. The fresh read-only snapshot was generated with the lane binary at <code>T08:00:00Z</code> and the action read-backs were captured immediately afterwards.</p>
+<h3 id="actor-results">Actor results</h3>
+<ul>
+<li><strong>P1.1 (16 PI cadences)</strong> — all 16 updated with merged live meta + timebox/tranche/board metadata, approved by the human <code>conveyor-approver</code> via <code>cadences.approve_plan</code>, and materialised through <code>cadences.plan</code>. Human gate ids:
+<ul>
+<li><code>tranche-0</code> <code>01a2977a-2b49-7842-aa05-8dbe561cd1e3</code></li>
+<li><code>tranche-1</code> <code>01a2977a-5f47-7f23-9f4c-41b67af9680d</code></li>
+<li><code>tranche-2</code> <code>01a2977b-6712-7ead-bca0-88de903d3eab</code></li>
+<li><code>tranche-3</code> <code>01a2977b-8ec3-7628-8b54-3d2ee5a854f3</code></li>
+<li><code>tranche-4</code> <code>01a2977b-bba5-79c7-b929-63116c2235a4</code></li>
+<li><code>tranche-5</code> <code>01a2977b-eac1-768c-9f69-bcda284124e2</code></li>
+<li><code>tranche-6</code> <code>01a2977c-2362-72c4-8196-ffc5ebe1e53c</code></li>
+<li><code>tranche-7</code> <code>01a2977c-5908-7289-aebc-3faac66e316c</code></li>
+<li><code>tranche-8</code> <code>01a2977c-8f8b-7da1-83cc-a935a5130b8f</code></li>
+<li><code>tranche-9</code> <code>01a2977c-bd8f-7ef1-b8d2-4bc1d471cffa</code></li>
+<li><code>tranche-10</code> <code>01a2977a-9712-70f9-ba8e-db2ec1b197c8</code></li>
+<li><code>tranche-11</code> <code>01a2977a-c931-7ea9-aa96-0f4614d0432d</code></li>
+<li><code>tranche-12</code> <code>01a2977a-ffb2-7bdb-b54a-abfd24dc5e85</code></li>
+<li><code>tranche-13</code> <code>01a2977b-337f-7fb7-afe8-477ca5205055</code></li>
+<li><code>PI-14</code> <code>01a29779-f45f-7ab0-93d9-f82c8322b8ea</code></li>
+<li><code>2026-PI-T19F</code> <code>01a29779-7a12-7907-9be8-c37a54f1a835</code></li>
+</ul></li>
+<li><strong>P1.2 (SAFe artefacts)</strong> — all eleven calls succeeded: team <code>01a2977d-10ed-7dc2-8603-dad48ccc18db</code>, tranche-team <code>01a2977d-228f-76bb-8279-29369e7565f2</code>, PI objective <code>01a2977d-352a-7ed0-99a8-2439bf1ab837</code>, PI risk <code>01a2977d-47ac-7606-b1fe-53378530b11f</code>, confidence vote <code>01a2977d-58c9-73d6-9846-18d4e70a94a2</code>, epic <code>01a2977d-6ae6-75b0-a12c-e8634f0878d1</code>, feature <code>01a2977d-7d29-7088-9af7-914da0e77a42</code>, strategic theme <code>01a2977d-8fe3-7851-b33d-e6acced1371e</code>, value stream <code>01a2977d-a2be-779f-b3f2-1cc6cb4bf80a</code>, budget <code>01a2977d-b6a3-75e1-93ad-0303fb61d0f1</code>, NFR <code>01a2977d-c4cf-7311-b7ac-3475497c8dce</code>.</li>
+<li><strong>P1.3 (demo credits)</strong> — all 216 <code>(cadence, deliverable)</code> pairs credited through <code>cadences.credit_demo</code>; each is one <code>cadences.demo</code> approval row with copied typed evidence. <code>credit-lists.json</code> reconciles all 14 demo cadences with the snapshot.</li>
+<li><strong>P1.4 (retros/lessons)</strong> — all 14 planned retros updated, findings recorded and closed; all 15 retros are <code>closed</code>. Nine unlinked lessons present during the window (the four in the plan plus five failed-run lessons created by concurrent runs) were attached with <code>programme_lessons.propose</code>; after the window all 42 lessons belong to closed retros and none is unlinked. A racing worker tick briefly overwrote two just-closed retros to <code>materialised</code>; both were re-closed and the guard was fixed in commit <code>87f1db5f0d</code> (<code>UPDATE ... AND state = 'planned'</code>).</li>
+<li><strong>P2.1 (tranche reviews)</strong> — composed and published tranche-1 review document <code>01a29792-4362-726f-bdb3-8c7a9d1eb9dc</code> (publish gate <code>01a29792-5d7f-73ab-b4ed-4a5145ec1d85</code>). The existing tranche-14 review already pointed at active draft <code>01a27955-12d1-739e-a0cb-12ec4b80819b</code>; that document was published under gate <code>01a29792-9a9a-74a5-9e3a-1e7c5f93e848</code> rather than re-reviewing. Sixteen reviews were repaired in place with four-class UUID evidence, pinned snapshot sha and published documents; tranche 0 used new approved gate <code>01a29792-ec80-7ea9-9fc5-0a2558b62a3d</code>; the other tranches reused their existing approved gates: tranche 1 <code>01a1ffa9-76b2-7956-98ba-c1d0be651017</code>, tranche 2 <code>01a20224-049e-7379-ac10-198ae966d628</code>, tranche 3 <code>01a22231-3f22-734a-b99f-f4f2f9fe1fc2</code>, tranche 4 <code>01a2241f-dd95-7e5b-b896-53c7003915a2</code>, tranche 5 <code>01a2285a-df5f-76cf-8fd4-50be00568f50</code>, tranche 6 <code>01a2289f-1739-7856-8d14-2a7cfd6ad86d</code>, tranche 7 <code>01a22929-7724-721f-943d-9b51ae89edbf</code>, tranche 8 <code>01a22b14-ab10-7f86-a660-cb7f12565253</code>, tranche 9 <code>01a22b49-ea21-715e-ab30-a64f361ac4fa</code>, tranche 10 <code>01a22b81-b342-73c7-a722-20a00910ac83</code>, tranche 11 <code>01a22c66-7e93-70c2-9fb0-6e0857c1f5d9</code>, tranche 12 <code>01a22c80-b4c7-7c61-80a1-c6ae9f3bb19a</code>, tranche 13 <code>01a23b15-35ca-73ef-a33c-76edc3cd9618</code>, tranche 14 <code>01a27955-d4c0-762c-9dc7-7b54c934df71</code>. The first repair attempt hit a 500 from the new existing-row query ordering by a non-existent <code>created_at</code>; commit <code>87f1db5f0d</code> corrected it to <code>reviewed_at</code> and the rebuilt lane binary completed all 16 repairs.</li>
+<li><strong>P2.2 (benefit profiles)</strong> — created benefit register rows for B-LOOP <code>01a29795-a76a-7584-b1b9-afb82570befa</code>, B1 <code>01a29795-bcc7-7b24-9c4c-2aa3511594c3</code>, B9 <code>01a29795-d36a-78ef-ad10-17d2c042134f</code>, B10 <code>01a29795-e7c1-7930-8697-74743629297a</code>, B11 <code>01a29795-f8c4-726a-afa2-f25dddfb9a55</code>, B12 <code>01a29796-084e-7bf3-b078-2eda2d93ace0</code>. All 13 <code>benefit_profile</code> gates approved (B-LOOP <code>01a29796-1bad-7f9a-8ee9-d6c1f65a4e1c</code>, B1 <code>01a29796-3c55-75a6-bac7-e4b84ecb131c</code>, B10 <code>01a29796-5346-7953-9b31-df19a063c97a</code>, B11 <code>01a29796-70e3-7947-b6af-bfb6ba14289b</code>, B12 <code>01a29796-8e8f-762e-b036-e0f70bc1044a</code>, B2 <code>01a29796-ab5c-7c54-94f6-21d7e644476f</code>, B3 <code>01a29796-c79b-7090-8f03-d23e41d0f66a</code>, B4 <code>01a29796-e578-7bfa-96dc-aaf60b8dfaaa</code>, B5 <code>01a29796-fe08-75e1-9452-90074aeefee6</code>, B6 <code>01a29797-24a2-7e12-b751-44d985aaf864</code>, B7 <code>01a29797-42f6-7339-99bc-7233ef3dc8fd</code>, B8 <code>01a29797-6661-74f1-badc-3b0f061fb831</code>, B9 <code>01a29797-8940-79b6-8221-3f97f9ca3747</code>); all 13 profiles updated with register links, six-group fixes and B-LOOP/B3 <code>realized</code>.</li>
+<li><strong>P2.3 (baselines / realization plan)</strong> — <code>benefits.baseline</code> recorded for B9–B12 (<code>01a29799-c0ea-7e44-9e90-7aac595fd816</code>, <code>01a29799-d353-7d2c-96d8-914977a11519</code>, <code>01a29799-e36f-780b-bf6e-ee2440c86260</code>, <code>01a29799-f690-76d0-baa9-8bef70e9b5fe</code>); all 13 transitions now carry <code>baseline_measured_at</code>. <code>benefits.realization_plan</code> set <code>meta.post_closure_owner = 01a2979a-0c6c-73b0-8421-c64a1773455a</code> on plan asset <code>01a2417f-ae1e-7122-8190-596dd8a6cd80</code>.</li>
+<li><strong>P2.5 (negative paths and read-backs)</strong> — invalid <code>tranches.review</code> evidence was refused 422 <code>tranche_evidence_missing</code> under gate <code>01a2979d-94ca-78ac-839c-3d84de21798d</code>, recording refusal row <code>01a2979d-c24f-7ef9-bc2d-88f97f2bc20e</code>; the invalid <code>benefit_profile</code> request was refused 422 and recorded refusal row <code>01a2979d-8289-7c27-9966-4503f7f61135</code>. <code>programme_health.governance</code> reports <code>tranches.review</code> (18 approved / 2 refused) and <code>benefit_profile</code> (13 approved / 1 refused) as <code>ok</code>, with 24 never-refused gates reported <code>broken</code>. Read-backs written: <code>msp.json</code>, <code>architecture.json</code>, <code>artefacts.json</code>, <code>programme-health.json</code>, <code>cadences-list.json</code>, <code>credit-lists.json</code>, <code>tranche-review-list.json</code>, <code>benefits-list.json</code>, <code>realization-plan.json</code>, <code>metrics-programme.json</code>, <code>approvals.json</code>.</li>
+</ul>
+<p><code>T10_REQUIRE_LIVE=1 bash scripts/ci/tests/t10_live_governance.sh --all</code> returns exit 0 with all ten scenario checks green.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/T10/evidence.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>0027 — The Bevy-only game UI: the full web game, its parts and the agent schedule · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0027-bevy-game-ui.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="0027--the-bevy-only-game-ui-the-full-web-game-its-parts-and-the-agent-schedule">0027 — The Bevy-only game UI: the full web game, its parts and the agent schedule</h1>
+<p>Status: Proposed · Date: 2026-12-02 · Owner direction: 2026-12-02 (the game UI is Bevy-only; the normal web UI is Leptos; the full web game is built by Claude Code sessions with multiple agents; 1–2 weeks of real execution if the work is sharded) · Spec: <code>docs/design/GEMBA-WALK-SPEC.md</code> §2, §6.1, §6.3, §6.5, §8, §9, §12 · Plan: <code>docs/plans/GEMBA-WALK.md</code> §7, §7.1, §8 · Amends: ADR 0026 · Related: ADR 0022, ADR 0025, CR-WALK-003</p>
+<h2 id="context">Context</h2>
+<p>The nine-floor mock (<code>docs/design/game.html</code>, #1249) demonstrates the intended game: a building the player walks and rides through, with boards and screens that open the change and operations walls. The mock is HTML/JS and is not the client (SPEC §2).</p>
+<p>The owner has fixed the two-client model at the UI level: the <strong>game UI is Bevy-only</strong>, a full web game with the world and the work surfaces (record sheets, lists, tables, forms, confirmations, refusals, the HUD, the palette, the floor directory) rendered and driven by the Bevy application; the <strong>normal web UI is Leptos</strong> (<code>apps/web</code>), the operator UI, and it stays. There is no DOM game client as the fallback or the primary mode. The existing JS walk client (<code>apps/walk</code>) is the porting source and the comparison; it is retired when the Bevy game reaches parity.</p>
+<p>The owner also fixed the execution model: the full web game is built by Claude Code sessions working with multiple agents, ideally several concurrent sessions, targeting <strong>1–2 weeks of real execution time if the work is sharded correctly</strong>. The estimate below therefore carries two numbers: the human effort for the work, and the agent-schedule wall-clock under the part map.</p>
+<h2 id="decision">Decision</h2>
+<ol type="1">
+<li><strong>The game UI is Bevy-only.</strong> A Rust/Bevy application compiled to wasm hosts the <code>bevy_ecs</code> simulation and renders the nine-floor world <strong>and</strong> the work surfaces. The game has no DOM sheet layer and no DOM fallback; the JS walk client is the porting source and is retired at parity.</li>
+<li><strong>The normal web UI is Leptos.</strong> <code>apps/web</code> remains the operator UI and the accessible product path for screen-reader, keyboard and WCAG users. The game UI's own accessibility is a recorded limitation/roadmap, not a hidden claim; the Leptos UI is the accessible UI for the product.</li>
+<li><strong>The simulation and the contract are unchanged.</strong> <code>bevy_ecs</code> remains the deterministic core; the server's manifest, <code>actions.describe</code>, invocation envelope, problems, headers and SSE are the same. The Bevy UI invents no action, table, event or authority. A thin JS platform bridge may carry the PKCE token, fetch, SSE, manifest and history APIs; the UI rendering and interaction are Bevy.</li>
+<li><strong>The spec's DOM-only rule is removed for the game UI.</strong> SPEC §2, §6.1, §6.5, §8 and §14 change from "the DOM sheets own all work" to "the Bevy UI owns the game's work; the Leptos app is the normal web UI and the accessible path." The rules that remain: server authority, no optimistic mutation, refusals verbatim, no third-party origin, the manifest gate, the headers.</li>
+<li><strong>The nine-floor spike is the measurement gate.</strong> ADR 0026's reference scene is run in the full Bevy UI (world + a representative work surface) versus the JS client/canvas. The Bevy wasm bytes, cold load, frame, UI frame and heap are recorded. A miss returns the game to the JS client (the porting source) and stops the Bevy build; there is no DOM fallback inside the game.</li>
+<li><strong>The execution model is one unit, one game branch, one branch per distinct Bevy part, one final PR (owner direction 2026-12-02).</strong> The parts (world, simulation, building, UI, platform, destinations, verify) are built to completion across concurrent Claude Code sessions; each merges into <code>issue/&lt;n&gt;-bevy-game</code> locally when its gate is green; that branch merges to main only when the whole game is finished. The shared UI-framework API is frozen before the destinations part branches; the integration branch is the daily integration point; the 1–2 week wall-clock target is the plan, with a 3–4 week contingency if the spike or the UI framework slips.</li>
+<li><strong>No backend change.</strong> The game UI still reads and writes through the existing contract.</li>
+</ol>
+<h2 id="effort-and-schedule">Effort and schedule</h2>
+<h3 id="human-effort-the-work-itself">Human effort (the work itself)</h3>
+<p>Measured against <code>main@f072d0ecf</code> and the mock at #1249. Person-weeks are one senior engineer familiar with Rust/Bevy and this repository; ±30% for the UI work, ±25% elsewhere.</p>
+<table>
+<thead>
+<tr>
+<th>WP</th>
+<th>Scope</th>
+<th>Person-weeks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F-UI0</td>
+<td>The nine-floor spike: full Bevy UI (world + a representative work surface) vs the JS client/canvas; wasm bytes, cold load, frame p50/p95, UI frame, heap, CI, GPU</td>
+<td>3–4</td>
+</tr>
+<tr>
+<td>F-UI1</td>
+<td>Simulation completion: building graph (9 floors, ~40 rooms, 56 walls, ~20 vertical links, 8 cords), vertical/stairs/lifts, andon, roles, agents, presence, projection, the §14 tests</td>
+<td>8–12</td>
+</tr>
+<tr>
+<td>F-UI2</td>
+<td>The Bevy world: crate/feature, wasm-bindgen, render plugins, scene, camera, flat-shaded materials, picking, animation, per-floor load/unload</td>
+<td>10–14</td>
+</tr>
+<tr>
+<td>F-UI3</td>
+<td>The building and assets: nine floors, rooms, desks, boards, racks, figures, stairs, lifts, cords; procedural first; glTF/PBR only on an art-direction change</td>
+<td>4–8</td>
+</tr>
+<tr>
+<td>F-UI4</td>
+<td>The Bevy UI framework: parchment/wood/teal design system, panels, tabs, lists, tables, schema forms, text input/IME/clipboard, scroll, modals, focus, keyboard navigation, confirmations, refusals, toasts, zoom/contrast</td>
+<td>12–20</td>
+</tr>
+<tr>
+<td>F-UI5</td>
+<td>The destination port: 49 destinations and 56 routes, the 658-action manifest gate, <code>actions.describe</code> schema forms, reads, writes, refusals, SSE, loading/empty/error/denied, the entrance and the palette</td>
+<td>20–32</td>
+</tr>
+<tr>
+<td>F-UI6</td>
+<td>The platform bridge: PKCE/token in memory, fetch + problem mapping, manifest/describe cache, SSE, routing/history, tenant/config, prefs; thin JS bridge</td>
+<td>4–8</td>
+</tr>
+<tr>
+<td>F-UI7</td>
+<td>Verification and the accessible statement: the Bevy UI specs, the Leptos accessible path, the parity/contract tests, the game's a11y limitation recorded</td>
+<td>4–8</td>
+</tr>
+<tr>
+<td>F-UI8</td>
+<td>Tests, performance, CI: native/wasm parity, replay, the browser UI spec, the budgets, the soak, the wasm build matrix</td>
+<td>8–12</td>
+</tr>
+<tr>
+<td>F-UI9</td>
+<td>Rollout and record: ADR/plan/runbook updates, the release receipt, the owner's acceptance</td>
+<td>2–3</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td></td>
+<td><strong>75–121</strong> (90–145 with 20% contingency)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="agent-schedule-the-12-week-target">Agent schedule (the 1–2 week target)</h3>
+<p>The owner's 2026-12-02 direction fixes the execution shape: <strong>one unit issue, one game branch, one branch per distinct Bevy part, one final PR.</strong> A part is built to completion across many sessions and merged into <code>issue/&lt;n&gt;-bevy-game</code> locally; the game branch merges to main only when the whole game is finished. The part map and file ownership are in plan §7.1.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Work</th>
+<th>Starts after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bevy/world</code></td>
+<td>F-UI0, F-UI2</td>
+<td>immediately</td>
+</tr>
+<tr>
+<td><code>bevy/simulation</code></td>
+<td>F-UI1</td>
+<td>the F-UI0 Go</td>
+</tr>
+<tr>
+<td><code>bevy/building</code></td>
+<td>F-UI3</td>
+<td>the F-UI0 Go + the scene API</td>
+</tr>
+<tr>
+<td><code>bevy/ui</code></td>
+<td>F-UI4</td>
+<td>the world skeleton + the UI API frozen</td>
+</tr>
+<tr>
+<td><code>bevy/platform</code></td>
+<td>F-UI6</td>
+<td>the world skeleton</td>
+</tr>
+<tr>
+<td><code>bevy/destinations</code></td>
+<td>F-UI5</td>
+<td>the UI API frozen + the platform bridge</td>
+</tr>
+<tr>
+<td><code>bevy/verify</code></td>
+<td>F-UI7–F-UI9</td>
+<td>the harness, early; closes the gate</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Calendar</strong> — the aggressive target is <strong>10–14 calendar days</strong> with 5–8 concurrent sessions and daily integration; realistic <strong>14–24 days</strong>; the contingency is 3–4 weeks. The critical path is <strong>F-UI0 (days 1–4) → the UI API freeze (day 4) → F-UI5 (days 4–12) → integration/verification (days 10–16)</strong>. <code>bevy/world</code> starts on day 1; <code>bevy/simulation</code> starts after the Go; the other parts follow their prerequisites (plan §7.1).</p>
+<p><strong>Preconditions for 1–2 weeks</strong> — the F-UI0 spike returns Go; the UI framework API is frozen before <code>bevy/destinations</code> branches and the destinations use it unchanged; the 49 destinations are contract-described and use the shared form/table framework; the parts have file-disjoint ownership; the browser lease is serialised; the platform bridge reuses the existing auth/API/SSE code. If any fails, the calendar reverts to the realistic 3–4 weeks.</p>
+<p><strong>Exclusions</strong> — the backend U1–U16 (#1246); the Leptos app; the JS walk client's rewrite (it is the porting source and is retired at parity); a PBR/glTF art budget beyond procedural primitives; native apps; a second backend, table, action or event.</p>
+<h2 id="why">Why</h2>
+<ul>
+<li>The owner's target is a full web game in Bevy, with Leptos as the normal web UI; the game's work surfaces are part of the game, not a browser page beside a canvas.</li>
+<li>The contract and the simulation are stable; the build is UI/rendering/port work, not a backend rewrite.</li>
+<li>The work is large but highly shardable: the world, the simulation, the UI framework, the destinations and the verification have clean file seams. Concurrent agent sessions can compress the calendar if the UI API is frozen early and the destinations use a shared framework.</li>
+</ul>
+<h2 id="alternatives">Alternatives</h2>
+<ul>
+<li><strong>Hybrid (Bevy world + DOM sheets).</strong> 34–52 person-weeks; smaller, but the owner has fixed the game UI as Bevy-only. It is not the target.</li>
+<li><strong>DOM-only (the JS walk client).</strong> The current state; not the full web game.</li>
+<li><strong>Bevy UI plus a DOM fallback.</strong> Rejected by the owner: the game UI is Bevy-only; the Leptos app is the normal web UI and the accessible path.</li>
+<li><strong>A native Bevy desktop app.</strong> Rejected: the game is a same-origin web client.</li>
+</ul>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li><code>crates/walk-game</code> (or the agreed Rust workspace member) becomes the game; <code>apps/walk</code> is the porting source and is retired at parity; <code>apps/web</code> stays the Leptos operator UI.</li>
+<li>The game UI is canvas-only: it is not a screen-reader path; the Leptos UI is the accessible product. The game's a11y limitation is recorded and, if required, is a separate research/build (AccessKit/bevy_a11y web is not ready).</li>
+<li>The Bevy wasm includes the UI; it is a lazy asset, not in the sign-in critical path; F-UI0 records the budgets.</li>
+<li>The plan adds P8 with the part map and the agent schedule; the build is one unit, one game branch and one final PR (the owner's 2026-12-02 exception), superseding the five-shard issue/PR split.</li>
+<li>The estimate is 75–121 person-weeks; the agent schedule targets 10–14 calendar days with 5–8 concurrent sessions, and 3–4 weeks if the spike/UI framework slips.</li>
+</ul>
+<h2 id="revisit-triggers">Revisit triggers</h2>
+<ul>
+<li>The F-UI0 spike misses the budgets: stop the Bevy build and keep the JS client (no DOM fallback inside the game).</li>
+<li>The F-UI4 API cannot be frozen before <code>bevy/destinations</code> branches or the destinations cannot use it unchanged: re-shard and extend the calendar.</li>
+<li>The 49-destination port exceeds F-UI5 by more than 50%: re-baseline P8.</li>
+<li>Web AccessKit/bevy_a11y matures enough to make the game UI accessible: add it as a follow-on.</li>
+<li>The owner re-admits a hybrid or a DOM fallback: amend this ADR.</li>
+</ul>
+<h2 id="links">Links</h2>
+<p>ADR 0022 (the bevy_ecs simulation) · ADR 0023 (canvas-2D; superseded in part) · ADR 0025 (two permanent clients) · ADR 0026 (the nine-floor renderer; amended by this ADR) · <code>docs/design/GEMBA-WALK-SPEC.md</code> §2, §6.1, §6.3, §6.5, §8, §9, §12 · <code>docs/design/GEMBA-WALK-ECS.md</code> §2, §11–§14 · <code>docs/plans/GEMBA-WALK.md</code> §7, §7.1, §8 · CR-WALK-003 · <code>docs/design/game.html</code> (the nine-floor mock)</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/decisions/0027-bevy-game-ui.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
