@@ -376,11 +376,14 @@ fn validate_profile(name: &str, raw: ProfileIn) -> Result<BuildProfile, ActionEr
         }
     }
     let caps_in = raw.caps.unwrap_or_default();
+    let defaults = default_caps();
     let caps = BuildCaps {
-        cpu_millis: caps_in.cpu_millis.unwrap_or(DEFAULT_CPU_MILLIS),
-        memory_bytes: caps_in.memory_bytes.unwrap_or(DEFAULT_MEMORY_BYTES),
-        wall_secs: caps_in.wall_secs.unwrap_or(DEFAULT_WALL_SECS),
-        max_output_bytes: caps_in.max_output_bytes.unwrap_or(DEFAULT_MAX_OUTPUT_BYTES),
+        cpu_millis: caps_in.cpu_millis.unwrap_or(defaults.cpu_millis),
+        memory_bytes: caps_in.memory_bytes.unwrap_or(defaults.memory_bytes),
+        wall_secs: caps_in.wall_secs.unwrap_or(defaults.wall_secs),
+        max_output_bytes: caps_in
+            .max_output_bytes
+            .unwrap_or(defaults.max_output_bytes),
     };
     if !(MIN_CPU_MILLIS..=MAX_CPU_MILLIS).contains(&caps.cpu_millis) {
         return Err(invalid(

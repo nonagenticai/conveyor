@@ -1707,7 +1707,7 @@ async fn run_click_through(
         session.clear_events();
         let target = page_url(base_url, &expectation.page)?;
         let mut ok = false;
-        let mut detail = String::new();
+        let mut detail: String;
         let mut observed_path = String::new();
         match session.navigate(target.as_str()).await {
             Err(error) => detail = format!("navigation failed: {error}"),
