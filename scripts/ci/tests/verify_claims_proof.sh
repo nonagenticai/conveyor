@@ -109,6 +109,9 @@ spec.loader.exec_module(module)
 
 with tempfile.TemporaryDirectory() as tmp:
     root = pathlib.Path(tmp)
+    script = root / "scripts" / "ci" / "tests" / "verify_claims_proof.sh"
+    script.parent.mkdir(parents=True)
+    script.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
     receipt = root / "proof-receipt.json"
     receipt.write_text(json.dumps({"proof": "fixture", "read_back": {"ok": True}}), encoding="utf-8")
     digest = hashlib.sha256(receipt.read_bytes()).hexdigest()
@@ -165,10 +168,33 @@ with tempfile.TemporaryDirectory() as tmp:
         },
     }
 
-    def claimed_row(proof, *, file="proof-receipt.json", sha=digest, category="cat"):
+    def proof_commit(proof):
+        kind = proof.get("kind")
+        if kind == "command_receipt":
+            return str(proof.get("revision") or "")
+        if kind == "ci_merge_sha":
+            return str(proof.get("head_sha") or "")
+        return str(proof.get("commit") or "")
+
+    def claimed_row(proof, *, file="proof-receipt.json", sha=None, commit=None, category="cat"):
+        if sha is None and file == "proof-receipt.json":
+            receipt.write_text(
+                json.dumps(
+                    {
+                        "schema": "proof-receipt/v1",
+                        "commit": proof_commit(proof),
+                        "result": "pass",
+                        "proof": proof,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            sha = hashlib.sha256(receipt.read_bytes()).hexdigest()
+        if commit is None:
+            commit = proof_commit(proof)
         evidence = {
             "probe_id": "outputs-live",
-            "sha256": sha,
+            "sha256": sha or digest,
             "recorded_at": "2026-12-09T10:00:00+00:00",
             "detail": {
                 "status": 200,
@@ -179,6 +205,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 "skeleton": False,
             },
             "proof": proof,
+            "commit": commit,
         }
         if file is not None:
             evidence["file"] = file
@@ -236,6 +263,51 @@ with tempfile.TemporaryDirectory() as tmp:
         ),
         ("command_receipt", {**proofs["command_receipt"], "exit": 1}, "not 0"),
         ("command_receipt", {**proofs["command_receipt"], "revision": "abc123"}, "40-hex"),
+        (
+            "command_receipt",
+            {**proofs["command_receipt"], "command": "bash scripts/ci/tests/does_not_exist.sh"},
+            "does not exist",
+        ),
+        (
+            "command_receipt",
+            {**proofs["command_receipt"], "command": "python3 -I scripts/ci/tests/does_not_exist.py"},
+            "does not exist",
+        ),
+        (
+            "command_receipt",
+            {**proofs["command_receipt"], "command": "cargo test || true"},
+            "shell control operator",
+        ),
+        (
+            "command_receipt",
+            {**proofs["command_receipt"], "command": "curl http://127.0.0.1:1 || true"},
+            "shell control operator",
+        ),
+        (
+            "command_receipt",
+            {**proofs["command_receipt"], "command": "pytest -k ^$"},
+            "matches no test",
+        ),
+        (
+            "command_receipt",
+            {**proofs["command_receipt"], "command": "pytest --collect-only"},
+            "collect",
+        ),
+        (
+            "command_receipt",
+            {**proofs["command_receipt"], "command": "pytest -n 0"},
+            "-n 0",
+        ),
+        (
+            "command_receipt",
+            {**proofs["command_receipt"], "command": "cargo " + "test | true"},
+            "shell control operator",
+        ),
+        (
+            "command_receipt",
+            {**proofs["command_receipt"], "command": "(cargo " + "test)"},
+            "shell control operator",
+        ),
         ("ci_merge_sha", {**proofs["ci_merge_sha"], "head_sha": "abc"}, "40-hex"),
         ("ci_merge_sha", {**proofs["ci_merge_sha"], "conclusion": "failure"}, "success"),
     )
@@ -273,6 +345,18 @@ with tempfile.TemporaryDirectory() as tmp:
             {"schema": module.SCHEMA, "rows": [row]}, staleness=False, root=root
         )
         assert any("PROVEN output rests on page existence" in f for f in failures), failures
+    row = claimed_row(command_proof)
+    row["evidence"].pop("commit", None)
+    assert "evidence.commit is absent" in (module.output_proof_problem(row, root=root) or "")
+    empty = root / "empty.json"
+    empty.write_text("{}", encoding="utf-8")
+    row = claimed_row(
+        command_proof,
+        file="empty.json",
+        sha=hashlib.sha256(empty.read_bytes()).hexdigest(),
+    )
+    problem = module.output_proof_problem(row, root=root) or ""
+    assert "carries no proof object" in problem, problem
 
     # Category rows are validated against their member rows, not recorded counters.
     category_row = {
@@ -368,6 +452,9 @@ def build_root(
     command: str | None = COMMAND,
     snapshot: bool = True,
 ) -> pathlib.Path:
+    script = tmp / "scripts" / "ci" / "tests" / "verify_claims_proof.sh"
+    script.parent.mkdir(parents=True, exist_ok=True)
+    script.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
     manifest = tmp / "acceptance" / "programme" / "FIXTURE.toml"
     manifest.parent.mkdir(parents=True, exist_ok=True)
     gate_checks = ["FIXTURE-project"]
@@ -559,6 +646,24 @@ with tempfile.TemporaryDirectory() as tmp:
     row, unproven = probe(root)
     assert row["verdict"] == "UNPROVEN" and "trivial" in row["reason"], row["reason"]
 
+    for label, command, needle in (
+        ("missing-bash", "bash scripts/ci/tests/does_not_exist.sh", "does not exist"),
+        ("missing-python", "python3 -I scripts/ci/tests/does_not_exist.py", "does not exist"),
+        (
+            "masked-or",
+            "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2 || true",
+            "shell control operator",
+        ),
+        ("masked-cargo", "cargo test || true", "shell control operator"),
+        ("masked-curl", "curl http://127.0.0.1:1 || true", "shell control operator"),
+        ("vacuous-k", "pytest -k ^$", "matches no test"),
+        ("collect-only", "pytest --collect-only", "collect"),
+        ("zero-workers", "pytest -n 0", "-n 0"),
+    ):
+        root = build_root(base / f"bad-{label}", command=command)
+        row, unproven = probe(root)
+        assert row["verdict"] == "UNPROVEN" and needle in row["reason"], (label, row["reason"])
+
     root = build_root(base / "file-shape", command=None)
     receipt_path = root / "docs" / "evidence" / "rework" / "FIXTURE.json"
     receipt_doc = json.loads(receipt_path.read_text(encoding="utf-8"))
@@ -650,6 +755,66 @@ with tempfile.TemporaryDirectory() as tmp:
     )
     row, unproven = probe(root)
     assert row["verdict"] == "UNPROVEN" and "open item" in row["reason"], row["reason"]
+
+    # Project CI commits bind to the snapshot git_sha; live-probe receipts carry the commit
+    # and URL/action they were taken at. Fabricated `"b"*40` and bare `{status, read_back}`
+    # receipts are refused.
+    root = build_root(base / "ci-probe")
+    ci_manifest = {
+        "project": {"gate_checks": ["FIXTURE-ci"]},
+        "check": [{"id": "FIXTURE-ci", "kind": "ci"}],
+    }
+    bad_ci = {
+        "id": "FIXTURE-ci",
+        "kind": "ci",
+        "run_id": "12345",
+        "head_sha": "b" * 40,
+        "conclusion": "success",
+        "result": "pass",
+    }
+    problem = truth.behavioural_check_problem(
+        bad_ci, manifest=ci_manifest, root=root, project_key="FIXTURE"
+    ) or ""
+    assert "snapshot git_sha" in problem, problem
+    good_ci = {**bad_ci, "head_sha": SNAP}
+    assert truth.behavioural_check_problem(
+        good_ci, manifest=ci_manifest, root=root, project_key="FIXTURE"
+    ) is None
+    live_manifest = {
+        "project": {"gate_checks": ["FIXTURE-probe"]},
+        "check": [{"id": "FIXTURE-probe", "kind": "live_probe"}],
+    }
+    probe_file = root / "probe.json"
+    probe_file.write_text(json.dumps({"status": 200, "read_back": {}}), encoding="utf-8")
+    bare_probe_check = {
+        "id": "FIXTURE-probe",
+        "kind": "live_probe",
+        "receipt": "probe.json",
+        "sha256": hashlib.sha256(probe_file.read_bytes()).hexdigest(),
+        "result": "pass",
+    }
+    problem = truth.behavioural_check_problem(
+        bare_probe_check, manifest=live_manifest, root=root, project_key="FIXTURE"
+    ) or ""
+    assert "commit it was taken at" in problem, problem
+    probe_file.write_text(
+        json.dumps(
+            {
+                "status": 200,
+                "commit": SNAP,
+                "url": "https://example.invalid/api/health",
+                "read_back": {"ok": True},
+            }
+        ),
+        encoding="utf-8",
+    )
+    good_probe_check = {
+        **bare_probe_check,
+        "sha256": hashlib.sha256(probe_file.read_bytes()).hexdigest(),
+    }
+    assert truth.behavioural_check_problem(
+        good_probe_check, manifest=live_manifest, root=root, project_key="FIXTURE"
+    ) is None
 
 # The committed ledger: no project is PROVEN on self-tests or record reads; T15 is honestly
 # UNPROVEN under the tightened rule, T20 is blocked on its closure gate, S05 is stale.

@@ -3199,13 +3199,15 @@ def behavioural_proof_problem(
       * `scenario_run` — a succeeded run at a 40-hex commit, keyed by its `@verify` id, with a
         non-empty `scenario_keys` list carrying that id, checked against the snapshot's
         `work.json` by `run_id`;
-      * `live_probe` — a 2xx (or operator exit 0) probe at a 40-hex commit with its output
-        sha256, deployed revision and verifier;
-      * `command_receipt` — a non-trivial behavioural command (a test runner or repository
-        harness — never `true`, a self-test or a static mapping gate) with exit 0 at a 40-hex
-        commit, its output sha256 and the verifier;
+      * `live_probe` — a 2xx (or operator exit 0) probe at a 40-hex commit with its probe
+        URL/action, output sha256, deployed revision and verifier;
+      * `command_receipt` — a non-trivial behavioural command with an existing in-repo target
+        (never `true`, shell-masked, vacuous-selected, a self-test, a record read or a static
+        mapping gate) with exit 0 at a 40-hex commit, its output sha256 and the verifier;
       * `ci_merge_sha` — a green CI conclusion at a 40-hex merge SHA with its run id and check.
-    A page served under a resolved gate is a page observation, never a proof of the claim.
+    A page served under a resolved gate is a page observation, never a proof of the claim. The
+    proof schema is lexical and self-reported: it binds receipts and fields, but cannot prove
+    that an existing harness semantically tests the claim.
     """
     if not isinstance(proof, dict):
         return "a behavioural proof is a JSON object naming its kind and receipt"
@@ -3259,6 +3261,16 @@ def behavioural_proof_problem(
             return "a live_probe proof records no sha256 output hash"
         if not str(proof.get("revision") or proof.get("deployed_revision") or "").strip():
             return "a live_probe proof names no deployed revision"
+        target = next(
+            (
+                str(proof.get(key) or "").strip()
+                for key in ("command", "url", "action", "endpoint", "path", "route")
+                if str(proof.get(key) or "").strip()
+            ),
+            "",
+        )
+        if not target:
+            return "a live_probe proof names no probe URL/action"
         if not str(proof.get("verified_by") or "").strip():
             return "a live_probe proof names no verifier"
         return None
@@ -3266,7 +3278,9 @@ def behavioural_proof_problem(
         command = str(proof.get("command") or "")
         if not command.strip():
             return "a command_receipt proof names no command"
-        command_problem = load_claim_truth().behavioural_command_problem(command)
+        command_problem = load_claim_truth().behavioural_command_problem(
+            command, root=root
+        )
         if command_problem:
             return f"command_receipt proof: {command_problem}"
         if proof.get("exit") != 0:
@@ -3300,13 +3314,67 @@ def behavioural_proof_of(row: dict) -> object:
     return None
 
 
+def _receipt_content_problem(
+    document: object, proof: dict, proof_commit: str
+) -> str | None:
+    """Why a hashed proof receipt file does not carry the ledger proof, or None when it does.
+
+    The receipt file is parsed: it must be a JSON object that carries the proof's fields with
+    equal values, a 40-hex commit equal to the proof commit and a successful result. A ledger
+    row pointing at any hash-matching `{}` file is refused.
+    """
+    if not isinstance(document, dict):
+        return "the proof receipt file is not a JSON object"
+    file_proof = document.get("proof") if isinstance(document.get("proof"), dict) else None
+    if file_proof is None and str(document.get("kind") or "").strip():
+        file_proof = document
+    if not isinstance(file_proof, dict) or not file_proof:
+        return "the proof receipt file carries no proof object matching the claim"
+    for key, value in proof.items():
+        if file_proof.get(key) != value:
+            return (
+                f"the proof receipt file's proof field {key!r} does not match the ledger proof"
+            )
+    kind = str(proof.get("kind") or "")
+    file_commit = (
+        document.get("commit") if "commit" in document else _proof_commit(file_proof, kind)
+    )
+    if not HEX40.match(str(file_commit or "")):
+        return "the proof receipt file names no 40-hex commit"
+    if str(file_commit) != proof_commit:
+        return (
+            f"the proof receipt file commit {file_commit!r} does not match the proof commit "
+            f"{proof_commit!r}"
+        )
+    if "result" in document or "result" in file_proof:
+        result = document.get("result") if "result" in document else file_proof.get("result")
+        if str(result or "").strip().lower() not in (
+            "pass", "passed", "success", "succeeded", "ok", "true",
+        ):
+            return f"the proof receipt file result {result!r} is not a pass"
+    else:
+        outcome = file_proof.get(
+            "status", file_proof.get("conclusion", file_proof.get("exit"))
+        )
+        ok = (
+            (isinstance(outcome, int) and (outcome == 0 or 200 <= outcome < 300))
+            or str(outcome or "").strip().lower()
+            in ("succeeded", "success", "passed", "pass", "ok")
+        )
+        if not ok:
+            return f"the proof receipt file carries no successful result (got {outcome!r})"
+    return None
+
+
 def output_proof_problem(row: dict, root: pathlib.Path | None = None) -> str | None:
     """Why an output claim has no valid behavioural proof, or None when its proof is bound.
 
     Page existence (a 200 page under a resolved publication gate) is not a proof of the claim:
     it proves only that the page is served. A behavioural proof must be bound to a hashed
     receipt/evidence file (`evidence.file` exists under the root and hashes to
-    `evidence.sha256`) and carry its proof commit.
+    `evidence.sha256`), name its 40-hex proof commit in `evidence.commit`, and the parsed
+    receipt file must carry the ledger proof fields, commit and successful result. The rule
+    remains lexical/self-reported for semantic relevance of a declared harness.
     """
     proof = behavioural_proof_of(row)
     if proof is None:
@@ -3324,25 +3392,38 @@ def output_proof_problem(row: dict, root: pathlib.Path | None = None) -> str | N
         )
     if not HEX64.match(digest):
         return "the behavioural proof receipt names no sha256 evidence hash"
-    if isinstance(root, pathlib.Path):
-        path = root / relative
-        if not _within(root, path):
-            return f"the proof receipt {relative!r} escapes the repository root"
-        if not path.is_file():
-            return f"the proof receipt {relative!r} does not exist"
-        if sha256_file(path) != digest:
-            return f"the proof receipt {relative!r} does not hash to its recorded sha256"
+    if not isinstance(root, pathlib.Path):
+        return "the behavioural proof cannot be verified without the repository root"
+    path = root / relative
+    if not _within(root, path):
+        return f"the proof receipt {relative!r} escapes the repository root"
+    if not path.is_file():
+        return f"the proof receipt {relative!r} does not exist"
+    if sha256_file(path) != digest:
+        return f"the proof receipt {relative!r} does not hash to its recorded sha256"
     kind = proof.get("kind") if isinstance(proof, dict) else None
     problem = behavioural_proof_problem(proof, kind, root=root)
     if problem:
         return problem
     proof_commit = _proof_commit(proof, str(kind or ""))
-    evidence_commit = evidence.get("commit")
-    if evidence_commit and str(evidence_commit) != proof_commit:
+    evidence_commit = str(evidence.get("commit") or "")
+    if not HEX40.match(evidence_commit):
+        return (
+            "the behavioural proof receipt names no 40-hex commit "
+            "(evidence.commit is absent)"
+        )
+    if evidence_commit != proof_commit:
         return (
             f"the proof commit {proof_commit!r} does not match the receipt commit "
             f"{evidence_commit!r}"
         )
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        return f"the proof receipt {relative!r} is not readable JSON: {error}"
+    content_problem = _receipt_content_problem(document, proof, proof_commit)
+    if content_problem:
+        return content_problem
     return None
 
 
@@ -5363,11 +5444,18 @@ def self_test() -> None:
     # existence (a 200 page under a resolved publication gate) proves the page, not the claim.
     with tempfile.TemporaryDirectory() as proof_tmp:
         proof_root = pathlib.Path(proof_tmp)
+        script = proof_root / "scripts" / "ci" / "tests" / "verify_claims_proof.sh"
+        script.parent.mkdir(parents=True)
+        script.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
         receipt_file = proof_root / "proof-receipt.json"
         receipt_file.write_text(json.dumps({"proof": "fixture"}), encoding="utf-8")
         receipt_sha = sha256_file(receipt_file)
         work_dir = proof_root / "docs" / "design" / "data"
         work_dir.mkdir(parents=True)
+        (work_dir / "manifest.json").write_text(
+            json.dumps({"schema": "design-snapshot/v1", "git_sha": "a" * 40}),
+            encoding="utf-8",
+        )
         (work_dir / "work.json").write_text(
             json.dumps(
                 {
@@ -5444,13 +5532,28 @@ def self_test() -> None:
         asserted_rows = []
         for proof in (proven_scenario, proven_live, proven_command, proven_ci):
             assert behavioural_proof_problem(proof, proof["kind"], root=proof_root) is None, proof
+            commit = _proof_commit(proof, proof["kind"])
+            name = f"proof-{proof['kind']}.json"
+            proof_path = proof_root / name
+            proof_path.write_text(
+                json.dumps(
+                    {
+                        "schema": "proof-receipt/v1",
+                        "commit": commit,
+                        "result": "pass",
+                        "proof": proof,
+                    }
+                ),
+                encoding="utf-8",
+            )
             asserted = {
                 **page_row,
                 "id": f"output:{proof['kind']}",
                 "evidence": {
                     **page_row["evidence"],
-                    "sha256": receipt_sha,
-                    "file": "proof-receipt.json",
+                    "sha256": sha256_file(proof_path),
+                    "file": name,
+                    "commit": commit,
                     "proof": proof,
                 },
             }
@@ -5498,18 +5601,56 @@ def self_test() -> None:
             problem = behavioural_proof_problem(bad, proof["kind"], root=proof_root)
             assert problem is not None and needle in problem, (bad, needle, problem)
         assert "not one of" in behavioural_proof_problem({"kind": "page"}, "page")
-        # A self-asserted proof is not proof: the receipt file must exist and hash.
+        # A self-asserted proof is not proof: the receipt file must exist, hash, carry the
+        # ledger proof and commit, and the row must name its commit.
         for change, needle in (
             ({"file": None}, "evidence.file is absent"),
             ({"file": "missing.json"}, "does not exist"),
             ({"sha256": "f" * 64}, "does not hash"),
+            ({"commit": None}, "evidence.commit is absent"),
+            ({"commit": "d" * 40}, "does not match the receipt commit"),
         ):
-            bad = {
-                **asserted_command,
-                "evidence": {**asserted_command["evidence"], **change},
-            }
+            evidence = {**asserted_command["evidence"], **change}
+            if change.get("commit") is None and "commit" in change:
+                evidence.pop("commit", None)
+            bad = {**asserted_command, "evidence": evidence}
             problem = output_proof_problem(bad, root=proof_root)
             assert problem is not None and needle in problem, (change, problem)
+        empty_path = proof_root / "empty.json"
+        empty_path.write_text("{}", encoding="utf-8")
+        bad = {
+            **asserted_command,
+            "evidence": {
+                **asserted_command["evidence"],
+                "file": "empty.json",
+                "sha256": sha256_file(empty_path),
+            },
+        }
+        problem = output_proof_problem(bad, root=proof_root)
+        assert problem is not None and "carries no proof object" in problem, problem
+        # Command targets must resolve, selectors must run tests and shell chaining cannot
+        # mask a failure.
+        assert load_claim_truth().behavioural_command_problem(
+            "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2", root=proof_root
+        ) is None
+        for bad_command, needle in (
+            ("bash scripts/ci/tests/does_not_exist.sh", "does not exist"),
+            ("python3 -I scripts/ci/tests/does_not_exist.py", "does not exist"),
+            ("cargo test || true", "shell control operator"),
+            ("curl http://127.0.0.1:1 || true", "shell control operator"),
+            ("pytest -k ^$", "matches no test"),
+            ("pytest --collect-only", "collect"),
+            ("pytest -n 0", "-n 0"),
+            ("cargo test --no-run", "collect"),
+            (
+                "bash -c 'bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2'",
+                "resolvable behaviour target",
+            ),
+        ):
+            problem = load_claim_truth().behavioural_command_problem(
+                bad_command, root=proof_root
+            )
+            assert problem is not None and needle in problem, (bad_command, needle, problem)
         # Category rows are validated against their member rows, not their recorded counters.
         proven_category = {
             "id": "output-category:x",
@@ -5670,6 +5811,86 @@ def self_test() -> None:
             undeclared_receipt, "a" * 40, manifest=manifest_fixture, root=proof_root
         )
         assert any("not declared in the manifest's gate_checks" in problem for problem in problems), problems
+        # CI commits must be the snapshot git_sha; live-probe receipts must carry the commit
+        # and URL/action they were taken at.
+        ci_manifest = {
+            "project": {"gate_checks": ["X-ci"]},
+            "check": [{"id": "X-ci", "kind": "ci"}],
+        }
+        ci_bad = {
+            "snapshot": {"git_sha": "a" * 40},
+            "checks": [
+                {
+                    "id": "X-ci",
+                    "kind": "ci",
+                    "run_id": "12345",
+                    "head_sha": "b" * 40,
+                    "conclusion": "success",
+                    "result": "pass",
+                }
+            ],
+        }
+        problems = truth.receipt_behaviour_problems(
+            ci_bad, "a" * 40, manifest=ci_manifest, root=proof_root
+        )
+        assert any("snapshot git_sha" in problem for problem in problems), problems
+        ci_good = {
+            "snapshot": {"git_sha": "a" * 40},
+            "checks": [{**ci_bad["checks"][0], "head_sha": "a" * 40}],
+        }
+        assert truth.receipt_behaviour_problems(
+            ci_good, "a" * 40, manifest=ci_manifest, root=proof_root
+        ) == []
+        probe_manifest = {
+            "project": {"gate_checks": ["X-probe"]},
+            "check": [{"id": "X-probe", "kind": "live_probe"}],
+        }
+        probe_path = proof_root / "probe.json"
+        probe_path.write_text(
+            json.dumps({"status": 200, "read_back": {}}), encoding="utf-8"
+        )
+        bare_probe = {
+            "snapshot": {"git_sha": "a" * 40},
+            "checks": [
+                {
+                    "id": "X-probe",
+                    "kind": "live_probe",
+                    "receipt": "probe.json",
+                    "sha256": sha256_file(probe_path),
+                    "result": "pass",
+                }
+            ],
+        }
+        problems = truth.receipt_behaviour_problems(
+            bare_probe, "a" * 40, manifest=probe_manifest, root=proof_root
+        )
+        assert any("commit it was taken at" in problem for problem in problems), problems
+        probe_path.write_text(
+            json.dumps(
+                {
+                    "status": 200,
+                    "commit": "a" * 40,
+                    "url": "https://example.invalid/api/health",
+                    "read_back": {"ok": True},
+                }
+            ),
+            encoding="utf-8",
+        )
+        good_probe = {
+            "snapshot": {"git_sha": "a" * 40},
+            "checks": [
+                {
+                    "id": "X-probe",
+                    "kind": "live_probe",
+                    "receipt": "probe.json",
+                    "sha256": sha256_file(probe_path),
+                    "result": "pass",
+                }
+            ],
+        }
+        assert truth.receipt_behaviour_problems(
+            good_probe, "a" * 40, manifest=probe_manifest, root=proof_root
+        ) == []
     print(
         "verify-claims: self-test OK — verdict rules, staleness, evidence, the Tier-A classes, "
         "the output gate rules, the behavioural proof rule, the approvals page envelope, the "

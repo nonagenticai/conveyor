@@ -26,10 +26,15 @@ A project claim is `PROVEN` / `built` only when ALL of the following hold:
    gate whose latest approved row carries an `approve` decision by an approver other than the
    gate's requester (or taker), targeting this project when the gate records a target.
 5. **behavioural receipt at the snapshot commit** (2026-12-25 remediation U3.3) — the receipt
-   carries at least one behavioural check (a command receipt with exit 0 at the receipt's
-   snapshot commit, a scenario run keyed by `@verify` id, a live probe receipt, or CI at the
-   merge SHA); snapshot/file-shape checks alone prove only the record's shape. A receipt is
-   fresh only at the installed snapshot `git_sha`; an older receipt is stale, not green.
+   carries at least one behavioural check: a manifest-declared command receipt whose command
+   resolves to an existing in-repo target and runs real tests (not `true`, shell-masked,
+   vacuous-selected, self-test, record-read or static mapping gate), a scenario run keyed by
+   `@verify` id with `scenario_keys`, a hashed live-probe receipt carrying its commit and
+   URL/action, or CI at the snapshot `git_sha`; snapshot/file-shape checks alone prove only
+   the record's shape. A receipt is fresh only at the installed snapshot `git_sha`; an older
+   receipt is stale, not green. The project tie (manifest `gate_checks` id / command naming
+   the project key or a declared scenario) is lexical: semantic relevance of a declared
+   harness remains self-reported.
 6. **scenario runs** — every scenario declared by the project's work package specs has a
    succeeded run in the snapshot's `work.json` whose `scenario_keys` carry its `@verify` id (or
    scenario key).
@@ -49,6 +54,7 @@ import importlib.util
 import json
 import pathlib
 import re
+import shlex
 import tomllib
 from typing import Any, Callable, NamedTuple
 
@@ -648,6 +654,23 @@ BEHAVIOURAL_COMMAND_PATTERNS = (
 SELF_TEST_RE = re.compile(r"(?i)(--self-test\b|\bself[-_ ]?test\b)")
 RECORD_READ_RE = re.compile(r"\bprogramme-record\.py\b")
 STATIC_GATE_RE = re.compile(r"(?:^|[\s/])scripts/check-[A-Za-z0-9._-]+\.py\b")
+# Shell syntax that can hide a failing exit status (a chain to `true`, a pipeline, a subshell).
+SHELL_CONTROL_RE = re.compile(r"\|\||&&|;|\||&|\$\(|`|[\r\n]|(?:^|[\s])\(")
+# Selectors/flags that run or select no test even when the command exits 0.
+VACUOUS_FLAG_TOKENS = frozenset(
+    {"--collect-only", "--co", "--no-run", "--list", "--list-tests"}
+)
+VACUOUS_SELECTORS = frozenset(
+    {"", "^$", "^", "$", "(?!)", "(?!.*)", "[^\\s\\S]", "[^\\S\\s]", "^\\s*$"}
+)
+OPTIONS_WITH_VALUE = frozenset(
+    {
+        "-k", "-m", "-n", "-c", "-o", "-W", "--rootdir", "--ignore", "--deselect",
+        "--junitxml", "--maxfail", "--tb", "--capture", "--basetemp", "--override-ini",
+        "--confcutdir", "--import-mode", "--log-level", "--dist", "--timeout",
+        "--ignore-glob", "--durations", "--color",
+    }
+)
 # The snapshot's halves a project claim's proof rests on: freshness (manifest), the live row
 # and closure record (programme.json), scenario runs (work.json) and the published outputs
 # index (outputs.js). A project claim is never PROVEN without all of them.
@@ -684,19 +707,214 @@ def _inside(root: pathlib.Path, path: pathlib.Path) -> bool:
         return False
 
 
-def behavioural_command_problem(command: object) -> str | None:
-    """Why a command does not execute behaviour, or None when it does.
+def _selector_selects_nothing(value: object) -> bool:
+    text = str(value or "").strip().strip("'\"").strip()
+    if text in VACUOUS_SELECTORS:
+        return True
+    compact = text.replace("\\s", "").replace("*", "").replace(" ", "")
+    return compact in {"^$", "(?!)", "(?!.*)"}
 
-    A behavioural command runs a real test runner, a `scripts/ci/tests` harness or a live HTTP
-    probe. `true`, shell no-ops, `--self-test`/self-test scripts, static
-    `scripts/check-*-gate.py` mapping gates and `programme-record.py` record reads are refused.
+
+def _vacuous_selector_problem(tokens: list[str]) -> str | None:
+    """Why a selector or flag runs/selects no test, or None when it is a real selection."""
+    for index, token in enumerate(tokens):
+        if token in VACUOUS_FLAG_TOKENS or token.startswith("--collect-only=") or token.startswith("--co="):
+            return f"selector {token!r} only collects/lists tests and runs none"
+        if token == "-k":
+            value = tokens[index + 1] if index + 1 < len(tokens) else ""
+            if _selector_selects_nothing(value):
+                return f"the -k selector {value!r} matches no test"
+        elif token.startswith("-k") and len(token) > 2:
+            value = token[2:].lstrip("=")
+            if _selector_selects_nothing(value):
+                return f"the -k selector {value!r} matches no test"
+        if token == "-n" and index + 1 < len(tokens) and tokens[index + 1].strip() == "0":
+            return "the -n 0 selector runs no test"
+        if token in ("-n0", "-n=0"):
+            return f"the {token!r} selector runs no test"
+    return None
+
+
+def _command_path_problem(target: object, root: pathlib.Path | None, label: str) -> str | None:
+    """Why a named in-repo file target cannot be resolved, or None when it exists."""
+    text = str(target or "").strip()
+    if not text or text.startswith("-"):
+        return f"the {label} target {text or None!r} is not a file path"
+    if not isinstance(root, pathlib.Path):
+        return f"the {label} target {text!r} cannot be resolved without the repository root"
+    if text.startswith(("/", "~")):
+        return f"the {label} target {text!r} is not an in-repo relative path"
+    path = root / text
+    if not _inside(root, path):
+        return f"the {label} target {text!r} escapes the repository root"
+    if not path.is_file():
+        return f"the {label} target {text!r} does not exist in the repository"
+    return None
+
+
+def _pytest_target_problem(args: list[str], root: pathlib.Path | None) -> str | None:
+    targets: list[str] = []
+    skip = False
+    for token in args:
+        if skip:
+            skip = False
+            continue
+        if token in OPTIONS_WITH_VALUE:
+            skip = True
+            continue
+        if token.startswith("-"):
+            continue
+        targets.append(token)
+    if not targets:
+        if isinstance(root, pathlib.Path) and any(
+            (root / name).is_file()
+            for name in ("pyproject.toml", "pytest.ini", "setup.cfg", "tox.ini")
+        ):
+            return None
+        return "pytest names no test target file and the repository root has no pytest configuration"
+    for target in targets:
+        path_part = target.split("::", 1)[0]
+        if not path_part:
+            continue
+        problem = _command_path_problem(path_part, root, "test")
+        if problem:
+            return problem
+    return None
+
+
+def _runner_target_problem(tokens: list[str], root: pathlib.Path | None) -> str | None:
+    """Why a behavioural command names no existing in-repo target, or None when it does."""
+    first = pathlib.PurePosixPath(tokens[0]).name
+    rest = tokens[1:]
+    if first in ("bash", "sh", "zsh"):
+        if any(
+            token == "-c"
+            or (token.startswith("-") and not token.startswith("--") and "c" in token[1:])
+            for token in rest
+        ):
+            return f"{first} -c command strings are not a resolvable behaviour target"
+        index = 0
+        while index < len(rest):
+            token = rest[index]
+            if token in ("-o", "+o"):
+                index += 2
+                continue
+            if token.startswith("-") or token.startswith("+"):
+                index += 1
+                continue
+            break
+        if index >= len(rest):
+            return f"{first} names no script file"
+        return _command_path_problem(rest[index], root, "script")
+    if re.fullmatch(r"python(?:3(?:\.\d+)?)?", first):
+        if any(token == "-c" or token.startswith("-c") and len(token) > 2 for token in rest):
+            return "python -c command strings are not a resolvable behaviour target"
+        if "-m" in rest:
+            module_index = rest.index("-m")
+            module = rest[module_index + 1] if module_index + 1 < len(rest) else ""
+            if module == "pytest":
+                return _pytest_target_problem(rest[module_index + 2 :], root)
+            return f"python module {module or None!r} is not a behavioural test runner"
+        index = 0
+        while index < len(rest):
+            token = rest[index]
+            if token in ("-X", "-W"):
+                index += 2
+                continue
+            if token.startswith("-"):
+                index += 1
+                continue
+            break
+        if index >= len(rest):
+            return "python names no script file"
+        return _command_path_problem(rest[index], root, "script")
+    if first == "pytest":
+        return _pytest_target_problem(rest, root)
+    if first == "cargo":
+        if not isinstance(root, pathlib.Path) or not (root / "Cargo.toml").is_file():
+            return "cargo names no workspace: Cargo.toml is absent at the repository root"
+        return None
+    if first == "node" and "--test" in tokens:
+        args = tokens[tokens.index("--test") + 1 :]
+        targets = [token for token in args if not token.startswith("-")]
+        if targets:
+            for target in targets:
+                problem = _command_path_problem(target, root, "test")
+                if problem:
+                    return problem
+            return None
+        if isinstance(root, pathlib.Path) and (root / "package.json").is_file():
+            return None
+        return "node --test names no test target file and the repository root has no package.json"
+    if "playwright" in tokens and "test" in tokens:
+        args = tokens[tokens.index("test") + 1 :]
+        targets = [
+            token for token in args if not token.startswith("-")
+        ]
+        if targets:
+            for target in targets:
+                problem = _command_path_problem(target, root, "test")
+                if problem:
+                    return problem
+            return None
+        if isinstance(root, pathlib.Path) and (root / "package.json").is_file():
+            return None
+        return "playwright test names no test target file and the repository root has no package.json"
+    return None
+
+
+def _project_tie_problem(
+    check_id: str, command: str, project_key: str, root: pathlib.Path | None
+) -> str | None:
+    """Why a project command check is not tied to the project's claim, or None when it is.
+
+    The tie is lexical: the manifest's gate check id, the command line, or a declared
+    scenario id of the project must name the project key. A manifest-declared harness that
+    names none of them is refused; semantic relevance of a tied harness remains self-reported.
+    """
+    key = project_key.strip().lower()
+    if not key:
+        return None
+    identifier = check_id.strip().lower()
+    text = command.lower()
+    if key in identifier or key in text:
+        return None
+    if isinstance(root, pathlib.Path):
+        for scenario in project_scenario_plan(root, project_key):
+            for value in (scenario.get("verify"), scenario.get("key")):
+                name = str(value or "").strip().lower()
+                if name and (name in identifier or name in text):
+                    return None
+    return (
+        f"command check {check_id} is not tied to project {project_key}: its id, its command "
+        "and the project's declared scenario ids name no project/scenario binding"
+    )
+
+
+def behavioural_command_problem(
+    command: object,
+    *,
+    root: pathlib.Path | None = None,
+    project_key: str | None = None,
+    check_id: str | None = None,
+) -> str | None:
+    """Why a command does not execute resolvable behaviour, or None when it does.
+
+    A behavioural command runs a real test runner, an existing in-repo `scripts/ci/tests`
+    harness or a live HTTP probe. `true`, shell no-ops, shell control operators that mask a
+    failure (`||`, `&&`, `;`, a pipeline, a subshell), vacuous selectors (`-k ^$`,
+    `--collect-only`, `-n 0`, `--no-run`), `--self-test` scripts, static
+    `scripts/check-*-gate.py` mapping gates and `programme-record.py` record reads are
+    refused. Named script/test targets must exist under the repository root; a project check
+    must also name the project key (or a declared scenario id) in its id or command. The tie
+    is lexical: it checks declaration and naming, not semantic relevance of the harness.
     """
     text = str(command or "").strip()
     if not text:
         return "the command is empty"
     collapsed = _normalise_command(text)
-    tokens = collapsed.split()
-    first = tokens[0] if tokens else ""
+    tokens_preview = collapsed.split()
+    first = tokens_preview[0] if tokens_preview else ""
     if collapsed in TRIVIAL_COMMANDS or first in TRIVIAL_FIRST_TOKENS:
         return f"command {collapsed!r} is a trivial no-op, not a behavioural execution"
     if SELF_TEST_RE.search(text):
@@ -708,12 +926,35 @@ def behavioural_command_problem(command: object) -> str | None:
             "a static scripts/check-*-gate.py mapping gate binds clause names to test names "
             "and does not execute behaviour"
         )
+    control = SHELL_CONTROL_RE.search(text)
+    if control:
+        operator = control.group(0).strip() or control.group(0)
+        return (
+            f"command {collapsed!r} carries the shell control operator {operator!r}, which "
+            "can mask a failing exit status"
+        )
     if not any(pattern.search(text) for pattern in BEHAVIOURAL_COMMAND_PATTERNS):
         return (
             "the command names no behavioural test runner, scripts/ci/tests harness or live "
             "HTTP probe (cargo test/nextest, pytest, playwright test, node --test, "
             "bash scripts/ci/tests/*.sh)"
         )
+    try:
+        tokens = shlex.split(text, posix=True)
+    except ValueError as error:
+        return f"the command is not a valid shell command line: {error}"
+    if not tokens:
+        return "the command is empty"
+    vacuous = _vacuous_selector_problem(tokens)
+    if vacuous:
+        return vacuous
+    if project_key and check_id is not None:
+        tie = _project_tie_problem(str(check_id), text, str(project_key), root)
+        if tie:
+            return tie
+    target_problem = _runner_target_problem(tokens, root)
+    if target_problem:
+        return target_problem
     return None
 
 
@@ -763,6 +1004,30 @@ def _live_probe_receipt_problem(root: pathlib.Path | None, check: dict) -> str |
         return f"live probe receipt {relative!r} is unreadable: {error}"
     if not isinstance(document, dict):
         return f"live probe receipt {relative!r} is not a JSON object"
+    commit = str(
+        document.get("commit")
+        or document.get("head_sha")
+        or document.get("revision")
+        or ""
+    )
+    if not HEX40.match(commit):
+        return (
+            f"live probe receipt {relative!r} carries no 40-hex commit it was taken at"
+        )
+    nested = document.get("probe") if isinstance(document.get("probe"), dict) else {}
+    endpoint = (
+        document.get("url")
+        or document.get("endpoint")
+        or document.get("action")
+        or document.get("path")
+        or document.get("route")
+        or nested.get("url")
+        or nested.get("endpoint")
+        or nested.get("action")
+        or nested.get("path")
+    )
+    if not isinstance(endpoint, str) or not endpoint.strip():
+        return f"live probe receipt {relative!r} names no probe URL/action"
     status = document.get("status", document.get("http_status"))
     exit_code = document.get("exit")
     ok = (
@@ -853,9 +1118,12 @@ def behavioural_check_problem(
     """Why one receipt check does not prove behaviour, or None when it does.
 
     Only real behavioural evidence is accepted: a scenario run keyed by `@verify` id carrying
-    `scenario_keys`, a hashed live-probe receipt, a manifest-declared `gate_checks` command
-    receipt whose command actually executes behaviour, or CI at the merge SHA. `scope_coverage`,
-    `true`, self-tests, static mapping gates and record reads are refused by name.
+    `scenario_keys`, a hashed live-probe receipt carrying its commit and URL/action, a
+    manifest-declared `gate_checks` command receipt whose command resolves to an existing
+    in-repo target and executes behaviour, or CI whose commit is the snapshot `git_sha`.
+    `scope_coverage`, `true`, shell-masked/vacuous commands, self-tests, static mapping gates
+    and record reads are refused by name. A manifest-declared tied harness is lexical evidence:
+    its semantic relevance to the claim is self-reported, not independently proven.
     """
     if not isinstance(check, dict):
         return "a check is not an object"
@@ -883,7 +1151,12 @@ def behavioural_check_problem(
             return f"command check {identifier} does not match the manifest's declared command"
         if check.get("exit") != 0:
             return f"command check {identifier} exited {check.get('exit')!r}, not 0"
-        command_problem = behavioural_command_problem(manifest_command)
+        command_problem = behavioural_command_problem(
+            manifest_command,
+            root=root,
+            project_key=project_key,
+            check_id=identifier,
+        )
         if command_problem:
             return f"command check {identifier}: {command_problem}"
         return None
@@ -940,6 +1213,17 @@ def behavioural_check_problem(
         commit = str(_check_field(check, "head_sha") or _check_field(check, "commit") or "")
         if not HEX40.match(commit):
             return f"CI check {identifier} names no 40-hex merge SHA"
+        snapshot_commit = snapshot_git_sha(root) if isinstance(root, pathlib.Path) else None
+        if not snapshot_commit:
+            return (
+                f"CI check {identifier} cannot bind its commit: the design-pack snapshot "
+                "git_sha is absent"
+            )
+        if commit != snapshot_commit:
+            return (
+                f"CI check {identifier} commit {commit} is not the snapshot git_sha "
+                f"{snapshot_commit}; CI proves only at the snapshot/merge commit"
+            )
         conclusion = str(
             _check_field(check, "conclusion") or _check_field(check, "verdict") or ""
         ).lower()

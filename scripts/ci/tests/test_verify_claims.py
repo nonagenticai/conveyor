@@ -72,6 +72,9 @@ def receipt(
     checks: list[dict] | None = None,
 ) -> pathlib.Path:
     """One `project-acceptance/v1` receipt in the shape `verify-project.py` writes."""
+    script = root / "scripts" / "ci" / "tests" / "verify_claims_proof.sh"
+    script.parent.mkdir(parents=True, exist_ok=True)
+    script.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
     manifest_path = root / "acceptance" / "programme" / f"{key}.toml"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(
@@ -619,17 +622,40 @@ class Claims(unittest.TestCase):
             module.missing_published_outputs(ledger(), stale), [f"output:{source}"]
         )
         mutated = json.loads(json.dumps(ledger()))
-        for row in mutated["rows"]:
-            if (row.get("reauth") or {}).get("source_document_id") == source:
-                row["verdict"] = "PROVEN"
-                row["evidence"]["proof"] = {
-                    "kind": "command_receipt",
-                    "command": "python3 scripts/verify-claims.py --check",
-                    "exit": 0,
-                    "revision": "a" * 40,
-                    "output_sha256": "0" * 64,
-                    "verified_by": "verifier",
-                }
+        with tempfile.TemporaryDirectory() as tmp:
+            proof_root = pathlib.Path(tmp)
+            script = proof_root / "scripts" / "ci" / "tests" / "verify_claims_proof.sh"
+            script.parent.mkdir(parents=True)
+            script.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
+            proof = {
+                "kind": "command_receipt",
+                "command": BEHAVIOURAL_COMMAND,
+                "exit": 0,
+                "revision": "a" * 40,
+                "output_sha256": "0" * 64,
+                "verified_by": "verifier",
+            }
+            receipt = proof_root / "docs" / "evidence" / "proof-receipt.json"
+            receipt.parent.mkdir(parents=True)
+            receipt.write_text(
+                json.dumps(
+                    {
+                        "schema": "proof-receipt/v1",
+                        "commit": proof["revision"],
+                        "result": "pass",
+                        "proof": proof,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            for row in mutated["rows"]:
+                if (row.get("reauth") or {}).get("source_document_id") == source:
+                    row["verdict"] = "PROVEN"
+                    row["evidence"]["file"] = "docs/evidence/proof-receipt.json"
+                    row["evidence"]["sha256"] = sha256(receipt)
+                    row["evidence"]["commit"] = proof["revision"]
+                    row["evidence"]["proof"] = proof
+                    self.assertIsNone(module.output_proof_problem(row, root=proof_root))
         self.assertEqual(module.missing_published_outputs(mutated, stale), [])
 
     # DPPUB.1: the published-output intake derives UNPROVEN rows and leaves existing rows alone.
@@ -2748,6 +2774,21 @@ class ProjectProbe(unittest.TestCase):
             ),
             ("static mapping gate", "python3 scripts/check-t15-gate.py --check", "static"),
             ("not a runner", "python3 scripts/example.py", "names no behavioural test runner"),
+            (
+                "missing shell target",
+                "bash scripts/ci/tests/does_not_exist.sh",
+                "does not exist",
+            ),
+            (
+                "missing python target",
+                "python3 -I scripts/ci/tests/does_not_exist.py",
+                "does not exist",
+            ),
+            ("masked cargo", "cargo test || true", "shell control operator"),
+            ("masked curl", "curl http://127.0.0.1:1 || true", "shell control operator"),
+            ("vacuous pytest k", "pytest -k ^$", "matches no test"),
+            ("collect only", "pytest --collect-only", "collect"),
+            ("zero workers", "pytest -n 0", "-n 0"),
         )
         for label, command, needle in cases:
             with self.subTest(label=label), tempfile.TemporaryDirectory() as tmp:
@@ -2804,6 +2845,100 @@ class ProjectProbe(unittest.TestCase):
         row = ledger["rows"][0]
         self.assertEqual(row["verdict"], "UNPROVEN")
         self.assertIn("not declared in the manifest's gate_checks", row["reason"])
+
+    def test_a_project_command_check_not_tied_to_the_project_is_refused(self) -> None:
+        module = load_verify_claims()
+        truth = module.load_claim_truth()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            script = root / "scripts" / "ci" / "tests" / "verify_claims_proof.sh"
+            script.parent.mkdir(parents=True)
+            script.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
+            manifest = {
+                "project": {"gate_checks": ["OTHER-gate"]},
+                "check": [
+                    {
+                        "id": "OTHER-gate",
+                        "kind": "command",
+                        "command": BEHAVIOURAL_COMMAND,
+                    }
+                ],
+            }
+            check = {
+                "id": "OTHER-gate",
+                "kind": "command",
+                "command": BEHAVIOURAL_COMMAND,
+                "exit": 0,
+                "result": "pass",
+            }
+            problem = truth.behavioural_check_problem(
+                check, manifest=manifest, root=root, project_key="FIXTURE"
+            )
+        self.assertIsNotNone(problem)
+        self.assertIn("not tied to project FIXTURE", problem or "")
+
+    def test_project_ci_and_live_probe_checks_need_real_binding(self) -> None:
+        module = load_verify_claims()
+        truth = module.load_claim_truth()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            receipt(root)
+            ci_manifest = {
+                "project": {"gate_checks": ["FIXTURE-ci"]},
+                "check": [{"id": "FIXTURE-ci", "kind": "ci"}],
+            }
+            bad_ci = {
+                "id": "FIXTURE-ci",
+                "kind": "ci",
+                "run_id": "12345",
+                "head_sha": "b" * 40,
+                "conclusion": "success",
+                "result": "pass",
+            }
+            problem = truth.behavioural_check_problem(
+                bad_ci, manifest=ci_manifest, root=root, project_key="FIXTURE"
+            )
+            self.assertIn("snapshot git_sha", problem or "")
+            good_ci = {**bad_ci, "head_sha": "0" * 40}
+            self.assertIsNone(
+                truth.behavioural_check_problem(
+                    good_ci, manifest=ci_manifest, root=root, project_key="FIXTURE"
+                )
+            )
+            live_manifest = {
+                "project": {"gate_checks": ["FIXTURE-probe"]},
+                "check": [{"id": "FIXTURE-probe", "kind": "live_probe"}],
+            }
+            probe = root / "probe.json"
+            probe.write_text(json.dumps({"status": 200, "read_back": {}}), encoding="utf-8")
+            bare = {
+                "id": "FIXTURE-probe",
+                "kind": "live_probe",
+                "receipt": "probe.json",
+                "sha256": sha256(probe),
+                "result": "pass",
+            }
+            problem = truth.behavioural_check_problem(
+                bare, manifest=live_manifest, root=root, project_key="FIXTURE"
+            )
+            self.assertIn("commit it was taken at", problem or "")
+            probe.write_text(
+                json.dumps(
+                    {
+                        "status": 200,
+                        "commit": "0" * 40,
+                        "url": "https://example.invalid/api/health",
+                        "read_back": {"ok": True},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            good = {**bare, "sha256": sha256(probe)}
+            self.assertIsNone(
+                truth.behavioural_check_problem(
+                    good, manifest=live_manifest, root=root, project_key="FIXTURE"
+                )
+            )
 
     def test_a_project_without_the_design_pack_snapshot_is_unproven(self) -> None:
         module = load_verify_claims()
@@ -2993,6 +3128,9 @@ class ProofRule(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = pathlib.Path(tmp.name)
+        script = self.root / "scripts" / "ci" / "tests" / "verify_claims_proof.sh"
+        script.parent.mkdir(parents=True)
+        script.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
         data = self.root / "docs" / "design" / "data"
         data.mkdir(parents=True)
         (data / "work.json").write_text(
@@ -3017,6 +3155,7 @@ class ProofRule(unittest.TestCase):
         receipt_path = self.root / "docs" / "evidence" / "proof-receipt.json"
         receipt_path.parent.mkdir(parents=True)
         receipt_path.write_text('{"schema":"proof-receipt/v1","behaviour":true}\n', encoding="utf-8")
+        self.receipt = receipt_path
         self.receipt_sha = sha256(receipt_path)
 
     def output_row(
@@ -3031,8 +3170,6 @@ class ProofRule(unittest.TestCase):
         if proof is not None:
             evidence["proof"] = proof
             if bind:
-                evidence["file"] = "docs/evidence/proof-receipt.json"
-                evidence["sha256"] = self.receipt_sha
                 kind = proof.get("kind")
                 commit = (
                     proof.get("revision")
@@ -3041,6 +3178,20 @@ class ProofRule(unittest.TestCase):
                     if kind == "ci_merge_sha"
                     else proof.get("commit")
                 )
+                self.receipt.write_text(
+                    json.dumps(
+                        {
+                            "schema": "proof-receipt/v1",
+                            "commit": commit,
+                            "result": "pass",
+                            "proof": proof,
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+                self.receipt_sha = sha256(self.receipt)
+                evidence["file"] = "docs/evidence/proof-receipt.json"
+                evidence["sha256"] = self.receipt_sha
                 if commit:
                     evidence["commit"] = commit
         evidence.update(evidence_overrides)
@@ -3161,6 +3312,49 @@ class ProofRule(unittest.TestCase):
                 root=self.root,
             )
             self.assertTrue(any("PROVEN output rests on page existence" in f for f in refused), refused)
+
+    def test_command_targets_masking_selectors_and_empty_receipts_are_refused(self) -> None:
+        module = load_verify_claims()
+        proof = self.PROOFS[2]
+        for command, needle in (
+            ("bash scripts/ci/tests/does_not_exist.sh", "does not exist"),
+            ("python3 -I scripts/ci/tests/does_not_exist.py", "does not exist"),
+            ("cargo test || true", "shell control operator"),
+            ("curl http://127.0.0.1:1 || true", "shell control operator"),
+            ("pytest -k ^$", "matches no test"),
+            ("pytest --collect-only", "collect"),
+            ("pytest -n 0", "-n 0"),
+            ("bash -c 'bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2'", "resolvable"),
+        ):
+            bad = {**proof, "command": command}
+            problem = module.behavioural_proof_problem(
+                bad, "command_receipt", root=self.root
+            )
+            self.assertIsNotNone(problem, command)
+            self.assertIn(needle, problem or "", command)
+            row = self.output_row(bad)
+            self.assertIsNotNone(module.output_proof_problem(row, root=self.root), command)
+        empty = self.root / "docs" / "evidence" / "empty.json"
+        empty.parent.mkdir(parents=True, exist_ok=True)
+        empty.write_text("{}", encoding="utf-8")
+        row = self.output_row(
+            proof,
+            file="docs/evidence/empty.json",
+            sha256=sha256(empty),
+        )
+        self.assertIn(
+            "carries no proof object", module.output_proof_problem(row, root=self.root) or ""
+        )
+        row = self.output_row(proof)
+        row["evidence"].pop("commit")
+        self.assertIn(
+            "evidence.commit is absent", module.output_proof_problem(row, root=self.root) or ""
+        )
+        bare_live = {k: v for k, v in self.PROOFS[1].items() if k != "command"}
+        self.assertIn(
+            "URL/action",
+            module.behavioural_proof_problem(bare_live, "live_probe", root=self.root) or "",
+        )
 
     # U3.3 proof rule: page existence proves the page, not the claim.
     def test_page_existence_never_proves_an_output_claim(self) -> None:

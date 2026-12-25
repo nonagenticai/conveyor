@@ -220,6 +220,9 @@ def build_fixture(
     project_id: str = "project-1",
 ) -> pathlib.Path:
     root = pathlib.Path(tmp)
+    script = root / "scripts" / "ci" / "tests" / "verify_claims_proof.sh"
+    script.parent.mkdir(parents=True, exist_ok=True)
+    script.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
     manifest_path = root / "acceptance" / "programme" / f"{key}.toml"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(manifest if manifest is not None else manifest_text(key), encoding="utf-8")
