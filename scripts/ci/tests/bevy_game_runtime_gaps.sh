@@ -50,6 +50,7 @@ sheet = pathlib.Path("crates/walk-game/src/world/sheet.rs").read_text(errors="re
 screens_text = pathlib.Path("crates/walk-game/data/screens.json").read_text(errors="replace")
 spec = pathlib.Path("crates/walk-game/e2e/rack_chain.world.spec.ts").read_text(errors="replace")
 parity = pathlib.Path("scripts/ci/tests/walk_read_parity.sh").read_text(errors="replace")
+ui_parity = pathlib.Path("scripts/build-ui-parity.py").read_text(errors="replace")
 gaps = pathlib.Path("docs/plans/inception/GEMBA-WALK/bevy-game-reference-gaps.md").read_text(
     errors="replace"
 )
@@ -60,6 +61,8 @@ for needle in (
     "pub fn run_detail_rows(",
     "pub fn job_rows(",
     "pub fn worker_rows(",
+    "pub enum HostTarget",
+    "pub fn host_target(",
     "pub fn host_target_rows(",
     "pub fn stack_rows(",
     "pub fn dependency_rows(",
@@ -101,6 +104,15 @@ for needle in (
     "ReadStatus::Failed(problem)",
     '"Runtime rack chain"',
     "ops.k8s_*",
+    "fn fetch_host(",
+    "rack_chain::valid_name(&host)",
+    "rack_chain::valid_name(&unit)",
+    "runtime::invoke_action(action, input, None, None)",
+    "Host name refused before any request",
+    "Unit name refused before any request",
+    "HostTarget::InvalidHost",
+    "HostTarget::InvalidUnit",
+    "rack_chain::host_target(value)",
 ):
     if needle not in panel:
         problems.append(f"destinations/rack_chain.rs lacks {needle!r}")
@@ -132,9 +144,6 @@ chain_actions = [
     "workers.list",
     "ops.stack",
     "ops.dependency_health",
-    "ops.host_status",
-    "ops.host_logs",
-    "ops.host_metrics",
     "ops.git_ci_status",
 ]
 for path in ("/operations", "/platform"):
@@ -146,22 +155,12 @@ for path in ("/operations", "/platform"):
         continue
     if any(str(action).startswith("ops.k8s_") for action in actions):
         problems.append(f"{path} still offers a cluster-only ops.k8s_* read")
+    for host_action in ("ops.host_status", "ops.host_logs", "ops.host_metrics"):
+        if host_action in actions:
+            problems.append(f"{path} still dispatches {host_action} through the catalog")
     by_action = {read.get("action"): read for read in reads}
     if by_action["runs.get"].get("input") != {"id": "@0:/items/0/id"}:
         problems.append(f"{path} runs.get input is {by_action['runs.get'].get('input')!r}")
-    if by_action["ops.host_status"].get("input") != {
-        "host": "@3:/hosts/0/name",
-        "unit": "@3:/hosts/0/units/0",
-    }:
-        problems.append(f"{path} ops.host_status input is {by_action['ops.host_status'].get('input')!r}")
-    if by_action["ops.host_logs"].get("input") != {
-        "host": "@3:/hosts/0/name",
-        "unit": "@3:/hosts/0/units/0",
-        "lines": 50,
-    }:
-        problems.append(f"{path} ops.host_logs input is {by_action['ops.host_logs'].get('input')!r}")
-    if by_action["ops.host_metrics"].get("input") != {"host": "@3:/hosts/0/name"}:
-        problems.append(f"{path} ops.host_metrics input is {by_action['ops.host_metrics'].get('input')!r}")
 execution = [read.get("action") for read in by_path.get("/execution", {}).get("reads", [])]
 if execution != ["runs.list", "runs.get", "tool_calls.list", "presence.list"]:
     problems.append(f"/execution reads changed: {execution!r}")
@@ -170,24 +169,44 @@ if queue != ["runs.list"]:
     problems.append(f"/runs reads changed: {queue!r}")
 for needle in (
     '("/operations", "runs.list")',
-    '("/platform", "ops.host_status")',
+    '("/platform", "ops.dependency_health")',
     "the game's runtime rack chain (#3683 BGG.26)",
 ):
     if needle not in parity:
         problems.append(f"walk_read_parity.sh lacks {needle!r}")
+if '("/platform", "ops.host_status")' in parity or '("/operations", "ops.host_status")' in parity:
+    problems.append("walk_read_parity.sh still exempts a host read that is no longer a catalog read")
+for needle in (
+    '("/operations", "runs.list")',
+    '("/platform", "ops.dependency_health")',
+    "the game's runtime rack chain (#3683 BGG.26) shows the selected run on /operations",
+    "the game's runtime rack chain (#3683 BGG.26) shows the probed dependencies from ops.dependency_health on /platform",
+):
+    if needle not in ui_parity:
+        problems.append(f"build-ui-parity.py WALK_EXEMPT lacks {needle!r}")
 for needle in (
     "a run's chain shows the queue, the app and dependencies, the pod section state and the host reads without calling the cluster-only reads",
     "the Platform screen shows an ok pod section with namespace and pods and a refused host read verbatim",
     "the runtime rack chain shows denied reads honestly when the role lacks the grants",
+    "the runtime rack chain refuses a hostile host name before any request",
+    "the runtime rack chain refuses a hostile unit name before any request",
     "the B1–B3 runtime stations name the rack chain and open it on Operations and Platform",
     "Pods - withheld - no cluster credential in this process",
     "Pods - ok - namespace conveyor - 2 pods",
+    "run.execute - pending - attempts 0/3 - job job-1234",
     "Host status - hp1/conveyor-agent - systemctl - active - pid 1234",
     "Host metrics - hp1 - load 1.50 on 8 cores - memory 2048 / 8192 MiB - disk / 20 / 100 GiB",
     "Dep minio - down - http - connection refused",
     "ops.k8s_",
     "rack.host.status.problem",
     "the host agent refused this role",
+    "Host target - refused - invalid host name",
+    "Host target - hp1 - refused - invalid unit name",
+    "Host name refused before any request",
+    "Unit name refused before any request",
+    "HP1; reboot",
+    "../evil",
+    "ops.host_",
     "Not granted for this role.",
     "world.rack_chain.open",
     "#/floor/6/room/run",

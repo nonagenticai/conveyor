@@ -207,6 +207,19 @@ const WITHHELD_STACK = {
   },
 };
 
+const DEFAULT_WORKERS = {
+  queue: [{ kind: "run.execute", status: "pending", count: 4 }],
+  hosts: [
+    {
+      name: "hp1",
+      role: "CI node",
+      mechanism: "systemctl",
+      units: ["conveyor-agent"],
+      enabled: true,
+    },
+  ],
+};
+
 const OK_STACK = {
   tier: "platform",
   checked_at: "2026-12-25T10:00:00Z",
@@ -239,11 +252,12 @@ const OK_STACK = {
  */
 async function chainFixture(
   page: Page,
-  options: { manifest?: string[]; stack?: unknown } = {},
+  options: { manifest?: string[]; stack?: unknown; workers?: unknown } = {},
 ): Promise<{ calls: ActionCall[]; failNext: (failure: Failure) => void }> {
   const calls: ActionCall[] = [];
   const manifest = options.manifest ?? ALL_CHAIN;
   const stack = options.stack ?? WITHHELD_STACK;
+  const workers = options.workers ?? DEFAULT_WORKERS;
   let failure: Failure | null = null;
   await page.context().addCookies([
     { name: "conveyor_dev", value: "rack-chain-fixture", url: "http://127.0.0.1:8977" },
@@ -302,18 +316,7 @@ async function chainFixture(
         next_cursor: null,
       };
     } else if (action === "workers.list") {
-      output = {
-        queue: [{ kind: "run.execute", status: "pending", count: 4 }],
-        hosts: [
-          {
-            name: "hp1",
-            role: "CI node",
-            mechanism: "systemctl",
-            units: ["conveyor-agent"],
-            enabled: true,
-          },
-        ],
-      };
+      output = workers;
     } else if (action === "ops.stack") {
       output = stack;
     } else if (action === "ops.dependency_health") {
@@ -403,7 +406,7 @@ test("a run's chain shows the queue, the app and dependencies, the pod section s
   );
   await expectText(page, "rack.run.1", "Run job - job-1234 - run.execute - running - attempts 1");
   await expectText(page, "rack.run.2", "Steps - 2 recorded");
-  await expectText(page, "rack.jobs.0", "run.execute - pending - attempts 0/3 - job job-abcd");
+  await expectText(page, "rack.jobs.0", "run.execute - pending - attempts 0/3 - job job-1234");
   await expectText(page, "rack.workers.0", "Queue run.execute - pending - 4 jobs");
   await expectText(
     page,
@@ -550,6 +553,84 @@ test("the runtime rack chain shows denied reads honestly when the role lacks the
   expect(ui.nodes["rack.stack.0"]).toBeUndefined();
   expect(ui.nodes["rack.host.status.0"]).toBeUndefined();
   expect(fixture.calls.map((call) => call.action)).toEqual(["runs.list"]);
+});
+
+test("the runtime rack chain refuses a hostile host name before any request", async ({ page }) => {
+  test.setTimeout(t(180_000));
+  const fixture = await chainFixture(page, {
+    workers: {
+      queue: [],
+      hosts: [
+        {
+          name: "HP1; reboot",
+          role: "CI node",
+          mechanism: "systemctl",
+          units: ["conveyor-agent"],
+          enabled: true,
+        },
+      ],
+    },
+  });
+  await openGame(page);
+  await shellSignedIn(page);
+  await openHash(page, "#/floor/4/dest/operations");
+  await waitNode(page, "rack.host.target.0");
+  await expectText(page, "rack.host.target.0", "Host target - refused - invalid host name");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["rack.host.status.refused"] ?? "")
+    .toContain("Host name refused before any request");
+  const ui = await snapshot(page);
+  expect(ui.texts["rack.host.logs.refused"] ?? "").toContain(
+    "Host name refused before any request",
+  );
+  expect(ui.texts["rack.host.metrics.refused"] ?? "").toContain(
+    "Host name refused before any request",
+  );
+  expect(ui.nodes["rack.host.status.0"]).toBeUndefined();
+  // The refused name was never sent: no ops.host_* invocation was made, and the other
+  // sections still rendered their rows.
+  expect(fixture.calls.filter((call) => call.action.startsWith("ops.host_"))).toEqual([]);
+  expect(fixture.calls.map((call) => call.action).sort()).toEqual([
+    "jobs.list",
+    "ops.dependency_health",
+    "ops.git_ci_status",
+    "ops.stack",
+    "runs.get",
+    "runs.list",
+    "workers.list",
+  ]);
+});
+
+test("the runtime rack chain refuses a hostile unit name before any request", async ({ page }) => {
+  test.setTimeout(t(180_000));
+  const fixture = await chainFixture(page, {
+    workers: {
+      queue: [],
+      hosts: [
+        {
+          name: "hp1",
+          role: "CI node",
+          mechanism: "systemctl",
+          units: ["../evil"],
+          enabled: true,
+        },
+      ],
+    },
+  });
+  await openGame(page);
+  await shellSignedIn(page);
+  await openHash(page, "#/floor/4/dest/operations");
+  await waitNode(page, "rack.host.target.0");
+  await expectText(page, "rack.host.target.0", "Host target - hp1 - refused - invalid unit name");
+  await expect
+    .poll(async () => (await snapshot(page)).texts["rack.host.metrics.refused"] ?? "")
+    .toContain("Unit name refused before any request");
+  const ui = await snapshot(page);
+  expect(ui.texts["rack.host.status.refused"] ?? "").toContain(
+    "Unit name refused before any request",
+  );
+  expect(ui.nodes["rack.host.status.0"]).toBeUndefined();
+  expect(fixture.calls.filter((call) => call.action.startsWith("ops.host_"))).toEqual([]);
 });
 
 test("the B1–B3 runtime stations name the rack chain and open it on Operations and Platform", async ({

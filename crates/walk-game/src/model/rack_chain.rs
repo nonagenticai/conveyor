@@ -4,9 +4,10 @@
 //! projection (`runs.list`, `runs.get`), the service queue (`jobs.list`, `workers.list`), the app
 //! and dependency health (`ops.stack`, `ops.dependency_health`) and the host reads
 //! (`ops.host_status`, `ops.host_logs`, `ops.host_metrics`). A withheld or unavailable section is
-//! rendered from the server's own state word and reason; a missing field yields no row instead of
-//! a fabricated value. The cluster-only `ops.k8s_*` reads are never parsed here: a direct caller
-//! is refused `403 internal_action` (`crates/actions/src/ops/mod.rs::is_cluster_destination`).
+//! rendered from the server's own state word and reason; a missing or malformed field yields no
+//! row instead of a fabricated value. The cluster-only `ops.k8s_*` reads are never parsed here: a
+//! direct caller is refused `403 internal_action`
+//! (`crates/actions/src/ops/mod.rs::is_cluster_destination`).
 
 use serde_json::Value;
 
@@ -95,7 +96,8 @@ fn date(value: &Value, key: &str) -> Option<String> {
 
 /// The server's `ops::name_of` rule: a lowercase Kubernetes-style name (`a-z`, `0-9`, `-`, `.`),
 /// at most 253 characters, not starting or ending with `-` or `.`. Returns the trimmed name, or
-/// `None` when a hostile or malformed host or unit value must not be rendered or sent.
+/// `None` when a hostile or malformed host or unit value must not be sent: the panel calls
+/// [`valid_name`] before it requests `ops.host_status`, `ops.host_logs` or `ops.host_metrics`.
 pub fn valid_name(value: &str) -> Option<&str> {
     let name = value.trim();
     let ok = !name.is_empty()
@@ -118,17 +120,15 @@ pub fn run_rows(runs: &Value) -> Vec<ChainRow> {
         .iter()
         .filter_map(|run| {
             let id = text(run, "id")?;
-            let status = text(run, "status").unwrap_or_else(|| "unknown".to_owned());
-            let attempt = integer(run, "attempt")
-                .map(|attempt| format!("attempt {attempt}"))
-                .unwrap_or_else(|| "attempt unknown".to_owned());
-            let card = text(run, "card_id")
-                .map(|card| format!(" - card {}", short(&card)))
-                .unwrap_or_default();
-            Some(ChainRow::new(
-                format!("Run {}", short(&id)),
-                format!("{status} - {attempt}{card}"),
-            ))
+            let status = text(run, "status")?;
+            let mut detail = status;
+            if let Some(attempt) = integer(run, "attempt") {
+                detail.push_str(&format!(" - attempt {attempt}"));
+            }
+            if let Some(card) = text(run, "card_id") {
+                detail.push_str(&format!(" - card {}", short(&card)));
+            }
+            Some(ChainRow::new(format!("Run {}", short(&id)), detail))
         })
         .take(5)
         .collect()
@@ -140,14 +140,13 @@ pub fn run_detail_rows(detail: &Value) -> Vec<ChainRow> {
     let Some(run) = detail.get("run").filter(|run| run.is_object()) else {
         return Vec::new();
     };
-    let Some(id) = text(run, "id") else {
+    let (Some(id), Some(status)) = (text(run, "id"), text(run, "status")) else {
         return Vec::new();
     };
-    let status = text(run, "status").unwrap_or_else(|| "unknown".to_owned());
-    let attempt = integer(run, "attempt")
-        .map(|attempt| attempt.to_string())
-        .unwrap_or_else(|| "unknown".to_owned());
-    let mut row = format!("{} - {status} - attempt {attempt}", short(&id));
+    let mut row = format!("{} - {status}", short(&id));
+    if let Some(attempt) = integer(run, "attempt") {
+        row.push_str(&format!(" - attempt {attempt}"));
+    }
     if let Some(card) = text(run, "card_id") {
         row.push_str(&format!(" - card {}", short(&card)));
     }
@@ -156,25 +155,18 @@ pub fn run_detail_rows(detail: &Value) -> Vec<ChainRow> {
     }
     let mut rows = vec![ChainRow::new("Run", row)];
     if let Some(job) = detail.get("job").filter(|job| job.is_object())
-        && let Some(job_id) = text(job, "id")
+        && let (Some(job_id), Some(kind), Some(status)) =
+            (text(job, "id"), text(job, "kind"), text(job, "status"))
     {
-        let kind = text(job, "kind").unwrap_or_else(|| "job".to_owned());
-        let status = text(job, "status").unwrap_or_else(|| "unknown".to_owned());
-        let attempts = integer(job, "attempts")
-            .map(|attempts| attempts.to_string())
-            .unwrap_or_else(|| "unknown".to_owned());
-        rows.push(ChainRow::new(
-            "Run job",
-            format!(
-                "{} - {kind} - {status} - attempts {attempts}",
-                short(&job_id)
-            ),
-        ));
+        let mut detail = format!("{} - {kind} - {status}", short(&job_id));
+        if let Some(attempts) = integer(job, "attempts") {
+            detail.push_str(&format!(" - attempts {attempts}"));
+        }
+        rows.push(ChainRow::new("Run job", detail));
     }
     if let Some(process) = detail.get("process").filter(|process| process.is_object())
-        && let Some(process_id) = text(process, "id")
+        && let (Some(process_id), Some(title)) = (text(process, "id"), text(process, "title"))
     {
-        let title = text(process, "title").unwrap_or_else(|| "process".to_owned());
         rows.push(ChainRow::new(
             "Process",
             format!("{title} - {}", short(&process_id)),
@@ -191,32 +183,39 @@ pub fn job_rows(jobs: &Value) -> Vec<ChainRow> {
     page(jobs)
         .iter()
         .filter_map(|job| {
-            let id = text(job, "id")?;
-            let kind = text(job, "kind").unwrap_or_else(|| "job".to_owned());
-            let status = text(job, "status").unwrap_or_else(|| "unknown".to_owned());
-            let attempts = integer(job, "attempts").unwrap_or(0);
-            let max = integer(job, "max_attempts").unwrap_or(attempts);
-            Some(ChainRow::new(
-                kind,
-                format!("{status} - attempts {attempts}/{max} - job {}", short(&id)),
-            ))
+            let (Some(id), Some(kind), Some(status)) =
+                (text(job, "id"), text(job, "kind"), text(job, "status"))
+            else {
+                return None;
+            };
+            let mut detail = status;
+            if let Some(attempts) = integer(job, "attempts") {
+                let max = integer(job, "max_attempts").unwrap_or(attempts);
+                detail.push_str(&format!(" - attempts {attempts}/{max}"));
+            }
+            detail.push_str(&format!(" - job {}", short(&id)));
+            Some(ChainRow::new(kind, detail))
         })
         .take(10)
         .collect()
 }
 
 /// `workers.list`: the durable queue's buckets and the registered hosts with their allowlisted
-/// units. A host whose name fails [`valid_name`] is refused rather than rendered.
+/// units. A bucket or host with missing fields is skipped; a host whose name fails
+/// [`valid_name`] is refused rather than rendered.
 pub fn worker_rows(workers: &Value) -> Vec<ChainRow> {
     if !workers.is_object() {
         return Vec::new();
     }
     let mut rows = Vec::new();
     for bucket in list(workers, "queue").iter().take(20) {
-        let (Some(kind), Some(status)) = (text(bucket, "kind"), text(bucket, "status")) else {
+        let (Some(kind), Some(status), Some(count)) = (
+            text(bucket, "kind"),
+            text(bucket, "status"),
+            integer(bucket, "count"),
+        ) else {
             continue;
         };
-        let count = integer(bucket, "count").unwrap_or(0);
         rows.push(ChainRow::new(
             format!("Queue {kind}"),
             format!("{status} - {count} jobs"),
@@ -230,47 +229,99 @@ pub fn worker_rows(workers: &Value) -> Vec<ChainRow> {
         else {
             continue;
         };
-        let mechanism = text(host, "mechanism").unwrap_or_else(|| "unknown".to_owned());
-        let role = text(host, "role").unwrap_or_else(|| "no role".to_owned());
+        let Some(mechanism) = text(host, "mechanism") else {
+            continue;
+        };
+        let mut detail = mechanism;
+        if let Some(role) = text(host, "role") {
+            detail.push_str(&format!(" - {role}"));
+        }
         let units: Vec<&str> = host
             .get("units")
             .and_then(Value::as_array)
             .map(|units| units.iter().filter_map(Value::as_str).collect())
             .unwrap_or_default();
-        let units = if units.is_empty() {
-            "no units".to_owned()
-        } else {
-            units.join(", ")
-        };
-        let enabled = match host.get("enabled").and_then(Value::as_bool) {
-            Some(true) => "enabled",
-            Some(false) => "disabled",
-            None => "state unknown",
-        };
-        rows.push(ChainRow::new(
-            format!("Host {name}"),
-            format!("{mechanism} - {role} - units {units} - {enabled}"),
-        ));
+        if !units.is_empty() {
+            detail.push_str(&format!(" - units {}", units.join(", ")));
+        }
+        if let Some(enabled) = host.get("enabled").and_then(Value::as_bool) {
+            detail.push_str(if enabled { " - enabled" } else { " - disabled" });
+        }
+        rows.push(ChainRow::new(format!("Host {name}"), detail));
     }
     rows
 }
 
-/// The named host and unit the host reads address: `workers.list`'s first host and its first
-/// allowlisted unit (the screens' `@<index>:/hosts/0/name` and `/hosts/0/units/0` pointers). A
-/// name that fails [`valid_name`] is refused before any request; a missing registry row is named
-/// honestly.
-pub fn host_target_rows(workers: &Value) -> Vec<ChainRow> {
-    if !workers.is_object() {
-        return Vec::new();
+/// The named host and unit the host reads address, resolved from `workers.list`'s first host
+/// and its first allowlisted unit. Every name is checked with [`valid_name`] before the panel
+/// sends any `ops.host_*` request: a missing registry row, missing unit or hostile name yields a
+/// typed target the panel renders as an honest refusal and never turns into a request.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum HostTarget {
+    /// A validated host and unit the host reads may address.
+    HostUnit {
+        /// The validated host name.
+        host: String,
+        /// The validated unit name.
+        unit: String,
+    },
+    /// `workers.list` answered with an empty host registry.
+    NoRegisteredHost,
+    /// The first host's name fails [`valid_name`] and is refused before any request.
+    InvalidHost,
+    /// The first host has no allowlisted unit.
+    NoUnit {
+        /// The validated host name.
+        host: String,
+    },
+    /// The first host's first unit fails [`valid_name`] and is refused before any request.
+    InvalidUnit {
+        /// The validated host name.
+        host: String,
+    },
+}
+
+impl HostTarget {
+    /// The labelled row for the target, rendered under `rack.host.target`.
+    pub fn row(&self) -> ChainRow {
+        match self {
+            Self::HostUnit { host, unit } => ChainRow::new("Host target", format!("{host}/{unit}")),
+            Self::NoRegisteredHost => ChainRow::new("Host target", "no registered host"),
+            Self::InvalidHost => ChainRow::new("Host target", "refused - invalid host name"),
+            Self::NoUnit { host } => {
+                ChainRow::new("Host target", format!("{host} - no allowlisted unit"))
+            }
+            Self::InvalidUnit { host } => ChainRow::new(
+                "Host target",
+                format!("{host} - refused - invalid unit name"),
+            ),
+        }
     }
-    let Some(first) = list(workers, "hosts").first() else {
-        return vec![ChainRow::new("Host target", "no registered host")];
+
+    /// The validated host and unit when the host reads may be requested.
+    pub fn host_unit(&self) -> Option<(&str, &str)> {
+        match self {
+            Self::HostUnit { host, unit } => Some((host.as_str(), unit.as_str())),
+            _ => None,
+        }
+    }
+}
+
+/// Resolves the host reads' target from `workers.list`; `None` when the output is not an object
+/// or carries no `hosts` array at all (malformed, never a fabricated "no host").
+pub fn host_target(workers: &Value) -> Option<HostTarget> {
+    if !workers.is_object() {
+        return None;
+    }
+    let hosts = workers.get("hosts")?.as_array()?;
+    let Some(first) = hosts.first() else {
+        return Some(HostTarget::NoRegisteredHost);
     };
     let Some(raw_name) = first.get("name").and_then(Value::as_str) else {
-        return vec![ChainRow::new("Host target", "no registered host")];
+        return Some(HostTarget::NoRegisteredHost);
     };
     let Some(host) = valid_name(raw_name) else {
-        return vec![ChainRow::new("Host target", "refused - invalid host name")];
+        return Some(HostTarget::InvalidHost);
     };
     let raw_unit = first
         .get("units")
@@ -278,22 +329,31 @@ pub fn host_target_rows(workers: &Value) -> Vec<ChainRow> {
         .and_then(|units| units.first())
         .and_then(Value::as_str);
     let Some(raw_unit) = raw_unit else {
-        return vec![ChainRow::new(
-            "Host target",
-            format!("{host} - no allowlisted unit"),
-        )];
+        return Some(HostTarget::NoUnit {
+            host: host.to_owned(),
+        });
     };
     let Some(unit) = valid_name(raw_unit) else {
-        return vec![ChainRow::new(
-            "Host target",
-            format!("{host} - refused - invalid unit name"),
-        )];
+        return Some(HostTarget::InvalidUnit {
+            host: host.to_owned(),
+        });
     };
-    vec![ChainRow::new("Host target", format!("{host}/{unit}"))]
+    Some(HostTarget::HostUnit {
+        host: host.to_owned(),
+        unit: unit.to_owned(),
+    })
+}
+
+/// The host target row(s) for `workers.list`.
+pub fn host_target_rows(workers: &Value) -> Vec<ChainRow> {
+    host_target(workers)
+        .map(|target| vec![target.row()])
+        .unwrap_or_default()
 }
 
 /// `ops.stack`: the app, the tier, the pod section state verbatim (namespace and pod rows only
-/// when the state is `ok`) and the stack's dependency summary.
+/// when the state is `ok`) and the stack's dependency summary. A section whose required fields
+/// are absent yields no row.
 pub fn stack_rows(stack: &Value) -> Vec<ChainRow> {
     if !stack.is_object() {
         return Vec::new();
@@ -310,13 +370,16 @@ pub fn stack_rows(stack: &Value) -> Vec<ChainRow> {
         rows.push(ChainRow::new("App", detail));
     }
     if let Some(tier) = text(stack, "tier") {
-        let checked = date(stack, "checked_at").unwrap_or_else(|| "unknown".to_owned());
-        rows.push(ChainRow::new("Tier", format!("{tier} - checked {checked}")));
+        let detail = match date(stack, "checked_at") {
+            Some(checked) => format!("{tier} - checked {checked}"),
+            None => tier,
+        };
+        rows.push(ChainRow::new("Tier", detail));
     }
-    if let Some(pods) = stack.get("pods").filter(|pods| pods.is_object()) {
-        let state = text(pods, "state").unwrap_or_else(|| "unavailable".to_owned());
+    if let Some(pods) = stack.get("pods").filter(|pods| pods.is_object())
+        && let Some(state) = text(pods, "state")
+    {
         if state == "ok" {
-            let namespace = text(pods, "namespace").unwrap_or_else(|| "unknown".to_owned());
             let items = pods
                 .get("items")
                 .and_then(Value::as_array)
@@ -325,10 +388,12 @@ pub fn stack_rows(stack: &Value) -> Vec<ChainRow> {
             let count = integer(pods, "count")
                 .map(|count| count.max(0) as usize)
                 .unwrap_or(items.len());
-            rows.push(ChainRow::new(
-                "Pods",
-                format!("ok - namespace {namespace} - {count} pods"),
-            ));
+            let namespace = text(pods, "namespace");
+            let detail = match &namespace {
+                Some(namespace) => format!("ok - namespace {namespace} - {count} pods"),
+                None => format!("ok - {count} pods"),
+            };
+            rows.push(ChainRow::new("Pods", detail));
             for item in items.iter().take(10) {
                 let name = item
                     .pointer("/metadata/name")
@@ -346,67 +411,90 @@ pub fn stack_rows(stack: &Value) -> Vec<ChainRow> {
                 }
             }
         } else {
-            let reason = text(pods, "reason").unwrap_or_else(|| "no reason given".to_owned());
-            rows.push(ChainRow::new("Pods", format!("{state} - {reason}")));
+            let detail = match text(pods, "reason") {
+                Some(reason) => format!("{state} - {reason}"),
+                None => state,
+            };
+            rows.push(ChainRow::new("Pods", detail));
         }
     }
     if let Some(dependencies) = stack
         .get("dependencies")
         .filter(|dependencies| dependencies.is_object())
+        && let Some(tier) = text(dependencies, "tier")
     {
-        let tier = text(dependencies, "tier").unwrap_or_else(|| "unknown".to_owned());
-        let checked = date(dependencies, "checked_at").unwrap_or_else(|| "unknown".to_owned());
+        let checked = date(dependencies, "checked_at")
+            .map(|checked| format!(" - checked {checked}"))
+            .unwrap_or_default();
         let detail = if let Some(summary) = dependencies
             .get("summary")
             .filter(|summary| summary.is_object())
         {
-            format!(
-                "{tier} - {} up, {} down, {} total - checked {checked}",
-                integer(summary, "up").unwrap_or(0),
-                integer(summary, "down").unwrap_or(0),
-                integer(summary, "total").unwrap_or(0),
-            )
+            match (
+                integer(summary, "up"),
+                integer(summary, "down"),
+                integer(summary, "total"),
+            ) {
+                (Some(up), Some(down), Some(total)) => Some(format!(
+                    "{tier} - {up} up, {down} down, {total} total{checked}"
+                )),
+                _ => None,
+            }
         } else {
-            format!(
-                "{tier} - {} probed - checked {checked}",
-                list(dependencies, "dependencies").len()
-            )
+            dependencies
+                .get("dependencies")
+                .and_then(Value::as_array)
+                .map(|list| format!("{tier} - {} probed{checked}", list.len()))
         };
-        rows.push(ChainRow::new("Stack dependencies", detail));
+        if let Some(detail) = detail {
+            rows.push(ChainRow::new("Stack dependencies", detail));
+        }
     }
     rows
 }
 
 /// `ops.dependency_health`: the tier, the tenant summary or the platform probed count, and each
-/// probed dependency with its state and refusal reason verbatim.
+/// probed dependency with its state and refusal reason verbatim. An output without a tier and
+/// without either a complete summary or a dependency array yields no row.
 pub fn dependency_rows(dependencies: &Value) -> Vec<ChainRow> {
     if !dependencies.is_object() {
         return Vec::new();
     }
-    let tier = text(dependencies, "tier").unwrap_or_else(|| "unknown".to_owned());
-    let checked = date(dependencies, "checked_at").unwrap_or_else(|| "unknown".to_owned());
-    let rows = list(dependencies, "dependencies");
+    let Some(tier) = text(dependencies, "tier") else {
+        return Vec::new();
+    };
+    let checked = date(dependencies, "checked_at")
+        .map(|checked| format!(" - checked {checked}"))
+        .unwrap_or_default();
     let head = if let Some(summary) = dependencies
         .get("summary")
         .filter(|summary| summary.is_object())
     {
-        format!(
-            "{tier} - {} up, {} down, {} total - checked {checked}",
-            integer(summary, "up").unwrap_or(0),
-            integer(summary, "down").unwrap_or(0),
-            integer(summary, "total").unwrap_or(0),
-        )
+        match (
+            integer(summary, "up"),
+            integer(summary, "down"),
+            integer(summary, "total"),
+        ) {
+            (Some(up), Some(down), Some(total)) => {
+                format!("{tier} - {up} up, {down} down, {total} total{checked}")
+            }
+            _ => return Vec::new(),
+        }
+    } else if let Some(rows) = dependencies.get("dependencies").and_then(Value::as_array) {
+        format!("{tier} - {} probed{checked}", rows.len())
     } else {
-        format!("{tier} - {} probed - checked {checked}", rows.len())
+        return Vec::new();
     };
     let mut out = vec![ChainRow::new("Dependencies", head)];
-    for dependency in rows.iter().take(20) {
-        let Some(key) = text(dependency, "key") else {
+    for dependency in list(dependencies, "dependencies").iter().take(20) {
+        let (Some(key), Some(status)) = (text(dependency, "key"), text(dependency, "status"))
+        else {
             continue;
         };
-        let status = text(dependency, "status").unwrap_or_else(|| "unknown".to_owned());
-        let kind = text(dependency, "kind").unwrap_or_else(|| "unknown".to_owned());
-        let mut detail = format!("{status} - {kind}");
+        let mut detail = status;
+        if let Some(kind) = text(dependency, "kind") {
+            detail.push_str(&format!(" - {kind}"));
+        }
         if let Some(reason) = text(dependency, "reason") {
             detail.push_str(&format!(" - {reason}"));
         }
@@ -435,16 +523,20 @@ pub fn host_status_rows(status: &Value) -> Vec<ChainRow> {
     let Some(state) = text(status, "state") else {
         return Vec::new();
     };
-    let mechanism = text(status, "mechanism").unwrap_or_else(|| "unknown".to_owned());
-    let detail = text(status, "detail").unwrap_or_else(|| "no detail".to_owned());
-    vec![ChainRow::new(
-        "Host status",
-        format!("{host}/{unit} - {mechanism} - {state} - {detail}"),
-    )]
+    let mut detail = format!("{host}/{unit}");
+    if let Some(mechanism) = text(status, "mechanism") {
+        detail.push_str(&format!(" - {mechanism}"));
+    }
+    detail.push_str(&format!(" - {state}"));
+    if let Some(detail_text) = text(status, "detail") {
+        detail.push_str(&format!(" - {detail_text}"));
+    }
+    vec![ChainRow::new("Host status", detail)]
 }
 
 /// `ops.host_logs`: the validated host/unit, the requested line count and the last non-empty
-/// line of the tail (bounded to 80 characters; the full tail stays on the read).
+/// line of the tail (bounded to 80 characters; the full tail stays on the read). A response
+/// without the log text or the line count yields no row.
 pub fn host_log_rows(logs: &Value) -> Vec<ChainRow> {
     let Some(host) = logs
         .get("host")
@@ -460,8 +552,12 @@ pub fn host_log_rows(logs: &Value) -> Vec<ChainRow> {
     else {
         return Vec::new();
     };
-    let lines = integer(logs, "lines").unwrap_or(0);
-    let body = logs.get("log").and_then(Value::as_str).unwrap_or("");
+    let (Some(lines), Some(body)) = (
+        integer(logs, "lines"),
+        logs.get("log").and_then(Value::as_str),
+    ) else {
+        return Vec::new();
+    };
     let last = body
         .lines()
         .rev()
@@ -476,7 +572,7 @@ pub fn host_log_rows(logs: &Value) -> Vec<ChainRow> {
 }
 
 /// `ops.host_metrics`: the validated host's CPU load and cores, memory in MiB and the root
-/// filesystem in GiB.
+/// filesystem in GiB. A response missing any measured field yields no row.
 pub fn host_metrics_rows(metrics: &Value) -> Vec<ChainRow> {
     let Some(host) = metrics
         .get("host")
@@ -637,25 +733,53 @@ mod tests {
             ]
         );
         assert_eq!(
+            host_target(&workers),
+            Some(HostTarget::HostUnit {
+                host: "hp1".to_owned(),
+                unit: "conveyor-agent".to_owned(),
+            })
+        );
+        assert_eq!(
             host_target_rows(&workers)[0].line(),
             "Host target - hp1/conveyor-agent"
+        );
+        assert_eq!(
+            host_target(&workers).and_then(|target| target
+                .host_unit()
+                .map(|(host, unit)| format!("{host}/{unit}"))),
+            Some("hp1/conveyor-agent".to_owned())
         );
     }
 
     #[test]
     fn the_host_target_refuses_a_hostile_or_missing_name() {
+        assert_eq!(host_target(&json!({})), None);
+        assert!(host_target_rows(&json!({})).is_empty());
+        assert_eq!(
+            host_target(&json!({"hosts": []})),
+            Some(HostTarget::NoRegisteredHost)
+        );
         assert_eq!(
             host_target_rows(&json!({"hosts": []}))[0].line(),
             "Host target - no registered host"
         );
+        let invalid_host = json!({"hosts": [{"name": "../evil", "units": ["conveyor-agent"]}]});
+        assert_eq!(host_target(&invalid_host), Some(HostTarget::InvalidHost));
+        assert_eq!(host_target(&invalid_host).and_then(|t| t.host_unit()), None);
         assert_eq!(
-            host_target_rows(&json!({"hosts": [{"name": "../evil", "units": ["conveyor-agent"]}]}))
-                [0]
-            .line(),
+            host_target_rows(&invalid_host)[0].line(),
             "Host target - refused - invalid host name"
         );
+        let invalid_unit = json!({"hosts": [{"name": "hp1", "units": ["../evil"]}]});
         assert_eq!(
-            host_target_rows(&json!({"hosts": [{"name": "hp1", "units": ["../evil"]}]}))[0].line(),
+            host_target(&invalid_unit),
+            Some(HostTarget::InvalidUnit {
+                host: "hp1".to_owned(),
+            })
+        );
+        assert_eq!(host_target(&invalid_unit).and_then(|t| t.host_unit()), None);
+        assert_eq!(
+            host_target_rows(&invalid_unit)[0].line(),
             "Host target - hp1 - refused - invalid unit name"
         );
         assert_eq!(
@@ -876,6 +1000,7 @@ mod tests {
         assert!(run_detail_rows(&junk).is_empty());
         assert!(job_rows(&junk).is_empty());
         assert!(worker_rows(&junk).is_empty());
+        assert!(host_target(&junk).is_none());
         assert!(host_target_rows(&junk).is_empty());
         assert!(stack_rows(&junk).is_empty());
         assert!(dependency_rows(&junk).is_empty());
@@ -888,13 +1013,34 @@ mod tests {
         assert!(run_detail_rows(&empty).is_empty());
         assert!(job_rows(&empty).is_empty());
         assert!(worker_rows(&empty).is_empty());
-        assert!(host_target_rows(&empty)[0].line() == "Host target - no registered host");
+        assert!(host_target(&empty).is_none());
+        assert!(host_target_rows(&empty).is_empty());
         assert!(stack_rows(&empty).is_empty());
         assert!(dependency_rows(&empty).is_empty());
         assert!(host_status_rows(&empty).is_empty());
         assert!(host_log_rows(&empty).is_empty());
         assert!(host_metrics_rows(&empty).is_empty());
+
+        // An object present with its required fields missing never fabricates a default row.
         assert!(run_rows(&json!({"items": [{"status": "running"}]})).is_empty());
+        assert!(run_rows(&json!({"items": [{"id": "run-1"}]})).is_empty());
+        assert!(run_detail_rows(&json!({"run": {"id": "run-1"}})).is_empty());
         assert!(job_rows(&json!({"items": [{"kind": "run.execute"}]})).is_empty());
+        assert!(job_rows(&json!({"items": [{"id": "job-1"}]})).is_empty());
+        assert!(worker_rows(&json!({"queue": [{"kind": "run.execute"}]})).is_empty());
+        assert!(worker_rows(&json!({"hosts": [{"name": "hp1", "units": ["u"]}]})).is_empty());
+        assert!(stack_rows(&json!({"pods": {}})).is_empty());
+        assert!(stack_rows(&json!({"dependencies": {}})).is_empty());
+        assert!(stack_rows(&json!({"app": {"name": "conveyor"}})).is_empty());
+        assert!(
+            stack_rows(&json!({"dependencies": {"tier": "tenant", "summary": {"up": 1}}}))
+                .is_empty()
+        );
+        assert!(dependency_rows(&json!({"tier": "tenant"})).is_empty());
+        assert!(dependency_rows(&json!({"summary": {"up": 1, "down": 0, "total": 1}})).is_empty());
+        assert!(dependency_rows(&json!({"tier": "tenant", "summary": {"up": 1}})).is_empty());
+        assert!(host_status_rows(&json!({"host": "hp1", "unit": "conveyor-agent"})).is_empty());
+        assert!(host_log_rows(&json!({"host": "hp1", "unit": "conveyor-agent"})).is_empty());
+        assert!(host_metrics_rows(&json!({"host": "hp1", "cpu": {}})).is_empty());
     }
 }

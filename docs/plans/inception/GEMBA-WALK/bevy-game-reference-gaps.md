@@ -15,15 +15,20 @@ pod section state and the named host reads, and the B1–B3 runtime stations nam
   when `ok`, validates the host and unit name against the server's own rule before any request,
   and never invents a record.
 - [The chain panel](../../../../crates/walk-game/src/destinations/rack_chain.rs) draws the
-  sections with loading, denied, empty and the server's refusal verbatim;
+  sections with loading, denied, empty and the server's refusal verbatim and requests the three
+  host reads itself after the host and unit from `workers.list` pass `valid_name` (the server's
+  own `name_of` rule), so a hostile or missing host or unit is refused before any `ops.host_*`
+  request is sent and no `ops.host_*` call is made in that case;
   [the screen catalogue](../../../../crates/walk-game/data/screens.json) replaces the
-  cluster-only `ops.k8s_*` reads on both screens with the directly callable chain reads and
-  [the station sheet](../../../../crates/walk-game/src/world/sheet.rs) names the chain at the
+  cluster-only `ops.k8s_*` reads on both screens with the directly callable chain reads
+  (`runs.list`, `runs.get`, `jobs.list`, `workers.list`, `ops.stack`, `ops.dependency_health`)
+  and [the station sheet](../../../../crates/walk-game/src/world/sheet.rs) names the chain at the
   `run`, `svc`, `queue`, `ns`, `pod`, `node`, `host` and `os` stations, with an
   `Open runtime rack chain` button at the `run` and `queue` stations.
 - The fixture checks in
   [rack_chain.world.spec.ts](../../../../crates/walk-game/e2e/rack_chain.world.spec.ts) drive
-  the withheld and ok pod states, the refused and denied reads, the host reads and the stations.
+  the withheld and ok pod states, the refused and denied reads, the host reads, the hostile
+  host and unit refusals before any request and the stations.
 
 **Still open** The cluster-only `ops.k8s_pods`, `ops.k8s_events`, `ops.k8s_flux_status` and
 `ops.k8s_deployments` reads are refused `403 internal_action` to a direct caller, so the pod

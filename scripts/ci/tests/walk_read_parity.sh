@@ -66,12 +66,6 @@ EXEMPT = {
         "the game's runtime rack chain (#3683 BGG.26) shows the app, pod section state and dependency summary from ops.stack on /platform; the console platform screen has no stack panel",
     ("/platform", "ops.dependency_health"):
         "the game's runtime rack chain (#3683 BGG.26) shows the probed dependencies from ops.dependency_health on /platform; the console operations screen reads ops.dependency_health, not platform.rs",
-    ("/platform", "ops.host_status"):
-        "the game's runtime rack chain (#3683 BGG.26) shows the named host unit's state from ops.host_status on /platform; the console operations screen reads ops.host_status, not platform.rs",
-    ("/platform", "ops.host_logs"):
-        "the game's runtime rack chain (#3683 BGG.26) shows the named host unit's log tail from ops.host_logs on /platform; the console operations screen reads ops.host_logs, not platform.rs",
-    ("/platform", "ops.host_metrics"):
-        "the game's runtime rack chain (#3683 BGG.26) shows the named host's CPU, memory and disk from ops.host_metrics on /platform; the console operations screen reads ops.host_metrics, not platform.rs",
 }
 
 registry = set(json.load(open("docs/design/data/actions.json"))["actions"])
