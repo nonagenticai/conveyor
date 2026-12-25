@@ -421,7 +421,7 @@ state.
 1. Current deployed revision, pod count and `/health` (last written: §1.1, 2026-11-10).
 2. Which seeded jobs are bound to a published immutable release, and which of the 21 `active` jobs
    have live runs.
-3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 419 tables from the migrations (`docs/design/architecture/data-entities.json`, 2026-12-23; `419 tables in 13 bounded contexts; 5259 columns; 28 core entities` per `docs/design/architecture/data-architecture.md` §10, checked by `python3 -I scripts/check-data-architecture.py --root . --check` over the merged tree — (419 tables; 323 migrations) — the `6b56c67aa7` baseline held 269; migrations through `0328_research_output_guard_publication_fix.sql`), while the **live** table count remains to measure.
+3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 419 tables from the migrations (`docs/design/architecture/data-entities.json`, 2026-12-23; `419 tables in 13 bounded contexts; 5260 columns; 28 core entities` per `docs/design/architecture/data-architecture.md` §10, checked by `python3 -I scripts/check-data-architecture.py --root . --check` over the merged tree — (419 tables; 323 migrations) — the `6b56c67aa7` baseline held 269; migrations through `0328_research_output_guard_publication_fix.sql`), while the **live** table count remains to measure.
 4. Whether the 1530 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
 5. MinIO bucket and tenant-prefix inventory, and the bucket-lifecycle owner.
 6. `ops.host_*` mechanism and its owner (absent until T7, §10.4.1).
