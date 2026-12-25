@@ -53,7 +53,7 @@ async fn latest_job_payload(
     let (payload,): (Value,) =
         sqlx::query_as("SELECT payload FROM job WHERE kind = $1 ORDER BY created_at DESC LIMIT 1")
             .bind(kind)
-            .fetch_one(&mut tx)
+            .fetch_one(&mut *tx)
             .await
             .expect("the action enqueued a job");
     tx.commit().await.expect("commit");
@@ -66,7 +66,7 @@ async fn job_count(pg: &support::Pg, tenant: conveyor_domain::TenantId, kind: &s
         .expect("scoped job count");
     let count: i64 = sqlx::query_scalar("SELECT count(*) FROM job WHERE kind = $1")
         .bind(kind)
-        .fetch_one(&mut tx)
+        .fetch_one(&mut *tx)
         .await
         .expect("count the jobs");
     tx.commit().await.expect("commit");
