@@ -6242,7 +6242,7 @@ window.installV2 = function (api, enterprise) {
       { key: "transcription", version: 2, service: "asr", status: "published", probe: "green", ops: 1, licence: "—", note: "speech transcription" },
       { key: "image_gen", version: 2, service: "image_gen", status: "published", probe: "green", ops: 1, licence: "—", note: "image generation" },
       { key: "unlimited_svg", version: 2, service: "unlimited_svg", status: "published", probe: "green", ops: 1, licence: "—", note: "vector drawing · media.generate_svg" },
-      { key: "media_production", version: 1, service: "media_production", status: "published", probe: "green", ops: 92, licence: "—", note: "published by #3286 after its dated 2026-12-21 serve-route receipt · internal production family" },
+      { key: "media_production", version: 1, service: "media_production", status: "published", probe: "green", ops: 93, licence: "—", note: "published by #3286 after its dated 2026-12-21 serve-route receipt; media_render_mermaid added by #3435 and media_qa_page by #2942 · internal production family" },
       { key: "erp", version: 1, service: "erp", status: "published", probe: "green", ops: 38, licence: "—", note: "published by #3461 after its dated 2026-12-23 serve-route receipt · internal governance ERP register" },
       { key: "jeveration", version: 1, service: "jeveration", status: "published", probe: "green", ops: 1, licence: "—", note: "published by #3439 after its dated 2026-12-23 T14 probe and call receipt · Jeveration text to image" },
       { key: "youtube", version: 1, service: "youtube", status: "draft", probe: "—", ops: 17, licence: "—", note: "draft by design (#3059, #3187) · internal YouTube channel surface" },
