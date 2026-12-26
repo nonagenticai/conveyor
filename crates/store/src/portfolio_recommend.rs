@@ -52,7 +52,8 @@ pub enum RecommendStoreError {
 }
 
 const COLUMNS: &str = "id, kind, subject_kind, subject_ids, evidence, status, accepted_ref, \
-                       note, extra, version, created_at, updated_at";
+                       note, extra, version, created_at, updated_at, evidence_fingerprint, \
+                       computed_at, accepted_by, accepted_at";
 
 /// One stored recommendation.
 #[derive(Clone, Debug, FromRow)]
@@ -81,6 +82,15 @@ pub struct RecommendationRecord {
     pub created_at: DateTime<Utc>,
     /// When the row last changed.
     pub updated_at: DateTime<Utc>,
+    /// Stable hash of the subject ids, evidence values and live-row state at emission
+    /// (`None` on rows written before migration 0332).
+    pub evidence_fingerprint: Option<String>,
+    /// When the evidence fingerprint was computed.
+    pub computed_at: Option<DateTime<Utc>>,
+    /// The principal that accepted the recommendation.
+    pub accepted_by: Option<Uuid>,
+    /// When the recommendation was accepted.
+    pub accepted_at: Option<DateTime<Utc>>,
 }
 
 /// One recommendation a pass computed, ready to upsert.
@@ -258,6 +268,7 @@ async fn projects_tx(
         "SELECT id, key, name, project_type_code, programme_id, status
            FROM project
           WHERE tenant_id = $1
+            AND status NOT IN ('archived', 'closed')
           ORDER BY id",
     )
     .bind(tenant.as_uuid())
@@ -270,10 +281,15 @@ async fn programmes_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
 ) -> Result<Vec<ProgrammeRow>, RecommendStoreError> {
-    let rows = sqlx::query_as("SELECT id, name FROM programme WHERE tenant_id = $1 ORDER BY id")
-        .bind(tenant.as_uuid())
-        .fetch_all(&mut *conn)
-        .await?;
+    let rows = sqlx::query_as(
+        "SELECT id, name FROM programme
+          WHERE tenant_id = $1
+            AND status NOT IN ('closed', 'archived', 'cancelled', 'retired')
+          ORDER BY id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_all(&mut *conn)
+    .await?;
     Ok(rows)
 }
 
@@ -282,10 +298,14 @@ async fn deliverables_tx(
     tenant: TenantId,
 ) -> Result<Vec<DeliverableRow>, RecommendStoreError> {
     let rows = sqlx::query_as(
-        "SELECT id, project_id, lower(btrim(kind)) AS kind, status, meta
-           FROM project_deliverable
-          WHERE tenant_id = $1 AND status <> 'cancelled'
-          ORDER BY project_id, id",
+        "SELECT pd.id, pd.project_id, lower(btrim(pd.kind)) AS kind, pd.status, pd.meta
+           FROM project_deliverable pd
+           JOIN project p
+             ON p.tenant_id = pd.tenant_id AND p.id = pd.project_id
+          WHERE pd.tenant_id = $1
+            AND pd.status <> 'cancelled'
+            AND p.status NOT IN ('archived', 'closed')
+          ORDER BY pd.project_id, pd.id",
     )
     .bind(tenant.as_uuid())
     .fetch_all(&mut *conn)
@@ -306,9 +326,11 @@ async fn project_domains_tx(
             AND r.capability_id IS NOT NULL
            JOIN capability c
              ON c.tenant_id = r.tenant_id AND c.id = r.capability_id
+            AND c.status = 'active'
            JOIN capability_domain cd
              ON cd.tenant_id = c.tenant_id AND cd.id = c.domain_id
           WHERE p.tenant_id = $1
+            AND p.status NOT IN ('archived', 'closed')
          UNION
          SELECT p.id, cd.id, cd.code
            FROM project p
@@ -322,9 +344,11 @@ async fn project_domains_tx(
             AND ct.capability_id IS NOT NULL
            JOIN capability c
              ON c.tenant_id = ct.tenant_id AND c.id = ct.capability_id
+            AND c.status = 'active'
            JOIN capability_domain cd
              ON cd.tenant_id = c.tenant_id AND cd.id = c.domain_id
           WHERE p.tenant_id = $1
+            AND p.status NOT IN ('archived', 'closed')
           ORDER BY 1, 3",
     )
     .bind(tenant.as_uuid())
@@ -338,7 +362,8 @@ async fn capability_domains_tx(
     tenant: TenantId,
 ) -> Result<HashMap<Uuid, Uuid>, RecommendStoreError> {
     let rows: Vec<CapabilityDomainRow> = sqlx::query_as(
-        "SELECT id AS capability_id, domain_id FROM capability WHERE tenant_id = $1",
+        "SELECT id AS capability_id, domain_id FROM capability
+          WHERE tenant_id = $1 AND status = 'active'",
     )
     .bind(tenant.as_uuid())
     .fetch_all(&mut *conn)
@@ -354,7 +379,14 @@ async fn run_counts_tx(
     tenant: TenantId,
 ) -> Result<HashMap<Uuid, i64>, RecommendStoreError> {
     let rows: Vec<(Uuid, i64)> = sqlx::query_as(
-        "SELECT project_id, count(*) FROM run WHERE tenant_id = $1 GROUP BY project_id",
+        "SELECT r.project_id, count(*)
+           FROM run r
+           JOIN project p
+             ON p.tenant_id = r.tenant_id AND p.id = r.project_id
+          WHERE r.tenant_id = $1
+            AND p.status NOT IN ('archived', 'closed')
+            AND r.status <> 'cancelled'
+          GROUP BY r.project_id",
     )
     .bind(tenant.as_uuid())
     .fetch_all(&mut *conn)
@@ -867,6 +899,7 @@ pub async fn capabilities_with_required_knowledge_tx(
            JOIN capability c
              ON c.tenant_id = ck.tenant_id AND c.id = ck.capability_id
           WHERE ck.tenant_id = $1 AND ck.required
+            AND c.status = 'active'
           ORDER BY ck.capability_id, ck.pack_key, ck.pack_version",
     )
     .bind(tenant.as_uuid())
@@ -895,8 +928,125 @@ pub async fn capabilities_with_required_knowledge_tx(
     Ok(grouped)
 }
 
+/// The table and live-status predicate for one subject kind.
+///
+/// `programme` rows are live unless closed, archived, cancelled or retired; `project` rows
+/// unless archived or closed; `capability` rows only while active (draft and retired are not
+/// live); `authoring_asset` rows while draft, reviewed or published (the catalogue signal's
+/// own selection). A deleted row is simply absent.
+fn live_subject_table(subject_kind: &str) -> Option<(&'static str, &'static str)> {
+    match subject_kind {
+        "programme" => Some((
+            "programme",
+            "status NOT IN ('closed', 'archived', 'cancelled', 'retired')",
+        )),
+        "project" => Some(("project", "status NOT IN ('archived', 'closed')")),
+        "capability" => Some(("capability", "status = 'active'")),
+        "asset" => Some((
+            "authoring_asset",
+            "status IN ('draft', 'reviewed', 'published')",
+        )),
+        _ => None,
+    }
+}
+
+/// Whether every subject id is a live row of `subject_kind` in the tenant.
+///
+/// Used by the emission guard and by `accepted_ref` resolution: a recommendation whose subject
+/// row is missing or non-live is suppressed, and an accepted ref must name a live record.
+pub async fn all_subjects_live_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    subject_kind: &str,
+    subject_ids: &[Uuid],
+) -> Result<bool, RecommendStoreError> {
+    let Some((table, live)) = live_subject_table(subject_kind) else {
+        return Ok(false);
+    };
+    if subject_ids.is_empty() {
+        return Ok(false);
+    }
+    let unique: BTreeSet<Uuid> = subject_ids.iter().copied().collect();
+    let sql = format!(
+        "SELECT count(*) FROM {table}
+          WHERE tenant_id = $1 AND id = ANY($2) AND {live}"
+    );
+    let count: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(unique.iter().copied().collect::<Vec<_>>())
+        .fetch_one(&mut *conn)
+        .await?;
+    Ok(count == i64::try_from(unique.len()).unwrap_or(0))
+}
+
+/// The current status of each subject row that exists, keyed by id string.
+async fn subject_states_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    subject_kind: &str,
+    subject_ids: &[Uuid],
+) -> Result<BTreeMap<String, String>, RecommendStoreError> {
+    let Some((table, _live)) = live_subject_table(subject_kind) else {
+        return Ok(BTreeMap::new());
+    };
+    if subject_ids.is_empty() {
+        return Ok(BTreeMap::new());
+    }
+    let sql = format!(
+        "SELECT id::text, status FROM {table}
+          WHERE tenant_id = $1 AND id = ANY($2)"
+    );
+    let rows: Vec<(String, String)> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(subject_ids.to_vec())
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows.into_iter().collect())
+}
+
+/// The evidence fingerprint of one computed recommendation: a stable SHA-256 over the canonical
+/// subject ids, kind/subject vocabulary, evidence, extra fields and the live status of every
+/// subject row. Emission stores it and acceptance recomputes it in the same transaction.
+pub async fn recommendation_fingerprint_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    item: &NewRecommendation,
+) -> Result<String, RecommendStoreError> {
+    let live_state =
+        subject_states_tx(&mut *conn, tenant, &item.subject_kind, &item.subject_ids).await?;
+    let subject_ids: Vec<String> = item
+        .subject_ids
+        .iter()
+        .map(Uuid::to_string)
+        .collect::<Vec<_>>();
+    let document = json!({
+        "kind": item.kind,
+        "subject_kind": item.subject_kind,
+        "subject_ids": subject_ids,
+        "evidence": item.evidence,
+        "extra": item.extra,
+        "live_state": live_state,
+    });
+    let canonical = crate::outbox::canonical_json(&document);
+    let bytes = serde_json::to_vec(&canonical)
+        .map_err(|error| RecommendStoreError::Database(sqlx::Error::Encode(Box::new(error))))?;
+    use sha2::{Digest, Sha256};
+    let digest = Sha256::digest(&bytes);
+    let mut out = String::with_capacity(digest.len() * 2);
+    for byte in digest {
+        use std::fmt::Write as _;
+        let _ = write!(out, "{byte:02x}");
+    }
+    Ok(out)
+}
+
 /// Upsert the computed recommendations as open rows, leave accepted/dismissed decisions alone,
 /// and dismiss open rows whose evidence is no longer computed.
+///
+/// One `INSERT ... ON CONFLICT (tenant_id, kind, subject_kind, subject_ids) DO UPDATE ... WHERE
+/// status = 'open'` per computed key: two concurrent passes race on the unique key and the
+/// loser takes the conflict update instead of failing with 23505 (#3770 P7). The fingerprint
+/// and `computed_at` are written with the evidence; an unchanged open row is left untouched.
 pub async fn refresh_recommendations_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -915,58 +1065,39 @@ pub async fn refresh_recommendations_tx(
 
     for (key, item) in &unique {
         computed_keys.insert(key.clone());
-        let existing: Option<(Uuid, String, Value, Value)> = sqlx::query_as(
-            "SELECT id, status, evidence, extra
-               FROM portfolio_recommendation
-              WHERE tenant_id = $1 AND kind = $2 AND subject_kind = $3 AND subject_ids = $4
-              FOR UPDATE",
+        let fingerprint = recommendation_fingerprint_tx(&mut *conn, tenant, item).await?;
+        let inserted: Option<bool> = sqlx::query_scalar(
+            "INSERT INTO portfolio_recommendation
+                 (tenant_id, kind, subject_kind, subject_ids, evidence, extra, status,
+                  evidence_fingerprint, computed_at)
+             VALUES ($1, $2, $3, $4, $5, $6, 'open', $7, now())
+             ON CONFLICT (tenant_id, kind, subject_kind, subject_ids) DO UPDATE
+                SET evidence = EXCLUDED.evidence,
+                    extra = EXCLUDED.extra,
+                    evidence_fingerprint = EXCLUDED.evidence_fingerprint,
+                    computed_at = now(),
+                    updated_at = now(),
+                    version = portfolio_recommendation.version + 1
+              WHERE portfolio_recommendation.status = 'open'
+                AND (portfolio_recommendation.evidence IS DISTINCT FROM EXCLUDED.evidence
+                     OR portfolio_recommendation.extra IS DISTINCT FROM EXCLUDED.extra
+                     OR portfolio_recommendation.evidence_fingerprint
+                        IS DISTINCT FROM EXCLUDED.evidence_fingerprint)
+             RETURNING (xmax = 0)",
         )
         .bind(tenant.as_uuid())
         .bind(&item.kind)
         .bind(&item.subject_kind)
         .bind(item.subject_ids.as_slice())
+        .bind(&item.evidence)
+        .bind(&item.extra)
+        .bind(&fingerprint)
         .fetch_optional(&mut *conn)
         .await?;
-        match existing {
-            None => {
-                sqlx::query(
-                    "INSERT INTO portfolio_recommendation
-                         (tenant_id, kind, subject_kind, subject_ids, evidence, extra, status)
-                     VALUES ($1, $2, $3, $4, $5, $6, 'open')",
-                )
-                .bind(tenant.as_uuid())
-                .bind(&item.kind)
-                .bind(&item.subject_kind)
-                .bind(item.subject_ids.as_slice())
-                .bind(&item.evidence)
-                .bind(&item.extra)
-                .execute(&mut *conn)
-                .await?;
-                summary.created += 1;
-            }
-            Some((_id, _status, evidence, extra))
-                if _status == "open" && (evidence != item.evidence || extra != item.extra) =>
-            {
-                sqlx::query(
-                    "UPDATE portfolio_recommendation
-                        SET evidence = $5, extra = $6, updated_at = now(),
-                            version = version + 1
-                      WHERE tenant_id = $1 AND kind = $2 AND subject_kind = $3
-                        AND subject_ids = $4 AND status = 'open'",
-                )
-                .bind(tenant.as_uuid())
-                .bind(&item.kind)
-                .bind(&item.subject_kind)
-                .bind(item.subject_ids.as_slice())
-                .bind(&item.evidence)
-                .bind(&item.extra)
-                .execute(&mut *conn)
-                .await?;
-                summary.updated += 1;
-            }
-            Some(_) => {
-                summary.unchanged += 1;
-            }
+        match inserted {
+            Some(true) => summary.created += 1,
+            Some(false) => summary.updated += 1,
+            None => summary.unchanged += 1,
         }
     }
 
@@ -988,7 +1119,7 @@ pub async fn refresh_recommendations_tx(
         sqlx::query(
             "UPDATE portfolio_recommendation
                 SET status = 'dismissed', updated_at = now(), version = version + 1
-              WHERE tenant_id = $1 AND id = $2",
+              WHERE tenant_id = $1 AND id = $2 AND status = 'open'",
         )
         .bind(tenant.as_uuid())
         .bind(id)
@@ -1033,6 +1164,66 @@ pub async fn list_recommendations_tx(
     Ok(rows)
 }
 
+/// One page of recommendations with the truncation truth (#3770 P8).
+#[derive(Clone, Debug)]
+pub struct RecommendationPage {
+    /// The rows on this page (`limit` or fewer).
+    pub rows: Vec<RecommendationRecord>,
+    /// Whether more rows exist beyond this page.
+    pub truncated: bool,
+    /// The offset of the next page when `truncated`.
+    pub next_offset: Option<i64>,
+    /// How many open recommendations the tenant has under the kind filter.
+    pub open_count: usize,
+}
+
+/// List one page of recommendations, newest first, reporting truncation and the open count.
+pub async fn list_recommendations_page_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    status: Option<&str>,
+    kind: Option<&str>,
+    limit: i64,
+    offset: i64,
+) -> Result<RecommendationPage, RecommendStoreError> {
+    let sql = format!(
+        "SELECT {COLUMNS} FROM portfolio_recommendation
+          WHERE tenant_id = $1
+            AND ($2::text IS NULL OR status = $2)
+            AND ($3::text IS NULL OR kind = $3)
+          ORDER BY created_at DESC, id DESC
+          LIMIT $4 OFFSET $5"
+    );
+    let mut rows = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(status)
+        .bind(kind)
+        .bind(limit + 1)
+        .bind(offset)
+        .fetch_all(&mut *conn)
+        .await?;
+    let truncated = i64::try_from(rows.len()).unwrap_or(0) > limit;
+    if truncated {
+        rows.truncate(usize::try_from(limit).unwrap_or(0));
+    }
+    let next_offset = truncated.then_some(offset + limit);
+    let open_count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM portfolio_recommendation
+          WHERE tenant_id = $1 AND status = 'open'
+            AND ($2::text IS NULL OR kind = $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(kind)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(RecommendationPage {
+        rows,
+        truncated,
+        next_offset,
+        open_count: usize::try_from(open_count).unwrap_or(0),
+    })
+}
+
 /// Read one recommendation or `None`.
 pub async fn get_recommendation_tx(
     conn: &mut PgConnection,
@@ -1049,38 +1240,95 @@ pub async fn get_recommendation_tx(
     Ok(row)
 }
 
-/// Accept or dismiss one recommendation; only this table's status/link/note/version change.
-pub async fn set_recommendation_status_tx(
+/// Dismiss one open recommendation, guarded by its expected version (#3770 P7).
+///
+/// Returns `None` when the row moved (version mismatch) or is already accepted — nothing is
+/// written in that case.
+pub async fn dismiss_recommendation_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     id: Uuid,
-    status: &str,
-    accepted_ref: Option<&str>,
+    expected_version: i64,
     note: Option<&str>,
-) -> Result<RecommendationRecord, RecommendStoreError> {
-    let current = get_recommendation_tx(&mut *conn, tenant, id)
-        .await?
-        .ok_or(RecommendStoreError::NotFound)?;
-    if current.status == status
-        && current.accepted_ref.as_deref() == accepted_ref
-        && current.note.as_deref() == note
-    {
-        return Ok(current);
-    }
+) -> Result<Option<RecommendationRecord>, RecommendStoreError> {
     let sql = format!(
         "UPDATE portfolio_recommendation
-            SET status = $3, accepted_ref = $4, note = $5, updated_at = now(),
+            SET status = 'dismissed', accepted_ref = NULL, note = $4, updated_at = now(),
                 version = version + 1
-          WHERE tenant_id = $1 AND id = $2
+          WHERE tenant_id = $1 AND id = $2 AND version = $3 AND status <> 'accepted'
           RETURNING {COLUMNS}"
     );
     let row = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(id)
-        .bind(status)
+        .bind(expected_version)
+        .bind(note)
+        .fetch_optional(&mut *conn)
+        .await?;
+    Ok(row)
+}
+
+/// Dismiss a stale open recommendation in the caller's transaction, guarded by its expected
+/// version and leaving an accepted row untouched. Returns whether a row was dismissed.
+pub async fn dismiss_stale_recommendation_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected_version: i64,
+) -> Result<bool, RecommendStoreError> {
+    let result = sqlx::query(
+        "UPDATE portfolio_recommendation
+            SET status = 'dismissed', updated_at = now(), version = version + 1
+          WHERE tenant_id = $1 AND id = $2 AND version = $3 AND status <> 'accepted'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .bind(expected_version)
+    .execute(&mut *conn)
+    .await?;
+    Ok(result.rows_affected() == 1)
+}
+
+/// Accept one recommendation with a version-guarded update (#3770 P4/P5/P7).
+///
+/// Stores the accepted ref, note, attribution (`accepted_by`/`accepted_at`), the recomputed
+/// evidence and its fingerprint, and advances the version. Returns `None` when the row moved
+/// (concurrent accept, version mismatch) or is already accepted — nothing is written then.
+#[allow(clippy::too_many_arguments)]
+pub async fn accept_recommendation_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected_version: i64,
+    accepted_ref: Option<&str>,
+    note: Option<&str>,
+    accepted_by: Uuid,
+    fingerprint: &str,
+    evidence: &Value,
+    extra: &Value,
+) -> Result<Option<RecommendationRecord>, RecommendStoreError> {
+    let sql = format!(
+        "UPDATE portfolio_recommendation
+            SET status = 'accepted', accepted_ref = $4, note = $5,
+                accepted_by = $6, accepted_at = now(),
+                evidence = $7, extra = $8,
+                evidence_fingerprint = $9,
+                computed_at = coalesce(computed_at, now()),
+                updated_at = now(), version = version + 1
+          WHERE tenant_id = $1 AND id = $2 AND version = $3 AND status <> 'accepted'
+          RETURNING {COLUMNS}"
+    );
+    let row = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(expected_version)
         .bind(accepted_ref)
         .bind(note)
-        .fetch_one(&mut *conn)
+        .bind(accepted_by)
+        .bind(evidence)
+        .bind(extra)
+        .bind(fingerprint)
+        .fetch_optional(&mut *conn)
         .await?;
     Ok(row)
 }
