@@ -1394,7 +1394,7 @@
           "definition-of-done"
         ],
         "issues": [],
-        "measured_status": "built",
+        "measured_status": "unproven",
         "plan": "docs/plans/slices/S03-domain-schema.md",
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1932,7 +1932,7 @@
           577,
           579
         ],
-        "measured_status": "built",
+        "measured_status": "unproven",
         "plan": "docs/plans/slices/S09-documents-integrations.md",
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1990,7 +1990,7 @@
           "definition-of-done"
         ],
         "issues": [],
-        "measured_status": "built",
+        "measured_status": "unproven",
         "plan": "docs/plans/slices/S10-copilot-ag-ui.md",
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -2651,7 +2651,7 @@
         "issues": [
           14
         ],
-        "measured_status": "built",
+        "measured_status": "unproven",
         "plan": "docs/plans/slices/S20-eval-hillclimb.md",
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
