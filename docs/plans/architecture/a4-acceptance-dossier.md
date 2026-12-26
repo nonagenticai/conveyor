@@ -121,12 +121,15 @@ The dry-run recording plan records 13 precise gaps (`docs/evidence/architecture/
 > requests, the 80-project WBS skeleton, 80 scope baselines, benefit profile relabels and links,
 > and authorise tranche 0 on the accepted baseline.
 
-**Baselines re-recorded** (all through governed actions, via `scripts/programme-rebaseline-record.py`
-and `scripts/programme-record.py`):
+**Baselines re-recorded** (the record acts run through governed actions via
+`scripts/programme-rebaseline-record.py` and `scripts/programme-record.py`; the programme
+baselines are an **external precondition**, taken and approved by the owner/Board — the recorder
+reads the approved baseline id in preflight and **never calls `programmes.baseline` or
+`programmes.baseline_approve`**):
 
 | Baseline / record | Governed acts | Note |
 |---|---|---|
-| Programme **management**, **governance** and **boundary** baselines | `programmes.baseline` then `programmes.baseline_approve` (distinct approver) | the owner/Board approves; a session never does |
+| Programme **management**, **governance** and **boundary** baselines | precondition, outside the recorder: `programmes.baseline` then `programmes.baseline_approve` (distinct approver) | the owner/Board approves; a session never does; the recorder reads the approved baseline and cites it on `tranches.update` |
 | Programme definition — benefits and links | `benefits.update` (relabel the live GEMBA profile `B8-LIVE-GEMBA`; B-LOOP single-project id), `benefits.unlink` (15 legacy prose links, 1 mis-filed B7 link, 1 old GEMBA output), `benefits.link` (14 schedule links where the trace fields are complete) | programme-definition `jobs` stay seed-only (gap) |
 | Projects (80) | `projects.programme_meta` (`tranche`, `adm_phase`, `output_class`, `depends_on`), `project_dependencies.create` kind `needs` (203 typed edges) | read-back per project |
 | Tranches 0–13 (re-baselined) + 14–17 (superseded history) | `tranches.update` 0–13 (name, entry/exit criteria, and `baseline_ref` once `--change-ref` and the approved programme baseline exist), `tranches.retire` 14–17 with the superseded reason | recorded from `planned`; old reviews stay as history |

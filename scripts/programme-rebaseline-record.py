@@ -39,7 +39,14 @@ precisely (see `--dry-run` `gaps` and `docs/plans/procedures/programme-rebaselin
   * no governed action records the 4 programme-definition `jobs` (seed-only);
   * `projects.baseline` needs an approved `charter` gate per project and a `card_id` on every
     work_package (294 nodes carry none in the A3 skeleton);
-  * a baseline / architecture contract gate is approved only by a distinct approver.
+  * a baseline / architecture contract gate is approved only by a distinct approver;
+  * the programme management/governance/boundary baselines are an external precondition
+    (`programmes.baseline` / `programmes.baseline_approve` by a distinct approver); the recorder
+    never calls those actions, it only reads the approved baseline in preflight.
+
+The owner acceptance document must be published, active, category `decision`, and its
+title/body/meta must name CR-A4-01 or the accepted 2026-12-26 re-baseline; any other published
+decision is refused.
 
 Usage:
     python3 -I scripts/programme-rebaseline-record.py --plan PLAN --dry-run [--json OUT]
@@ -976,6 +983,50 @@ def approved_tranche_gates(approvals: list[dict], tranche_id: str) -> list[dict]
 # ── preflight ─────────────────────────────────────────────────────────────────────────────
 
 
+def acceptance_document_gaps(document: dict | None, decision_ref: str) -> list[str]:
+    """The owner acceptance document must be a published active `decision` naming the
+    re-baseline: its title, body, external_ref or meta must name CR-A4-01 or the accepted
+    2026-12-26 re-baseline. Any published decision elsewhere in the tenant is not this
+    acceptance and is refused."""
+    if document is None:
+        return [
+            f"owner-acceptance: decision document {decision_ref} does not exist; the owner's "
+            "recorded acceptance is required before any write"
+        ]
+    details = []
+    if document.get("status") != "active":
+        details.append(f"status is {document.get('status')!r}, not 'active'")
+    if not document.get("published_at"):
+        details.append("it is not published (published_at is empty)")
+    if document.get("category") != "decision":
+        details.append(f"category is {document.get('category')!r}, not 'decision'")
+    searchable = " ".join(
+        str(part or "")
+        for part in (
+            document.get("title"),
+            document.get("external_ref"),
+            document.get("unit"),
+            document.get("body"),
+            json.dumps(document.get("meta") or {}, sort_keys=True),
+        )
+    ).lower()
+    bound = "cr-a4-01" in searchable or (
+        ("re-baseline" in searchable or "rebaseline" in searchable)
+        and ("accept" in searchable or "acceptance" in searchable)
+    )
+    if not bound:
+        details.append(
+            "it does not name CR-A4-01 or the 2026-12-26 re-baseline acceptance in its "
+            "title, body or meta; another published decision is not this acceptance"
+        )
+    if details:
+        return [
+            f"owner-acceptance: decision {decision_ref} is not a valid re-baseline acceptance "
+            "(" + "; ".join(details) + ")"
+        ]
+    return []
+
+
 def preflight(plan_doc: dict, *, decision_ref: str, programme_id: str) -> dict[str, Any]:
     """Check the surface, the owner acceptance and the gates BEFORE any write."""
     missing: list[str] = []
@@ -994,28 +1045,14 @@ def preflight(plan_doc: dict, *, decision_ref: str, programme_id: str) -> dict[s
             missing.append(f"action {action} is not registered in the live action registry")
 
     document = live_document(decision_ref)
-    decision_status = "missing"
-    if document is None:
-        missing.append(
-            f"owner-acceptance: decision document {decision_ref} does not exist; the owner's "
-            "recorded acceptance is required before any write"
-        )
-    else:
-        details = []
-        if document.get("status") != "active":
-            details.append(f"status is {document.get('status')!r}, not 'active'")
-        if not document.get("published_at"):
-            details.append("it is not published (published_at is empty)")
-        if document.get("category") != "decision":
-            details.append(f"category is {document.get('category')!r}, not 'decision'")
-        if details:
-            missing.append(
-                f"owner-acceptance: decision {decision_ref} is not a published active decision "
-                "document (" + "; ".join(details) + ")"
-            )
-            decision_status = "invalid"
-        else:
-            decision_status = "published"
+    acceptance_gaps = acceptance_document_gaps(document, decision_ref)
+    missing.extend(acceptance_gaps)
+    decision_status = (
+        "missing"
+        if document is None
+        else ("invalid" if acceptance_gaps else "published")
+    )
+    decision_title = document.get("title") if isinstance(document, dict) else None
 
     tranches = live_tranches(programme_id)
     by_number = {int(t.get("number") or 0): t for t in tranches}
@@ -1082,6 +1119,7 @@ def preflight(plan_doc: dict, *, decision_ref: str, programme_id: str) -> dict[s
         "schema": PREFLIGHT_SCHEMA,
         "decision_ref": decision_ref,
         "decision_status": decision_status,
+        "decision_title": decision_title,
         "registry": {
             "actions": len(names),
             "required": REQUIRED_ACTIONS,
@@ -1114,15 +1152,11 @@ def request_gates(
     if not is_uuid(decision_ref):
         raise Stop(f"--decision-ref {decision_ref!r} is not a UUID")
     document = live_document(decision_ref)
-    if (
-        document is None
-        or document.get("status") != "active"
-        or not document.get("published_at")
-        or document.get("category") != "decision"
-    ):
+    gaps = acceptance_document_gaps(document, decision_ref)
+    if gaps:
         raise Stop(
-            f"owner-acceptance: decision {decision_ref} is not an active published decision "
-            "document; no gate is requested before the owner's acceptance is recorded"
+            "; ".join(gaps)
+            + "; no gate is requested before the owner's acceptance is recorded"
         )
     names = live_action_names()
     if "approvals.request" not in names:
@@ -1182,20 +1216,18 @@ def request_gates(
                     }
                 )
                 continue
+        # The gate carries a literal target only: `tranches.reopen` declares no
+        # `approval_target`, and `approvals.request` refuses a gate opened `for an action` when
+        # the action names no approval target (crates/actions/src/control/approvals.rs
+        # `resolve_request_target`) or when `action != gate` (same file, `approvals_request`).
         payload = {
             "gate": "tranche.reopen",
             "kind": "gate",
             "target": ident,
-            "action": "tranches.reopen",
-            "input": {
-                "tranche_id": ident,
-                "to_state": to_state,
-                "reason": reason,
-                "decision_ref": decision_ref,
-            },
             "description": (
                 f"Request the tranche.reopen gate for tranche {row.get('number')} to "
-                f"{to_state} under the owner-accepted 2026-12-26 re-baseline (A4)"
+                f"{to_state} under the owner-accepted 2026-12-26 re-baseline (A4); "
+                f"reason: {reason}; decision {decision_ref}"
             ),
         }
         output = harness_write(

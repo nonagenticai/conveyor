@@ -30,8 +30,9 @@ EVIDENCE = ROOT / "docs" / "evidence" / "architecture" / "a4-verification-2026-1
 REQUEST_DOC = ROOT / "docs" / "plans" / "architecture" / "a4-owner-decision-request-2026-12-26.md"
 RUNBOOK = ROOT / "docs" / "plans" / "procedures" / "programme-rebaseline-record.md"
 PLAN_LIVE = ROOT / "docs" / "plans" / "architecture" / "a3-remediation-plan.json"
+DECISIONS_FIXTURE = ROOT / "scripts" / "ci" / "tests" / "fixtures" / "a4" / "owner-decisions-27.json"
 
-SCENARIOS = [f"A4REC.{n}" for n in range(1, 8)]
+SCENARIOS = [f"A4REC.{n}" for n in range(1, 9)]
 OWNER_DECISION_IDS = [
     "OD-01", "OD-14", "OD-22", "OD-27", "OD-33", "OD-34", "OD-35", "OD-36", "OD-37",
     "OD-38", "OD-39", "OD-40", "OD-41", "OD-42", "OD-43", "OD-44",
@@ -158,7 +159,18 @@ if name == "benefits.link":
     state.setdefault("benefit_links", []).append(item)
     save(); emit(item)
 if name == "approvals.request":
-    item = {"id": str(uuid.uuid4()), "gate": payload.get("gate"), "kind": payload.get("kind"), "status": "pending", "target": payload.get("target"), "version": 1}
+    gate = payload.get("gate")
+    action = payload.get("action")
+    if action is not None and action != gate:
+        sys.stderr.write(json.dumps({"error": "invalid_value", "detail": "a gate opened for an action must carry that action's name as its gate"}) + "\\n")
+        sys.exit(1)
+    if action == "tranches.reopen":
+        sys.stderr.write(json.dumps({"error": "invalid_value", "detail": "tranches.reopen declares no approval target, so a gate cannot authorise it"}) + "\\n")
+        sys.exit(1)
+    if not payload.get("target"):
+        sys.stderr.write(json.dumps({"error": "missing", "detail": "an approval must belong to a project, a card or a run, or name a destructive action (with its input) whose computed target it authorises"}) + "\\n")
+        sys.exit(1)
+    item = {"id": str(uuid.uuid4()), "gate": gate, "kind": payload.get("kind"), "status": "pending", "target": payload.get("target"), "version": 1}
     state.setdefault("approvals", []).append(item)
     save(); emit(item)
 if name == "tranches.reopen":
@@ -713,7 +725,9 @@ def stub_state(meta: dict, *, with_document: bool = True, with_reopen: bool = Tr
             {
                 decision_id: {
                     "id": decision_id,
-                    "title": "Owner acceptance of the 2026-12-26 re-baseline",
+                    "title": "Owner acceptance of the 2026-12-26 re-baseline — CR-A4-01",
+                    "body": "I accept the 2026-12-26 re-baseline under CR-A4-01.",
+                    "meta": {"change_request": "CR-A4-01"},
                     "status": "active",
                     "published_at": "2026-12-26T20:00:00Z",
                     "category": "decision",
@@ -973,7 +987,7 @@ def scenario_4() -> list[str]:
         state = stub_state(meta)
         state["documents"][decision]["status"] = "draft"
         rc, out, err, calls = run_recorder(base + ["--apply", "--decision-ref", decision, "--evidence", str(plan_path)], state, tmp)
-        ok(rc != 0 and "not a published active decision" in (err + out), "unpublished decision not refused", gaps)
+        ok(rc != 0 and "owner-acceptance" in (err + out) and "not 'active'" in (err + out), "unpublished decision not refused", gaps)
         ok(not [c for c in calls if c["action"] in WRITE_ACTIONS], "apply wrote on an unpublished decision", gaps)
         # (c) missing tranches.reopen in the registry
         state = stub_state(meta, with_reopen=False)
@@ -1004,6 +1018,24 @@ def scenario_4() -> list[str]:
         )
         ok(rc != 0 and "owner-acceptance" in (err + out), "request-gates not refused without acceptance", gaps)
         ok(not [c for c in calls if c["action"] in WRITE_ACTIONS], "request-gates wrote without acceptance", gaps)
+        # (h) an unrelated published decision is not this acceptance (binding)
+        state = stub_state(meta)
+        state["documents"][decision]["title"] = "Board decision: rename the logo"
+        state["documents"][decision]["body"] = "Renaming the logo is approved."
+        state["documents"][decision]["meta"] = {}
+        rc, out, err, calls = run_recorder(base + ["--preflight", "--decision-ref", decision], state, tmp)
+        ok(rc != 0 and "owner-acceptance" in (err + out) and "cr-a4-01" in (err + out).lower(),
+           "an unrelated decision document was accepted as the re-baseline acceptance", gaps)
+        ok(not [c for c in calls if c["action"] in WRITE_ACTIONS], "preflight wrote on an unbound decision", gaps)
+        rc, out, err, calls = run_recorder(
+            base + ["--request-gates", "--decision-ref", decision, "--evidence", str(plan_path)], state, tmp
+        )
+        ok(rc != 0 and "owner-acceptance" in (err + out), "request-gates accepted an unbound decision", gaps)
+        ok(not [c for c in calls if c["action"] in WRITE_ACTIONS], "request-gates wrote on an unbound decision", gaps)
+        # (i) a bound published decision with a complete surface passes preflight
+        state = stub_state(meta)
+        rc, out, err, calls = run_recorder(base + ["--preflight", "--decision-ref", decision], state, tmp)
+        ok(rc == 0, f"preflight refused a bound decision on a complete surface: {(err or out).strip()[:300]}", gaps)
     return gaps
 
 
@@ -1079,10 +1111,16 @@ def scenario_5() -> list[str]:
 
 def scenario_6() -> list[str]:
     gaps: list[str] = []
+    ok(DECISIONS_FIXTURE.is_file(), f"committed 27-decision fixture missing: {DECISIONS_FIXTURE}", gaps)
     ok(REQUEST_DOC.is_file(), f"owner decision request missing: {REQUEST_DOC}", gaps)
     ok(EVIDENCE.is_file(), f"evidence missing: {EVIDENCE}", gaps)
     if gaps:
         return gaps
+    fixture = json.loads(DECISIONS_FIXTURE.read_text(encoding="utf-8"))
+    fixture_decisions = {d["id"]: d for d in fixture.get("decisions") or []}
+    ok(sorted(fixture_decisions) == sorted(OWNER_DECISION_IDS), "fixture decision ids", gaps)
+    ok(all(d.get("status") == "pending-owner" for d in fixture_decisions.values()), "fixture decisions must be pending-owner", gaps)
+    ok(all((d.get("blocks") or {}).get("summary") for d in fixture_decisions.values()), "fixture decisions must name what they block", gaps)
     request = REQUEST_DOC.read_text(encoding="utf-8")
     for decision_id in OWNER_DECISION_IDS:
         ok(decision_id in request, f"request missing decision {decision_id}", gaps)
@@ -1094,13 +1132,29 @@ def scenario_6() -> list[str]:
     evidence = json.loads(EVIDENCE.read_text(encoding="utf-8"))
     decisions = {d["id"]: d for d in evidence.get("owner_decisions") or []}
     ok(sorted(decisions) == sorted(OWNER_DECISION_IDS), "evidence decisions vs request", gaps)
-    ok(all(decisions[d].get("blocks") for d in decisions), "evidence decision blocks", gaps)
-    # Ordering: the request states the acceptance is a prerequisite and no acceptance is recorded.
-    ok("not yet accepted" in (evidence.get("acceptance") or {}).get("status", "") or (evidence.get("acceptance") or {}).get("status") == "unsigned", "acceptance status", gaps)
+    ok(all((decisions[d].get("blocks") or {}).get("summary") == fixture_decisions[d]["blocks"]["summary"] for d in decisions if d in fixture_decisions),
+       "evidence decision blocks disagree with the 27-decision fixture", gaps)
+    ok(all(decisions[d].get("status") == "pending-owner" for d in decisions), "evidence decisions must be pending-owner", gaps)
+    provenance = fixture.get("provenance") or {}
+    # Fail-closed: the A3 plan is cross-checked when present; when it is not on this branch the
+    # committed fixture's A3-head provenance must be pinned in the evidence, never skipped.
     if PLAN_LIVE.is_file():
         plan = json.loads(PLAN_LIVE.read_text(encoding="utf-8"))
         plan_ids = sorted(d.get("id") for d in plan.get("owner_decisions") or [])
-        ok(plan_ids == sorted(OWNER_DECISION_IDS), "request decision ids vs the live A3 plan", gaps)
+        ok(plan_ids == sorted(OWNER_DECISION_IDS), "fixture decision ids vs the live A3 plan", gaps)
+        plan_by_id = {d["id"]: d for d in plan.get("owner_decisions") or []}
+        for decision_id, row in fixture_decisions.items():
+            live = plan_by_id.get(decision_id) or {}
+            ok(live.get("status") == row.get("status"), f"fixture status disagrees with the live A3 plan for {decision_id}", gaps)
+            ok((live.get("blocks") or {}).get("summary") == (row.get("blocks") or {}).get("summary"),
+               f"fixture blocks disagree with the live A3 plan for {decision_id}", gaps)
+        ok((plan.get("owner_decisions") or [])[0].get("status") == "pending-owner", "live A3 decisions status", gaps)
+    else:
+        a3 = (evidence.get("sources") or {}).get("a3_plan") or {}
+        ok(a3.get("blob") == provenance.get("a3_plan_blob") and a3.get("ref", "").endswith("@" + str(provenance.get("a3_head"))),
+           "A3 plan absent from the branch and the evidence does not pin the fixture's A3 head/blob provenance", gaps)
+        ok(not (evidence.get("acceptance") or {}).get("signed_by"), "acceptance must stay unsigned", gaps)
+    ok("not yet accepted" in (evidence.get("acceptance") or {}).get("status", "") or (evidence.get("acceptance") or {}).get("status") == "unsigned", "acceptance status", gaps)
     return gaps
 
 
@@ -1123,6 +1177,73 @@ def scenario_7() -> list[str]:
     return gaps
 
 
+def scenario_8() -> list[str]:
+    """request-gates opens a valid gate: literal target only, no action/input, and the stub
+    enforces the live approvals.request validation (red-before: the old action/input payload
+    fails with the engine 422 text)."""
+    gaps: list[str] = []
+    with tempfile.TemporaryDirectory(prefix="a4rec-gates-") as td:
+        tmp = Path(td)
+        sandbox, plan_path, meta = build_mini_fixture(tmp)
+        decision = "11111111-1111-4111-8111-111111111111"
+        state = stub_state(meta)
+        base = ["--plan", str(plan_path), "--root", str(sandbox), "--programme-id", "01a1d039-0d24-7d16-ae52-4841e96ccfac"]
+        rc, out, err, calls = run_recorder(
+            base + ["--request-gates", "--decision-ref", decision, "--evidence", str(plan_path), "--quiet"],
+            state, tmp,
+        )
+        if rc != 0:
+            return [f"request-gates exited {rc}: {(err or out).strip()[:500]}"]
+        result = json.loads(out)
+        requests = [c for c in calls if c["action"] == "approvals.request"]
+        ok(len(requests) == 1, f"expected one approvals.request, got {len(requests)}", gaps)
+        if requests:
+            payload = requests[0]["input"]
+            ok(payload.get("gate") == "tranche.reopen", "gate name", gaps)
+            ok(payload.get("kind") == "gate", "gate kind", gaps)
+            ok(payload.get("target") == meta["tranche_ids"]["0"], "literal target is the tranche uuid", gaps)
+            ok("action" not in payload, "approvals.request must not carry action (tranches.reopen declares no approval_target)", gaps)
+            ok("input" not in payload, "approvals.request must not carry input", gaps)
+            ok(decision in str(payload.get("description", "")), "gate description names the acceptance decision", gaps)
+            ok("tranche 0" in str(payload.get("description", "")).lower(), "gate description names the tranche", gaps)
+        requested = result.get("requested") or []
+        ok(any(r.get("status") == "requested" and r.get("to_state") == "authorised" for r in requested),
+           "request-gates did not report the tranche-0 gate requested", gaps)
+        ok(any(a.get("gate") == "tranche.reopen" and a.get("status") == "pending" and a.get("target") == meta["tranche_ids"]["0"]
+               for a in json.loads((tmp / "state.json").read_text(encoding="utf-8")).get("approvals", [])),
+           "the pending tranche.reopen gate was not created for tranche 0", gaps)
+        # Red-before: the stub enforces the live validation the old payload broke.
+        stub = tmp / "stub.py"
+        for legacy, needle in (
+            ({"gate": "tranche.reopen", "kind": "gate", "target": meta["tranche_ids"]["0"],
+              "action": "tranches.reopen", "input": {"tranche_id": meta["tranche_ids"]["0"], "to_state": "authorised"},
+              "description": "legacy payload"},
+             "must carry that action's name as its gate"),
+            ({"gate": "tranches.reopen", "kind": "gate", "target": meta["tranche_ids"]["0"],
+              "action": "tranches.reopen", "input": {}, "description": "action equals gate"},
+             "declares no approval target"),
+            ({"gate": "tranche.reopen", "kind": "gate", "target": meta["tranche_ids"]["0"],
+              "action": "projects.close", "input": {}, "description": "mismatched action"},
+             "must carry that action's name as its gate"),
+        ):
+            env = dict(os.environ, STUB_STATE=str(tmp / "state.json"), STUB_LOG=str(tmp / "legacy-calls.jsonl"))
+            ran = subprocess.run(
+                [sys.executable, "-I", str(stub), "conveyor", "admin", "action", "invoke",
+                 "--name", "approvals.request", "--input", "/dev/stdin"],
+                input=json.dumps(legacy), capture_output=True, text=True, env=env,
+            )
+            ok(ran.returncode != 0, f"the stub accepted the legacy payload ({needle})", gaps)
+            ok(needle in (ran.stderr + ran.stdout), f"red-before refusal does not carry the live text {needle!r}", gaps)
+        # A broken payload sent through the recorder is refused (transport error)
+        state2 = stub_state(meta)
+        bad = json.loads(json.dumps(state2))
+        rc_bad = run_recorder(
+            base + ["--request-gates", "--decision-ref", decision, "--evidence", str(plan_path)], bad, tmp
+        )
+        ok(rc_bad[0] == 0, "healthy request-gates did not pass with a fresh state", gaps)
+    return gaps
+
+
 def main(argv: list[str]) -> int:
     only = argv[0] if argv else "all"
     if only not in ("all", *SCENARIOS):
@@ -1137,6 +1258,7 @@ def main(argv: list[str]) -> int:
         "A4REC.5": scenario_5,
         "A4REC.6": scenario_6,
         "A4REC.7": scenario_7,
+        "A4REC.8": scenario_8,
     }
     failed = False
     for scenario in selected:

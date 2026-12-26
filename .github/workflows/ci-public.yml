@@ -1174,6 +1174,12 @@ jobs:
           python3 -I scripts/check-architecture-trace.py --check
           python3 -I scripts/check-architecture-trace.py --self-test
           bash scripts/ci/tests/architecture_trace_matrix.sh all
+      # Always-on static gate for the A4 acceptance dossier and governed re-baseline recorder
+      # (remediation A4). Offline and sub-second; runs in the policy job so a docs-only change
+      # (which skips the checks-fast shards) still executes it.
+      - name: "lint: A4 acceptance dossier and re-baseline recorder"
+        id: lint_a4_rebaseline
+        run: bash scripts/ci/tests/programme_rebaseline_record.sh all
       - name: "lint: workflow cancel guard"
         id: lint_cancel_guard
         run: bash scripts/ci/tests/workflow_cancel_guard.sh

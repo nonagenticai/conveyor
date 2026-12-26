@@ -1,6 +1,7 @@
 {
  "acceptance": {
   "accepted_at": null,
+  "binding": "the decision document must be published, active, category decision, and its title/body/meta must name CR-A4-01 or the accepted 2026-12-26 re-baseline; an unrelated published decision is refused by preflight and request-gates",
   "decision_ref": null,
   "document": "docs/plans/architecture/a4-owner-decision-request-2026-12-26.md",
   "note": "the owner has not accepted the re-baseline and has not decided the 27 pending decisions; no owner, approved_by or SRO row is written",
@@ -22,13 +23,14 @@
   "architecture_contracts": "one contracts_request per traced project (statement_of_architecture_work / delivery_contract / statement_of_intent / request_for_architecture by ADM phase); Board approval by a distinct approver",
   "change_request": "CR-A4-01",
   "distinct_approver": "the owner/Board signs the acceptance and approves the baselines and contracts; the recorder never writes owner, approved_by or SRO or decides a gate",
-  "programme_baseline_action": "programmes.baseline then programmes.baseline_approve by a distinct approver",
+  "programme_baseline_action": "external precondition, NOT called by the recorder: programmes.baseline then programmes.baseline_approve by a distinct approver; preflight reads the approved baseline id and tranches.update cites it",
   "programme_baselines": [
    "management",
    "governance",
    "boundary"
   ],
   "rationale": "The 2026-12-25 evidence audit found the programme record did not represent a proven baseline. A1 dispositioned every owner addition after the programme start, A2 verified the architecture truth and built the machine-checked trace matrix, A3 re-derived the plan, the typed topological tranche sequence and the WBS skeleton. This change requests the owner accept the re-baseline as the programme baseline and authorise its governed recording.",
+  "recorder_calls_programme_baseline": false,
   "scope": "record projects (tranche, adm_phase, output_class, typed needs depends_on), tranches 0-13 re-baselined with rows 14-17 as superseded history, 80 architecture contract requests, the 80-project WBS skeleton, 80 scope baselines, benefit profile relabels and links, and authorise tranche 0 on the accepted baseline",
   "scope_baselines": "projects.baseline kind=scope per project after its charter gate is approved; baseline gate decided by a distinct approver",
   "title": "Programme re-baseline accepted: record the A3 re-derived plan, sequence, architecture contracts, WBS skeleton and scope baselines",

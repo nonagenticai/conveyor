@@ -22,8 +22,10 @@ signed the acceptance and the programme has published the `decision` document (c
 
 **Precondition: change control CR-A4-01 is approved** and the programme management, governance
 and boundary baselines are taken (`programmes.baseline`) and approved by a separate approver
-(`programmes.baseline_approve`; that Board/owner act is step 5). Record the approved change
-register item id for `--change-ref` and the approved programme baseline id (read by preflight).
+(`programmes.baseline_approve`; that Board/owner act is step 5). The recorder never calls
+`programmes.baseline` or `programmes.baseline_approve` — it only reads the approved baseline id
+in preflight. Record the approved change register item id for `--change-ref` and the approved
+programme baseline id (read by preflight).
 
 ## Ordered steps
 
@@ -38,7 +40,9 @@ register item id for `--change-ref` and the approved programme baseline id (read
    docs/plans/architecture/a3-remediation-plan.json --request-gates --decision-ref <uuid>
    --evidence docs/evidence/architecture/a4-apply-evidence.md` opens the pending
    `tranche.reopen` gates (tranche 0 to `authorised`, any closed/authorised plan tranche to
-   `planned`); a **distinct approver** decides each gate. The recorder never decides one.
+   `planned`) with a literal `target` tranche uuid and no `action`/`input` (the gate payload
+   `approvals.request` accepts — `tranches.reopen` declares no approval target); a **distinct
+   approver** decides each gate. The recorder never decides one.
 4. **Apply** — with the owner acceptance recorded and preflight green:
    `python3 -I scripts/programme-rebaseline-record.py --plan
    docs/plans/architecture/a3-remediation-plan.json --apply --decision-ref <uuid> --evidence
