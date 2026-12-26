@@ -289,15 +289,41 @@ def queue_entry(repo: str, n: int) -> dict | None:
     return entry if isinstance(entry, dict) else None
 
 
+ALREADY_QUEUED_MARKER = "already in the queue"
+
+
+def _queued_detail(entry: dict, prefix: str = "") -> str:
+    label = f"{prefix} " if prefix else ""
+    return (f"{label}position {entry.get('position')}, "
+            f"state {entry.get('state')}")
+
+
 def enqueue_pr(repo: str, n: int) -> tuple[bool, str]:
-    """Call enqueuePullRequest once, then verify the PR carries a non-null mergeQueueEntry."""
+    """Enqueue idempotently, then verify the PR carries a non-null mergeQueueEntry.
+
+    A PR that already carries a mergeQueueEntry is success ("already queued") without calling
+    the mutation. If another actor enqueues between the first read and the mutation, GitHub
+    refuses with "Pull request is already in the queue"; the refusal is verified by re-reading
+    queue_entry and is success only when the entry is non-null. Any other refusal still raises.
+    """
+    entry = queue_entry(repo, n)
+    if entry:
+        return True, _queued_detail(entry, "already queued at")
     node = gh_json(["pr", "view", str(n), "--repo", repo, "--json", "id"]).get("id")
     if not node:
         raise FlowError(f"PR #{n}: node id is unreadable")
-    gh_json(["api", "graphql", "-f", f"query={ENQUEUE_Q}", "-F", f"id={node}"])
+    try:
+        gh_json(["api", "graphql", "-f", f"query={ENQUEUE_Q}", "-F", f"id={node}"])
+    except FlowError as exc:
+        if ALREADY_QUEUED_MARKER not in str(exc).lower():
+            raise
+        entry = queue_entry(repo, n)
+        if not entry:
+            return False, "enqueue answered already-in-the-queue but mergeQueueEntry is null"
+        return True, _queued_detail(entry, "already queued at")
     entry = queue_entry(repo, n)
     if entry:
-        return True, f"position {entry.get('position')}, state {entry.get('state')}"
+        return True, _queued_detail(entry)
     return False, "enqueue returned but mergeQueueEntry is null"
 
 
@@ -354,10 +380,12 @@ def sweep_one(pr: dict, repo: str, base: str, base_ref: str, cwd: str,
         if ready:
             if not apply:
                 return "would-enqueue", f"fallback readiness: {detail} (dry-run)"
+            was_queued = bool((state.get("merge_queue") or {}).get("queued"))
             ok, queued = enqueue_pr(repo, n)
             if not ok:
                 raise FlowError(f"PR #{n}: enqueue not verified: {queued}")
-            return "enqueued", f"fallback readiness: {detail}; merge-queue {queued}"
+            decision = "queued" if was_queued else "enqueued"
+            return decision, f"fallback readiness: {detail}; merge-queue {queued}"
         return "blocked", (
             f"classic branch protection unreadable ({classic.get('error')}); "
             f"fallback not ready: {detail}"
