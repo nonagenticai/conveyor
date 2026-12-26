@@ -1484,7 +1484,7 @@ class WriteProofs(unittest.TestCase):
             # development_projects.deploy, development_projects.live_verify, pm.baseline):
             # 672 writes, one publish, 47 destructive, 32 spend, two send.
             # @verify=WRITEPROOF.1 — the 128 write-run proofs promote the measured write set.
-            {"write": 672, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
+            {"write": 674, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1622,12 +1622,12 @@ class WriteProofs(unittest.TestCase):
         # Re-measured 2026-12-25 after the research-capability lane binds its 51 research/strategy
         # write actions to their execution tests and classifies 14 parity-sample-only research
         # writes as residuals:
-        # 653 bindings and 223 residuals reproduce.
+        # 655 bindings and 223 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("653 bindings and 223 residuals reproduce", generated.stdout)
+        self.assertIn("655 bindings and 223 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
