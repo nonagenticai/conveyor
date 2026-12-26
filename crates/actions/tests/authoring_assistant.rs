@@ -1236,6 +1236,14 @@ async fn unconfigured_model_endpoint_is_typed_refusal() {
 
 // ── #3771: queued-media promotion (MEDIA-PROMOTE.1.1–9.1) ──────────────────────────────────
 
+type PromotedArtifactRow = (
+    String,
+    Option<Uuid>,
+    Option<String>,
+    Option<Uuid>,
+    Option<chrono::DateTime<chrono::Utc>>,
+);
+
 async fn upload_queued_audio(running: &support::Running, intake: Uuid, filename: &str) -> Uuid {
     let bytes = b"ID3\x04\x00\x00\x00\x00 audio bytes".to_vec();
     let (status, uploaded) =
@@ -1887,8 +1895,7 @@ async fn failed_artifact_can_be_promoted_and_hint_exposed() {
         .expect("items array")
         .iter()
         .find(|row| row["id"] == artifact.to_string())
-        .expect("the failed artifact is listed")
-        .clone();
+        .expect("the failed artifact is listed");
     assert_eq!(row["promote_eligible"], true, "{row}");
     assert_eq!(row["promote_action"], "authoring.promote_source", "{row}");
 
@@ -1938,13 +1945,7 @@ async fn promotion_records_actor_job_id_and_audit() {
         .parse()
         .expect("document uuid");
 
-    let (state, job, error, promoted_by, promoted_at): (
-        String,
-        Option<Uuid>,
-        Option<String>,
-        Option<Uuid>,
-        Option<chrono::DateTime<chrono::Utc>>,
-    ) = sqlx::query_as(
+    let (state, job, error, promoted_by, promoted_at): PromotedArtifactRow = sqlx::query_as(
         "SELECT state, ingest_job_id, error, promoted_by, promoted_at
            FROM authoring_artifact WHERE tenant_id = $1 AND id = $2",
     )

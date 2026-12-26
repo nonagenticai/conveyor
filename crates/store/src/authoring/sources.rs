@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
-//! Uploaded authoring sources: `authoring_artifact` (migration 0239, issue #3353 P1).
+//! Uploaded authoring sources: `authoring_artifact` (migration 0239, issue #3353 P1; promotion
+//! provenance and claim/lease columns added by migration 0333, issue #3771 P8).
 //!
 //! One row per uploaded file: the intake it belongs to, the `document` row holding the bytes,
 //! the filename/MIME/size, the ingest state (`queued|ingesting|ingested|failed`), the

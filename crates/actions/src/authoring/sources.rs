@@ -188,7 +188,7 @@ pub fn artifact_out(record: &store::authoring::sources::ArtifactRecord) -> Artif
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct PromoteSourceIn {
     /// The queued or failed artifact to promote.
-    #[serde(alias = "id")]
+    #[serde(alias = "id", alias = "artifact")]
     pub artifact_id: Uuid,
     /// The intake the artifact must belong to, when the caller scopes the request.
     pub intake_id: Option<Uuid>,
@@ -540,8 +540,9 @@ async fn load_artifact_pool(
 
 /// Resolve and validate the store a promotion targets.
 ///
-/// The optional `store_id` must be a bounded, non-empty UUID identifier and the tenant's own
-/// store (its cached `tenant_memory_store` id, or the tenant uuid when none is cached).
+/// The optional `store_id` must be a bounded, non-empty UUID identifier. When the tenant has a
+/// cached `tenant_memory_store` id, an explicit handle must name that store; with no cached
+/// mapping conveyor cannot check ownership locally and accepts the identifier as given.
 async fn resolve_promote_store_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -553,9 +554,8 @@ async fn resolve_promote_store_tx(
             tracing::error!(%error, "read the tenant memory store");
             ActionError::internal()
         })?;
-    let owned = cached.unwrap_or_else(|| tenant.as_uuid());
     match explicit {
-        None => Ok(owned),
+        None => Ok(cached.unwrap_or_else(|| tenant.as_uuid())),
         Some(raw) => {
             let trimmed = raw.trim();
             if trimmed.is_empty() || trimmed.len() > 128 {
@@ -572,7 +572,9 @@ async fn resolve_promote_store_tx(
                     "store_id must be a uuid identifier",
                 )
             })?;
-            if parsed != owned {
+            if let Some(owned) = cached
+                && parsed != owned
+            {
                 return Err(super::invalid(
                     "store_id",
                     "foreign_store",
@@ -663,12 +665,7 @@ async fn dispatch_ingest(
 /// 502/503/transport, and the 422 `ingest_not_configured` credential/unconfigured case, are
 /// transient and return the row to `queued`.
 fn is_terminal_ingest_failure(error: &ActionError) -> bool {
-    match (error.status, error.code) {
-        (401, _) => true,
-        (422, "ingest_not_configured") => false,
-        (422, _) => true,
-        _ => false,
-    }
+    error.status == 401 || (error.status == 422 && error.code != "ingest_not_configured")
 }
 
 fn record_state_update(result: Result<store::authoring::sources::ArtifactRecord, ActionError>) {
