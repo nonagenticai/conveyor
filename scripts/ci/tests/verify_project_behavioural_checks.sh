@@ -38,6 +38,8 @@ ONLY = sys.argv[1] if len(sys.argv) > 1 else ""
 SNAPSHOT_SHA = "a" * 40
 OTHER_SHA = "b" * 40
 SOURCE_SHA = "c" * 40
+SCENARIO_FILE = "fixture-scenario.sh"
+SCENARIO_BODY = b"#!/usr/bin/env bash\necho fixture scenario ok\n"
 KEY = "FIXTURE"
 
 
@@ -61,6 +63,9 @@ def scenario_runs_receipt(
         "project": project,
         "snapshot": {"git_sha": sha},
         "source_sha": source_sha,
+        "scenario_files": {
+            SCENARIO_FILE: "sha256:" + hashlib.sha256(SCENARIO_BODY).hexdigest()
+        },
         "runs": [
             {
                 "id": "run-1",
@@ -91,6 +96,8 @@ def write_json(path: pathlib.Path, document) -> None:
 
 
 def build_fixture(base: pathlib.Path, *, manifest: str, runs=None, probe=None, extras=None):
+    subprocess.run(["git", "init", "-q"], cwd=base, check=False, capture_output=True)
+    (base / SCENARIO_FILE).write_bytes(SCENARIO_BODY)
     data = base / "docs" / "design" / "data"
     data.mkdir(parents=True, exist_ok=True)
     write_json(
@@ -475,10 +482,16 @@ def scenario_vpb3() -> None:
 
     no_source_sha = scenario_runs_receipt(["FIX.1", "FIX.2", "FIX.L1"])
     no_source_sha.pop("source_sha")
+    no_scenario_files = scenario_runs_receipt(["FIX.1", "FIX.2", "FIX.L1"])
+    no_scenario_files.pop("scenario_files")
+    stale_files = scenario_runs_receipt(["FIX.1", "FIX.2", "FIX.L1"])
+    stale_files["scenario_files"][SCENARIO_FILE] = "sha256:" + "0" * 64
     cases = [
         ("stale receipt", scenario_runs_receipt(["FIX.1", "FIX.2", "FIX.L1"], sha=OTHER_SHA), ["stale", OTHER_SHA, SNAPSHOT_SHA]),
         ("missing source_sha", no_source_sha, ["source_sha", "data pin"]),
         ("bad source_sha", scenario_runs_receipt(["FIX.1", "FIX.2", "FIX.L1"], source_sha="not-a-sha"), ["40-hex"]),
+        ("missing scenario_files", no_scenario_files, ["scenario_files"]),
+        ("changed scenario file", stale_files, ["scenario file has changed", SCENARIO_FILE]),
         ("unknown key", scenario_runs_receipt(["FIX.1", "FIX.2", "FIX.L1", "FIX.99"]), ["FIX.99", "not declared"]),
         ("failed run", scenario_runs_receipt(["FIX.1", "FIX.2", "FIX.L1"], status="failed"), ["failed or did not pass", "FIX.1"]),
         ("missing key", scenario_runs_receipt(["FIX.1", "FIX.L1"]), ["FIX.2", "no passing scenario_keys run"]),
@@ -494,11 +507,54 @@ def scenario_vpb3() -> None:
             for needle in needles:
                 if needle not in text:
                     fail(f"VPB.3 {name} failure does not name {needle!r}: {text}")
-    if (ROOT / ".git").exists():
-        problems = VP._source_sha_problems({"source_sha": "f" * 40}, ROOT)
-        if not any("not a commit" in problem for problem in problems):
-            fail(f"VPB.3 an unknown source_sha commit was not refused: {problems}")
-    ok("VPB.3", "keyed scenario runs pass; stale, missing source_sha, bad commit, unknown, failed and missing keys fail")
+    # Fail-closed in archive mode: without .git the source provenance cannot be verified.
+    with tempfile.TemporaryDirectory(prefix="vpb3-archive-") as tmp:
+        archive = pathlib.Path(tmp)
+        problems = VP._source_sha_problems({"source_sha": SOURCE_SHA}, archive)
+        if not any("no git repository" in problem for problem in problems):
+            fail(f"VPB.3 archive mode accepted source_sha without .git: {problems}")
+    # A real non-ancestor commit (the post-squash state): content binding decides.
+    with tempfile.TemporaryDirectory(prefix="vpb3-squash-") as tmp:
+        repo = pathlib.Path(tmp)
+        def git(*args):
+            completed = subprocess.run(
+                ["git", "-C", str(repo), *args],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if completed.returncode != 0:
+                raise RuntimeError(f"git {' '.join(args)}: {completed.stderr}")
+            return completed.stdout.strip()
+        git("init", "-q")
+        git("config", "user.email", "fixture@example.com")
+        git("config", "user.name", "Fixture")
+        scenario_path = repo / SCENARIO_FILE
+        scenario_path.write_bytes(SCENARIO_BODY)
+        git("add", SCENARIO_FILE)
+        git("commit", "-q", "-m", "source tree")
+        source_commit = git("rev-parse", "HEAD")
+        git("checkout", "-q", "--orphan", "squashed-main")
+        scenario_path.write_bytes(SCENARIO_BODY + b"# squashed-main edit\n")
+        git("add", SCENARIO_FILE)
+        git("commit", "-q", "-m", "squashed main")
+        # Existing non-ancestor commit with stale scenario content is refused.
+        old_files = {
+            SCENARIO_FILE: "sha256:" + hashlib.sha256(SCENARIO_BODY).hexdigest()
+        }
+        problems = VP._scenario_files_problems({"scenario_files": old_files}, repo)
+        if not any("scenario file has changed" in problem for problem in problems):
+            fail(f"VPB.3 a stale content binding on a non-ancestor commit was not refused: {problems}")
+        # Existing non-ancestor commit with matching content is the squash equivalent and passes.
+        new_body = SCENARIO_BODY + b"# squashed-main edit\n"
+        new_files = {
+            SCENARIO_FILE: "sha256:" + hashlib.sha256(new_body).hexdigest()
+        }
+        if VP._source_sha_problems({"source_sha": source_commit}, repo):
+            fail("VPB.3 non-ancestor source_sha was refused despite squash equivalence")
+        if VP._scenario_files_problems({"scenario_files": new_files}, repo):
+            fail("VPB.3 squash-equivalent scenario content was refused")
+    ok("VPB.3", "keyed scenario runs pass; source_sha + scenario_files binding; stale, archive, non-ancestor stale content, unknown and missing keys fail")
 
 
 # ── VPB.4 — live surface needs a fresh proven live-probe receipt ────────────────────────

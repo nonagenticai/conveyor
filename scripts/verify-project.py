@@ -64,9 +64,11 @@ an older receipt is stale, not green. A scenario-run receipt also records the so
 commit (`source_sha`) where the commands actually ran — the data pin is not a source tree:
   * `docs/evidence/rework/<KEY>/scenario-runs.json` (`scenario-runs/v1`) — `snapshot.git_sha`
     equals the installed design-pack data pin; `source_sha` is the 40-hex source commit whose
-    tree was tested (in a git checkout it must be a commit and an ancestor of HEAD); `runs[]`
-    carry `status` passing, `exit` 0 and non-empty `scenario_keys` naming the declared
-    `@verify` ids;
+    tree was tested (provenance only — squash merges rewrite ancestry and may drop the branch
+    commit, so ancestry is NOT required); `scenario_files` binds sha256 digests of the
+    scenario command scripts and manifest at HEAD (the enforced content binding that survives
+    squash and archive verification); `runs[]` carry `status` passing, `exit` 0 and non-empty
+    `scenario_keys` naming the declared `@verify` ids;
   * `docs/evidence/rework/<KEY>/live-probe.json` (`live-probe/v1`) — `proven: true`, a
     non-null `read_back`, the live `surface` and its `scenario_keys`;
   * `docs/evidence/rework/<KEY>/ci-evidence.json` (`gate-evidence/v1`) — its `commit` /
@@ -83,6 +85,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 import importlib.util
 import json
 import os
@@ -1477,8 +1480,11 @@ def _source_sha_problems(document: dict[str, Any], root: Path) -> list[str]:
     """Problems with a scenario-run receipt's `source_sha` provenance.
 
     `snapshot.git_sha` is the design-pack DATA pin; it is not a source tree. A scenario run
-    must name the 40-hex source commit whose tree was actually tested. In a git checkout the
-    commit must exist and be an ancestor of HEAD (equal when HEAD is that tree).
+    names the 40-hex source commit whose tree was tested, but the merge queue squashes PRs,
+    so that commit is NOT required to be an ancestor of HEAD (or even to survive as a branch
+    object after squash). The enforced binding is `scenario_files` (checked separately):
+    content digests of the scenario commands at HEAD. An exported archive with no `.git`
+    cannot verify source provenance at all and is refused fail-closed.
     """
     raw = document.get("source_sha")
     if not isinstance(raw, str) or not raw.strip():
@@ -1489,24 +1495,54 @@ def _source_sha_problems(document: dict[str, Any], root: Path) -> list[str]:
     value = raw.strip()
     if not GIT_SHA_RE.fullmatch(value):
         return [f"source_sha {value!r} is not a 40-hex commit sha"]
-    root = Path(root)
-    if not (root / ".git").exists():
-        return []
-    exists = subprocess.run(
-        ["git", "-C", str(root), "cat-file", "-e", f"{value}^{{commit}}"],
-        capture_output=True,
-        text=True,
-    )
-    if exists.returncode != 0:
-        return [f"source_sha {value} is not a commit in this repository"]
-    ancestor = subprocess.run(
-        ["git", "-C", str(root), "merge-base", "--is-ancestor", value, "HEAD"],
-        capture_output=True,
-        text=True,
-    )
-    if ancestor.returncode != 0:
-        return [f"source_sha {value} is not an ancestor of the checked-out HEAD source tree"]
+    if not (Path(root) / ".git").exists():
+        return [
+            "cannot verify source_sha provenance: no git repository (.git) at the evidence "
+            "root (an exported archive is refused fail-closed)"
+        ]
     return []
+
+
+def _scenario_files_problems(document: dict[str, Any], root: Path) -> list[str]:
+    """Problems with the scenario-run receipt's HEAD content binding.
+
+    `scenario_files` maps repo-relative scenario command script / manifest paths to their
+    `sha256:...` digest in the tree being verified. This is the binding that survives a
+    squash merge and binds the recorded runs to the actual scenario definitions at HEAD.
+    """
+    raw = document.get("scenario_files")
+    if not isinstance(raw, dict) or not raw:
+        return [
+            "records no scenario_files content digests for the scenario commands at HEAD"
+        ]
+    problems: list[str] = []
+    root = Path(root).resolve()
+    for relative, expected in sorted(raw.items()):
+        if (
+            not isinstance(relative, str)
+            or not relative.strip()
+            or Path(relative).is_absolute()
+            or ".." in Path(relative).parts
+        ):
+            problems.append(
+                f"scenario_files entry {relative!r} is not a tree-relative path"
+            )
+            continue
+        path = (root / relative).resolve()
+        try:
+            path.relative_to(root)
+        except ValueError:
+            problems.append(f"scenario file {relative} escapes the repository root")
+            continue
+        if not path.is_file():
+            problems.append(f"scenario file {relative} does not exist at HEAD")
+            continue
+        actual = "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+        if expected != actual:
+            problems.append(
+                f"a scenario file has changed since the receipt was recorded: {relative}"
+            )
+    return problems
 
 
 def evaluate_scenario_runs(
@@ -1549,6 +1585,8 @@ def evaluate_scenario_runs(
         )
     source_problems = _source_sha_problems(document, source_root or ROOT)
     problems.extend(f"{label}: {problem}" for problem in source_problems)
+    file_problems = _scenario_files_problems(document, source_root or ROOT)
+    problems.extend(f"{label}: {problem}" for problem in file_problems)
     runs = document.get("runs")
     if not isinstance(runs, list) or not runs:
         problems.append(f"{label}: records no scenario runs")
@@ -4234,11 +4272,18 @@ scenarios = ["BEH.1"]
 """,
         encoding="utf-8",
     )
+    scenario_file = beh / "scenario-proof.sh"
+    scenario_body = b"#!/bin/sh\necho fixture scenario ok\n"
+    scenario_file.write_bytes(scenario_body)
+    (beh / ".git").mkdir()
     runs_doc = {
         "schema": SCENARIO_RUNS_SCHEMA,
         "project": "BEH",
         "snapshot": {"git_sha": bsha},
         "source_sha": "e" * 40,
+        "scenario_files": {
+            "scenario-proof.sh": "sha256:" + hashlib.sha256(scenario_body).hexdigest()
+        },
         "runs": [{"id": "r", "status": "passed", "exit": 0, "scenario_keys": ["BEH.1", "BEH.2"]}],
     }
     (bev / "scenario-runs.json").write_text(json.dumps(runs_doc), encoding="utf-8")
@@ -4264,6 +4309,17 @@ scenarios = ["BEH.1"]
         failures.append(
             f"a scenario-run receipt with no source_sha was not refused: {nosrc.get('failures')}"
         )
+    # A changed scenario command file at HEAD fails the scenario_files content binding.
+    scenario_file.write_bytes(scenario_body + b"# changed\n")
+    (bev / "scenario-runs.json").write_text(json.dumps(runs_doc), encoding="utf-8")
+    changed = run_project("BEH", bdata, beh_manifest, beh / "ev-changed", quiet=True)
+    if changed["verdict"] != "red" or not any(
+        "scenario file has changed" in str(row.get("detail")) for row in changed["checks"]
+    ):
+        failures.append(
+            f"a changed scenario file was not refused: {changed.get('failures')}"
+        )
+    scenario_file.write_bytes(scenario_body)
     (bev / "scenario-runs.json").write_text(json.dumps(runs_doc), encoding="utf-8")
     # A paperwork-only gate is refused; evidence_class = document is the explicit allowance.
     paper_manifest = beh / "BEH-paper.toml"

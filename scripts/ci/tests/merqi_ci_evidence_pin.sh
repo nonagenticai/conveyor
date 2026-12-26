@@ -67,6 +67,7 @@ APP_SOURCE = """pub fn fixture_value() -> i32 {
     42
 }
 """
+SCENARIO_BODY = "#!/bin/sh\necho fixture scenario ok\n"
 
 
 def sha256_digest(text: str) -> str:
@@ -74,6 +75,8 @@ def sha256_digest(text: str) -> str:
 
 
 def write_fixture(base: Path, mutate_pin=None, mutate_tree=None, pin_calls: int = 1) -> dict:
+    (base / ".git").mkdir(exist_ok=True)
+    (base / "scenario-proof.sh").write_text(SCENARIO_BODY, encoding="utf-8")
     tree = base / "tree"
     test_file = tree / TEST_REL
     source_file = tree / SOURCE_REL
@@ -131,6 +134,9 @@ def write_fixture(base: Path, mutate_pin=None, mutate_tree=None, pin_calls: int 
                 "project": KEY,
                 "snapshot": {"git_sha": HEAD_SHA},
                 "source_sha": HEAD_SHA,
+                "scenario_files": {
+                    "scenario-proof.sh": sha256_digest(SCENARIO_BODY)
+                },
                 "runs": [
                     {"id": "run-1", "status": "passed", "exit": 0, "scenario_keys": ["FIXTURE.1"]}
                 ],
