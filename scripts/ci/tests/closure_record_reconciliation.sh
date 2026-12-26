@@ -1089,8 +1089,8 @@ def second_refresh_problems(rows, figures, reg, page, progress, claims27, prog_t
         problems.append(
             f"snapshot pin bundle_commit {pin.get('bundle_commit')!r} != bundle.txt {bundle!r}"
         )
-    if pin.get("issue") not in (None, "#3723"):
-        problems.append(f"snapshot pin issue {pin.get('issue')!r} is not #3723")
+    if pin.get("issue") not in (None, "#3831"):
+        problems.append(f"snapshot pin issue {pin.get('issue')!r} is not #3831")
     if pack_manifest.get("bundle_commit") != bundle:
         problems.append(
             f"refresh manifest bundle_commit {pack_manifest.get('bundle_commit')!r} "
