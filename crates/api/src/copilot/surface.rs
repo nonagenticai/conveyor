@@ -1348,14 +1348,14 @@ async fn run_surface_action(
                             .get("approval_id")
                             .and_then(Value::as_str)
                             .and_then(|raw| Uuid::parse_str(raw).ok());
-                        return Ok(Json(json!({
+                        return Ok(json!({
                             "surface_id": input.surface_id,
                             "action": input.name,
                             "result": "turn",
                             "conversation": id,
                             "turn": turn_out(&turn),
                             "proposal_id": proposal_id,
-                        })));
+                        }));
                     }
                 };
             let finished = turns::run_accepted_turn_with_trace(
