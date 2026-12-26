@@ -234,6 +234,29 @@ fn spawn(
             .entry::<Node>()
             .and_modify(|mut node| node.min_height = Val::Px(44.));
     }
+    let walls_button = button::spawn_button(
+        commands,
+        status,
+        tokens,
+        &ButtonSpec {
+            key: "hud.walls".into(),
+            label: "Walls".into(),
+            kind: ButtonKind::Default,
+        },
+    );
+    commands.entity(walls_button).observe(
+        |_: On<Activate>,
+         mut commands: Commands,
+         theme: Res<Theme>,
+         mut stack: ResMut<ModalStack>,
+         mut panel: ResMut<super::walls::WallsPanelState>| {
+            super::walls::toggle(&mut commands, &theme.tokens, &mut stack, &mut panel);
+        },
+    );
+    commands
+        .entity(walls_button)
+        .entry::<Node>()
+        .and_modify(|mut node| node.min_height = Val::Px(44.));
     let role_text = match super::role::assumed_title() {
         Some(title) => format!("Role: {title}"),
         None => "Role: none".to_string(),
