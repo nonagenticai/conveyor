@@ -65,10 +65,11 @@ commit (`source_sha`) where the commands actually ran — the data pin is not a 
   * `docs/evidence/rework/<KEY>/scenario-runs.json` (`scenario-runs/v1`) — `snapshot.git_sha`
     equals the installed design-pack data pin; `source_sha` is the 40-hex source commit whose
     tree was tested (provenance only — squash merges rewrite ancestry and may drop the branch
-    commit, so ancestry is NOT required); `scenario_files` binds sha256 digests of the
-    scenario command scripts and manifest at HEAD (the enforced content binding that survives
-    squash and archive verification); `runs[]` carry `status` passing, `exit` 0 and non-empty
-    `scenario_keys` naming the declared `@verify` ids;
+    commit, so ancestry is NOT required); `scenario_files` binds sha256 digests at HEAD of the
+    scripts each `runs[].command` invokes, the acceptance manifest and the checker scripts its
+    command checks reference (the enforced content binding that survives squash and archive
+    verification; every required entry must be present and match); `runs[]` carry `command`,
+    `status` passing, `exit` 0 and non-empty `scenario_keys` naming the declared `@verify` ids;
   * `docs/evidence/rework/<KEY>/live-probe.json` (`live-probe/v1`) — `proven: true`, a
     non-null `read_back`, the live `surface` and its `scenario_keys`;
   * `docs/evidence/rework/<KEY>/ci-evidence.json` (`gate-evidence/v1`) — its `commit` /
@@ -1257,6 +1258,15 @@ def _acceptance_manifest(snapshot: Snapshot, key: str) -> dict[str, Any]:
     return {}
 
 
+def _acceptance_manifest_path(snapshot: Snapshot, key: str) -> Path | None:
+    """The manifest file the run is judged against (the run's own path, else the repo's)."""
+    path = getattr(snapshot, "acceptance_manifest_path", None)
+    if isinstance(path, (str, Path)) and str(path):
+        return Path(path)
+    candidate = MANIFEST_DIR / f"{key}.toml"
+    return candidate if candidate.is_file() else None
+
+
 def _evidence_root(snapshot: Snapshot) -> Path:
     """The repository root that holds committed evidence receipts for this snapshot."""
     base = Path(snapshot.path).resolve()
@@ -1503,12 +1513,116 @@ def _source_sha_problems(document: dict[str, Any], root: Path) -> list[str]:
     return []
 
 
-def _scenario_files_problems(document: dict[str, Any], root: Path) -> list[str]:
+_SCRIPT_PATH_SUFFIXES = (".sh", ".bash", ".py", ".cjs", ".mjs", ".js", ".ts", ".rb", ".pl")
+
+
+def _command_script_paths(command: str) -> list[str]:
+    """Repository script paths a shell command line invokes, in order.
+
+    Recognises `bash`/`sh` wrapper scripts, `python3 [-I ...] <script>` (never `-c`/`-m`),
+    node/bun/deno script arguments and directly executed `./scripts/...` scripts. Leading shell
+    keywords, env assignments and `exec`/`env` wrappers are stripped by `_command_segments`.
+    Absolute paths and `..` tokens are ignored here; the binding check refuses anything outside
+    the tree.
+    """
+    scripts: list[str] = []
+
+    def add(token: str, *, interpreter_arg: bool = False) -> None:
+        candidate = token.strip().strip("'\"")
+        if not candidate or candidate == "-":
+            return
+        if candidate.startswith("./"):
+            candidate = candidate[2:]
+        if not candidate or candidate.startswith("/") or ".." in Path(candidate).parts:
+            return
+        is_script = candidate.endswith(_SCRIPT_PATH_SUFFIXES) or candidate.startswith("scripts/")
+        if not is_script and interpreter_arg and "/" in candidate:
+            is_script = True
+        if is_script and candidate not in scripts:
+            scripts.append(candidate)
+
+    for tokens in _command_segments(command):
+        while tokens and (
+            tokens[0] in ("exec", "env", "command", "nohup")
+            or _ENV_ASSIGN_RE.match(tokens[0])
+        ):
+            tokens = tokens[1:]
+        if not tokens:
+            continue
+        executable = Path(tokens[0]).name
+        rest = tokens[1:]
+        if executable in ("bash", "sh", "zsh", "dash"):
+            index = 0
+            while index < len(rest):
+                if rest[index] in ("-c",):
+                    break
+                if rest[index] == "-o":
+                    index += 2
+                    continue
+                if rest[index].startswith("-"):
+                    index += 1
+                    continue
+                add(rest[index], interpreter_arg=True)
+                break
+        elif executable in ("python", "python3") or re.fullmatch(r"python3\.\d+", executable):
+            if any(token in ("-c", "-m") for token in rest):
+                continue
+            script, _tail = _python_script_token(tokens)
+            if script:
+                add(script, interpreter_arg=True)
+        elif executable in ("node", "nodejs", "deno", "bun"):
+            index = 0
+            while index < len(rest) and rest[index].startswith("-"):
+                index += 1
+            if index < len(rest):
+                add(rest[index], interpreter_arg=True)
+        else:
+            add(tokens[0])
+    return scripts
+
+
+def _manifest_command_scripts(manifest: dict[str, Any]) -> list[tuple[str, str]]:
+    """(script path, source) for scripts invoked by the manifest's command rows."""
+    found: list[tuple[str, str]] = []
+    for kind_key in ("check", "scenario"):
+        rows = manifest.get(kind_key) or []
+        if not isinstance(rows, list):
+            continue
+        for index, row in enumerate(rows, start=1):
+            if not isinstance(row, dict):
+                continue
+            command = row.get("command")
+            if not isinstance(command, str) or not command.strip():
+                continue
+            identifier = str(
+                row.get("id")
+                or row.get("verify")
+                or row.get("tag")
+                or row.get("key")
+                or f"{kind_key}-{index}"
+            ).strip()
+            for script in _command_script_paths(command):
+                found.append(
+                    (script, f"acceptance manifest {kind_key} {identifier} command script")
+                )
+    return found
+
+
+def _scenario_files_problems(
+    document: dict[str, Any],
+    root: Path,
+    *,
+    manifest: dict[str, Any] | None = None,
+    manifest_relative: str | None = None,
+) -> list[str]:
     """Problems with the scenario-run receipt's HEAD content binding.
 
     `scenario_files` maps repo-relative scenario command script / manifest paths to their
-    `sha256:...` digest in the tree being verified. This is the binding that survives a
-    squash merge and binds the recorded runs to the actual scenario definitions at HEAD.
+    `sha256:...` digest in the tree being verified. The required entries are derived from the
+    recorded evidence itself: every script invoked by `runs[].command`, the acceptance manifest,
+    and the checker scripts referenced by manifest command checks. Each is required in the map
+    with its sha256 at HEAD. This is the binding that survives a squash merge and binds the
+    recorded runs to the actual scenario definitions at HEAD.
     """
     raw = document.get("scenario_files")
     if not isinstance(raw, dict) or not raw:
@@ -1517,6 +1631,41 @@ def _scenario_files_problems(document: dict[str, Any], root: Path) -> list[str]:
         ]
     problems: list[str] = []
     root = Path(root).resolve()
+
+    required: dict[str, str] = {}
+    if manifest is not None:
+        if isinstance(manifest_relative, str) and manifest_relative.strip():
+            required.setdefault(
+                manifest_relative.strip().removeprefix("./"), "the acceptance manifest"
+            )
+        else:
+            problems.append(
+                "the acceptance manifest path is outside the evidence root, so scenario_files "
+                "cannot bind it"
+            )
+        for script, source in _manifest_command_scripts(manifest):
+            required.setdefault(script, source)
+
+    runs = document.get("runs")
+    for index, run in enumerate(runs if isinstance(runs, list) else [], start=1):
+        if not isinstance(run, dict):
+            continue
+        command = run.get("command")
+        if not isinstance(command, str) or not command.strip():
+            problems.append(
+                f"run {index} records no command (the scenario command that ran is unbound)"
+            )
+            continue
+        scripts = _command_script_paths(command)
+        if not scripts:
+            problems.append(
+                f"run {index} command {command.strip()!r} invokes no repository scenario "
+                "script to bind"
+            )
+            continue
+        for script in scripts:
+            required.setdefault(script, f"run {index} command script")
+
     for relative, expected in sorted(raw.items()):
         if (
             not isinstance(relative, str)
@@ -1542,6 +1691,17 @@ def _scenario_files_problems(document: dict[str, Any], root: Path) -> list[str]:
             problems.append(
                 f"a scenario file has changed since the receipt was recorded: {relative}"
             )
+
+    for relative, source in sorted(required.items()):
+        if relative in raw:
+            continue
+        if not (root / relative).is_file():
+            problems.append(
+                f"required scenario file {relative} ({source}) does not exist at HEAD"
+            )
+        problems.append(
+            f"scenario_files omits required scenario command file: {relative} ({source})"
+        )
     return problems
 
 
@@ -1552,6 +1712,8 @@ def evaluate_scenario_runs(
     snapshot_sha: str,
     source_root: Path | None = None,
     declared_ids: set[str] | None = None,
+    manifest: dict[str, Any] | None = None,
+    manifest_relative: str | None = None,
     label: str = "scenario-run receipt",
 ) -> tuple[set[str], set[str], list[str]]:
     """(passed keys, failed keys, problems) for a `scenario-runs/v1` receipt.
@@ -1585,7 +1747,12 @@ def evaluate_scenario_runs(
         )
     source_problems = _source_sha_problems(document, source_root or ROOT)
     problems.extend(f"{label}: {problem}" for problem in source_problems)
-    file_problems = _scenario_files_problems(document, source_root or ROOT)
+    file_problems = _scenario_files_problems(
+        document,
+        source_root or ROOT,
+        manifest=manifest,
+        manifest_relative=manifest_relative,
+    )
     problems.extend(f"{label}: {problem}" for problem in file_problems)
     runs = document.get("runs")
     if not isinstance(runs, list) or not runs:
@@ -1702,12 +1869,24 @@ def _scenario_runs_result(
     )
     if problem:
         return False, problem
+    evidence_root = _evidence_root(snapshot)
+    manifest_relative: str | None = None
+    manifest_path = _acceptance_manifest_path(snapshot, key)
+    if manifest_path is not None:
+        try:
+            manifest_relative = (
+                manifest_path.resolve().relative_to(evidence_root.resolve()).as_posix()
+            )
+        except ValueError:
+            manifest_relative = None
     passed, failed, problems = evaluate_scenario_runs(
         document,
         project_key=key,
         snapshot_sha=_snapshot_sha(snapshot),
-        source_root=_evidence_root(snapshot),
+        source_root=evidence_root,
         declared_ids=declared_ids or None,
+        manifest=manifest,
+        manifest_relative=manifest_relative,
         label=display,
     )
     failed_required = sorted(failed & required)
@@ -2630,6 +2809,7 @@ def run_project(
     row = snapshot.project(key)
     manifest = load_manifest(manifest_path)
     snapshot.acceptance_manifest = manifest
+    snapshot.acceptance_manifest_path = manifest_path
     declared = manifest.get("project", {})
     if str(declared.get("key", key)) != key:
         fail(f"the manifest names {declared.get('key')!r}, not {key!r}")
@@ -4282,9 +4462,18 @@ scenarios = ["BEH.1"]
         "snapshot": {"git_sha": bsha},
         "source_sha": "e" * 40,
         "scenario_files": {
-            "scenario-proof.sh": "sha256:" + hashlib.sha256(scenario_body).hexdigest()
+            "scenario-proof.sh": "sha256:" + hashlib.sha256(scenario_body).hexdigest(),
+            "BEH.toml": "sha256:" + hashlib.sha256(beh_manifest.read_bytes()).hexdigest(),
         },
-        "runs": [{"id": "r", "status": "passed", "exit": 0, "scenario_keys": ["BEH.1", "BEH.2"]}],
+        "runs": [
+            {
+                "id": "r",
+                "command": "bash scenario-proof.sh",
+                "status": "passed",
+                "exit": 0,
+                "scenario_keys": ["BEH.1", "BEH.2"],
+            }
+        ],
     }
     (bev / "scenario-runs.json").write_text(json.dumps(runs_doc), encoding="utf-8")
     beh_green = run_project("BEH", bdata, beh_manifest, beh / "ev", quiet=True)
