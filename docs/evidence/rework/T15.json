@@ -171,8 +171,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t15-tool-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-24T15:24:35.500425+00:00",
-          "git_sha": "e4cf308a0d36703257601af4cb2479f18fb95129"
+          "generated_at": "2026-12-25T18:25:06.822182+00:00",
+          "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
         },
         "source_files": {},
         "test_files": {
@@ -231,15 +231,15 @@
   ],
   "failures": [],
   "gate": "T15 is accepted on delivered evidence \u2014 `SPEC_V2` \u00a712: 'a tool generated from a spec is published and called by a job; publication approval defaults to a human and is tenant-configurable; a BYO MCP server is bound, narrowed and audited; a tenant cannot exceed its effect ceiling' \u2014 delivered by PR #666 (merge `a2ef9194eb2c`), with the published closure review `01a2a33f-123f-7147-a70c-e6eea8b1eba4` (superseding `01a27599-5d15-761d-bb82-c6b3c3a43e26`) reconciled 2026-12-23 under `docs/evidence/rework/T15/2026-12-23-reconcile/` (Open items: None.) and the record row measured built. Contract clauses (#3139): `tools.publish` refuses a draft with no passing recorded-replay `tool_authoring.test` result at the draft's content hash and refuses a call with no binding (`binding_required`), so the binding effect ceiling cannot be skipped. Reconciled open items: the OpenAPI 3.1 typed-refusal fixture `crates/actions/tests/openapi31.rs` (T15-R1), the promotion `platform_version` stamp (`TOOL.9`), and the BYO tenant-endpoint probe (`BYOPROBE.1-2`) are bound to existing tests.",
-  "generated_at": "2026-12-24T21:08:24.502576+00:00",
+  "generated_at": "2026-12-26T12:14:51.619062+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T15.toml",
   "name": "Tool authoring and BYO",
   "project": "T15",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-24T15:24:35.500425+00:00",
-    "git_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+    "generated_at": "2026-12-25T18:25:06.822182+00:00",
+    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
     "path": "docs/design/data"
   },
   "verdict": "green",

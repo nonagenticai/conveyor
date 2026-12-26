@@ -1,0 +1,24 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "ARCH-PRELIM",
+  "model": "models/technology_hld.archimate.json",
+  "stakeholders": [
+    "Architecture Board",
+    "programme architect",
+    "delivery teams and agent sessions"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "entries_from_view": true,
+  "links": [],
+  "artifact_type_key": "processing",
+  "authoring_key": "arch-prelim-processing-v1",
+  "view": "view-processing",
+  "title": "Conveyor — Phase D processing (technology functions and processes)",
+  "purpose": "Phase D technology diagram view 'processing' of the prepared CONVEYOR-TECHNOLOGY model (docs/architecture/conveyor-technology/models/technology_hld.archimate.json; 10 drawn objects, 7 connections).",
+  "scope": "Phase D (Technology Architecture), plateau HLD; prepared package content, not a live architecture_artifact; the model view is the authored companion (DRAFT, offline).",
+  "viewpoint": "Technology Usage"
+}

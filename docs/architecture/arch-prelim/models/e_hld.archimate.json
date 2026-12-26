@@ -1,0 +1,490 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "ARCH-PRELIM",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "e",
+  "plateau": "hld",
+  "authoring_key": "arch-prelim-archimate-e-hld-v1",
+  "title": "ARCH-PRELIM — Benefits and project context (Phase E / HLD)",
+  "description": "Authored companion for the ARCH-PRELIM benefits_diagram and project_context_diagram approved rows from their own entries; prepared offline 2026-12-25, no live publish claimed.",
+  "elements": [
+    {
+      "key": "out04",
+      "kind": "outcome",
+      "name": "OUT-04 Every decision auditable (O3)",
+      "documentation": "OUT-04 Every decision auditable (O3) — outcome -[realization]-> GO-01 in the DRAFT model"
+    },
+    {
+      "key": "out05",
+      "kind": "outcome",
+      "name": "OUT-05 Conveyor runs itself (O5)",
+      "documentation": "OUT-05 Conveyor runs itself (O5) — outcome -[realization]-> GO-05 in the DRAFT model"
+    },
+    {
+      "key": "out07",
+      "kind": "outcome",
+      "name": "OUT-07 Marketing and sales run on governed runs (O8)",
+      "documentation": "OUT-07 Marketing and sales run on governed runs (O8) — outcome -[realization]-> GO-08 in the DRAFT model"
+    },
+    {
+      "key": "out10",
+      "kind": "outcome",
+      "name": "OUT-10 Configuration changes measured (O11)",
+      "documentation": "OUT-10 Configuration changes measured (O11) — outcome -[realization]-> GO-06 in the DRAFT model"
+    },
+    {
+      "key": "b1",
+      "kind": "goal",
+      "name": "B1 Auditable decisions (GO-01)",
+      "documentation": "B1 Auditable decisions (GO-01) — GO-01 Auditable decisions; OUT-04 realizes GO-01; baseline measurement GAP (benefit baselines unmeasured, G-06)"
+    },
+    {
+      "key": "b2",
+      "kind": "goal",
+      "name": "B2 Less bespoke tooling (GO-07)",
+      "documentation": "B2 Less bespoke tooling (GO-07) — GO-07 Tool estate governed through one broker; baseline measurement GAP (G-06)"
+    },
+    {
+      "key": "b3",
+      "kind": "goal",
+      "name": "B3 Self-development (GO-05)",
+      "documentation": "B3 Self-development (GO-05) — GO-05 Self-development under own gates; OUT-05 realizes GO-05; baseline measurement GAP (G-06)"
+    },
+    {
+      "key": "b4",
+      "kind": "goal",
+      "name": "B4 Public collaboration (GO-10)",
+      "documentation": "B4 Public collaboration (GO-10) — GO-10 Public, reviewable design record; baseline measurement GAP (G-06)"
+    },
+    {
+      "key": "b5",
+      "kind": "goal",
+      "name": "B5 One model (GO-02)",
+      "documentation": "B5 One model (GO-02) — GO-02 One model, one store; jobs not code paths; baseline measurement GAP (G-06)"
+    },
+    {
+      "key": "b6",
+      "kind": "goal",
+      "name": "B6 Predictable delivery (GO-12)",
+      "documentation": "B6 Predictable delivery (GO-12) — GO-12 Predictable delivery; baseline measurement GAP (G-06)"
+    },
+    {
+      "key": "b8",
+      "kind": "goal",
+      "name": "B8 Pull-based marketing and sales on governed runs (GO-08)",
+      "documentation": "B8 Pull-based marketing and sales on governed runs (GO-08) — GO-08 Pull-based marketing and sales on governed runs; OUT-07 realizes GO-08; baseline measurement GAP (G-06)"
+    },
+    {
+      "key": "b11",
+      "kind": "goal",
+      "name": "B11 CMMI-5 loop standing (GO-06)",
+      "documentation": "B11 CMMI-5 loop standing (GO-06) — GO-06 CMMI-5 loop standing; OUT-10 realizes GO-06; baseline measurement GAP (G-06)"
+    },
+    {
+      "key": "b12",
+      "kind": "goal",
+      "name": "B12 Tenant-owned model and three surfaces; agent platform MCP-only (GO-11)",
+      "documentation": "B12 Tenant-owned model and three surfaces; agent platform MCP-only (GO-11) — GO-11 Tenant-owned model and three surfaces; baseline measurement GAP (G-06)"
+    },
+    {
+      "key": "measure",
+      "kind": "requirement",
+      "name": "benefits.trace measurement path",
+      "documentation": "benefits.trace measurement path — benefits.trace (C-U5) resolves capability_ref, strategic_objective, operational_outcome and returns unlinked[] for anything unresolved; BL-01…BL-05 benefit baselines unmeasured — linkage is not benefit realisation (ARCHITECTURE-VISION §10)"
+    },
+    {
+      "key": "pc-pu1",
+      "kind": "work_package",
+      "name": "P-U1 — Publish PF-1 v5 principles catalogue and SPEC §3 projection: orga…",
+      "documentation": "P-U1 — Publish PF-1 v5 principles catalogue and SPEC §3 projection: organisation Programme governance seats; Architecture Board; functions Principle catalogue publication (C-18, C-19); services architecture.artifacts_*, check-principles lint; applications docs/architecture/principles/catalogue.v5.json; data principle rows of the catalogue; technology PostgreSQL 19 record database; single conveyor binary image (port 8930)"
+    },
+    {
+      "key": "pc-cu1",
+      "kind": "work_package",
+      "name": "C-U1 — Domain vocabulary 9→7 and DB-truth 21-capability catalogue (migra…",
+      "documentation": "C-U1 — Domain vocabulary 9→7 and DB-truth 21-capability catalogue (migration 0286_capability_domain_vocabulary.sql): organisation Programme governance seats; delivery teams and agent sessions; functions Capability-based planning (C-20); services capabilities.portfolio, capability actions; applications conveyor-server single binary; data capability rows (21 active capabilities, 7 domain defaults); technology PostgreSQL 19 record database; migration 0286_capability_domain_vocabulary.sql"
+    },
+    {
+      "key": "pc-cu2",
+      "kind": "work_package",
+      "name": "C-U2 — Trace bridge trace_link END_TYPES 10→18 and trace meta column (02…",
+      "documentation": "C-U2 — Trace bridge trace_link END_TYPES 10→18 and trace meta column (0233_trace_link_meta.sql, code-only): organisation Programme governance seats; delivery teams and agent sessions; functions Benefits realisation management (C-21); services trace_links.create/list/view; applications conveyor-server single binary; data trace_link rows with trace meta column; technology PostgreSQL 19 record database; migration 0233_trace_link_meta.sql"
+    },
+    {
+      "key": "pc-cu3",
+      "kind": "work_package",
+      "name": "C-U3 — Model-backed ADM artefacts, phase-gate staleness and Board subjec…",
+      "documentation": "C-U3 — Model-backed ADM artefacts, phase-gate staleness and Board subject_kind='model': organisation Architecture Board; programme governance seats; functions Enterprise architecture design (ADM) (C-02); services architecture.artifacts_*, architecture.board_decide; applications conveyor-server single binary; data architecture_artifact rows, model_view/meta hashes; technology PostgreSQL 19 record database; single binary image"
+    },
+    {
+      "key": "pc-cu0",
+      "kind": "work_package",
+      "name": "C-U0 — Capability definition reconciliation docs, SPEC §8.2/D79 and fram…",
+      "documentation": "C-U0 — Capability definition reconciliation docs, SPEC §8.2/D79 and framework map re-point: organisation Programme governance seats; Architecture Board; functions Capability-based planning (C-20); services capability definitions in SPEC §8.2; applications docs/SPEC_V2.md; seed/output-standard.json; data capability catalogue definitions; technology no runtime technology change (docs/governance)"
+    },
+    {
+      "key": "pc-pu2",
+      "kind": "work_package",
+      "name": "P-U2 — AP-## namespace/ID migration + check-principles lint: organisatio…",
+      "documentation": "P-U2 — AP-## namespace/ID migration + check-principles lint: organisation Programme governance seats; functions Architecture governance and compliance (C-19); services check-principles lint; applications docs/architecture/principles/; scripts/ci/check-principles.py; data principle identifiers AP-## (v5 catalogue); technology no runtime technology change (docs/model/code)"
+    },
+    {
+      "key": "pc-cu9",
+      "kind": "work_package",
+      "name": "C-U9 — Publish programme Motivation/Strategy model core (COA/VS/ST/21 ca…",
+      "documentation": "C-U9 — Publish programme Motivation/Strategy model core (COA/VS/ST/21 capabilities/Motivation spine): organisation Architecture Board; programme governance seats; functions Enterprise architecture design (ADM) (C-02); capability-based planning (C-20); services models.validate/publish/render, models.traceability; applications docs/architecture/programme/models/programme_strategy.archimate.json; data model_element, model_relationship, model_view rows; technology PostgreSQL 19 record database; single binary image"
+    },
+    {
+      "key": "pc-cu4",
+      "kind": "work_package",
+      "name": "C-U4 — Join anchors migration 0279_strategy_architecture_join.sql + stri…",
+      "documentation": "C-U4 — Join anchors migration 0279_strategy_architecture_join.sql + strict campaign.create + campaign.get|list: organisation Programme governance seats; marketing/sales staff and product-application audiences; functions Marketing (C-10); content production (C-12); services campaign.create, campaign.get|list; applications conveyor-server single binary; data strategy_set, campaign, lead anchor columns; technology PostgreSQL 19 record database; migration 0279_strategy_architecture_join.sql"
+    },
+    {
+      "key": "pc-cu5",
+      "kind": "work_package",
+      "name": "C-U5 — benefits.trace read incl. benefit_link text-ref resolution: organ…",
+      "documentation": "C-U5 — benefits.trace read incl. benefit_link text-ref resolution: organisation BCM; programme governance seats; functions Benefits realisation management (C-21); services benefits.trace; applications conveyor-server single binary; data benefit_link, benefit_profile rows (unlinked[] reporting); technology PostgreSQL 19 record database; single binary image"
+    },
+    {
+      "key": "pc-cu7",
+      "kind": "work_package",
+      "name": "C-U7 — strategy-architect skill + viewpoints + allowlist tests: organisa…",
+      "documentation": "C-U7 — strategy-architect skill + viewpoints + allowlist tests: organisation Architecture Board; delivery teams and agent sessions; functions Strategy and motivation modelling (C-18); services skill allowlists; models.* viewpoint edges; applications .claude/skills/strategy-architect/; data strategy viewpoint keys (stakeholder_map, driver_goal_objective, business_capability_map, value_stream_map, benefits_diagram); technology no runtime technology change (skill/docs)"
+    },
+    {
+      "key": "pc-cu8",
+      "kind": "work_package",
+      "name": "C-U8 — Console Motivation & Strategy tab + benefit rail + Playwright: or…",
+      "documentation": "C-U8 — Console Motivation & Strategy tab + benefit rail + Playwright: organisation Programme governance seats; marketing/sales staff and product-application audiences; functions Web presence (C-15); services apps/web /design/adm Motivation & Strategy tab; applications apps/web (Leptos WASM bundle); data benefit rail and strategy views; technology Leptos 0.9.0-rc1 csr/WASM bundle served by the single binary image (port 8930)"
+    },
+    {
+      "key": "pc-pu3",
+      "kind": "work_package",
+      "name": "P-U3 — Derivation/realization refresh, phase-gate refusal, evidence trut…",
+      "documentation": "P-U3 — Derivation/realization refresh, phase-gate refusal, evidence truth: organisation Architecture Board; programme governance seats; functions Architecture governance and compliance (C-19); services architecture.phases_advance refusal; derivation checks; applications scripts/ci/tests/*; docs/conveyor-strategy-architecture-2026-12-19/; data derivation and realization entries of the principle catalogue; technology no runtime technology change (docs/code)"
+    },
+    {
+      "key": "pc-cu6",
+      "kind": "work_package",
+      "name": "C-U6 — Bind published model to campaigns/benefits/strategy sets with liv…",
+      "documentation": "C-U6 — Bind published model to campaigns/benefits/strategy sets with live authoring, mirror and binding check: organisation Programme governance seats; delivery teams and agent sessions; functions Benefits realisation management (C-21); capability-based planning (C-20); services models.traceability bindings; mirror check; applications docs/architecture/programme/manifest.json; data bindings (capability/value-stream/campaign/benefit/strategy-set), mirror content_hash; technology PostgreSQL 19 record database; single binary image"
+    },
+    {
+      "key": "pc-du4",
+      "kind": "work_package",
+      "name": "DU4 — Contract migration drop business_capability (migration 0282_drop_b…",
+      "documentation": "DU4 — Contract migration drop business_capability (migration 0282_drop_business_capability.sql): organisation Programme governance seats; delivery teams and agent sessions; functions Data architecture and ownership (C-22); services migrations contract step; applications conveyor-server single binary; data business_capability table dropped (rollback path recorded); technology PostgreSQL 19 record database; migration 0282_drop_business_capability.sql"
+    }
+  ],
+  "relationships": [],
+  "views": [
+    {
+      "key": "view-benefits",
+      "artifact_type_key": "benefits_diagram",
+      "kind": "archimate_view",
+      "name": "Benefits",
+      "meta": {
+        "viewpoint": "Benefits",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "out04",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "out05",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "out07",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "out10",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "b1",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "b2",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "b3",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "b4",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "b5",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "b6",
+          "bounds": {
+            "x": 300,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        },
+        {
+          "element": "b8",
+          "bounds": {
+            "x": 560,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
+        },
+        {
+          "element": "b11",
+          "bounds": {
+            "x": 820,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 11
+        },
+        {
+          "element": "b12",
+          "bounds": {
+            "x": 40,
+            "y": 400,
+            "w": 220,
+            "h": 80
+          },
+          "position": 12
+        },
+        {
+          "element": "measure",
+          "bounds": {
+            "x": 300,
+            "y": 400,
+            "w": 220,
+            "h": 80
+          },
+          "position": 13
+        }
+      ],
+      "connections": []
+    },
+    {
+      "key": "view-project-context",
+      "artifact_type_key": "project_context_diagram",
+      "kind": "archimate_view",
+      "name": "Project Context",
+      "meta": {
+        "viewpoint": "Implementation & Migration / Project",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "pc-pu1",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "pc-cu1",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "pc-cu2",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "pc-cu3",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "pc-cu0",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "pc-pu2",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "pc-cu9",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "pc-cu4",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "pc-cu5",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "pc-cu7",
+          "bounds": {
+            "x": 300,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        },
+        {
+          "element": "pc-cu8",
+          "bounds": {
+            "x": 560,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
+        },
+        {
+          "element": "pc-pu3",
+          "bounds": {
+            "x": 820,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 11
+        },
+        {
+          "element": "pc-cu6",
+          "bounds": {
+            "x": 40,
+            "y": 400,
+            "w": 220,
+            "h": 80
+          },
+          "position": 12
+        },
+        {
+          "element": "pc-du4",
+          "bounds": {
+            "x": 300,
+            "y": 400,
+            "w": 220,
+            "h": 80
+          },
+          "position": 13
+        }
+      ],
+      "connections": []
+    }
+  ]
+}

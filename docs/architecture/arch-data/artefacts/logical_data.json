@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "ARCH-DATA",
+  "artifact_type_key": "logical_data",
+  "authoring_key": "arch-data-logical_data-v1",
+  "model": "models/data_hld.archimate.json",
+  "view": "view-logical-data",
+  "title": "Conveyor — Logical Data Diagram (Phase C, HLD)",
+  "purpose": "A Phase C logical data view over the record DB's logical model: keys/scope/versioning, enforced cardinalities, the core ERD, bounded-context ownership, tenancy and RLS boundary, lifecycle/retention, invariants, lineage and the generated physical catalogue at committed HEAD 3ac1bab42d.",
+  "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type logical_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; counts measured from committed data-entities.json at committed HEAD 3ac1bab42d, committed migrations 0251–0287 included, with 0262 never committed",
+  "stakeholders": [
+    "Architecture Board",
+    "Programme governance seats",
+    "Data owners and stewards"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Data",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

@@ -105,3 +105,17 @@ review output is UNPROVEN `#2997`), the wave-2 receipts, T13 output provenance, 
 2026-12-24, page §5 figures, shortcut register, `PROGRAMME-PROGRESS.md` and the count/date pins.
 The evidence pack is `docs/evidence/rework/3610/snapshot-refresh/`. The #3590 resolution above
 stays recorded (bundle `4a205e3633cd04ed4fc63a79fd34c974c79fcebe`).
+
+
+## Resolved — 2026-12-26 snapshot refresh (issue #3802, carrier #3350)
+
+Resolved by issue #3802 on 2026-12-26: the staged design-pack-data bundle `d0281e071a0f952bd9614591fa7037cedd72e26e` (manifest
+generated_at 2026-12-25T18:25:06.822182+00:00, git_sha 3d38a377cf71c0afb8c06846e83e67f083e7143f, migration 328
+`research output guard publication fix`, 2227 published outputs,
+83 projects) was installed and the derived records regenerated — claims ledger, closure carrier ledger,
+project receipts T6/T7/T12/T13/T14/T15/T16/T20, shortcut register, PROGRAMME-PROGRESS.md,
+study-snapshot-2026-12-26, study page §5/§7/§8, T13 output-provenance, claims27/study/reconciliation
+pins and the snapshot pin (`issue: #3802`). `project:T1`, `project:T2` and `project:T20` are PROVEN
+on green receipts; `project:T12` stays honestly UNPROVEN on `acceptance-open`. The refresh evidence
+pack is `docs/evidence/rework/3802/snapshot-refresh/`. The ARCH coverage rows added by the same
+bundle remain with the architecture-buildout lane (peer PR #3780).

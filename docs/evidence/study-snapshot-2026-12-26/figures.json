@@ -1,231 +1,232 @@
 {
-  "command": "scripts/ci/check-study-freshness.py parse_snapshot()/figures() over the installed fresh design-pack-data bundle 17b17c4c6d95654f2860947aed115ffb9c149cbf at docs/design/data/snapshot.js with the ADR 0043 carry applied by publish-standards.sh (PACK_CARRY_REGISTER=1); the four projection files hashed as canonical JSON",
-  "figures": {
-    "artefacts": {
-      "documents": 2220,
-      "documents_published": 2220,
-      "governed_assets": 316,
-      "plan_documents": {
-        "communications-plan": 1,
-        "information-plan": 1,
-        "quality-plan": 1,
-        "resource-plan": 1
-      },
-      "plans_approved": [
-        "benefits_realization_plan",
-        "communications_plan",
-        "information_plan",
-        "programme_plan",
-        "quality_plan",
-        "resource_plan"
-      ],
-      "realization_plans": [
-        {
-          "key": "benefits_realization_plan_programme_definition",
-          "status": "approved"
-        }
-      ],
-      "strategies_approved": 8
-    },
-    "benefit_dependencies": {
-      "total": 4
-    },
-    "benefits": {
-      "links": 19,
-      "measurements": 35,
-      "profiles": 13,
-      "realisation": {
-        "baselined": 5,
-        "realised": 8
-      },
-      "status": {
-        "active": 4,
-        "draft": 4,
-        "realized": 5
-      },
-      "transitions": 13
-    },
-    "contracts": {
-      "compliance_reviews": 174,
-      "kinds": {
-        "delivery_contract": 168,
-        "request_for_architecture": 5,
-        "statement_of_architecture_work": 105,
-        "statement_of_intent": 41
-      },
-      "levels": {
-        "compliant": 127,
-        "conformant": 4,
-        "consistent": 40,
-        "non_conformant": 3
-      },
-      "live": 151,
-      "live_without_compliance_review": 99,
-      "projects_with_live_contract": 53,
-      "projects_without_live_contract": 29,
-      "projects_without_live_contract_keys": [
-        "A1",
-        "ARCH-BIZ",
-        "ARCH-DATA",
-        "ARCH-MODEL",
-        "ARCH-PRELIM",
-        "ARCH-PRINCIPLES",
-        "ASSET",
-        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
-        "BLOG-PROGRAMME",
-        "C1",
-        "C2",
-        "CODING-DRILL",
-        "CONTENT",
-        "M0",
-        "M1",
-        "M3",
-        "M4",
-        "M5A",
-        "M5B",
-        "M5C",
-        "M5T",
-        "M5V",
-        "M6",
-        "M7",
-        "M8",
-        "PROCESS-FLOW-PROBE-2026-12-24",
-        "S06a",
-        "W1",
-        "WEBSITE-PROSPECTS"
-      ],
-      "superseded": 167,
-      "total": 319
-    },
-    "iterations": {
-      "focus_cells": 1760,
-      "total": 165
-    },
-    "p0_definition_set": {
-      "closure_outputs": [
-        "evidence",
-        "closure-review"
-      ],
-      "closure_outputs_published": {
-        "closure-review": true,
-        "evidence": true
-      },
-      "declared_outputs": 36,
-      "missing_outputs": [],
-      "published_outputs": 36
-    },
-    "plan_bindings": {
-      "total": 9
-    },
-    "projects": {
-      "adm_phase": {
-        "A": 12,
-        "B": 1,
-        "C": 1,
-        "G": 55,
-        "Preliminary": 8,
-        "unset": 5
-      },
-      "legacy_meta_plateau": {},
-      "programme_stage": {
-        "capability": 25,
-        "definition": 8,
-        "delivery": 42,
-        "unset": 7
-      },
-      "status": {
-        "active": 67,
-        "archived": 1,
-        "closed": 10,
-        "draft": 2,
-        "paused": 2
-      },
-      "total": 82
-    },
-    "registers": {
-      "assumption": {
-        "accepted": 12,
-        "held": 49,
-        "met": 2,
-        "open": 52,
-        "satisfied": 3
-      },
-      "benefit": {
-        "accepted": 12,
-        "baselined": 8,
-        "claimed": 2,
-        "identified": 3,
-        "open": 99,
-        "planned": 1,
-        "realized": 4
-      },
-      "change": {
-        "accepted": 12,
-        "approved": 56,
-        "open": 1
-      },
-      "dependency": {
-        "accepted": 12,
-        "at-risk": 1,
-        "closed": 2,
-        "met": 10,
-        "open": 74,
-        "satisfied": 13
-      },
-      "issue": {
-        "accepted": 21,
-        "cancelled": 1,
-        "closed": 19,
-        "open": 96
-      },
-      "risk": {
-        "archived": 10,
-        "mitigated": 3,
-        "open": 141
-      }
-    },
-    "streams": {
-      "cells": 90,
-      "streams": 5,
-      "tranches": 18,
-      "unassigned": 21
-    },
-    "tranches": {
-      "numbers": [
-        0,
-        17
-      ],
-      "reviews": {
-        "close": 1,
-        "continue": 15,
-        "pause": 1,
-        "stop": 1,
-        "total": 18
-      },
-      "states": {
-        "authorised": 2,
-        "closed": 16
-      },
-      "total": 18
+ "command": "scripts/ci/check-study-freshness.py parse_snapshot()/figures() over the merged installed design-pack-data bundle d0281e071a0f952bd9614591fa7037cedd72e26e plus main's ADR 0043 carry at docs/design/data/snapshot.js; the four projection files hashed as canonical JSON",
+ "figures": {
+  "artefacts": {
+   "documents": 2227,
+   "documents_published": 2227,
+   "governed_assets": 317,
+   "plan_documents": {
+    "communications-plan": 1,
+    "information-plan": 1,
+    "quality-plan": 1,
+    "resource-plan": 1
+   },
+   "plans_approved": [
+    "benefits_realization_plan",
+    "communications_plan",
+    "information_plan",
+    "programme_plan",
+    "quality_plan",
+    "resource_plan"
+   ],
+   "realization_plans": [
+    {
+     "key": "benefits_realization_plan_programme_definition",
+     "status": "approved"
     }
+   ],
+   "strategies_approved": 8
   },
-  "manifest": {
-    "generated_at": "2026-12-24T15:24:35.500425+00:00",
-    "git_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
-    "migration": {
-      "description": "tenant removal",
-      "version": 277
-    },
-    "tenant": "nonagentic"
+  "benefit_dependencies": {
+   "total": 4
   },
-  "measured_at": "2026-12-26T11:17:18Z",
-  "schema": "study-snapshot/v1",
-  "source_files": {
-    "architecture.json": "5068694828c6682d6b60fd5ba7080cf90adb7c30b68968f47478e8e2880ae724",
-    "artefacts.json": "06da7ec375480f6339cd16d33c7d9f120c9f461000cd78dde39ed412861f0a7b",
-    "msp.json": "bd9f4ccbe1a876fc3392c791b3ab2ee36542404f9fc8d75d58d1f419f8d1126e",
-    "programme.json": "d3efdfc177aea5e6223491c55841a1fd1786b5cbd2b3951fc435af4ce5c7d368"
+  "benefits": {
+   "links": 19,
+   "measurements": 35,
+   "profiles": 13,
+   "realisation": {
+    "baselined": 5,
+    "realised": 8
+   },
+   "status": {
+    "active": 4,
+    "draft": 4,
+    "realized": 5
+   },
+   "transitions": 13
   },
-  "supplementary_live_reads": null,
-  "transport": "the installed design-pack-data bundle 17b17c4c6d95654f2860947aed115ffb9c149cbf (offline from the worktree, no live HTTP read, no database URL, host name or secret recorded here): docs/design/data/snapshot.js (with the ADR 0043 governed-asset carry) carries generated_at 2026-12-24T15:24:35.500425+00:00 and git_sha e4cf308a0d36703257601af4cb2479f18fb95129; the bundle manifest.json carries generated_at 2026-12-24T15:24:35.500425+00:00 / git_sha e4cf308a0d36703257601af4cb2479f18fb95129 (migration 277, tenant removal; tenant nonagentic)"
+  "contracts": {
+   "compliance_reviews": 174,
+   "kinds": {
+    "delivery_contract": 168,
+    "request_for_architecture": 6,
+    "statement_of_architecture_work": 106,
+    "statement_of_intent": 41
+   },
+   "levels": {
+    "compliant": 127,
+    "conformant": 4,
+    "consistent": 40,
+    "non_conformant": 3
+   },
+   "live": 153,
+   "live_without_compliance_review": 101,
+   "projects_with_live_contract": 54,
+   "projects_without_live_contract": 29,
+   "projects_without_live_contract_keys": [
+    "A1",
+    "ARCH-BIZ",
+    "ARCH-DATA",
+    "ARCH-MODEL",
+    "ARCH-PRINCIPLES",
+    "ASSET",
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+    "BLOG-PROGRAMME",
+    "C1",
+    "C2",
+    "CODING-DRILL",
+    "CONTENT",
+    "M0",
+    "M1",
+    "M3",
+    "M4",
+    "M5A",
+    "M5B",
+    "M5C",
+    "M5T",
+    "M5V",
+    "M6",
+    "M7",
+    "M8",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+    "PROCESS-FLOW-PROBE-2026-12-24",
+    "S06a",
+    "W1",
+    "WEBSITE-PROSPECTS"
+   ],
+   "superseded": 167,
+   "total": 321
+  },
+  "iterations": {
+   "focus_cells": 1760,
+   "total": 165
+  },
+  "p0_definition_set": {
+   "closure_outputs": [
+    "evidence",
+    "closure-review"
+   ],
+   "closure_outputs_published": {
+    "closure-review": true,
+    "evidence": true
+   },
+   "declared_outputs": 36,
+   "missing_outputs": [],
+   "published_outputs": 36
+  },
+  "plan_bindings": {
+   "total": 9
+  },
+  "projects": {
+   "adm_phase": {
+    "A": 12,
+    "B": 1,
+    "C": 1,
+    "G": 55,
+    "Preliminary": 8,
+    "unset": 6
+   },
+   "legacy_meta_plateau": {},
+   "programme_stage": {
+    "capability": 25,
+    "definition": 8,
+    "delivery": 42,
+    "unset": 8
+   },
+   "status": {
+    "active": 68,
+    "archived": 1,
+    "closed": 10,
+    "draft": 2,
+    "paused": 2
+   },
+   "total": 83
+  },
+  "registers": {
+   "assumption": {
+    "accepted": 12,
+    "held": 49,
+    "met": 2,
+    "open": 52,
+    "satisfied": 3
+   },
+   "benefit": {
+    "accepted": 12,
+    "baselined": 8,
+    "claimed": 2,
+    "identified": 3,
+    "open": 99,
+    "planned": 1,
+    "realized": 4
+   },
+   "change": {
+    "accepted": 12,
+    "approved": 56,
+    "open": 1
+   },
+   "dependency": {
+    "accepted": 12,
+    "at-risk": 1,
+    "closed": 2,
+    "met": 10,
+    "open": 74,
+    "satisfied": 13
+   },
+   "issue": {
+    "accepted": 21,
+    "cancelled": 1,
+    "closed": 19,
+    "open": 96
+   },
+   "risk": {
+    "accepted": 2,
+    "archived": 10,
+    "mitigated": 3,
+    "open": 141
+   }
+  },
+  "streams": {
+   "cells": 90,
+   "streams": 5,
+   "tranches": 18,
+   "unassigned": 22
+  },
+  "tranches": {
+   "numbers": [
+    0,
+    17
+   ],
+   "reviews": {
+    "close": 1,
+    "continue": 15,
+    "pause": 1,
+    "stop": 1,
+    "total": 18
+   },
+   "states": {
+    "authorised": 2,
+    "closed": 16
+   },
+   "total": 18
+  }
+ },
+ "manifest": {
+  "generated_at": "2026-12-25T18:25:06.822182+00:00",
+  "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+  "migration": {
+   "description": "research output guard publication fix",
+   "version": 328
+  },
+  "tenant": "nonagentic"
+ },
+ "measured_at": "2026-12-26T14:12:10Z",
+ "schema": "study-snapshot/v1",
+ "source_files": {
+  "architecture.json": "9508cc45ed72c16d2060ed57f657328a36507c584147eaf7e673cf162e182831",
+  "artefacts.json": "b0d895361a0aeb0512e258dce2bbd2e66e0b16f0382f45f43ae4dfe8efbd329c",
+  "msp.json": "5f9958a25a3aa70cd02ff35d2627499cdcc6e62bead4652bb11a6ad6e85514ab",
+  "programme.json": "3d10cc9811f79ca275795e13b4ed9ae62b6a6a25747cf3b31e9f4dc8e408fb6d"
+ },
+ "supplementary_live_reads": null,
+ "transport": "the installed design-pack-data bundle d0281e071a0f952bd9614591fa7037cedd72e26e rebuilt with main's seed ADR 0043 carry (offline from the worktree, no live HTTP read, no database URL, host name or secret recorded here): docs/design/data/snapshot.js carries generated_at 2026-12-25T18:25:06.822182+00:00 and git_sha 3d38a377cf71c0afb8c06846e83e67f083e7143f; the bundle manifest.json carries generated_at 2026-12-25T18:25:06.822182+00:00 / git_sha 3d38a377cf71c0afb8c06846e83e67f083e7143f (migration 328, research output guard publication fix; tenant nonagentic)"
 }

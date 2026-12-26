@@ -1,0 +1,24 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "ARCH-BIZ",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "arch-biz-business_capability_map-v1",
+  "model": "models/business_hld.archimate.json",
+  "view": "view-business-capability-map",
+  "title": "Conveyor — Business Capability Map (Phase B, HLD)",
+  "purpose": "Phase B business capability map: the 21 active canonical capabilities C-01…C-10 and C-12…C-22 (C-11 Sales DEFERRED and excluded) over the 7 canonical domains with their realizing business functions and business services, sourced from BUSINESS-ARCHITECTURE.md §4, §6, §7 and BUSINESS-VIEWPOINTS.md (a); the DRAFT CONVEYOR-STRATEGY model view view-business-capability-map is the authored companion; prepared package content, not a live architecture_artifact.",
+  "scope": "Phase B (Business Architecture), plateau HLD; seeded mandatory type business_capability_map (diagram/b/hld); 21 active capability entries; the Phase B model docs/architecture/conveyor-strategy/ stays an offline DRAFT (164 elements / 318 relationships / 5 views); no live row, approval or publish claimed",
+  "stakeholders": [
+    "Owner / sponsoring group",
+    "Architecture Board",
+    "programme architect"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "entries_from_view": true,
+  "links": []
+}
