@@ -213,9 +213,6 @@ pub fn is_estate_router_entry(destination: &str) -> bool {
         return false;
     };
     let host = normalise_host(url.host_str().unwrap_or(""));
-    if host == "inference-router.internal" {
-        return true;
-    }
     host == "api.nonagentic.ai"
         && (url.path() == "/inference-router" || url.path().starts_with("/inference-router/"))
 }
