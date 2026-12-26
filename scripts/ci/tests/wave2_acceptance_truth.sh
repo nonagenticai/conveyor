@@ -80,7 +80,7 @@ Usage: bash scripts/ci/tests/wave2_acceptance_truth.sh [SCENARIO ...]
        bash scripts/ci/tests/wave2_acceptance_truth.sh --self-test
        bash scripts/ci/tests/wave2_acceptance_truth.sh --help
 
-Scenarios (no argument runs all six):
+Scenarios (no argument runs all ten):
   W2CLOSE.T1.1   superseding T1 closure review latest, active/publishable, Open items None.,
                  act pack complete, successor pointer, claim truth reports no open item
   W2CLOSE.T1.2   T1 receipt green with behavioural harness + scope coverage, project:T1 PROVEN (U3.3),

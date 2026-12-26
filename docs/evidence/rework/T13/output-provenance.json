@@ -18,10 +18,10 @@
     "stdout": "check-outputs: 2227 page(s) and the index agree"
   },
   "issue": 2893,
-  "measured_at": "2026-12-25T18:36:33.503789+00:00",
+  "measured_at": "2026-12-26T12:17:49.388563+00:00",
   "missing_commit_count": 0,
   "notes": [
-    "Fresh live snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f@2026-12-25T18:25:06.822182+00:00 measures 45 T13 outputs; every row carries a gate, a real owner and provenance.commit from the manifest git_sha, 0 Gate unrecorded, 0 placeholder/TODO markers, 0 thin bodies.",
+    "Fresh live snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f@2026-12-25T18:25:06.822182+00:00 measures 45 T13 outputs (44 before the 2026-12-24 T13 closure review 01a2a760-aae5-701a-9547-f572e7c90438); every row carries a gate, a real owner and provenance.commit from the manifest git_sha, 0 Gate unrecorded, 0 placeholder/TODO markers, 0 thin bodies.",
     "The 16 T13 titles carrying \"(retrospective, ...)\" are historical after the owner-ruled in-place re-authoring; their content is substantive and their gate/owner provenance is recorded.",
     "The two rendered-SVG architecture-artifact-instance pages embed the schema diagram; their text length is not a placeholder.",
     "Commit provenance is recorded on every T13 output row in the refreshed snapshot, so the shared P2 gap no longer blocks."
@@ -39,7 +39,7 @@
       "path": "docs/output-01a2660f-90a4-723e-b598-02b8342ba467.html",
       "placeholder_markers": [],
       "published_at": "2026-12-11T17:55:30.934022+00:00",
-      "title": "T13 — Statement of Architecture Work (rework, 2026-11-22)"
+      "title": "T13 \u2014 Statement of Architecture Work (rework, 2026-11-22)"
     },
     {
       "category": "closure-review",
@@ -53,7 +53,7 @@
       "path": "docs/output-01a26614-4545-7669-b75a-9c7d5679d484.html",
       "placeholder_markers": [],
       "published_at": "2026-12-11T17:57:44.718582+00:00",
-      "title": "T13 — Closure review (rework, 2026-11-22)"
+      "title": "T13 \u2014 Closure review (rework, 2026-11-22)"
     },
     {
       "category": "closure-review",
@@ -67,7 +67,7 @@
       "path": "docs/output-01a26616-c08a-74fc-87ab-abb67ff5abe7.html",
       "placeholder_markers": [],
       "published_at": "2026-12-11T17:58:50.489225+00:00",
-      "title": "Closure review — T13 (retrospective, 2026-11-28)"
+      "title": "Closure review \u2014 T13 (retrospective, 2026-11-28)"
     },
     {
       "category": "compliance-review",
@@ -81,7 +81,7 @@
       "path": "docs/output-01a26630-c1e0-7150-ab58-14b6ee9bfd38.html",
       "placeholder_markers": [],
       "published_at": "2026-12-11T18:10:43.707758+00:00",
-      "title": "Compliance Review — T13 (Tool platform) (retrospective, issue #1468)"
+      "title": "Compliance Review \u2014 T13 (Tool platform) (retrospective, issue #1468)"
     },
     {
       "category": "evidence",
@@ -95,7 +95,7 @@
       "path": "docs/output-01a26646-50a6-7613-81a4-a321451267fa.html",
       "placeholder_markers": [],
       "published_at": "2026-12-11T18:15:06.130398+00:00",
-      "title": "T13 — Evidence"
+      "title": "T13 \u2014 Evidence"
     },
     {
       "category": "closure-review",
@@ -109,7 +109,7 @@
       "path": "docs/output-01a26646-83d7-758b-9054-acd8e1a8bbaf.html",
       "placeholder_markers": [],
       "published_at": "2026-12-11T18:15:11.086651+00:00",
-      "title": "T13 — Closure review"
+      "title": "T13 \u2014 Closure review"
     },
     {
       "category": "architecture-artifact-instance",
@@ -123,7 +123,7 @@
       "path": "docs/output-01a274a8-3b49-7480-8994-622a9f4a2d80.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T13:12:15.133749+00:00",
-      "title": "Stakeholder Map — T13 Tool platform (Phase A, retrospective)"
+      "title": "Stakeholder Map \u2014 T13 Tool platform (Phase A, retrospective)"
     },
     {
       "category": "architecture-artifact-instance",
@@ -137,7 +137,7 @@
       "path": "docs/output-01a274a8-6ded-77f4-ac8c-251f002a63de.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T13:12:27.515465+00:00",
-      "title": "Driver/Goal/Objective Catalogue — T13 Tool platform (Phase A, retrospective)"
+      "title": "Driver/Goal/Objective Catalogue \u2014 T13 Tool platform (Phase A, retrospective)"
     },
     {
       "category": "architecture-artifact-instance",
@@ -151,7 +151,7 @@
       "path": "docs/output-01a274a8-a815-73de-b475-cec39ddc8bc3.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T13:12:41.114777+00:00",
-      "title": "Requirements Catalogue — T13 Tool platform (Phase A, retrospective)"
+      "title": "Requirements Catalogue \u2014 T13 Tool platform (Phase A, retrospective)"
     },
     {
       "category": "architecture-artifact-instance",
@@ -165,7 +165,7 @@
       "path": "docs/output-01a274a8-e9aa-7732-b022-a1dd3ca6defe.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T13:12:54.477932+00:00",
-      "title": "Solution Concept Diagram — T13 Tool platform (Phase A, retrospective)"
+      "title": "Solution Concept Diagram \u2014 T13 Tool platform (Phase A, retrospective)"
     },
     {
       "category": "architecture-artifact-instance",
@@ -179,7 +179,7 @@
       "path": "docs/output-01a274a9-1dfb-7411-978f-09b313f5996b.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T13:13:09.874986+00:00",
-      "title": "Business Capability Map — T13 Tool platform (Phase B, retrospective)"
+      "title": "Business Capability Map \u2014 T13 Tool platform (Phase B, retrospective)"
     },
     {
       "category": "architecture-artifact-instance",
@@ -193,7 +193,7 @@
       "path": "docs/output-01a274a9-4eb0-7005-9171-f9d55a8440ec.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T13:13:23.132512+00:00",
-      "title": "Data Entity Catalogue — T13 Tool platform (Phase C, retrospective)"
+      "title": "Data Entity Catalogue \u2014 T13 Tool platform (Phase C, retrospective)"
     },
     {
       "category": "architecture-artifact-instance",
@@ -207,7 +207,7 @@
       "path": "docs/output-01a274a9-8540-7216-8226-7fbdf0182f2e.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T13:13:36.797754+00:00",
-      "title": "Technology Standards Catalogue — T13 Tool platform (Phase D, retrospective)"
+      "title": "Technology Standards Catalogue \u2014 T13 Tool platform (Phase D, retrospective)"
     },
     {
       "category": "architecture-design",
@@ -221,7 +221,7 @@
       "path": "docs/output-01a2757c-ce99-72be-9e70-b4d67f99968c.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:03:13.074140+00:00",
-      "title": "T13 Tool platform — architecture design"
+      "title": "T13 Tool platform \u2014 architecture design"
     },
     {
       "category": "inception-analysis",
@@ -235,7 +235,7 @@
       "path": "docs/output-01a2757c-d0bd-70c7-a0eb-883f75d783b9.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:03:11.776073+00:00",
-      "title": "T13 Tool platform — inception analysis"
+      "title": "T13 Tool platform \u2014 inception analysis"
     },
     {
       "category": "evidence",
@@ -249,7 +249,7 @@
       "path": "docs/output-01a2757d-73e9-74ec-bec7-69221c231e52.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:03:48.233220+00:00",
-      "title": "T13 — Evidence"
+      "title": "T13 \u2014 Evidence"
     },
     {
       "category": "closure-review",
@@ -263,7 +263,7 @@
       "path": "docs/output-01a2757d-7bc3-7347-bb5b-13c05029643d.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:03:53.656189+00:00",
-      "title": "T13 — Closure review"
+      "title": "T13 \u2014 Closure review"
     },
     {
       "category": "project-brief",
@@ -277,7 +277,7 @@
       "path": "docs/output-01a2757e-5e51-7651-90e6-09b672fdcbd1.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:04:50.933732+00:00",
-      "title": "Project Brief — T13 (retrospective, 2026-11-22)"
+      "title": "Project Brief \u2014 T13 (retrospective, 2026-11-22)"
     },
     {
       "category": "project-wbs",
@@ -291,7 +291,7 @@
       "path": "docs/output-01a2757e-7a5c-724c-89aa-93c763a2343b.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:04:53.842221+00:00",
-      "title": "T13 — Project WBS (rework, 2026-11-22)"
+      "title": "T13 \u2014 Project WBS (rework, 2026-11-22)"
     },
     {
       "category": "benefits-diagram",
@@ -305,7 +305,7 @@
       "path": "docs/output-01a2757e-82f0-72d3-9ecc-bf5354e9a66b.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:04:53.473762+00:00",
-      "title": "T13 — Benefits diagram (rework, 2026-11-22)"
+      "title": "T13 \u2014 Benefits diagram (rework, 2026-11-22)"
     },
     {
       "category": "statement-of-architecture-work",
@@ -319,7 +319,7 @@
       "path": "docs/output-01a2757e-83e2-7490-b368-1c9bcf4065e2.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:04:54.700844+00:00",
-      "title": "T13 — Statement of Architecture Work (rework, 2026-11-22)"
+      "title": "T13 \u2014 Statement of Architecture Work (rework, 2026-11-22)"
     },
     {
       "category": "candidate-solutions",
@@ -333,7 +333,7 @@
       "path": "docs/output-01a2757e-8532-7638-8240-e2ff6de94640.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:04:54.659280+00:00",
-      "title": "T13 — Candidate solutions (rework, 2026-11-22)"
+      "title": "T13 \u2014 Candidate solutions (rework, 2026-11-22)"
     },
     {
       "category": "gap-analysis",
@@ -347,7 +347,7 @@
       "path": "docs/output-01a2757e-8dfc-7470-aa38-c3483690cdff.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:04:56.691114+00:00",
-      "title": "T13 — Gap analysis (rework, 2026-11-22)"
+      "title": "T13 \u2014 Gap analysis (rework, 2026-11-22)"
     },
     {
       "category": "project-context-diagram",
@@ -361,7 +361,7 @@
       "path": "docs/output-01a2757e-8f01-710f-aca0-b4557d0d2b2b.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:04:56.907136+00:00",
-      "title": "T13 — Project context diagram (rework, 2026-11-22)"
+      "title": "T13 \u2014 Project context diagram (rework, 2026-11-22)"
     },
     {
       "category": "change-control",
@@ -375,7 +375,7 @@
       "path": "docs/output-01a2757f-1def-728f-bdfc-59a224afcead.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:05:39.831635+00:00",
-      "title": "T13 — Change Control"
+      "title": "T13 \u2014 Change Control"
     },
     {
       "category": "closure-review",
@@ -389,7 +389,7 @@
       "path": "docs/output-01a2757f-2280-7649-b591-91eaf27a5f2c.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:05:41.701085+00:00",
-      "title": "T13 — Closure review (rework, 2026-11-22)"
+      "title": "T13 \u2014 Closure review (rework, 2026-11-22)"
     },
     {
       "category": "architecture-analysis",
@@ -403,7 +403,7 @@
       "path": "docs/output-01a27588-6ea0-721d-be23-dc6288fa7ee9.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:31:27.169311+00:00",
-      "title": "'Architecture analysis — T13 tool platform (retrospective, 2026-11-28)'"
+      "title": "'Architecture analysis \u2014 T13 tool platform (retrospective, 2026-11-28)'"
     },
     {
       "category": "user-stories",
@@ -417,7 +417,7 @@
       "path": "docs/output-01a27588-a3d9-710e-ab22-bd6f4e168d09.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:31:42.306653+00:00",
-      "title": "User Stories — T13 Tool platform"
+      "title": "User Stories \u2014 T13 Tool platform"
     },
     {
       "category": "definition-of-ready",
@@ -431,7 +431,7 @@
       "path": "docs/output-01a27588-a3d9-743c-ba2d-3c43b0e05dd1.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:31:43.305583+00:00",
-      "title": "Definition of Ready — T13 Tool platform"
+      "title": "Definition of Ready \u2014 T13 Tool platform"
     },
     {
       "category": "definition-of-done",
@@ -445,7 +445,7 @@
       "path": "docs/output-01a27588-a4a9-732f-bba1-3c9940bb97f3.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:31:43.511955+00:00",
-      "title": "Definition of Done — T13 Tool platform"
+      "title": "Definition of Done \u2014 T13 Tool platform"
     },
     {
       "category": "acceptance-criteria",
@@ -459,7 +459,7 @@
       "path": "docs/output-01a27588-a4ee-70c9-8506-9280120303c2.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:31:43.699870+00:00",
-      "title": "Acceptance Criteria — T13 Tool platform"
+      "title": "Acceptance Criteria \u2014 T13 Tool platform"
     },
     {
       "category": "closure-review",
@@ -473,7 +473,7 @@
       "path": "docs/output-01a27588-da9c-7408-9b5b-875e6cea6ccd.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:32:01.265106+00:00",
-      "title": "Closure review — T13 (retrospective, 2026-11-28)"
+      "title": "Closure review \u2014 T13 (retrospective, 2026-11-28)"
     },
     {
       "category": "project-baseline",
@@ -487,7 +487,7 @@
       "path": "docs/output-01a2759b-1d87-7362-bdc0-6061fdbb6277.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:46:33.374539+00:00",
-      "title": "Project Baseline — T13 (Tool platform) (retrospective, issue #1468)"
+      "title": "Project Baseline \u2014 T13 (Tool platform) (retrospective, issue #1468)"
     },
     {
       "category": "delivery-contract",
@@ -501,7 +501,7 @@
       "path": "docs/output-01a2759b-1e77-76c6-ad4f-ab504c6e1080.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:46:32.479299+00:00",
-      "title": "Delivery Contract — T13 (Tool platform) (retrospective, issue #1468)"
+      "title": "Delivery Contract \u2014 T13 (Tool platform) (retrospective, issue #1468)"
     },
     {
       "category": "project-dossier",
@@ -515,7 +515,7 @@
       "path": "docs/output-01a2759c-0a0a-77ea-bf50-6d3d95b316ee.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:47:32.429779+00:00",
-      "title": "Project dossier — T13 (Tool platform) (retrospective, issue #1485)"
+      "title": "Project dossier \u2014 T13 (Tool platform) (retrospective, issue #1485)"
     },
     {
       "category": "project-registers",
@@ -529,7 +529,7 @@
       "path": "docs/output-01a275aa-31a3-71a5-a830-25784e43d4f9.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:50:33.286962+00:00",
-      "title": "T13 — Project registers (rework, 2026-11-22)"
+      "title": "T13 \u2014 Project registers (rework, 2026-11-22)"
     },
     {
       "category": "architecture-artifact",
@@ -543,7 +543,7 @@
       "path": "docs/output-01a275aa-31f6-7203-bb07-da90de277b08.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:50:33.061149+00:00",
-      "title": "T13 — Architecture artefact index (rework, 2026-11-22)"
+      "title": "T13 \u2014 Architecture artefact index (rework, 2026-11-22)"
     },
     {
       "category": "statement-of-intent",
@@ -557,7 +557,7 @@
       "path": "docs/output-01a275ab-30a0-7648-b29d-da67a6ea94cb.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T17:51:40.766646+00:00",
-      "title": "Statement Of Intent — Tool platform"
+      "title": "Statement Of Intent \u2014 Tool platform"
     },
     {
       "category": "waiver",
@@ -571,7 +571,7 @@
       "path": "docs/output-01a275b1-c737-72dc-9867-607fb4978ff9.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T18:00:39.430028+00:00",
-      "title": "Waiver Position — T13"
+      "title": "Waiver Position \u2014 T13"
     },
     {
       "category": "compliance-review",
@@ -585,7 +585,7 @@
       "path": "docs/output-01a275b2-8f9f-745c-81f5-4561b73871d3.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T18:01:30.018231+00:00",
-      "title": "Compliance Review — T13 (Tool platform) (retrospective, issue #1468)"
+      "title": "Compliance Review \u2014 T13 (Tool platform) (retrospective, issue #1468)"
     },
     {
       "category": "architecture-artifact-instance",
@@ -599,7 +599,7 @@
       "path": "docs/output-01a275bb-e7a6-749c-b96d-a9bbbddd4395.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T18:10:07.126167+00:00",
-      "title": "T13 — Tool platform capability map — rendered svg"
+      "title": "T13 \u2014 Tool platform capability map \u2014 rendered svg"
     },
     {
       "category": "architecture-artifact-instance",
@@ -613,7 +613,7 @@
       "path": "docs/output-01a275bb-e7d7-751e-88dd-0938555cd61d.html",
       "placeholder_markers": [],
       "published_at": "2026-12-14T18:10:09.343711+00:00",
-      "title": "T13 — Tool platform solution concept — rendered svg"
+      "title": "T13 \u2014 Tool platform solution concept \u2014 rendered svg"
     },
     {
       "category": "epic",
@@ -627,7 +627,7 @@
       "path": "docs/output-01a28060-007c-72f8-8862-455aeeb9d655.html",
       "placeholder_markers": [],
       "published_at": "2026-12-16T19:42:00.756140+00:00",
-      "title": "Epic — T13 Tool platform"
+      "title": "Epic \u2014 T13 Tool platform"
     },
     {
       "category": "closure-review",
@@ -641,7 +641,7 @@
       "path": "docs/output-01a2a33e-bd23-75c0-9583-402d3c249a88.html",
       "placeholder_markers": [],
       "published_at": "2026-12-23T14:12:22.186454+00:00",
-      "title": "Closure review — T13 Tool platform (reconciliation, 2026-12-23)"
+      "title": "Closure review \u2014 T13 Tool platform (reconciliation, 2026-12-23)"
     },
     {
       "category": "closure-review",
@@ -655,7 +655,7 @@
       "path": "docs/output-01a2a760-aae5-701a-9547-f572e7c90438.html",
       "placeholder_markers": [],
       "published_at": "2026-12-24T09:27:52.722495+00:00",
-      "title": "Closure review — T13 Tool platform (residual closure, 2026-12-24)"
+      "title": "Closure review \u2014 T13 Tool platform (residual closure, 2026-12-24)"
     }
   ],
   "outputs_count": 45,
