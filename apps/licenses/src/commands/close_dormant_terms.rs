@@ -274,6 +274,7 @@ async fn close_markup_rules(closer: &mut Closer, tenant: &str, close_at: &str) {
                     && match byo {
                         None => is_null_or_absent(row, "byo"),
                         Some(true) => row.get("byo").and_then(Value::as_bool) == Some(true),
+                        Some(false) => row.get("byo").and_then(Value::as_bool) == Some(false),
                     }
             })
             .collect();
