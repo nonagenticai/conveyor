@@ -2,6 +2,28 @@
 
 Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI changes in this branch. The review follows the controls in [game.html](../../../design/game.html), their behavior in [game.js](../../../design/game.js), and the [Gemba Walk specification](../../../design/GEMBA-WALK-SPEC.md). The mock's IndexedDB records and local mutations illustrate workflows. A production equivalent needs an authenticated tenant and the relevant action grants.
 
+## Architecture wall · 2026-12-25
+
+The Architecture Board (`/design/adm`) and EA desk (`/architecture`) screens now show one grouped
+Architecture wall: phase overview, artefact repository and search, contracts and waivers,
+reviews, organisation context and related board records.
+
+- [The wall model](../../../../crates/walk-game/src/model/architecture_wall.rs) parses the
+  settled `architecture.profile_get`, `artifacts_list`, `repository_search`, `contracts_list`,
+  `waivers_list`, `reviews_list`, `board_list`, `positions.chart` and `departments.list` outputs
+  into labelled rows and never invents a missing record.
+- [The wall panel](../../../../crates/walk-game/src/destinations/architecture.rs) groups them
+  into the sections and draws loading, denied, empty and the server's refusal verbatim;
+  [the screen catalogue](../../../../crates/walk-game/data/screens.json) adds the reads to both
+  screens and [the station sheet](../../../../crates/walk-game/src/world/sheet.rs) names the wall
+  at the EA desk and Architecture Board stations.
+- The fixture checks in
+  [architecture.world.spec.ts](../../../../crates/walk-game/e2e/architecture.world.spec.ts)
+  drive the grouped wall, a verbatim refused read, both stations and the denied-read state.
+
+**Still open** Live tenant architecture registers and physical devices remain unverified while
+the local API returns 502.
+
 ## Cross-wall navigation with scope · 2026-12-25
 
 The game now has one **Walls** switcher (HUD, destination header and palette) that carries a
@@ -615,7 +637,7 @@ The mock's wall selector has ten entries with tabs and scope selection. Bevy has
 | Surface | Gap or partial coverage |
 | --- | --- |
 | Cross-wall navigation | Bevy's Walls switcher (HUD, destination header and palette) lists the ten operating walls with a scope picker built from granted reads (projects, programmes, meetings and work-package runs); a wall with a scoped destination opens its canonical route and every other wall carries the scope in the fragment, so a reload restores the same scoped screen. |
-| Architecture | Bevy has architecture, ADM, requirements and models destinations. The mock's phase overview, artefact repository, contracts and waivers, organisation context and related records are grouped in one wall. Verify each register and connect these surfaces through the Architecture Board and the EA desk. |
+| Architecture | Bevy's Architecture wall at `/design/adm` (Architecture Board station) and `/architecture` (EA desk station) groups the adopted profile's phase overview, the artefact repository and search, contracts and waivers, reviews, organisation context and related board records from the existing `architecture.*`, `positions.chart` and `departments.list` reads; denied or refused reads are shown honestly and the station sheets name the wall. |
 | Portfolio and programme | Bevy exposes portfolio, programme, benefits, tranche and planning data and actions. The mock combines the investment queue, budget/capacity summary, delivery timeline, stakeholders and scoped organisation/RACI in a dashboard. Bevy does not have the same integrated timeline and role-context view. |
 | Kanban and coaching | Bevy has a board with card actions and a separate coach queue. The mock co-locates project selection, WIP and flow policy, throughput/blocked summaries and collaboration. Check lane policy and limits against the server contract, then connect these views to the selected board and its coach. |
 | Project workspace | Bevy has project WBS, baseline, register and change actions. The mock's project wall brings these together with a Gantt-style timeline, scenario/evidence rollup, done-without-proof state, closure and scoped organisation. Bevy does not expose that combined delivery/evidence view. |

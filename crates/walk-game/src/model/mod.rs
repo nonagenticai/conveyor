@@ -1,6 +1,7 @@
 //! The native model: plain data shared by the wasm app and the headless tests.
 
 pub mod activity;
+pub mod architecture_wall;
 pub mod art;
 pub mod building;
 pub mod camera;

@@ -46,6 +46,32 @@ EXEMPT = {
         "/settings/inference redirects to /settings/services; approval_policies.list is read on /organisation and /approvals",
     ("/knowledge", "capabilities.list"):
         "the Sources & retrieval screen (sources.rs) reads capabilities.list; /knowledge mounts it in the #2670 workbench",
+    ("/architecture", "architecture.profile_get"):
+        "the game's Architecture wall reads architecture.profile_get for the phase overview (BGG.18-19, #3665); the console SystemArchitectureScreen reads only models and model views",
+    ("/architecture", "architecture.board_list"):
+        "the game's Architecture wall reads architecture.board_list for the board decisions (BGG.18-19, #3665); the console SystemArchitectureScreen reads only models and model views",
+    ("/architecture", "architecture.contracts_list"):
+        "the game's Architecture wall reads architecture.contracts_list for the delivery contracts (BGG.18-19, #3665); the console SystemArchitectureScreen reads only models and model views",
+    ("/architecture", "architecture.artifacts_list"):
+        "the game's Architecture wall reads architecture.artifacts_list for the artefact register (BGG.18-19, #3665); the console SystemArchitectureScreen reads only models and model views",
+    ("/architecture", "architecture.repository_search"):
+        "the game's Architecture wall reads architecture.repository_search for the artefact repository search (BGG.18-19, #3665); the console SystemArchitectureScreen reads only models and model views",
+    ("/architecture", "architecture.waivers_list"):
+        "the game's Architecture wall reads architecture.waivers_list for the waivers register (BGG.18-19, #3665); the console SystemArchitectureScreen reads only models and model views",
+    ("/architecture", "architecture.reviews_list"):
+        "the game's Architecture wall reads architecture.reviews_list for the architecture reviews (BGG.18-19, #3665); the console SystemArchitectureScreen reads only models and model views",
+    ("/architecture", "positions.chart"):
+        "the game's Architecture wall reads positions.chart for the organisation context (BGG.18-19, #3665); the console SystemArchitectureScreen reads only models and model views",
+    ("/architecture", "departments.list"):
+        "the game's Architecture wall reads departments.list for the organisation context (BGG.18-19, #3665); the console SystemArchitectureScreen reads only models and model views",
+    ("/design/adm", "architecture.waivers_list"):
+        "the game's Architecture wall reads architecture.waivers_list for the waivers register (BGG.18, #3665); the console ArchitectureScreen has no waivers register",
+    ("/design/adm", "architecture.reviews_list"):
+        "the game's Architecture wall reads architecture.reviews_list for the architecture reviews (BGG.18, #3665); the console ArchitectureScreen has no reviews register",
+    ("/design/adm", "positions.chart"):
+        "the game's Architecture wall reads positions.chart for the organisation context (BGG.18, #3665); the console ArchitectureScreen has no organisation section",
+    ("/design/adm", "departments.list"):
+        "the game's Architecture wall reads departments.list for the organisation context (BGG.18, #3665); the console ArchitectureScreen has no organisation section",
 }
 
 registry = set(json.load(open("docs/design/data/actions.json"))["actions"])
