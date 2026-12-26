@@ -167,8 +167,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t13-tool-platform-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-25T18:25:06.822182+00:00",
-          "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+          "generated_at": "2026-12-26T08:06:21.627925+00:00",
+          "git_sha": "9657884d89bd6a1acd5ec9a572afd4d056f942e8"
         },
         "source_files": {
           "crates/actions/src/broker.rs": "sha256:427b47eeb75af19ddf1f6a886d77fbd5ffb1a9c393820df29f0fa8fcb6ccf757",
@@ -234,15 +234,15 @@
   ],
   "failures": [],
   "gate": "a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt",
-  "generated_at": "2026-12-26T12:14:36.207153+00:00",
+  "generated_at": "2026-12-26T15:58:15.632528+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T13.toml",
   "name": "Tool platform",
   "project": "T13",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-25T18:25:06.822182+00:00",
-    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+    "generated_at": "2026-12-26T08:06:21.627925+00:00",
+    "git_sha": "9657884d89bd6a1acd5ec9a572afd4d056f942e8",
     "path": "docs/design/data"
   },
   "verdict": "green",

@@ -119,3 +119,12 @@ pins and the snapshot pin (`issue: #3802`). `project:T1`, `project:T2` and `proj
 on green receipts; `project:T12` stays honestly UNPROVEN on `acceptance-open`. The refresh evidence
 pack is `docs/evidence/rework/3802/snapshot-refresh/`. The ARCH coverage rows added by the same
 bundle remain with the architecture-buildout lane (peer PR #3780).
+
+
+## Resolution (2026-12-26, issue #3817)
+
+Resolved by issue #3817. A fresh live design-pack-data bundle `063767246987903d73630c34479132585f5d4c1e` (manifest sha256
+`23d6a6a4c5d499cdcc192d71e1a47da917b40fcb55ff7ec80d91bb12e2096073`, generated_at 2026-12-26T08:06:21.627925+00:00, 2258 outputs,
+326 contracts) is pinned in
+`docs/evidence/design-pack-snapshot-pin.json`; claims, receipts, study snapshot, page §5,
+PROGRAMME-PROGRESS, shortcut register and count pins regenerated from it. The residual is resolved.

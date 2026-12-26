@@ -34,6 +34,28 @@
    "subject": "01a1d039-0d33-7282-b7b0-6dde32c38ab1"
   },
   {
+   "detail": "a draft architecture artefact: Requirements Catalog \u2014 T0 Model and contracts (Phase A)",
+   "disposition": {
+    "determination": "recorded as a draft, not evidence: no rule requires it approved and the published artefact set counts approved and superseded rows only",
+    "kind": "determination"
+   },
+   "id": "anomaly:draft_artefact:01a2b157-2b7f-7a0c-9854-8e48bff3e94d",
+   "kind": "record",
+   "severity": "P2",
+   "subject": "01a1d039-0d32-7734-98da-fb7f1e2386c7"
+  },
+  {
+   "detail": "a draft architecture artefact: Requirements Catalog \u2014 T12 One organisation loop (Phase A)",
+   "disposition": {
+    "determination": "recorded as a draft, not evidence: no rule requires it approved and the published artefact set counts approved and superseded rows only",
+    "kind": "determination"
+   },
+   "id": "anomaly:draft_artefact:01a2b154-9a5d-7358-8d88-273994db6f64",
+   "kind": "record",
+   "severity": "P2",
+   "subject": "01a1d039-0d36-7de8-891c-4d3dcf110cf5"
+  },
+  {
    "detail": "a draft architecture artefact: M2 \u2014 Capability map and coverage partition (matrix)",
    "disposition": {
     "determination": "recorded as a draft, not evidence: no rule requires it approved and the published artefact set counts approved and superseded rows only",
@@ -76,6 +98,17 @@
    "kind": "record",
    "severity": "P2",
    "subject": "01a260f9-567f-7bf9-a803-d62df315f434"
+  },
+  {
+   "detail": "a draft architecture artefact: T19 \u2014 Technology standards",
+   "disposition": {
+    "determination": "recorded as a draft, not evidence: no rule requires it approved and the published artefact set counts approved and superseded rows only",
+    "kind": "determination"
+   },
+   "id": "anomaly:draft_artefact:01a2b155-e591-7739-afc0-5f45dcf01ce0",
+   "kind": "record",
+   "severity": "P2",
+   "subject": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1"
   },
   {
    "detail": "2 tranche reviews for one tranche",
@@ -135,14 +168,14 @@
    "subject": "project-dossier, tranche-summary"
   }
  ],
- "generated_at": "2026-12-26T12:17:37.536751+00:00",
+ "generated_at": "2026-12-26T15:59:53.693211+00:00",
  "metrics": {
   "compliance_reviews": 174,
-  "documents": 2227,
+  "documents": 2258,
   "non_conformant": 3,
-  "projects": 83,
+  "projects": 84,
   "projects_by_status": {
-   "active": 68,
+   "active": 69,
    "archived": 1,
    "closed": 10,
    "draft": 2,

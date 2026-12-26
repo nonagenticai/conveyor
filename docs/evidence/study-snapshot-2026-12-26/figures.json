@@ -1,9 +1,9 @@
 {
- "command": "scripts/ci/check-study-freshness.py parse_snapshot()/figures() over the merged installed design-pack-data bundle d0281e071a0f952bd9614591fa7037cedd72e26e plus main's ADR 0043 carry at docs/design/data/snapshot.js; the four projection files hashed as canonical JSON",
+ "command": "scripts/ci/check-study-freshness.py parse_snapshot()/figures() over the live design-pack-data bundle 063767246987903d73630c34479132585f5d4c1e built from the primary on 2026-12-26 at docs/design/data/snapshot.js; the four projection files hashed as canonical JSON",
  "figures": {
   "artefacts": {
-   "documents": 2227,
-   "documents_published": 2227,
+   "documents": 2258,
+   "documents_published": 2258,
    "governed_assets": 317,
    "plan_documents": {
     "communications-plan": 1,
@@ -48,10 +48,10 @@
   "contracts": {
    "compliance_reviews": 174,
    "kinds": {
-    "delivery_contract": 168,
+    "delivery_contract": 170,
     "request_for_architecture": 6,
-    "statement_of_architecture_work": 106,
-    "statement_of_intent": 41
+    "statement_of_architecture_work": 107,
+    "statement_of_intent": 43
    },
    "levels": {
     "compliant": 127,
@@ -59,10 +59,10 @@
     "consistent": 40,
     "non_conformant": 3
    },
-   "live": 153,
-   "live_without_compliance_review": 101,
+   "live": 155,
+   "live_without_compliance_review": 104,
    "projects_with_live_contract": 54,
-   "projects_without_live_contract": 29,
+   "projects_without_live_contract": 30,
    "projects_without_live_contract_keys": [
     "A1",
     "ARCH-BIZ",
@@ -89,13 +89,14 @@
     "M7",
     "M8",
     "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2",
     "PROCESS-FLOW-PROBE-2026-12-24",
     "S06a",
     "W1",
     "WEBSITE-PROSPECTS"
    ],
-   "superseded": 167,
-   "total": 321
+   "superseded": 170,
+   "total": 326
   },
   "iterations": {
    "focus_cells": 1760,
@@ -124,23 +125,23 @@
     "C": 1,
     "G": 55,
     "Preliminary": 8,
-    "unset": 6
+    "unset": 7
    },
    "legacy_meta_plateau": {},
    "programme_stage": {
     "capability": 25,
     "definition": 8,
     "delivery": 42,
-    "unset": 8
+    "unset": 9
    },
    "status": {
-    "active": 68,
+    "active": 69,
     "archived": 1,
     "closed": 10,
     "draft": 2,
     "paused": 2
    },
-   "total": 83
+   "total": 84
   },
   "registers": {
    "assumption": {
@@ -189,7 +190,7 @@
    "cells": 90,
    "streams": 5,
    "tranches": 18,
-   "unassigned": 22
+   "unassigned": 23
   },
   "tranches": {
    "numbers": [
@@ -211,22 +212,22 @@
   }
  },
  "manifest": {
-  "generated_at": "2026-12-25T18:25:06.822182+00:00",
-  "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+  "generated_at": "2026-12-26T08:06:21.627925+00:00",
+  "git_sha": "9657884d89bd6a1acd5ec9a572afd4d056f942e8",
   "migration": {
-   "description": "research output guard publication fix",
-   "version": 328
+   "description": "produce qc result",
+   "version": 289
   },
   "tenant": "nonagentic"
  },
- "measured_at": "2026-12-26T14:12:10Z",
+ "measured_at": "2026-12-26T15:55:31Z",
  "schema": "study-snapshot/v1",
  "source_files": {
-  "architecture.json": "9508cc45ed72c16d2060ed57f657328a36507c584147eaf7e673cf162e182831",
-  "artefacts.json": "b0d895361a0aeb0512e258dce2bbd2e66e0b16f0382f45f43ae4dfe8efbd329c",
-  "msp.json": "5f9958a25a3aa70cd02ff35d2627499cdcc6e62bead4652bb11a6ad6e85514ab",
-  "programme.json": "3d10cc9811f79ca275795e13b4ed9ae62b6a6a25747cf3b31e9f4dc8e408fb6d"
+  "architecture.json": "a4ac14ff035f8ac5b3b51cdac76d27e784a1e6d12cc5dd09808fc98c6bed729b",
+  "artefacts.json": "76a703e70412278bd63b6532cb53e1d4cb7f203e320f8e7152c429dfbe19e709",
+  "msp.json": "a9767153d218fe5b56f4cbdd0a82ab0f96e20fa4d71e064d2607dbf184d102b1",
+  "programme.json": "96d2757f97746a281062e3cce1915e98afd638730f81d86e1ae9243c8b117c0c"
  },
  "supplementary_live_reads": null,
- "transport": "the installed design-pack-data bundle d0281e071a0f952bd9614591fa7037cedd72e26e rebuilt with main's seed ADR 0043 carry (offline from the worktree, no live HTTP read, no database URL, host name or secret recorded here): docs/design/data/snapshot.js carries generated_at 2026-12-25T18:25:06.822182+00:00 and git_sha 3d38a377cf71c0afb8c06846e83e67f083e7143f; the bundle manifest.json carries generated_at 2026-12-25T18:25:06.822182+00:00 / git_sha 3d38a377cf71c0afb8c06846e83e67f083e7143f (migration 328, research output guard publication fix; tenant nonagentic)"
+ "transport": "the live design-pack-data bundle 063767246987903d73630c34479132585f5d4c1e built read-only from the primary on 2026-12-26 (no database URL, host name or secret recorded here): docs/design/data/snapshot.js carries generated_at 2026-12-26T08:06:21.627925+00:00 and git_sha 9657884d89bd6a1acd5ec9a572afd4d056f942e8; the bundle manifest.json carries generated_at 2026-12-26T08:06:21.627925+00:00 / git_sha 9657884d89bd6a1acd5ec9a572afd4d056f942e8 (migration 289, produce qc result; tenant nonagentic)"
 }
