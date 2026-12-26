@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Inception Analysis — DESIGN-PUBLISH · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-authoring/inception-analysis/DESIGN-PUBLISH.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="inception-analysis--design-publish">Inception Analysis — DESIGN-PUBLISH</h1>
+<h2 id="current-state">Current state</h2>
+<p>The studio pack is a static offline design study: <code>docs/design/studio.html</code> with <code>studio.js</code>/<code>studio.css</code> (the S12 editors and workbenches), <code>enterprise.js</code>/<code>enterprise.css</code> (programme surfaces and sources &amp; retrieval), <code>learning.js</code> (knowledge design, scoped memory, measurement), <code>v2.js</code> (the SPEC_V2 destinations, procedure workspace, explain-context and V2 sidebar) and <code>architecture.js</code> (the System architecture page and UI map). It opens directly in a browser with no build, server or account, using local IBM Plex fonts and code-native SVG so the study has no external network dependency. The destination map separates V1-implemented surfaces (R), V2 proposed previews (P) and retained legacy studies (L); a proposed destination carries a ribbon and makes no backend call. <code>data/</code> is the live-data boundary: <code>data/snapshot.js</code> is a placeholder (<code>window.CONVEYOR_SNAPSHOT = null</code>, DESIGN mode) until <code>conveyor snapshot --out docs/design/data</code> writes the <code>design-snapshot/v1</code> payload and its raw JSON files. The pack is also served read-only at <code>conveyor.nonagentic.ai/design</code> from the app image, with an operator console on the same origin that signs in by auth-code + PKCE S256 (realm <code>conveyor</code>, public client <code>conveyor-web</code>) and calls the app's own actions.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<p>The existing pack itself: the S12 editors, the programme surfaces, the learning and workbench surfaces, the V2 destination pages and their CSS, and the architecture page's Mermaid sources with their light/dark SVG pairs. The app's existing read and write contracts: <code>GET /api/actions</code> as the manifest gate, <code>cards.create|move|comment|claim|release</code>, <code>projects.update</code>, <code>process_runs.start</code>, <code>runs.list|get|cancel</code>, <code>approvals.decide</code> and <code>documents.compose|update</code>. The snapshot generator <code>conveyor snapshot --out docs/design/data</code>, which emits <code>manifest.json</code>, <code>programme.json</code>, <code>organisation.json</code>, <code>config.json</code>, <code>work.json</code>, <code>artefacts.json</code>, <code>measure.json</code>, <code>secrets.json</code>, <code>evidence.json</code> and <code>feedback.json</code>, plus the committed issue registry <code>data/issues.json</code> from <code>scripts/fetch-issues.sh</code>. The headless-Chrome check harness (<code>check-studio.cjs</code>, <code>check-learning.cjs</code>, <code>check-v2.cjs</code>, <code>check-workbench.cjs</code>, <code>check-architecture.cjs</code>, <code>check-data.cjs</code>, <code>check-console.cjs</code>) and its Playwright-core/local-Chrome setup. The app image's web stage, which already copies <code>docs/</code> and the data directory beside the runtime files.</p>
+<h2 id="build-vs-reuse">Build vs reuse</h2>
+<p>Reuse the pack's pages, components, CSS and diagram sources; reuse the app's action registry and existing actions rather than adding a backend for the pack; reuse the snapshot generator and the check harness. Build only the delivery of the pack as a live surface: the snapshot payload and its integrity gate, the LIVE ribbon (payload hash, timestamp, git sha), the operator console's auth and write path, the <code>publish.design</code> action that builds the pack and opens a pull request against <code>docs/design/</code>, and the <code>check-console.cjs</code> gate. The public snapshot stays read-only — no accounts, no page-load calls to GitHub or the backend, structural rows only — while the console never simulates a request and never merges its own pull request. No destination with a live source may render a fixture, and no second frontend is built.</p>
+<h2 id="risks">Risks</h2>
+<ul>
+<li><strong>Fixture/live drift</strong>: a destination with no live source must keep its DESIGN ribbon. First check: <code>check-data.cjs</code> in DESIGN mode (no-op, exit 0) and with a payload (manifest schema, every file's SHA-256 and byte length, the <code>window.CONVEYOR_SNAPSHOT</code> assignment).</li>
+<li><strong>Snapshot leaks</strong>: the payload is structural rows and secret metadata only. First check: <code>check-data.cjs</code> asserts the absence of emails and credential-shaped strings.</li>
+<li><strong>Console simulation or manifest bypass</strong>: a control whose action is absent from the caller's manifest must not render. First check: <code>check-console.cjs</code> asserts zero API requests signed out, the exact signed-in intake/move/comment/claim/release requests, and rendered 401/412 rather than retried.</li>
+<li><strong>Publish round-trip</strong>: <code>publish.design</code> builds the pack and opens a pull request against <code>docs/design/</code>. First check: run the console's publish path and the pack build/check scripts on the emitted tree.</li>
+<li><strong>Offline claim breaks</strong>: an external font, script or asset makes the study depend on the network. First check: <code>check-studio.cjs</code> asserts zero external network dependencies and no failed assets.</li>
+</ul>
+<p>Sources: docs/design/STUDIO-SPEC.md (introduction, review paths, destination map, existing implementation versus proposed UI, files and boundaries, two surfaces, verification)</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-authoring/inception-analysis/DESIGN-PUBLISH.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

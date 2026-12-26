@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Phase-G compliance-review coverage — prepared evidence and decision pack (conveyor#3185) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/phase-g-compliance-coverage/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="phase-g-compliance-review-coverage--prepared-evidence-and-decision-pack-conveyor3185">Phase-G compliance-review coverage — prepared evidence and decision pack (conveyor#3185)</h1>
+<p><strong>Status: prepared, live-pending.</strong> P1 re-measured the live record <strong>read-only</strong> on 2026-12-22 (tenant <code>nonagentic</code>); P2 and P3 are prepared live-act plans only.</p>
+<ul>
+<li><strong>P1 is a read-only measurement.</strong> Only <code>SELECT</code>s ran (on the PostgreSQL 19 primary database <code>conveyor</code> via the cluster control plane); no INSERT, UPDATE, DELETE, DDL or migration ran. The measured counts below are current at 2026-12-22T10:27Z and replace the 2026-12-16 study as the working scope.</li>
+<li><strong>No live write is claimed.</strong> No architecture contract, compliance review, waiver, project meta or owner/approval/signature row was written by this pack. P2 and P3 live acts remain <code>live-pending</code> in <a href="prepared-live-acts.html"><code>prepared-live-acts.md</code></a>.</li>
+<li><strong>No owner, approver or signature row is written.</strong> The programme owner / SRO and the Architecture Board decide the distinct reviewer/approver and the disposition for each row.</li>
+<li><strong>The 2026-12-16 study is historical only, not current.</strong> The baseline in <code>governance-baseline.md</code> §7 and <code>ARCHITECTURE-VISION.md</code> §3 G-07 (173 reviews covering 51 of 151 live contracts; 100 live contracts without a review; 20 of 73 projects without a live contract) is quoted below only as the historical comparison.</li>
+<li><strong>No contract, status, review level, waiver, owner or reason is invented.</strong></li>
+<li><strong>Privacy redaction (2026-12-22).</strong> Host addresses, the operator SSH key path and node names in <code>evidence.json</code> are replaced with role aliases (the control-plane node); counts, queries, results and named rows are unchanged.</li>
+</ul>
+<p>Machine-readable evidence: <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/phase-g-compliance-coverage/evidence.json"><code>evidence.json</code></a> (all counts, the exact queries and results, and all 100 named uncovered contracts and 73 named projects without a live contract). Prepared live-act tables: <a href="prepared-live-acts.html"><code>prepared-live-acts.md</code></a>.</p>
+<h2 id="1-p1--live-measurement-2026-12-22-read-only">1. P1 — live measurement (2026-12-22, read-only)</h2>
+<p><strong>Method.</strong> Read-only <code>SELECT</code>s executed on the cluster control plane against the PostgreSQL 19 primary database <code>conveyor</code> (<code>sudo -u postgres psql -d conveyor -At -F '|' -c "&lt;sql&gt;"</code>), tenant <code>nonagentic</code> (<code>01a1cf6d-23af-7e0e-8b07-89c8f06bafb4</code>), read at 2026-12-22T10:27:11Z. The deployed conveyor image was <code>ghcr.io/nonagenticai/conveyor:latest@sha256:62c8eba5b80fd031fc17fe65f6d3aff53839da14bb5f3aa088f59287770454b5</code> (2/2 replicas). A single read-only action invocation (<code>architecture.contracts_list</code>, effect <code>read</code>) confirmed the deployed pod serves reads; every count below comes from the SELECT queries recorded verbatim in <code>evidence.json</code> <code>p1_measurement.queries</code> (Q1–Q15). No live write, migration or mutation ran.</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th style="text-align: right;">Historical 2026-12-16 study (NOT current)</th>
+<th style="text-align: right;">Current measured 2026-12-22</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Live contracts</td>
+<td style="text-align: right;">151</td>
+<td style="text-align: right;"><strong>153</strong></td>
+</tr>
+<tr>
+<td>Compliance reviews (rows)</td>
+<td style="text-align: right;">173</td>
+<td style="text-align: right;"><strong>175</strong></td>
+</tr>
+<tr>
+<td>Live contracts with a compliance review</td>
+<td style="text-align: right;">51</td>
+<td style="text-align: right;"><strong>53</strong></td>
+</tr>
+<tr>
+<td>Live contracts without a compliance review</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;"><strong>100</strong></td>
+</tr>
+<tr>
+<td>Projects</td>
+<td style="text-align: right;">73</td>
+<td style="text-align: right;"><strong>127</strong></td>
+</tr>
+<tr>
+<td>Projects with a live contract</td>
+<td style="text-align: right;">53</td>
+<td style="text-align: right;"><strong>54</strong></td>
+</tr>
+<tr>
+<td>Projects without a live contract</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;"><strong>73</strong></td>
+</tr>
+<tr>
+<td>Waivers (rows)</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;"><strong>0</strong></td>
+</tr>
+<tr>
+<td>Self-reviews (reviewed_by = requested_by)</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;"><strong>0</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The uncovered-contract count happens to be 100 again, but on a different measured base: 153 live contracts (not 151) and 53 covered (not 51), with 175 reviews (not 173). The project base moved from 73 to 127 (54 with a live contract, 73 without). No 2026-12-16 number is claimed current; every current number is backed by a recorded query and result in <code>evidence.json</code>.</p>
+<h3 id="breakdowns-measured-2026-12-22">Breakdowns (measured 2026-12-22)</h3>
+<table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Counts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Live contracts by kind</td>
+<td><code>delivery_contract</code> 54 · <code>statement_of_architecture_work</code> 53 · <code>statement_of_intent</code> 41 · <code>request_for_architecture</code> 5</td>
+</tr>
+<tr>
+<td>Uncovered live contracts by kind</td>
+<td><code>statement_of_architecture_work</code> 53 · <code>statement_of_intent</code> 41 · <code>request_for_architecture</code> 5 · <code>delivery_contract</code> 1</td>
+</tr>
+<tr>
+<td>Uncovered live contracts by phase_code</td>
+<td><code>a</code> 98 · <code>f</code> 1 · <code>h</code> 1</td>
+</tr>
+<tr>
+<td>Compliance review levels</td>
+<td><code>compliant</code> 128 · <code>consistent</code> 40 · <code>conformant</code> 4 · <code>non_conformant</code> 3</td>
+</tr>
+<tr>
+<td>Contracts by status</td>
+<td>live 153 · superseded 169 · draft 1 (total 323)</td>
+</tr>
+<tr>
+<td>Projects by status (total / with live / without live)</td>
+<td>active 81 / 45 / 36 · closed 33 / 8 / 25 · archived 9 / 0 / 9 · draft 2 / 0 / 2 · paused 2 / 1 / 1</td>
+</tr>
+<tr>
+<td>Projects by <code>meta.adm_phase</code></td>
+<td>G 55 · none 50 · A 12 · Preliminary 8 · B 1 · C 1</td>
+</tr>
+<tr>
+<td>Projects by programme</td>
+<td>conveyor buildout <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code> 80 · none 47</td>
+</tr>
+</tbody>
+</table>
+<p>The 100 uncovered live contracts span 54 distinct projects; 99 were requested by <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> and 1 by <code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code>; all 100 have a recorded <code>approved_by</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>), 0 have a recorded requester missing, and 0 are self-reviewed.</p>
+<h3 id="named-uncovered-live-contracts-100-grouped-by-project--full-rows-in-evidencejson">Named uncovered live contracts (100, grouped by project — full rows in <code>evidence.json</code>)</h3>
+<p>The evidence names every uncovered contract with its id, project id/key, kind, phase_code, title, requested_by, approved_by and created_at in <code>p1_measurement.named_uncovered_live_contracts</code>.</p>
+<ul>
+<li><strong>DESIGN-PUBLISH</strong> (3): <code>01a23cf3-caea-7b0c-b957-365c4f4fd3d6</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f92-1c67-7c9b-bb7a-bdd3c16da97d</code> (statement_of_intent, phase <code>a</code>); <code>01a23f9b-f0d8-7949-9494-33ba46b79ad1</code> (request_for_architecture, phase <code>a</code>)</li>
+<li><strong>GEMBA-WALK</strong> (3): <code>01a21bf7-f6f5-7a41-a88e-12389b89b42d</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f9c-1287-7b8d-96de-30d0d1dec72b</code> (request_for_architecture, phase <code>a</code>); <code>01a23fac-e2f6-7824-bc1a-0cd48861ed68</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>M2</strong> (1): <code>01a26100-44bd-70f7-bd43-3d1701600ed8</code> (delivery_contract, phase <code>f</code>)</li>
+<li><strong>P0</strong> (3): <code>01a23cf4-6750-7c1c-9f1e-e312f5c5b7ac</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f92-3dd3-707f-927e-4f99cc428910</code> (statement_of_intent, phase <code>a</code>); <code>01a23f9c-35cd-7740-97bd-85da39b0fb49</code> (request_for_architecture, phase <code>a</code>)</li>
+<li><strong>PLATFORM</strong> (3): <code>01a23cf5-0256-7548-88cf-6c03bdbea11c</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f92-5f6f-789a-96d0-8404d3f7a57c</code> (statement_of_intent, phase <code>a</code>); <code>01a23f9c-582b-7f49-8654-07c1f9c09a01</code> (request_for_architecture, phase <code>a</code>)</li>
+<li><strong>S00</strong> (2): <code>01a23cf5-a03d-759a-b91f-cb8bd2abf1ec</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f92-82ce-70e8-a0fb-97473969e789</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>S01</strong> (2): <code>01a23cf6-78c8-737e-978d-f8504937ee40</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f91-c19f-7a69-89b2-a7c098ec2cd7</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>S02</strong> (2): <code>01a23cf7-1477-7d3f-a639-e666accc6ee6</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f92-a685-77f9-916b-ffe7399b2a51</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>S03</strong> (2): <code>01a23cf7-af02-707d-a640-03a588d3e851</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f92-c9de-735b-bf88-a78d55b2ccb4</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>S04</strong> (2): <code>01a23cf8-4f47-7b2e-843b-f3d3a9387052</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f92-ec7e-782e-9536-c9e6ebf18c2c</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>S05</strong> (2): <code>01a23cf8-f019-754c-8c33-d470ffab35cb</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f93-0daa-7c78-a4c3-cbf4c569c5e3</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>S06</strong> (2): <code>01a23cf9-8be4-75d1-a738-a3c29038b0ca</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f93-2fea-7f71-ad44-9d9bba6fe912</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>S06b</strong> (2): <code>01a23cfa-39c3-7f48-a7ad-e7c4239b80a9</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f93-5209-760c-a9a7-04b4af3a465e</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>S06c</strong> (2): <code>01a23cfb-0962-7ba1-8cb1-68d5dc5e236d</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f93-7483-79ff-9793-b057b57554bc</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>S06d</strong> (2): <code>01a23cfb-adf3-7893-9654-a4793b52fa33</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f93-97db-76c6-bf6c-17e8165ac0c8</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>S07</strong> (2): <code>01a23cfc-4465-7877-b5aa-12a0d50b8ae7</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f93-b9bb-7ed5-9416-38264ba86384</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>S08</strong> (2): <code>01a23cfc-dbe8-715f-a5a4-5542b4190f49</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f93-da5c-7917-b942-bba28d3bbfb3</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>S09</strong> (2): <code>01a23cfd-7779-7126-984f-67a959c17105</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f93-fcd6-7bb3-8c27-e48942b63c77</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>S10</strong> (2): <code>01a23cfe-150f-732c-8205-c21c9478ed9a</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f94-1eb2-73d2-8cdf-d0089b6d3462</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>S11</strong> (2): <code>01a23cfe-ac60-7dd3-afd2-5f75864eb34e</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f94-40ff-76e2-b679-f5f3f90d6d20</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>S12</strong> (1): <code>01a23cff-483b-769c-b08c-2897a1a6ffae</code> (statement_of_architecture_work, phase <code>a</code>)</li>
+<li><strong>S13</strong> (2): <code>01a23d00-7483-723e-873b-50fe0c861326</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f94-64f6-7a30-b941-ce3b56db47ac</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>S14</strong> (1): <code>01a23d01-0c68-7c8a-a338-86abf9828fbe</code> (statement_of_architecture_work, phase <code>a</code>)</li>
+<li><strong>S15</strong> (2): <code>01a23d01-a682-7bd4-885f-b497e50ffb15</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f94-86ab-7db5-9744-417db7c75c0b</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>S16</strong> (2): <code>01a23d02-3e5c-7827-9923-3af83d87f2c1</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f94-aa79-7b0c-80ba-1585d8e96750</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>S17</strong> (2): <code>01a23d02-d4c0-77a1-8c90-c06d4c49530b</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f94-cbc7-7b0a-91c5-0e8c31ec4926</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>S18</strong> (1): <code>01a23d03-7478-7739-b63d-a20ed78f7db4</code> (statement_of_architecture_work, phase <code>a</code>)</li>
+<li><strong>S19</strong> (2): <code>01a23d04-14bb-7770-9346-b8dd7e7fe874</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f94-ef4c-7c60-9b93-09d1e5796a5d</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>S20</strong> (1): <code>01a23d04-aeaa-7e61-ab5f-3e1630237aca</code> (statement_of_architecture_work, phase <code>a</code>)</li>
+<li><strong>S21</strong> (1): <code>01a23d05-48e6-7001-bfc1-a32c176646eb</code> (statement_of_architecture_work, phase <code>a</code>)</li>
+<li><strong>SPEC-V2</strong> (3): <code>01a23d05-e2bc-7f13-b1b3-d0aac24f9903</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f95-1228-777f-a3c7-34a29fe1aae6</code> (statement_of_intent, phase <code>a</code>); <code>01a23f9c-79ec-72e5-9f4a-18f249e2d8b6</code> (request_for_architecture, phase <code>a</code>)</li>
+<li><strong>T0</strong> (2): <code>01a23d06-7e49-7ee0-9b10-e2283af0f106</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f95-33fe-7fad-81fe-a864c8256aae</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>T1</strong> (2): <code>01a23ac1-3973-7b09-961e-0acb53a86e47</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f95-56ae-7ea5-86ef-9c41f936b130</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>T10</strong> (2): <code>01a23ac4-7142-71e8-a5d1-8220d43b757a</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f95-7848-7f71-8e17-6b6fb89f8c09</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>T11</strong> (2): <code>01a23ac4-a7f1-7c89-a2da-3c766ad98b7e</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f95-9aec-7b9f-a5a5-cbaec13073ac</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>T12</strong> (1): <code>01a23ac7-4d8b-7b79-982c-45cdc478bd95</code> (statement_of_architecture_work, phase <code>a</code>)</li>
+<li><strong>T13</strong> (2): <code>01a22320-e5d3-7e0e-a975-56917c1f7ba6</code> (statement_of_intent, phase <code>h</code>); <code>01a23ac5-23eb-7fda-a65b-0a32e8b9c57e</code> (statement_of_architecture_work, phase <code>a</code>)</li>
+<li><strong>T14</strong> (2): <code>01a23ac5-5a4f-76ce-a3b7-444b6ec94268</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f95-be06-7c0f-bbdf-c491e2307471</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>T15</strong> (1): <code>01a23ac5-d458-763b-8c50-5094d0e3d068</code> (statement_of_architecture_work, phase <code>a</code>)</li>
+<li><strong>T16</strong> (2): <code>01a23ac6-5199-70ed-9a53-7dcf261165aa</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f95-df94-7641-941a-aa778a552fe8</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>T17</strong> (2): <code>01a23ac6-ce65-7ad2-9531-f21d3caf8390</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f95-ff9f-7023-957e-0be810737f0e</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>T18</strong> (2): <code>01a23d07-1bb2-75b7-80d2-baa21214b0b0</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f96-1f16-7c21-a69c-1d6228f57280</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>T19</strong> (2): <code>01a23d07-b22f-7b87-8622-80299c6f4c8c</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f96-41b6-712d-a367-7f5503e57718</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>T19F</strong> (2): <code>01a23d08-9287-7d14-a939-e97f9638d745</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f96-6499-7e59-ab04-b215131dedb8</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>T2</strong> (2): <code>01a23ac1-e3ff-73d2-9cac-04a95a0d60dc</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f96-86f6-77cc-a589-8dc6afc9525d</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>T20</strong> (1): <code>01a25037-4b8c-7bbf-894f-a9a2f92bd3e3</code> (statement_of_architecture_work, phase <code>a</code>)</li>
+<li><strong>T3</strong> (2): <code>01a23ac2-1737-7367-a05b-fffe9a42914f</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f96-a892-7dbd-ad37-7e342ee1e5f6</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>T4</strong> (2): <code>01a23ac2-4c2b-7310-a9ca-a1017842e78f</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f96-cb00-7fec-9db4-60f72020c2d4</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>T5</strong> (1): <code>01a23ac2-8314-742e-bbdf-d53c45a76ceb</code> (statement_of_architecture_work, phase <code>a</code>)</li>
+<li><strong>T6</strong> (1): <code>01a23ac2-fdc6-77ed-aeff-174b6f7f7b79</code> (statement_of_architecture_work, phase <code>a</code>)</li>
+<li><strong>T7</strong> (2): <code>01a23ac3-799a-75d9-908d-20a02759e99d</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f96-edfa-76e4-81e1-ac86663cb848</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>T8</strong> (1): <code>01a23ac3-f56d-7453-bf25-812875e3a7c2</code> (statement_of_architecture_work, phase <code>a</code>)</li>
+<li><strong>T9</strong> (2): <code>01a23ac8-f466-7c91-8880-dcf54d7fde9c</code> (statement_of_architecture_work, phase <code>a</code>); <code>01a23f97-0fd8-7728-90b7-d8654089a521</code> (statement_of_intent, phase <code>a</code>)</li>
+<li><strong>m5t</strong> (1): <code>01a25012-a693-774d-b5e4-13c7921f1ce0</code> (statement_of_architecture_work, phase <code>a</code>)</li>
+</ul>
+<h3 id="named-projects-without-a-live-contract-73--full-rows-in-evidencejson">Named projects without a live contract (73 — full rows in <code>evidence.json</code>)</h3>
+<p>The evidence names every project with its id, key, name, status, adm_phase, tranche, programme_id and project_type_code in <code>p1_measurement.named_projects_without_live_contract</code>. The planned P3 path for each is in §3 and <code>prepared-live-acts.md</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Project key</th>
+<th>Status</th>
+<th>adm_phase</th>
+<th>P3 plan path</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>| <code>160-P3-PROOF-TENANT-INFERENCE-EN</code> | closed | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>2011-MODEL-ARTEFACTS-A-PLACED-VI</code> | active | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>2012-THE-STALE-ENTITLEMENT-REFUS</code> | active | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>2013-THE-RESEARCHER-TOOL-SCHEMAS</code> | active | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>2014-APPROVED-UML-CLASS-AND-SEQU</code> | active | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>A1</code> | closed | G | <code>record_explicit_reason_no_live_contract_required</code> | | <code>A5-ENGINE-PROOF-2026-11-19</code> | closed | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>A5-ENGINE-PROOF-2026-11-19B</code> | closed | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>A5-ENGINE-PROOF-2026-11-19C</code> | closed | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>A5-ENGINE-PROOF-2026-11-19D</code> | closed | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>A5-THROWAWAY-ENGINE-PROOF-2026-1</code> | closed | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>AAA-DEPLOYED-PROOF-1795025388213</code> | archived | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>AAA-DEPLOYED-PROOF-1795025418946</code> | archived | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>AAA-DEPLOYED-PROOF-1795025524027</code> | archived | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>AAA-DEPLOYED-PROOF-1795025663574</code> | archived | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>AAA-SELF-GATE-LIVE-1795034606734</code> | archived | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>AAA-SELF-GATE-LIVE-1795035936153</code> | archived | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>AAA-SELF-GATE-LIVE-1795036000652</code> | archived | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>AAA-UI-DEBUG-1795073773480</code> | closed | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>AAA-UI-PROOF-285-2026-11-19T07-3</code> | closed | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>AAA-UI-PROOF-285-2026-11-19T07-3-2</code> | active | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>AAA-UI-PROOF-285-2026-11-19T07-4</code> | active | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>ARCH-BIZ</code> | active | B | <code>record_explicit_reason_no_live_contract_required</code> | | <code>ARCH-DATA</code> | active | C | <code>record_explicit_reason_no_live_contract_required</code> | | <code>ARCH-MODEL</code> | active | A | <code>request_and_approve_contract</code> | | <code>ARCH-PRELIM</code> | active | Preliminary | <code>record_explicit_reason_no_live_contract_required</code> | | <code>ARCH-PRINCIPLES</code> | active | Preliminary | <code>record_explicit_reason_no_live_contract_required</code> | | <code>ASSET</code> | active | G | <code>request_and_approve_contract</code> | | <code>BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING</code> | active | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>BLOG-PROGRAMME</code> | draft | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>C1</code> | active | G | <code>request_and_approve_contract</code> | | <code>C2</code> | active | G | <code>request_and_approve_contract</code> | | <code>CODING-DRILL</code> | active | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>CONTENT</code> | active | A | <code>request_and_approve_contract</code> | | <code>CONVEYOR-1921-SRE-GRANT-PROBE</code> | closed | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>CONVEYOR-837-ENGINE-DERIVED-UNIT</code> | active | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>ENGINE-PROOF-20261117</code> | closed | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>ENGINE-PROOF-20261118</code> | closed | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>M0</code> | active | Preliminary | <code>record_explicit_reason_no_live_contract_required</code> | | <code>M1</code> | closed | A | <code>record_explicit_reason_no_live_contract_required</code> | | <code>M3</code> | active | A | <code>request_and_approve_contract</code> | | <code>M4</code> | active | A | <code>request_and_approve_contract</code> | | <code>M5A</code> | active | A | <code>request_and_approve_contract</code> | | <code>M5B</code> | active | A | <code>request_and_approve_contract</code> | | <code>M5C</code> | active | A | <code>request_and_approve_contract</code> | | <code>M5T</code> | active | G | <code>request_and_approve_contract</code> | | <code>M5V</code> | active | G | <code>request_and_approve_contract</code> | | <code>M5V-VIDEO-EDITING-STUDIO-MULTI-T</code> | active | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>M6</code> | paused | A | <code>request_and_approve_contract</code> | | <code>M7</code> | draft | G | <code>request_and_approve_contract</code> | | <code>M8</code> | active | A | <code>request_and_approve_contract</code> | | <code>OPS171PROOF</code> | closed | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>PROBE-IT-1795073694758</code> | closed | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>PROBE-IT-1795073714699</code> | closed | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>S06a</code> | archived | G | <code>record_explicit_reason_no_live_contract_required</code> | | <code>SKILL-PROOF-20261116</code> | closed | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>SOP-PROOF-20261117</code> | closed | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>SOP-PROOF2-20261117</code> | closed | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>SOP-PROOF3-20261117</code> | closed | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>SOP-PROOF4-20261117</code> | closed | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>SOP-PROOF5-20261117</code> | closed | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>SOP-PROOF6-20261117</code> | closed | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>T14-PROOF</code> | active | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>T6-PRODUCTION-DEPLOY-DRILL-3136</code> | active | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>T6-PRODUCTION-ROLLBACK-DRILL-313</code> | active | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>T9-ART-13-LIVE-PROOF-20261210T20</code> | archived | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>U2PROOF</code> | closed | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>UI-PROOF-2026-11-19T07-34-179507</code> | closed | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>W1</code> | active | A | <code>request_and_approve_contract</code> | | <code>WEBSITE-PROSPECTS</code> | active | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>benchmark-01a24c7d-3f5a-791f-85f5-f3bf78dc3c43</code> | active | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>benchmark-01a24cd5-36a4-7a84-a63e-83c40442927f</code> | active | — | <code>record_explicit_reason_no_live_contract_required</code> | | <code>dev-1565</code> | active | — | <code>record_explicit_reason_no_live_contract_required</code> |</p>
+<h2 id="2-p2--prepared-reviewdisposition-plan-live-pending">2. P2 — prepared review/disposition plan (live-pending)</h2>
+<p><strong>Scope.</strong> All 100 live contracts measured without a compliance review. Each needs a compliance review recorded through <code>architecture.reviews_record</code> by an actor other than the contract's requester, or an owned disposition (waiver or closed/superseded with a recorded reason). <strong>No live action has been invoked; no live-write claim is made.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Existing action</th>
+<th>Source</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>architecture.reviews_record</code></td>
+<td><code>crates/actions/src/architecture.rs:2487</code></td>
+<td>One compliance level (<code>irrelevant</code>/<code>consistent</code>/<code>compliant</code>/<code>conformant</code>/<code>fully_conformant</code>/<code>non_conformant</code>) and evidence, <code>delegation_ref</code> required. <code>reviewed_by = acting actor</code>. <strong>Refuses <code>409 requester_is_reviewer</code> when the actor is the contract's requester</strong> (<code>:2507-2516</code>): the reviewer must be distinct from <code>contract.requested_by</code>.</td>
+</tr>
+<tr>
+<td><code>architecture.reviews_waive</code></td>
+<td><code>crates/actions/src/architecture.rs:2906</code></td>
+<td>Waiver attaches to an existing compliance review (<code>review_id</code>), so the waiver path starts with a recorded review. Requires accepting <strong>owner</strong> (<code>owner_user_id</code>), <strong>reason</strong>, and <strong>reassessment / review date</strong> (<code>reassessment_at</code>), plus cost/risk. Refuses <code>requester_is_waiver_owner</code> (<code>:2935</code>) and <code>reviewer_is_waiver_owner</code> (<code>:2942</code>); the accepting owner must differ from the reviewer (may be the requester). A high or unrecognised risk requires an approved <code>architecture_board</code> decision about the review (<code>board_approval_required</code>).</td>
+</tr>
+<tr>
+<td><code>architecture.contracts_supersede</code></td>
+<td><code>crates/actions/src/architecture.rs:2269</code></td>
+<td>Moves a live or draft contract to <code>superseded</code>; its input (<code>ContractIdIn</code>, <code>:2069</code>) is only the contract <code>id</code> and carries no reason field. A closed/superseded disposition requires a <strong>recorded reason</strong>; <code>architecture_contract.terminal_reason</code> has no registered writer action (<code>BL-P2-1</code>), so the reason must be carried on a successor contract request (<code>supersedes_id</code>) or a Board-recorded disposition <strong>before</strong> superseding.</td>
+</tr>
+<tr>
+<td><code>architecture.reviews_list</code> / <code>architecture.waivers_list</code> / <code>architecture.contracts_list</code></td>
+<td><code>:2457</code> / <code>:2707</code> / <code>:2107</code></td>
+<td>Read-back after each act.</td>
+</tr>
+</tbody>
+</table>
+<p>The P2 plan covers every one of the 100 uncovered contracts (per-row requester and distinct-actor rule in <code>evidence.json</code> <code>p2_review_disposition_plan.coverage.rows</code>); no live row is written. Refusal codes and the ordered act steps are in <code>prepared-live-acts.md</code>.</p>
+<h2 id="3-p3--prepared-project-contract-gap-plan-live-pending">3. P3 — prepared project contract-gap plan (live-pending)</h2>
+<p><strong>Scope.</strong> All 73 projects measured without a live contract. Each either has the contract its ADM phase requires requested and approved through the contract chain, or records an explicit reason that no live contract is required. <strong>No contract, project status, contract id or approval is invented; no live write is claimed.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Existing action</th>
+<th>Source</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>architecture.contracts_request</code></td>
+<td><code>crates/actions/src/architecture.rs:2018</code></td>
+<td>Request a draft contract: <code>project_id</code>, <code>kind</code>, <code>phase_code</code>, <code>title</code>, <code>purpose</code>, <code>scope</code>, <code>review_date</code>, optional <code>body</code> (<code>body.enacting_actions</code> non-empty at approval) and <code>supersedes_id</code>; <code>requested_by = acting actor</code>.</td>
+</tr>
+<tr>
+<td><code>architecture.contracts_approve</code></td>
+<td><code>crates/actions/src/architecture.rs:2146</code></td>
+<td>Approve a draft live by an actor <strong>other than its requester</strong> (<code>409 requester_is_approver</code>, <code>:2173</code>), with <code>delegation_ref</code>; a delivery contract (or legacy no-requester row) requires an approved <code>architecture_board</code> decision about this contract (<code>409 board_approval_required</code>, <code>:2187</code>).</td>
+</tr>
+<tr>
+<td><code>architecture.board_decide</code></td>
+<td><code>crates/actions/src/architecture.rs:3265</code></td>
+<td>The Board decision on <code>subject_kind='contract'</code> (approved, about this contract, citing the same <code>delegation_ref</code>).</td>
+</tr>
+<tr>
+<td><code>projects.update</code> (explicit-reason path)</td>
+<td><code>crates/actions/src/board/projects.rs:1929</code></td>
+<td>Records the explicit reason no live contract is required in project meta key <code>architecture_contract_disposition</code> (<code>required: false</code>, <code>reason</code>, <code>recorded_by</code>, <code>recorded_at</code>). <code>projects.update</code> merges non-protected meta keys; this key is not in <code>PROGRAMME_META_KEYS</code> or <code>START_META_KEYS</code>. No contract or status is invented.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Contract kind by ADM phase (live <code>adm_profile</code> <code>conveyor-software-delivery</code> v3).</strong> <code>a → statement_of_architecture_work</code>, <code>f → delivery_contract</code>, <code>g → statement_of_intent</code>, <code>h → request_for_architecture</code> (Q13; <code>governance-baseline.md:188-190</code>). The Phase-G gate also requires a live <code>delivery_contract</code>, its one compliance review (and an active waiver when the level is <code>non_conformant</code>/<code>irrelevant</code>), and a live <code>statement_of_intent</code> (<code>crates/store/src/architecture.rs:4478-4535</code> — <code>evaluate_design_gate_g</code>; <code>evaluate_phase_gate</code> follows at <code>:4542</code>).</p>
+<p><strong>Prepared split of the 73 projects:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Plan path</th>
+<th style="text-align: right;">Count</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>request_and_approve_contract</code></td>
+<td style="text-align: right;">16</td>
+<td>Phase mapped: 10 phase-A projects (SoAW) and 6 phase-G projects (live <code>delivery_contract</code> + <code>statement_of_intent</code>), requested and approved through <code>architecture.contracts_request</code> / <code>contracts_approve</code> with a distinct approver and Board decision where required.</td>
+</tr>
+<tr>
+<td><code>record_explicit_reason_no_live_contract_required</code></td>
+<td style="text-align: right;">57</td>
+<td>Closed/archived projects (34), active projects whose recorded <code>adm_phase</code> is not mapped to a contract kind (5: B, C and three Preliminary), <strong>17 active projects whose <code>adm_phase</code> is null</strong>, and 1 draft project whose <code>adm_phase</code> is null. A null <code>adm_phase</code> is a measurement gap, not evidence that no contract is required: the owner records the ADM phase or an explicit reason through <code>projects.update</code> meta <code>architecture_contract_disposition</code> (prepared-pending). No contract is invented.</td>
+</tr>
+</tbody>
+</table>
+<p>All 73 rows (status, adm_phase, required contract kinds, prepared reason) are in <code>evidence.json</code> <code>p3_project_contract_plan.coverage.rows</code> and named in <code>prepared-live-acts.md</code>.</p>
+<h2 id="4-live-pending-items-and-blockers">4. Live-pending items and blockers</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Blocker / open item</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BL-P2-1</code></td>
+<td><code>architecture_contract.terminal_reason</code> has no registered writer action; a superseded/closed disposition reason must ride on a successor contract request (<code>supersedes_id</code>) or a Board-recorded disposition before <code>architecture.contracts_supersede</code>.</td>
+</tr>
+<tr>
+<td><code>BL-P2-2</code></td>
+<td>A waiver attaches to a compliance review (<code>review_id</code>); the waiver path therefore starts with <code>architecture.reviews_record</code>, then <code>architecture.reviews_waive</code>. High/unknown risk needs an approved Board decision about the review.</td>
+</tr>
+<tr>
+<td><code>BL-P2-3</code></td>
+<td>The distinct reviewer/approver account is open question #1 of #3185 (SRO/programme board to designate via the sanctioned gate path). No session self-reviews or invents an approver.</td>
+</tr>
+<tr>
+<td><code>BL-P3-1</code></td>
+<td>No dedicated action records a project-level "no live contract required" reason; the prepared path uses <code>projects.update</code> meta key <code>architecture_contract_disposition</code>. Reason text is prepared-pending, recorded live by the authorised actor, never invented.</td>
+</tr>
+<tr>
+<td><code>BL-P3-2</code></td>
+<td>Approving a delivery contract requires an approved <code>architecture_board</code> decision citing the same <code>delegation_ref</code> and an approver distinct from the requester; the distinct approver is open question #1 of #3185.</td>
+</tr>
+<tr>
+<td><code>BL-P3-3</code></td>
+<td>Phase-G projects in the gap require both a live <code>delivery_contract</code> (and its compliance review) and a live <code>statement_of_intent</code> per <code>evaluate_design_gate_g</code>; contract body must declare non-empty <code>enacting_actions</code>.</td>
+</tr>
+<tr>
+<td><code>BL-P3-4</code></td>
+<td>17 active projects without a live contract have <code>meta.adm_phase</code> null (50 projects overall have no <code>adm_phase</code>): the phase mapping cannot be applied, so the owner must record the ADM phase or an explicit reason — an absent phase is not evidence no contract is required.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="verify-harness">Verify (harness)</h2>
+<p>Static/offline harness: <code>bash scripts/ci/tests/phase_g_compliance_coverage.sh</code> (scenarios <code>PT2GOV.1</code> P1 live measurement, <code>PT2GOV.2</code> P2 review/waiver disposition plan, <code>PT2GOV.3</code> P3 project contract-gap plan + negative fixtures). No live write is performed by the harness; the prepared live acts remain live-pending.</p>
+<h2 id="files">Files</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>README.md</code></td>
+<td>This pack: P1 measured counts, P2/P3 prepared plans, blockers.</td>
+</tr>
+<tr>
+<td><code>evidence.json</code></td>
+<td>Machine-readable: P1 counts, exact queries/resources, all 100 named uncovered contracts, all 73 named projects without a live contract, P2/P3 plan rows, action citations, refusal rules, blockers.</td>
+</tr>
+<tr>
+<td><code>prepared-live-acts.md</code></td>
+<td>The prepared live-act list for P2 and P3, marked live-pending; no live act performed.</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-buildout/phase-g-compliance-coverage/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

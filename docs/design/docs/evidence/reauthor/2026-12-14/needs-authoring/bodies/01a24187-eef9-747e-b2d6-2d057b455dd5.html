@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Compliance review — S02 · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a24187-eef9-747e-b2d6-2d057b455dd5.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="compliance-review--s02">Compliance review — S02</h1>
+<h2 id="relationship">Relationship</h2>
+<p><code>compliant</code>. Review <code>01a1ff87-19a4-783f-85c5-033d5f38cedf</code> (reviewed 2026-11-21T19:13:26.122519+00:00) records the Phase-G relationship of S02's delivery to its governing contract <code>01a1ff85-bda3-7671-a5b1-42eae3b0e6ee</code>. The relationship recorded here is the Phase-G link between this unit's delivery and the governing contract named above; this retrospective document restates that link for the published record and leaves the review level and every identifier it cites unchanged.</p>
+<h2 id="findings">Findings</h2>
+<p>Recorded retrospectively on 2026-11-21 under delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. Level compliant: S02's Statement of Architecture Work, delivery contract and A–D artefacts are recorded against the delivered tree (migrations/0001_platform.sql; crates/store, crates/auth, crates/api; compose.yaml). The S2 gate's two-tenant isolation and login proofs are carried by apps/server/tests/rls.rs and the dev principal path; the append-only audit, fail-closed licence, SSE replay and SIGKILL/lease-reclaim proofs are carried by the named tests and modules. The long-job lease/recovery proof under two concurrent workers was outstanding: issue #2 named a test that did not exist on main or the branch. This batch lands apps/server/tests/jobs_lease_two_workers.rs at d367a4a9; two real <code>conveyor worker</code> children poll the same tenant while a stub holds one licence.sync handler for four leases, and P2.1–P2.3 are asserted from the row and the stub counter (attempts stays 1, the handler runs once, the finish is succeeded and the lease is cleared). Local run: <code>nextest run -p conveyor-server --test jobs_lease_two_workers</code> -&gt; PASS (11.878 s); preflight 44938697512 (success). The acceptance is met Taken together, these findings set the level recorded in the Decision section. Each finding is preserved as the review row carries it, with the code or note where one is recorded; this document adds no finding and accepts no deviation beyond what the row states, and the named files, tests and identifiers remain the evidence the review relies on.</p>
+<h2 id="waivers">Waivers</h2>
+<p>None recorded: the tenant's architecture waivers are empty for this project. No architecture waiver is recorded for this project: the tenant's architecture.waivers set is empty. No clause of the governing contract has been waived and no deviation has been accepted by waiver, so each finding listed above stands as recorded and the review level rests on the evidence and delegation the findings name. Any later acceptance of a deviation would need its own waiver row and cannot be read into this review.</p>
+<h2 id="decision">Decision</h2>
+<p><code>compliant</code>, recorded on the review row <code>01a1ff87-19a4-783f-85c5-033d5f38cedf</code>. The decision stands exactly as recorded on the review row <code>01a1ff87-19a4-783f-85c5-033d5f38cedf</code>: this document repeats the review's own level and neither raises nor lowers it. No waiver was needed to reach the level and no deviation was accepted in place of a clause; where a finding records a deviation, that deviation remains visible in the Findings section above and is not cured by this publication.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a24187-eef9-747e-b2d6-2d057b455dd5.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

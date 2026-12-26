@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-44 — Channels and agent capability · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-44-channels-and-agent-capability.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-44--channels-and-agent-capability">AS-44 — Channels and agent capability</h1>
+<p>Layer: application · Capability: <strong>C-17</strong> Agent integration · Business service: <strong>BS-17</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.4, §6.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>channels.kinds</code></td>
+<td>the channel-kind catalogue with config schemas and identity mode</td>
+</tr>
+<tr>
+<td><code>channels.bind</code>, <code>channels.unbind</code>, <code>channels.get</code>, <code>channels.list</code></td>
+<td>channel bindings whose config names sealed secrets</td>
+</tr>
+<tr>
+<td><code>channels.test</code></td>
+<td>queue a test delivery through a binding</td>
+</tr>
+<tr>
+<td><code>channels.policy_get</code>, <code>channels.policy_set</code>, <code>channels.policy_reset</code></td>
+<td>the per-kind action grant matrix and its human-sign-off floor</td>
+</tr>
+<tr>
+<td><code>capability_agents.create</code>, <code>capability_agents.get</code>, <code>capability_agents.list</code>, <code>capability_agents.update</code>, <code>capability_agents.usage</code></td>
+<td>capability agents, their bounded spec and their usage report</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As the <strong>agent integration owner (A1)</strong>, I want <strong>channels whose inbound commands act as the mapped human principal under a per-kind grant matrix, and capability agents bound to a capability spec with an If-Match update</strong>, so that <strong>an external conversation or agent can invoke governed actions without bypassing identity, tenant scope or the human sign-off floor</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Channels and agent capability
+  # source: capability-model.md §5.4 (AS-44); action families channels.*, capability_agents.*
+
+  @verify=svc-44.1
+  Scenario: a channel binding refuses a missing secret and a test queues one delivery
+    Given a tenant admin in a tenant scope
+    When channels.kinds is invoked and channels.bind names a secret the tenant does not hold
+    Then the kinds catalogue lists telegram, webhook, web and mcp with config schemas
+    And the bind is refused with a 422 before a binding exists
+    And a bound connector projects its url and identity and channels.test queues one delivery
+
+  @verify=svc-44.2
+  Scenario: an inbound reply is the mapped principal&#39;s decision, not the connector&#39;s
+    Given a channel binding with a sender map and a pending approval
+    When the connector callback receives an approve command from the mapped sender
+    Then one approval decision row is written for the mapped tenant principal with the transport and sender recorded
+    And an unmapped or revoked sender writes no decision
+    And a replay of the same update decides once
+
+  @verify=svc-44.3
+  Scenario: the channel policy matrix never grants eval sign-off and refuses a direct write
+    Given the tenant channel policy matrix
+    When channels.policy_set is invoked to allow eval_signoffs.decide
+    Then the matrix reports it not grantable with denial human sign-off
+    And the write is refused with a 422
+    And a member is refused with a 403 reading the matrix
+
+  @verify=svc-44.4
+  Scenario: a capability agent is created only within its spec and updated behind If-Match
+    Given a capability in a tenant scope
+    When capability_agents.create is invoked with an over-ceiling field
+    Then the create is refused with a 422 naming the field
+    And capability_agents.update is a patch behind If-Match, refusing a stale precondition with a 412</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-44.1</code></td>
+<td><code>cargo test -p conveyor-api --test integration channel_policy</code></td>
+</tr>
+<tr>
+<td><code>svc-44.2</code></td>
+<td><code>cargo test -p conveyor-api --test integration channel_inbound</code></td>
+</tr>
+<tr>
+<td><code>svc-44.3</code></td>
+<td><code>cargo test -p conveyor-api --test integration channel_policy</code></td>
+</tr>
+<tr>
+<td><code>svc-44.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration capability</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>channel bindings, the policy matrix and capability agent rows are owned here; an inbound reply reuses <code>approvals.decide</code> and the action registry without editing them</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (typed channels and capability-scoped agents) is fixed; per-kind config fields settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-17 and BS-17; the channel path carries approvals through the mapped human identity and keeps the eval human-sign-off floor</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>all <code>channels.*</code> (9) and <code>capability_agents.*</code> (5) actions are in <code>actions.json</code>; <code>channel_policy</code>, <code>channel_inbound</code>, <code>capability</code> and <code>capability_agents_usage</code> test modules already exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>two action families in one capability slice, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios, each with an existing command</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-44.1</code></td>
+<td>kinds catalogue with schemas; missing-secret bind 422; bound connector projects url/identity and test queues one delivery</td>
+<td><code>cargo test -p conveyor-api --test integration channel_policy</code></td>
+</tr>
+<tr>
+<td><code>svc-44.2</code></td>
+<td>one decision row attributed to the mapped principal with transport/sender; unmapped or revoked sender writes none; replay idempotent</td>
+<td><code>cargo test -p conveyor-api --test integration channel_inbound</code></td>
+</tr>
+<tr>
+<td><code>svc-44.3</code></td>
+<td><code>eval_signoffs.decide</code> not grantable (human sign-off); <code>channels.policy_set</code> 422; member 403</td>
+<td><code>cargo test -p conveyor-api --test integration channel_policy</code></td>
+</tr>
+<tr>
+<td><code>svc-44.4</code></td>
+<td>422 naming the over-ceiling field; patch update behind If-Match, stale 412</td>
+<td><code>cargo test -p conveyor-actions --test integration capability</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-2</strong> (typed actions only; the inbound reply runs <code>approvals.decide</code>), <strong>INV-SVC-3</strong> (tenant scope) and <strong>INV-SVC-7</strong> (the executor never approves its own work; <code>eval_signoffs.decide</code> stays a human floor). Source refs: <code>capability-model.md</code> §5.4 and §6; <code>service-catalogue.md</code> §3.2 row AS-44; <code>docs/design/data/actions.json</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-44-channels-and-agent-capability.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

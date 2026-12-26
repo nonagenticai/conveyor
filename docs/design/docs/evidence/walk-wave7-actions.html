@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Wave 7 — the plan and portfolio floors act on their records — unit #2395 evidence · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-wave7-actions.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="wave-7--the-plan-and-portfolio-floors-act-on-their-records--unit-2395-evidence">Wave 7 — the plan and portfolio floors act on their records — unit #2395 evidence</h1>
+<p>Head of record: <code>issue/2395-wave7-actions@c475fc32b2</code>. Baseline <code>origin/main@a3f14b9403</code> (merge-base). Scenario ids <code>W7.1</code>–<code>W7.5</code> in the unit issue. Parity: <code>apps/walk/src/destinations/{portfolio,plan,decisions,v1/cockpit}.js</code>.</p>
+<h2 id="the-gap-measured">The gap, measured</h2>
+<p>The portfolio, plan, board list and card routes carried no action surface: a portfolio or programme could not be created or edited, a project could not take a baseline, register or WBS item, and a card's runs and approvals could only be operated from the console. The board lane surface (<code>/board/:board_id</code>, 15 row actions with pickers and nested lists) stays deferred as filed.</p>
+<h2 id="the-change">The change</h2>
+<ul>
+<li><strong><code>data/screens.json</code></strong> — <code>/</code> and <code>/portfolio</code>: <code>programmes.create</code>, <code>portfolios.create</code> and the <code>programmes.update</code> row action on <code>programmes.list</code> (If-Match from the row's <code>version</code>; prefills <code>name</code>/<code>status</code>). <code>/boards</code>: <code>projects.create</code>. <code>/plan</code>: the projects read opens <code>/projects/:project_id</code> by <code>row_route</code>; that route carries <code>changes.request</code>, <code>wbs.create</code>, <code>registers.create</code> and <code>baselines.take</code>, prefilled with <code>$project_id</code>. <code>/card/:card_id</code>: <code>cards.update</code> (If-Match <code>card.version</code>, <code>id</code>/<code>name</code> from the card read), <code>cards.release</code>, <code>cards.claim</code> (If-Match <code>card.version</code>), <code>runs.create</code>; row actions <code>runs.start</code> on <code>runs.list</code> and <code>approvals.decide</code> on <code>approvals.list</code> (field <code>id</code> → key <code>approval_id</code>). The card read's columns address <code>card.*</code> (the literal GET answers <code>CardView{card,…}</code>), with <code>status</code> corrected to the real <code>Lane</code> field <code>list_id</code>.</li>
+<li><strong><code>destinations/screens.rs</code> <code>row_value</code></strong> — an <code>if_match_key</code> resolves dotted keys (<code>card.version</code>) the way a column key does; used by <code>resolve_if_match</code> and <code>row_action_open</code>.</li>
+<li><strong><code>destinations/state.rs</code> <code>action_submit</code></strong> — only a destructive action's <code>approval_id</code> is the gate field: stripped from the input and sent top-level. A non-destructive action's <code>approval_id</code> is an input field of its own (<code>approvals.decide</code> names the approval it decides).</li>
+<li><strong><code>tests/wave7_catalog.rs</code></strong> — two tests pinning the surfaces (W7.1).</li>
+<li><strong><code>e2e/wave7.spec.ts</code></strong> — W7.2–W7.5; the interaction regex includes <code>wave7</code>.</li>
+</ul>
+<h2 id="verification">Verification</h2>
+<p>Head measured: <code>c475fc32b2</code>. Run <a href="https://github.com/nonagenticai/conveyor/actions/runs/49389451186">49389451186</a> (<code>bevy.yml</code>, <code>e2e_profile=full</code>, <code>e2e_project=interaction</code>, <code>e2e_grep=@verify=W7</code>): <strong>native success (71 s) · wasm success (6.6 m) · e2e success — 4 passed (14.6 m).</strong></p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W7.1</td>
+<td>PASS — <code>wave7_catalog::the_wave7_portfolio_and_plan_surfaces_parse_in_order</code> and <code>the_wave7_card_surface_parses</code>; coverage <code>routes 71 · actions 932 · gaps 0</code></td>
+</tr>
+<tr>
+<td>W7.2</td>
+<td>PASS 6.5 m — Decide on the approval row sends <code>input.approval_id "apr-1"</code> plus the typed <code>decision "approve"</code>, no top-level <code>approval_id</code>, no If-Match</td>
+</tr>
+<tr>
+<td>W7.3</td>
+<td>PASS 2.4 m — exactly the three granted project actions draw; <code>wbs.create</code> draws nothing and nothing is issued against it</td>
+</tr>
+<tr>
+<td>W7.4</td>
+<td>PASS 49.0 s — signed out, <code>/portfolio</code> draws the demo label, no action control, zero <code>/api</code></td>
+</tr>
+<tr>
+<td>W7.5</td>
+<td>PASS 4.9 m — Edit on the card sends <code>If-Match: 7</code> with <code>input.id "c-1"</code> and <code>input.name "Fix"</code> prefilled from <code>CardView.card</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-deep-audits-refused-twice-recorded-not-hidden">The deep audits refused twice (recorded, not hidden)</h2>
+<ol type="1">
+<li><code>ab897e3105</code> — <code>GET /api/cards/{id}</code> answers <code>CardView { card, … }</code>, so the card prefills and If-Match never resolved; <code>action_submit</code> stripped an input field named <code>approval_id</code> for every action, breaking <code>approvals.decide</code>; <code>programmes.update</code> prefilled nullable <code>owner_user_id</code> (null stringified to <code>"null"</code>). Fixed at <code>9ced242f38</code>, which added W7.5 and dotted <code>if_match_key</code> resolution.</li>
+<li><code>9ced242f38</code> — <code>CardOut</code> has <code>list_id</code>, not <code>status</code>; the catalog column and the e2e mock both named a field the view lacks. Fixed at <code>c475fc32b2</code> (column <code>Lane ← card.list_id</code>).</li>
+</ol>
+<p>The issue's W7.1–W7.3 scenarios were corrected to the grounded contract (the draft's <code>/plan</code> actions live on <code>/projects/:project_id</code>; <code>approvals.decide</code> is a plain write, not an approval gate; <code>/boards</code> declares <code>projects.create</code>); W7.5 was added from finding 1.</p>
+<h2 id="not-this-unit">Not this unit</h2>
+<ul>
+<li><code>/board/:board_id</code> (nested lanes, picker inputs, session-state unarchive) — deferred as filed.</li>
+<li><code>prefill_from_row</code> still stringifies a null row value as <code>"null"</code> for any action that asks for a nullable field — recorded for a follow-up; this unit prefills only non-null fields.</li>
+<li><code>/projects/:project_id</code>'s pre-existing column keys (<code>name</code>, <code>status</code>, <code>meta.phase</code>) address the <code>ProjectView</code> root and render em-dashes on real data; the actions do not depend on them.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/walk-wave7-actions.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

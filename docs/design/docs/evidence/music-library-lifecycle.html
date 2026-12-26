@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The tenant music library's whole lifecycle — unit #2434 evidence · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/music-library-lifecycle.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-tenant-music-librarys-whole-lifecycle--unit-2434-evidence">The tenant music library's whole lifecycle — unit #2434 evidence</h1>
+<p>Branch <code>issue/2434-music-library</code>; claim baseline <code>origin/main@08a4d91c1a</code> (measured 2026-12-14), merged through <code>origin/main@cd8a5c8fe4</code> (2026-12-15, including wave 7 <code>#2395</code>, conversations <code>#2572</code> and <code>#2649</code>). Behaviour source: <code>w2v_orchestrator@7826376</code> <code>src/api/routes/tenancy/music.py</code>, <code>src/api/schemas/tenant_music.py</code> and <code>src/services/tenant_sound_library.py</code>. Scenario ids <code>MUS.P1.1</code>–<code>MUS.P3.3</code> in the unit issue.</p>
+<h2 id="the-gap-measured">The gap, measured</h2>
+<p>At the claim head the music family was <code>music.register|list|attach</code> only: a track had to be pre-stored as a document and registered by id (no byte intake, container sniff, duration, size cap, category or slug), there was no way to change a track under a fresh attestation, no way to retire one, and no way to audition its bytes. <code>music.list</code> returned <code>{tracks}</code> with no category, description or limits, and <code>migrations/0155_music_track.sql</code> had none of those columns.</p>
+<h2 id="the-change">The change</h2>
+<ul>
+<li><strong><code>migrations/0213_music_library_lifecycle.sql</code></strong> (forward-only, expand-only; renumbered from 0181 over #2416's <code>0181_narration.sql</code> at the 2026-12-14 merge, from 0182 over main's <code>0182_schedule_identity.sql</code>–<code>0185_tool_retirement.sql</code> and from 0186 over main's <code>0186_conversation_external.sql</code> at the 2026-12-15 merges) adds to <code>music_track</code>: <code>sound_id</code>, <code>category</code> (default <code>music</code>, CHECK in the four w2v categories), <code>description</code> (≤500), <code>content_type</code>, <code>format</code>, <code>duration_s</code>, <code>byte_len</code>, <code>rights_attested_by</code>, <code>updated_at</code>, <code>retired_at</code>; a unique <code>(tenant_id, sound_id)</code> index (NULL admits the prior release's inserts); and a backfill of the legacy rows from their document's meta (sound id <code>tenant_&lt;row id hex&gt;</code>, content type, byte length, attestor = registrant). The backfill lifts FORCE RLS for the statement and restores it (the 0042/0118 pattern). The <code>music_attachment</code> row and its snapshot semantics are untouched.</li>
+<li><strong><code>crates/store/src/music.rs</code></strong> — the row/new-track structs carry the new columns; the list and get reads are live-only (<code>retired_at IS NULL</code>); the attachment join still resolves a retired track (the run's pinned claim keeps rendering); new <code>music_track_sound_id_taken_tx</code>, <code>music_track_update_tx</code> and <code>music_track_retire_tx</code>.</li>
+<li><strong><code>crates/actions/src/music.rs</code></strong> — four new actions on the existing family:
+<ul>
+<li><code>music.upload</code> (write, 201): validates title/category/description/attestation, base64-decodes the bytes, enforces the 10 MiB cap, <strong>sniffs</strong> mp3/wav/ogg/flac from the magic bytes (<code>sniff_audio_format</code>, the w2v rule), measures the duration with pure-Rust parsers (WAV RIFF/fmt/data, FLAC STREAMINFO, Ogg Vorbis/Opus granule, MPEG frame walk), stores the document through the one <code>create_from_bytes</code> path and creates the track with <code>rights_attested_by = caller</code>. Refusals are typed on their field and write nothing (<code>attestation</code>, <code>category</code>, <code>description</code>, <code>title</code>, <code>slug</code>, <code>content_base64</code> <code>unsupported_audio</code>/<code>undecodable_audio</code>/<code>too_large</code>); a taken <code>sound_id</code> (including a retired row's) is a 409.</li>
+<li><code>music.update</code>: changes category/description/attestation, requires a fresh non-empty attestation, records the caller as <code>rights_attested_by</code>, leaves the run's snapshot intact.</li>
+<li><code>music.delete</code>: soft-retires the track (<code>retired_at</code>); <code>music.list</code> stops offering it at once; an existing attachment's join still resolves the row and its snapshot; a foreign id reads exactly as a missing id (404 <code>not_found</code>).</li>
+<li><code>music.content</code> (read): tenant-gated audition of a live track's bytes, base64 with the sniffed content type and an optional HTTP-style <code>range</code> (<code>bytes=start-end</code>, <code>bytes=start-</code>, <code>bytes=-suffix</code>); an out-of-range ask is a 416; foreign and missing ids are the same 404.</li>
+<li><code>music.list</code> now carries <code>limits</code> (<code>max_bytes</code>, <code>max_description_length</code>, the four categories, the four containers with extension/content type, <code>max_duration_s: null</code>); every track carries one category and a <code>tenant_</code>-prefixed <code>sound_id</code> (a tenant id can never shadow a built-in catalogue id). <code>music.register</code> fills the new columns (category <code>music</code>, a <code>tenant_</code> sound id, the document's content type/byte length) and <code>music.attach</code> refuses a retired track for a new pick.</li>
+</ul></li>
+<li><strong><code>crates/actions/src/documents/{mod,actions}.rs</code></strong> — <code>audio/ogg</code> and <code>audio/flac</code> join the document allowlist with their magic-byte checks (<code>OggS</code>, <code>fLaC</code>), so the sniffed containers can be stored through the one document path.</li>
+<li><strong><code>crates/actions/tests/music_library.rs</code></strong> — nine new tests, one per scenario, each tagged with its <code>@verify=MUS.*</code> id; real container fixtures for all four formats.</li>
+<li><strong>Mirrors</strong> — <code>registry</code> EXPECTED 957 (910 internal + 47 external) and the API count, the parity samples, <code>docs/design/data/actions.json</code> (all by <code>scripts/check-registry-invariants.py --root . --write</code>), <code>served-spec.lock.json</code> (regenerated from the merged binary built on m1, 991 operations, verified by its openapi containing <code>music.upload|update|delete|content</code> and <code>conversations.import_turns|upsert</code>), <code>docs/evidence/claims.json</code> (four music rows: the three writes bound in <code>scripts/claims/write-bindings.json</code>, <code>music.content</code> in <code>scripts/claims/action-residuals.json</code> class <code>intake</code>; 3377 observations), <code>docs/evidence/walk-census.json</code> + <code>apps/walk/data/world.json</code> (re-frozen 957 actions), and four <code>plan</code> rows in <code>docs/evidence/walk-exemptions.json</code> (web-first: the Studio Music pane; the walk renders no media station yet).</li>
+<li><strong><code>crates/store/src/migrate.rs</code></strong> — the embedded-migration ledger carries <code>(181, "narration")</code> and the merged main entries <code>(182, "schedule identity")</code>, <code>(183, "project dependency backfill")</code>, <code>(184, "worker heartbeat")</code>, <code>(185, "tool retirement")</code>, <code>(186, "conversation external")</code> and <code>(187, "music library lifecycle")</code> (renumbered from 0181 and 0186 at the 2026-12-14/15 merges, header updated).</li>
+</ul>
+<h2 id="acceptance-routes-scenario-attestation">Acceptance routes (scenario attestation)</h2>
+<p>The issue body's <code>Verify:</code> lines carry one <code>path::test</code> target per scenario, inside the scenario:</p>
+<ul>
+<li><code>MUS.P1.1</code> → <code>crates/actions/tests/music_library.rs::upload_attested_track</code></li>
+<li><code>MUS.P1.2</code> → <code>crates/actions/tests/music_library.rs::upload_without_attestation_refused</code></li>
+<li><code>MUS.P1.3</code> → <code>crates/actions/tests/music_library.rs::upload_bad_audio_refused</code></li>
+<li><code>MUS.P2.1</code> → <code>crates/actions/tests/music_library.rs::update_attested_change</code></li>
+<li><code>MUS.P2.2</code> → <code>crates/actions/tests/music_library.rs::update_without_attestation_refused</code></li>
+<li><code>MUS.P2.3</code> → <code>crates/actions/tests/music_library.rs::delete_retires_track_keeps_attach</code></li>
+<li><code>MUS.P3.1</code> → <code>crates/actions/tests/music_library.rs::content_audition_tenant_gated</code></li>
+<li><code>MUS.P3.2</code> → <code>crates/actions/tests/music_library.rs::list_categories_and_limits</code></li>
+<li><code>MUS.P3.3</code> → <code>crates/actions/tests/music_library.rs::manifest_committed_writes_only</code></li>
+</ul>
+<h2 id="verification">Verification</h2>
+<p>Measured at the merged head <code>5f7223faf7</code> (the lock is regenerated from the merged binary built from that tree on m1, 991 operations; the evidence commit follows):</p>
+<ul>
+<li><code>python3 scripts/check-registry-invariants.py --repo . --quiet</code> — 957 actions consistent across EXPECTED, the API count, the parity samples and the actions dump.</li>
+<li><code>python3 scripts/check-migration-ledger.py --check</code> — 184 migrations match the ledger.</li>
+<li><code>python3 -I scripts/claims/action-residuals.py --check</code> — 193 named, exact and complete.</li>
+<li><code>python3 scripts/verify-claims.py --writes --bindings scripts/claims/write-bindings.json</code> — 511 writes (write 455, destructive 41, spend 15), bound 478, residual 33, unbound 0, every target resolves; <code>python3 -I scripts/claims/generate-write-bindings.py --check</code> — 474 bindings and 35 residuals reproduce from the test tree; <code>python3 -I scripts/verify-claims.py --check</code> — 3377 observations with 0 awaiting intake; <code>python3 -I scripts/ci/tests/test_verify_claims.py</code> — 46 tests OK.</li>
+<li><code>python3 scripts/build-walk-coverage.py --check --game</code> — routes 71, actions 957, gaps 0; <code>python3 -I scripts/ci/walk-grounding-check.py --routes --record docs/evidence/walk-census.json</code> — 71 routes grounded.</li>
+<li><code>bash scripts/ci/served-spec-lock.sh --binary &lt;m1 build&gt; --lock /tmp/lock-2434.json --write</code> — 991 operations (music family 7, conversations 2).</li>
+<li>Earlier green preflight at <code>fe18e9b1d1</code> (run <code>49480954527</code>, fmt + clippy <code>--all-targets -D warnings</code>), <code>bfb65740f6</code> (<code>49465176768</code>) and <code>50d39572eb</code> (<code>49478794361</code>); the <code>conveyor-actions</code> <code>music_library</code> suite carries 15 tests (6 existing + 9 new), one per scenario, run by the local gate and the PR's CI at the head.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MUS.P1.1</td>
+<td>PASS — attested upload registers a categorized track; all four containers sniffed and measured</td>
+</tr>
+<tr>
+<td>MUS.P1.2</td>
+<td>PASS — empty attestation refused on the field, no document or track written</td>
+</tr>
+<tr>
+<td>MUS.P1.3</td>
+<td>PASS — non-audio and over-cap bytes refused naming <code>content_base64</code>, no row/document</td>
+</tr>
+<tr>
+<td>MUS.P2.1</td>
+<td>PASS — attested category/description/claim change; run's attachment snapshot unchanged</td>
+</tr>
+<tr>
+<td>MUS.P2.2</td>
+<td>PASS — change without an attestation refused on the field; category and claim unchanged</td>
+</tr>
+<tr>
+<td>MUS.P2.3</td>
+<td>PASS — retire removes the track from the list while the attach still resolves; foreign delete = missing</td>
+</tr>
+<tr>
+<td>MUS.P3.1</td>
+<td>PASS — whole and ranged bytes served for the tenant; foreign id = missing id</td>
+</tr>
+<tr>
+<td>MUS.P3.2</td>
+<td>PASS — four categories, limits with size cap, description cap, containers; one category per track</td>
+</tr>
+<tr>
+<td>MUS.P3.3</td>
+<td>PASS — manifest shows committed writes only; every catalogue id is <code>tenant_</code>-prefixed</td>
+</tr>
+</tbody>
+</table>
+<h2 id="known-boundaries-recorded-not-hidden">Known boundaries (recorded, not hidden)</h2>
+<ul>
+<li><strong>Rights are tenant-declared, never verified.</strong> The row stores the claim text and its author; the platform never judges it (<code>migrations/0155_music_track.sql</code> posture unchanged).</li>
+<li><strong>The cap is 10 MiB, not w2v's 50 MiB default.</strong> <code>music.upload</code> stores through the one document path, whose upload cap is <code>documents::MAX_UPLOAD_BYTES</code> = 10 MiB; the manifest's <code>limits.max_bytes</code> names that enforced figure rather than a value the server would refuse. A larger cap is a document-path policy change (its own unit).</li>
+<li><strong><code>music.register</code> measures no duration.</strong> It is the legacy attach-only entry over an already-stored document and keeps accepting a 44-byte header-only WAV (the existing <code>documents.create</code> test fixture) with <code>duration_s: 0.0</code>; the new <code>music.upload</code> path is the measured one. Legacy rows backfilled by 0187 also keep <code>duration_s: 0</code> (no invented figure) and any document-derived content type/byte length the document's meta carried.</li>
+<li><strong>A retired row is kept, not purged.</strong> w2v purges retired rows when no run is active; conveyor keeps the row so an attachment pinned to it keeps resolving, and <code>music.list</code> filters it out. A storage-purge policy is its own unit.</li>
+<li><strong><code>music.content</code> returns base64 inside the action envelope.</strong> It follows <code>documents.download</code> (the action registry returns JSON); an HTTP byte-streaming route for the studio audio element is a transport concern outside this unit.</li>
+<li><strong>No w2v tenant rows were migrated and no dual-write exists.</strong> The former w2v application keeps its data; conveyor's library starts from its own rows.</li>
+<li><strong>Re-categorising pins no old category.</strong> w2v keeps a re-categorised track's previous category in <code>pinned_categories</code> while a run is active; conveyor's <code>music.update</code> changes the category at once and the attachment snapshot (claim and attestation, not category) is unchanged. The issue's P2 scenario requires only that the snapshot stays intact.</li>
+</ul>
+<h2 id="independent-verdict">Independent verdict</h2>
+<p>A fresh <code>validator-deep</code> pass at <code>a155070df1</code> confirmed the migration, action contracts, tests, mirrors and scope and returned NO on this file's stale counts alone; the counts were corrected in the merge commits. The final fresh pass on the head records its verdict in the PR's audit trail.</p>
+<h2 id="non-compiling-local-gates">Non-compiling local gates</h2>
+<p><code>cargo fmt --all -- --check</code> 0 · <code>cargo metadata --locked</code> 0 · <code>python3 scripts/check-registry-invariants.py --root . --check</code> 0 · <code>python3 scripts/check-migration-ledger.py --check</code> 0 · <code>python3 -I scripts/claims/action-residuals.py --check</code> 0 · <code>python3 scripts/verify-claims.py --check</code> 0 (3377 observations) · <code>python3 scripts/verify-claims.py --writes --bindings scripts/claims/write-bindings.json</code> 0 · <code>python3 -I scripts/claims/generate-write-bindings.py --check</code> 0 (474 bindings) · <code>python3 scripts/build-walk-coverage.py --check --game</code> 0 (957 actions) · <code>git diff --check</code> 0.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/music-library-lifecycle.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

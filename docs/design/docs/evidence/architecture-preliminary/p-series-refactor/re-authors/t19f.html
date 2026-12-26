@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Prepared re-author payload — T19F (review 01a27f9a-1dc3-731e-92c6-80d66cab5992, issue #3316) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-preliminary/p-series-refactor/re-authors/t19f.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="prepared-re-author-payload--t19f-review-01a27f9a-1dc3-731e-92c6-80d66cab5992-issue-3316">Prepared re-author payload — T19F (review <code>01a27f9a-1dc3-731e-92c6-80d66cab5992</code>, issue #3316)</h1>
+<p><strong>Status: prepared-live-pending.</strong> This offline payload rewrites the retired SPEC §3 principle citations in the reviewed record of live compliance review <code>01a27f9a-1dc3-731e-92c6-80d66cab5992</code> through <code>crosswalk.spec_v2_s3</code> (<code>docs/architecture/principles/catalogue.v5.json</code>; <code>docs/SPEC_V2.md</code> §15.1 D100, PF-1 v5 <code>AP-01…AP-33</code>). It is a <strong>prepared</strong> draft only: the live re-author is a governed live act through the <code>documents.*</code> / <code>architecture.*</code> action path and stays <strong>live-pending</strong>; no live database row was read or written and live DB verification is pending.</p>
+<p><strong>Immutable-record rule:</strong> the approved compliance review row and its reviewed record are immutable approved history and are never edited in place. The refactor records a <strong>new document/version</strong> through the governed action path. <strong>No review level change</strong> — the recorded level <code>compliant</code> is unchanged. <strong>No waiver is granted</strong> (owner decision R-03, <code>docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md</code> §1/§1a: no waiver; refactor from written reports that become GitHub issues).</p>
+<h2 id="mapping">Mapping</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project</td>
+<td><code>T19F</code></td>
+</tr>
+<tr>
+<td>Review id</td>
+<td><code>01a27f9a-1dc3-731e-92c6-80d66cab5992</code></td>
+</tr>
+<tr>
+<td>Contract id</td>
+<td><code>01a27f99-5245-701d-ab8b-667b14cb8608</code></td>
+</tr>
+<tr>
+<td>Recorded level</td>
+<td><code>compliant</code></td>
+</tr>
+<tr>
+<td>Related issue</td>
+<td>conveyor#3316 (<code>docs/evidence/architecture-preliminary/prepared-issues/refactor-t19f.md</code>)</td>
+</tr>
+<tr>
+<td>Parent</td>
+<td>conveyor#3120 (R-03)</td>
+</tr>
+<tr>
+<td>Reviewed record type</td>
+<td>statement-of-architecture-work document (live-record composed document; stale citation in the embedded live T0 Statement of Architecture Work row body.scope)</td>
+</tr>
+<tr>
+<td>Stale namespace</td>
+<td><code>spec_v2_s3</code></td>
+</tr>
+<tr>
+<td>Crosswalk</td>
+<td><code>docs/architecture/principles/catalogue.v5.json</code> <code>crosswalk.spec_v2_s3</code>; <code>docs/SPEC_V2.md</code> §15.1 D100</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>prepared-live-pending</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Retired id</th>
+<th>Replacement (AP-##)</th>
+<th>Entry short name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>P1</code></td>
+<td><code>AP-11</code></td>
+<td>One record per fact; one model, store, registry</td>
+</tr>
+<tr>
+<td><code>P2</code></td>
+<td><code>AP-01</code></td>
+<td>Decision ladder</td>
+</tr>
+<tr>
+<td><code>P3</code></td>
+<td><code>AP-02</code></td>
+<td>Card, action and evidence</td>
+</tr>
+<tr>
+<td><code>P4</code></td>
+<td><code>AP-03</code></td>
+<td>Independent approval (dual control)</td>
+</tr>
+<tr>
+<td><code>P5</code></td>
+<td><code>AP-04</code></td>
+<td>Measurement before adoption</td>
+</tr>
+<tr>
+<td><code>P6</code></td>
+<td><code>AP-05</code></td>
+<td>Meta-jobs are ordinary jobs</td>
+</tr>
+<tr>
+<td><code>P7</code></td>
+<td><code>AP-06</code></td>
+<td>Builds itself under its own gates</td>
+</tr>
+<tr>
+<td><code>P8</code></td>
+<td><code>AP-07</code></td>
+<td>Fail closed on missing configuration</td>
+</tr>
+<tr>
+<td><code>P9</code></td>
+<td><code>AP-08</code></td>
+<td>Model calls ledgered and budgeted</td>
+</tr>
+<tr>
+<td><code>P10</code></td>
+<td><code>AP-09</code></td>
+<td>No speculative aggregates</td>
+</tr>
+<tr>
+<td><code>P11</code></td>
+<td><code>AP-10</code></td>
+<td>Tenant configuration over code</td>
+</tr>
+</tbody>
+</table>
+<h2 id="source-evidence">Source evidence</h2>
+<ul>
+<li><code>docs/evidence/rework/batch/tranche-6/T19F-bodies/T19F/statement-of-architecture-work.md</code> — citation <code>SPEC_V2 §3 P1–P11</code></li>
+<li><code>docs/evidence/record-w4/replay.jsonl</code> — citation <code>SPEC_V2 §3 P1–P11</code> (<code>artefact:T19F:statement-of-architecture-work:eec7e74a3ca13399</code>)</li>
+</ul>
+<h2 id="rewritten-record-draft">Rewritten record draft</h2>
+<p>Each block below is verbatim from the committed source except that each retired SPEC §3 principle citation is rewritten through <code>crosswalk.spec_v2_s3</code>, preserving sentence structure. All other record content is unchanged; the new version re-uses the source text verbatim elsewhere.</p>
+<p><strong>Rewritten record draft — <code>body.scope</code> of the embedded live T0 Statement of Architecture Work row <code>01a1ff45-b2ce-7276-8a88-cf3d744e7976</code> (v2, live), from the committed rework-batch document (identical text appears 5× in that document and, where committed, 5× in the replay compose body)</strong></p>
+<!-- rewritten-draft:start -->
+
+<p>the model and its invariants (PF-1 v5 AP-01–AP-11, §4.1–§4.6, §10.1, §10.3): the organisation spine — industry, ordered departments, job_catalogue, the immutable job_release and the tenant-scoped job_binding; the decision-ladder types; and the internal Executor contract. The action contracts are those the registry serves and served-spec.lock.json pins. Execution behaviour is T2; the plan spine is T1; the tool platform is T13.</p>
+<!-- rewritten-draft:end -->
+
+<h2 id="gaps">GAPs</h2>
+<ul>
+<li>None — every cited source text for this record is committed; no section is missing.</li>
+</ul>
+<h2 id="what-this-does-not-claim">What this does not claim</h2>
+<ul>
+<li>The approved record is immutable; this payload prepares a new document/version for the governed action path and never edits an approved record in place.</li>
+<li>No live database row was read or changed; live DB verification is pending.</li>
+<li>No review level change: the recorded level stays <code>compliant</code>.</li>
+<li>No waiver is granted for the retired citations.</li>
+<li>The live re-author has not been performed; it remains live-pending.</li>
+<li>Non-principle P-number uses in the source (status/priority labels) are unchanged; only retired SPEC §3 principle citations are rewritten.</li>
+</ul>
+<h2 id="verify">Verify</h2>
+<p><code>bash scripts/ci/tests/p_series_refactor_reports.sh REF.3</code></p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/t19f.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

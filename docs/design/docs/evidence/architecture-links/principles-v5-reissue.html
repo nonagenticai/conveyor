@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>conveyor#3146 — the principles catalogue re-issued as PF-1 v5 (AP-01…AP-33) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-links/principles-v5-reissue.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="conveyor3146--the-principles-catalogue-re-issued-as-pf-1-v5-ap-01ap-33">conveyor#3146 — the principles catalogue re-issued as PF-1 v5 (AP-01…AP-33)</h1>
+<p>Owner decisions R-01 and R-02 (decision date and adoption date <strong>2026-12-19</strong>) and the owner direction of 2026-12-20: the principles catalogue is re-authored as <strong>one</strong> catalogue of 33 entries in a fresh <code>AP-01…AP-33</code> sequence — 20 core principles (<code>AP-01…AP-10</code> system invariants, <code>AP-11…AP-20</code> architecture principles) and 13 data principles (<code>AP-21…AP-33</code>) — superseding v4 <code>01a26a20-e88e-71d6-87b4-8aaacace8015</code> without editing v4 in place. The live governance acts were executed and read back on the deployed conveyor pod, tenant <code>nonagentic</code>, actor conveyor-approver <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>; this receipt records them and their measurements. Machine-readable half: <code>principles-v5-reissue.measure.json</code>.</p>
+<h2 id="the-defect">The defect</h2>
+<p>Two principle series coexisted and diverged: <code>SPEC_V2 §3</code> carried <code>P1–P11</code> while PF-1 v4 carried <code>P1–P10</code> with different meanings, and the data architecture carried a separate <code>P1–P6</code> / <code>P7–P13</code> series. A <code>P4</code> citation meant either dual control or publication, and the data principles were not in the governed catalogue at all.</p>
+<h2 id="the-live-acts">The live acts</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Input</th>
+<th>Result (live read-back)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>architecture.artifacts_create</code></td>
+<td>PF-1 v5 <code>principles_catalog</code>, project PLATFORM <code>01a1d039-0d39-79ce-84b6-1173b94bc67f</code>, phase <code>preliminary</code>, plateau <code>psa</code>, title "Conveyor architecture principles — PF-1", document <code>01a2757c-9199-7578-9358-31365340f499</code>, author <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>, 33 entries <code>AP-01…AP-33</code> (statement, rationale, implications, enforcement, category, origin)</td>
+<td>v5 <code>01a29265-dc42-7a32-9421-fda93f18518e</code>, status <code>draft</code> (row version 1), artifact_version 1, 33 entries</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>architecture.artifacts_approve</code></td>
+<td><code>{"id": "01a29265-dc42-7a32-9421-fda93f18518e"}</code> by the distinct approver conveyor-approver <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code></td>
+<td><code>status: approved</code>, row version 2, artifact_version 1, reviewer <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>, <code>reviewed_at</code> <code>2026-12-20T07:41:24.885794Z</code> (2026-12-20)</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>architecture.artifacts_retire</code> (supersede)</td>
+<td><code>{"id": "01a26a20-e88e-71d6-87b4-8aaacace8015", "replaced_by_id": "01a29265-dc42-7a32-9421-fda93f18518e"}</code></td>
+<td>v4 <code>01a26a20-e88e-71d6-87b4-8aaacace8015</code> <code>status: superseded</code>, row version 4, <code>superseded_by_id: 01a29265-dc42-7a32-9421-fda93f18518e</code> (2026-12-20); v4 stays immutable</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>architecture.artifacts_link</code></td>
+<td><code>{"from_artifact_id": "01a29265-dc42-7a32-9421-fda93f18518e", "to_artifact_id": "01a227ab-d5d0-7615-8aa4-7cd30e0a57f6", "kind": "derivation"}</code></td>
+<td>link <code>01a29266-239f-7392-a020-3f4e66ee4d76</code>, kind <code>derivation</code>, version 1, from v5 to the Architecture Requirement Catalog <code>01a227ab-d5d0-7615-8aa4-7cd30e0a57f6</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>committed mirror</td>
+<td><code>docs/architecture/principles/catalogue.v5.json</code></td>
+<td>snapshot sha256 <code>fa01db2eb8efc0519da27ffe33fe43989f9bb67c1b88aadeaf1b202885bde238</code>; <code>docs/SPEC_V2.md</code> §3 is its checked projection</td>
+</tr>
+</tbody>
+</table>
+<p>The live row carries <code>artifact_version: 1</code> (the live column) and row version 2 after approval; the catalogue is <strong>v5</strong> by its title and id, superseding v4 <code>01a26a20-e88e-71d6-87b4-8aaacace8015</code>. The creation/approval date is 2026-12-20; the owner decision and adoption date remain 2026-12-19. The governing artefact is approved and project-scoped; no v4 field was edited.</p>
+<h2 id="crosswalk">Crosswalk</h2>
+<p>Old ids are retired and resolve through the crosswalk in the snapshot (<code>crosswalk</code>) and in <code>docs/SPEC_V2.md</code> §15.1 (D100): <code>SPEC P1→AP-11, P2→AP-01, P3→AP-02, P4→AP-03, P5→AP-04, P6→AP-05, P7→AP-06, P8→AP-07, P9→AP-08, P10→AP-09, P11→AP-10</code>; <code>PF-1 v4 P1→AP-11, P2→AP-12, P3→AP-13, P4→AP-14, P5→AP-15, P6→AP-16, P7→AP-17, P8→AP-18, P9→AP-19, P10→AP-20</code>; <code>DP-1→AP-21 … DP-13→AP-33</code>; the proposed v5 <code>AP-01…AP-20</code> map to <code>AP-01…AP-20</code> in the fresh 33-entry sequence; the design fixture <code>P-01→AP-11, P-02→AP-17, P-03→AP-10, P-04→AP-20, P-05→AP-03, P-06→AP-04</code>.</p>
+<h2 id="measurements">Measurements</h2>
+<table>
+<thead>
+<tr>
+<th>Half</th>
+<th>Source</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entry completeness</td>
+<td><code>docs/architecture/principles/catalogue.v5.json</code></td>
+<td>33 entries <code>AP-01…AP-33</code>, every entry with non-empty statement, rationale, implications, category, origin, enforcement, derivation to benefits <code>B1–B6</code>, and realization evidence paths existing at HEAD</td>
+</tr>
+<tr>
+<td>Snapshot</td>
+<td><code>docs/architecture/principles/catalogue.v5.json</code></td>
+<td>sha256 <code>fa01db2eb8efc0519da27ffe33fe43989f9bb67c1b88aadeaf1b202885bde238</code>; artifact <code>01a29265-dc42-7a32-9421-fda93f18518e</code>, artifact_version 1, row version 2, document <code>01a2757c-9199-7578-9358-31365340f499</code>, project PLATFORM <code>01a1d039-0d39-79ce-84b6-1173b94bc67f</code></td>
+</tr>
+<tr>
+<td>Projection</td>
+<td><code>docs/SPEC_V2.md</code> §3</td>
+<td>33 rows matching the snapshot on id, short name, statement and enforcement</td>
+</tr>
+<tr>
+<td>Supersession</td>
+<td>v4 <code>01a26a20-e88e-71d6-87b4-8aaacace8015</code></td>
+<td>superseded by v5 <code>01a29265-dc42-7a32-9421-fda93f18518e</code> with <code>superseded_by_id: 01a29265-dc42-7a32-9421-fda93f18518e</code>; v4 receipt and its test remain as history</td>
+</tr>
+<tr>
+<td>Derivation link</td>
+<td><code>01a29266-239f-7392-a020-3f4e66ee4d76</code></td>
+<td>kind <code>derivation</code>, version 1, from <code>01a29265-dc42-7a32-9421-fda93f18518e</code> to <code>01a227ab-d5d0-7615-8aa4-7cd30e0a57f6</code></td>
+</tr>
+<tr>
+<td>Verifier</td>
+<td>fresh check</td>
+<td><strong>TRUE</strong> — the re-issued catalogue is approved and project-scoped; every entry is derived and realized at HEAD</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-links/principles-v5-reissue.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

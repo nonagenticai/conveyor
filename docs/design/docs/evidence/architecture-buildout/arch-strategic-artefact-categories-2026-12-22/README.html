@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Strategic-architecture artefact categories — seed output-standard (2026-12-22) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/arch-strategic-artefact-categories-2026-12-22/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="strategic-architecture-artefact-categories--seed-output-standard-2026-12-22">Strategic-architecture artefact categories — seed output-standard (2026-12-22)</h1>
+<p>Status: <strong>templates only — prepared, no live rows, no approvals.</strong> Owner decision 2026-12-22 closes the LMA-AS-1 recorded gap (#3116 Table C): the seven strategic-architecture artefact categories are now seeded in <code>seed/output-standard.json</code> with grounded templates. No document is published, no <code>architecture_artifact</code> row, approval, waiver or database row is written, and no migration or Artifact standard (<code>artifact_type</code>) row is added.</p>
+<h2 id="1-categories-added">1. Categories added</h2>
+<table>
+<thead>
+<tr>
+<th>Category key</th>
+<th>Grounded in</th>
+<th>Required headings</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>business-model-canvas</code></td>
+<td><code>05-model/STRATEGY-ARTEFACTS.md</code> §1 (slides 54–55; articles §3–§4); <code>BUSINESS-ARCHITECTURE.md</code> §2</td>
+<td>Planning horizons; Key partners; Key activities; Value propositions; Customer relationships; Customer segments; Key resources; Channels; Cost structure; Revenue streams</td>
+</tr>
+<tr>
+<td><code>target-operating-model</code></td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §2; <code>STRATEGY-ARTEFACTS.md</code> §3 (Workshop 2, slide 53)</td>
+<td>Operating model statement; Operating structure; Outcome chain; Consumers, products and channels; External boundaries; Commercial model</td>
+</tr>
+<tr>
+<td><code>go-to-market</code></td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §2; <code>SPEC_V2.md</code> §0.3</td>
+<td>Consumers and segments; Value proposition; Channels and surfaces; Commercial model; Go-to-market motion</td>
+</tr>
+<tr>
+<td><code>three-horizon-planning</code></td>
+<td><code>STRATEGY-ARTEFACTS.md</code> §2.1 (deck slide 54)</td>
+<td>Horizon 1 — Improvements to the current situation; Horizon 2 — Renewal and new business; Horizon 3 — Innovation and future developments; Sequencing boundary</td>
+</tr>
+<tr>
+<td><code>enterprise-continuum</code></td>
+<td><code>STRATEGY-ARTEFACTS.md</code> §4 (articles §7, §5)</td>
+<td>Architecture Building Block (ABB); Solution Building Block (SBB); Deployed solutions; ArchiMate approaches; Plateaus are a separate abstraction; Industry capability templates</td>
+</tr>
+<tr>
+<td><code>swot-balanced-scorecard</code></td>
+<td><code>STRATEGY-ARTEFACTS.md</code> §2.2–§2.3 (articles §3)</td>
+<td>Strengths; Weaknesses; Opportunities; Threats; Financial; Customer; Internal business processes; Learning and growth</td>
+</tr>
+<tr>
+<td><code>strategic-workshop-sequence</code></td>
+<td><code>STRATEGY-ARTEFACTS.md</code> §3 (deck slides 52–56)</td>
+<td>Inputs; Workshop 1; Workshop 2; Workshop 3; Cross-workshop rule; Workshop notes</td>
+</tr>
+</tbody>
+</table>
+<p>Each template carries <code>standard: TOGAF</code>, <code>level: programme</code>, <code>subject_kind: programme</code>, <code>spec: §8.1</code>, <code>document_category</code>, <code>document_authored: true</code>, a <code>sources</code> entry for every required heading (the artefact's own published document, the same self-document pattern as <code>vision</code>), <code>verifier: generate-standards.py --check-category &lt;category&gt;</code>, and a <code>meta</code> provenance block (<code>grounded_in</code>, <code>authored: 2026-12-22</code>, this evidence note).</p>
+<p><code>mandatory: true</code> with <code>due: false</code> records the templates as standard-mandated but not yet due: no instance row is generated, no finding or coverage zero is raised, and a live record must declare the category due before it is instanced. No class, alias, <code>on_demand</code> list or standard concept was changed; <code>governance/standards-coverage.json</code> gained the seven matching category entries the WP11 coverage self-test requires for every template.</p>
+<h2 id="2-what-is-gap-templates-never-invent-content">2. What is GAP (templates never invent content)</h2>
+<p>Every unanswered cell stays an explicit <code>GAP</code> in the template skeleton:</p>
+<ul>
+<li><strong>TC-GAP-01</strong> — horizon canvas cells and shared/department strategy cells (blank in deck slide 54; no source maps a tranche or wave to H1/H2/H3).</li>
+<li><strong>TC-GAP-02</strong> — Canvas-block → ArchiMate element mapping for 8 of 9 blocks; only <code>key_activities</code> → <code>capability</code> is stated (articles §4).</li>
+<li><strong>TC-GAP-03</strong> — SWOT content and detailed structure; scenario-analysis content.</li>
+<li><strong>TC-GAP-04</strong> — Balanced Scorecard perspectives, measures and targets (the KPI/measure set is the separate <code>P-BA-05</code> follow-up, #3121).</li>
+<li><strong>TC-GAP-05</strong> — workshop duration, facilitator, attendees, entry/exit criteria and outputs (slide 56 "Workshop notes" is blank).</li>
+<li><strong>TC-GAP-06</strong> — modelling approach for deployed solutions.</li>
+<li><strong>TC-GAP-07</strong> — closed 2026-12-22: <code>application_function</code> is a profile kind.</li>
+<li><strong>TC-GAP-08</strong> — BIAN / Business Architecture Guild template content and any mapping to <code>C-01…C-22</code> (reference only; no external content copied).</li>
+<li><strong>TC-GAP-09</strong> — live <code>architecture_artifact</code> / model publication of these artefacts; remains open.</li>
+</ul>
+<p>Commercial model (price, revenue, unit cost) is GAP in <code>BUSINESS-ARCHITECTURE.md</code> §2 and is recorded as GAP in the canvas, operating-model and go-to-market templates; no price, target or market content is invented.</p>
+<h2 id="3-verification-offline-no-network-no-database-no-cargo-compile">3. Verification (offline, no network, no database, no cargo compile)</h2>
+<pre class="sh"><code>python3 scripts/check-output-standard.py
+python3 scripts/check-output-standard.py --self-test
+python3 scripts/generate-standards.py --self-test
+python3 -I scripts/ci/standards_coverage.py --self-test
+python3 -I scripts/check-standards-coverage.py --self-test
+bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.LMA.4
+python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_strategy_artefacts.py</code></pre>
+<p><code>scripts/ci/tests/architecture_roles_split.sh ARCHROLE.LMA.4</code> asserts the seven categories exist in <code>categories</code> and <code>templates</code>, each template's required headings are in its skeleton with declared sources and explicit GAP text, LMA-AS-1 names them, and fail-closed negative fixtures (missing category, missing template, empty required list, invented content, LMA table missing a category) are refused.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-buildout/arch-strategic-artefact-categories-2026-12-22/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

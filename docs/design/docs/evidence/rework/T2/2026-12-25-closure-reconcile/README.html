@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T2 closure-review reconciliation — live act pack (issue #3724, executed 2026-12-25) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T2/2026-12-25-closure-reconcile/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t2-closure-review-reconciliation--live-act-pack-issue-3724-executed-2026-12-25">T2 closure-review reconciliation — live act pack (issue #3724, executed 2026-12-25)</h1>
+<p>Superseding <code>closure-review</code> output for project T2 (<code>01a1d039-0d33-7282-b7b0-6dde32c38ab1</code>), "Closure review — T2 Decision ladder (record reconciled, 2026-12-25)". <strong>Executed 2026-12-25:</strong> composed document <code>01a2ae71-eb66-7113-8549-93fa1ab85827</code>, gate approval <code>01a2ae72-0a52-7004-beec-2da46cb73f6a</code> approved (<code>rule</code> under delegation <code>01a2757d-…</code>, approver <code>conveyor-approver</code> distinct from requester), and <code>documents.publish</code> recorded it <code>active</code>, <code>publishable: true</code>, published <code>2026-12-25T18:24:08.436901Z</code>. The inputs carry the final ids.</p>
+<p>Supersedes the published closure review <code>01a2757e-3843-73f6-942d-0952b75ec198</code> (2026-12-14), page <code>docs/design/docs/output-01a2757e-3843-73f6-942d-0952b75ec198.html</code>, and discharges its three open items (<code>v1-t2-3</code>, <code>v1-t2-6</code>, <code>v1-t2-5</code>). The <code>## Open items</code> section of the body is exactly <code>None.</code>.</p>
+<h2 id="acts-to-execute-in-order">Acts to execute (in order)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Act</th>
+<th>Action</th>
+<th>Input</th>
+<th>Actor / gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Compose draft</td>
+<td><code>documents.compose</code></td>
+<td><code>compose-input.json</code> (title, <code>project_id</code>, category <code>closure-review</code>, unit <code>T2</code>, body equals <code>closure-review.md</code>; no <code>publishable</code> key)</td>
+<td>requester <code>georgiedekker</code> <code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Request publish</td>
+<td><code>documents.request_publish</code></td>
+<td><code>request-publish-input.json</code> (<code>id: &lt;compose-id&gt;</code>)</td>
+<td>requester</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Publish gate</td>
+<td><code>approvals.request</code>, gate <code>documents.publish</code>, kind <code>document.publish</code>, target <code>document/&lt;compose-id&gt;</code></td>
+<td><code>gate-request-input.json</code> (substitute <code>&lt;compose-id&gt;</code>)</td>
+<td>requester</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Gate decision</td>
+<td><code>approvals.decide</code></td>
+<td><code>gate-decide-input.json</code> (substitute <code>&lt;approval-id&gt;</code>), delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code></td>
+<td><code>conveyor-approver</code> <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> (distinct from requester)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Publish</td>
+<td><code>documents.publish</code></td>
+<td><code>publish-input.json</code> (<code>id: &lt;compose-id&gt;</code>, <code>publish: true</code>)</td>
+<td>after the gate is approved</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Read back</td>
+<td><code>documents.get</code></td>
+<td><code>{"id": "&lt;compose-id&gt;"}</code></td>
+<td>record body, category, unit, gate and publication fields</td>
+</tr>
+</tbody>
+</table>
+<p><code>compose-input.json</code> omits <code>publishable</code>: <code>documents.compose</code> refuses <code>publishable: true</code> with 409 <code>publish_requires_gate</code>; the approved <code>documents.publish</code> act sets the published state.</p>
+<h2 id="offline-checks-performed-2026-12-25-read-only">Offline checks performed (2026-12-25, read-only)</h2>
+<ul>
+<li><code>bash scripts/ci/tests/closure_t2_decision_ladder.sh</code> exits 0:
+<ul>
+<li><code>ok: CLOWN.T2.1 v1-t2-3 is carried by OPEN #3065 and the refinement publish-gate witnesses are present (T2 gate self-test exit 0)</code></li>
+<li><code>ok: CLOWN.T2.2 v1-t2-6 is carried by OPEN #3065 and the human-decision gate-binding witnesses are present</code></li>
+</ul></li>
+<li><code>python3 -I scripts/check-t2-decision-ladder-gate.py --self-test</code> exits 0: <code>t2-decision-ladder-gate: 4 clauses and 22 tests are mapped</code>.</li>
+<li><code>python3 -I scripts/check-t2-decision-ladder-gate.py --check</code> exits 0: <code>t2-decision-ladder-gate: evidence at c2977284dd93fe52cc710bef05943ab61231fd38 covers all 22 named tests</code>.</li>
+<li><code>docs/evidence/rework/T2-gate.json</code>: <code>exit: 0</code>, 22 filters, 22 tests passed, <code>ran_at: 2026-12-25T00:46:02.823820+00:00</code>.</li>
+<li><code>docs/evidence/rework/T2.json</code>: green, 19 checks, 0 failures.</li>
+<li>T2 closure gate <code>01a20060-baee-70c8-babc-9a959e21fb82</code>: approval decision <code>01a20060-cf0f-739b-955e-ea49005273da</code> by <code>conveyor-approver</code> in <code>docs/design/data/work.json</code>; T2 project row <code>closed</code>, version 15 in <code>docs/design/data/programme.json</code>.</li>
+</ul>
+<h2 id="prior-review-and-pack">Prior review and pack</h2>
+<ul>
+<li>Prior review: <code>01a2757e-3843-73f6-942d-0952b75ec198</code> (2026-12-14), page <code>docs/design/docs/output-01a2757e-3843-73f6-942d-0952b75ec198.html</code>.</li>
+<li>Historical T2 rework pack: <code>docs/evidence/rework/T2/</code> contains <code>acts.md</code>, <code>content.json</code> and <code>transcript.jsonl</code>; the successor pointer naming both reviews is <code>docs/evidence/rework/T2/README.md</code>. This directory is the successor act pack.</li>
+</ul>
+<h2 id="measured-gaps-and-uncertainties-reported-not-hidden">Measured gaps and uncertainties (reported, not hidden)</h2>
+<ul>
+<li><code>docs/evidence/rework/T2.json</code> was re-probed green (19 checks, 0 failures) on the fresh snapshot: <code>generated_at</code> <code>2026-12-25T18:33:53.999527+00:00</code>, snapshot <code>generated_at: 2026-12-25T18:25:06.822182+00:00</code>, <code>git_sha: 3d38a377cf71c0afb8c06846e83e67f083e7143f</code>; the gate self-test at that snapshot maps 22 tests. The accepted T2 project-risk row <code>01a2ae6c-0c4e-7bbe-b687-d7dd522d6e30</code> makes <code>T2-artefact-standard</code> pass.</li>
+<li><code>docs/evidence/closure-open-items.json</code> records the three T2 item rows under review key <code>output-01a2660d-e03f-7139-85e0-8cf31674417a</code> (identical title); the review key <code>output-01a2757e-3843-73f6-942d-0952b75ec198</code> has <code>items: []</code> in that ledger. The harness matches the item rows to OPEN #3065 and exits 0. The closure-review body cites both facts.</li>
+<li>Issue <code>#2254</code>: it is not present as an issue row in <code>docs/design/data/issues.json</code> (snapshot provenance <code>2026-12-25T03:05:54Z</code>, 1868 issues), and git history records <code>#2254</code> as PR <code>#2254</code> (<code>25c3730c21</code>, "#2233 closure residue: T9/T10/T13, S06/S18 and T19/S16 items are delivered"), which is not the v1-t2-5 change. The v1-t2-5 source comment in <code>crates/actions/tests/tool_platform.rs:861</code> cites <code>(#2254)</code>; the recorded resolution is the SPEC §7.5 amendment commit <code>624abeb4f5</code> and <code>docs/evidence/v1-conformance-findings.json</code> <code>resolved_by</code> commit <code>fa0ba44ac</code>, test <code>crates/actions/tests/tool_budget.rs</code>.</li>
+</ul>
+<h2 id="files">Files</h2>
+<ul>
+<li><code>closure-review.md</code> — the published body (<code>## Open items</code> <code>None.</code>).</li>
+<li><code>compose-input.json</code> — <code>documents.compose</code> payload; <code>body</code> equals <code>closure-review.md</code>.</li>
+<li><code>request-publish-input.json</code>, <code>gate-request-input.json</code>, <code>gate-decide-input.json</code>, <code>publish-input.json</code> — executed act inputs carrying document <code>01a2ae71-eb66-7113-8549-93fa1ab85827</code> and gate approval <code>01a2ae72-0a52-7004-beec-2da46cb73f6a</code>.</li>
+<li><code>compose.out</code>, <code>request-publish.out</code>, <code>gate-request.out</code>, <code>gate-decide.out</code>, <code>gate-readback.json</code>, <code>publish.out</code>, <code>documents-get.json</code> — live outputs and read-backs.</li>
+<li><code>risk-create-input.json</code>, <code>risk-create-evidence.md</code>, <code>risk-create.out</code> — the accepted T2 project risk register row <code>01a2ae6c-0c4e-7bbe-b687-d7dd522d6e30</code> created before the receipt.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T2/2026-12-25-closure-reconcile/README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

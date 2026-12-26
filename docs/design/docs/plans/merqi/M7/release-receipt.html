@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M7 acceptance — a retired service has a release receipt and a live probe (M7.3) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M7/release-receipt.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m7-acceptance--a-retired-service-has-a-release-receipt-and-a-live-probe-m73">M7 acceptance — a retired service has a release receipt and a live probe (M7.3)</h1>
+<p>Status: <strong>draft — prepared receipt template and probe plan.</strong> This document is the local verify target for M7.3 (<code>acceptance/programme/M7.toml</code>). Its presence satisfies the M7.3 presence check only. <strong>No service has been retired by M7, no receipt is filled, and no live probe is claimed</strong>; every live clause is live-pending. The release receipt proves the deployed state; it does not sign go-live — the owner/SRO accepts (separation of duties; no owner or approval row is written here).</p>
+<h2 id="scenario-m73">Scenario (M7.3)</h2>
+<p>From <code>docs/plans/merqi/M0/briefs/M7-cutover-decommission.md</code>:</p>
+<blockquote>
+<p><strong>M7.3 — a retired service has a release receipt and a live probe.</strong> Given a service approved for retirement, when it is stopped, then the live probe exercises the conveyor replacement, and the release receipt names the deployed revision.</p>
+</blockquote>
+<h2 id="rule-grounded-in-the-repository">Rule grounded in the repository</h2>
+<ul>
+<li><strong>A merge or green CI is not a deployment.</strong> <code>.claude/skills/release-manager/SKILL.md</code> sets the procedure: identify the merged PR and merge commit; record the release SHA, toolchain revision, image digest and the GitOps/Flux pin; resolve the deployed identity (running image id and <code>CONVEYOR_GIT_SHA</code>/<code>/health</code>); run the V4 checks at that revision; probe <code>/health</code> and <code>/health/ready</code> plus the declared acceptance flow; test rollback; write one receipt; state "shipped" only when the deployed identity matches and the checks, probe and rollback pass.</li>
+<li><strong>Receipt fields and evidence convention.</strong> <code>docs/evidence/2026-11-10-plan-audit.md</code> §V4 defines the one-revision receipt; the field convention is repo, PR, commit, image digest, deployed revision, environment, executed test counts, probe transcripts, rollback result, actor and date. Existing worked receipts are <code>docs/evidence/v4-release-receipt.md</code>, <code>docs/evidence/RELEASE-fa3f6da2fb350f00c7049eccaa9f2069f14ff692.md</code> and <code>docs/evidence/receipts/2094/RELEASE-a2c2b72af4.md</code>; <code>scripts/ops-live-proof.sh</code> is the live-proof helper. The receipt path convention is a file under <code>docs/evidence/</code> named RELEASE-<sha>.md (uppercase per release-manager).</li>
+<li><strong>M7-specific addition.</strong> After a service proposed for retirement is stopped, the live probe must exercise the <strong>conveyor replacement</strong> (the action/procedure mapped in <code>docs/plans/merqi/M7/retirement-parity.md</code>), and the receipt must name the <strong>deployed revision</strong> of conveyor. The historical <code>docs/evidence/2026-11-16-w2v-retirement.md</code> records dead-deployment removal and host status codes; it is not a replacement live probe.</li>
+<li><strong>The retirement is blocked until parity and owner go.</strong> <code>docs/plans/merqi/M1/drop-register.md</code> is unsigned (every signature <code>pending</code>), M7 is draft and depends on M3/M4/M5A–M5C; video/render waits on M5V parity (D10, CR-M5T-004). No receipt can be filled until the owner approves the retirement.</li>
+</ul>
+<h2 id="prepared-receipt-template-unfilled">Prepared receipt template (unfilled)</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Repository / PR / merge commit SHA</td>
+<td>pending — fill at retirement</td>
+</tr>
+<tr>
+<td>Image digest and release identity</td>
+<td>pending — fill from CI-built image and GitOps pin</td>
+</tr>
+<tr>
+<td>Deployed revision (<code>CONVEYOR_GIT_SHA</code>, pod imageID)</td>
+<td>pending — resolve from the deployed pod</td>
+</tr>
+<tr>
+<td>Environment</td>
+<td>pending — name the deployed environment</td>
+</tr>
+<tr>
+<td>Retired service and parity record</td>
+<td>pending — link the M7.1 parity evidence</td>
+</tr>
+<tr>
+<td>Conveyor replacement live probe (command, output, timestamp)</td>
+<td>pending — exercise the replacement action/procedure</td>
+</tr>
+<tr>
+<td>Retired-service stopped check</td>
+<td>pending — confirm the service is stopped</td>
+</tr>
+<tr>
+<td>V4 checks executed test counts at that revision</td>
+<td>pending — record from the run at the deployed revision</td>
+</tr>
+<tr>
+<td>Rollback result</td>
+<td>pending — record the exercised rollback</td>
+</tr>
+<tr>
+<td>Actor and date</td>
+<td>pending — release-manager actor, timestamp</td>
+</tr>
+<tr>
+<td>Verdict</td>
+<td>pending — shipped only on matching identity, passing checks, probe and rollback</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M7-cutover-decommission.md</code></li>
+<li><code>docs/plans/merqi/M7/retirement-parity.md</code></li>
+<li><code>docs/plans/merqi/M1/drop-register.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D10-m5t-content-tool-estate.md</code></li>
+<li><code>.claude/skills/release-manager/SKILL.md</code></li>
+<li><code>docs/evidence/2026-11-10-plan-audit.md</code></li>
+<li><code>docs/evidence/v4-release-receipt.md</code></li>
+<li><code>docs/evidence/RELEASE-fa3f6da2fb350f00c7049eccaa9f2069f14ff692.md</code></li>
+<li><code>docs/evidence/receipts/2094/RELEASE-a2c2b72af4.md</code></li>
+<li><code>docs/evidence/2026-11-16-w2v-retirement.md</code></li>
+<li><code>scripts/ops-live-proof.sh</code></li>
+</ul>
+<h2 id="evidence-status">Evidence status</h2>
+<p>The release-manager procedure, V4 receipt definition, worked receipts, live-proof helper and the retirement-parity plan exist in the repository at this revision. No receipt was written for a retired service, no deployed revision was resolved for M7, no live probe was run and no rollback was exercised.</p>
+<h2 id="live-clauses">Live clauses</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A service approved for retirement is stopped and its conveyor replacement is exercised by a live probe</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>A release receipt names the deployed revision, image digest, probe transcript and rollback result for the retirement</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The receipt's verdict is issued only after the deployed identity matches and the probe and rollback pass</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The owner signs the retirement go and the receipt is read back in the live record</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M7/release-receipt.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

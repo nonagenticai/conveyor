@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Gemba Walk — the staffing contract decision record (HR desk) · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-STAFFING-CONTRACT.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="gemba-walk--the-staffing-contract-decision-record-hr-desk">Gemba Walk — the staffing contract decision record (HR desk)</h1>
+<p>Status: decision record, 2026-12-25 (conveyor#3681). Gap row: <code>HR staffing</code> in <a href="../plans/inception/GEMBA-WALK/bevy-game-reference-gaps.html">the Bevy reference-gap note</a> (Operating walls and workstation workflows). Spec context: <a href="GEMBA-WALK-SPEC.html"><code>GEMBA-WALK-SPEC.md</code></a> §3 (roles and authority), §4.1 (Tactical 1 Staff) and §9. Inventory context: <a href="../plans/inception/GEMBA-WALK/11-backend-feature-inventory.html"><code>11-backend-feature-inventory.md</code></a> §2 (Roles and hiring — PARTIAL) and §7 U4 (Hire and seat re-binding).</p>
+<p>This record fixes the <strong>options</strong>, the <strong>authority boundary</strong> and the <strong>decision state</strong> for the HR desk and in-world desk creation. It records nothing as built: no code, action, schema, migration, route or cluster change is made by this unit. The owner decision is <strong>pending</strong> (§4); until it is recorded the honest-gate default of Option C is what the HR desk renders.</p>
+<h2 id="1-the-measured-partial-state">1. The measured partial state</h2>
+<p>Measured 2026-12-25 on <code>main@9881ea20ab</code> against the action registry (<code>docs/design/data/actions.json</code>, 1,413 actions) and <code>crates/actions/src</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Family</th>
+<th>Actions (verified in <code>crates/actions/src</code>)</th>
+<th>Scope</th>
+<th>What it does today</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>positions.*</code></td>
+<td><code>positions.list</code>, <code>positions.get</code>, <code>positions.create</code>, <code>positions.update</code>, <code>positions.close</code>, <code>positions.chart</code>, <code>positions.chain</code>, <code>positions.escalate_for</code>, <code>positions.delegate</code>, <code>positions.revoke_delegation</code> (<code>positions.rs</code>)</td>
+<td><code>organisation:read</code> / <code>organisation:write</code></td>
+<td>The seat itself: scope, optional job, command edge, holder and executor binding. <code>positions.create</code> accepts <code>binding_id</code> and <code>holder_user_id</code>; <code>positions.update</code> accepts <code>id</code>, <code>version</code>, <code>title?</code>, <code>status?</code>, <code>meta?</code>, <code>holder_user_id?</code> (set only) and <code>parent_position_id?</code> — <strong>no <code>binding_id</code></strong>, so an agent executor binding can only be set at <code>positions.create</code> (the inventory §2 row records the same gap).</td>
+</tr>
+<tr>
+<td><code>job_catalogue.*</code></td>
+<td><code>job_catalogue.list</code>, <code>job_catalogue.get</code>, <code>job_catalogue.create</code>, <code>job_catalogue.update</code>, <code>job_catalogue.retire</code> (<code>organisation.rs</code>)</td>
+<td><code>organisation:read</code> / <code>organisation:write</code></td>
+<td>Defines a job (key, industry, title, draft anatomy, department placement) — the definition of the role, not a hiring case.</td>
+</tr>
+<tr>
+<td><code>job_releases.*</code></td>
+<td><code>job_releases.publish</code>, <code>job_releases.list</code>, <code>job_releases.withdraw</code>, <code>job_releases.retire</code>, <code>job_releases.preview_conflicts</code> (<code>organisation.rs</code>)</td>
+<td><code>organisation:read</code> / <code>organisation:write</code></td>
+<td>Compiles and publishes a job's current definition as an immutable release; withdraws or retires one.</td>
+</tr>
+<tr>
+<td><code>job_bindings.*</code></td>
+<td><code>job_bindings.create</code>, <code>job_bindings.get</code>, <code>job_bindings.list</code>, <code>job_bindings.resolve</code>, <code>job_bindings.retire</code> (<code>organisation.rs</code>)</td>
+<td><code>organisation:read</code> / <code>organisation:write</code></td>
+<td>Pins one release to one executor (<code>procedure</code> or <code>internal_agent</code>). A binding is never born live: <code>create</code> with <code>active</code> is refused <code>409 job_binding_approval_required</code>; only an approved decision flips it active.</td>
+</tr>
+<tr>
+<td><code>jobs.*</code></td>
+<td><code>jobs.create</code>, <code>jobs.update</code>, <code>jobs.release</code>, <code>jobs.retire</code> (<code>organisation.rs:2161-2226</code>), and <code>jobs.list</code> (<code>handlers.rs:678</code>), <code>jobs.get</code> (<code>handlers.rs:731</code>), <code>jobs.retry</code> (<code>handlers.rs:797</code>)</td>
+<td><code>organisation:write</code> (the four write verbs); <code>jobs:read</code> (<code>list</code>, <code>get</code>) / <code>jobs:write</code> (<code>retry</code>)</td>
+<td>Legacy job rows and their release/retire/retry verbs.</td>
+</tr>
+<tr>
+<td><code>members.*</code></td>
+<td><code>members.list</code> (<code>handlers.rs:471</code>), <code>members.set_role</code> (<code>handlers.rs:512</code>), and <code>members.remove</code> (<code>rbac.rs:437</code>)</td>
+<td><code>members:read</code> (<code>list</code>) / <code>members:write</code> (<code>set_role</code>, <code>remove</code>)</td>
+<td>The tenant's members and their tenant role (`admin</td>
+</tr>
+<tr>
+<td><code>invites.*</code></td>
+<td><code>invites.create</code>, <code>invites.list</code>, <code>invites.revoke</code> (<code>rbac.rs</code>)</td>
+<td><code>members:write</code></td>
+<td>Invite an email address to the tenant with <code>{email, role}</code> — tenant membership only, not a seat or job decision.</td>
+</tr>
+<tr>
+<td><code>research.*</code></td>
+<td><code>research.repo_snapshot</code>, <code>research.repo_read</code>, <code>research.book_query</code>, <code>research.media_search</code>, <code>research.media_transcript</code>, <code>research.papers_search</code>, <code>research.web_capture</code>, <code>research.artifact_lookup</code> (<code>integrations/research_evidence.rs</code>)</td>
+<td>evidence tools</td>
+<td>Evidence retrieval tools; none is attached to a staffing case, candidate or position.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Absent:</strong> the registry carries no <code>candidates.*</code>, <code>staffing.*</code> or <code>staffing_case</code> action, no candidate-review record and no action whose name carries staff, hire, recruit or candidate (the single <code>interview</code> match is <code>book.interview_event</code>, an appointment-booking action unrelated to hiring). A <code>git grep -n 'staffing-case' origin/main -- docs crates</code> returns one match only: the gap note row itself (<code>docs/plans/inception/GEMBA-WALK/bevy-game-reference-gaps.md:554</code>); the mock's sheet says "HR staffing case" (<code>docs/design/game.js:1205</code>), not <code>staffing-case</code>. The inventory §2 row "Roles and hiring" records the family as <strong>PARTIAL</strong>: the human holder change exists (<code>positions.update.holder_user_id</code>) and the agent executor binding has no update field; §7 U4 ("Hire and seat re-binding") records the HR research-to-define-to-hire flow as unbuilt.</p>
+<p>The mock (<code>docs/design/game.js</code>, <code>game.js:1204-1205</code>, <code>game.js:1317-1319</code>) walks a local, IndexedDB-only flow: <strong>Research a role</strong> opens a staffing case (<code>case 'hire'</code>, <code>game.js:1317</code>) with the form keys <code>title</code>, <code>dept</code> (labelled Department), <code>floor</code> (labelled Home floor), <code>zone</code>, <code>need</code> and <code>mandate</code>, status <code>Proposed</code> (the sheet keeps the chosen floor index as <code>level</code>); an HR position records the research finding (<code>case 'research'</code>, <code>game.js:1318</code>, status <code>Researched</code>, refused unless the actor's room is the HR department); then <strong>Approve and hire agent</strong> (<code>case 'acquire'</code>, <code>game.js:1319</code>) records the agent name and rationale (status <code>Hired</code>) and attaches the agent to a configured position so a staffed desk appears in the building. None of that persistence exists on the server.</p>
+<h2 id="2-the-options">2. The options</h2>
+<h3 id="option-a--a-new-staffing-case-and-candidate-lifecycle-contract">Option A — a new staffing-case and candidate lifecycle contract</h3>
+<p>New tables and actions: <code>staffing_cases.*</code> (<code>create</code>, <code>get</code>, <code>list</code>, <code>record_research</code>, <code>decide</code>, <code>hire</code>, <code>cancel</code>), <code>staffing_candidates.*</code> (<code>list</code>, <code>review</code>, <code>accept</code>, <code>reject</code>) and a candidate-review history, with a <code>staffing_case</code> approval policy and an SSE topic.</p>
+<ul>
+<li><strong>Reads:</strong> <code>staffing_cases.list</code>, <code>staffing_cases.get</code>, <code>staffing_candidates.list</code>, <code>positions.list</code>, <code>positions.get</code>, <code>job_catalogue.list</code>, <code>job_releases.list</code>, <code>job_bindings.list</code>, <code>members.list</code>, <code>approvals.list</code>.</li>
+<li><strong>Writes:</strong> <code>staffing_cases.create</code> (request: title, department, floor/zone, need, mandate), <code>staffing_cases.record_research</code> (finding), <code>staffing_candidates.review</code> (recommend/reject with rationale), <code>staffing_cases.decide</code> (approval-gated decision), <code>staffing_cases.hire</code> (creates or binds the seat), plus <code>job_catalogue.create</code>, <code>job_releases.publish</code>, <code>positions.create</code> / <code>positions.update</code> and <code>job_bindings.create</code> for the resulting role and seat, and <code>invites.create</code> / <code>members.set_role</code> only when a human is hired.</li>
+<li><strong>Cost:</strong> a new schema (tables, RLS, migrations), a new action surface and permissions, new streams, screens and tests; it duplicates much of what <code>positions.*</code>, <code>job_bindings.*</code> and <code>approvals.*</code> already store. <strong>Benefit:</strong> a first-class persisted case, candidate history and audit trail.</li>
+</ul>
+<h3 id="option-b--a-thin-case-over-the-existing-positions-job_releases-and-invites-actions-recommended">Option B — a thin case over the existing <code>positions.*</code>, <code>job_releases.*</code> and <code>invites.*</code> actions (recommended)</h3>
+<p>No new lifecycle tables for the base flow: the HR desk is a client composition over the existing records, optionally plus one approval-gated candidate-review record if the owner approves one.</p>
+<ul>
+<li><strong>Reads:</strong> <code>positions.list</code>, <code>positions.get</code>, <code>positions.chart</code>, <code>job_catalogue.list</code>, <code>job_catalogue.get</code>, <code>job_releases.list</code>, <code>job_bindings.list</code>, <code>job_bindings.get</code>, <code>members.list</code>, <code>invites.list</code>, <code>approvals.list</code>; evidence from the <code>research.*</code> tools (<code>research.repo_snapshot</code>, <code>research.repo_read</code>, <code>research.book_query</code>, <code>research.media_search</code>, <code>research.media_transcript</code>, <code>research.papers_search</code>, <code>research.web_capture</code>, <code>research.artifact_lookup</code>).</li>
+<li><strong>Writes:</strong> <code>research.*</code> (evidence capture), <code>job_catalogue.create</code> / <code>job_catalogue.update</code> (define the role), <code>job_releases.publish</code> (publish the release), <code>positions.create</code> (with <code>holder_user_id</code> and/or <code>binding_id</code>; the binding is created with <code>job_bindings.create</code>, born <code>draft</code> and activated only by an approved decision) / <code>positions.update</code> (<code>holder_user_id</code>, <code>title</code>, <code>status</code>, <code>meta</code> — not <code>binding_id</code>) / <code>positions.close</code>, and <code>invites.create</code> / <code>members.set_role</code> only when a human member is hired. If the owner approves one new record, it is a single approval-gated candidate-review action gated on the existing approval path, not a new lifecycle family.</li>
+<li><strong>Gap:</strong> there is no persisted case narrative (need, mandate, research finding) or candidate list without the optional record; the desk reads the seat, job, release, binding and member records and records the decision through the existing approval gate.</li>
+</ul>
+<h3 id="option-c--no-new-contract-the-hr-desk-is-an-honest-gate">Option C — no new contract; the HR desk is an honest gate</h3>
+<p>The HR desk rises from the existing organisation reads only and renders the honest gate naming this record and the missing staffing-case lifecycle; every write stays on the existing organisation, jobs and settings screens.</p>
+<ul>
+<li><strong>Reads:</strong> <code>positions.list</code>, <code>positions.chart</code>, <code>job_catalogue.list</code>, <code>job_releases.list</code>, <code>job_bindings.list</code>, <code>members.list</code>, <code>invites.list</code> (each only when the manifest grants it).</li>
+<li><strong>Writes:</strong> none at the desk. Assuming the HR role draws no write control; a missing grant draws no control at all.</li>
+<li><strong>Cost:</strong> the mock's research → candidate review → acquisition flow is not offered in the game until the owner adopts Option A or B; the gap row stays open with a fixed decision point.</li>
+</ul>
+<h2 id="3-the-authority-boundary">3. The authority boundary</h2>
+<p>The record restates and applies <code>GEMBA-WALK-SPEC.md</code> §3:</p>
+<ul>
+<li><strong>A player assumes a role; a role is a view preset, not a privilege.</strong> Assuming the HR (or any other) role selects the avatar's title, default floor and emphasis. <strong>It never changes a permission:</strong> the server's manifest, scopes and refusal are the only authority. A control whose action is absent from the manifest is not rendered.</li>
+<li><strong>A player who may assume a role or view an HR desk never gains hiring authority by assuming it.</strong> Hiring authority is the principal's tenant configuration grant, never the assumed role: <code>organisation:write</code> for <code>positions.*</code>, <code>job_catalogue.*</code>, <code>job_releases.*</code> and <code>job_bindings.*</code>; <code>members:write</code> for <code>invites.*</code>, <code>members.set_role</code> and <code>members.remove</code>. A binding is never born live — <code>job_bindings.create</code> with <code>active</code> is refused <code>409 job_binding_approval_required</code>, and only an approved decision flips it active. The mock's "Approve and hire agent" button maps to an approval-gated write by an authorised principal, never to a client-side approval or a role switch.</li>
+<li>The game never infers a position, signs for a user or pre-selects an approval: it presents the server's gate and the signed-in principal's own choice; a refusal is shown verbatim and a missing action draws no control (the deny-never-fake rule).</li>
+</ul>
+<h2 id="4-the-owner-decision">4. The owner decision</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Decision</td>
+<td><strong>pending</strong> — recorded as pending 2026-12-25; a Claude session does not sign as owner</td>
+</tr>
+<tr>
+<td>Decided by</td>
+<td>owner (pending)</td>
+</tr>
+<tr>
+<td>Date</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Default until decided</td>
+<td><strong>Option C — the HR desk is an honest gate</strong>: it renders the existing organisation reads and the honest gate naming this record; no staffing-case UI, candidate action or table is built</td>
+</tr>
+<tr>
+<td>Recommendation</td>
+<td><strong>Option B — the thin case over <code>positions.*</code>, <code>job_releases.*</code>, <code>job_bindings.*</code> and <code>invites.*</code></strong>, adding only one approval-gated candidate-review record if the owner approves one; Option A only if the owner requires a full persisted candidate lifecycle</td>
+</tr>
+</tbody>
+</table>
+<p>Open questions for the owner (from conveyor#3681):</p>
+<ol type="1">
+<li>Is a new staffing-case/candidate lifecycle contract needed (Option A), or a thin case over the existing position, job-release, binding and invite actions (Option B)? Default: Option B.</li>
+<li>Which authority may acquire or bind a seat? Recommended: the tenant configuration grants above, with role assumption never changing permissions and every executor binding activated only through an approved decision.</li>
+</ol>
+<p>When the owner decides, this section records the decision, the deciding owner and the date above, and the unit that implements the HR desk references the decided option by name.</p>
+<h2 id="5-what-this-record-does-not-change">5. What this record does not change</h2>
+<ul>
+<li>No code, action, schema, migration, route, policy or cluster change: the existing position, job-catalogue, job-release, job-binding and invite authority rules stay exactly as they are.</li>
+<li><code>presence.list</code> and <code>docs/design/GEMBA-WALK-PRESENCE.md</code> (run presence) are untouched; the adjacent contract records for player presence and the Strategy wall are separate units.</li>
+<li>Live tenant data and physical devices remain unverified while the local API returns 502.</li>
+</ul>
+<h2 id="6-related">6. Related</h2>
+<ul>
+<li>Gap row: <a href="../plans/inception/GEMBA-WALK/bevy-game-reference-gaps.html">Bevy reference-gap note</a> (<code>HR staffing</code>).</li>
+<li>Specification: <a href="GEMBA-WALK-SPEC.html"><code>GEMBA-WALK-SPEC.md</code></a> §3, §4.1, §9.</li>
+<li>Inventory: <a href="../plans/inception/GEMBA-WALK/11-backend-feature-inventory.html"><code>11-backend-feature-inventory.md</code></a> §2 (Roles and hiring), §7 U4.</li>
+<li>Mock flow: <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/game.js"><code>game.js</code></a> (staffing case, research finding, approve and hire).</li>
+<li>Registry: <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/data/actions.json"><code>actions.json</code></a> (1,413 actions, no staffing-case or candidate family).</li>
+<li>Issue: conveyor#3681 (this unit, sub-issue of rollup #1288).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/design/GEMBA-WALK-STAFFING-CONTRACT.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

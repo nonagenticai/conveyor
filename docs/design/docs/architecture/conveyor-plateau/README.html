@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>CONVEYOR-PLATEAU — DRAFT programme plateau and transition roadmap · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/architecture/conveyor-plateau/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="conveyor-plateau--draft-programme-plateau-and-transition-roadmap">CONVEYOR-PLATEAU — DRAFT programme plateau and transition roadmap</h1>
+<p><strong>Status:</strong> DRAFT ArchiMate 3.2 Phase F / HLD model, <strong>offline</strong> — no live <code>models.validate</code> / <code>models.publish</code> / <code>models.render</code>, no <code>architecture.artifact</code> row, no <code>content_hash</code> / <code>model_id</code> / <code>view_id</code> / <code>graph_hash</code> / <code>render_sha256</code>. Source of record: <code>docs/plans/architecture/plateau-plan.md</code> §2–§3 and the owner decision 2026-12-19 (Table B #7, <code>DECISION-REGISTER.md</code> §2b).</p>
+<p>This directory is the conveyor-tool source of record for the programme plateau model (<code>scripts/model-artefacts.py --check --project CONVEYOR-PLATEAU</code>, offline). It contains:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>manifest.json</code></td>
+<td><code>model-artefacts/v1</code> manifest (model, binding, sources); no live <code>project_id</code> (offline draft)</td>
+</tr>
+<tr>
+<td><code>models/plateau_hld.archimate.json</code></td>
+<td>DRAFT ArchiMate 3.2 Phase F (<code>phase_code: f</code>, <code>plateau: hld</code>) model: <strong>70 elements</strong> — 7 programme plateaus, 17 tranche sub-plateaus, 17 tranche-exit <code>implementation_event</code> transitions, 16 D1-spine <code>work_package</code> elements, 7 <code>deliverable</code> elements and 6 <code>gap</code> elements — and <strong>69 relationships</strong> (17 plateau aggregation, 17 triggering, 35 association), one <code>archimate_view</code></td>
+</tr>
+<tr>
+<td><code>artefacts/application_migration.json</code></td>
+<td>The one declared binding: <code>view-programme-plateau-roadmap</code> (<code>application_migration</code>, viewpoint "Implementation &amp; Migration / Migration")</td>
+</tr>
+</tbody>
+</table>
+<p><strong>What it models.</strong> The seven programme plateaus of <code>plateau-plan.md</code> §2 (<code>P-programme-2026</code>, <code>P-programme-D1-spine</code> … <code>P-programme-D5-product</code>, <code>P-programme-TARGET</code>) each aggregate their tranche sub-plateaus (<code>P-tranche-00</code> … <code>P-tranche-16</code>) and <strong>associate</strong> a deliverable; each tranche plateau is entered by a tranche-exit <code>implementation_event</code> (<code>triggering</code>); the D1-spine tranches 0–3 <strong>associate</strong> their 16 seed-project <code>work_package</code> elements; six <code>gap</code> elements connect each plateau to the next. Every edge is legal under the transcribed ArchiMate 3.2 registry relationship matrix (<code>relationship_allowed</code>): the matrix allows <code>plateau</code> aggregation to <code>plateau</code> and to architecture elements, not to <code>work_package</code>/<code>deliverable</code> (an edge <code>plateau -[aggregation]-&gt; work_package|deliverable</code> authored under the 2026-12-19 permissive profile is now an <code>association</code>).</p>
+<p><strong>Rules applied.</strong> Profile <code>conveyor-archimate-3.2-v1</code> — <strong>61 element kinds / 11 relationship kinds</strong> with the ArchiMate 3.2 registry relationship matrix (ruleset version 2; owner decision 2026-12-22), including the <code>plateau</code> and <code>implementation_event</code> kinds admitted by owner decision 2026-12-19 (Table B #7) (<code>crates/domain/src/profile/archimate.rs</code>). Every relationship is checked by <code>relationship_allowed</code> (11,443 allowed triples). The seeded standard's only Implementation &amp; Migration diagram type is <code>application_migration</code> (seeded at phase c / HLD); the model's own phase is <code>f</code> (Migration Planning) / HLD, the issue's Phase F — HLD. A live apply would need a Phase F standard row; this unit publishes nothing.</p>
+<p><strong>Not claimed.</strong> No rendering/SVG/PNG/PDF, no content hash, no live publish or approval, no full ArchiMate 3.2 certification, no second store, no new table.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/architecture/conveyor-plateau/README.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

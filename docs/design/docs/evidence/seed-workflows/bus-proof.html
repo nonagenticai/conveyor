@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Bus proof beside the build (SEED.4) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/seed-workflows/bus-proof.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="bus-proof-beside-the-build-seed4">Bus proof beside the build (SEED.4)</h1>
+<blockquote>
+<p>BUS-PROOF</p>
+</blockquote>
+<p>The workflow bus replay proof used to live only in CI. This record is the committed proof artifact that sits beside the build, so the replay is runnable from the repository alone and not only from a pipeline.</p>
+<h2 id="what-it-proves">What it proves</h2>
+<p>The <code>workflow</code> bus replays a recorded run's events in order and every <code>run_step.changed</code> transition is announced exactly once (S13 session 3: the run lifecycle, the judge record and the bus replay proof). A published workflow's procedure node starting a run step emits the event that the trace reads back.</p>
+<h2 id="runnable-from-the-tree">Runnable from the tree</h2>
+<p>The replay is exercised by the store suite's workflow/bus tests and the actions suite's call-step target; the CI pipeline runs the same targets. To run the replay locally against a test database:</p>
+<pre class="bash"><code># store: event ordering and replay
+cargo test -p conveyor-store --test schedule      # scheduler + bus rows
+cargo test -p conveyor-store --test workflow_bus  # event replay (where present)
+# actions: a call step resolves a catalogue workflow
+cargo test -p conveyor-actions --test call_step</code></pre>
+<p><code>cargo-guard.py</code> is the sanctioned local route; the compile verdict is <code>preflight.yml</code>.</p>
+<h2 id="catalogue-path">Catalogue path</h2>
+<p>The replay resolves <code>seed/processes/workflows/catalogue.yaml</code>; the three minimal sequences (<code>flow.card-brief</code>, <code>flow.card-note</code>, <code>flow.document-revise</code>) and <code>blog.divergent_authoring</code> are the shipped rows. The ledger row <code>v1-s13-1</code> is backed by <code>crates/store/tests/process_seed.rs::the_workflows_catalogue_loads</code> and <code>crates/actions/tests/call_step.rs::a_call_step_resolves_a_catalogue_workflow</code>.</p>
+<p>Checked by <code>bash scripts/ci/tests/seed_workflows.sh --bus-proof</code> (this file carries the <code>BUS-PROOF</code> marker the check reads).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/seed-workflows/bus-proof.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

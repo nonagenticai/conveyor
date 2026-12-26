@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure review — T16 SOP, RDF/OWL and process-document ingestion (residual closure, 2026-12-24) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="21fbc1bb45f07b4fda70b6ed130e7ce2920659809aeddee84d24fd957f078a05" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2a760-0d17-7daa-9c18-76a7ceeb611e" data-provenance-commit="3d38a377cf71c0afb8c06846e83e67f083e7143f"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>21fbc1bb45f07b4fda70b6ed130e7ce2920659809aeddee84d24fd957f078a05</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2a760-0d17-7daa-9c18-76a7ceeb611e</dd></div><div><dt>Rendered from</dt><dd>3d38a377cf71c0afb8c06846e83e67f083e7143f</dd></div></dl><h1>Closure review — T16 SOP, RDF/OWL and process-document ingestion (residual closure, 2026-12-24)</h1>
+<p>Project: T16 — SOP, RDF/OWL and process-document ingestion · Tranche 4 · Plan: SPEC_V2 §12 · Issues #85, #448</p>
+<p>Supersedes the published closure review <code>01a21a17-6427-71c1-af30-f74e08021058</code> (re-authored 2026-12-14 as <code>01a275aa-ea6e-7400-8b57-d2c609ee08f2</code>, "T16 — Closure review (record completed, 2026-11-23)").</p>
+<h2>Outcome vs acceptance</h2>
+<p>SPEC_V2 §12 T16's gate is met by executed tests at lane head <code>46fc49e2</code>, not by prose: a real SOP, an OWL
+file and a BPMN diagram each ingest end to end (<code>a_pdf_sop_becomes_a_pddl_procedure_draft</code>,
+<code>an_owl_file_becomes_a_knowledge_pack</code>, <code>a_bpmn_diagram_becomes_a_procedure_draft</code>); the draft is published
+behind a human gate while the drafting job cannot publish its own procedure
+(<code>a_human_approval_publishes_the_procedure</code>, <code>the_drafting_job_cannot_publish_its_own_procedure</code>); a re-ingest
+creates the next draft version while the published row keeps its source and pack
+(<code>a_reingest_creates_a_new_draft_version</code>, <code>the_published_procedure_keeps_its_source_and_pack</code>); a bound job
+runs the PDDL steps and an unreviewed source never binds (<code>a_bound_job_runs_the_pddl_steps</code>,
+<code>an_unreviewed_source_cannot_bind</code>). 25 tests, 25 passed, 0 skipped.</p>
+<p>The recorded SOP gate receipt <code>docs/evidence/rework/T16-sop-gate.json</code> is green (16 tests passed, exit 0,
+commit <code>969dd5f8629245505465590ad090740436864729</code>, ran 2026-12-23T20:41:22Z), and the manifest
+<code>acceptance/programme/T16.toml</code> executed against this record binds the gate: <code>python3 -I scripts/check-t16-sop-gate.py --self-test</code> exits 0 at HEAD
+(<code>t16-sop-gate: 5 clauses and 16 tests are mapped and bound</code>; <code>docs/evidence/rework/T16.json</code> green: 17 checks, 0 failures).</p>
+<h2>Evidence</h2>
+<p>The acceptance evidence <code>01a20a8d-73fb-74f6-849a-d0fb1a535179</code> carries the command and the clause-to-test
+map (25 tests, 25 passed, 0 skipped at lane head <code>46fc49e2</code>). The live delivery contract is
+<code>01a27fd3-003b-7c66-a707-6c896cc1abf8</code>, Board-approved by decision <code>01a27fd3-2d4c-7ca3-bebb-7677d9d20312</code>
+(approver <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>, distinct from requester
+<code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>), and its Phase-G review <code>01a27fd3-7b99-7932-9724-6093c5147f59</code>
+(consistent) cites the published standing delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>. The manifest
+<code>acceptance/programme/T16.toml</code> executed against this record is the gate; the recorded receipt
+<code>docs/evidence/rework/T16.json</code> is green (17 checks, 0 failures), including <code>T16-sop-gate</code>
+(<code>python3 -I scripts/check-t16-sop-gate.py --self-test</code> exit 0 at HEAD; <code>t16-sop-gate: 5 clauses and 16 tests are mapped and bound</code>). The live project row is <code>active</code> at version 16 (reopened 2026-12-16,
+<code>docs/evidence/rework/T16/2026-12-16-status-reopen.md</code>); this review records the acceptance verdict only
+and does not write the live row.</p>
+<h2>Open items</h2>
+<p>None.</p>
+<h2>Residual risks</h2>
+<p>None owned by T16. The tranche-4 review and the programme-level benefits are recorded separately.</p>
+<p>No further T16 work is pending at closure: the executed acceptance tests cover the lane head, and the
+tranche-4 review together with the programme-level benefits remain tracked outside this project. Both are
+tracked outside T16 and do not alter the closed state of the project.</p>
+<h2>Decision</h2>
+<p>Close.</p>
+<p>The T16 gate is met by the 25 passing tests at lane head <code>46fc49e2</code> recorded by the 2026-11-23 closure
+(acceptance evidence <code>01a20a8d-73fb-74f6-849a-d0fb1a535179</code>) and by the recorded SOP gate receipt
+<code>docs/evidence/rework/T16-sop-gate.json</code> (16 tests passed, exit 0, commit
+<code>969dd5f8629245505465590ad090740436864729</code>); the delivery contract <code>01a27fd3-003b-7c66-a707-6c896cc1abf8</code>
+and its Phase-G review <code>01a27fd3-7b99-7932-9724-6093c5147f59</code> (consistent) are recorded, and the manifest
+<code>acceptance/programme/T16.toml</code> is the gate; nothing is waived or deferred. Recorded 2026-12-24 under the
+published standing delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> (rule decision by <code>conveyor-approver</code>,
+distinct from the requester).</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SOP, RDF/OWL and process-document ingestion · conveyor output · published 2026-12-25T18:25:06.822182+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

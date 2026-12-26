@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T13's TOGAF completion artefacts — the measured gate · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-3/t13-standards.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t13s-togaf-completion-artefacts--the-measured-gate">T13's TOGAF completion artefacts — the measured gate</h1>
+<p>Measured 2026-11-28 on the live record (migration 110) and the committed pack, for #967.</p>
+<h2 id="the-gap-before">The gap (before)</h2>
+<table>
+<thead>
+<tr>
+<th>Artefact</th>
+<th>Live record</th>
+<th>Committed pack (2026-11-28T12:46)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>std-togaf-statement-of-intent-t13</code></td>
+<td>absent — no <code>statement_of_intent</code> contract for T13</td>
+<td>absent</td>
+</tr>
+<tr>
+<td><code>std-togaf-waiver-t13</code></td>
+<td>absent — <code>architecture_waiver</code> has 0 rows for T13</td>
+<td>absent</td>
+</tr>
+<tr>
+<td><code>std-togaf-architecture-analysis-t13</code></td>
+<td>published</td>
+<td>evidenced</td>
+</tr>
+<tr>
+<td>the four Delivery documents</td>
+<td>published</td>
+<td>evidenced on required headings; optional headings carried by #930</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-waiver-is-correctly-absent">The waiver is correctly absent</h2>
+<p>Review <code>01a22226-5d88-734b-8f8a-4b4a91d097f8</code> (level <code>compliant</code>, reviewed 2026-11-28T12:34:29Z) records the five residual findings T13-R1…R5 and states, in its own findings text:</p>
+<blockquote>
+<p>the review refuses to waive what is still open: the five Phase-G findings … are recorded as open items with owners.</p>
+</blockquote>
+<p>The live waiver list for T13 is empty (0 rows). A waiver artefact would therefore contradict the review that produced the findings; the correct record is <strong>absent</strong>, and this document is the evidence that the absence is measured, not an omission. The findings remain carried by T14 (catalogue import) and T15 (toolkit authoring and publication).</p>
+<h2 id="the-act">The act</h2>
+<table>
+<thead>
+<tr>
+<th>Act</th>
+<th>Target</th>
+<th>Read-back</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>architecture.contracts_request</code> (<code>statement_of_intent</code>, Phase H)</td>
+<td>T13 <code>01a1d039-0d37-730f-8f8a-2f50e5a0933d</code></td>
+<td><code>contracts_get</code>: status live, approver ≠ requester</td>
+</tr>
+<tr>
+<td><code>architecture.contracts_approve</code> under <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code></td>
+<td>the new contract</td>
+<td>the same read-back</td>
+</tr>
+</tbody>
+</table>
+<p>Payload: <code>docs/evidence/record/inputs/t13-standards/soi-request.json</code>. The body carries the intended use, the ownership (the Board, the platform operator and the tenant administrator) and the six measures of effectiveness, each tied to a named test in <code>crates/actions/tests/tool_platform.rs</code> / <code>s3_wire.rs</code>.</p>
+<h2 id="result-measured-2026-11-28">Result (measured 2026-11-28)</h2>
+<ul>
+<li><strong>Statement of intent</strong> <code>01a22320-e5d3-7e0e-a975-56917c1f7ba6</code>, kind <code>statement_of_intent</code>, phase <code>h</code>, status <strong>live</strong>, requested by <code>01a1e607…</code>, approved by <code>01a1e8a7…</code> at <code>2026-11-28T17:08:18Z</code> — a distinct approver under delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>.</li>
+<li><strong>Document</strong> <code>01a22322-14fc-76ca-ade5-b5e8cc2b9489</code> composed and published at <code>2026-11-28T17:09:25Z</code> with the three required headings (Intended use, Ownership, Measures of effectiveness), each resolving to the contract row; the trace edge <code>01a22322-2b25-797a-82a7-d8e38228dcd7</code> links it to T13 as <code>satisfies</code>.</li>
+<li><strong>Regenerated pack</strong> (live publish, 2026-11-28): <code>std-togaf-statement-of-intent-t13</code> = <strong>evidenced</strong>; <code>std-togaf-waiver-t13</code> = <strong>absent</strong> (0 waivers on the record, and the review refuses to waive its open items — recorded above, not an omission); the four Delivery rows remain <code>partial</code> on their optional headings until #930's lane merges. The only other standards status that moved in the same regeneration was <code>std-togaf-phase-h-platform-h</code> (absent → partial), a live-record change outside this unit.</li>
+<li><strong>T13 acceptance receipt</strong> re-run at the live snapshot: <strong>green</strong>, 18 checks, 0 failures (evidence written to a temp dir; the committed receipt was not overwritten).</li>
+<li><strong>Gates</strong>: <code>publish-standards.sh --check</code>, <code>build-docs.py --check</code>, <code>check-standards.cjs</code>, <code>check-docs.cjs</code>, <code>check-data.cjs</code> and <code>check-outputs.cjs</code> all exit 0.</li>
+</ul>
+<p>Note on the instrument: <code>generate-standards.py --check-category</code> reads headings from the snapshot's document row, which the public snapshot does not carry, so it reports every authored document as "carries no body or headings". The acceptance instrument is the generated record (<code>docs/design/data/standards.json</code>), which resolves headings from the rendered page — that is the row asserted above.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/tranche-3/t13-standards.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

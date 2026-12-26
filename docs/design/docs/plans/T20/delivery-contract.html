@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 — Delivery contract · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T20/delivery-contract.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20--delivery-contract">T20 — Delivery contract</h1>
+<blockquote>
+<p>Draft version 1, authored 2026-12-07. This is the Phase-F delivery contract that the T20 Phase-G compliance review reads in place of the Statement of Architecture Work (T9 §4.3–§4.4, #395). The live <code>architecture_contract</code> row (<code>kind=delivery_contract</code>, phase <code>f</code>), the Board decision and the distinct-approver approval are <strong>to record</strong> by the delivery session; this markdown asserts no live contract, decision, verdict or approval. The project and unit facts below are the measured record in <code>docs/plans/T20/evidence.md</code> (2026-12-07); every future act is marked <em>to record</em>.</p>
+</blockquote>
+<h2 id="1-record-and-assignment">1. Record and assignment</h2>
+<p><strong>Live project.</strong> <code>development_projects</code> row <code>01a249bc-6380-7de8-bf09-8367397aa880</code> — T20, <code>active</code>, programme stage <code>capability</code>, ADM phase G. Its plan is <code>docs/plans/T20-org-charts-and-chain-of-command.md</code>; its seed row is <code>seed/programme.json</code> (<code>T20</code>), hand-written by the registering PR and frozen thereafter. Its expected outputs are the 17: project-brief, evidence, inception-analysis, architecture-analysis, architecture-design, architecture-artifact, statement-of-architecture-work, delivery-contract, compliance-review, project-wbs, project-baseline, project-registers, change-control, user-stories, acceptance-criteria, definition-of-ready, definition-of-done; its declared closure output is <code>closure-review</code>. The artefact register (<code>docs/plans/T20/artifact-register.md</code>) maps this file to T20-A7.</p>
+<p><strong>Assignment.</strong> This contract derives from the T20 Statement of Architecture Work (<code>docs/plans/T20/statement-of-architecture-work.md</code>, authored; live contract and Board decision to record) and from the plan's objective and gate (§1). It commits the delivery to the plan's units U1–U7 and to the SPEC §12 T20 gate, and authorises no work outside the plan's §3 scope and §11 not-claimed list. The live project row is at phase G while this artefact is registered at phase F / plateau HLD (register T20-A7): it is authored now so the Phase-G review has its subject.</p>
+<h2 id="2-delivery-commitments">2. Delivery commitments</h2>
+<h3 id="21-the-aggregate-acceptance">2.1 The aggregate acceptance</h3>
+<p>The project is accepted when the SPEC §12 T20 gate holds in all nine clauses:</p>
+<ol type="1">
+<li>A programme and a project each render their chart from the one graph.</li>
+<li>A seat resolves <code>accept</code> to the lowest ancestor holding it, and refuses <code>409 no_authority_in_chain</code> where none does.</li>
+<li>A second <code>A</code> on a subject is <code>409 accountable_exists</code>.</li>
+<li>One seat as both <code>R</code> and <code>A</code> is <code>422 dual_control_same_holder</code>, while a tenant with exactly one active human member may carry the two letters on two seats held by that member.</li>
+<li>A benefit resolves to its accountable seat through the RACI <code>A</code> or the change chain's <code>approve</code> class.</li>
+<li>The implementer of a work package cannot be the seat that accepts it.</li>
+<li>A lapsed delegation stops resolving on its own date.</li>
+<li>A note to a vacant seat is <code>409 position_vacant</code>.</li>
+<li>No note moves a card.</li>
+</ol>
+<p>Every clause is owned by at least one unit below and is evidenced through that unit's scenarios, never by prose.</p>
+<h3 id="22-the-units">2.2 The units</h3>
+<p>Each unit is one issue and one PR; the acceptance in this section is the acceptance the unit's branch must prove before its PR opens.</p>
+<p><strong>U1 — the seat model and the chain (delivered, #1130).</strong></p>
+<ul>
+<li><em>Proves:</em> migration <code>0119</code> (<code>position</code>, <code>position_authority</code>, <code>position_delegation</code>, the line and change chains, <code>chain_of_command</code>) applied forward-only on real Postgres; scope is exactly one of the five nullable FKs and matches <code>scope_kind</code>; a vacant seat cannot decide.</li>
+<li><em>Refusals:</em> <code>422 position_scope_violation</code> (a project seat parented to a work-package seat), <code>422 position_cycle</code> (a parent loop), <code>409 position_vacant</code> (a vacant seat deciding).</li>
+<li><em>Evidence:</em> the applied-migration read-back and the HTTP scenarios in the unit's DoD rows.</li>
+</ul>
+<p><strong>U2 — the resolver at the gate (delivered, #1136).</strong></p>
+<ul>
+<li><em>Proves:</em> <code>precheck</code> resolves position → meta-role default → compiled scope → refuse; <code>positions.escalate_for</code> lands on the lowest ancestor holder, honouring a live delegation and ignoring a lapsed one; <code>development_project.implementer_id</code> is reframed as the project-scoped instance of <code>R ≠ A</code>. The refusal is proved through HTTP, not a unit call.</li>
+<li><em>Refusals:</em> <code>409 authority_escalation_denied</code> (a position grant that would add beyond the meta-role), <code>409 no_authority_in_chain</code> (no ancestor holds the class).</li>
+<li><em>Evidence:</em> the HTTP refusal and resolution scenarios in the unit's DoD rows.</li>
+</ul>
+<p><strong>U3 — the RACI surface (delivered, #1141).</strong></p>
+<ul>
+<li><em>Proves:</em> migration <code>0121</code> (<code>raci_assignment</code> with the partial unique index on one <code>A</code> per subject) and <code>raci.matrix</code>; the three refusals are three separate scenarios.</li>
+<li><em>Refusals:</em> <code>409 accountable_exists</code> (a second <code>A</code>), <code>422 responsible_required</code> (<code>R</code> alone), <code>422 dual_control_same_holder</code> (one holder as both <code>R</code> and <code>A</code>).</li>
+<li><em>Evidence:</em> the three scenario rows in the unit's DoD.</li>
+</ul>
+<p><strong>U4 — collaboration, threads and queues (delivered, #1169; PR #1294).</strong></p>
+<ul>
+<li><em>Proves:</em> migration <code>0122</code> (<code>collaboration_request</code>, <code>message_thread</code>, <code>message</code>'s seat-addressing columns) and the three computed queues (<code>queues.position</code>, <code>queues.working_set</code>, <code>queues.team</code>); a thread resolves into a card or an approval; a consultation writes a <code>C</code> row or is refused; a note cannot move a card.</li>
+<li><em>Refusals:</em> <code>409 position_vacant</code> (a note to a vacant seat); a consultation without a <code>C</code> row is refused.</li>
+<li><em>Evidence:</em> the note-cannot-move-a-card scenario and the queue reads in the unit's DoD.</li>
+</ul>
+<p><strong>U5 — the destinations (delivered, #1182; PR #1323).</strong></p>
+<ul>
+<li><em>Proves:</em> <code>apps/web</code> <code>/organisation/chart</code>, <code>/organisation/raci</code> and <code>/organisation/positions/:id</code>, and the walk's Organisation routes; the chart's node is a URL; a second <code>A</code> is refused in the form with the server's code shown verbatim.</li>
+<li><em>Refusals:</em> each Playwright spec asserts empty, error, happy and one refusal; no production screen renders a fixture.</li>
+<li><em>Evidence:</em> the Playwright spec results in the unit's DoD.</li>
+</ul>
+<p><strong>U6 — registration and acceptance (delivered, #1183; PR #1353; closed the slice).</strong></p>
+<ul>
+<li><em>Proves:</em> <code>seed/programme.json</code> is unchanged by T20's own actions; T12 re-runs with the chart in place and names the accountable seat per benefit.</li>
+<li><em>Refusals:</em> none of its own; the gate is that the seed check and T12's re-run are recorded in the tranche review.</li>
+<li><em>Evidence:</em> the seed check and the T12 re-run record, cited in <code>evidence.md</code>.</li>
+</ul>
+<p><strong>U7 — the sole-holder seat rule and <code>benefits.accountable_seat</code> (delivered, #1194; PR #1309; landed before U5, which consumes its <code>sole_holder</code> mode and its accountable-seat read).</strong></p>
+<ul>
+<li><em>Proves:</em> a tenant with exactly one active human member may wear two seats as <code>R</code> and <code>A</code>; a benefit resolves to its accountable seat through the RACI <code>A</code>, else the change-chain root checked and escalated for <code>approve</code>.</li>
+<li><em>Refusals:</em> one seat as both letters stays <code>422 dual_control_same_holder</code>; a vacant seat is <code>409 position_vacant</code>; none is <code>409 no_authority_in_chain</code>.</li>
+<li><em>Evidence:</em> the sole-holder and benefit-resolution scenarios in the unit's DoD.</li>
+</ul>
+<h3 id="23-evidence">2.3 Evidence</h3>
+<p>Evidence is <code>docs/plans/T20/evidence.md</code> (T20-A1): one row per contract clause in §2.1 and one row per unit in §2.2, each naming the command or record and its result. A row is written only from a real run — a PR's CI conclusion, a migration read-back, an HTTP response, a Playwright result, a live read of T12's re-run. A delivered unit's evidence is the merged PR that carried it; until a pass is captured, the unit's DoD is the evidence location. The Phase-G review and the closure review read this file, not a narrative.</p>
+<h2 id="3-delivery-method">3. Delivery method</h2>
+<ul>
+<li><strong>One issue = one branch = one PR.</strong> The unit is claimed as a GitHub issue from the queue (<code>gh issue list --label unit --state open</code>; <code>status:blocked</code> is not claimable; read <code>gh pr list</code> first so a unit already carrying a PR gets a commit, not a second PR). The branch is <code>issue/&lt;n&gt;-&lt;slug&gt;</code>, pushed before the work, and carries the whole unit however many sessions it takes. The body carries <code>Closes #&lt;n&gt;</code>; the PR opens once, non-draft, only when the unit's acceptance command is green locally.</li>
+<li><strong>Worktrees.</strong> Work in <code>.worktrees/issue-&lt;n&gt;</code>; a commit in the shared root is refused.</li>
+<li><strong>Local gates.</strong> The per-issue acceptance command runs green locally; <code>bash scripts/ci/gate-affected.sh</code> runs at the exact head before the PR; <code>bash scripts/ci/gate.sh</code> runs once at the final ready-lane head, not per push; a docs-only diff is <code>git diff --check</code> plus every relative Markdown link resolving. There is no local Rust compile: <code>preflight.yml</code> is the compile verdict, and <code>cargo-guard.py</code> on m4 is only for interactive work.</li>
+<li><strong>CI budget.</strong> Two full runs per issue — the PR's CI and its merge — plus at most one fix run after a red; preflight dispatches are the compile loop and are not counted. No draft PRs and no push/draft to probe CI. Never wait on CI: one bounded check (≤ 10 minutes), then the next unit or the <code>&lt;!-- handoff --&gt;</code> comment from <code>docs/plans/03-DELIVERY.md</code>.</li>
+<li><strong>Data rules.</strong> Migrations are forward-only on real Postgres; every table is <code>ENABLE</code>/<code>FORCE ROW LEVEL SECURITY</code> with <code>tenant_isolation</code> on <code>app_current_tenant()</code>; API routes are unversioned.</li>
+<li><strong>Separation of duties.</strong> The builder never certifies its own gate; the delivery session records the evidence it produced, the Phase-G verdict is recorded by the reviewing role, and the Board approves this contract through a distinct approver — never the requester.</li>
+</ul>
+<h2 id="4-compliance-method">4. Compliance method</h2>
+<ol type="1">
+<li><strong>Subject.</strong> The Phase-G review reads <strong>this contract</strong>, not the SoAW (T9 §4.3–§4.4, #395). The contract is recorded through <code>architecture.contracts_request</code> → <code>architecture.board_decide</code> → <code>architecture.contracts_approve</code>; the live row, decision and approval are to record.</li>
+<li><strong>Exactly one level.</strong> <code>architecture_compliance_review</code> records exactly one level per delivery project — one of <code>irrelevant</code>, <code>consistent</code>, <code>compliant</code>, <code>conformant</code>, <code>fully_conformant</code>, <code>non_conformant</code> — with its findings and evidence refs. A second level on the same review is refused.</li>
+<li><strong>Measurement.</strong> Each clause in §2 is checked against its cited evidence (§2.3), the unit DoD and the live read-backs the plan requires. A clause without cited evidence is a finding; the recorded level names the findings that prevented a higher one.</li>
+<li><strong>Waivers.</strong> A deviation is rejected, mitigated, or accepted through <code>architecture_waiver</code> for a defined period; the waiver names the accepting asset owner, the reason, the additional cost and risk, and the reassessment date, and is refused without an owner and a date. No session records an owner, approval or verdict on the owner's behalf; it prepares the evidence and the recommendation.</li>
+<li><strong>Record.</strong> The live review row and verdict are to record at the project's close (register T20-A8); this draft claims no verdict.</li>
+</ol>
+<h2 id="5-definition-of-done">5. Definition of done</h2>
+<p>The reference is <code>docs/plans/T20/bdd-pack.md</code> (register T20-A13–A16): one BDD story per unit (<code>As a &lt;role&gt;, I want &lt;capability&gt;, so that &lt;value&gt;</code>); Gherkin <code>Feature</code>/<code>Scenario</code>/<code>Given</code>/<code>When</code>/ <code>Then</code> with one unique <code>@verify</code> id per scenario in one file; the INVEST Definition of Ready with evidence; and the Definition of Done as one row per scenario with the command and the result. A unit is done only when its DoD rows are green on a real run and cited in the evidence; a scenario without a command and a result is not done. The Phase-G review and the closure review read the DoD, not a summary of it.</p>
+<h2 id="6-change-rule">6. Change rule</h2>
+<p>A scope change is <strong>a change request plus a new contract version</strong>. The change is recorded as a <code>project_register_item(kind='change')</code> with its impact block and the change gate (T9 §4.4); this contract is then superseded by a new version, never edited in place, and the new version re-opens its gate — the approved body is immutable (T9 §4.3). A change to the SoAW's assignment re-creates this contract under the amended assignment, as the GEMBA-WALK change requests did. An accepted deviation is a waiver under §4, not a scope change; a new requirement is never slipped into a unit's PR.</p>
+<h2 id="7-not-claimed">7. Not claimed</h2>
+<ul>
+<li>No change to <code>organisation_layer</code>, to tenancy or to the compiled role matrix; no replacement of <code>job_authority</code> — a position grant is a refinement that can withhold, never add.</li>
+<li>No second role store and no stored chart or queue structure: <code>chain_of_command</code>, <code>position_queue</code>, <code>working_set</code> and <code>team_queue</code> are computed reads over rows.</li>
+<li>No new event kind, no chat, no second frontend; a note never decides and a thread resolves into a card or an approval.</li>
+<li>RACI letters are not gates: only an <code>approval</code> row decides.</li>
+<li>Not engaged: P0's engine decision and the walk's primacy gate (P6).</li>
+<li>No invented live facts: the live architecture contract, Board decision, approval, Phase-G verdict, T12 re-run result, benefit realisation numbers, and the model-backed architecture register with its <code>docs/architecture/t20/</code> manifest (plan §12) are to record, not claimed here.</li>
+<li>The author does not certify this contract: the Architecture Board reviews it and a distinct approver approves it.</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li>Plan: <code>docs/plans/T20-org-charts-and-chain-of-command.md</code> §8–§11</li>
+<li>Register: <code>docs/plans/T20/artifact-register.md</code> (T20-A7)</li>
+<li>Brief: <code>docs/plans/T20/project-brief.md</code></li>
+<li>SoAW: <code>docs/plans/T20/statement-of-architecture-work.md</code> (authored; live contract and Board decision to record)</li>
+<li>BDD pack: <code>docs/plans/T20/bdd-pack.md</code> (authored; DoD results to record)</li>
+<li>Evidence: <code>docs/plans/T20/evidence.md</code> (authored; results to record)</li>
+<li>Closure review: <code>docs/plans/T20/closure-review.md</code> (authored; verdict to record)</li>
+<li>Standard: <code>docs/plans/T9-architecture-capability.md</code> §4.3–§4.4; #395</li>
+<li>Spec: <code>docs/SPEC_V2.md</code> §4.7, §12 T20, §15.1 D70–D76</li>
+<li>Owner direction: issue #1070 (2026-11-30)</li>
+<li>Delivery contract: this file; live contract and board decision to record</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/T20/delivery-contract.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

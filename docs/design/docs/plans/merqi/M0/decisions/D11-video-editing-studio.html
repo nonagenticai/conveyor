@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>D11 — M5V: the video editing studio · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/decisions/D11-video-editing-studio.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="d11--m5v-the-video-editing-studio">D11 — M5V: the video editing studio</h1>
+<h2 id="context">Context</h2>
+<p>D7 fixed v1 content creation without video/render, D8 split the content capability into M5A, M5B and M5C, and D10 brought video into the content tool estate in part (<code>media.generate_video</code> and <code>produce.render</code>). D2 left the former Studio SPA out: the orchestrator's role becomes procedures and project types, not a second scheduler. The measured video path is a set of executor primitives with no editing surface: the twelve <code>media.*</code> actions render whole films, documents carry revisions but no timeline or operation model, and no studio action or screen exists. On 2026-12-07 the owner gave a new direction: the video-editing studio is a content programme project of its own, built as a full multi-track NLE over the existing actions and stores.</p>
+<h2 id="decision">Decision</h2>
+<p><strong>Decided by the owner, 2026-12-07.</strong></p>
+<ol type="1">
+<li><strong>M5V exists as a content programme project</strong> — the video editing studio — registered under the Merqi content programme alongside M5T and M5A–M5C.</li>
+<li><strong>D7's video exclusion is superseded for the video-editing studio.</strong> Video/render stays out of M5A–M5C's own scope; M5V is where video is edited, rendered and delivered, and it is the production vehicle for the video deliverables of M5A and M5B. D7's other rules stand.</li>
+<li><strong>D2's "no Studio surface" is amended for M5V.</strong> The studio is a web surface over registered actions and the existing stores — not a second orchestrator, scheduler or run service. D2's tool-and-procedure direction otherwise stands.</li>
+<li><strong>The first build is a full multi-track NLE</strong>: video, overlay, audio, music and caption tracks; trim, split, move, ripple, speed, fit and transition edits; preview; partial re-render; collaboration; and AI proposals that a human accepts before any timeline write.</li>
+<li><strong>Generated media uses the tenant's registered services</strong> — <code>tts</code>, <code>asr</code>, <code>image_gen</code> and <code>video_gen</code> — through the M5T tenant service registry and its sealed credentials.</li>
+<li><strong>No second project, run or render store.</strong> Renders run on the existing media executor, the timeline is a revisioned conveyor document, and projects are conveyor cards/work packages.</li>
+<li><strong>The design is <code>docs/plans/merqi/M5V/video-editor-design.md</code></strong>, and the build is a dedicated multi-agent session including frontend.</li>
+</ol>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>D10 is amended in part: <code>produce.render</code> is deferred from M5T to M5V; <code>media.generate_video</code> stays in M5T as the tenant-facing video tool. M5T's other outcomes are unchanged.</li>
+<li>M5A and M5B keep their outcomes and acceptance; their video deliverables are produced in M5V, which they consume.</li>
+<li>D11 authorises #1749's inception, design, registration and the dedicated build; the live and end-to-end acceptance wait on the M5T tool estate (#1725) and the deployment gate, and are never claimed early.</li>
+<li>The timeline, media bin and render plan are conveyor documents and executor jobs; a new store, scheduler or render service would be a deviation, not a design choice.</li>
+<li>AI never writes the timeline directly: an accepted proposal is an ordinary human-attributed revision, and a rejected one writes nothing.</li>
+<li>M5V carries its own brief, acceptance (M5V.1–M5V.10), DoR/DoD and evidence; the studio's frontend is part of the same delivery.</li>
+</ul>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>Owner direction, 2026-12-07 (this session): M5V exists; the first build is a full multi-track NLE; generated media uses the tenant's registered services; no second project/run/render store; the build is a dedicated multi-agent session including frontend.</li>
+<li>Measured 2026-12-07 (#1749 current state): the <code>media.*</code> executor actions and document revisions exist; studio actions, a timeline document category, preview/proxy, proposal actions, segment render caching and collaboration are absent.</li>
+<li><code>docs/plans/merqi/M5V/video-editor-design.md</code> (the design this decision commissions).</li>
+<li><code>D2-w2v-scope.md</code>, <code>D7-content-capability-scope.md</code>, <code>D10-m5t-content-tool-estate.md</code>.</li>
+</ul>
+<h2 id="alternatives">Alternatives</h2>
+<ul>
+<li><strong>Keep video out of the studio (D7 as-is)</strong> — rejected by the owner's 2026-12-07 direction.</li>
+<li><strong>Rebuild the former Studio SPA or add a second orchestrator/scheduler</strong> — rejected: D2 stands; the studio is a web surface over registered actions and a revisioned document, not a second scheduler.</li>
+<li><strong>Deliver the studio inside M5T</strong> — rejected: M5T delivers tools and credentials; the studio is its own project with its own outcomes, acceptance and benefits.</li>
+<li><strong>A new render service or run/project store</strong> — rejected: renders use the existing media executor and the timeline is a revisioned document.</li>
+<li><strong>AI edits the timeline directly</strong> — rejected: proposals are typed patches; a human accepts, and only the acceptance writes a revision.</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li><code>D2-w2v-scope.md</code></li>
+<li><code>D7-content-capability-scope.md</code></li>
+<li><code>D10-m5t-content-tool-estate.md</code></li>
+<li><code>DECISION-REGISTER.md</code></li>
+<li><code>../../M5V/video-editor-design.md</code></li>
+<li><code>../briefs/M5V-video-editing-studio.md</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/decisions/D11-video-editing-studio.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

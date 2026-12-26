@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-37 — Decks, sheets, music and speech · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-37-decks-sheets-music-speech.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-37--decks-sheets-music-and-speech">AS-37 — Decks, sheets, music and speech</h1>
+<p>Layer: application · Capability: <strong>C-12</strong> Content production · Business service: <strong>BS-12</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5, §6.</p>
+<blockquote>
+<p><strong>Catalogue status.</strong> Delivered service id in <code>service-catalogue.md</code> §3.1 (44 delivered, 0 deferred in §3.2); its <code>decks.*</code> (4), <code>sheets.*</code> (2), <code>music.*</code> (7) and <code>speech.*</code> (1) families are served in <code>docs/design/data/actions.json</code> (version 1), and the acceptance tests named below exist in <code>crates/actions/tests/</code>. Delivery project: M5T.</p>
+</blockquote>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>decks.render</code>, <code>decks.slide_preview</code>, <code>decks.templates</code>, <code>decks.animate</code></td>
+<td>render, preview, template catalogue and animated deck</td>
+</tr>
+<tr>
+<td><code>sheets.export</code>, <code>sheets.import</code></td>
+<td>XLSX workbook export and import</td>
+</tr>
+<tr>
+<td><code>music.upload</code>, <code>music.register</code>, <code>music.update</code>, <code>music.delete</code>, <code>music.list</code>, <code>music.content</code>, <code>music.attach</code></td>
+<td>tenant music library and attach to a run</td>
+</tr>
+<tr>
+<td><code>speech.voices</code></td>
+<td>the Qwen3-TTS speaker catalogue read</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>content tool operator (M5T accountable seat)</strong>, I want <strong>decks, sheets, music and speech voices to render, export and register as tenant-scoped artefacts</strong>, so that <strong>each content format is produced through one declared action family with no cross-tenant access</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Decks, sheets, music and speech
+  # source: capability-model.md §5.3 (AS-37); action families decks.*, sheets.*, music.*, speech.*
+
+  @verify=svc-37.1
+  Scenario: an animated deck renders clips per slide and degrades a failed clip to a still
+    Given a deck and a motion specification with slide durations
+    When decks.animate is invoked
+    Then one media.produce_video clip is stored per slide and assembled into one video document
+    And a failed clip degrades to a still named in degraded_slides while the video is still produced
+
+  @verify=svc-37.2
+  Scenario: a workbook export imports and re-exports to the same bytes
+    Given a workbook matrix
+    When sheets.export then sheets.import are invoked
+    Then an inline export returns XLSX bytes with its sha256 and re-export reproduces the same bytes
+    And export as document stores one document row and one object
+
+  @verify=svc-37.3
+  Scenario: a music track needs an attestation and is tenant scoped
+    Given a stored audio document and a non-empty attestation
+    When music.register is invoked
+    Then one tenant-scoped track row is written naming the document, attestation and acting user
+    And an empty attestation is a 422 write-nothing and another tenant&#39;s attach is a 404 not_found
+
+  @verify=svc-37.4
+  Scenario: the speech voices read returns one catalogue with a closed input schema
+    Given the Qwen3-TTS speaker catalogue
+    When speech.voices is invoked
+    Then nine speakers are returned with exactly one default and each carries its BCP-47 language code
+    And an undeclared input member is refused because the schema is closed</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-37.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration deck_animate</code></td>
+</tr>
+<tr>
+<td><code>svc-37.2</code></td>
+<td><code>cargo test -p conveyor-actions --test integration sheets</code></td>
+</tr>
+<tr>
+<td><code>svc-37.3</code></td>
+<td><code>cargo test -p conveyor-actions --test integration music_library</code></td>
+</tr>
+<tr>
+<td><code>svc-37.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration speech_voices</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>decks, sheets, music and speech own their rows and renderers; documents, runs and storage are joined by id without editing those services</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (tenant-scoped deck, sheet, music and voice artefacts) is fixed; per-format options settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-12's tool-estate formats (BS-12) and carries M5T's content tool catalogue</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>14 actions across the four families are in <code>docs/design/data/actions.json</code>; <code>crates/actions/tests/deck_animate.rs</code>, <code>sheets.rs</code>, <code>music_library.rs</code> and <code>speech_voices.rs</code> already exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>four small families, one service document, one issue</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios, each with an existing integration module</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-37.1</code></td>
+<td>one clip per slide and assembled video; failed clip degraded to still named in <code>degraded_slides</code></td>
+<td><code>cargo test -p conveyor-actions --test integration deck_animate</code></td>
+</tr>
+<tr>
+<td><code>svc-37.2</code></td>
+<td>XLSX export/import round-trip with equal sha256; document export stores one row and object</td>
+<td><code>cargo test -p conveyor-actions --test integration sheets</code></td>
+</tr>
+<tr>
+<td><code>svc-37.3</code></td>
+<td>track row with document, attestation and actor; empty attestation 422; cross-tenant 404</td>
+<td><code>cargo test -p conveyor-actions --test integration music_library</code></td>
+</tr>
+<tr>
+<td><code>svc-37.4</code></td>
+<td>nine speakers, one default <code>aiden</code>, BCP-47 codes; closed input schema refuses unknown member</td>
+<td><code>cargo test -p conveyor-actions --test integration speech_voices</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-3</strong> (tenant scope), <strong>INV-SVC-2</strong> (typed actions only), <strong>INV-SVC-4</strong> (fail closed without an attestation) and <strong>INV-SVC-1</strong> (produced bytes hashed).</p>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><a href="../capability-model.html"><code>capability-model.md</code></a> §5.3 (AS-37), §6</li>
+<li><a href="../service-catalogue.html"><code>service-catalogue.md</code></a> §3.1 (delivered service id AS-37; §3.2 defers 0)</li>
+<li><code>docs/design/data/actions.json</code> (4 <code>decks.*</code>, 2 <code>sheets.*</code>, 7 <code>music.*</code>, 1 <code>speech.*</code> actions)</li>
+<li><code>crates/actions/tests/deck_animate.rs</code>, <code>sheets.rs</code>, <code>music_library.rs</code>, <code>speech_voices.rs</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-37-decks-sheets-music-speech.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

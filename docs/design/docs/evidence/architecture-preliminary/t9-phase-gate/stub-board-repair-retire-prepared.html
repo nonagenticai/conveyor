@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Stub board repair / retirement — prepared recommendation (ADMP2.2, prepared — live-pending) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-preliminary/t9-phase-gate/stub-board-repair-retire-prepared.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="stub-board-repair--retirement--prepared-recommendation-admp22-prepared--live-pending">Stub board repair / retirement — prepared recommendation (ADMP2.2, prepared — live-pending)</h1>
+<p><strong>Status: prepared — live-pending. No live governance body is changed here.</strong> The code now validates every active architecture board and refuses a board decision that cites a stub; the owner/Board supplies any recorded authority or retires the row. Nothing in this file is a live write and no authority, membership or decision limit is invented.</p>
+<h2 id="1-live-stub-measured-origindesign-pack-data289b12db">1. Live stub measured (origin/design-pack-data@289b12db)</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Live value</th>
+<th>Missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td><code>01a210c8-579b-7808-bc32-aef8899b0b7a</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>key / name</td>
+<td><code>t19f-live-gate-board</code> / <code>T19F live-gate board</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>kind / status</td>
+<td><code>architecture_board</code> / <code>active</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>charter</td>
+<td>"Decides the T19F live-gate subject in a sitting."</td>
+<td>present</td>
+</tr>
+<tr>
+<td>commissioning_authority</td>
+<td><code>""</code></td>
+<td><strong>missing</strong></td>
+</tr>
+<tr>
+<td>members</td>
+<td><code>[]</code></td>
+<td><strong>missing</strong></td>
+</tr>
+<tr>
+<td>decision_limits</td>
+<td><code>{}</code></td>
+<td><strong>missing</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The other live board, <code>conveyor-architecture-board</code> (<code>01a1f2c0-b22a-7e27-a6cc-1a8e48db327e</code>), carries a non-empty charter, commissioning authority ("The programme owner (the sponsor and decision-maker; P0's governance row)"), decision limits (<code>approves: [principles_catalog, adm_profile, architecture_contract, architecture_waiver]</code>, …) and members (chair + positions), so it is not a stub.</p>
+<h2 id="2-what-the-code-enforces">2. What the code enforces</h2>
+<ul>
+<li><code>governance_body_stub_fields</code> (<code>crates/store/src/architecture.rs</code>) requires a non-empty <code>charter</code>, <code>commissioning_authority</code>, <code>members</code> and <code>decision_limits</code>.</li>
+<li><code>decide_board_tx</code> refuses any decision (self-approval or subject) on an architecture board whose fields are empty (<code>a board decision cannot cite a stub board; the charter, commissioning authority, members and decision limits must be non-empty</code>).</li>
+<li><code>active_architecture_board_problems_tx</code> reports every active architecture board that is still a stub; the live record above is reported with <code>commissioning_authority</code>, <code>members</code> and <code>decision_limits</code>.</li>
+<li><code>scripts/ci/tests/t9_adm_phase_gate.sh ADMP2.2</code> checks this source and the tests statically; the Rust tests are compile/runtime-pending (no local cargo compile).</li>
+</ul>
+<h2 id="3-prepared-recommendation-ownerboard-decision--not-recorded">3. Prepared recommendation (owner/Board decision — NOT recorded)</h2>
+<p>Default (issue #3137 open question 2): <strong>repair only with owner-recorded charter, authority and limits; otherwise retire; never invent authority.</strong></p>
+<h3 id="option-a--retire-recommended">Option A — retire (recommended)</h3>
+<p>The board has no recorded commissioning authority, no members and no decision limits, so there is nothing to convene. Retire it through the governed update path (display name / status only; see <code>governance.bodies_update</code> / <code>update_body_tx</code>):</p>
+<pre class="json"><code>{
+  &quot;id&quot;: &quot;01a210c8-579b-7808-bc32-aef8899b0b7a&quot;,
+  &quot;status&quot;: &quot;retired&quot;,
+  &quot;_version&quot;: 2
+}</code></pre>
+<p>No authority, member or decision limit is invented; the row stays readable as history.</p>
+<h3 id="option-b--repair-only-with-owner-recorded-fields">Option B — repair only with owner-recorded fields</h3>
+<p>If the owner/Board decides the board is still needed, the owner supplies the commissioning authority, the member positions (not named persons unless the owner names them) and the decision limits; the owner/Board records the resulting active row through the governed path. The adopted charter text, authority, member list, limits and approver must all come from the owner/Board record — this file supplies placeholders only:</p>
+<pre class="json"><code>{
+  &quot;id&quot;: &quot;01a210c8-579b-7808-bc32-aef8899b0b7a&quot;,
+  &quot;charter&quot;: &quot;&lt;owner/Board-recorded charter&gt;&quot;,
+  &quot;commissioning_authority&quot;: &quot;&lt;owner/Board-recorded commissioning authority&gt;&quot;,
+  &quot;members&quot;: &quot;&lt;owner/Board-recorded member positions&gt;&quot;,
+  &quot;decision_limits&quot;: &quot;&lt;owner/Board-recorded decision limits&gt;&quot;,
+  &quot;_version&quot;: 2
+}</code></pre>
+<p>An active board's charter/members/limits cannot be patched through <code>governance.bodies_update</code> (<code>ActiveBodyEditRefused</code>); the repair goes through the Board's commissioning path with the owner record. Until either option is recorded live, the stub stays visible and every decision citing it is refused.</p>
+<h2 id="4-what-this-does-not-claim-live-pending">4. What this does not claim (live-pending)</h2>
+<ul>
+<li><strong>No live board is retired or repaired.</strong> No <code>governance.bodies_update</code> or <code>architecture.board_decide</code> call was invoked by this delivery.</li>
+<li><strong>No invented authority or membership.</strong> Option A invents none; Option B's fields are owner/Board-supplied.</li>
+<li><strong>Runtime tests pending.</strong> The Rust tests covering ADMP2.2 are compile/runtime-pending at preflight; <code>scripts/ci/tests/t9_adm_phase_gate.sh ADMP2.2</code> verifies committed source/tests and this prepared record only.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-preliminary/t9-phase-gate/stub-board-repair-retire-prepared.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

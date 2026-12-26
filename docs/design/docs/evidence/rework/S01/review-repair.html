@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S01 Phase-G compliance review — delegation re-authoring repair (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S01/review-repair.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s01-phase-g-compliance-review--delegation-re-authoring-repair-2026-12-16">S01 Phase-G compliance review — delegation re-authoring repair (2026-12-16)</h1>
+<h2 id="measured-gap">Measured gap</h2>
+<p>The live delivery contract <code>01a23cf6-2646-7ddd-aa2c-4e3f2204da3a</code> carried Phase-G review <code>01a2420e-0619-7a8f-9083-bb2819f7022b</code> (level <code>compliant</code>, recorded 2026-12-04). Its <code>evidence.delegation_ref</code> named <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>, the standing-delegation document re-authored in place during the 2026-12 re-authoring: the old row is now <code>publishable=false</code>, <code>published_at=null</code>, and the published replacement is <code>01a2757d-b30b-7256-990c-b6bed029befa</code> (decision, active, publishable, published 2026-12-14, same content hash <code>aa956109a905a192abf703bd1d0bc31c0ffaddb4b10e17860b25ae1409947190</code>).</p>
+<p>On a fresh live snapshot <code>python3 scripts/verify-project.py --project S01</code> failed <code>S01-review</code>: <code>the live contract's review's delegation_ref is missing or unpublished</code>.</p>
+<h2 id="attempted-in-place-repair--refused-by-the-stores-one-review-rule">Attempted in-place repair — refused by the store's one-review rule</h2>
+<p><code>architecture.reviews_record</code> was invoked on the live delivery contract with the same project, contract, level, findings and evidence object, citing the published replacement delegation <code>01a2757d-b30b-7256-990c-b6bed029befa</code>, by the delegated approver <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>), distinct from the contract requester. The action refused <strong>409</strong>:</p>
+<pre><code>architecture.reviews_record refused (409): the compliance review: this delivery contract already
+records its one level</code></pre>
+<p><code>record_review_tx</code> inserts with <code>ON CONFLICT (tenant_id, project_id, contract_id) DO NOTHING</code>, and <code>architecture</code> exposes no review update action. The review cannot be rewritten in place.</p>
+<h2 id="governed-repair--delivery-contract-re-issued-under-the-published-delegation">Governed repair — delivery contract re-issued under the published delegation</h2>
+<p>Following the same governed pattern as T2/T4/T19F (#2904), the S01 delivery contract was re-issued under the published delegation and the Phase-G review recorded on the new live contract. Every write used <code>scripts/programme-record.py</code> with the evidence file present first, and read back.</p>
+<table>
+<thead>
+<tr>
+<th>Act</th>
+<th>Action</th>
+<th>Actor</th>
+<th>Result / read-back</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Re-issue contract</td>
+<td><code>architecture.contracts_request</code> (supersedes <code>01a23cf6-2646-7ddd-aa2c-4e3f2204da3a</code>, body preserved + <code>revision_note</code> + <code>enacting_actions: [architecture.reviews_record]</code>)</td>
+<td>requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code></td>
+<td>contract <code>01a27fa4-ab0f-760a-9dfa-109a0405310c</code> created draft, read back — <code>docs/evidence/rework/S01/reissue-contract-request.json</code></td>
+</tr>
+<tr>
+<td>Board decision</td>
+<td><code>architecture.board_decide</code> (<code>approved</code>, subject contract <code>01a27fa4-ab0f-760a-9dfa-109a0405310c</code>, body <code>01a1f2c0-b22a-7e27-a6cc-1a8e48db327e</code>, <code>delegation_ref</code> <code>01a2757d-b30b-7256-990c-b6bed029befa</code>)</td>
+<td><code>conveyor-approver</code> <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code></td>
+<td>approval <code>01a27fa4-cda4-76dc-937c-3732e57a9d54</code>, status approved, rule decision via published delegation — <code>reissue-board-decide.json</code>, <code>reissue-board-readback.json</code></td>
+</tr>
+<tr>
+<td>Approve contract</td>
+<td><code>architecture.contracts_approve</code> (If-Match 1, approval <code>01a27fa4-cda4-76dc-937c-3732e57a9d54</code>, delegation <code>01a2757d-b30b-7256-990c-b6bed029befa</code>)</td>
+<td><code>conveyor-approver</code> (distinct from requester)</td>
+<td>contract <code>01a27fa4-ab0f-760a-9dfa-109a0405310c</code> live v2, read back — <code>reissue-contract-approve.json</code></td>
+</tr>
+<tr>
+<td>Phase-G review</td>
+<td><code>architecture.reviews_record</code> on the live contract <code>01a27fa4-ab0f-760a-9dfa-109a0405310c</code>, level <code>compliant</code>, same findings and evidence object + <code>repoint</code> note, <code>delegation_ref</code> <code>01a2757d-b30b-7256-990c-b6bed029befa</code></td>
+<td><code>conveyor-approver</code></td>
+<td>review <code>01a27fa5-5c2c-77a8-a247-28ef2611ca6d</code>, read back by <code>architecture.reviews_get</code> — <code>reissue-review-record.json</code></td>
+</tr>
+</tbody>
+</table>
+<p>The superseded contract <code>01a23cf6-2646-7ddd-aa2c-4e3f2204da3a</code> remains in the record as <code>superseded</code> with <code>superseded_by_id</code> naming its successor; its historical review <code>01a2420e-0619-7a8f-9083-bb2819f7022b</code> remains on the superseded row. The new live contract's review carries the same compliant verdict, findings and evidence, now citing the published delegation id.</p>
+<h2 id="read-back">Read-back</h2>
+<p>Refreshed snapshot (live database, <code>--git-sha 5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>) shows the live delivery contract <code>01a27fa4-ab0f-760a-9dfa-109a0405310c</code>, the approved board decision <code>01a27fa4-cda4-76dc-937c-3732e57a9d54</code>, and review <code>01a27fa5-5c2c-77a8-a247-28ef2611ca6d</code> with the published delegation; <code>verify-project.py --project S01</code> then exits 0 (receipt <code>docs/evidence/rework/S01.json</code>).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/S01/review-repair.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

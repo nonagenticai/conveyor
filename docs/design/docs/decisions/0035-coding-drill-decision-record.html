@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>0035 — CODING-DRILL: the live ladder probe decision record · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0035-coding-drill-decision-record.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="0035--coding-drill-the-live-ladder-probe-decision-record">0035 — CODING-DRILL: the live ladder probe decision record</h1>
+<p><strong>Status:</strong> Accepted · Date: 2026-12-15</p>
+<ul>
+<li><strong>Project:</strong> CODING-DRILL <code>01a266e5-f94a-7efa-ac45-bea03042b9b0</code> (active)</li>
+<li><strong>Scope:</strong> the project's governing decision record (<code>project_decision_record:CODING-DRILL</code>) and its tranche placement (<code>project_in_unauthorised_tranche:CODING-DRILL</code>, #2487)</li>
+<li><strong>Owner decision:</strong> 2026-12-15 — placed in tranche 14; one approved ADR per project</li>
+</ul>
+<h2 id="context">Context</h2>
+<p>CODING-DRILL (<code>coding-drill</code>) is an active project of the conveyor buildout programme described as "Live ladder proof: an agent provisions a repo in the coding tool. Throwaway probe." It had no tranche declared and no approved decision row naming it, so the conformance audit reported <code>project_in_unauthorised_tranche:CODING-DRILL</code> (P2) and <code>project_decision_record:CODING-DRILL</code> (P2).</p>
+<h2 id="decision">Decision</h2>
+<p>CODING-DRILL is the live ladder-probe project for the coding tool: an agent provisions a repository in the coding tool, as a throwaway probe. On 2026-12-15 the owner placed it in tranche 14 (<code>meta.tranche = 14</code>). It stays active in tranche 14 while the ladder proof runs and is retired once the probe concludes. This ADR is the project's approved decision record and the row carries its <code>project_id</code>.</p>
+<h2 id="alternatives-considered">Alternatives considered</h2>
+<ol type="1">
+<li>Archive or retire the project now — rejected: the ladder proof depends on a live probe row.</li>
+<li>Place it in the closed tranche 13 — rejected: it is current work, not history, and the owner chose tranche 14.</li>
+<li>Leave it unplaced — rejected: the register would keep reporting an active project outside an authorised tranche.</li>
+</ol>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>Live project row <code>01a266e5-f94a-7efa-ac45-bea03042b9b0</code>: description, <code>meta.output_class = none</code>, status <code>active</code>.</li>
+<li>Owner decisions 2026-12-15: tranche 14 (placement); one approved ADR per project (#2487).</li>
+</ul>
+<h2 id="consequences">Consequences</h2>
+<p>The two gaps close on the next audit of a fresh snapshot: <code>meta.tranche = 14</code> places the project in the tranche whose review (continue) closes it as authorising, and this row names the project.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/decisions/0035-coding-drill-decision-record.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T1 — Plan spine: declared-rule evidence (issue #3140) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T1/evidence.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t1--plan-spine-declared-rule-evidence-issue-3140">T1 — Plan spine: declared-rule evidence (issue #3140)</h1>
+<h2 id="claim">Claim</h2>
+<p>The T1 declared rules are enforced on their production paths, not in dead helpers: programme <code>shared_config</code> inheritance is resolved on the project, binding, policy, budget and cadence reads with locked keys kept (<code>RULESP1.1</code>, <code>RULESP1.2</code>); the §8.5 trace chain admits <code>architecture_contract</code>, <code>wbs_node</code> and <code>approval</code> ends and walks the full chain from the requirement root (<code>RULESP2.1</code>), and ADM-phase cards under an ADM phase WBS node are refused <code>409 card_trace_link_required</code> without a trace link (<code>RULESP2.2</code>); the app-side INVEST DoR validates the rule evidence (no open blocked-by, named baseline and files, named benefit) rather than the caller's <code>met</code> boolean, and <code>cards.spec_put</code> and run start refuse <code>422 work_package_dor_unmet</code> naming the criterion (<code>RULESP3.1</code>, <code>RULESP3.2</code>).</p>
+<p>This page records the rule proofs of issue #3140. It does not alter the T1 acceptance manifest's declared gate or the live T1 acceptance receipt.</p>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li><code>crates/store/tests/programme_shared_config.rs::a_production_read_resolves_the_project_config_and_keeps_locked_keys</code></li>
+<li><code>crates/actions/tests/t1_t2_declared_rules.rs::programme_shared_config_is_consumed_on_project_binding_policy_budget_and_cadence_paths</code></li>
+<li><code>crates/store/tests/trace_chain_3140.rs::the_trace_view_walks_the_full_chain_from_requirement_to_evidence</code></li>
+<li><code>crates/actions/tests/trace_link_ends.rs::end_types_admit_the_twenty_one_ends_with_their_tables</code></li>
+<li><code>crates/actions/tests/t1_t2_declared_rules.rs::an_adm_phase_card_is_born_traced_under_a_wbs_phase_node</code></li>
+<li><code>crates/domain/src/work_package_spec.rs::an_invest_criterion_marked_met_without_its_rule_evidence_is_refused</code></li>
+<li><code>crates/actions/tests/t1_t2_declared_rules.rs::cards_spec_put_refuses_met_true_criteria_without_rule_evidence</code></li>
+<li><code>crates/actions/tests/t1_t2_declared_rules.rs::a_run_starts_only_from_a_spec_whose_rule_evidence_is_complete</code></li>
+<li><code>scripts/ci/tests/t1_t2_declared_rules.sh</code> (<code>RULESP1.1</code>, <code>RULESP1.2</code>, <code>RULESP2.1</code>, <code>RULESP2.2</code>, <code>RULESP3.1</code>, <code>RULESP3.2</code>)</li>
+</ul>
+<h2 id="verification">Verification</h2>
+<p>The offline verifier for each scenario is:</p>
+<pre class="sh"><code>bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP1.1
+bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP1.2
+bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP2.1
+bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP2.2
+bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP3.1
+bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP3.2</code></pre>
+<p>The Rust proofs run in the PR's <code>ci-public</code> suite (<code>conveyor-store</code>, <code>conveyor-domain</code>, <code>conveyor-actions</code>). The offline harness asserts the named proving tests, production hooks and the T1 gate self-test exist; no cargo, database or network is needed.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Issue #3140; <code>docs/SPEC_V2.md</code> §5.1, §5.8, §8.5 and §12 (T1).</li>
+<li><code>acceptance/programme/T1.toml</code> and <code>scripts/check-t1-spine-gate.py</code>.</li>
+<li><code>crates/store/tests/programme_shared_config.rs</code>, <code>crates/store/tests/trace_chain_3140.rs</code>, <code>crates/actions/tests/t1_t2_declared_rules.rs</code>.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/T1/evidence.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Analysis plan — M1 as-is capability audit · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/analysis-plan.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="analysis-plan--m1-as-is-capability-audit">Analysis plan — M1 as-is capability audit</h1>
+<h2 id="1-purpose">1. Purpose</h2>
+<p>M1 produces an <strong>evidenced capability inventory and disposition register</strong> for the sales application, the marketing application, the growth application, the CRM and the w2v stack, plus the measured benefit baselines. It is the current-state half of P0 §5's inception standard. It does not build, migrate or decommission anything.</p>
+<h2 id="2-method">2. Method</h2>
+<p>For each application, inventory every surface and classify it:</p>
+<ol type="1">
+<li><strong>Surfaces:</strong> HTTP routes, background jobs/workers, database tables, scheduled tasks, logic functions, UI screens, integrations and credentials.</li>
+<li><strong>Evidence of use (where observable):</strong> request/document counts, log volume, database row counts by table and recency, licence/metering records, call sites in other repositories. A surface with no observable use is <code>unknown</code>, never assumed working.</li>
+<li><strong>Disposition:</strong> one of <strong>keep</strong> (real, used, serves the objective), <strong>refactor</strong> (real and needed, wrong shape), <strong>drop</strong> (hallucinated, broken, unwanted or duplicated), <strong>reuse</strong> (already in conveyor or an external dependency), <strong>unknown</strong> (not enough evidence).</li>
+<li><strong>Duplication map:</strong> every capability present in more than one application, with the copies and the differences. This is the evidence behind the owner's duplication concern.</li>
+<li><strong>Baselines:</strong> measure the benefit candidates in <code>M0/programme-brief.md</code> while the old practice still runs; record the measurement method, the window and the source. <code>unmeasured</code> is not zero.</li>
+<li><strong>Drop sign-off:</strong> the drop list is reviewed with the owner; a dropped surface is recorded with its evidence. A surface is not carried "just in case".</li>
+</ol>
+<h2 id="3-deliverables">3. Deliverables</h2>
+<table>
+<thead>
+<tr>
+<th>Output</th>
+<th>Path (to create)</th>
+<th>Category</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Capability inventory</td>
+<td><code>docs/plans/merqi/M1/capability-inventory.md</code></td>
+<td>architecture-analysis</td>
+</tr>
+<tr>
+<td>Disposition register</td>
+<td><code>docs/plans/merqi/M1/disposition-register.md</code></td>
+<td>architecture-analysis</td>
+</tr>
+<tr>
+<td>Duplication map</td>
+<td><code>docs/plans/merqi/M1/duplication-map.md</code></td>
+<td>architecture-analysis</td>
+</tr>
+<tr>
+<td>Benefit baselines</td>
+<td><code>docs/plans/merqi/M1/benefit-baselines.md</code></td>
+<td>benefit-profile (after benefits-manager)</td>
+</tr>
+<tr>
+<td>Signed drop list</td>
+<td><code>docs/plans/merqi/M1/drop-register.md</code></td>
+<td>decision</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-acceptance-the-m1-unit-copies-these-as-its-gherkin">4. Acceptance (the M1 unit copies these as its Gherkin)</h2>
+<pre class="gherkin"><code>Feature: the as-is audit is complete and evidenced
+
+  @verify=M1.1
+  Scenario: every surface of every in-scope application is inventoried
+    Given the five in-scope sources
+    When the inventory is published
+    Then every route, worker, table and screen has a row
+    And every row cites a source or says unverified
+
+  @verify=M1.2
+  Scenario: every capability has a disposition
+    Given the inventory
+    When the disposition register is published
+    Then every capability is keep, refactor, drop, reuse or unknown
+    And every drop names its evidence and the owner who signed it
+
+  @verify=M1.3
+  Scenario: duplication is mapped across applications
+    Given the applications that overlap
+    When the duplication map is published
+    Then every duplicated capability names each copy and the difference
+    And the map is the input to M2&#39;s boundary decision
+
+  @verify=M1.4
+  Scenario: the benefit baselines are measured while the old practice runs
+    Given the candidate measures in the programme brief
+    When the baselines are published
+    Then each has a value, a method, a window and a source
+    And any unmeasured candidate is marked unmeasured, not zero</code></pre>
+<p>Verify: <code>test -f docs/plans/merqi/M1/capability-inventory.md</code> — M1.1 Verify: <code>test -f docs/plans/merqi/M1/disposition-register.md</code> — M1.2 Verify: <code>test -f docs/plans/merqi/M1/duplication-map.md</code> — M1.3 Verify: <code>test -f docs/plans/merqi/M1/benefit-baselines.md</code> — M1.4</p>
+<p>The final issue's DoD carries one row per scenario with the command output at the PR head.</p>
+<h2 id="5-exit-criteria">5. Exit criteria</h2>
+<p>The audit is done when the owner has signed the drop register, the baselines are published, and M2 can start: every capability M2 must design for is either kept/refactored or explicitly dropped.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/analysis-plan.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T15 — output and closure provenance (measured 2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T15/2026-12-16-provenance.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t15--output-and-closure-provenance-measured-2026-12-16">T15 — output and closure provenance (measured 2026-12-16)</h1>
+<p>Unit #2895, P2. Measured against the installed design-pack data snapshot <code>refs/heads/design-pack-data</code> (<code>e399b0e908221b11c44ce4db6040e431d34720c8</code>, <code>outputs.js</code> <code>generated_at</code> 2026-12-16T14:38:59Z).</p>
+<h2 id="measured-state--36-t15-outputs">Measured state — 36 T15 outputs</h2>
+<ul>
+<li><code>gate</code>: 36 of 36 outputs carry a recorded gate id (<code>provenance.gate</code>).</li>
+<li><code>commit</code>: 0 of 36 outputs carry a recorded commit — <code>provenance.commit</code> is <code>null</code> for every T15 output and all 36 rendered pages carry <code>data-provenance-commit="unrecorded"</code> / <code>Rendered from unrecorded</code>.</li>
+<li><code>owner</code>: 36 of 36 carry <code>georgiedekker</code>; no test account.</li>
+<li><code>retrospective</code>: 11 of 36 outputs are retrospective bulk authoring (<code>retrospective</code> in the title, the tranche-12 rework #526).</li>
+<li><code>placeholder</code> / thin body: 0 of 36 (0 placeholder, 0 thin; 2 rendered-SVG figure pages excluded from the thin-body rule by construction).</li>
+<li><code>Gate unrecorded</code>: 0 of 36 pages render the literal string; the page provenance block renders the gate id and <code>Rendered from unrecorded</code>.</li>
+</ul>
+<p><code>node docs/design/scripts/check-outputs.cjs</code> exits 0: the page(s) and the index agree (it does not yet require recorded gate + commit provenance on this branch). The shared mechanism that records <code>provenance.commit</code> from the snapshot manifest and enforces gate + commit provenance in <code>check-outputs.cjs</code> is delivered by #2918 (<code>origin/issue/2918-output-provenance</code>) and is outside this unit's file-disjoint scope (shared pack files, <code>docs/design/data/*</code> and outputs are not edited here).</p>
+<h2 id="honest-p2-verdict">Honest P2 verdict</h2>
+<p><strong>FAIL (gap recorded, not passed):</strong> every T15 output lacks a recorded commit provenance (36/36) and 11/36 are retrospective bulk-authored outputs. P2 passes only when every output carries a recorded gate and commit and no closure evidence relies on retrospective bulk authoring. The live project row is reopened to <code>active</code> with this gap recorded (see <code>2026-12-16-status-reopen.md</code>).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T15/2026-12-16-provenance.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

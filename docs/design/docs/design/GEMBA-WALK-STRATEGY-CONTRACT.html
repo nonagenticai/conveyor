@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Strategy contract — Business Model Canvas, Operating Model and Go-to-market (decision record) · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-STRATEGY-CONTRACT.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="strategy-contract--business-model-canvas-operating-model-and-go-to-market-decision-record">Strategy contract — Business Model Canvas, Operating Model and Go-to-market (decision record)</h1>
+<p>Status: decision record, 2026-12-25. Baseline <code>main@e1da7b1dc8</code>, measured again at <code>origin/main@9881ea20ab</code> (identical for every file cited). Prepared by a session for the owner; the owner decision is <strong>pending</strong> and no session signs as owner.</p>
+<p>Source: <a href="../plans/inception/GEMBA-WALK/bevy-game-reference-gaps.html">the GEMBA-WALK reference-gap note</a> row <code>Strategy</code>; <a href="GEMBA-WALK-SPEC.html">the game specification</a> §4.1, §5, §9, §14; <a href="../plans/inception/GEMBA-WALK/11-backend-feature-inventory.html">the backend feature inventory</a> §2, §7; rollup #1288.</p>
+<h2 id="1-measured-state">1. Measured state</h2>
+<h3 id="11-what-the-server-contract-already-serves">1.1 What the server contract already serves</h3>
+<p>The 2026-12-02 inventory recorded Strategy as ABSENT ("0 of 658" names) and predates later action waves; the gap note itself warns that the inventory predates later action waves. Measured at the baseline, the server now carries a complete strategy and GTM action surface:</p>
+<table>
+<thead>
+<tr>
+<th>Family</th>
+<th>Actions</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Strategic artefact records over governed documents</td>
+<td><code>strategy.artefact_set</code>, <code>strategy.artefact_get</code>, <code>strategy.artefact_list</code></td>
+<td><code>crates/actions/src/strategy.rs:3040,3273,3314</code>; <code>crates/store/src/strategy_artefact.rs:18-26</code>; <code>migrations/0259_icp_gtm_campaign_management.sql:219-256</code> (<code>strategy_artefact_tenant_set_category_key</code> unique key at <code>:254-255</code>)</td>
+</tr>
+<tr>
+<td>Strategy sets, claims, brand identity, ICP, personas, segments</td>
+<td><code>strategy.set_create</code>, <code>strategy.set_get</code>, <code>strategy.set_list</code>, <code>strategy.claim_add</code>, <code>strategy.claim_use</code>, <code>strategy.brand_identity_set</code>, <code>strategy.icp_set</code>, <code>strategy.icp_get</code>, <code>strategy.icp_list</code>, <code>strategy.icp_match</code>, <code>strategy.persona_set</code>, <code>strategy.segment_set</code></td>
+<td><code>crates/actions/src/strategy.rs:838,992,1036,1115,1206,1240,2388,2477,2549,2879,2612,2692</code></td>
+</tr>
+<tr>
+<td>GTM engine: plans, cadences, loop runs, steps, campaigns, diagnostics measurements</td>
+<td>18 <code>gtm.*</code> actions (<code>gtm.plan_create/get/list</code>, <code>gtm.cadence_set/get/list</code>, <code>gtm.run_start/get/list</code>, <code>gtm.run_step_get/list/step/complete/fail</code>, <code>gtm.campaign_create</code>, <code>gtm.measurement_record/get/list</code>)</td>
+<td><code>crates/actions/src/gtm.rs:974-2319</code></td>
+</tr>
+<tr>
+<td>Strategic output-standard templates</td>
+<td>seven categories seeded 2026-12-22: <code>business-model-canvas</code>, <code>target-operating-model</code>, <code>go-to-market</code>, <code>three-horizon-planning</code>, <code>enterprise-continuum</code>, <code>swot-balanced-scorecard</code>, <code>strategic-workshop-sequence</code> — templates only, <code>mandatory: true</code>, <code>due: false</code>, no live rows, no approvals</td>
+<td><code>seed/output-standard.json:299,6507</code>; <a href="../evidence/architecture-buildout/arch-strategic-artefact-categories-2026-12-22/README.html">the 2026-12-22 seed note</a></td>
+</tr>
+<tr>
+<td>Approval gates</td>
+<td><code>strategy.claim.approve</code> and <code>strategy.brand_identity.approve</code> are decided through <code>approvals.request</code> / <code>approvals.decide</code>; the governed document's publish refuses while any claim or the identity is unapproved</td>
+<td><code>crates/actions/src/strategy.rs</code> module doc</td>
+</tr>
+<tr>
+<td>Primary UI</td>
+<td>the Leptos strategy rooms read <code>strategy.set_list/get</code>, <code>strategy.artefact_list/get</code>, <code>strategy.icp_list/get/match</code>, <code>models.list</code>, and <code>campaign.list</code> on go-to-market</td>
+<td><code>apps/web/src/screens/strategy.rs:6-19,499-546</code></td>
+</tr>
+<tr>
+<td>Action registry</td>
+<td>15 <code>strategy.*</code> and 18 <code>gtm.*</code> names in the 1413-name registry</td>
+<td><code>docs/design/data/actions.json</code></td>
+</tr>
+</tbody>
+</table>
+<p>Each strategic artefact is <strong>one governed document</strong>: <code>strategy_artefact</code> stores the record (one row per strategy set and category, unique key <code>strategy_artefact_tenant_set_category_key</code> at <code>migrations/0259_icp_gtm_campaign_management.sql:254-255</code>), the <code>title</code>, <code>structure</code> JSON and the cited approved claims, and links the authored content to the existing governed <code>document</code> row (<code>document_id</code>, <code>document_version</code>, <code>body</code>; the artefact In/Out structs are <code>crates/actions/src/strategy.rs:2054-2122</code>). <code>documents.*</code> keeps revisions and publication; the publish gate <code>require_publishable_tx</code> (<code>crates/actions/src/strategy.rs:1652</code>; module doc <code>crates/actions/src/strategy.rs:11-16</code>) runs in <code>documents.publish</code> and <code>documents.update(publishable=true)</code> and refuses while any cited claim or the brand identity lacks a current person approval.</p>
+<h3 id="12-what-is-absent-at-the-baseline">1.2 What is absent at the baseline</h3>
+<table>
+<thead>
+<tr>
+<th>Gap</th>
+<th>Measured evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Game strategy rooms read none of the strategy contract</td>
+<td><code>crates/walk-game/data/screens.json:5583,5617,5651</code> (the three entries, notes at <code>:5614,5648,5711</code>): <code>/strategy/business-model-canvas</code>, <code>/strategy/operating-model</code> and <code>/strategy/go-to-market</code> read only <code>models.list</code> (plus <code>campaign.list</code> on go-to-market); no <code>strategy.set_list</code>, <code>strategy.set_get</code>, <code>strategy.artefact_list</code>, <code>strategy.artefact_get</code> or <code>strategy.icp_*</code> read exists</td>
+</tr>
+<tr>
+<td>Stale room notes</td>
+<td><code>screens.json:5614,5648,5711</code> say "no strategy set list read exists at HEAD", which is false: <code>strategy.set_list</code> is <code>crates/actions/src/strategy.rs:1036</code> and the web rooms call it</td>
+</tr>
+<tr>
+<td>S2 stations bypass the strategy rooms</td>
+<td><code>crates/walk-game/src/building/workstations.rs:6-8</code> maps <code>bmc</code> → <code>/design/models</code>, <code>om</code> → <code>/build/process-map</code>, <code>gtm</code> → <code>/plan</code>; <code>related</code> (<code>:101</code>) offers <code>/plan</code>, <code>/portfolio</code>, <code>/meetings</code></td>
+</tr>
+<tr>
+<td>Spec text predates the routes</td>
+<td><code>docs/design/GEMBA-WALK-SPEC.md</code> §4.1 table says the three Strategic 2 rooms have "no route yet (the strategy slices are pending; honest gate)"; §14 says do not invent strategy reads</td>
+</tr>
+<tr>
+<td>No game decision record</td>
+<td>no <code>docs/design/GEMBA-WALK-STRATEGY-CONTRACT.md</code> and no decision on whether the game's Strategy wall uses documents, architecture artefacts or tenant templates</td>
+</tr>
+<tr>
+<td>Standard GAPs still open</td>
+<td>TC-GAP-01 canvas cells, TC-GAP-02 canvas-block → ArchiMate mapping, TC-GAP-03 SWOT content, TC-GAP-04 Balanced Scorecard measures, TC-GAP-05 workshop notes, TC-GAP-06 deployed solutions, TC-GAP-08 BIAN / Business Architecture Guild template content and mapping, TC-GAP-09 live <code>architecture_artifact</code> / model publication of these artefacts; only TC-GAP-07 is closed (2026-12-22) (<a href="../evidence/architecture-buildout/arch-strategic-artefact-categories-2026-12-22/README.html">the 2026-12-22 seed note</a> §2)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-options">2. Options</h2>
+<h3 id="option-1--documents-with-a-new-output-category-the-existing-strategic-artefact-contract">Option 1 — Documents with a new output category (the existing strategic artefact contract)</h3>
+<p>BMC, Operating Model and Go-to-market are governed documents tagged with a strategic output-standard category and indexed by one <code>strategy_artefact</code> row per (strategy set, category), which is exactly what <code>strategy.artefact_*</code> already serves. The three categories the game needs (<code>business-model-canvas</code>, <code>target-operating-model</code>, <code>go-to-market</code>) are already seeded (2026-12-22); a new output category is needed only if the owner wants a canvas cell, operating-model element or GTM motion heading beyond the seeded templates.</p>
+<ul>
+<li><strong>Reads:</strong> <code>strategy.set_list</code>, <code>strategy.set_get</code>, <code>strategy.artefact_list {strategy_set_id?, category?}</code>, <code>strategy.artefact_get {artefact_id}</code> (structure, body, document id and version), <code>documents.get</code>, <code>documents.list</code>, <code>strategy.icp_list</code>, <code>strategy.icp_get</code>, <code>strategy.icp_match</code>, <code>models.list</code>, and <code>campaign.list</code> on go-to-market. Every one exists at the baseline.</li>
+<li><strong>Writes:</strong> <code>strategy.artefact_set</code> (create/update the record and its governed document, citing approved claims), <code>documents.update</code> / <code>documents.publish</code> (existing revision and publish path), <code>strategy.claim_add</code>, <code>strategy.claim_use</code>, <code>strategy.brand_identity_set</code>, <code>approvals.request</code> / <code>approvals.decide</code> under the <code>strategy.claim.approve</code> and <code>strategy.brand_identity.approve</code> gates. For a new category only: a template row in <code>seed/output-standard.json</code> (data, not a migration).</li>
+<li><strong>Cost:</strong> no server, schema, migration or new action; the game unit is a client-only wall.</li>
+</ul>
+<h3 id="option-2--architecture-artefacts-under-a-new-kind">Option 2 — Architecture artefacts under a new kind</h3>
+<p>BMC, Operating Model and Go-to-market become typed <code>architecture_artifact</code> rows (ArchiMate-aligned artefacts) beside the strategy set, stored and published through the architecture artefact family.</p>
+<ul>
+<li><strong>Reads:</strong> <code>architecture.artifacts_list</code>, <code>architecture.artifacts_get</code>, <code>architecture.artifacts_entries</code>, <code>architecture.artifacts_links</code>, <code>architecture.profile_get</code>, <code>models.list</code>.</li>
+<li><strong>Writes:</strong> <code>architecture.artifacts_create</code>, <code>architecture.artifacts_update</code>, <code>architecture.artifacts_approve</code>, <code>architecture.artifacts_supersede</code>, <code>architecture.artifacts_retire</code>, <code>architecture.artifacts_link</code>, <code>models.create</code>, <code>approvals.request</code> / <code>approvals.decide</code>, plus <code>strategy.claim_add</code> for claim links.</li>
+<li><strong>Cost:</strong> the seven strategic categories are output-standard document categories, not <code>artifact_type</code> rows; a new artifact kind must be added to the artefact profile and standard (standard + schema change), and the open TC-GAP-02 mapping and TC-GAP-09 live publication remain. It creates a second representation beside the governed documents the strategy contract already writes.</li>
+</ul>
+<h3 id="option-3--tenant-templates">Option 3 — Tenant templates</h3>
+<p>Every tenant receives seeded template rows for the canvas, operating model and go-to-market and edits them in place, without the strategy-set governance.</p>
+<ul>
+<li><strong>Reads:</strong> <code>strategy.set_list</code>, <code>strategy.artefact_list</code>, <code>documents.list</code>, <code>documents.get</code>.</li>
+<li><strong>Writes:</strong> none of the existing actions instantiate per-tenant templates today; a new tenant-template seed/instantiation action and migration would be required, with its own lifecycle and approval story (the seven templates exist only as standard templates in <code>seed/output-standard.json</code>, templates only, <code>due: false</code>, no live rows).</li>
+<li><strong>Cost:</strong> new migration and action; duplicates the standard templates per tenant; diverges from the existing strategy set / claim / brand-identity approval gates; the game would read a second store beside the existing strategic artefacts.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Server/schema change</th>
+<th>Reuses existing actions</th>
+<th>Structured cells today</th>
+<th>Live publication</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Option 1 — documents + categories</td>
+<td>none for BMC/OM/GTM</td>
+<td><code>strategy.artefact_*</code>, <code>strategy.set_*</code>, <code>documents.*</code>, <code>approvals.*</code></td>
+<td>seeded templates with explicit <code>GAP</code> cells</td>
+<td>governed document publish; TC-GAP-09 open</td>
+</tr>
+<tr>
+<td>Option 2 — architecture artefacts</td>
+<td>new artifact kind in profile/standard</td>
+<td><code>architecture.artifacts_*</code>, <code>models.*</code></td>
+<td>typed artefact entries (mapping TC-GAP-02 open)</td>
+<td><code>architecture.artifacts_approve</code>; TC-GAP-09 open</td>
+</tr>
+<tr>
+<td>Option 3 — tenant templates</td>
+<td>new migration + instantiation action</td>
+<td>none for instantiation</td>
+<td>seeded template rows</td>
+<td>new lifecycle</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-owner-decision">3. Owner decision</h2>
+<p>Status: <strong>pending owner decision — not yet recorded.</strong> This record is prepared by a session; no session records the decision or signs as owner.</p>
+<ul>
+<li><strong>Recommendation (not a decision):</strong> Option 1 — adopt the existing <code>strategy.artefact_*</code> contract for the game Strategy wall, reusing the documents and strategic categories already seeded on 2026-12-22 and the existing approval gates; a new output category only if the owner wants headings beyond the seeded templates.</li>
+<li><strong>Decision record (to be filled by the owner):</strong> decision (Option 1, 2, 3 or other) · decider · date · conditions. Until the owner records it, the field stays pending and the row reads <code>pending owner decision</code>.</li>
+<li><strong>Honest default while undecided:</strong> the S2 rooms stay honest gates exactly as they are today: <code>/strategy/business-model-canvas</code>, <code>/strategy/operating-model</code> and <code>/strategy/go-to-market</code> keep their current generic reads (<code>models.list</code>, plus <code>campaign.list</code> on go-to-market) and the S2 stations keep their current bindings; no canvas cell, operating-model element or GTM metric is fabricated and no strategy action is offered on a guess. The gap note row names this record and the pending owner decision.</li>
+</ul>
+<h2 id="4-decision-workflows">4. Decision workflows</h2>
+<p>No new decision store or workflow is proposed: a strategy decision reuses the existing gates. <code>strategy.claim.approve</code> and <code>strategy.brand_identity.approve</code> are decided through <code>approvals.request</code> / <code>approvals.decide</code> and the strategy publish transitions already refuse while a claim or the identity is unapproved (<code>crates/actions/src/strategy.rs</code> module doc). Board and meeting decisions stay in <code>decisions.*</code> and the council rooms. The game never decides on the player's behalf (<code>docs/design/GEMBA-WALK-SPEC.md</code> §5, Dual control). Open question 2 default: reuse <code>approvals.*</code> and <code>decisions.*</code> unchanged.</p>
+<h2 id="5-follow-on-game-unit-not-this-unit">5. Follow-on game unit (not this unit)</h2>
+<p>Once the owner records the decision, a separate game unit adds the adopted reads to <code>crates/walk-game/data/screens.json</code> for the three <code>/strategy/*</code> rooms, a <code>model/strategy_wall.rs</code> parser and a <code>destinations/strategy.rs</code> panel that render only rows the reads return (no invented canvas cell), corrects the stale room notes and the <code>bmc</code> / <code>om</code> / <code>gtm</code> station bindings in <code>crates/walk-game/src/building/workstations.rs</code>, and updates SPEC §4.1 and §14. This unit adds no code, action, schema or migration; it records the contract decision and the harness only.</p>
+<h2 id="6-verification-and-references">6. Verification and references</h2>
+<ul>
+<li>Offline acceptance harness: <a href="https://github.com/nonagenticai/conveyor/blob/main/scripts/ci/tests/bevy_game_strategy_contract.sh">bevy_game_strategy_contract.sh</a> — <code>bash scripts/ci/tests/bevy_game_strategy_contract.sh BGG.30</code> emits <code>ok: BGG.30</code> when this record carries the measured state, the three options with their reads and writes, the owner decision or the honest-gate default, and the gap note row links this record.</li>
+<li>Gap note: <a href="../plans/inception/GEMBA-WALK/bevy-game-reference-gaps.html">bevy-game-reference-gaps.md</a> section <code>Strategy contract · 2026-12-25</code> and the <code>Strategy</code> row.</li>
+<li>Standard seed note: <a href="../evidence/architecture-buildout/arch-strategic-artefact-categories-2026-12-22/README.html">arch-strategic-artefact-categories-2026-12-22</a>.</li>
+<li>Plan: <a href="../plans/GEMBA-WALK.html">GEMBA-WALK.md</a>; specification: <a href="GEMBA-WALK-SPEC.html">GEMBA-WALK-SPEC.md</a>.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/design/GEMBA-WALK-STRATEGY-CONTRACT.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

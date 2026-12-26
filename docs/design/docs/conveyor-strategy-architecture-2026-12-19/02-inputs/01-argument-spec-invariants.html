@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Argument: why SPECV2 §3 P1–P11 should be the authoritative principle catalogue · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/conveyor-strategy-architecture-2026-12-19/02-inputs/01-argument-spec-invariants.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="argument-why-spec_v2-3-p1p11-should-be-the-authoritative-principle-catalogue">Argument: why SPEC_V2 §3 P1–P11 should be the authoritative principle catalogue</h1>
+<blockquote>
+<p><strong>Advocate input — argument as submitted; the decision is 00-decisions/01 §2 (AP-01…AP-20).</strong></p>
+<p><strong>Numbering note:</strong> <code>P#</code> in this input is NOT the <code>AP-##</code> numbering. In the decision (<code>00-decisions/01-principles-authoritative.md</code> §2), <strong>AP-01…AP-10 = SPEC_V2 §3 system invariants</strong> (SPEC P2→AP-01, P3→AP-02, P4→AP-03, P5→AP-04, P6→AP-05, P7→AP-06, P8→AP-07, P9→AP-08, P10→AP-09, P11→AP-10; SPEC P1 merges into AP-11 with PF-1 P1) and <strong>AP-11…AP-20 = PF-1 P1…P10</strong>; the §4a crosswalk maps old <code>P#</code> to <code>AP-##</code>. Do not read an input <code>P#</code> as <code>AP-##</code>.</p>
+</blockquote>
+<p>Repo evidence read at <code>origin/main</code> = <code>d1e3b86951</code>; no live DB queried. "Verified" = read from repo at that ref. "Assumed" is marked. Companion analysis: <code>01-prior/01-strategy-motivation-report-plan.md</code> §3/§7/G-04, <code>01-prior/02-strategy-motivation-analysis.md</code> §3.5.</p>
+<h2 id="1-the-two-catalogues-as-they-actually-stand">1. The two catalogues as they actually stand</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>SPEC §3 "Principles — hard invariants"</th>
+<th>PF-1 architecture principles</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Where</td>
+<td><code>docs/SPEC_V2.md:250-264</code> (11 rows, each with an Enforcement column)</td>
+<td><code>docs/architecture/p0/models/preliminary_psa.archimate.json:39-63</code> (elements <code>p1</code>–<code>p10</code>, titles only)</td>
+</tr>
+<tr>
+<td>Texts</td>
+<td>P1 One record per fact; P2 Rule → laya → generation → human; P3 no work/transition/completion without card/action/evidence; P4 executor never approves own work (D77 sole-holder exception); P5 measurement before adoption; P6 meta-jobs are ordinary jobs; P7 system builds itself under its own gates; P8 fail closed on missing configuration (<code>409 *_not_ready blocking[]</code>); P9 every model call ledgered and budgeted; P10 no speculative aggregates; P11 tenant configuration over code</td>
+<td>P1 One model, one store, one action registry; P2 Every mutation is an action; DB is not the API; P3 Tenant isolation is structural, not a filter; P4 Publication is a decision, never a side effect; P5 Every output is versioned, attributable and reversible; P6 Programme truth is computed, never hand-written; P7 Gates refuse; a gate that never refuses is broken; P8 Typed dependencies, explicit gates; P9 Secrets never leave their boundary; P10 The estate is one deployable service per concept, absorbed not duplicated</td>
+</tr>
+<tr>
+<td>Provenance</td>
+<td>SPEC table; in this clone the earliest blame-bearing commit for §3 is <code>d6ec843c48</code> (2026-12-03; history boundary). Evolves with SPEC (e.g. D77 added at <code>SPEC_V2.md:257,632,2453</code>). No Board approval row found</td>
+<td>Drafted as P0 Preliminary PF-1, "proposed for P0 acceptance" (<code>docs/plans/T9-architecture-capability.md:48</code>); P0 model committed 2026-12-06 (<code>2665c7181d</code>); Board-approved online 2026-12-10/11 (<code>docs/evidence/t9-live/README.md</code> ART.14, <code>pf1-20261210T200252Z.json</code>); re-issued project-scoped 2026-12-12 to <code>01a26a20-e88e-71d6-87b4-8aaacace8015</code> (10 entries, approved; doc <code>01a2757c-9199-7578-9358-31365340f499</code>) superseding <code>01a2618d-…</code> (<code>docs/evidence/architecture-links/2026-12-12-reissue.md</code>, <code>.measure.json</code>)</td>
+</tr>
+<tr>
+<td>Rationale/implications</td>
+<td>Not per-principle in §3; Enforcement column instead</td>
+<td>Claimed per entry in the live <code>principles_catalog</code> (<code>{uid, statement, rationale, implications}</code>, SPEC §8.1 <code>SPEC_V2.md:1273</code>); full statement/rationale/implications are not committed verbatim — only titles are in the model</td>
+</tr>
+<tr>
+<td>Where cited (verified)</td>
+<td><code>programme-architecture.md:42-54</code> (full table) and body <code>:126</code> P3, <code>:133</code> P2, <code>:141</code> P5, <code>:143</code> P6, <code>:219</code> P5, <code>:239</code> P3, <code>:282</code> P1/P10; <code>future-state.md:179</code>; <code>plateau-plan.md:61</code>; inception designs <code>C1:112-119</code>, <code>T12:77-86</code>, <code>T17:117-119</code>, <code>W1:131-133</code> ("Principles applied (SPEC_V2 §3)"); <code>t0/models/b_hld.archimate.json:18-19</code> (P1, P11); <code>crates/actions/src/toolkits/usage.rs:2</code> (P10); <code>docs/decisions/0006-tool-absorption-grouping.md:35</code> (P10); tests cite P4 (<code>approval_policies.rs:6</code>)</td>
+<td><code>programme-architecture.md:38</code> ("governed by the live principles catalog PF-1"); P0 manifest/derivation/realization artefacts; benefit edges B5→P1, B1→P4/P5/P7, B4→P9, B6→P8, B2→P10 (7 of 10; successor doc <code>docs/evidence/reauthor/2026-12-15/authoring/successors/01a2024b-189b-…md</code>); realization rows to files (<code>…/01a2024b-6fec-…md</code>); <code>scripts/ci/check-p0-notation.py:30,102-116,142</code>; <code>scripts/ci/tests/architecture_reissue_evidence.sh</code>; tests use <code>PF-1</code> only as charter fixture text</td>
+</tr>
+<tr>
+<td>Enforced by</td>
+<td>Product mechanisms named in the table and verified: §10.1 ownership matrix (<code>SPEC_V2.md:1606</code>), decision ladder §7, domain card/action/evidence, dual control + <code>self_approval='allowed'</code> refused (<code>approval_policies.rs:665</code>), <code>eval/benchmark</code> pins, <code>job_key</code>, gates, <code>409 *_not_ready</code>, <code>inference_call</code> ledger tests, <code>tools.usage</code> zero-use report, <code>*_policy</code> rows</td>
+<td>Only artefact-shape checks: P0 notation check (10 principle elements drawn/realized), reissue receipt (ten entries verbatim), ART.14 page supersession. No test validates PF-1's content or that it conforms to SPEC §3</td>
+</tr>
+<tr>
+<td>Conflict</td>
+<td><code>programme-architecture.md:38-40</code> says "live principles catalog PF-1 … eleven principles P1–P11 … adopted here unchanged" — false against the committed P0 model, which carries the different P1–P10. The page's own body (above) cites the SPEC meanings</td>
+<td>Third drift already present: design-pack fixture <code>docs/design/v2.js:5984-5990</code> lists <code>P-01…P-06</code> (a mix: One record per fact, Rows and gates, Tenant configuration over code, Reuse before build, executor cannot approve own gate, baseline measured)</td>
+</tr>
+</tbody>
+</table>
+<p>Honest note on PF-1's full texts: the committed model carries titles and says each is "the PF-1 architecture principle (the live principles catalogue, row …, entry Pn)". The <code>statement/rationale/implications</code> bodies live in the live artefact/document, which I did not query; my reading of the content is from the P0 model, the t9-live proof (entries list 10), and the prior analysis.</p>
+<h2 id="2-the-case-for-spec-3-p1p11">2. The case for SPEC §3 P1–P11</h2>
+<ol type="1">
+<li><strong>Category and altitude.</strong> SPEC §3 is titled "Principles — hard invariants": rules the whole system, every job, every tenant and the architecture capability itself must obey. PF-1 is output of the architecture capability (T9, P0 Preliminary). An authority must bind the artefact it produces, not be produced by it; otherwise the architecture catalogue (Board-approved by the same capability) can silently contradict the invariants the product is built and tested against — which is exactly what happened: PF-1 has no rule against an LLM selecting/routing/approving (SPEC P2), no separation of duties (P4), no measurement-before- adoption (P5), no ledgered model calls (P9), no tenant-config-over-code (P11).</li>
+<li><strong>Coverage of what conveyor uniquely is.</strong> SPEC §3 covers the AI decision ladder (P2), dual control (P4), empirical adoption (P5), ordinary meta-jobs (P6), self-development under gates (P7), fail-closed config (P8), model-call accounting (P9) and multi-tenant configuration (P11). PF-1 omits all eight; it maps partially to P1/P3/P10 and adds architecture-estate rules (structural RLS, publish-as-decision, version/reversibility, secrets boundary, absorb-don't-duplicate). Dropping SPEC P2/P4/P5/P9/P11 from authority would demote explicit, enforced safety and governance invariants to unstated background.</li>
+<li><strong>Enforcement is real and named.</strong> Every SPEC row names a built mechanism, and tests exist for the sharp ones: <code>self_approval='allowed'</code> cannot be stored (<code>crates/actions/tests/approval_policies.rs:665</code>, comment <code>:6</code> "under §5.4/P4"); D77 is written into the SPEC (<code>SPEC_V2.md:2453</code>); <code>tools.usage</code> cites "§3 P10" (<code>toolkits/usage.rs:2</code>); <code>inference_call</code> rows are asserted in many tests; the ownership matrix is <code>SPEC_V2.md:1606</code>; fail-closed refusals are <code>409 *_not_ready</code> with <code>blocking[]</code>. PF-1's "realization" is a dated document mirror (<code>main@f14b7d36</code>) naming files, plus a P0 view check; no gate asserts a PF-1 entry's meaning or conformance.</li>
+<li><strong>Citation practice is already SPEC-centred.</strong> Inception architecture designs state "Principles applied (SPEC_V2 §3)" and list SPEC P-numbers (C1, T12, T17, W1); <code>programme-architecture.md</code>'s body cites P1, P2, P3, P5, P6, P10 with SPEC meanings at eight places; T0's HLD model documents capabilities with "carrier SPEC_V2 §3 P1/P11"; an ADR cites P10. PF-1 is cited as an artefact object (P0 model, links, receipts), not as the vocabulary delivery projects use to justify designs.</li>
+<li><strong>Stability.</strong> SPEC §3 is a long-lived, versioned contract referenced by decisions D31/D34/D40/D77 and the whole §10.1/§11/§8 surface. PF-1 has been re-versioned three times in under a month (v2→v3→v4), was stranded with <code>project_id: null</code> until the 2026-12-12 re-issue, and its derivation edges cover only 7 of 10 principles. Sunk evidence work around the re-issue is real but is process cost, not content authority.</li>
+<li><strong>SPEC §8.1 already prescribes the governed form.</strong> <code>SPEC_V2.md:1273</code> says the architecture principles are <code>architecture_artifact(type='principles_catalog')</code> with entries <code>{uid, statement, rationale, implications}</code> approved by the Board. Authority does not require PF-1's text to survive: it requires the SPEC content to be materialised in that row. Keeping SPEC as source and the artefact as approved presentation loses nothing in TOGAF terms.</li>
+</ol>
+<h2 id="3-steelman-of-pf-1-then-rebuttalaccommodation">3. Steelman of PF-1, then rebuttal/accommodation</h2>
+<p><strong>Strongest PF-1 case (conceded):</strong></p>
+<ul>
+<li>It is the only catalogue actually approved through the governance path: Board decision + <code>artifacts_approve</code> (ART.14), then project-scoped re-issue under owner direction. SPEC §3 has no approval row.</li>
+<li>It is a real TOGAF Preliminary artefact: ten entries with <code>statement/rationale/implications</code>, a derivation diagram to benefits B1–B6, a realization diagram to code/gates, and links in the artefact repository that compliance and phase gates can traverse. It is queryable by uid; SPEC §3 is Markdown.</li>
+<li>Its content is concrete, architecture-level and partly unique: structural tenant isolation, publication as a decision, versioned/attributable/reversible outputs, gates that refuse (and are tested to refuse), typed dependencies, secrets boundary, one deployable service per concept. Some of these (RLS) are among the few rules genuinely backed by schema-wide migrations.</li>
+<li><code>programme-architecture.md</code> names PF-1 as the governing live catalogue; the T9/Board machinery expects a <code>principles_catalog</code> row.</li>
+</ul>
+<p><strong>Rebuttal:</strong></p>
+<ul>
+<li>Board approval of an artefact makes it a valid <em>architecture instantiation</em>; it cannot supersede the invariants the architecture is assessed against. The approval trace itself records the artefact as "proposed for P0 acceptance" and the 2026-12-12 act was a project-scoping repair, not a content decision choosing between catalogues.</li>
+<li>The TOGAF strengths are form, not content: they can be had while the authority is SPEC §3 (see §4–§5).</li>
+<li>PF-1 cannot serve as the citation vocabulary for the delivery designs already written: T17 and W1 cite P1/P2/P3/P4/P5/P6/P8/P10/P11 in SPEC meanings; PF-1 has no P2 (LLM decision ladder), P4 (separation of duties), P5 (measurement), P6, P9, P11 (tenant config). Adopting PF-1 wholesale would orphan those citations or silently reinterpret them.</li>
+<li>Where PF-1 and SPEC overlap, they also collide in granularity: PF-1's P1 folds "one model/store" with "one action registry" (SPEC P1 + part of P3); PF-1's P2 is SPEC P3's action rule recast as an API rule; PF-1's P7 (gates refuse) is adjacent to SPEC P8 (fail-closed config) but a different obligation.</li>
+<li>PF-1's unique content is worth keeping — as architecture principles derived from, or additional to, the invariants, not as a rival P-series.</li>
+</ul>
+<h2 id="4-operational-definition-of-authoritative-for-conveyor">4. Operational definition of "authoritative" for conveyor</h2>
+<p>If SPEC §3 is authoritative, it must mean all of the following, not a slogan:</p>
+<ol type="1">
+<li><strong>One ID namespace.</strong> <code>P1…P11</code> = SPEC §3 only, everywhere (docs, models, requirements, contracts, tests, gates, PR text). PF-1's entries get distinct IDs (<code>AP1…AP10</code> or <code>A1…A10</code>) or are retired. "P4" unambiguously means "executor never approves own work"; no two texts may share an ID.</li>
+<li><strong>One source of record and one approved projection.</strong> Normative text lives in <code>docs/SPEC_V2.md</code> §3 (reviewed by spec change). The served/Board-approved form is one <code>architecture_artifact(type= 'principles_catalog')</code> in project PLATFORM/P0 whose entries are the same statements with <code>uid, statement, rationale, implications</code>, generated/checked from SPEC. Its published <code>document_id</code> is the principles page. <code>governed_asset(kind='principle')</code> / <code>principles.*</code> rows (<code>migrations/0002_domain.sql:256</code>, <code>crates/actions/src/governance/assets.rs:1001-1125</code>) must either bind to the same rows (one record per fact, SPEC P1!) or be explicitly retired for principle catalogues; they are currently a third, unused store.</li>
+<li><strong>Citation rules.</strong> Models: an ArchiMate <code>principle</code> element's <code>key</code>/<code>documentation</code> names <code>SPEC_V2 §3 P#</code> and the catalogue entry uid; derivation/realization edges point at entries, not prose. Requirements, capabilities and contracts cite <code>P#</code> plus the entry uid, with <code>trace_link</code> edges (<code>traces|realises|derives| satisfies</code>) to the <code>architecture_artifact_entry</code>; a contract's compliance review cites the P#s it conforms to or waives. A citation of "P#" must resolve to exactly one row in the catalogue.</li>
+<li><strong>Gate validation.</strong> (a) A CI check (extend <code>scripts/ci/check-p0-notation.py</code>, which currently hardcodes <code>PRINCIPLE_KEYS = p1..p10</code> at line 30) asserts the catalogue artefact's 11 entries equal SPEC §3 texts and that every model requirement/contract citation resolves. (b) <code>architecture.phases_advance</code> requires a live, approved <code>principles_catalog</code> derived from the SPEC (link <code>derivation</code> from catalogue to the SPEC/P0 requirements), so Preliminary cannot close on a conflicting catalogue. (c) A doc check refuses a file that names a P# whose meaning contradicts SPEC §3 (catches <code>programme-architecture.md:38-40</code> drift and the <code>v2.js</code> P-01…P-06 fixture). (d) Compliance reviews record one level per project against these entries.</li>
+<li><strong>Where it lives.</strong> Text: <code>docs/SPEC_V2.md</code> §3. Governing row: <code>architecture_artifact</code> + <code>architecture_artifact_entry</code> + <code>document</code> in the live record (Board-approved). Model: <code>models.*</code> under <code>docs/architecture/p0/</code>. Not in <code>seed/</code> (no principle rows are seeded today) and not in a second governance table.</li>
+</ol>
+<h2 id="5-recommended-structure-layeringsynthesis-with-migration">5. Recommended structure (layering/synthesis, with migration)</h2>
+<p>Recommendation: <strong>SPEC §3 P1–P11 is the authoritative catalogue; PF-1 is re-issued as a derived architecture- principles artefact, not a parallel catalogue.</strong></p>
+<ul>
+<li>Keep <code>docs/SPEC_V2.md</code> §3 P1–P11 as the single normative ID set. Add a short rationale/implications clause per row or keep the Enforcement column and host rationale in the catalogue entry.</li>
+<li>Author the <code>principles_catalog</code> artefact (new version superseding <code>01a26a20-…</code>, approved by the Board) whose entries are P1–P11 with <code>{uid, statement, rationale, implications}</code>. Retain PF-1's genuinely architecture-specific content as a second, namespaced set in the same artefact (or a linked <code>principles_catalog</code> in the same project): <code>AP1</code> structural tenant isolation, <code>AP2</code> every mutation is an action / DB is not the API, <code>AP3</code> publication is a decision, <code>AP4</code> outputs versioned/attributable/ reversible, <code>AP5</code> gates must be able to refuse (tested), <code>AP6</code> typed dependencies and explicit gates, <code>AP7</code> secrets never leave their boundary, <code>AP8</code> absorbed not duplicated — each with a <code>derivation</code> link to the SPEC P# it serves (or "additional architecture principle").</li>
+<li>Migration: (1) Board action to supersede <code>01a26a20-e88e-71d6-87b4-8aaacace8015</code> with the new version (approved rows are immutable); (2) relink the derivation/realization artefacts and benefit edges to the new entry uids; (3) rewrite P0 <code>preliminary_psa.archimate.json</code> <code>p1…p10</code> to the P1–P11 (plus AP) keys, update <code>check-p0-notation.py</code> <code>PRINCIPLE_KEYS</code>, and update <code>programme-architecture.md</code> §2 to state the true relationship (SPEC §3 authoritative; catalogue derived); (4) update <code>v2.js</code> fixture P-01…P-06 and any doc citing "P#" with PF-1 meanings; (5) run the new catalogue check and re-issue the T9/live receipts.</li>
+<li>If the owner prefers PF-1's text as the catalogue, the minimum honest fix is still one namespace: rename PF-1's IDs to <code>AP#</code> (or retire it) and point every "P#" citation at SPEC §3; do not leave two P-series.</li>
+</ul>
+<h2 id="6-weaknesses-of-my-side--what-would-change-my-mind">6. Weaknesses of my side / what would change my mind</h2>
+<ul>
+<li>SPEC §3 is not (verifiably in the repo) Board-approved, has no per-principle rationale/implications, no derivation/realization links, and no single gate checks its text; its enforcement is a table of mechanisms plus distributed tests, not per-principle conformance tooling. PF-1 has stronger artefact hygiene and governance ceremony today.</li>
+<li>I did not query the live record; I rely on committed receipts and JSON evidence. The live PF-1 entries' full statements could contain obligations closer to SPEC P2/P5/P9/P11 than their titles suggest (assumed unlikely from the ten titles, but unverified).</li>
+<li>Several PF-1 principles (RLS tenant isolation, secrets boundary, version/reversibility) are implemented and arguably more day-to-day operative than some SPEC rows. A synthesis that lifts them into <code>AP#</code> is not a rejection of their value.</li>
+<li>What would change my mind: (a) a Board/owner decision that the architecture capability's <code>principles_catalog</code> is by definition the sole principle vocabulary and SPEC §3 is only historical preamble; (b) evidence that delivery gates/compliance reviews already test conformance against PF-1 entries and not SPEC P#s (I found none; tests use PF-1 only as fixture text); (c) discovery in the live record that PF-1 entries are explicitly labelled "derived from SPEC §3 P1–P11" and map one-to-one (the committed P0 model says the opposite by carrying different P-numbers); (d) a finding that SPEC §3 texts are actively contradicted by implemented behaviour while PF-1 matches behaviour. None of these are established by the committed evidence at <code>origin/main</code>.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/conveyor-strategy-architecture-2026-12-19/02-inputs/01-argument-spec-invariants.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

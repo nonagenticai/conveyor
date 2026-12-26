@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>BLOG-PROGRAMME — status reconciled to the measured acceptance (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/BLOG-PROGRAMME/2026-12-16-status-hold.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="blog-programme--status-reconciled-to-the-measured-acceptance-2026-12-16">BLOG-PROGRAMME — status reconciled to the measured acceptance (2026-12-16)</h1>
+<p>Unit #2854, P3. The issue's rule: the live row is <code>closed</code> only when P1 (the executable acceptance manifest green on fresh evidence) and P2 (every published output's gate, commit, owner and body) pass; otherwise the row is reopened or held open with the remaining gaps recorded.</p>
+<h2 id="measured-state-before-the-action">Measured state before the action</h2>
+<ul>
+<li>Fresh snapshot bundle installed from <code>refs/heads/design-pack-data</code> (bundle commit <code>e399b0e908221b11c44ce4db6040e431d34720c8</code>; snapshot <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T14:38:59Z, 19 data files + 2,168 docs pages verified against the manifest).</li>
+<li>P1: <code>python3 scripts/verify-project.py --project BLOG-PROGRAMME --snapshot docs/design/data --evidence-dir docs/evidence/rework</code> → green: 1 check, 0 failures, 0 warnings. The executable capability check <code>BLOG-PROGRAMME-capability-gate</code> passes: <code>python3 -I scripts/check-blog-programme-gate.py --self-test</code> → <code>ok: BLOG-PROGRAMME gate — 1 clause, 6 pinned seam tests (not ignored), 10 area plans, plan checker exit 0, register check exit 0</code>, exit 0.</li>
+<li>P2: every BLOG-PROGRAMME published output records its gate and owner <code>georgiedekker</code>, no page renders <code>Gate unrecorded</code>, no page carries a placeholder or a thin body, but all 53 of 53 outputs carry <code>provenance.commit: null</code> and render <code>data-provenance-commit="unrecorded"</code> — the shared output-provenance mechanism is delivered by #2918 / the batch branch and is outside this unit's scope. One of 53 outputs (project-dossier, <code>01a2759b-5fb9-7309-8ce1-4f4e8db5334b</code>) keeps a historical retrospective title marker but carries a substantive 636-word body with no placeholder. Recorded in <code>docs/evidence/rework/BLOG-PROGRAMME/output-provenance.json</code> and <code>docs/evidence/rework/BLOG-PROGRAMME/p2-provenance-gap.json</code>.</li>
+<li>The live row <code>01a24d28-ff17-713e-9270-5e00b83ee86a</code> was <code>draft</code> at version 4 (not closed); it carried no recorded acceptance gaps. No Phase-G delivery contract or review exists for this project (<code>docs/design/data/architecture.json</code>: 0 contracts, 0 compliance reviews).</li>
+</ul>
+<h2 id="governed-action">Governed action</h2>
+<p><code>projects.update</code> via <code>scripts/programme-record.py</code> (<code>--if-match 4</code>), merging the measured acceptance gaps into the row's <code>meta</code> — the row is held open (not closed) with the remaining P2 gap recorded.</p>
+<h2 id="result--held-open-with-gaps-recorded-read-back-verified">Result — held open with gaps recorded (read-back verified)</h2>
+<p><code>projects.update</code> exited 0 and <code>programme-record.py</code> read the row back with <code>projects.get</code>. The row now reads:</p>
+<ul>
+<li><code>status</code>: <code>draft</code> (version 5, previously version 4) — held open, not closed</li>
+<li><code>meta.acceptance_audit_unit</code>: <code>2854</code></li>
+<li><code>meta.acceptance_audit_reason</code>: the measured P1/P2 state (P1 <code>BLOG-PROGRAMME-capability-gate</code> passes and the receipt is green; P2 fails because <code>provenance.commit</code> is null on all 53 outputs pending the shared mechanism #2918)</li>
+<li><code>meta.acceptance_audit_scope</code>: the <code>BLOG-PROGRAMME-capability-gate</code> capability check and acceptance manifest stand; output commit provenance remains open pending #2918</li>
+<li><code>meta.acceptance_audit_at</code>: <code>2026-12-16T17:52:00Z</code></li>
+<li>all existing meta keys (<code>gate</code>, <code>tranche</code>, <code>issues</code>, <code>depends_on</code>, <code>expected_outputs</code>, <code>closure_outputs</code>, <code>plan</code>, <code>plan_status</code>, <code>status_source</code>, <code>track</code>, <code>desired_outcome</code>, <code>expected_outputs</code>, <code>measured_status</code>, <code>output_class</code>, <code>problem_statement</code>, <code>roadmap</code>, <code>adm_phase_note</code>) were preserved by the merge.</li>
+</ul>
+<p>The read-back is stored at <code>docs/evidence/rework/BLOG-PROGRAMME/2026-12-16-projects-get.json</code> (<code>programme-record.py --check --quiet --action projects.get --input '{"id":"01a24d28-ff17-713e-9270-5e00b83ee86a"}'</code>, exit 0). The issue's verify command <code>python3 scripts/programme-record.py --check --action projects.get --input '{"id":"01a24d28-ff17-713e-9270-5e00b83ee86a"}'</code> also exited 0 and read version 5, <code>draft</code>.</p>
+<h2 id="remaining-gaps-recorded-on-the-held-open-row">Remaining gaps recorded on the held-open row</h2>
+<ul>
+<li>P1 passes: <code>acceptance/programme/BLOG-PROGRAMME.toml</code> binds <code>BLOG-PROGRAMME-capability-gate</code> (kind <code>command</code>, in <code>gate_checks</code>) to <code>python3 -I scripts/check-blog-programme-gate.py --self-test</code> — 1 gate clause and 6 sha256-pinned, non-ignored production-seam tests bound, 10 area plans present, plan checker and register check exit 0; the refreshed receipt <code>docs/evidence/rework/BLOG-PROGRAMME.json</code> is green at 1 check, 0 failures, 0 warnings.</li>
+<li>P2 does not pass (shared-code gap): all 53 BLOG-PROGRAMME outputs carry a recorded gate and owner <code>georgiedekker</code>, no page renders <code>Gate unrecorded</code>, no placeholder or thin page is present, yet 53/53 carry <code>provenance.commit: null</code> and render <code>data-provenance-commit="unrecorded"</code> until the shared output-provenance mechanism (#2918 / batch branch) lands and the snapshot bundle is republished. Measured in <code>docs/evidence/rework/BLOG-PROGRAMME/output-provenance.json</code> and <code>docs/evidence/rework/BLOG-PROGRAMME/p2-provenance-gap.json</code>.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/BLOG-PROGRAMME/2026-12-16-status-hold.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

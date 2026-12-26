@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Change-management architecture procedures and artefact standard — drafts · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/procedures/change-management-architecture-procedures.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="change-management-architecture-procedures-and-artefact-standard--drafts">Change-management architecture procedures and artefact standard — drafts</h1>
+<p>This is the governance pack of the <strong>change-management architecture capability</strong>: the architecture working inside the change machine — programmes (MSP) and projects/sprints/PIs (SAFe) — following their processes and procedures, including just-in-time architecture and the architecture runway. It is grounded in the Bevy conveyor game's change-management zone (T2 Central Change Management Office and Portfolio offices; T1 Programme offices; O2 Solution architecture and project desks). The line-management pack is <a href="line-management-architecture-procedures.html"><code>line-management-architecture-procedures.md</code></a>; the role split is <a href="../architecture/architecture-roles-and-capabilities.html"><code>../architecture/architecture-roles-and-capabilities.md</code></a>.</p>
+<p>The existing procedure drafts <code>PR-ARCH-01…14</code> in <a href="architecture-and-pm-procedures.html"><code>architecture-and-pm-procedures.md</code></a> are re-seated to the change-management capability where they belong (PR-ARCH-05, 09, 10, 11, 12, 13); this file adds the three procedures the owner named: just-in-time architecture, the architecture runway enabler intake and the programme architecture contract set-up.</p>
+<h2 id="1-capability-and-seats">1. Capability and seats</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Capability</td>
+<td>change-management architecture (non-continuous)</td>
+</tr>
+<tr>
+<td>Levels</td>
+<td>programme / tranche (MSP), project / sprint / PI (SAFe)</td>
+</tr>
+<tr>
+<td>Roles</td>
+<td><code>programme_architect</code> (programme level, active bound), <code>solution_architect</code> (project level, active bound), <code>system_architect</code> (system inside a delivery, active bound)</td>
+</tr>
+<tr>
+<td>Boundaries</td>
+<td>runs the change inside its programme or project; does <strong>not</strong> set the enterprise standard or plateau roadmap (line-management)</td>
+</tr>
+<tr>
+<td>Approval</td>
+<td>the Architecture Board / owner approves contracts, waivers and gates (<code>architecture.contracts_approve</code>, <code>architecture.board_decide</code>, <code>pm.route_gate</code>); a distinct reviewer records the compliance review</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-procedure-catalogue">2. Procedure catalogue</h2>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>Procedure</th>
+<th>Capability</th>
+<th>Lead seat</th>
+<th>Trigger</th>
+<th>Gates</th>
+<th>Outputs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PR-ARCH-05</td>
+<td>State per tranche/project</td>
+<td>change-management</td>
+<td>programme manager (with programme/solution architect)</td>
+<td>a tranche review is due, or a project state is challenged</td>
+<td>sponsoring-group decision</td>
+<td>state table, review record, minutes</td>
+</tr>
+<tr>
+<td>PR-ARCH-09</td>
+<td>RCDA decision cycle</td>
+<td>change-management</td>
+<td>solution architect (with programme architect)</td>
+<td>an architectural concern is raised or prioritised from delivery, an incident, a review, risk or cost</td>
+<td>risk-and-cost priority; researched options; Board decision where a contract, principle or deviation changes</td>
+<td>concern backlog item, options analysis, ADR, typed artefact, trace_link</td>
+</tr>
+<tr>
+<td>PR-ARCH-10</td>
+<td>Architecture runway</td>
+<td>change-management</td>
+<td>solution architect (with programme architect)</td>
+<td>a concern needs a runway improvement delivered beside user features</td>
+<td>enabler feature accepted into the product/sprint backlog; NFR measurable; trace_link to the architecture_artifact</td>
+<td>enabler <code>feature</code> row, <code>nonfunctional_requirement</code> row, trace_link, card</td>
+</tr>
+<tr>
+<td>PR-ARCH-11</td>
+<td>Compliance review</td>
+<td>change-management</td>
+<td>programme architect</td>
+<td>a project with a live delivery contract reaches its Phase-G design gate, or a deviation is found</td>
+<td>one compliance level; distinct reviewer; Phase-G live delivery contract, review, SoI and waiver</td>
+<td>compliance review row, waiver, finding/CAPA, Phase-G gate result</td>
+</tr>
+<tr>
+<td>PR-ARCH-12</td>
+<td>Waiver and PDCA review calendar</td>
+<td>change-management</td>
+<td>programme architect</td>
+<td>a compliance review records a deviation, a waiver reaches <code>reassessment_at</code>, or the review calendar is due</td>
+<td>accepting owner, reason, cost/risk, reassessment date; owner distinct from reviewer; waiving actor not the requester</td>
+<td>waiver row, reassessment dates, Board decision where required, renew/close receipt</td>
+</tr>
+<tr>
+<td>PR-ARCH-13</td>
+<td>Phase advance</td>
+<td>change-management</td>
+<td>programme architect</td>
+<td>a project is ready to close its open ADM phase and open the next</td>
+<td>adopted profile; open phase order; one plateau's mandatory approved artefacts; live contract; Phase-G SoI/review/waiver; Phase-H one outcome</td>
+<td>accepted phase node, next phase open, phase/plateau recorded</td>
+</tr>
+<tr>
+<td><strong>PR-CMA-01</strong></td>
+<td><strong>Just-in-time architecture decision (sprint/PI)</strong></td>
+<td>change-management</td>
+<td>solution architect</td>
+<td>a sprint or PI raises an architectural concern that must be decided now</td>
+<td>RCDA priority; evidence; Board decision only when a contract, principle or deviation changes; decision traced to the delivery contract/artefact</td>
+<td>ADR (<code>adr-register</code>), typed artefact revision, trace_link, sprint/PI dependency note</td>
+</tr>
+<tr>
+<td><strong>PR-CMA-02</strong></td>
+<td><strong>Architecture runway enabler intake and traceability</strong></td>
+<td>change-management</td>
+<td>programme architect (programme backlog) / solution architect (sprint/PI backlog)</td>
+<td>an approved architecture-runway improvement must enter the backlog beside user features</td>
+<td>enabler feature accepted; measurable NFR (ISO/IEC 25010 attribute, non-blank target, one scope); trace_link to the architecture_artifact; capacity agreed with the programme/portfolio</td>
+<td>enabler <code>feature</code> row (<code>enabler_kind</code>), <code>nonfunctional_requirement</code> row, runway ledger entry, trace_link, card</td>
+</tr>
+<tr>
+<td><strong>PR-CMA-03</strong></td>
+<td><strong>Programme architecture contract set-up (tranche)</strong></td>
+<td>change-management</td>
+<td>programme architect</td>
+<td>a programme/tranche starts or a project needs its architecture contract chain</td>
+<td>the contract kind decides the gate; distinct approver; Board decision under its charter; the live delivery contract is the Phase-G subject</td>
+<td>live <code>architecture_contract</code> (SoAW / delivery contract / SoI / RfAW), Board decision ref, compliance method</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-the-new-procedures">3. The new procedures</h2>
+<h3 id="pr-cma-01--just-in-time-architecture-decision-sprintpi">PR-CMA-01 — Just-in-time architecture decision (sprint/PI)</h3>
+<ul>
+<li><strong>Lead seat:</strong> <code>solution_architect</code>; the <code>programme_architect</code> is consulted for programme-wide impact.</li>
+<li><strong>Steps:</strong> (1) capture the concern in the sprint/PI with its risk and cost; (2) research the options and record the evidence; (3) run the RCDA decision cycle (PR-ARCH-09) inside the sprint/PI; (4) if the decision changes a contract, a principle or a deviation, escalate to the Architecture Board (a Board decision is theirs, never the architect's); (5) record the ADR (<code>adr-register</code>) and trace it to the delivery contract and the affected architecture artefact (<code>trace_links.create</code>); (6) note the dependency in the sprint/PI and the runway enabler it needs (PR-CMA-02).</li>
+<li><strong>Gates:</strong> RCDA priority; evidence; Board decision where required; the decision is traced.</li>
+<li><strong>Outputs:</strong> ADR, typed artefact revision, <code>trace_link</code>, sprint/PI dependency note.</li>
+</ul>
+<h3 id="pr-cma-02--architecture-runway-enabler-intake-and-traceability">PR-CMA-02 — Architecture runway enabler intake and traceability</h3>
+<ul>
+<li><strong>Lead seat:</strong> <code>programme_architect</code> for the programme backlog; <code>solution_architect</code> for the sprint/PI backlog.</li>
+<li><strong>Steps:</strong> (1) take the approved runway improvement (PR-ARCH-10) and confirm capacity with the programme/portfolio; (2) write the measurable NFR — ISO/IEC 25010 attribute, non-blank target and measurement, one scope; (3) create the enabler <code>feature</code> row with <code>enabler_kind</code> set and the <code>nonfunctional_requirement</code> row; (4) link the enabler to the <code>architecture_artifact</code> with <code>trace_links.create</code>; (5) record the runway ledger entry; (6) open the delivery card in the accepting backlog.</li>
+<li><strong>Gates:</strong> enabler feature accepted into the backlog; measurable NFR; trace_link to the architecture_artifact exists; capacity agreed.</li>
+<li><strong>Outputs:</strong> enabler <code>feature</code> row, <code>nonfunctional_requirement</code> row, runway ledger entry, <code>trace_link</code>, card.</li>
+</ul>
+<h3 id="pr-cma-03--programme-architecture-contract-set-up-tranche">PR-CMA-03 — Programme architecture contract set-up (tranche)</h3>
+<ul>
+<li><strong>Lead seat:</strong> <code>programme_architect</code>.</li>
+<li><strong>Steps:</strong> (1) identify the phase and plateau from the programme/tranche and project brief; (2) name the contract kind (<code>statement_of_architecture_work</code>, <code>delivery_contract</code>, <code>statement_of_intent</code>, <code>request_for_architecture</code>); (3) draft the contract and the mandatory artefacts the profile requires; (4) prepare the Board act (<code>architecture.contracts_request</code>, <code>architecture.board_decide</code>, then <code>architecture.contracts_approve</code> by a distinct approver); (5) read back the live approved contract; (6) hand the project to <code>solution_architect</code> for the delivery design and to the Phase-G review.</li>
+<li><strong>Gates:</strong> the contract kind decides the gate; distinct approver; Board decision under its charter; the live delivery contract is the Phase-G subject.</li>
+<li><strong>Outputs:</strong> live <code>architecture_contract</code>, Board decision ref, compliance method.</li>
+</ul>
+<h2 id="4-artefact-standard-cma-as-1--change-management-architecture-governance-standard">4. Artefact standard CMA-AS-1 — change-management architecture governance standard</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td><strong>CMA-AS-1</strong></td>
+</tr>
+<tr>
+<td>owner</td>
+<td>programme architect (contract chain, compliance, waiver) and solution architect (design artefacts, ADRs, runway enablers) propose; Board/owner approves</td>
+</tr>
+<tr>
+<td>scope</td>
+<td>programme and project architecture artefacts inside the change machine (MSP/SAFe)</td>
+</tr>
+<tr>
+<td>seed rows</td>
+<td>the 64 <code>artifact_type</code> rows (<code>crates/store/src/architecture.rs</code> <code>seed_standard_tx</code>); the four contract kinds; the <code>adr-register</code> and runway rows</td>
+</tr>
+<tr>
+<td>categories</td>
+<td><code>statement-of-architecture-work</code>, <code>request-for-architecture-work</code>, <code>delivery-contract</code>, <code>statement-of-intent</code>, <code>architecture-analysis</code>, <code>architecture-design</code>, <code>architecture-artifact</code>, <code>architecture-artifact-instance</code>, <code>requirements-catalog</code>, <code>candidate-solutions</code>, <code>gap-analysis</code>, <code>compliance-review</code>, <code>waiver</code>, <code>adr-register</code>, <code>inception-analysis</code>, <code>phase-a</code>, <code>phase-g</code>, <code>phase-h</code></td>
+</tr>
+<tr>
+<td>required metadata</td>
+<td>the common metadata of <code>docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md</code> §3; contract bodies immutable once approved and changed only by <code>architecture.contracts_supersede</code>; a compliance review names exactly one level and the live delivery contract; a waiver names its accepting owner and reassessment date; a diagram carries <code>meta.viewpoint</code> and <code>document_id</code>; a catalog/matrix carries its entries</td>
+</tr>
+<tr>
+<td>traceability</td>
+<td><code>trace_link</code> (19 ends, <code>crates/store/src/trace_link.rs</code>) — delivery contract, architecture artefacts, campaign, benefit profile, strategy set; a goal is a <code>model_element</code> of kind <code>goal</code>, not a separate end type; a runway enabler links <code>feature</code> → <code>nonfunctional_requirement</code> → <code>architecture_artifact</code></td>
+</tr>
+<tr>
+<td>gate</td>
+<td>design gate <code>pm.route_gate</code> against the live approved delivery contract; the Phase-G gate; the SAFe PI gate where the delivery runs a PI cadence</td>
+</tr>
+</tbody>
+</table>
+<p>Diagram and BDD authoring: <a href="diagram-development-procedures.html"><code>diagram-development-procedures.md</code></a> binds the seeded diagram keys and BDD artefacts to their family, lead role, skill, procedure (PR-DIAG-01…04) and gates; the output-standard categories above are document categories (authored and published through <code>documents.compose</code> / <code>documents.publish</code> by <code>standards-author</code>), a different namespace from the 64 seeded <code>artifact_type</code> rows.</p>
+<h3 id="gherkin">Gherkin</h3>
+<pre class="gherkin"><code>Feature: Change-management architecture assigns its procedures, artifacts and standards
+
+  @verify=ARCHROLE.CMA.1
+  Scenario: A just-in-time architecture decision is led by the solution architect
+    Given a sprint or PI that raises an architectural concern and PR-CMA-01
+    When the procedure&#39;s seat, gates and outputs are read
+    Then the lead seat is solution_architect, the decision is an ADR traced to the delivery contract/artefact, and the Board decides only when a contract, principle or deviation changes
+
+  @verify=ARCHROLE.CMA.2
+  Scenario: An architecture-runway enabler enters the backlog with a measurable NFR and a trace link
+    Given PR-CMA-02 and an approved architecture-runway improvement
+    When the enabler is assessed
+    Then an enabler feature row, a measurable nonfunctional_requirement row and a trace_link to the architecture_artifact are required before acceptance
+
+  @verify=ARCHROLE.CMA.3
+  Scenario: A programme sets up its architecture contract chain inside its tranche under CMA-AS-1
+    Given PR-CMA-03 and a programme tranche
+    When the contract chain is prepared
+    Then the contract kind decides the gate, a distinct approver approves, and the live delivery contract is the Phase-G subject</code></pre>
+<p>Verify: bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.CMA.1 — PR-CMA-01 just-in-time architecture decision. Verify: bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.CMA.2 — PR-CMA-02 architecture runway enabler intake and traceability. Verify: bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.CMA.3 — PR-CMA-03 programme architecture contract set-up.</p>
+<h2 id="5-what-this-does-not-claim">5. What this does not claim</h2>
+<ul>
+<li>No procedure is published (<code>procedures.publish</code> pending, an owner/Board act); no live contract, review, waiver, approval or runway row is written.</li>
+<li>The live <code>programme_architect</code> role is an active bound role (2026-12-22; role-text evidence agent_id null, live-pending); the playbook is the harness skill <code>programme-architect</code>.</li>
+<li>The architecture runway enabler's rows are created through the tenant's existing <code>feature</code>, <code>nonfunctional_requirement</code> and <code>trace_link</code> aggregates; no new table or action is introduced by this draft.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/procedures/change-management-architecture-procedures.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

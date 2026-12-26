@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 record reconciliation — live act journal (conveyor#3192) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t20/record-reconcile/live/journal.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20-record-reconciliation--live-act-journal-conveyor3192">T20 record reconciliation — live act journal (conveyor#3192)</h1>
+<p>Transport: <code>scripts/programme-record.py</code> (ssh + <code>conveyor admin action invoke --tenant nonagentic</code>) to the deployed pod (<code>CONVEYOR_GIT_SHA ae6c9ae6f5c7578a2adb97c3ff9ebd357b03ff42</code>), tenant <code>nonagentic</code>. No credential is recorded. No snapshot under <code>docs/design/data</code> and no seed file was hand-edited to record the result; the seed changes are the repository seed PR and the live record was written through the programme's own actions.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Target / id</th>
+<th>Result</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>projects.get</code> / <code>benefits.link_list</code> / <code>wbs.list</code> (before)</td>
+<td>T20 <code>01a249bc-6380-7de8-bf09-8367397aa880</code> (version 3); programme <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>; T20 WBS node <code>01a26f28-ed8e-7c0e-a1d3-5f958eeecd58</code></td>
+<td><code>meta.issues</code> <code>[1070]</code>; 18 <code>benefit_links</code> with 3 B7 edges (T19, T19F, inference ledger <code>01a20277-8d10-702f-a975-4dd6469e7b1d</code>) and no T20 edge</td>
+<td><code>before-projects-get.json</code>, <code>before-benefit-links.json</code>, <code>wbs-list.json</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>projects.update</code> (<code>If-Match: 3</code>)</td>
+<td>T20 <code>01a249bc-6380-7de8-bf09-8367397aa880</code></td>
+<td>version 4; <code>meta.issues</code> merged to <code>[1070, 1130, 1136, 1141, 1169, 1182, 1183, 1194]</code>; every other <code>meta</code> key preserved (<code>plan</code>, <code>tranche</code>, <code>adm_phase</code>, <code>gate</code>, <code>expected_outputs</code>, <code>closure_outputs</code>, <code>depends_on</code>, …)</td>
+<td><code>01-projects-update-input.json</code>, <code>01-projects-update.txt</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>benefits.link</code></td>
+<td>programme <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>, benefit B7 <code>01a20c80-c0c3-7788-9cc2-bb18a102a2f7</code>, output_ref T20 WBS <code>01a26f28-ed8e-7c0e-a1d3-5f958eeecd58</code></td>
+<td>created <code>benefit_link</code> <code>01a297a1-0b10-7bd8-8fc6-832ec75682c4</code> (kind <code>benefit</code>, version 1) with the msp-profile §3 <code>capability_ref</code>, <code>operational_outcome</code> and <code>strategic_objective</code>; read back from <code>benefits.link_list</code></td>
+<td><code>02-benefits-link-input.json</code>, <code>02-benefits-link.txt</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>projects.get</code> / <code>benefits.link_list</code> (after)</td>
+<td>same ids</td>
+<td>T20 row version 4 with the eight issues; 19 <code>benefit_links</code> with exactly one T20→B7 edge (T19, T19F and inference-ledger edges unchanged)</td>
+<td><code>after-projects-get.json</code>, <code>after-benefit-links.json</code></td>
+</tr>
+</tbody>
+</table>
+<p>Deployed head: <code>deployed-git-sha.txt</code> (<code>ae6c9ae6f5c7578a2adb97c3ff9ebd357b03ff42</code>).</p>
+<p><strong>Output level.</strong> <code>docs/plans/T20/msp-profile.md</code> §3 names the benefits-map <code>output_ref</code> level "T20 position graph and <code>benefits.accountable_seat</code>", and the seed link row carries that text. The <code>benefits.link</code> action requires <code>output_ref</code> to resolve to a <code>wbs_node</code> of a project in the same programme (<code>crates/store/src/spine.rs:3515-3545</code>), so the live edge stores T20's WBS work-package node <code>01a26f28-ed8e-7c0e-a1d3-5f958eeecd58</code> ("Deliver T20's org charts, chain of command and RACI"), as recorded in msp-profile §3. The live read-back is therefore an edge for benefit B7 whose output level is T20's WBS node, with the §3 capability, outcome and objective.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t20/record-reconcile/live/journal.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

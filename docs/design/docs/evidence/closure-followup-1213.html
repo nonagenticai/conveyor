@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Closure follow-up — #1213 governance-log fixpoint · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/closure-followup-1213.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="closure-follow-up--1213-governance-log-fixpoint">Closure follow-up — #1213 governance-log fixpoint</h1>
+<p>Closure-followup evidence for closed issue <strong>#1213</strong> ("architecture: waivers are first-class, discouraged, and visible in the governance log"), recorded by <strong>#3367</strong>. Static-provable facts were measured read-only on 2026-12-22; the live fixpoint sequence is not runnable under static-only validation and is recorded as missing, not invented.</p>
+<h2 id="source-issue-and-merge">Source issue and merge</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Issue</td>
+<td>#1213 (closed) — the unchecked DoD row is line 182: <code>- [ ] The fixpoint runs: audit → publish → build-docs → publish → re-audit.</code></td>
+<td>closed #1213 record</td>
+</tr>
+<tr>
+<td>PR</td>
+<td>#1230 "#1213 architecture: waivers are readable, time-boxed and evidenced in the governance log"</td>
+<td>PR #1230</td>
+</tr>
+<tr>
+<td>PR head</td>
+<td><code>e8c1cedfb5dfd67168e17bd3c2c9e1c6cf75115f</code></td>
+<td>PR #1230 <code>headRefOid</code></td>
+</tr>
+<tr>
+<td>Merged</td>
+<td>2026-12-02T11:11:04Z, merge commit <code>ff17be3f2a81c403f73fcc58eb4a9445d1498f74</code></td>
+<td>PR #1230 <code>mergedAt</code> / <code>mergeCommit</code></td>
+</tr>
+<tr>
+<td>Fixpoint scripts</td>
+<td><code>scripts/audit-programme-conformance.py</code>, <code>scripts/publish-record.py</code>, <code>docs/design/scripts/publish-standards.sh</code>, <code>docs/design/scripts/build-docs.py</code>, <code>scripts/generate-standards.py</code></td>
+<td>committed tree</td>
+</tr>
+</tbody>
+</table>
+<h2 id="static-provable-state-measured-2026-12-22">Static-provable state (measured 2026-12-22)</h2>
+<p>Measured in the worktree at head <code>03f7eeb2cdd0d07272472eb83dd9d3de35eac31f</code> (a merge of <code>origin/main</code> <code>0dac9c8864d3883ff3784bea8bc9f2ce9a45bdb9</code> plus the lane commits).</p>
+<h3 id="the-category-check">The category check</h3>
+<p>Measured earlier on this lane, the named check exited 1 on the tree's snapshot:</p>
+<pre><code>$ python3 scripts/generate-standards.py --check-category architecture-governance-log
+check-category architecture-governance-log: std-togaf-architecture-governance-log-01a1d039-0d24-7d16-ae52-4841e96ccfac: composition refused (UNKNOWN_SUBJECT): the snapshot carries no capability with key or id &#39;01a1d039-0d24-7d16-ae52-4841e96ccfac&#39;
+exit 1</code></pre>
+<p>The static cause in the committed code:</p>
+<ul>
+<li><code>scripts/generate-standards.py:build_subjects()</code> synthesizes one <code>capability</code> subject whose <code>id</code> and <code>key</code> are the programme id <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>.</li>
+<li><code>scripts/compose-artefact-bodies.py:pick_subject()</code> handled only <code>programme</code>, <code>tranche</code> and <code>project</code>; a <code>capability</code> subject fell through to <code>return None</code>, and <code>compose()</code> aborted <code>UNKNOWN_SUBJECT</code>.</li>
+</ul>
+<p><strong>Static fix applied in this lane (2026-12-22):</strong> <code>pick_subject()</code> now carries a <code>capability</code> branch that mirrors the generator's synthesized subject (id/key = programme id, title "Architecture capability — <programme name>") and <code>--subject-kind</code> accepts <code>capability</code>; <code>scripts/ci/test_compose_artefact_bodies.py</code> covers the capability composition and the unknown capability refusal. At the fixed head the category check passes on the tree's snapshot:</p>
+<pre><code>$ python3 scripts/generate-standards.py --check-category architecture-governance-log
+check-category architecture-governance-log: ok (1 instance(s))
+exit 0</code></pre>
+<h3 id="published-record-on-design-pack-live-read-only-github-api">Published record on <code>design-pack-live</code> (read-only GitHub API)</h3>
+<p>Read from ref <code>design-pack-live</code> at <code>f2bd2d99bce6a4073fd2fc4b360fc864fda162d2</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Published page</td>
+<td><code>docs/design/docs/standards/std-togaf-architecture-governance-log-01a1d039-0d24-7d16-ae52-4841e96ccfac.html</code> (4,936 bytes; title "Architecture Governance Log — Architecture capability — conveyor buildout"; Waivers section reads "None recorded — 0 waivers for this capability")</td>
+</tr>
+<tr>
+<td>Published record</td>
+<td><code>docs/design/data/standards.json</code>: <code>generated_at</code> 2026-12-21T08:18:20Z, <code>git_sha</code> <code>6f9428ac72bdeaf2eb153f92f6740631bf70af45</code></td>
+</tr>
+<tr>
+<td>Governance-log artefact</td>
+<td><code>std-togaf-architecture-governance-log-01a1d039-0d24-7d16-ae52-4841e96ccfac</code>, <code>package_key</code> <code>...:PLATFORM</code>, <strong>status <code>partial</code></strong>, <code>due_state</code> <code>due</code></td>
+</tr>
+<tr>
+<td>Section states</td>
+<td><code>Decisions</code> evidenced; <code>Reviews</code> evidenced; <code>Waivers</code> <strong>absent</strong> — missing <code>No row or document satisfies 'Waivers'</code></td>
+</tr>
+</tbody>
+</table>
+<p>So the published record does not currently satisfy the category's evidenced requirement.</p>
+<h2 id="the-fix-2026-12-24">The fix (2026-12-24)</h2>
+<p>The standard's own skeleton for <code>architecture-governance-log</code> names an explicit absence as a valid Waivers body ("The record the section derives from, or an explicit absence"), and the published governance-log document carries the honest empty state "None recorded — 0 waivers for this capability". The Decisions and Reviews sections already took a <code>documents</code> source matching the published governance-log document; the Waivers section only had the <code>waiver_status</code> computed source, whose explicit-absence row T0-REC.3 correctly refuses as evidence.</p>
+<p>The fix adds the same published-document source to the Waivers section in <code>seed/output-standard.json</code> (<code>templates.architecture-governance-log.sources.Waivers</code>):</p>
+<pre class="json"><code>{&quot;kind&quot;: &quot;documents&quot;, &quot;file&quot;: &quot;artefacts.json&quot;, &quot;pointer&quot;: &quot;/documents&quot;,
+ &quot;match&quot;: {&quot;category&quot;: &quot;architecture-governance-log&quot;, &quot;scope&quot;: &quot;programme&quot;}}</code></pre>
+<p>No waiver was created and no evidence rule was excepted: T0-REC.3 still refuses explicit-none rows (its test passes unchanged), and the Waivers section is evidenced by the published governance-log document carrying the <code>Waivers</code> heading. After the seed change the artefact reads <strong>status <code>evidenced</code></strong> with <code>Decisions evidenced</code>, <code>Reviews evidenced</code>, <code>Waivers evidenced</code>.</p>
+<h2 id="fixpoint-run--2026-12-24">Fixpoint run — 2026-12-24</h2>
+<p>Run in the worktree of branching base <code>main@e74eb6e876</code> with the installed <code>design-pack-live</code> bundle <code>491fd083dc27cadadc7117ee4d38d278d76e93cf</code> (snapshot manifest <code>git_sha</code> <code>266bb7ac392a68036c5d448cc03b604bf4a7c1c3</code>, <code>generated_at</code> 2026-12-24T09:27:52.722495+00:00) and <code>seed/output-standard.json</code> sha256 <code>b73d2afa45f06c8e0f0b9136396b9d915ab343dc5b6cb2cb19dfae5b52a489b2</code>; step outputs captured from the commands below.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Command</th>
+<th>Exit</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. audit</td>
+<td><code>python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --outputs docs/design/docs/outputs.js --findings docs/evidence/v1-conformance-findings.json --findings docs/evidence/standards-findings.json --deep-review docs/evidence/record-w3/deep-review-findings.json --deep-review docs/evidence/record-w4/deep-review-findings.json --rework-out /tmp/fix1213/rework-1.json</code></td>
+<td>0</td>
+<td><code>wrote 158 rework packages (158 open, 0 suppressed, 0 duplicates folded)</code> after the fix; the unfixed pack wrote 159 open packages including <code>std-togaf-architecture-governance-log-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM</code></td>
+</tr>
+<tr>
+<td>2. publish</td>
+<td><code>bash docs/design/scripts/publish-standards.sh</code></td>
+<td>0</td>
+<td><code>repin-manifest: 2251 entries, 0 changed</code>; <code>standards.json</code> sha256 <code>33530839ba622cf276bee5b9bcc8276e1dd3e77d31a96c6dbe237441262dcc94</code>; governance-log artefact status <strong>evidenced</strong>; page <code>std-togaf-architecture-governance-log-01a1d039-0d24-7d16-ae52-4841e96ccfac.html</code> sha256 <code>725453b61c8a5bda7cd68861db24eb015abfe073e6aba21ca6c7b75b6b2795b3</code></td>
+</tr>
+<tr>
+<td>3. build-docs</td>
+<td><code>python3 docs/design/scripts/build-docs.py</code></td>
+<td>0</td>
+<td><code>build-docs: 2332 documents -&gt; docs/design/docs</code></td>
+</tr>
+<tr>
+<td>4. publish again</td>
+<td><code>bash docs/design/scripts/publish-standards.sh</code> then <code>python3 scripts/publish-record.py --out /tmp/fix1213/served --snapshot docs/design/data --outputs-dir docs/design/docs</code></td>
+<td>0 / 0</td>
+<td><code>repin-manifest: 2251 entries, 0 changed</code>; <code>publish-record: 2812 artefacts, required absent 31, generated_at 2026-12-24T15:57:56.749653+00:00, git_sha b57b7f74fcd8</code></td>
+</tr>
+<tr>
+<td>5. re-audit</td>
+<td>the step-1 audit command with <code>--rework-out /tmp/fix1213/rework-2.json</code></td>
+<td>0</td>
+<td><code>wrote 158 rework packages (158 open, 0 suppressed, 0 duplicates folded)</code>; <code>rework-2.json</code> carries 158 packages and <strong>no</strong> <code>architecture-governance-log</code> package (the key is resolved)</td>
+</tr>
+<tr>
+<td>6. check-category</td>
+<td><code>python3 scripts/generate-standards.py --check-category architecture-governance-log</code></td>
+<td>0</td>
+<td><code>check-category architecture-governance-log: ok (1 instance(s))</code></td>
+</tr>
+</tbody>
+</table>
+<p>The published <code>design-pack-live</code> ref (currently <code>491fd083dc27cadadc7117ee4d38d278d76e93cf</code>, the same form as the observed <code>f2bd2d99bce6a4073fd2fc4b360fc864fda162d2</code> earlier) is rebuilt by the <code>design-pack-publish</code> workflow on the PR merge; the step-2/4 outputs above are the local fixpoint run producing the same record from the installed snapshot and the patched seed.</p>
+<h2 id="status">Status</h2>
+<p><code>@verify=CF-1213.1</code> — <strong>PASS</strong>: the static capability composer fix and the published-document Waivers source make the governance-log artefact <code>evidenced</code>; the fixpoint audit → publish → build-docs → publish → re-audit ran with every step exit 0, the re-audit reports 158 open packages with no <code>architecture-governance-log</code> package (resolved), and <code>check-category architecture-governance-log</code> exits 0 (<code>ok (1 instance(s))</code>).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/closure-followup-1213.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

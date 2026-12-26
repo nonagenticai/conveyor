@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Closure follow-up — #921 deploy-completion evidence for migration 98 · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/closure-followup-921.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="closure-follow-up--921-deploy-completion-evidence-for-migration-98">Closure follow-up — #921 deploy-completion evidence for migration 98</h1>
+<p>Deploy-completion evidence for closed issue <strong>#921</strong> ("fix(db): migration 98 must not validate 0083's legacy impact constraint"), recorded by <strong>#3365</strong>. The original merge-sha pod record was never committed and is no longer available; this record states that explicitly and records the oldest available live observation and its basis, plus the latest recorded live observation, as the #3365 acceptance allows.</p>
+<h2 id="source-issue-and-merge">Source issue and merge</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Issue</td>
+<td>#921 "fix(db): migration 98 must not validate 0083's legacy impact constraint" (closed)</td>
+<td>GitHub issue record</td>
+</tr>
+<tr>
+<td>PR</td>
+<td>#922, head <code>dee7d2954335ece864d5f485932ea6738d99012d</code></td>
+<td>PR #922</td>
+</tr>
+<tr>
+<td>Merged</td>
+<td>2026-11-28T09:08:16Z, merge commit <code>4775b3312d05990e17539daa5b5595839663a5e5</code></td>
+<td>PR #922 <code>mergedAt</code> / <code>mergeCommit</code></td>
+</tr>
+<tr>
+<td>Fixed migration</td>
+<td><code>migrations/0098_register_links_shape.sql</code> — drops <code>project_register_item_change_impact</code>, normalises <code>links</code>, re-adds the constraint <code>NOT VALID</code> with 0083's expression</td>
+<td>migration file</td>
+</tr>
+<tr>
+<td>Legacy constraint</td>
+<td><code>migrations/0083_change_impact_keys.sql</code> — <code>project_register_item_change_impact</code> <code>NOT VALID</code></td>
+<td>migration file</td>
+</tr>
+<tr>
+<td>Ledger / coverage</td>
+<td><code>crates/store/src/migrate.rs</code>; <code>crates/store/tests/register_links.rs</code></td>
+<td>repo files</td>
+</tr>
+</tbody>
+</table>
+<h2 id="historical-merge-sha-deploy-completion-record">Historical merge-sha deploy-completion record</h2>
+<p>The #921 Definition of done line "The deploy completes: the <code>migrate</code> init container succeeds, the pod is ready, the deployed sha is the merge" is unchecked, and PR #922's P1.4 evidence row reads <code>post-merge (the deployment gate)</code> with no result recorded. No deploy-completion evidence was recorded on #921 or PR #922, and the original merge-sha pod record is <strong>no longer available</strong>. This record therefore does not claim a direct observation of the merge-sha pod.</p>
+<h2 id="oldest-available-live-observation-2026-11-28">Oldest available live observation (2026-11-28)</h2>
+<p>Committed evidence <code>docs/evidence/2026-11-28-p31-yield.md</code> ("P3.1 — the yield after #900, measured at one deployed revision (2026-11-28)") records the oldest available live observation of a deploy carrying the #921/#922 fix:</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Observed value</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Deployed <code>CONVEYOR_GIT_SHA</code></td>
+<td><code>e6c36e664ad071a144491b8537be162efd4cd8e0</code></td>
+<td>read with <code>printenv</code> on both <code>deploy/conveyor</code> and <code>deploy/conveyor-worker</code>, not taken from the manifest</td>
+</tr>
+<tr>
+<td>Relation to #921 merge</td>
+<td>the #922 migration repair <code>4775b3312</code> is an ancestor of <code>e6c36e664</code> (the file states this; local git <code>merge-base --is-ancestor 4775b3312 e6c36e664</code> exits 0)</td>
+<td>the file and git history</td>
+</tr>
+<tr>
+<td>Deployed image</td>
+<td><code>ghcr.io/nonagenticai/conveyor:latest@sha256:31f94da4…</code></td>
+<td>file's deployed-revision table</td>
+</tr>
+<tr>
+<td>Schema / migration 0098</td>
+<td><code>_sqlx_migrations</code> max <code>110</code>, <code>107</code> applied; <code>project_register_item_change_impact</code> <code>convalidated = f</code>; "migration 98 applied, the 0083 constraint is back <code>NOT VALID</code> with its 0083 expression, and 99–110 ran clean for the first time on the live database"</td>
+<td>file's deployed-revision table and text</td>
+</tr>
+<tr>
+<td>Pods / readiness</td>
+<td><code>conveyor</code> <code>2/2</code>, <code>conveyor-worker</code> <code>1/1</code> — no <code>Init:CrashLoopBackOff</code></td>
+<td>file's deployed-revision table</td>
+</tr>
+<tr>
+<td>Measured</td>
+<td>2026-11-28</td>
+<td>file title and section date</td>
+</tr>
+</tbody>
+</table>
+<p>This observation shows the deploy completed with the pods ready and migration 0098 applied successful; it is the oldest available observation (a descendant of the merge sha, not the merge sha itself), and its basis is the committed <code>2026-11-28-p31-yield.md</code> record.</p>
+<h2 id="latest-recorded-live-observation-2026-12-22">Latest recorded live observation (2026-12-22)</h2>
+<p>Recorded in #3365's Current state from the closure audit v3 measurement of 2026-12-22:</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Observed value</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>migrate</code> init container</td>
+<td><code>Completed/0</code> (exit 0) on the conveyor pods</td>
+<td>closure audit measurement 2026-12-22, recorded in #3365</td>
+</tr>
+<tr>
+<td>Pods / readiness</td>
+<td><code>conveyor</code> <code>2/2</code> ready, <code>conveyor-worker</code> <code>1/1</code> ready</td>
+<td>same</td>
+</tr>
+<tr>
+<td>Deployed image</td>
+<td><code>ghcr.io/nonagenticai/conveyor:latest@sha256:4f9f9ca9…</code></td>
+<td>same</td>
+</tr>
+</tbody>
+</table>
+<p>This is the current image, not the #921 merge image; it is recorded as the newest available live observation, not as the historical merge deploy.</p>
+<h2 id="migration-0098-applied-successful">Migration 0098 applied successful</h2>
+<p><code>docs/evidence/2026-11-28-p31-yield.md</code> records the live schema at max <code>110</code>, <code>107</code> applied, with <code>project_register_item_change_impact</code> <code>convalidated = f</code> and the explicit statement that migration 98 applied and 99–110 ran clean on the live database. The fixed migration <code>migrations/0098_register_links_shape.sql</code> and the legacy constraint in <code>migrations/0083_change_impact_keys.sql</code> are present in the tree, with the register-links migration coverage in <code>crates/store/tests/register_links.rs</code>.</p>
+<h2 id="status">Status</h2>
+<p><code>@verify=CF-921.1</code> — met under #3365's explicit allowance: the historical merge-sha pod record is stated to be no longer available, and the oldest available live observation (2026-11-28, <code>e6c36e664</code>, descendant of merge <code>4775b3312</code>) is recorded with its basis, together with the latest live observation (2026-12-22) showing the <code>migrate</code> init container <code>Completed/0</code> and the pods ready, the deployed image/git sha, and migration 0098 recorded applied successful.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/closure-followup-921.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Statement Of Intent — Tool platform · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-coverage-2356/bodies/T13/statement-of-intent.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="statement-of-intent--tool-platform">Statement Of Intent — Tool platform</h1>
+<h2 id="intended-use">Intended use</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-11-28T17:08:18.395885+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;intended_use&quot;: &quot;T13&#39;s tool platform is the tenant&#39;s one governed path from a job to a backend: a bound job calls a tool through the broker at the pinned toolkit version; one tool_call row records each call with its input hash and no credential; a binding&#39;s effect ceiling narrows and never rises at run time; a destructive call without the tenant&#39;s configured approvals is refused before the destination is touched; a closed schema refuses invalid input before the call; and a job object round-trips under tenant/&lt;tenant_id&gt;/ with the compiled prompt carrying no access key, secret or S3 URL. Every later job (T6, T7, T14\u2013T17) runs on this path; the platform is the condition on B1\u2013B6, not a benefit of its own.&quot;,
+        &quot;measures_of_effectiveness&quot;: &quot;Measured on the record, not asserted: (1) every broker call leaves exactly one tool_call row for its step and pinned version, with no credential in it; (2) a destructive call without configured approvals returns 403 approval_required with zero destination hits and no ledger row; (3) schema-invalid input returns 422 tool_input_invalid before any network call; (4) a binding&#39;s effect ceiling is refused when raised at run time; (5) a job object&#39;s key starts tenant/&lt;tenant_id&gt;/ and its read-back hash and size match; (6) the compiled prompt carries no access key, secret or S3 URL. These are the eight named scenarios of crates/actions/tests/tool_platform.rs and crates/actions/tests/s3_wire.rs, recorded in the project&#39;s closure review and re-read by the acceptance receipt.&quot;,
+        &quot;ownership&quot;: &quot;The tool spine is held by the programme architect position under the programme owner&#39;s authority; the conveyor-architecture-board (01a1f2c0-b22a-7e27-a6cc-1a8e48db327e) governs the delivery contract, and the accepting owner for any deviation is recorded on the waiver row. Operational ownership is the platform operator role \u2014 the broker, the tool_call ledger, the credential profiles and the storage adapter. The tenant administrator owns the approval configuration and the binding&#39;s effect ceiling.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-11-28T17:08:08.273861+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a22320-e5d3-7e0e-a975-56917c1f7ba6&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;h&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-730f-8f8a-2f50e5a0933d&quot;,
+      &quot;requested_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of intent \u2014 T13 Tool platform (completion, 2026-11-28)&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-28T17:08:18.395885+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="ownership">Ownership</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-11-28T17:08:18.395885+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;intended_use&quot;: &quot;T13&#39;s tool platform is the tenant&#39;s one governed path from a job to a backend: a bound job calls a tool through the broker at the pinned toolkit version; one tool_call row records each call with its input hash and no credential; a binding&#39;s effect ceiling narrows and never rises at run time; a destructive call without the tenant&#39;s configured approvals is refused before the destination is touched; a closed schema refuses invalid input before the call; and a job object round-trips under tenant/&lt;tenant_id&gt;/ with the compiled prompt carrying no access key, secret or S3 URL. Every later job (T6, T7, T14\u2013T17) runs on this path; the platform is the condition on B1\u2013B6, not a benefit of its own.&quot;,
+        &quot;measures_of_effectiveness&quot;: &quot;Measured on the record, not asserted: (1) every broker call leaves exactly one tool_call row for its step and pinned version, with no credential in it; (2) a destructive call without configured approvals returns 403 approval_required with zero destination hits and no ledger row; (3) schema-invalid input returns 422 tool_input_invalid before any network call; (4) a binding&#39;s effect ceiling is refused when raised at run time; (5) a job object&#39;s key starts tenant/&lt;tenant_id&gt;/ and its read-back hash and size match; (6) the compiled prompt carries no access key, secret or S3 URL. These are the eight named scenarios of crates/actions/tests/tool_platform.rs and crates/actions/tests/s3_wire.rs, recorded in the project&#39;s closure review and re-read by the acceptance receipt.&quot;,
+        &quot;ownership&quot;: &quot;The tool spine is held by the programme architect position under the programme owner&#39;s authority; the conveyor-architecture-board (01a1f2c0-b22a-7e27-a6cc-1a8e48db327e) governs the delivery contract, and the accepting owner for any deviation is recorded on the waiver row. Operational ownership is the platform operator role \u2014 the broker, the tool_call ledger, the credential profiles and the storage adapter. The tenant administrator owns the approval configuration and the binding&#39;s effect ceiling.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-11-28T17:08:08.273861+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a22320-e5d3-7e0e-a975-56917c1f7ba6&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;h&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-730f-8f8a-2f50e5a0933d&quot;,
+      &quot;requested_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of intent \u2014 T13 Tool platform (completion, 2026-11-28)&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-28T17:08:18.395885+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="measures-of-effectiveness">Measures of effectiveness</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-11-28T17:08:18.395885+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;intended_use&quot;: &quot;T13&#39;s tool platform is the tenant&#39;s one governed path from a job to a backend: a bound job calls a tool through the broker at the pinned toolkit version; one tool_call row records each call with its input hash and no credential; a binding&#39;s effect ceiling narrows and never rises at run time; a destructive call without the tenant&#39;s configured approvals is refused before the destination is touched; a closed schema refuses invalid input before the call; and a job object round-trips under tenant/&lt;tenant_id&gt;/ with the compiled prompt carrying no access key, secret or S3 URL. Every later job (T6, T7, T14\u2013T17) runs on this path; the platform is the condition on B1\u2013B6, not a benefit of its own.&quot;,
+        &quot;measures_of_effectiveness&quot;: &quot;Measured on the record, not asserted: (1) every broker call leaves exactly one tool_call row for its step and pinned version, with no credential in it; (2) a destructive call without configured approvals returns 403 approval_required with zero destination hits and no ledger row; (3) schema-invalid input returns 422 tool_input_invalid before any network call; (4) a binding&#39;s effect ceiling is refused when raised at run time; (5) a job object&#39;s key starts tenant/&lt;tenant_id&gt;/ and its read-back hash and size match; (6) the compiled prompt carries no access key, secret or S3 URL. These are the eight named scenarios of crates/actions/tests/tool_platform.rs and crates/actions/tests/s3_wire.rs, recorded in the project&#39;s closure review and re-read by the acceptance receipt.&quot;,
+        &quot;ownership&quot;: &quot;The tool spine is held by the programme architect position under the programme owner&#39;s authority; the conveyor-architecture-board (01a1f2c0-b22a-7e27-a6cc-1a8e48db327e) governs the delivery contract, and the accepting owner for any deviation is recorded on the waiver row. Operational ownership is the platform operator role \u2014 the broker, the tool_call ledger, the credential profiles and the storage adapter. The tenant administrator owns the approval configuration and the binding&#39;s effect ceiling.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-11-28T17:08:08.273861+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a22320-e5d3-7e0e-a975-56917c1f7ba6&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;h&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-730f-8f8a-2f50e5a0933d&quot;,
+      &quot;requested_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of intent \u2014 T13 Tool platform (completion, 2026-11-28)&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-28T17:08:18.395885+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-coverage-2356/bodies/T13/statement-of-intent.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

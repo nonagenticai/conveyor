@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Conveyor data architecture — as-is → to-be evolution (AP-01…AP-20 · C-01…C-22 · Motivation/Strategy) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="conveyor-data-architecture--as-is--to-be-evolution-ap-01ap-20--c-01c-22--motivationstrategy">Conveyor data architecture — as-is → to-be evolution (AP-01…AP-20 · C-01…C-22 · Motivation/Strategy)</h1>
+<p><strong>Authority:</strong> architecture authority acting on the owner's delegated decision; formal adoption of the principle catalogue, capability catalogue and domain vocabulary stays the owner's (§8). <strong>Evidence:</strong> re-verified at <code>origin/main</code> = <code>719bff5352</code> (2026-12-19); line citations were originally measured at <code>d1e3b86951</code> (2026-12-18) and are to be refreshed at issue pickup (NT-1); no live DB queried; no code or migration written. <strong>Inputs (package-relative):</strong> <code>00-decisions/01-principles-authoritative.md</code> (PF-1 v5, AP-01…AP-20), <code>00-decisions/02-capability-catalogue-decision.md</code> (C-01…C-22, 7 domains), <code>01-prior/01-strategy-motivation-report-plan.md</code> (hybrid <code>models.*</code> + <code>trace_link</code>, CU0–CU8). <strong>Labels:</strong> BUILT / SEED / CLAIMED / PROPOSED / UNVERIFIED.</p>
+<h2 id="1-decision-summary">1. Decision summary</h2>
+<p><strong>The target data architecture is one Postgres record DB with one Motivation/Strategy graph in <code>models.*</code>, existing typed rows authoritative and bound by <code>trace_link</code>, <code>architecture_artifact</code> as the ADM deliverable layer, and the 296-table catalogue (<code>data-entities.json</code>) + governance rows (<code>data-governance.json</code>) regenerated after every schema change.</strong> No new table is added: the three decisions are materialised by widening existing rows/columns, one vocabulary data move, seeded catalogue rows, live governance actions and committed hash-bound mirrors. The evolution is two expand-only migrations (<strong><code>0226</code></strong> join anchors; <strong><code>0227</code></strong> capability-domain 9→7), one later contract migration (<strong><code>0228</code></strong>, drop <code>business_capability</code>), code-only trace-end and Board-subject changes, seeded contents (PF-1 v5 artefact, the 22-defined / 21-active catalogue C-01…C-22, the programme model) and data-catalogue/governance/document projections. <strong>Migration ids renumbered from proposed <code>0217</code>–<code>0219</code>: next free ids after main <code>0225</code> and memory-lane <code>0217</code>–<code>0222</code>; re-check <code>migrations/README.md</code> at pickup (MF-1).</strong></p>
+<ul>
+<li><strong>Schema:</strong> <code>0226</code> adds nullable scope anchors to <code>model</code> (<code>programme_id</code>, <code>portfolio_id</code>), <code>strategy_set</code> (<code>programme_id</code>, <code>portfolio_id</code>) and <code>campaign</code> (<code>programme_id</code>, <code>project_id</code>, <code>strategy_set_id</code>) with <strong>tenant-composite FKs</strong> (<code>(tenant_id, x)</code> → <code>(tenant_id, id)</code>), adds <code>UNIQUE (tenant_id, id)</code> on <code>programme</code>/<code>project</code>/<code>portfolio</code> (expand-only), and makes <code>model_project_fk</code> composite; at-most-one CHECKs and partial indexes. <code>0227</code> replaces the nine <code>capability_domain</code> codes with <strong>seven seeded per-tenant default codes</strong> (tenant-editable labels and extension; no CHECK freezing the code set), remaps every <code>capability.domain_id</code> (9→7; <code>operations</code>→<code>organisation_governance</code>), deletes the legacy nine rows only when no capability references them and replaces the default-domain trigger function so it ensures the seven defaults only.</li>
+<li><strong>Code-only (no migration):</strong> <code>trace_link::END_TYPES</code> 10→18 (adds <code>model_element, benefit_profile, programme, capability, value_stream, nonfunctional_requirement, strategy_set, campaign</code>; the table has <strong>no</strong> from/to CHECK — widening is Rust-only), <code>board_decide</code> <code>subject_kind='model'</code>, model-backed artefact validation, <code>campaign.get|list</code>, <code>benefits.trace</code>, <code>capabilities.portfolio</code>, benefit text-ref resolution.</li>
+<li><strong>Contents:</strong> PF-1 v5 as <code>architecture_artifact(artifact_kind='principles_catalog')</code> + 20 entries AP-01…AP-20 + snapshot <code>docs/architecture/principles/catalogue.v5.json</code>; 7 default <code>capability_domain</code> rows per tenant; <strong>21 active <code>capability</code> rows</strong> C-01…C-10, C-12…C-22 (the seed file defines 22; C-11 DEFERRED, not seeded active) from NEW <code>seed/capability-catalogue.json</code> via a <strong>changed create-only importer</strong> (<code>CapabilityImport</code> extended with <code>domain</code>/<code>owner_role</code>; <code>ON CONFLICT DO NOTHING</code> per <code>(tenant_id, code)</code>; domain/portfolio from the seed row; idempotent per-tenant seed import, not migration, not through the action envelope, not approval-gated <code>capabilities.publish</code>; <strong>AP-03 + AP-12 bootstrap owner decision D-9 tied to the seed-file hash</strong>); one published programme Motivation/Strategy model core (21 active capability + 3 value_stream + 14 stage + 7 course_of_action + 20 principle + motivation elements; C-U9) bound by <code>trace_link</code> (C-U6); <code>data-entities.json</code>, <code>data-architecture.md</code> §10/ERD regenerated by <code>--write</code> with authored column metadata.</li>
+<li><strong>Does NOT change:</strong> no new per-kind Motivation/Strategy tables (drivers, goals, outcomes, resources, stages, COAs stay <code>model_element</code> rows); no second capability or value-stream store (one <code>capability</code> table, two usages; stages model-only; COA model-only); no FK rewrite of <code>benefit_link</code> text columns; no new tables at all; no new <code>trace_link</code> meta column or <code>architecture_artifact_entry</code> end; <code>seed/programme.json</code> stays frozen; <code>coverage.json</code> stays a gitignored build product; retired <code>scripts/build-programme-seed.py</code> is <strong>not</strong> resurrected.</li>
+<li><strong>Procedure + metric per change (AP-09):</strong> every new column/row is named in §3.4 with the existing or new procedure that reads it (<code>campaign.get|list</code>, <code>benefits.trace</code>, <code>capabilities.portfolio</code>, <code>models.traceability</code>, <code>architecture.phases_advance</code>, <code>scripts/ci/check-principles.py</code>); nothing is stored for a reader that does not exist.</li>
+</ul>
+<h2 id="2-as-is-data-architecture-verified-at-originmain">2. As-is data architecture (verified at <code>origin/main</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Entity (table; migration)</th>
+<th>Verified state</th>
+<th>Owner / class / retention</th>
+<th>Gap blocking the three decisions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code>, <code>model_element</code>, <code>model_relationship</code>, <code>model_view</code>, <code>view_object</code>, <code>view_connection</code>, <code>model_validation_run</code> (<code>0009</code>)</td>
+<td>7 tables, FORCE RLS; <code>model</code> has <code>project_id</code> only (<code>0009:41-59</code>); <code>model_element.kind</code> free text validated by profile 30 kinds/11 rels; <code>models.publish</code> freezes graph to <code>revision</code> with <code>content_hash</code>; <code>models.traceability</code> already counts <code>model_element</code> trace ends (<code>store/src/model.rs:1353-1364</code>)</td>
+<td>architecture / conveyor-architecture-data-owner / internal / tenant-lifetime</td>
+<td>no <code>programme_id</code>/<code>portfolio_id</code> anchor; <code>trace_link</code> cannot write a <code>model_element</code> end; no programme Motivation+Strategy model</td>
+</tr>
+<tr>
+<td><code>architecture_artifact</code>, <code>_entry</code>, <code>_link</code> (<code>0054</code>)</td>
+<td><code>artifact_kind</code> includes <code>principles_catalog</code> (<code>0054:26,153</code>); entries <code>axis_a/axis_b/value</code> unique; <code>artifacts_create</code> requires <code>project_id</code> + <code>artifact_type_id</code> (<code>actions/architecture.rs:468-481</code>); <code>_link</code> is artefact↔︎artefact only (<code>0054:222-237</code>); <code>architecture_artifact</code> has no model binding check</td>
+<td>architecture / conveyor-architecture-data-owner / internal / tenant-lifetime</td>
+<td>PF-1 v5 entries/snapshot absent; <code>meta.model_id/graph_hash</code> unvalidated; Board cannot decide <code>subject_kind='model'</code> (<code>store/architecture.rs:2390-2401,2627-2643</code>)</td>
+</tr>
+<tr>
+<td><code>capability</code>, <code>capability_agent</code>, <code>capability_knowledge</code>, <code>capability_relation</code>, <code>capability_autonomy</code> (<code>0020</code>, <code>0187</code>, <code>0188</code>, <code>0189</code>)</td>
+<td><code>capability</code> (<code>0020:16-31</code>) + <code>portfolio_id</code> and <code>domain_id</code> NOT NULL; <code>parent_id</code> nullable (<code>0187:31-44</code>, <code>0188:66-68</code>); <code>code</code> unique per tenant; <code>meta</code> free jsonb; <code>capabilities.publish</code> requires human gate (<code>capabilities.rs:382-426</code>); <code>seed/capability.json</code> has 20 agent codes (note says "18")</td>
+<td>inference / conveyor-inference-data-owner / confidential / tenant-lifetime</td>
+<td>no business catalogue rows (22 defined / 21 active target); no <code>meta.catalogue_id</code>; <code>business_capability</code> still in schema (<code>data-architecture.md:328</code>) and mapped by <code>framework_targets.rs:32</code> + <code>seed/output-standard.json</code> concept <code>business_capability</code> (re-point to <code>capability</code>), asserted by <code>crates/actions/tests/safe_work_items.rs:639-643</code> and matched by <code>scripts/check-data-architecture.py:112</code> (re-point list SF-3)</td>
+</tr>
+<tr>
+<td><code>capability_domain</code> (<code>0188</code>)</td>
+<td>9 codes <code>content, website, marketing, sales_crm, fulfilment, conversation, research, money, operations</code> (<code>0188:42-56</code>); <code>DOMAIN_CODES</code> 9 (<code>capability_domain.rs:21-31</code>); trigger <code>ensure_capability_default_domain</code> inserts 9 and picks <code>operations</code> (<code>0188:74-102</code>); store fallbacks also <code>operations</code> (<code>capability.rs:503-504,758-760</code>); provisioning starters use 9 codes (<code>provisioning.rs:54-140</code>)</td>
+<td>inference / conveyor-inference-data-owner / internal / tenant-lifetime</td>
+<td>9-code third vocabulary ≠ 7 L1 default domains; trigger and store default hardcode it (C-U1 makes the 7 seeded per-tenant defaults tenant-editable and remaps <code>operations</code>→<code>organisation_governance</code>)</td>
+</tr>
+<tr>
+<td><code>value_stream</code> (<code>0144</code>), <code>value_stream_budget</code>, <code>strategic_theme</code> (<code>0147</code>)</td>
+<td>portfolio-scoped <code>key/name/meta</code>, flat, no stages (<code>0144:16-34</code>); <code>programme.value_stream_id</code>; <code>strategic_themes.*</code> portfolio tag, no links</td>
+<td>delivery / conveyor-delivery-data-owner / internal, confidential / tenant-lifetime</td>
+<td>ArchiMate VS-01…VS-03 + 14 stages not rows/model; SAFe row unlinked to model element</td>
+</tr>
+<tr>
+<td><code>stakeholder_profile</code> (<code>0044</code>)</td>
+<td>programme/project-scoped text analysis + <code>benefits</code>/<code>disbenefits</code> jsonb (<code>0044:377-401</code>)</td>
+<td>delivery / conveyor-delivery-data-owner / internal / tenant-lifetime</td>
+<td>no model element binding (SH-01…SH-08)</td>
+</tr>
+<tr>
+<td><code>governed_asset</code> (<code>0002</code>, final kind CHECK <code>0136:16-26</code>), <code>revision</code></td>
+<td>kinds include <code>principle</code>, <code>requirement</code>; lifecycle + history; <code>principles.*</code>/<code>requirements.*</code> actions; <code>principles.list</code> returned no PF-1 rows (claims.json:781, 2026-12-18)</td>
+<td>architecture / conveyor-architecture-data-owner / confidential / tenant-lifetime</td>
+<td>no PF-1 v5 mirror/guard; <code>principle</code> elements only in P0 snapshot (<code>p1…p10</code>)</td>
+</tr>
+<tr>
+<td><code>benefit_profile</code>, <code>benefit_link</code>, <code>benefit_measurement</code>, <code>benefit_transition</code>, <code>benefit_dependency</code>, <code>governed_asset_benefit_binding</code> (<code>0044</code>, <code>0089</code>, <code>0136</code>)</td>
+<td><code>benefit_link</code> (<code>0044:314-335</code>): <code>output_ref</code>, <code>capability_ref</code>, <code>operational_outcome</code>, <code>strategic_objective</code> are <strong>TEXT NOT NULL</strong> with five-level CHECK; <code>benefit_profile.capabilities</code> jsonb; no link to a model element or capability row</td>
+<td>benefits / conveyor-benefits-data-owner / internal (profile confidential) / tenant-lifetime</td>
+<td>benefit map documentary only; no <code>benefits.trace</code>; no outcome-element binding</td>
+</tr>
+<tr>
+<td><code>strategy_set</code>, <code>strategy_claim</code>, <code>strategy_brand_fact</code>, <code>strategy_brand_identity</code> (<code>0200</code>)</td>
+<td><code>subject</code> free text, <code>document_id</code> FK, no programme/portfolio/capability/goal anchor (<code>0200:14-38</code>); <code>UNIQUE (tenant_id, id)</code> exists (<code>0200:37</code>); per-claim and brand-identity approvals only</td>
+<td>knowledge / conveyor-knowledge-data-owner / internal / tenant-lifetime</td>
+<td>unlinked from spine; no set-level scope anchor</td>
+</tr>
+<tr>
+<td><code>campaign</code>, <code>lead</code>, <code>sales_transition</code> (<code>0208</code>), <code>lead_qualification</code>, <code>lead_handover</code> (<code>0212</code>)</td>
+<td><code>campaign</code> has <code>name, brief, accountable_seat, status, lead_card_id</code> only (<code>0208:13-30</code>), no programme/project/strategy_set; no <code>campaign.get|list</code> action</td>
+<td>work / conveyor-work-data-owner / internal / tenant-lifetime</td>
+<td>cannot tie campaign realisation to COA/strategy set/programme</td>
+</tr>
+<tr>
+<td><code>trace_link</code> (<code>0002:303-315</code>)</td>
+<td>polymorphic <code>(from_type,from_id,to_type,to_id,kind)</code>, only <code>kind</code> has a CHECK; unique edge per <code>(tenant, from, to, kind)</code>; <strong>append-only in place (UPDATE revoked; <code>trace_links.delete</code> action allows delete+recreate)</strong>, FORCE RLS; <code>END_TYPES</code> 10 (<code>trace_link.rs:40-51</code>), <code>end_table</code> 10 arms (<code>:168-182</code>); <code>models.traceability</code> reads <code>model_element</code> ends that cannot be written</td>
+<td>architecture / conveyor-architecture-data-owner / internal / permanent</td>
+<td>no <code>model_element</code> or operational ends; table has no CHECK to alter — widening is code-only</td>
+</tr>
+<tr>
+<td>Data catalogue + governance (<code>data-entities.json</code> v2, <code>data-governance.json</code>, <code>master-data.json</code>, <code>0210</code>, <code>0211</code>)</td>
+<td>catalogue: 296 entities, 13 contexts, 1471 glossary terms (at <code>origin/main</code>; 1466 at <code>d1e3b86951</code>), 13 allowlist tables (<code>data-architecture.md:276</code>); <code>data-governance.json</code>: 16 ownership, 5 classification, 12 retention rows mirrored by <code>0210</code>; <code>master-data.json</code>: 19 entities incl. <code>capability</code>, 11 matrix rows, 3 crosswalk; 3 data-quality tables (<code>0211</code>); <code>check-data-architecture.py --check</code> refuses any undescribed column (<code>:1329-1403</code>), wired <code>design-pack.sh:194-195</code>, <code>ci-public.yml:1055-1058</code></td>
+<td>architecture / context owners / mixed / mixed</td>
+<td>new columns start with empty authored fields; <code>business_capability</code> row stale after <code>0228</code>; <code>build-programme-seed.py</code> retired by design (<code>seed_programme.rs:5-7</code>, <code>publish-data.sh:413</code>); <code>coverage.json</code> is a gitignored build product (<code>.gitignore:45-47</code>, <code>scripts/build-coverage.py --check</code>, <code>scripts/ci/build-design-pack.sh</code>)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Target entity/relationship model (Mermaid).</strong> Solid = existing table or new column; <code>trace_link</code> is the one polymorphic join (no FK); stages are <code>value_stream</code> elements (BIZBOK mapping), COA model-only.</p>
+<pre class="mermaid"><code>erDiagram
+  tenant ||--o{ portfolio : scopes
+  portfolio ||--o{ programme : holds
+  programme ||--o{ project : delivers
+  portfolio ||--o{ value_stream : &quot;SAFe row (0144)&quot;
+  programme ||--o{ benefit_profile : measures
+  benefit_profile ||--o{ benefit_link : &quot;text refs resolved by benefits.trace&quot;
+  portfolio ||--o{ model : &quot;portfolio_id (new, 0226)&quot;
+  programme ||--o{ model : &quot;programme_id (new, 0226)&quot;
+  project ||--o{ model : &quot;project_id&quot;
+  model ||--o{ model_element : contains
+  model_element ||--o{ model_element : &quot;parent_element_id&quot;
+  model ||--o{ model_relationship : &quot;11 profile kinds&quot;
+  model ||--o{ model_view : renders
+  model_element }o--o{ trace_link : &quot;model_element end (new code)&quot;
+  capability }o--o{ trace_link : &quot;row &lt;-&gt; element meta.key=c-xx&quot;
+  value_stream }o--o{ trace_link : &quot;SAFe row &lt;-&gt; vs-xx element&quot;
+  benefit_profile }o--o{ trace_link : &quot;outcome element -&gt; profile&quot;
+  strategy_set }o--o{ trace_link : &quot;derives -&gt; goal element&quot;
+  campaign }o--o{ trace_link : &quot;realises -&gt; coa-xx element&quot;
+  project }o--o{ trace_link : &quot;realises -&gt; capability&quot;
+  architecture_artifact ||--o{ architecture_artifact_entry : &quot;AP-01..AP-20 entries&quot;
+  architecture_artifact ||--o{ architecture_artifact_link : &quot;derivation / realization&quot;
+  model_element ||--o{ architecture_artifact : &quot;meta.model_id/view_id/graph_hash&quot;
+  capability_domain ||--o{ capability : &quot;7 L1 default domains (0227)&quot;
+  capability ||--o{ capability_agent : &quot;one definition, two usages&quot;
+  portfolio ||--o{ strategy_set : &quot;portfolio_id (new, 0226)&quot;
+  programme ||--o{ strategy_set : &quot;programme_id (new, 0226)&quot;
+  strategy_set ||--o{ campaign : &quot;strategy_set_id (new, 0226)&quot;
+  programme ||--o{ campaign : &quot;programme_id (new, 0226)&quot;
+  project ||--o{ campaign : &quot;project_id (new, 0226)&quot;</code></pre>
+<h2 id="3-target-data-architecture-conceptual--logical">3. Target data architecture (conceptual + logical)</h2>
+<h3 id="31-the-motivationstrategy-graph-in-models-one-model-no-per-kind-tables">3.1 The Motivation/Strategy graph in <code>models.*</code> (one model, no per-kind tables)</h3>
+<ul>
+<li><strong>One <code>model</code> row per scope</strong>: <code>language='archimate'</code>, <code>language_version='3.2'</code>, anchored by <strong>at most one</strong> of <code>project_id | programme_id | portfolio_id</code> (CHECK <code>num_nonnulls(...) &lt;= 1</code>, matching expand-only nullable anchors); the conveyor programme model is <code>programme_id</code>-anchored, title "conveyor programme Motivation &amp; Strategy".</li>
+<li><strong>Elements (existing 30-kind profile; canonical key in <code>model_element.meta.key</code>, human label in <code>name</code>)</strong>: Motivation 7 kinds — <code>stakeholder</code> SH-01…08, <code>driver</code> DR-01…10, <code>assessment</code> AS-01…08, <code>goal</code> GO-01…12, <code>outcome</code> OUT-xx (including OUT-04, OUT-07, OUT-10), <code>requirement</code> RQ-01…14 (constraints = <code>requirement</code> tagged <code>meta.type='constraint'</code>), <code>principle</code> <code>ap-01…ap-20</code>; Strategy 4 kinds — <code>resource</code> RES-01…14, <code>capability</code> <code>c-01…c-10</code>, <code>c-12…c-22</code> (21 active; <code>c-11</code> only when M3 opens — catalogue defines 22), <code>course_of_action</code> <code>coa-01…coa-07</code>, <code>value_stream</code> <code>vs-01…vs-03</code> <strong>and</strong> stages <code>st-01…st-14</code> (profile has no <code>stage</code> kind — a stage is <strong>not an ArchiMate kind</strong>: each <code>ST-xx</code> is a <code>value_stream</code> element with <code>meta.key='st-xx'</code> by the §8.6 <code>meta.key</code> convention; BIZBOK maps Value Stream + Stage to <code>value_stream</code>, composed by <code>composition</code> and sequenced by <code>flow</code>). COPIES of capability/value_stream/principle/requirement/stakeholder are never stored as rows; the element is the graph representation and the typed row is authoritative.</li>
+<li><strong>Relationships (only the 11 profile kinds)</strong>: <code>driver|assessment|principle -[influence]-&gt; goal</code>; <code>outcome -[realization]-&gt; goal</code>; <code>requirement -[realization]-&gt; principle</code>; <code>resource -[assignment]-&gt; capability</code>; <code>capability -[realization]-&gt; course_of_action</code>; <code>capability -[serving]-&gt; value_stream</code>; <code>value_stream -[composition]-&gt; stage</code>; <code>stage -[flow]-&gt; stage</code>; <code>value_stream -[realization]-&gt; outcome</code>; <code>course_of_action -[realization]-&gt; goal|outcome</code>; application/technology elements <code>-[realization]-&gt; capability|principle</code>. No <code>restricts</code>; no <code>constraint</code> kind; Outcome stays Motivation.</li>
+<li><strong>Bindings</strong>: <code>governed_asset(kind='principle'|'requirement')</code> ↔︎ element by <strong>existing</strong> <code>model_element.meta.governed_asset_id</code> (no duplicate <code>trace_link</code> pair); <code>stakeholder_profile</code> binds <strong>only</strong> by <code>model_element.meta.stakeholder_profile_id</code> when a row exists (there is no <code>trace_link</code> end for <code>stakeholder_profile</code>; the <code>nonfunctional_requirement</code> end is for NFR rows, not stakeholders — see §3.3), and a stakeholder element with no row states that.</li>
+</ul>
+<h3 id="32-pf-1-v5-principles--canonical-artefact-model-projection-binding">3.2 PF-1 v5 principles — canonical artefact, model projection, binding</h3>
+<ul>
+<li><strong>Canonical carrier (BUILT shape)</strong>: <code>architecture_artifact(artifact_kind='principles_catalog', phase_code='preliminary', plateau='psa', project_id=PLATFORM)</code> v5 approved by the Architecture Board, superseding v4 <code>01a26a20-e88e-71d6-87b4-8aaacace8015</code> with <code>replaced_by_id</code>; 20 <code>architecture_artifact_entry</code> rows <code>axis_a='AP-01'…'AP-20'</code>, <code>axis_b=&lt;short name&gt;</code>, <code>value={statement, rationale, implications, evidence, category, origin}</code>, plus <code>architecture_artifact_link</code> derivation/realization rows and a published document page; committed snapshot <code>docs/architecture/principles/catalogue.v5.json</code> (artefact id, version, entry uids, body hashes, crosswalk).</li>
+<li><strong>Projection</strong>: 20 <code>principle</code> elements <code>ap-01…ap-20</code> in the model (and P0 <code>preliminary_psa.archimate.json</code> re-keyed) carry <code>meta.key='ap-NN'</code>, <code>meta.pf1_entry_uid</code>, <code>meta.pf1_version='v5'</code>, <code>documentation='PF-1 v5 AP-NN'</code>; <code>governed_asset(kind='principle')</code> holds <strong>no</strong> PF-1 duplicate (guard test); capability/requirement citations use <code>meta.principles: [{id:'AP-11', entry_uid:…}]</code> or model-element edges — <strong>no entry-level <code>trace_link</code> end is added</strong> (the table has no meta column and no reader needs a ninth end; PROPOSED decision D-8).</li>
+<li><strong>Why not in <code>governed_asset</code></strong>: <code>architecture_artifact</code> is the §8.1 governed form gates attach to; <code>governed_asset</code> is reserved for project-scoped requirements/principles, not the catalogue of record (AP-11 one record per fact).</li>
+</ul>
+<h3 id="33-capability-catalogue-value-streams-coa-anchors-benefits">3.3 Capability catalogue, value streams, COA, anchors, benefits</h3>
+<ul>
+<li><strong><code>capability_domain</code></strong> (per tenant, 7 L1 <strong>seeded default codes</strong>; tenants may relabel and extend, no CHECK freezes the code set): <code>strategy_architecture</code>, <code>programme_benefits</code>, <code>organisation_governance</code>, <code>delivery_operations</code>, <code>market_content</code>, <code>measurement_data</code>, <code>platform_tools</code> (labels "Strategy &amp; architecture", "Programme &amp; benefits", "Organisation &amp; governance", "Delivery &amp; operations", "Market &amp; content", "Measurement &amp; data", "Platform &amp; tools"). The migration seeds these defaults for every tenant and remaps the nine legacy codes; tenant custom codes are left untouched; labels are editable via <code>capability_domains.update</code>; the trigger ensures defaults only.</li>
+<li><strong><code>capability</code></strong> (per tenant): the catalogue defines 22 rows <code>code='C-01'…'C-22'</code>, of which <strong>21 are seeded active</strong> (<code>C-01…C-10</code>, <code>C-12…C-22</code>; <strong>C-11 DEFERRED, not seeded active until M3 opens</strong> — its ID/definition stay in the catalogue table as DEFERRED and are excluded from active rows/planning reads; AP-09 owner decision D-11), <code>label</code>, <code>description</code>, <code>portfolio_id</code> (from the seed row; tenant default portfolio), <code>parent_id NULL</code> (no speculative L3), <code>domain_id</code> resolved by the L1 code from the seed row, <code>status</code> per <strong>AP-03 + AP-12 bootstrap owner decision D-9</strong> (recommended: <code>draft</code>, then publish via <code>capabilities.publish</code>; or owner-approved seed exception tied to the seed-file hash), <code>meta={catalogue_id:'business', catalogue_version:'v1', owner_role, value_streams:[…], goals:[…], principles:[{id,entry_uid}], projects:[…], consumer, maturity:{as_is,to_be}}</code>. The 20 agent-capability rows (<code>seed/capability.json</code>) stay in the same table without <code>catalogue_id</code> — <strong>one definition, two usages</strong>. Binding to <code>model_element</code> <code>kind='capability'</code>, <code>meta.key='c-01'…'c-10'</code>, <code>'c-12'…'c-22'</code> (21 active), via <code>trace_link</code> kind <code>traces</code> (row → element), written through <code>trace_links.create</code>; <strong>one-to-one uniqueness semantics enforced by test/constraint: exactly one active <code>traces</code> trace_link per capability row↔︎element, and unique <code>model_element.meta.key</code> per model</strong>; a row or element without its partner is reported unbound, never auto-created.</li>
+<li><strong>Value streams</strong>: <code>value_stream</code> elements <code>vs-01…vs-03</code> with 14 <code>value_stream</code> stage elements <code>st-01…st-14</code> composed/flowed; the SAFe <code>value_stream</code> row (portfolio-scoped) is bound to its element by <code>trace_link</code> <code>traces</code>; stages exist only in the model (no stage table). <code>strategic_theme</code> and <code>value_stream_budget</code> unchanged.</li>
+<li><strong>COA</strong>: <code>course_of_action</code> elements <code>coa-01…coa-07</code>, model-only (no table); read by <code>benefits.trace</code> and <code>capabilities.portfolio</code> through <code>trace_link</code> (campaign → coa element <code>realises</code>) and model relationships (<code>capability -[realization]-&gt; course_of_action</code>, <code>course_of_action -[realization]-&gt; goal</code>). The COA/VS/stage/capability/Motivation/principle model core is published by <strong>C-U9</strong> (Wave 2) before strict <code>campaign.create</code> (C-U4) opens; C-U6 owns the campaign/benefit/strategy-set bindings, live authoring, committed mirror and binding-completeness check.</li>
+<li><strong>Scope anchors (PROPOSED)</strong>: <code>model</code> (<code>programme_id</code>, <code>portfolio_id</code>), <code>strategy_set</code> (<code>programme_id</code>, <code>portfolio_id</code>, at most one), <code>campaign</code> (<code>programme_id</code>, <code>project_id</code>, <code>strategy_set_id</code>) — <strong>all FKs tenant-composite</strong> (<code>(tenant_id, x)</code> referencing <code>UNIQUE (tenant_id, id)</code> on <code>programme</code>/<code>project</code>/<code>portfolio</code>/<code>strategy_set</code>), plus composite <code>model_project_fk</code>. Links: <code>strategy_set → goal element</code> <code>derives</code>; <code>campaign → course_of_action element</code> <code>realises</code> (written atomically inside <code>campaign.create</code>, which refuses a missing/foreign/unpublished COA → <code>404</code>/<code>422</code>); <code>project → capability</code> <code>realises</code> (delivery work packages stay projects).</li>
+<li><strong>Benefit link resolution (no FK rewrite, no new column)</strong>: <code>benefit_link</code> text columns stay authoritative-until-resolved; <code>benefits.trace</code> resolves <code>capability_ref</code> to <code>capability.code</code> (<code>C-##</code>) and <code>strategic_objective</code>/<code>operational_outcome</code> to model element <code>meta.key</code>/<code>name</code> (<code>GO-##</code>, <code>OUT-##</code>), and reads the <code>model_element(outcome) -[realises]-&gt; benefit_profile</code> trace edge; an unresolved ref is returned <code>unlinked[]</code>, never guessed. Seed <code>seed/programme-definition.json</code> stays frozen (resolution happens at read time, CU8).</li>
+<li><strong>Ownership/lifecycle/retention</strong>: table owners unchanged (<code>conveyor-architecture-data-owner</code> for <code>model*</code>/<code>architecture_artifact*</code>/<code>governed_asset</code>/<code>trace_link</code>; <code>conveyor-inference-data-owner</code> for <code>capability</code>/<code>capability_domain</code>; <code>conveyor-delivery-data-owner</code> for <code>value_stream</code>/stakeholder; <code>conveyor-knowledge-data-owner</code> for <code>strategy_set</code>; <code>conveyor-work-data-owner</code> for <code>campaign</code>; <code>conveyor-benefits-data-owner</code> for <code>benefit_*</code>). Business accountability is carried in <code>capability.meta.owner_role</code> (C-01 SRO/BCM/PM; C-18 programme architect; C-19 Board; C-20 PM/architect; C-21 BCM; C-22 data owner/steward). Retention/classification inherited from the table (new columns <code>internal</code>, <code>tenant-lifetime</code>).</li>
+</ul>
+<h3 id="34-canonical-identifiers-and-ap-09-reader-table">3.4 Canonical identifiers and AP-09 reader table</h3>
+<table>
+<thead>
+<tr>
+<th>Identifier</th>
+<th>Canonical home</th>
+<th>Key / FK</th>
+<th>Named reader &amp; metric (AP-09)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>C-01…C-22</code> (22 defined / 21 active seeded)</td>
+<td><code>capability.code</code> + <code>model_element.meta.key='c-01'…</code> (c-11 only at M3)</td>
+<td><code>capability(id)</code>, unique <code>(tenant_id, code)</code>; unique <code>model_element.meta.key</code> per model; <strong>one active <code>traces</code> trace_link per capability row↔︎element</strong> (constraint/test)</td>
+<td><code>capabilities.list|get</code>; <code>capabilities.portfolio</code> (per C-ID: projects, contracts, benefits, evidence, VS stage); tranche review roll-up</td>
+</tr>
+<tr>
+<td><code>AP-01…AP-20</code></td>
+<td><code>architecture_artifact_entry.axis_a</code> (PF-1 v5) + <code>model_element.meta.key='ap-01'…</code></td>
+<td><code>(tenant_id, artifact_id, axis_a, axis_b)</code> unique; <code>architecture_artifact_link</code></td>
+<td><code>architecture.artifacts_entries</code>, <code>phases_advance(preliminary)</code>, <code>scripts/ci/check-principles.py</code>; compliance review per AP</td>
+</tr>
+<tr>
+<td><code>VS-01…03</code>, <code>ST-01…14</code>, <code>COA-01…07</code></td>
+<td><code>model_element</code> <code>value_stream</code> / <code>course_of_action</code>, <code>meta.key</code></td>
+<td>model-scoped; composition/flow/realization edges</td>
+<td><code>models.validate|traceability|gaps</code>; <code>benefits.trace</code>; <code>capabilities.portfolio</code>; <code>campaign.create</code> validates COA element</td>
+</tr>
+<tr>
+<td><code>GO-xx</code>, <code>OUT-xx</code>, <code>DR-xx</code>, <code>AS-xx</code>, <code>RQ-xx</code>, <code>SH-xx</code></td>
+<td><code>model_element</code> <code>meta.key</code></td>
+<td>model-scoped; typed rows bound via trace/meta</td>
+<td><code>benefits.trace</code>; <code>models.completeness</code>; tranche review</td>
+</tr>
+<tr>
+<td><code>model.programme_id/portfolio_id</code></td>
+<td><code>model</code> (0226)</td>
+<td><strong>tenant-composite</strong> FK <code>(tenant_id, programme_id)</code>/<code>(tenant_id, portfolio_id)</code> → <code>programme</code>/<code>portfolio</code> <code>(tenant_id, id)</code>; composite <code>model_project_fk</code>; CHECK ≤1 with <code>project_id</code></td>
+<td><code>models.create|get|list</code>; <code>campaign.create</code> COA validation; <code>architecture.phases_advance</code> model binding</td>
+</tr>
+<tr>
+<td><code>strategy_set.programme_id/portfolio_id</code></td>
+<td><code>strategy_set</code> (0226)</td>
+<td><strong>tenant-composite</strong> FKs; CHECK ≤1; <code>strategy_set_tenant_id_key UNIQUE (tenant_id,id)</code> (<code>0200:37</code>) is the target; <code>UNIQUE (tenant_id,id)</code> added on <code>programme</code>/<code>project</code>/<code>portfolio</code></td>
+<td><code>strategy.set_create|set_get</code>; <code>benefits.trace</code></td>
+</tr>
+<tr>
+<td><code>campaign.programme_id/project_id/strategy_set_id</code></td>
+<td><code>campaign</code> (0226)</td>
+<td><strong>tenant-composite</strong> FKs; partial indexes (<code>programme</code>, <code>project</code>, <code>strategy_set</code>)</td>
+<td><code>campaign.create|get|list</code> (derived lead counts captured/qualified/handed-over); <code>capabilities.portfolio</code>; <code>benefits.trace</code></td>
+</tr>
+<tr>
+<td><code>trace_link</code> new ends</td>
+<td><code>trace_link</code> code whitelist (<code>END_TYPES</code> 18)</td>
+<td><code>(tenant_id, from, to, kind)</code> unique; resolved in tenant</td>
+<td><code>trace_links.list|view</code>, <code>models.traceability|impact</code>, <code>benefits.trace</code></td>
+</tr>
+<tr>
+<td><code>capability_domain</code> 7 default codes</td>
+<td><code>capability_domain.code</code></td>
+<td>unique <code>(tenant_id, code)</code>; tenant-editable labels and extension (default seed set only; no CHECK freezing code set); <code>capability.domain_id</code> NOT NULL</td>
+<td><code>capability_domains.list|update</code>; <code>capabilities.list</code> domain filter</td>
+</tr>
+<tr>
+<td><code>data-entities.json</code> + <code>data-governance.json</code></td>
+<td>committed catalogue / governance rows</td>
+<td><code>--write</code> derived; authored metadata</td>
+<td><code>data.catalog_list|get</code>, <code>data.glossary_list|get</code>, <code>data.ownership_list</code>, <code>check-data-architecture.py --check</code>, <code>check-data-governance.py --check</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-database-structure-changes-schema-proposed-migrations">4. Database structure changes (schema, proposed migrations)</h2>
+<p><strong>Ledger:</strong> latest at <code>origin/main</code> <code>719bff5352</code> is <code>migrations/0225_autonomy_ceiling.sql</code>; ledger vector ends <code>(225, "autonomy ceiling")</code> (<code>migrate.rs:905-917</code>; <code>0223</code>–<code>0225</code> are main's own migrations — <code>0223_conversation_surface.sql</code>, <code>0224_project_request_intake.sql</code>, <code>0225_autonomy_ceiling.sql</code>; the proposed <code>0217</code>–<code>0219</code> became <strong><code>0226</code>–<code>0228</code></strong>); 216 <code>.sql</code> files (was <code>0216</code> / 213 at <code>d1e3b86951</code>). The memory lane <code>origin/issue/3044-memory-defects</code> holds <code>0217_active_memory.sql</code>…<code>0222_read_model_indexes.sql</code>, so <code>0217</code>–<code>0222</code> are taken. <strong>Proposed ids renumbered to <code>0226</code>, <code>0227</code>, <code>0228</code> (from proposed <code>0217</code>, <code>0218</code>, <code>0219</code>): next free ids after main <code>0225</code> and memory-lane <code>0217</code>–<code>0222</code>; re-check <code>migrations/README.md</code> at pickup</strong> — run <code>ls migrations | tail</code>, update <code>crates/store/src/migrate.rs</code> vector + <code>scripts/check-migration-ledger.py --check</code> (README:43-55). <strong>Split justified:</strong> <code>0226</code> (join anchors; independent; prerequisite for CU3/CU4) and <code>0227</code> (capability domain vocabulary + data remap; different stream/rollback) are separate expand migrations; <code>0228</code> is a contract migration for a later release.</p>
+<h3 id="41-0226_strategy_architecture_joinsql--expand-only-no-new-tables-no-rls-change">4.1 <code>0226_strategy_architecture_join.sql</code> — expand-only, no new tables, no RLS change</h3>
+<pre class="sql"><code>-- Tenant-composite unique keys so every new FK carries tenant_id (FK checks bypass RLS).
+-- strategy_set already has strategy_set_tenant_id_key UNIQUE (tenant_id, id) (0200:37).
+-- Name collision check at 719bff5352: programme_tenant_id_key, project_tenant_id_key,
+-- portfolio_tenant_id_key do not exist yet.
+ALTER TABLE programme ADD CONSTRAINT programme_tenant_id_key UNIQUE (tenant_id, id);
+ALTER TABLE project   ADD CONSTRAINT project_tenant_id_key   UNIQUE (tenant_id, id);
+ALTER TABLE portfolio ADD CONSTRAINT portfolio_tenant_id_key UNIQUE (tenant_id, id);
+
+ALTER TABLE model ADD COLUMN programme_id uuid, ADD COLUMN portfolio_id uuid;
+ALTER TABLE model DROP CONSTRAINT model_project_fk;
+ALTER TABLE model ADD CONSTRAINT model_project_fk
+  FOREIGN KEY (tenant_id, project_id) REFERENCES project (tenant_id, id);
+ALTER TABLE model ADD CONSTRAINT model_programme_fk
+  FOREIGN KEY (tenant_id, programme_id) REFERENCES programme (tenant_id, id);
+ALTER TABLE model ADD CONSTRAINT model_portfolio_fk
+  FOREIGN KEY (tenant_id, portfolio_id) REFERENCES portfolio (tenant_id, id);
+ALTER TABLE model ADD CONSTRAINT model_scope_anchor_check
+  CHECK (num_nonnulls(project_id, programme_id, portfolio_id) &lt;= 1);
+CREATE INDEX model_programme_idx ON model (tenant_id, programme_id) WHERE programme_id IS NOT NULL;
+CREATE INDEX model_portfolio_idx ON model (tenant_id, portfolio_id) WHERE portfolio_id IS NOT NULL;
+
+ALTER TABLE strategy_set ADD COLUMN programme_id uuid, ADD COLUMN portfolio_id uuid;
+ALTER TABLE strategy_set ADD CONSTRAINT strategy_set_programme_fk
+  FOREIGN KEY (tenant_id, programme_id) REFERENCES programme (tenant_id, id);
+ALTER TABLE strategy_set ADD CONSTRAINT strategy_set_portfolio_fk
+  FOREIGN KEY (tenant_id, portfolio_id) REFERENCES portfolio (tenant_id, id);
+ALTER TABLE strategy_set ADD CONSTRAINT strategy_set_scope_anchor_check
+  CHECK (num_nonnulls(programme_id, portfolio_id) &lt;= 1);
+CREATE INDEX strategy_set_programme_idx ON strategy_set (tenant_id, programme_id) WHERE programme_id IS NOT NULL;
+
+ALTER TABLE campaign ADD COLUMN programme_id uuid, ADD COLUMN project_id uuid, ADD COLUMN strategy_set_id uuid;
+ALTER TABLE campaign ADD CONSTRAINT campaign_programme_fk
+  FOREIGN KEY (tenant_id, programme_id) REFERENCES programme (tenant_id, id);
+ALTER TABLE campaign ADD CONSTRAINT campaign_project_fk
+  FOREIGN KEY (tenant_id, project_id) REFERENCES project (tenant_id, id);
+ALTER TABLE campaign ADD CONSTRAINT campaign_strategy_set_fk
+  FOREIGN KEY (tenant_id, strategy_set_id) REFERENCES strategy_set (tenant_id, id);
+CREATE INDEX campaign_programme_idx ON campaign (tenant_id, programme_id) WHERE programme_id IS NOT NULL;
+CREATE INDEX campaign_project_idx ON campaign (tenant_id, project_id) WHERE project_id IS NOT NULL;
+CREATE INDEX campaign_strategy_set_idx ON campaign (tenant_id, strategy_set_id) WHERE strategy_set_id IS NOT NULL;</code></pre>
+<p>All columns nullable, no defaults, no backfill; existing rows stay unanchored; the three tables are already <code>ENABLE + FORCE ROW LEVEL SECURITY</code> with <code>tenant_isolation</code> (<code>0009:207-243</code>, <code>0200:45-49</code>, <code>0208:33-37</code>) so no policy statement is added; <code>scripts/grants-runtime.sql</code> schema-wide grants cover columns (no grant in migration). Prior release reads/writes unchanged. <strong>MF-3:</strong> every new FK is tenant-composite (<code>(tenant_id, x)</code> → <code>(tenant_id, id)</code>) so a cross-tenant anchor id is refused by the constraint, not only by action validation; <code>programme_tenant_id_key</code>/<code>project_tenant_id_key</code>/<code>portfolio_tenant_id_key</code> names were verified free at <code>719bff5352</code> (the existing unique keys are <code>programme_tenant_name_key</code>, <code>project_tenant_key_key</code>, <code>portfolio_tenant_key_key</code>/<code>portfolio_tenant_name_key</code>), and <code>strategy_set_tenant_id_key</code> is reused (<code>0200:37</code>). <code>model_project_fk</code> is dropped and re-added composite against <code>project (tenant_id, id)</code> (the migration asserts no existing cross-tenant <code>model.project_id</code> row). <code>model_scope_anchor_check</code>, <code>strategy_set_scope_anchor_check</code> and the campaign partial indexes are kept; <code>campaign_project_idx</code> is added because <code>campaign.project_id</code> now has an FK (audit §5 AP-09 note).</p>
+<h3 id="42-0227_capability_domain_vocabularysql--default-vocabulary-data-move--trigger-function-no-check-exists-on-capability_domaincode-only-regex-018820">4.2 <code>0227_capability_domain_vocabulary.sql</code> — default-vocabulary data move + trigger function (no CHECK exists on <code>capability_domain.code</code>, only regex <code>0188:20</code>)</h3>
+<ul>
+<li><code>CREATE OR REPLACE FUNCTION ensure_capability_default_domain()</code> ensures the seven <strong>default</strong> codes (<code>ON CONFLICT DO NOTHING</code> — tenant relabels/extra codes survive) and selects <code>organisation_governance</code> (trigger attachment unchanged); it <strong>ensures defaults only</strong> and never replaces or freezes the tenant's code rows; failure rolls the transaction back.</li>
+<li>Data move in the 0187/0188 pattern (<code>0187:20-22</code>): <code>ALTER TABLE capability NO FORCE ROW LEVEL SECURITY; ALTER TABLE capability_domain NO FORCE ROW LEVEL SECURITY;</code> then
+<ol type="1">
+<li><code>INSERT INTO capability_domain (tenant_id, code, label) SELECT t.id, d.code, d.label FROM tenant t CROSS JOIN (VALUES …7…) AS d(code,label) ON CONFLICT (tenant_id, code) DO NOTHING;</code></li>
+<li><code>UPDATE capability c SET domain_id = nd.id FROM capability_domain old JOIN capability_domain nd ON nd.tenant_id = old.tenant_id AND nd.code = CASE old.code WHEN 'content' THEN 'market_content' WHEN 'website' THEN 'market_content' WHEN 'marketing' THEN 'market_content' WHEN 'sales_crm' THEN 'market_content' WHEN 'fulfilment' THEN 'delivery_operations' WHEN 'operations' THEN 'organisation_governance' WHEN 'conversation' THEN 'platform_tools' WHEN 'research' THEN 'measurement_data' WHEN 'money' THEN 'measurement_data' END WHERE c.tenant_id = old.tenant_id AND c.domain_id = old.id AND nd.code IS NOT NULL;</code></li>
+<li><code>DELETE FROM capability_domain d WHERE d.code IN ('content','website','marketing','sales_crm','fulfilment','conversation','research','money','operations') AND NOT EXISTS (SELECT 1 FROM capability c WHERE c.domain_id = d.id);</code> (legacy 9 rows are deleted only when no capability references them; tenant-added custom codes are never in this list and are left untouched)</li>
+<li><code>ALTER TABLE capability FORCE ROW LEVEL SECURITY; ALTER TABLE capability_domain FORCE ROW LEVEL SECURITY;</code></li>
+</ol></li>
+<li><strong>Code in the same PR:</strong> <code>capability_domain.rs:21-31</code> <code>DOMAIN_CODES</code> becomes the 7-code <strong>default seed set</strong> (<code>strategy_architecture</code>, <code>programme_benefits</code>, <code>organisation_governance</code>, <code>delivery_operations</code>, <code>market_content</code>, <code>measurement_data</code>, <code>platform_tools</code>); <code>capability.rs:503-504,758-760</code> default fallback <code>"operations"</code> → <code>"organisation_governance"</code> (or the tenant's first domain by code if <code>organisation_governance</code> is absent); <code>provisioning.rs</code> <code>STARTER_CAPABILITIES[].domain</code> mapped to the 7 codes (<code>content</code>/<code>website</code>/<code>marketing</code>/<code>sales_crm</code>→<code>market_content</code>; <code>fulfilment</code>→<code>delivery_operations</code>; <code>conversation</code>→<code>platform_tools</code>; <code>research</code>/<code>money</code>→<code>measurement_data</code>; the <code>operations_governance</code> starter's <code>operations</code> domain→<code>organisation_governance</code>, its code unchanged); no CHECK freezes the code set; labels tenant-editable via <code>capability_domains.update</code>; comments/tests. Rollback: the prior release's <code>ensure_capability_domains_tx</code> lazily re-inserts its nine codes, so it stays runnable.</li>
+</ul>
+<h3 id="43-0228_drop_business_capabilitysql--contract-later-release-only-non-additive">4.3 <code>0228_drop_business_capability.sql</code> — contract, later release only (non-additive)</h3>
+<p><code>DROP TABLE business_capability;</code> after one release in which no code reads it (retired in code at <code>0187:5-8</code>; actions asserted absent <code>capability_merged.rs:168-175</code>). Requires the <strong>full re-point list</strong>: <code>framework_targets.rs:32</code>, <code>seed/output-standard.json</code> concept <code>business_capability</code> implementation → <code>capability</code>, <strong><code>crates/actions/tests/safe_work_items.rs:639-643</code></strong> (asserts the <code>business_capability</code> table comment and <code>obj_description('business_capability'::regclass…)</code>), and <strong><code>scripts/check-data-architecture.py:112</code></strong> (<code>^business_capability$</code> delivery-context regex) — in C-U0/DU4 — and <code>data-entities.json --write</code> (entry disappears, table count 295). <code>backward_compatible=false</code> → deploy rollback plan names <code>restore_path</code> (README:25-37). <strong>Not</strong> changed: <code>capability_tenant_code_key UNIQUE (tenant_id, code)</code> stays tenant-unique (portfolio-scoped codes rejected now — AP-09, no reader needs them).</p>
+<h3 id="44-code-only-changes-no-migration">4.4 Code-only changes (no migration)</h3>
+<ul>
+<li><strong><code>trace_link</code> end types</strong> (<code>store/src/trace_link.rs:40-51,168-182</code> + error strings + tests): add <code>"model_element" =&gt; "model_element"</code>, <code>"benefit_profile" =&gt; "benefit_profile"</code>, <code>"programme" =&gt; "programme"</code>, <code>"capability" =&gt; "capability"</code>, <code>"value_stream" =&gt; "value_stream"</code>, <code>"nonfunctional_requirement" =&gt; "nonfunctional_requirement"</code>, <code>"strategy_set" =&gt; "strategy_set"</code>, <code>"campaign" =&gt; "campaign"</code>. <code>END_TYPES</code> 10→18. <strong>No migration and no CHECK change</strong> — <code>trace_link</code> (<code>0002:303-315</code>) constrains only <code>kind</code>; <code>from_type</code>/<code>to_type</code> are free text validated by Rust. Update <code>lineage.rs</code> if its end map is enumerated; keep <code>models.traceability</code> counts as-is.</li>
+<li><strong>Board subject <code>model</code></strong> (<code>store/src/architecture.rs:2390-2401,2627-2643</code>): add <code>"model" =&gt; Some("model")</code> and the validation arm; no schema CHECK exists; decision evidence names the published <code>revision.content_hash</code>.</li>
+<li><strong>Model-backed artefacts</strong> (<code>actions/architecture.rs:408-575</code>, <code>phases_advance:2207-2254</code>): validate <code>meta.model_id/view_id/graph_hash</code> against the published <code>revision</code>; refuse <code>422 artifact_model_unpublished|artifact_model_stale|artifact_view_mismatch</code>; unbacked artefacts report <code>model_binding: unbacked</code>; phase advance refuses a stale bound mandatory artefact (CU2).</li>
+<li><strong>Strategy/campaign</strong>: <code>strategy.set_create|set_get</code> fields <code>programme_id</code>, <code>portfolio_id</code>; <code>campaign.create</code> inputs <code>programme_id</code>, <code>project_id</code>, <code>strategy_set_id</code>, <code>course_of_action_element_id</code> with tenant/kind/published validation and atomic <code>trace_link campaign→model_element</code> (<code>realises</code>); NEW <code>campaign.get|list</code> with derived lead counts; strict refusal when anchors/COA missing (pre-prod forward-only).</li>
+<li><strong>Reads</strong>: <code>benefits.trace</code> (outcome→goal→driver→principle→capability→VS→campaign path; <code>unlinked</code> stated); <code>capabilities.portfolio</code> (C-ID → projects, contracts, benefits, evidence, VS stage over existing tables + trace links); benefit text-ref resolver (CU8).</li>
+<li><strong>Seed import</strong>: <code>store::seed</code> reads embedded <code>seed/capability-catalogue.json</code> in <code>seed_catalogue</code> (called by <code>migrate --seed</code>, <code>apps/server/src/main.rs:988-989</code>) via a <strong>changed importer</strong>: extend <code>CapabilityImport</code> (<code>crates/store/src/capability.rs:290-301</code>, today only code/label/description/status/meta) with <code>domain</code> and <code>owner_role</code> (portfolio default from the seed row); change <code>import_capability_tx</code> (<code>:740-808</code>, today an upsert: <code>ON CONFLICT DO NOTHING</code> insert <code>:767</code> then UPDATE on diff <code>:790-808</code>, hard-coding default portfolio <code>:753</code> and domain <code>"operations"</code> <code>:758-760</code>) to <strong>write create-only per <code>(tenant_id, code)</code> (<code>ON CONFLICT DO NOTHING</code>)</strong> so tenant edits survive re-seed and existing capability rows are not overwritten, with domain/portfolio taken from the seed row; idempotent. It imports the <strong>21 active</strong> catalogue rows (C-01…C-10, C-12…C-22; C-11 excluded until M3; file defines 22). This is a <strong>direct store write (not via the action envelope)</strong>, so <code>capabilities.publish</code> is <strong>not</strong> used for seed (human gate at <code>capabilities.rs:382-426</code>) and both the AP-03 publish-gate bootstrap and the <strong>AP-12</strong> action-envelope bootstrap sit together in owner decision D-9 (tied to the seed-file hash); row status follows D-9 (recommended: <code>draft</code>, published via <code>capabilities.publish</code>; or a recorded owner-approved exception to seed active).</li>
+</ul>
+<h2 id="5-contents-changes-rows-seeds-scripts-governance-acts">5. Contents changes (rows, seeds, scripts, governance acts)</h2>
+<table>
+<thead>
+<tr>
+<th>Content</th>
+<th>Kind</th>
+<th>What must exist / action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PF-1 v5 <code>architecture_artifact</code> + 20 entries + links + page</td>
+<td><strong>live governance acts</strong> (not migration)</td>
+<td><code>architecture.artifacts_create</code> (PLATFORM project, <code>artifact_type_id</code> of <code>principles_catalog</code>, entries AP-01…AP-20) → Board <code>architecture.artifacts_approve</code> → <code>artifacts_supersede</code>/<code>retire</code> v4 <code>01a26a20-…</code> with <code>replaced_by_id</code> → <code>architecture_artifact_link</code> derivation/realization → re-authored page through <code>documents.publish</code></td>
+</tr>
+<tr>
+<td><code>docs/architecture/principles/catalogue.v5.json</code> + <code>docs/evidence/architecture-links/principles-v5-reissue.md/.measure.json</code></td>
+<td><strong>data PR</strong> (new snapshot + receipt)</td>
+<td>artefact id/version, 20 entry uids, body hashes, crosswalk; receipt asserted by receipt test (principle P-U1/P-U3)</td>
+</tr>
+<tr>
+<td>7 default <code>capability_domain</code> rows per tenant</td>
+<td><strong>migration data</strong> (<code>0227</code>) + lazy ensure (7 default codes) for new tenants</td>
+<td>defaults inserted for every <code>tenant</code> row (<code>ON CONFLICT DO NOTHING</code>; tenant custom codes preserved); existing tenant capabilities remapped (<code>operations</code>→<code>organisation_governance</code>); legacy nine deleted only when unreferenced; labels tenant-editable</td>
+</tr>
+<tr>
+<td><code>seed/capability-catalogue.json</code> → 21 active <code>capability</code> rows per tenant (file defines 22; C-11 DEFERRED)</td>
+<td><strong>seed file + data PR</strong> (import path), not migration</td>
+<td>NEW file: <code>code,label,description,domain,owner_role,value_streams,goals,principles,projects,consumer,status</code> for C-01…C-10, C-12…C-22 (C-11 catalogue-only DEFERRED); imported by <code>seed_catalogue</code> through the <strong>changed create-only importer</strong> (<code>CapabilityImport</code> + <code>domain</code>/<code>owner_role</code>; <code>ON CONFLICT DO NOTHING</code> per <code>(tenant_id, code)</code>) for <code>nonagentic</code> and every active tenant; direct store write (AP-12 bootstrap with AP-03 in D-9, seed-file hash); <code>meta.catalogue_id='business'</code>; status per D-9; fix <code>seed/capability.json</code> <code>source_note</code> 18→20</td>
+</tr>
+<tr>
+<td>Programme Motivation/Strategy model core (tenant <code>nonagentic</code>; C-U9)</td>
+<td><strong>live governance acts</strong> (models actions) + <strong>data PR</strong> mirror</td>
+<td><code>models.create</code> (programme anchor) → <code>model_elements.create</code> (21 active C — C-11 excluded until M3, 3 VS, 14 ST, 7 COA, 20 AP, DR/AS/GO/OUT/RQ/SH) + <code>model_relationships.create</code> + <code>model_views.*</code> → <code>models.validate</code> → <code>models.publish</code> (content_hash); no campaign/benefit bindings yet</td>
+</tr>
+<tr>
+<td>Programme model binding + mirror (tenant <code>nonagentic</code>; C-U6)</td>
+<td><strong>live governance acts</strong> + <strong>data PR</strong> mirror</td>
+<td><code>trace_links.create</code> bindings (21 active capability, 3 VS, project→capability, outcome→benefit_profile, strategy_set→goal, campaign→COA; one active <code>traces</code> per capability row↔︎element; unique <code>meta.key</code> per model) → model-backed Phase A/B artefacts (<code>driver_goal_objective</code>, <code>business_capability_map</code>, <code>stakeholder_map</code>, <code>requirements_catalog</code>) Board-approved → <code>architecture.phases_advance(b)</code> → committed mirror hash-bound to the published revision (DU6)</td>
+</tr>
+<tr>
+<td>Committed model snapshot</td>
+<td><strong>data PR</strong> (new)</td>
+<td><code>docs/architecture/programme/models/programme_strategy.archimate.json</code> + <code>manifest.json</code> carrying <code>model_id</code>, revision <code>seq</code>, <code>content_hash</code>; check enforces mirror hash = published revision (DU6)</td>
+</tr>
+<tr>
+<td><code>docs/design/architecture/data-entities.json</code> + <code>data-architecture.md</code> §10 + ERD + <code>architecture.js</code></td>
+<td><strong>data PR</strong> (regenerated)</td>
+<td>after <code>0226</code>/<code>0227</code>/<code>0228</code>: <code>python3 scripts/check-data-architecture.py --write</code>; author <code>definition</code>, <code>glossary_term</code> (existing terms <code>programme_id</code>, <code>portfolio_id</code>, <code>project_id</code>, <code>strategy_set_id</code>), <code>owner</code>, <code>classification</code> (<code>internal</code>), <code>retention_class</code> (<code>tenant-lifetime</code>) on every new column; commit generated blocks; <code>--check</code> green</td>
+</tr>
+<tr>
+<td><code>data-governance.json</code></td>
+<td><strong>no change required</strong></td>
+<td>context/domain ownership rows already cover <code>architecture</code>, <code>knowledge</code>, <code>work</code>, <code>inference</code>, <code>delivery</code>; new columns carry no personal data; <code>check-data-governance.py --check</code> stays green (new tables: none)</td>
+</tr>
+<tr>
+<td><code>master-data.json</code></td>
+<td><strong>no change</strong></td>
+<td><code>capability</code> entity (natural key <code>tenant_id, code</code>, SoR conveyor) unchanged; models are not master data</td>
+</tr>
+<tr>
+<td><code>capability-model.md</code>, <code>programme-architecture.md</code>, SPEC §3/§8.2/D79</td>
+<td><strong>data/docs PRs</strong> (from C-U0/C-U2 decisions)</td>
+<td>projection wording; C-18…C-22 + 7 domains; delete <code>business_capabilities.*</code> (<code>capability-model.md:199</code>); §8.2/D79 one definition two usages</td>
+</tr>
+<tr>
+<td><code>coverage.json</code> / <code>build-programme-seed.py</code></td>
+<td><strong>decision, no data change</strong></td>
+<td><code>coverage.json</code> is a gitignored build product (<code>.gitignore:45-47</code>, <code>scripts/build-coverage.py:1-39</code>; <code>scripts/ci/build-design-pack.sh</code> runs/checks it via <code>--check</code>); <code>build-programme-seed.py</code> is retired by design (<code>seed_programme.rs:5-7</code>, <code>publish-data.sh:413</code>) — re-point stale evidence paths to <code>crates/store/src/seed_programme.rs</code>, <code>scripts/build-coverage.py --check</code>, <code>scripts/audit-programme-conformance.py</code> (DU5)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-as-is--to-be-evolution-and-sequencing">6. As-is → to-be evolution and sequencing</h2>
+<table>
+<thead>
+<tr>
+<th>Phase / units</th>
+<th>Schema change</th>
+<th>Content change</th>
+<th>Doc/spec change</th>
+<th>Acceptance check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>0 — Authority &amp; reconciliation</strong> (principle P-U1; capability C-U0/CU0; DU5; owner decisions)</td>
+<td>none</td>
+<td>PF-1 v5 artefact + snapshot + receipt (live); capability-model projection data</td>
+<td>SPEC §3 projection; §8.2/D79 one definition two usages; <code>programme-architecture.md</code> §2/§4; <code>capability-model.md</code> projection; evidence-path re-point (retired <code>build-programme-seed.py</code>)</td>
+<td><code>check-principles.py</code>; receipt test; <code>check-p0-notation.py</code>; <code>build-coverage.py --check</code>; owner decision row</td>
+</tr>
+<tr>
+<td><strong>1 — Graph bridge &amp; join schema</strong> (C-U2/CU1 trace ends; DU1 <code>0226</code>; DU2 <code>0227</code>; C-U3/CU2 model binding)</td>
+<td><code>0226</code> composite tenant anchors; <code>0227</code> 7 default domains + remap; code-only END_TYPES 18; board <code>model</code></td>
+<td>7 default domains per tenant; legacy 9 deleted when unreferenced; <code>principles_catalog</code> v5 keys</td>
+<td><code>data-architecture.md</code> §10 + ERD; <code>capability-model.md</code> domain table</td>
+<td><code>check-migration-ledger.py --check</code>; preflight; <code>trace_link</code> end tests; capabilities tests; <code>check-data-architecture.py --check</code>; composite-FK foreign-tenant tests</td>
+</tr>
+<tr>
+<td><strong>2 — Catalogue, model core, strategy join</strong> (C-U1/DU3 seed; <strong>C-U9 model core</strong>; C-U4/CU3 campaigns; C-U5/CU4 <code>benefits.trace</code>; CU8 resolution; C-U7/CU6 skill)</td>
+<td>none new</td>
+<td>21 active C rows (22 defined); published model core (COA/VS/ST/21 C/Motivation/AP) before strict campaign; anchors set on strategy sets/campaigns; trace links; <code>benefits.trace</code> reads resolved or <code>unlinked</code></td>
+<td><code>capability-model.md</code> C-01…C-22 (21 active); skill allowlist</td>
+<td><code>capabilities.list|get</code> 21 active rows + 7 default domains; campaign/benefit-trace tests (incl. <code>campaign_lead.rs</code> fixtures); skill allowlist test</td>
+</tr>
+<tr>
+<td><strong>3 — Conveyor's own model bindings &amp; mirror</strong> (C-U6/CU7; DU6; CU5 console)</td>
+<td>none</td>
+<td>bindings of the published model to campaigns/benefits/strategy sets; 21+3+14+7+20 elements; model-backed Phase A/B artefacts; committed snapshot</td>
+<td>architecture page; <code>data-architecture-review.md</code>/<code>data-maturity-roadmap.md</code> counts (296 tables)</td>
+<td><code>models.validate</code> 0 errors; <code>models.traceability</code> all 21 active bound; one active <code>traces</code> per row↔︎element; unique <code>meta.key</code> per model; <code>phases_advance(a,b)</code>; snapshot hash equals revision; Playwright spec</td>
+</tr>
+<tr>
+<td><strong>4 — Contract</strong> (DU4; after one release)</td>
+<td><code>0228</code> DROP <code>business_capability</code></td>
+<td>catalogue entry removed (295 tables)</td>
+<td>SPEC §8.2/D79 already amended; <code>framework_targets.rs:32</code>, <code>seed/output-standard.json</code> concept <code>business_capability</code>, <code>safe_work_items.rs:639-643</code>, <code>check-data-architecture.py:112</code> re-point</td>
+<td>migration apply; <code>check-data-architecture --check</code>; <code>framework_targets</code> test + output-standard concept check; rollback plan <code>backward_compatible=false</code></td>
+</tr>
+<tr>
+<td><strong>Parallel track</strong> (PT-1 baselines BL-01…05; PT-2 100 contracts' compliance reviews)</td>
+<td>none</td>
+<td>measured baselines/compliance evidence only</td>
+<td>—</td>
+<td>benefit realisation claims require PT-1; linkage ≠ realisation</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Supersession rules (never delete approved rows):</strong> PF-1 v4 is superseded via <code>artifacts_supersede</code>/<code>retire</code> with <code>replaced_by_id</code> (v4 receipt/test kept); existing <code>architecture_artifact</code> rows without <code>meta.model_id</code> stay valid and report <code>model_binding: unbacked</code>; <code>capability-model.md</code> becomes a checked projection (draft doc); SPEC §3 becomes a checked projection; legacy <code>capability_domain</code> nine rows are vocabulary data (not approved artefacts) removed in <code>0227</code> only when unreferenced (tenant custom codes untouched); <code>business_capability</code> dropped only in <code>0228</code>; <code>seed/programme.json</code> and <code>seed/programme-definition.json</code> stay frozen; old <code>P#</code> citations are re-keyed only in new versions/documents (crosswalk is the record).</p>
+<h2 id="7-candidate-delivery-units-bdd-ready-skeletons-one-issue--one-branch--one-pr">7. Candidate delivery units (BDD-ready skeletons; one issue = one branch = one PR)</h2>
+<p><strong>Unit prefixes:</strong> <code>DU#</code> = this data architecture evolution; <code>C-U#</code> = capability catalogue decision (prior <code>CU#</code> aliases are crosswalked in <code>00-decisions/02-capability-catalogue-decision.md</code> §6 — they are not identity aliases); <code>P-U#</code> = principle decision.</p>
+<p><strong>Merging rule:</strong> where a unit is the data half of an existing decision unit, land it in that unit's issue/PR where practical; otherwise its own issue. All are PROPOSED; no issues created.</p>
+<p><strong>Canonical mapping note (2026-12-19, post-review):</strong> <code>06-final-review-readiness.md</code> §1 as amended (canonical set of 14 units; <code>04-consistency-audit.md</code> §9 MF-4; <code>INDEX.md</code>; <code>UNITS.md</code>) merges <strong>DU1 → C-U4</strong>, <strong>DU2 + DU3 → C-U1</strong>, <strong>DU5 → P-U3</strong> and <strong>DU6 → C-U6</strong>; only <strong>DU4</strong> (<code>0228</code>) remains a standalone canonical unit. The DU1–DU6 skeletons below are kept as the historical data-side acceptance detail for those units; the canonical unit ids govern issue splitting.</p>
+<p><strong>DU1 — Strategy/architecture join anchors and catalogue registration (<code>0226</code>, renumbered from proposed <code>0217</code>; data half of C-U4/CU3).</strong> <em>As a programme manager, I want the model, strategy set and campaign rows to carry tenant-checked scope anchors and to be catalogued in the data architecture, so strategy realisation rolls up to the programme without an uncatalogued column.</em></p>
+<ul>
+<li><code>@verify=data-join-1</code> Given <code>0226</code> applied, when <code>model</code>, <code>strategy_set</code>, <code>campaign</code> are inspected, then the anchors exist nullable with <strong>tenant-composite FKs</strong> (<code>(tenant_id, x)</code> → <code>programme</code>/<code>project</code>/<code>portfolio</code>/<code>strategy_set</code> <code>(tenant_id, id)</code>), <code>programme_tenant_id_key</code>/<code>project_tenant_id_key</code>/<code>portfolio_tenant_id_key</code> <code>UNIQUE (tenant_id, id)</code> exist on <code>programme</code>/<code>project</code>/<code>portfolio</code>, <code>model_project_fk</code> is composite, partial indexes and at-most-one CHECKs exist, and <code>migrate.rs</code> ledger + <code>check-migration-ledger.py --check</code> are green.</li>
+<li><code>@verify=data-join-2</code> Given existing rows, when the migration runs, then every row survives with NULL anchors and prior-release reads/writes still work (expand-only).</li>
+<li><code>@verify=data-join-3</code> Given <code>data-entities.json</code>, when <code>check-data-architecture.py --check</code> runs, then every new column carries definition, glossary term, owner, classification and retention class and the generated §10/ERD are current.</li>
+<li><code>@verify=data-join-4</code> Given a model with <code>project_id</code> and <code>programme_id</code> both set, when written, then the at-most-one CHECK refuses it (constraint violation, no row).</li>
+<li><code>@verify=data-join-5</code> Given a foreign-tenant <code>programme_id</code>/<code>portfolio_id</code>/<code>project_id</code>/<code>strategy_set_id</code> on <code>model</code>, <code>strategy_set</code> or <code>campaign</code>, when written, then the composite FK refuses it (constraint violation, no row) even with RLS bypassed.</li>
+<li>DoD: <code>python3 scripts/check-migration-ledger.py --check</code> (exit 0); <code>python3 scripts/check-data-architecture.py --check</code> (exit 0); migration fixture test in <code>crates/store/tests</code> (incl. <code>foreign-tenant</code> constraint cases); preflight green. Depends: none (C-U2/CU1 for the trace write path). Merge into C-U4/CU3 if chosen.</li>
+</ul>
+<p><strong>DU2 — Capability domain default vocabulary 9→7 (<code>0227</code>, renumbered from proposed <code>0218</code>; code, tests; extends capability C-U1).</strong> <em>As a programme architect, I want the seven L1 capability domains seeded as tenant-editable per-tenant defaults with every existing capability remapped, so the catalogue and capability agents speak one domain language without freezing conveyor's domains into tenants.</em></p>
+<ul>
+<li><code>@verify=data-cap-domain-1</code> Given a tenant with capabilities in the old nine domains, when <code>0227</code> runs, then <code>capability_domains.list</code> returns the seven default codes, every <code>capability.domain_id</code> is NOT NULL on a mapped domain, and no capability is lost (count before = after).</li>
+<li><code>@verify=data-cap-domain-2</code> Given the corrected mapping (content/website/marketing/sales_crm→market_content; <strong>operations→organisation_governance</strong>; fulfilment→delivery_operations; conversation→platform_tools; research/money→measurement_data), when a row is read, then its capability sits in the mapped domain.</li>
+<li><code>@verify=data-cap-domain-3</code> Given a capability inserted without <code>domain_id</code>, when the trigger fires, then the seven defaults are ensured (only where absent; tenant labels/custom codes preserved) and <code>organisation_governance</code> (or the tenant's first domain if absent) is chosen.</li>
+<li><code>@verify=data-cap-domain-4</code> Given a prior-release lazy ensure or rollback, when it runs against the new schema, then it does not error (nine codes re-ensured idempotently).</li>
+<li><code>@verify=data-cap-domain-5</code> Given a tenant with custom domain codes or a renamed default, when <code>0227</code> runs and the trigger fires, then the custom/renamed rows survive, legacy nine rows are deleted only when no capability references them, and no CHECK freezes the code set.</li>
+<li>DoD: migration fixture test with FORCE lifted/restored; <code>cargo test</code> names in preflight; preflight green. Depends: capability C-U0 (domain decision O-2).</li>
+</ul>
+<p><strong>DU3 — Business capability catalogue seed and import (22 defined / 21 active; extends capability C-U1).</strong> <em>As a programme manager, I want the 21 active catalogue capabilities (C-01…C-10, C-12…C-22; C-11 DEFERRED) as tenant-scoped <code>capability</code> rows under the seven default domains with owner, VS, GO, AP and project links in <code>meta</code>, so the catalogue is the planning and reporting unit.</em></p>
+<ul>
+<li><code>@verify=data-cap-seed-1</code> Given <code>seed/capability-catalogue.json</code> (22 defined; C-11 DEFERRED) and an empty capability table for a tenant, when the seed import runs through the <strong>changed importer</strong> (<code>CapabilityImport</code> extended with <code>domain</code>/<code>owner_role</code>; <code>ON CONFLICT DO NOTHING</code> per <code>(tenant_id, code)</code>; domain/portfolio from seed row; <strong>direct store write, not via the action envelope</strong>), then <strong>21 active rows</strong> C-01…C-10, C-12…C-22 exist with <code>meta.catalogue_id='business'</code>, domain and owner, and status per AP-03 + AP-12 bootstrap decision D-9 (<code>draft</code> if option (i) until published; <code>active</code> only under a recorded owner exception tied to the seed-file hash); a second run creates/updates nothing; C-11 is not seeded active.</li>
+<li><code>@verify=data-cap-seed-2</code> Given a tenant that edited an existing C row, when the seed re-runs, then the existing row is <strong>not overwritten</strong> (create-only by <code>(tenant_id, code)</code> — the importer change replaces the current update-on-diff <code>import_capability_tx</code> at <code>crates/store/src/capability.rs:740-808</code>), and a row's domain/portfolio are not reset to <code>"operations"</code>/default.</li>
+<li><code>@verify=data-cap-seed-3</code> Given C-11, when the catalogue is read, then it is present as DEFERRED (catalogue defines 22) but no active capability row exists and no fictitious consumer is claimed.</li>
+<li><code>@verify=data-cap-seed-4</code> Given <code>seed/capability.json</code>, when read, then its <code>source_note</code> names 20 rows; the 20 agent-capability rows remain without <code>catalogue_id</code>.</li>
+<li>DoD: <code>seed</code> fixture test (create-only + domain-from-seed assertions); <code>capabilities.list|get</code> tests; preflight green. Depends: DU2.</li>
+</ul>
+<p><strong>DU4 — Contract retirement of <code>business_capability</code> (<code>0228</code>, renumbered from proposed <code>0219</code>; extends capability C-U0/C-U1).</strong> <em>As a data owner, I want the retired duplicate table dropped after one release with the framework map and its tests/scripts re-pointed, so the record holds one capability definition.</em></p>
+<ul>
+<li><code>@verify=data-contract-1</code> Given the previous release no longer reads <code>business_capability</code>, when <code>0228</code> runs, then the table is absent and <code>check-data-architecture.py --write</code> removes its catalogue entry.</li>
+<li><code>@verify=data-contract-2</code> Given the re-point list — <code>framework_targets.rs:32</code>, <code>seed/output-standard.json</code> concept <code>business_capability</code>, <strong><code>crates/actions/tests/safe_work_items.rs:639-643</code></strong> (table-comment/<code>obj_description('business_capability'::regclass…)</code> assertion) and <strong><code>scripts/check-data-architecture.py:112</code></strong> (<code>^business_capability$</code> regex) — when the SAFe concept map and checks are read, then the business capability concept implementation resolves to <code>capability</code>, not <code>business_capability</code>, and no test/script still requires the dropped table.</li>
+<li><code>@verify=data-contract-3</code> Given the deploy plan, when it names <code>0228</code>, then it records <code>backward_compatible=false</code> with <code>restore_path</code>.</li>
+<li>DoD: migration apply on fixture; <code>check-data-architecture.py --check</code> (295 tables); <code>framework_targets</code> test + output-standard concept check + <code>safe_work_items</code> test + <code>check-data-architecture.py</code> run; preflight green. Depends: DU3 live in a release; C-U0 SPEC re-point.</li>
+</ul>
+<p><strong>DU5 — Data-architecture evidence truth: retired programme-seed generator, coverage build product, snapshot checks.</strong> <em>As a programme architect, I want every evidence path in the data architecture to name a real generator or authority, so AP-16 computed truth is not claimed from a missing script.</em></p>
+<ul>
+<li><code>@verify=data-evidence-1</code> Given the repo, when <code>scripts/build-programme-seed.py</code> references in active evidence/principle-realization text are checked, then none remain; the evidence names <code>crates/store/src/seed_programme.rs</code>, <code>scripts/build-coverage.py --check</code>, <code>scripts/audit-programme-conformance.py</code> (all exist).</li>
+<li><code>@verify=data-evidence-2</code> Given <code>.gitignore</code>, when the data review/SPEC §0.2 wording is read, then <code>docs/design/data/coverage.json</code> is stated as a gitignored build output verified by <code>build-coverage.py --check</code>, not a missing committed file.</li>
+<li><code>@verify=data-evidence-3</code> Given <code>docs/design/architecture/data-architecture.md</code> and <code>data-architecture-review.md</code>, when read, then table counts match the generated physical catalogue (296 tables / 13 contexts) and no stale count remains.</li>
+<li><code>@verify=data-evidence-4</code> Given a new snapshot file path cited as evidence, when the check runs, then every cited path exists at HEAD and any missing path fails named.</li>
+<li>DoD: <code>python3 scripts/build-coverage.py --check</code> (exit 0); <code>python3 -I scripts/check-data-architecture.py --check</code> (exit 0); <code>bash scripts/ci/tests/data_architecture_review.sh</code> (exit 0); preflight green. Depends: none.</li>
+</ul>
+<p><strong>DU6 — Committed model mirror and binding-completeness check (extends C-U3/CU2, C-U6/CU7; built on the C-U9 model core).</strong> <em>As the owner, I want the committed programme model snapshot to hash-match the published model and every active catalogue row/element binding to be counted or reported unbound, with uniqueness enforced, so the model cannot silently drift from the record.</em></p>
+<ul>
+<li><code>@verify=data-mirror-1</code> Given a published model revision (C-U9 core), when the snapshot check runs, then the committed <code>manifest.json</code> <code>content_hash</code> equals the published revision <code>content_hash</code> and a mismatch fails named.</li>
+<li><code>@verify=data-mirror-2</code> Given the published model, when <code>models.traceability</code>/the binding check runs, then all <strong>21 active</strong> capability rows (C-01…C-10, C-12…C-22; catalogue defines 22, C-11 DEFERRED not seeded) have <strong>exactly one active <code>traces</code> <code>trace_link</code></strong> to their <code>c-xx</code> element and all 3 SAFe <code>value_stream</code> rows bind to <code>vs-xx</code>; zero unbound active rows is reported.</li>
+<li><code>@verify=data-mirror-3</code> Given a missing binding, when the read runs, then it lists <code>unbound[]</code> with the C-ID/key and invents nothing.</li>
+<li><code>@verify=data-mirror-4</code> Given model elements, when counted, then 21 active capability (C-11 excluded until M3), 3 value_stream, 14 stage, 7 course_of_action and 20 principle keys exist, and <strong><code>model_element.meta.key</code> is unique per model</strong> (constraint/test); duplicate canonical keys fail named.</li>
+<li><code>@verify=data-mirror-5</code> Given two active <code>traces</code> trace_links for one capability row/element pair, when the binding check runs, then it fails named (uniqueness semantics: one active <code>traces</code> edge per capability row↔︎element, enforceable by constraint/test).</li>
+<li>DoD: mirror check test + uniqueness test (one active <code>traces</code> per capability row↔︎element; unique <code>meta.key</code> per model) + <code>models.validate</code> 0 errors in the live receipt; preflight green. Depends: C-U2/CU1, <strong>C-U9</strong> (model core), C-U6/CU7, DU3.</li>
+</ul>
+<h2 id="8-risksguardrails-and-owner-decisions">8. Risks/guardrails and owner decisions</h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>How it bites</th>
+<th>Guardrail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FORCE RLS backfill/remap under FORCE</td>
+<td>Owner-run migration sees zero rows (0187:16-19, 0188:13-15), so remap would be a silent no-op</td>
+<td><code>0227</code> lifts FORCE on <code>capability</code>/<code>capability_domain</code> inside the transaction and restores it; migration fixture runs as non-superuser table owner; count assertion per tenant</td>
+</tr>
+<tr>
+<td>9→7 collapse &amp; rollback</td>
+<td>Multi-to-one mapping loses a domain link, re-domains <code>operations</code> wrongly, or breaks prior release</td>
+<td>Corrected map (<code>operations</code>→<code>organisation_governance</code>); assert zero rows left on legacy ids; delete legacy rows only when unreferenced; tenant custom domain codes preserved; tenant-editable defaults (no CHECK freezing codes); prior release lazily re-ensures its nine codes; store default fallback changed in the same PR (two sites)</td>
+</tr>
+<tr>
+<td>Expand/contract window</td>
+<td><code>0228</code> non-additive; <code>capability_tenant_code_key</code> kept tenant-unique</td>
+<td><code>0226</code>/<code>0227</code> nullable/additive; <code>0228</code> only after one release; rollback plan <code>backward_compatible=false</code>; <code>framework_targets.rs:32</code>, <code>seed/output-standard.json</code> concept <code>business_capability</code>, <code>safe_work_items.rs:639-643</code> and <code>check-data-architecture.py:112</code> re-pointed before drop</td>
+</tr>
+<tr>
+<td>Polymorphic <code>trace_link</code> fidelity</td>
+<td>No FK; wrong tenant or unknown type leaks or writes</td>
+<td>Tenant resolution in same tx; 8 new ends get per-end tests (foreign → 404, unknown → 422); duplicate edge 409; bounded <code>view</code> unchanged, <code>list</code> covers new ends</td>
+</tr>
+<tr>
+<td>Migration-ledger conflict</td>
+<td><code>0226</code>/<code>0227</code>/<code>0228</code> collide with concurrent merges (proposed <code>0217</code>–<code>0219</code> were already taken by the memory lane and main <code>0223</code>–<code>0225</code>)</td>
+<td>Allocate ids at pickup; re-check <code>migrations/README.md</code>; renumber filename + <code>migrate.rs</code> vector; <code>check-migration-ledger.py --check</code>; never edit applied files</td>
+</tr>
+<tr>
+<td>Seed vs live tenant drift</td>
+<td>Re-seed overwrites tenant edits or duplicates C rows; current <code>import_capability_tx</code> updates on diff and hard-codes domain <code>"operations"</code></td>
+<td>Change importer: <code>CapabilityImport</code> gains <code>domain</code>/<code>owner_role</code>; create-only <code>ON CONFLICT DO NOTHING</code> by <code>(tenant_id, code)</code> so tenant edits survive; domain/portfolio from seed row; idempotent; tenant changes via <code>capabilities.update</code>; catalogue revision = new seed version; no global un-tenant table; direct store write recorded under AP-12 bootstrap with AP-03 in D-9</td>
+</tr>
+<tr>
+<td>Catalogue generator drift</td>
+<td>New columns start with empty authored metadata; <code>--write</code> doesn't invent definitions</td>
+<td>Each migration PR runs <code>--write</code> then authors definition/glossary/owner/classification/retention; <code>--check</code> red otherwise; never hand-edit generated blocks/ERD</td>
+</tr>
+<tr>
+<td>Ownership confusion</td>
+<td><code>capability</code> is in <code>inference</code> context (inference owner) while carrying business catalogue</td>
+<td>Keep table context/owner (AP-09); business owner in <code>meta.owner_role</code>; C-22 owns the data-architecture procedure; no second table</td>
+</tr>
+<tr>
+<td>Governance theatre / unmeasured benefit</td>
+<td>Board-approved model with no consequence; linkage ≠ realisation</td>
+<td>Model-backed artefact validation + stale-hash phase refusal; campaign strict COA validation; <code>benefits.trace</code> outputs <code>unlinked</code>; PT-1 baselines required before any realisation claim</td>
+</tr>
+<tr>
+<td>Entry-level principle trace</td>
+<td>No <code>architecture_artifact_entry</code>/trace meta column exists</td>
+<td>Cite AP via <code>capability.meta.principles</code> + element <code>meta.pf1_entry_uid</code>; <code>check-principles.py</code> resolves; do not claim entry-level <code>trace_link</code></td>
+</tr>
+<tr>
+<td><code>principles.list</code> duplicate</td>
+<td>A <code>governed_asset(kind='principle')</code> mirror could duplicate PF-1</td>
+<td>Guard/test refuses a PF-1 duplicate; if mirrored, bind by <code>meta.pf1_entry_uid</code> + hash</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Owner decisions and formal sign-offs still required (recommendation in brackets):</strong> <strong>(D-1)</strong> formal Board/owner sign-off + adoption date for the already-decided PF-1 v5 AP-01…AP-20 text/IDs (substance decided/delegated in P §1); whether DP-1…DP-13 fold in now or stay a crosswalked extension [crosswalked extension; adoption by Board]. <strong>(D-2)</strong> formal Board/owner sign-off + adoption date for the already-decided C-01…C-22, 7 L1 domains and one definition two usages (substance decided in C §3); <code>capability</code> keeps its existing context/owner [sign-off — O-1…O-4]. <strong>(D-3)</strong> <code>0227</code> deletes the nine legacy domain rows in-migration only when no capability references them vs hides them; tenant custom domain codes are left untouched [delete after remap when unreferenced; prior release re-ensures lazily]. <strong>(D-4)</strong> per-tenant catalogue seed create-only import (21 active rows) for every active tenant; other tenants instantiate their own; the 7 domains are platform defaults, tenant-editable [yes — O-3]. <strong>(D-5)</strong> <code>0226</code> anchors (tenant-composite FKs) + strict <code>campaign.create</code> (requires tenant strategy set, <strong>published COA element from C-U9</strong>, programme/project) + Board <code>subject_kind='model'</code> [yes — report decisions 3–6, O-6/O-7]. <strong>(D-6)</strong> <code>0228</code> timing (≥1 release after DU3) and keeping tenant-unique capability code [yes; drop <code>business_capability</code> only when prior release cannot run]. <strong>(D-7)</strong> <code>scripts/build-programme-seed.py</code> is retired — evidence re-pointed, not restored; <code>coverage.json</code> stays a build product [yes]. <strong>(D-8)</strong> no <code>architecture_artifact_entry</code> trace end / no trace meta column; AP citation via <code>meta.principles</code> + element meta [yes now; add end only if a reader names it]. <strong>(D-9)</strong> (AP-03 + AP-12) catalogue seed bootstrap: the <strong>changed</strong> importer (<code>CapabilityImport</code> extended with <code>domain</code>/<code>owner_role</code>; <code>ON CONFLICT DO NOTHING</code> per <code>(tenant_id, code)</code>; domain/portfolio from seed row) imports the <strong>21 active</strong> rows C-01…C-10, C-12…C-22 (C-11 DEFERRED; file defines 22) as a <strong>direct store write, not through the action envelope</strong>, without <code>capabilities.publish</code> (human gate <code>capabilities.rs:382-426</code>). Both the AP-03 publish-gate bootstrap and the AP-12 action-envelope bootstrap are recorded together; choose (i) seed rows as <code>draft</code> and publish each tenant through <code>capabilities.publish</code>, or (ii) record an owner-approved bootstrap exception (AP-03 + AP-12) tied to the <code>seed/capability-catalogue.json</code> <strong>file hash</strong> [recommended: (i) draft + publish; (ii) only with catalogue-level owner/Board approval tied to the seed-file hash where no second approver exists — decide before C-U1 ships]. <strong>(D-10)</strong> (AP-11) disclosed dual representations: capability row↔︎element, SAFe <code>value_stream</code> row↔︎element (one active <code>traces</code> trace_link per capability row↔︎element; unique <code>model_element.meta.key</code> per model), and <code>capability.meta.principles</code> redundancy vs influence edges [ratify O-5: row authoritative + one-to-one <code>trace_link</code>; <code>meta.principles</code> canonical for row citations, influence edges canonical for graph]. <strong>(D-11)</strong> (AP-09) C-11 is DEFERRED and <strong>not seeded active</strong>; the 21 active seed = C-01…C-10, C-12…C-22; the catalogue defines 22 with C-11's ID/definition staying as DEFERRED, excluded from active rows/planning reads until M3 [recommended default adopted: exclude C-11 from the active seed until M3 opens; owner may override to an owner-ratified exception with review at M3]. <strong>(D-12)</strong> (AP-04) instrument/noise band for new procedures <code>benefits.trace</code>, <code>capabilities.portfolio</code>, 21-active seed import [recommended: deterministic reads/seeds use a frozen fixture set + version pin as the instrument, noise band N/A; defer adoption if statistical measurement is required].</p>
+<h2 id="9-verification-log-line-citations-originally-measured-at-originmain-d1e3b86951-re-verified-at-719bff5352-2026-12-19-where-noted-read-only">9. Verification log (line citations originally measured at <code>origin/main</code> <code>d1e3b86951</code>; re-verified at <code>719bff5352</code> 2026-12-19 where noted, read-only)</h2>
+<ol type="1">
+<li><strong>Migrations/ledger:</strong> at <code>d1e3b86951</code> latest was <code>migrations/0216_process_step_wait_kind.sql</code> (213 <code>.sql</code> files; <code>crates/store/src/migrate.rs:902-905</code> ended <code>(216, "process step wait kind")</code>); <strong>at <code>719bff5352</code> latest is <code>migrations/0225_autonomy_ceiling.sql</code> (216 <code>.sql</code> files; vector ends <code>(225, "autonomy ceiling")</code>, <code>migrate.rs:905-917</code>; <code>0223</code>–<code>0225</code> on main; memory lane <code>issue/3044-memory-defects</code> holds <code>0217_active_memory.sql</code>…<code>0222_read_model_indexes.sql</code>)</strong> — proposed migrations renumbered <code>0226_strategy_architecture_join.sql</code> / <code>0227_capability_domain_vocabulary.sql</code> / <code>0228_drop_business_capability.sql</code> from proposed <code>0217</code>/<code>0218</code>/<code>0219</code>; <code>migrations/README.md:43-55</code> requires the vector + <code>scripts/check-migration-ledger.py</code> (at <code>scripts/</code>, not <code>scripts/ci/</code>) and expand/contract; <code>0187_capability_merge.sql:20-22</code> shows the <code>NO FORCE</code> backfill pattern. Verified at <code>719bff5352</code>: <code>0200:37</code> <code>strategy_set_tenant_id_key UNIQUE (tenant_id, id)</code>; <code>0002:18-53</code> <code>programme</code>/<code>project</code> have no <code>UNIQUE (tenant_id, id)</code> and <code>0123:14-30</code> <code>portfolio</code> has none; names <code>programme_tenant_id_key</code>/<code>project_tenant_id_key</code>/<code>portfolio_tenant_id_key</code> are unused; <code>0009:56</code> <code>model_project_fk</code> is single-column today.</li>
+<li><strong><code>trace_link</code> has no end-type CHECK:</strong> <code>migrations/0002_domain.sql:303-315</code> constrains only <code>kind</code>; <code>crates/store/src/trace_link.rs:40-51</code> <code>END_TYPES</code> has 10 types, <code>:168-182</code> <code>end_table</code> 10 arms, no <code>model_element</code>; <code>crates/store/src/model.rs:1353-1364</code> <code>trace_counts_tx</code> queries <code>from_type/to_type='model_element'</code>; <code>crates/actions/src/governance/trace.rs:126-163</code> <code>trace_links.create</code> validates via <code>END_TYPES</code> only.</li>
+<li><strong>Anchors absent:</strong> <code>migrations/0009_s08_models.sql:41-59</code> <code>model</code> has only <code>project_id</code>; <code>migrations/0200_strategy_capability.sql:14-38</code> <code>strategy_set</code> has <code>subject</code> text only and <code>UNIQUE (tenant_id, id)</code>; <code>migrations/0208_campaign_lead_sales.sql:13-30</code> <code>campaign</code> has no programme/project/strategy_set; <code>strategy.rs:53-74</code> <code>StrategySetCreateIn</code> and <code>campaign.rs:27-49</code> <code>CampaignCreateIn</code> carry none.</li>
+<li><strong>Capability vocabulary:</strong> <code>migrations/0188_capability_domain_patterns.sql:17-26,42-56,74-102</code> creates <code>capability_domain</code> with nine codes and the <code>ensure_capability_default_domain</code> trigger; <code>crates/store/src/capability_domain.rs:21-31</code> <code>DOMAIN_CODES</code> nine; <code>crates/store/src/capability.rs:503-504,758-760</code> default <code>"operations"</code>; <code>crates/store/src/provisioning.rs:54-140</code> starters use the nine codes (incl. starter capability <code>operations_governance</code> in domain <code>operations</code>); <code>seed/capability.json</code> has 20 rows with <code>source_note</code> saying "18"; <code>crates/actions/src/capability/capabilities.rs:382-426</code> <code>capabilities.publish</code> requires a human gate. Verified at <code>719bff5352</code>: <code>import_capability_tx</code> (<code>crates/store/src/capability.rs:740-808</code>) upserts (UPDATE on diff <code>:790-808</code>), hard-codes default portfolio <code>:753</code> and domain <code>"operations"</code> <code>:758-760</code>; <code>CapabilityImport</code> (<code>:290-301</code>) has no domain/owner field.</li>
+<li><strong>Retained/retired bits:</strong> <code>docs/design/architecture/data-architecture.md:328</code> still lists <code>business_capability</code> (created <code>0145_safe_work_items.sql</code>); <code>crates/actions/tests/framework_targets.rs:32</code> requires it and <code>seed/output-standard.json</code> maps concept <code>business_capability</code> to table <code>business_capability</code>; <strong><code>crates/actions/tests/safe_work_items.rs:639-643</code> asserts the <code>business_capability</code> table comment/<code>obj_description</code> and <code>scripts/check-data-architecture.py:112</code> matches <code>^business_capability$</code> in the delivery context</strong> (all re-pointed to <code>capability</code> in the C-U0/DU4 list); <code>crates/actions/tests/capability_merged.rs:168-175</code> asserts <code>business_capabilities.*</code> actions absent; <code>0144_safe_levels.sql:16-34</code> flat <code>value_stream</code>, <code>0147:14-32</code> <code>strategic_theme</code>, <code>0044:314-335</code> <code>benefit_link</code> TEXT columns, <code>0044:377-401</code> <code>stakeholder_profile</code>; <code>0044</code>/<code>0136:16-26</code> final <code>governed_asset</code> kind CHECK (<code>principle</code>, <code>requirement</code> present).</li>
+<li><strong>Data catalogue/governance present:</strong> <code>docs/design/architecture/data-entities.json</code> has 296 entities, 13 <code>tenancy_allowlist</code> entries, 1466 glossary terms at <code>d1e3b86951</code> (1471 at <code>719bff5352</code>; schema <code>data-entities/v2</code>); <code>data-architecture.md:276,278-576</code> generated catalogue says "296 tables in 13 bounded contexts; 3652 columns; 28 core entities" at <code>d1e3b86951</code> (3667 columns at <code>719bff5352</code>); <code>data-governance.json</code> has 16 ownership, 5 classification, 12 retention rows; <code>master-data.json</code> has 19 entities (incl. <code>capability</code>) and 11 matrix rows; <code>scripts/check-data-architecture.py:1329-1403</code> requires authored metadata per table/column; wired in <code>scripts/ci/design-pack.sh:194-195,210-212</code> and <code>.github/workflows/ci-public.yml:1055-1058</code>; <code>0210</code>/<code>0211</code> create the governance and quality tables.</li>
+<li><strong>Retired generators / build products:</strong> <code>scripts/build-programme-seed.py</code> is retired by design (<code>crates/store/src/seed_programme.rs:5-7</code>, <code>docs/design/scripts/publish-data.sh:413</code>) — not a missing generator to repair; <code>docs/design/data/coverage.json</code> is a gitignored build product: <strong><code>.gitignore:45-47</code></strong> (<code>45 /docs/design/data/*</code>, <code>46 !actions.json</code>, <code>47 !issues.json</code>; corrected from the off-by-one 46–48) and <code>scripts/build-coverage.py</code> builds and checks it (run/checked in <code>scripts/ci/build-design-pack.sh:47-50</code>); <code>docs/design/architecture/data/</code> does not exist — the JSON files live directly under <code>docs/design/architecture/</code>.</li>
+<li><strong>Actions/gates:</strong> <code>crates/actions/src/architecture.rs:408-447</code> <code>ArtifactCreateIn</code> (requires <code>project_id</code> + <code>artifact_type_id</code> at <code>:468-481</code>), <code>:2207-2254</code> <code>phases_advance</code>; <code>crates/store/src/architecture.rs:2390-2401,2627-2643</code> board subject kinds exclude <code>model</code>; <code>crates/actions/src/spine/mod.rs:1392-1411</code> <code>BenefitLinkIn</code> text refs; <code>docs/SPEC_V2.md:1519</code> (principles_catalog entries), <code>:1633-1636</code>/D79 <code>:2718</code> ("two capabilities, two tables"); <code>docs/plans/architecture/capability-model.md:17,69-85,199</code>; <code>programme-architecture.md:36-54,83-98</code>; <code>docs/architecture/p0/models/preliminary_psa.archimate.json</code> has <code>p1…p10</code>; <code>docs/architecture/principles/</code> absent (new snapshot path).</li>
+</ol>
+<hr />
+<h2 id="enhancement-addendum-2026-12-19-post-review">Enhancement addendum (2026-12-19, post-review)</h2>
+<p><strong>Status: NEW — added after the sign-off review; not part of the decided text above.</strong> Method notes grounded in the TOGAF ADM source decks (<code>03-sources/01-deck-togaf-adm-non-agentic.md</code>; <code>03-sources/02-deck-adm-applied-architecture-capability.md</code>) and the method audit. Every new item is labelled <strong>PROPOSED</strong> or <strong>GAP</strong> and is not decided.</p>
+<h3 id="a-adm-phase-c--phase-f-positioning">A. ADM Phase C / Phase F positioning</h3>
+<ul>
+<li><strong>Source grounding.</strong> Phase C is Data Architecture (with application architecture) — "define the artifacts, data and applications used by the architecture practice", aligned with ADM and RCDA; Phase D is Technology Architecture — "document the technology used to support architecture work" (<code>03-sources/01</code> slide 5; <code>03-sources/02</code> slide 5). Phase F is Migration Planning — "plan the organizational transformation; report progress; define the project plan, milestones, stakeholder agreements and requirements"; Phase G is Implementation Governance and Phase H Architecture Change Management (<code>03-sources/01</code> slide 7).</li>
+<li><strong>Phase C (Data Architecture) — covered.</strong> This decision is the Phase C content: as-is catalogue/counts (§2), target graph/identifiers/readers (§3), expansion and contract migrations <code>0226</code>/<code>0227</code>/<code>0228</code> (§4), contents and governance acts (§5). <strong>GAP:</strong> only an ER <code>erDiagram</code> (§2) exists — no conceptual, logical or data-dissemination view is produced or planned; the catalogue is JSON (<code>data-entities.json</code>, 296 entities / 13 contexts / 1471 glossary terms), not an authored architecture artefact.</li>
+<li><strong>Phase F (Migration Planning) — partial.</strong> The decision supplies the transition sequence: expand-only <code>0226</code>/<code>0227</code>, contract <code>0228</code> after one release; phases 0–4 and unit waves (§6); the canonical units (§7 note above; P-U#/C-U#/DU4). <strong>GAP:</strong> the <code>implementation_migration_plan</code> artefact and an updated <code>plateau-plan.md</code>/transition plateaus are not produced; migration ledger and waves are the only Phase F record.</li>
+<li><strong>PROPOSED (not decided) — data views</strong> (catalogs / matrices / diagrams, slide 45; common + artifact metadata incl. reviewer, review date, purpose, stakeholders, scope, slide 47):
+<ul>
+<li><em>Conceptual data view</em>: business terms/entities from the 1471-term glossary, with definitions and owners (slide 42 "architecture terminology and definitions"; slide 45 diagrams include data models).</li>
+<li><em>Logical data view</em>: <code>data-entities.json</code> entities/columns grouped by the 13 bounded contexts, with ownership, classification and retention (<code>data-governance.json</code>; <code>data.*</code> readers).</li>
+<li><em>Data dissemination / ownership matrix</em>: entity × owner × classification × retention × consumer (AP-09 reader), as a two-axis matrix (slides 45, 47).</li>
+<li><em>Migration / transition view</em>: current schema → target for <code>0226</code>/<code>0227</code> (expand) and <code>0228</code> (contract after one release), linked to the Phase F <code>implementation_migration_plan</code> and plateau.</li>
+</ul></li>
+<li><strong>PROPOSED (not decided):</strong> register each data view as a typed artefact in the architecture repository with the slide-47 metadata; align the Phase C/D tooling statement — "modeling tools, a shared repository, presentation tools and document editors" (slide 5) — with existing <code>data.*</code>/<code>models.*</code> readers and <code>scripts/check-data-architecture.py --check</code> rather than a new tool. <strong>GAP:</strong> no data-view artefact is registered today.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Board contract repair — 2026-12-25 (#3377) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/record/board-repair-2026-12-25.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="board-contract-repair--2026-12-25-3377">Board contract repair — 2026-12-25 (#3377)</h1>
+<p>Live GitHub metadata repair of the board contract gaps reported by <code>python3 scripts/ci/board.py --repo nonagenticai/conveyor --dry-run</code> at main <code>e1da7b1dc8</code>. No repo behaviour changed; this note records the measured before/after.</p>
+<h2 id="before-the-repair">Before the repair</h2>
+<p>The dry-run reported 24 items:</p>
+<ul>
+<li>3 <code>[P]</code> Programme-field gaps: <code>#3565</code> (no <code>## Programme</code> section), <code>#3181</code> (<code>Programme</code> Tranche 20 missing from the tranche table, ADM <code>—</code> placeholder), <code>#3045</code> (<code>Programme</code> Tranche 18 missing from the tranche table).</li>
+<li>21 <code>[C]</code> stale <code>status:claimed</code> labels with no branch, no open PR and no update in 61–191 h: <code>#3327</code>, <code>#3326</code>, <code>#3068</code>, <code>#3066</code>, <code>#3065</code>, <code>#3064</code>, <code>#2987</code>, <code>#2983</code>, <code>#2958</code>, <code>#2944</code>, <code>#2943</code>, <code>#2796</code>, <code>#2715</code>, <code>#2679</code>, <code>#2497</code>, <code>#2484</code>, <code>#2417</code>, <code>#2069</code>, <code>#1923</code>, <code>#656</code>, <code>#3045</code>.</li>
+</ul>
+<h2 id="applied">Applied</h2>
+<ul>
+<li>For each of the 21 stale claims, verified no <code>issue/&lt;n&gt;-*</code> branch on origin, no open PR and no worktree, then <code>status:claimed</code> -&gt; <code>status:ready</code> with a dated release comment naming the verification. If a session held local unpushed work it can re-claim with a pushed branch. 20 issues stayed <code>status:ready</code>; <code>#2944</code> was moved <code>status:ready</code> -&gt; <code>status:blocked</code> at 2026-12-25T11:26:47Z by the board contract check (<code>Board contract check: status:ready -&gt; status:blocked</code>), so it is currently <code>unit,status:blocked,T15,programme</code>.</li>
+<li><code>#3565</code>: added <code>## Programme</code> (Tranche 0; Package none), <code>## Claim</code>, <code>## References</code>, <code>## Baseline</code>, and a per-scenario <code>Verify:</code> line for CIP.1.1–CIP.1.4; removed <code>status:not-ready</code>.</li>
+<li><code>#3181</code>: Programme Tranche <code>20</code> -&gt; <code>10</code> (T20 is registered in tranche 10) and ADM <code>— (no architecture change; live tenant configuration)</code> -&gt; <code>none (no architecture change; live tenant configuration)</code>.</li>
+<li><code>#3045</code>: Programme Tranche <code>18</code> -&gt; <code>4</code> (T18 is registered in tranche 4).</li>
+</ul>
+<h2 id="after-the-repair-measured-2026-12-25">After the repair (measured 2026-12-25)</h2>
+<ul>
+<li><code>python3 scripts/ci/board.py --repo nonagenticai/conveyor --dry-run</code> prints <code>## Reported, not changed — nothing to report</code>; the only idle lane listed is <code>#1163</code> (19 h; active lane <code>issue/1163-acceptance-reaudit</code>, dated handoff 2026-12-24T16:09:55Z).</li>
+<li><code>board.py --repo nonagenticai/conveyor --contract {3565,3181,3045}</code> each report the contract is complete; <code>board.py --contract 3352</code> exits 0 (#3352 closed, PR #3358 MERGED 2026-12-22).</li>
+<li><code>bash scripts/ci/tests/board.sh</code>, <code>board_repair.sh</code> and <code>lane_truth.sh</code> exit 0.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/record/board-repair-2026-12-25.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

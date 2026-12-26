@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Project Baseline — Governance, modelling, render and export · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a2283b-097a-71dd-9b19-51a5a5f460f7.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="project-baseline--governance-modelling-render-and-export">Project Baseline — Governance, modelling, render and export</h1>
+<h2 id="scope">Scope</h2>
+<p>This scope baseline records the frozen project scope for Governance, modelling, render and export (project_id <code>01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2</code>), taken at 2026-11-29T16:50:10.623094+00:00 by conveyor-e2e (<code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code>) and approved by conveyor-approver (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>). The snapshot is version 1 with <code>frozen</code> set to true. It binds one deliverable, "S08 governance, modelling, render and export — the retrospective close" (<code>01a22836-d22e-7ffb-b162-d0271366e5d9</code>), a deliverable at position 1.0 with status <code>open</code>, business value 6, job size 7, risk reduction 8 and time criticality 8. The scope register carries 7 entries (1 assumption, 1 benefit, 1 dependency, 2 issues, 2 risks), reproduced in the table below with their codes, statuses, severities, impacts and record identifiers; the complete scope baseline record follows in JSON.</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Kind</th>
+<th>Status</th>
+<th>Severity</th>
+<th>Impact</th>
+<th>Title</th>
+<th>Id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S08-B1</td>
+<td>benefit</td>
+<td>open</td>
+<td>—</td>
+<td>—</td>
+<td>One model shape and one deterministic renderer replace per-language tables and non-reproducible pictures</td>
+<td><code>01a22836-c594-7d66-8158-9f8efa7242aa</code></td>
+</tr>
+<tr>
+<td>S08-D1</td>
+<td>dependency</td>
+<td>open</td>
+<td>—</td>
+<td>—</td>
+<td>S08 depends on S03, S04 and S07</td>
+<td><code>01a22836-b9d5-79ba-b29c-fc9a0f4db33f</code></td>
+</tr>
+<tr>
+<td>S08-A1</td>
+<td>assumption</td>
+<td>open</td>
+<td>—</td>
+<td>—</td>
+<td>The 2026-11-27 rework snapshot is the authoritative record for S08</td>
+<td><code>01a22836-adfc-73ef-ae4c-1bf88ce7ab71</code></td>
+</tr>
+<tr>
+<td>S08-I1</td>
+<td>issue</td>
+<td>closed</td>
+<td>high</td>
+<td>—</td>
+<td>The record claimed built but carried no lifecycle set or Phase-G review</td>
+<td><code>01a22836-a1ec-7d49-b74b-a2273bb7974d</code></td>
+</tr>
+<tr>
+<td>S08-R2</td>
+<td>risk</td>
+<td>open</td>
+<td>medium</td>
+<td>2</td>
+<td>The profiles were derived from an empty RM dataset, so consumer fit is argued rather than measured live</td>
+<td><code>01a22836-95e3-7849-8ae4-06c35dc1dd13</code></td>
+</tr>
+<tr>
+<td>S08-R1</td>
+<td>risk</td>
+<td>open</td>
+<td>medium</td>
+<td>3</td>
+<td>The Archi 5.10 XMI round-trip is manual, so interoperability is not continuously proven</td>
+<td><code>01a22836-8a11-7a6b-8f31-2df3f14f2ae2</code></td>
+</tr>
+<tr>
+<td>U3-EXC-S08</td>
+<td>issue</td>
+<td>accepted</td>
+<td>P0</td>
+<td>—</td>
+<td>Out-of-sequence closure accepted as a retrospective exception (S08)</td>
+<td><code>01a1fbad-ebfd-7f4d-9bc2-5e151d3dc040</code></td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Deliverable</th>
+<th>Kind</th>
+<th>Position</th>
+<th>Status</th>
+<th>Business value</th>
+<th>Job size</th>
+<th>Risk reduction</th>
+<th>Time criticality</th>
+<th>Id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S08 governance, modelling, render and export — the retrospective close</td>
+<td>deliverable</td>
+<td>1.0</td>
+<td>open</td>
+<td>6</td>
+<td>7</td>
+<td>8</td>
+<td>8</td>
+<td><code>01a22836-d22e-7ffb-b162-d0271366e5d9</code></td>
+</tr>
+</tbody>
+</table>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T16:50:10.623094+00:00&quot;,
+      &quot;id&quot;: &quot;01a22836-d36f-7194-a561-1cc7b0e74d21&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S08-B1&quot;,
+            &quot;id&quot;: &quot;01a22836-c594-7d66-8158-9f8efa7242aa&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One model shape and one deterministic renderer replace per-language tables and non-reproducible pictures&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-D1&quot;,
+            &quot;id&quot;: &quot;01a22836-b9d5-79ba-b29c-fc9a0f4db33f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S08 depends on S03, S04 and S07&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-A1&quot;,
+            &quot;id&quot;: &quot;01a22836-adfc-73ef-ae4c-1bf88ce7ab71&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S08&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-I1&quot;,
+            &quot;id&quot;: &quot;01a22836-a1ec-7d49-b74b-a2273bb7974d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;The record claimed built but carried no lifecycle set or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-R2&quot;,
+            &quot;id&quot;: &quot;01a22836-95e3-7849-8ae4-06c35dc1dd13&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The profiles were derived from an empty RM dataset, so consumer fit is argued rather than measured live&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-R1&quot;,
+            &quot;id&quot;: &quot;01a22836-8a11-7a6b-8f31-2df3f14f2ae2&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The Archi 5.10 XMI round-trip is manual, so interoperability is not continuously proven&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S08&quot;,
+            &quot;id&quot;: &quot;01a1fbad-ebfd-7f4d-9bc2-5e151d3dc040&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S08)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 6,
+            &quot;id&quot;: &quot;01a22836-d22e-7ffb-b162-d0271366e5d9&quot;,
+            &quot;job_size&quot;: 7,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 8,
+            &quot;title&quot;: &quot;S08 governance, modelling, render and export \u2014 the retrospective close&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T16:50:10.623094+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T16:50:10.623094+00:00&quot;,
+      &quot;id&quot;: &quot;01a22836-d36f-7194-a561-1cc7b0e74d21&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S08-B1&quot;,
+            &quot;id&quot;: &quot;01a22836-c594-7d66-8158-9f8efa7242aa&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One model shape and one deterministic renderer replace per-language tables and non-reproducible pictures&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-D1&quot;,
+            &quot;id&quot;: &quot;01a22836-b9d5-79ba-b29c-fc9a0f4db33f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S08 depends on S03, S04 and S07&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-A1&quot;,
+            &quot;id&quot;: &quot;01a22836-adfc-73ef-ae4c-1bf88ce7ab71&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S08&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-I1&quot;,
+            &quot;id&quot;: &quot;01a22836-a1ec-7d49-b74b-a2273bb7974d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;The record claimed built but carried no lifecycle set or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-R2&quot;,
+            &quot;id&quot;: &quot;01a22836-95e3-7849-8ae4-06c35dc1dd13&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The profiles were derived from an empty RM dataset, so consumer fit is argued rather than measured live&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-R1&quot;,
+            &quot;id&quot;: &quot;01a22836-8a11-7a6b-8f31-2df3f14f2ae2&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The Archi 5.10 XMI round-trip is manual, so interoperability is not continuously proven&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S08&quot;,
+            &quot;id&quot;: &quot;01a1fbad-ebfd-7f4d-9bc2-5e151d3dc040&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S08)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 6,
+            &quot;id&quot;: &quot;01a22836-d22e-7ffb-b162-d0271366e5d9&quot;,
+            &quot;job_size&quot;: 7,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 8,
+            &quot;title&quot;: &quot;S08 governance, modelling, render and export \u2014 the retrospective close&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T16:50:10.623094+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T16:50:14.224543+00:00&quot;,
+      &quot;id&quot;: &quot;01a22836-e0d2-70eb-80f0-9fe07ad5e5ca&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S08-B1&quot;,
+            &quot;id&quot;: &quot;01a22836-c594-7d66-8158-9f8efa7242aa&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One model shape and one deterministic renderer replace per-language tables and non-reproducible pictures&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-D1&quot;,
+            &quot;id&quot;: &quot;01a22836-b9d5-79ba-b29c-fc9a0f4db33f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S08 depends on S03, S04 and S07&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-A1&quot;,
+            &quot;id&quot;: &quot;01a22836-adfc-73ef-ae4c-1bf88ce7ab71&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S08&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-I1&quot;,
+            &quot;id&quot;: &quot;01a22836-a1ec-7d49-b74b-a2273bb7974d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;The record claimed built but carried no lifecycle set or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-R2&quot;,
+            &quot;id&quot;: &quot;01a22836-95e3-7849-8ae4-06c35dc1dd13&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The profiles were derived from an empty RM dataset, so consumer fit is argued rather than measured live&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-R1&quot;,
+            &quot;id&quot;: &quot;01a22836-8a11-7a6b-8f31-2df3f14f2ae2&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The Archi 5.10 XMI round-trip is manual, so interoperability is not continuously proven&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S08&quot;,
+            &quot;id&quot;: &quot;01a1fbad-ebfd-7f4d-9bc2-5e151d3dc040&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S08)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 6,
+            &quot;id&quot;: &quot;01a22836-d22e-7ffb-b162-d0271366e5d9&quot;,
+            &quot;job_size&quot;: 7,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 8,
+            &quot;title&quot;: &quot;S08 governance, modelling, render and export \u2014 the retrospective close&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T16:50:14.224543+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T16:50:21.884741+00:00&quot;,
+      &quot;id&quot;: &quot;01a22836-fed9-71c3-ba02-35549959c97e&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S08-B1&quot;,
+            &quot;id&quot;: &quot;01a22836-c594-7d66-8158-9f8efa7242aa&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One model shape and one deterministic renderer replace per-language tables and non-reproducible pictures&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-D1&quot;,
+            &quot;id&quot;: &quot;01a22836-b9d5-79ba-b29c-fc9a0f4db33f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S08 depends on S03, S04 and S07&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-A1&quot;,
+            &quot;id&quot;: &quot;01a22836-adfc-73ef-ae4c-1bf88ce7ab71&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S08&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-I1&quot;,
+            &quot;id&quot;: &quot;01a22836-a1ec-7d49-b74b-a2273bb7974d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;The record claimed built but carried no lifecycle set or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-R2&quot;,
+            &quot;id&quot;: &quot;01a22836-95e3-7849-8ae4-06c35dc1dd13&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The profiles were derived from an empty RM dataset, so consumer fit is argued rather than measured live&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-R1&quot;,
+            &quot;id&quot;: &quot;01a22836-8a11-7a6b-8f31-2df3f14f2ae2&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The Archi 5.10 XMI round-trip is manual, so interoperability is not continuously proven&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S08&quot;,
+            &quot;id&quot;: &quot;01a1fbad-ebfd-7f4d-9bc2-5e151d3dc040&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S08)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 6,
+            &quot;id&quot;: &quot;01a22836-d22e-7ffb-b162-d0271366e5d9&quot;,
+            &quot;job_size&quot;: 7,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 8,
+            &quot;title&quot;: &quot;S08 governance, modelling, render and export \u2014 the retrospective close&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T16:50:21.884741+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="schedule">Schedule</h2>
+<p>This schedule baseline is the schedule record of the frozen snapshot for Governance, modelling, render and export (project_id <code>01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2</code>). It was taken at 2026-11-29T16:50:14.224543+00:00 by conveyor-e2e (<code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code>), approved by conveyor-approver (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>), is version 1 and has <code>frozen</code> set to true. The snapshot schedules one deliverable, "S08 governance, modelling, render and export — the retrospective close" (<code>01a22836-d22e-7ffb-b162-d0271366e5d9</code>), at position 1.0 with status <code>open</code>, business value 6, job size 7, risk reduction 8 and time criticality 8. The register carried with the schedule has 7 entries: 1 accepted (U3-EXC-S08); 1 closed (S08-I1); 5 open (S08-B1, S08-D1, S08-A1, S08-R2, S08-R1). The schedule baseline record follows in JSON.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T16:50:14.224543+00:00&quot;,
+      &quot;id&quot;: &quot;01a22836-e0d2-70eb-80f0-9fe07ad5e5ca&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S08-B1&quot;,
+            &quot;id&quot;: &quot;01a22836-c594-7d66-8158-9f8efa7242aa&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One model shape and one deterministic renderer replace per-language tables and non-reproducible pictures&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-D1&quot;,
+            &quot;id&quot;: &quot;01a22836-b9d5-79ba-b29c-fc9a0f4db33f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S08 depends on S03, S04 and S07&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-A1&quot;,
+            &quot;id&quot;: &quot;01a22836-adfc-73ef-ae4c-1bf88ce7ab71&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S08&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-I1&quot;,
+            &quot;id&quot;: &quot;01a22836-a1ec-7d49-b74b-a2273bb7974d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;The record claimed built but carried no lifecycle set or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-R2&quot;,
+            &quot;id&quot;: &quot;01a22836-95e3-7849-8ae4-06c35dc1dd13&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The profiles were derived from an empty RM dataset, so consumer fit is argued rather than measured live&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-R1&quot;,
+            &quot;id&quot;: &quot;01a22836-8a11-7a6b-8f31-2df3f14f2ae2&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The Archi 5.10 XMI round-trip is manual, so interoperability is not continuously proven&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S08&quot;,
+            &quot;id&quot;: &quot;01a1fbad-ebfd-7f4d-9bc2-5e151d3dc040&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S08)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 6,
+            &quot;id&quot;: &quot;01a22836-d22e-7ffb-b162-d0271366e5d9&quot;,
+            &quot;job_size&quot;: 7,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 8,
+            &quot;title&quot;: &quot;S08 governance, modelling, render and export \u2014 the retrospective close&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T16:50:14.224543+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="cost">Cost</h2>
+<p>This cost baseline is the cost record of the frozen snapshot for Governance, modelling, render and export (project_id <code>01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2</code>), taken at 2026-11-29T16:50:21.884741+00:00 by conveyor-e2e (<code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code>), approved by conveyor-approver (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>), version 1 with <code>frozen</code> set to true. The record carries no monetary amounts; its quantitative cost view is the single deliverable "S08 governance, modelling, render and export — the retrospective close" (<code>01a22836-d22e-7ffb-b162-d0271366e5d9</code>) at position 1.0 with status <code>open</code>, business value 6, job size 7, risk reduction 8 and time criticality 8. The register risk entries borne by the cost view are: S08-R2 (medium severity, impact 2): The profiles were derived from an empty RM dataset, so consumer fit is argued rather than measured live; S08-R1 (medium severity, impact 3): The Archi 5.10 XMI round-trip is manual, so interoperability is not continuously proven. The cost baseline record follows in JSON.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T16:50:21.884741+00:00&quot;,
+      &quot;id&quot;: &quot;01a22836-fed9-71c3-ba02-35549959c97e&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S08-B1&quot;,
+            &quot;id&quot;: &quot;01a22836-c594-7d66-8158-9f8efa7242aa&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One model shape and one deterministic renderer replace per-language tables and non-reproducible pictures&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-D1&quot;,
+            &quot;id&quot;: &quot;01a22836-b9d5-79ba-b29c-fc9a0f4db33f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S08 depends on S03, S04 and S07&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-A1&quot;,
+            &quot;id&quot;: &quot;01a22836-adfc-73ef-ae4c-1bf88ce7ab71&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S08&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-I1&quot;,
+            &quot;id&quot;: &quot;01a22836-a1ec-7d49-b74b-a2273bb7974d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;The record claimed built but carried no lifecycle set or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-R2&quot;,
+            &quot;id&quot;: &quot;01a22836-95e3-7849-8ae4-06c35dc1dd13&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The profiles were derived from an empty RM dataset, so consumer fit is argued rather than measured live&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S08-R1&quot;,
+            &quot;id&quot;: &quot;01a22836-8a11-7a6b-8f31-2df3f14f2ae2&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The Archi 5.10 XMI round-trip is manual, so interoperability is not continuously proven&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S08&quot;,
+            &quot;id&quot;: &quot;01a1fbad-ebfd-7f4d-9bc2-5e151d3dc040&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S08)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 6,
+            &quot;id&quot;: &quot;01a22836-d22e-7ffb-b162-d0271366e5d9&quot;,
+            &quot;job_size&quot;: 7,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 8,
+            &quot;title&quot;: &quot;S08 governance, modelling, render and export \u2014 the retrospective close&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T16:50:21.884741+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="approval">Approval</h2>
+<p>The baseline gate for Governance, modelling, render and export (project_id <code>01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2</code>) records 3 approval cards from <code>work.json#/approvals</code>, one each for the scope, schedule and cost baselines. Approve the scope baseline (card <code>01a22836-d443-7d4b-a606-e7798878ef96</code>, gate <code>baseline</code>, baseline <code>01a22836-d36f-7194-a561-1cc7b0e74d21</code>): status <code>approved</code>, 1 required decision, requested by <code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code> at 2026-11-29T16:50:10.623094+00:00, last updated 2026-11-29T16:51:33.626372+00:00 at version 2, approver kind <code>human</code>, gate policy floor 1 with source <code>default</code>; Approve the schedule baseline (card <code>01a22836-e1a6-7288-a085-c04d0a3ef598</code>, gate <code>baseline</code>, baseline <code>01a22836-e0d2-70eb-80f0-9fe07ad5e5ca</code>): status <code>approved</code>, 1 required decision, requested by <code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code> at 2026-11-29T16:50:14.224543+00:00, last updated 2026-11-29T16:50:17.668382+00:00 at version 2, approver kind <code>human</code>, gate policy floor 1 with source <code>default</code>; Approve the cost baseline (card <code>01a22836-ffb0-72b3-b474-eec085798989</code>, gate <code>baseline</code>, baseline <code>01a22836-fed9-71c3-ba02-35549959c97e</code>): status <code>approved</code>, 1 required decision, requested by <code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code> at 2026-11-29T16:50:21.884741+00:00, last updated 2026-11-29T16:50:25.347005+00:00 at version 2, approver kind <code>human</code>, gate policy floor 1 with source <code>default</code>. The three baseline records themselves each carry <code>approved_by</code> conveyor-approver (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>), confirming the approved state of the frozen snapshot. The approval records follow in JSON.</p>
+<table>
+<thead>
+<tr>
+<th>Description</th>
+<th>Gate</th>
+<th>Baseline id</th>
+<th>Card id</th>
+<th>Status</th>
+<th>Approver kind</th>
+<th>Requested by</th>
+<th>Created</th>
+<th>Updated</th>
+<th>Version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Approve the scope baseline</td>
+<td>baseline</td>
+<td><code>01a22836-d36f-7194-a561-1cc7b0e74d21</code></td>
+<td><code>01a22836-d443-7d4b-a606-e7798878ef96</code></td>
+<td>approved</td>
+<td>human</td>
+<td><code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code></td>
+<td>2026-11-29T16:50:10.623094+00:00</td>
+<td>2026-11-29T16:51:33.626372+00:00</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Approve the schedule baseline</td>
+<td>baseline</td>
+<td><code>01a22836-e0d2-70eb-80f0-9fe07ad5e5ca</code></td>
+<td><code>01a22836-e1a6-7288-a085-c04d0a3ef598</code></td>
+<td>approved</td>
+<td>human</td>
+<td><code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code></td>
+<td>2026-11-29T16:50:14.224543+00:00</td>
+<td>2026-11-29T16:50:17.668382+00:00</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Approve the cost baseline</td>
+<td>baseline</td>
+<td><code>01a22836-fed9-71c3-ba02-35549959c97e</code></td>
+<td><code>01a22836-ffb0-72b3-b474-eec085798989</code></td>
+<td>approved</td>
+<td>human</td>
+<td><code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code></td>
+<td>2026-11-29T16:50:21.884741+00:00</td>
+<td>2026-11-29T16:50:25.347005+00:00</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-29T16:50:10.623094+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22836-d443-7d4b-a606-e7798878ef96&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22836-d36f-7194-a561-1cc7b0e74d21&quot;,
+        &quot;description&quot;: &quot;Approve the scope baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+      &quot;requested_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T16:51:33.626372+00:00&quot;,
+      &quot;version&quot;: 2
+    },
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-29T16:50:14.224543+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22836-e1a6-7288-a085-c04d0a3ef598&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22836-e0d2-70eb-80f0-9fe07ad5e5ca&quot;,
+        &quot;description&quot;: &quot;Approve the schedule baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+      &quot;requested_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T16:50:17.668382+00:00&quot;,
+      &quot;version&quot;: 2
+    },
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-29T16:50:21.884741+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22836-ffb0-72b3-b474-eec085798989&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22836-fed9-71c3-ba02-35549959c97e&quot;,
+        &quot;description&quot;: &quot;Approve the cost baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+      &quot;requested_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T16:50:25.347005+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;work.json#/approvals&quot;
+}</code></pre>
+<h2 id="links">Links</h2>
+<p>This record is grounded in two live sources recorded with the baseline: <code>msp.json#/project_baselines</code> for the frozen scope, schedule and cost snapshots and <code>work.json#/approvals</code> for the three baseline gate cards. The standard artefact key is <code>artefact:S08:project-baseline:dd838b260e0ff009</code> with unit <code>artefact:S08:project-baseline:dd838b260e0ff009</code>, and the project identifier linking the baseline rows and approval cards is <code>01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2</code>. The three baseline record identifiers are scope <code>01a22836-d36f-7194-a561-1cc7b0e74d21</code>, schedule <code>01a22836-e0d2-70eb-80f0-9fe07ad5e5ca</code> and cost <code>01a22836-fed9-71c3-ba02-35549959c97e</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a2283b-097a-71dd-9b19-51a5a5f460f7.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

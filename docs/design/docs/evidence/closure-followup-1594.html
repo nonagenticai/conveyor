@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Closure follow-up — #1594 design-pack publish and published study URL check · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/closure-followup-1594.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="closure-follow-up--1594-design-pack-publish-and-published-study-url-check">Closure follow-up — #1594 design-pack publish and published study URL check</h1>
+<p>Closure-followup evidence for closed issue <strong>#1594</strong> ("study: the programme page is re-measured live and the MSP mapping is stated"), recorded by <strong>#3370</strong>. The publish run id, commit sha and result were read from GitHub run history read-only on 2026-12-22; the URL check result is the recorded 2026-12-22 observation from #3370, and <code>scripts/ci/tests/closure_followup_1594.sh</code> re-checks the documented URL live with a bounded <code>curl -fsS</code> when online (skipped only under <code>OFFLINE=1</code> or when curl is unavailable).</p>
+<h2 id="source-issue-merge-and-publish-run">Source issue, merge and publish run</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Issue</td>
+<td>#1594 (closed; measured study §5 from the live record and stated the MSP mapping)</td>
+<td>GitHub issue record</td>
+</tr>
+<tr>
+<td>Delivery PR</td>
+<td>#1596 "#1590 MSP/TOGAF deepening: registers, plans, streams, stage and study" (closes #1590, #1591, #1592, #1593, #1594)</td>
+<td>PR #1596</td>
+</tr>
+<tr>
+<td>PR head</td>
+<td><code>3d0b148188369c5738640db00247df1a817338fc</code></td>
+<td>PR #1596 <code>headRefOid</code></td>
+</tr>
+<tr>
+<td>Merge</td>
+<td>2026-12-05T18:21:46Z, commit <code>1cb15b34e13c4f19707d026512d796e0baf88c5a</code></td>
+<td>PR #1596 <code>mergeCommit</code></td>
+</tr>
+<tr>
+<td>Merge contents</td>
+<td>carries <code>docs/design/Program_Architecture_and_Benefits_Realization.md</code> and <code>docs/evidence/study-snapshot-2026-12-05/figures.json</code></td>
+<td>git tree at merge</td>
+</tr>
+<tr>
+<td>Workflow</td>
+<td><code>.github/workflows/design-pack-publish.yml</code> (<code>design-pack-publish</code>, on push to <code>main</code> for <code>docs/design/**</code>, <code>docs/evidence/**</code>, <code>scripts/**</code>, <code>seed/**</code>)</td>
+<td>workflow file</td>
+</tr>
+<tr>
+<td>Publish run id</td>
+<td><code>47553248345</code></td>
+<td>GitHub run history</td>
+</tr>
+<tr>
+<td>Publish run event / head</td>
+<td><code>push</code> to <code>main</code> at <code>1cb15b34e13c4f19707d026512d796e0baf88c5a</code></td>
+<td>GitHub run history</td>
+</tr>
+<tr>
+<td>Publish result</td>
+<td><strong>success</strong> — job <code>publish</code> completed <code>success</code> 2026-12-05T18:21:49Z–18:25:02Z</td>
+<td>GitHub run history (run <code>47553248345</code>)</td>
+</tr>
+<tr>
+<td>Run URL</td>
+<td><a href="https://github.com/nonagenticai/conveyor/actions/runs/47553248345">https://github.com/nonagenticai/conveyor/actions/runs/47553248345</a></td>
+<td>GitHub run history</td>
+</tr>
+</tbody>
+</table>
+<h2 id="published-study-url-check-result">Published study URL check result</h2>
+<p>Published URL: <code>https://conveyor.nonagentic.ai/design/docs/design/Program_Architecture_and_Benefits_Realization.html</code></p>
+<p>Recorded observation of 2026-12-22 (from #3370 Current state, measured 2026-12-22):</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HTTP fetch of the published study URL</td>
+<td><strong>HTTP 200</strong></td>
+</tr>
+<tr>
+<td>Live re-check by the closure harness (<code>CF-1594.1</code>, 2026-12-22)</td>
+<td><code>curl -fsS --max-time 20</code> → <strong>HTTP 200</strong>, and the page carries <code>Managing Successful Programmes (MSP)</code> and <code>measured 2026-12-21</code></td>
+</tr>
+<tr>
+<td>Page's measured figures</td>
+<td>measured 2026-12-21, from <code>docs/evidence/study-snapshot-2026-12-21/figures.json</code> (bundle <code>4d317d19c9</code>; snapshot <code>generated_at</code> 2026-12-21T08:18:20Z, <code>git_sha</code> <code>6f9428ac72bdeaf2eb153f92f6740631bf70af45</code>, migration 234 <code>authoring materialisation</code>, tenant <code>nonagentic</code>)</td>
+</tr>
+<tr>
+<td>Freshness check recorded 2026-12-22</td>
+<td><code>python3 scripts/ci/check-study-freshness.py --live</code> reports <strong>11 figure differences</strong> against <code>study-snapshot-2026-12-21</code> — the live-record drift tracked by <strong>#3350</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The page's measured figures (from the committed <code>study-snapshot-2026-12-21/figures.json</code> and the page §5 text):</p>
+<table>
+<thead>
+<tr>
+<th>Figure</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Projects</td>
+<td><strong>81</strong> (10 closed, 61 active, 2 paused, 7 draft, 1 archived)</td>
+</tr>
+<tr>
+<td>Documents</td>
+<td><strong>2,208</strong> (all published)</td>
+</tr>
+<tr>
+<td>Governed assets</td>
+<td><strong>311</strong></td>
+</tr>
+<tr>
+<td>Tranches</td>
+<td><strong>18</strong> (15 closed, 1 authorised, 2 planned)</td>
+</tr>
+<tr>
+<td>Tranche reviews</td>
+<td><strong>17</strong> (14 continue, 1 pause, 1 stop, 1 close)</td>
+</tr>
+<tr>
+<td>Architecture contracts</td>
+<td><strong>319</strong> (151 live, 167 superseded, 1 draft)</td>
+</tr>
+<tr>
+<td>Compliance reviews</td>
+<td><strong>174</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The page also carries the #1594 mapping content: §1 expands "Managing Successful Programmes (MSP)" at first use, and §5.2 maps the guide to the record. The merge carried the original #1594 measure in <code>docs/evidence/study-snapshot-2026-12-05/figures.json</code> (<code>measured_at</code> 2026-12-05T10:02:20.894523Z); the page has since been re-measured and republished on later merges (latest snapshot <code>study-snapshot-2026-12-21</code>).</p>
+<h2 id="status">Status</h2>
+<p><code>@verify=CF-1594.1</code> — met: the successful <code>design-pack-publish</code> run <code>47553248345</code> at merge <code>1cb15b34e13c4f19707d026512d796e0baf88c5a</code> is recorded, and the recorded 2026-12-22 URL check shows HTTP 200 serving the study page with its measured figures (the 11-figure live drift is #3350's, not a publish failure). The harness re-checks the documented URL live with a bounded <code>curl -fsS</code> (HTTP 200 and study-page content), and skips only under <code>OFFLINE=1</code> or without curl.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/closure-followup-1594.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-12 — Approval · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-12-approval.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-12--approval">AS-12 — Approval</h1>
+<p>Layer: application · Capability: <strong>C-04</strong> Work-package completion · Business service: <strong>BS-04</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>approvals.request</code>, <code>approvals.decide</code>, <code>approvals.list</code>, <code>approvals.escalate</code></td>
+<td>the approval gate lifecycle: request, decide, list and escalate</td>
+</tr>
+<tr>
+<td><code>approval_policies.get</code>, <code>approval_policies.list</code>, <code>approval_policies.set</code></td>
+<td>the tenant's per-action approval and self-approval policy</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As an <strong>accountable approver</strong>, I want <strong>a gate that names its action and computed target, refuses a self-decision and demands evidence for destructive actions, with the policy stored as tenant data</strong>, so that <strong>no destructive call proceeds without a distinct, evidenced decision</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Approval
+  # source: capability-model.md §5 (AS-12); action family approvals.*, approval_policies.*
+
+  @verify=svc-12.1
+  Scenario: a standalone gate authorises exactly the call it names
+    Given a destructive action and its input for a tenant
+    When approvals.request is invoked with kind action and the action name
+    Then the gate&#39;s target is computed by the action, not typed by the caller
+    And the call is refused with approval_not_approved while the gate is pending
+    And once distinct principals approve it the same call naming the gate passes
+
+  @verify=svc-12.2
+  Scenario: the requester cannot decide the gate that judges their own request
+    Given a gate requested by one principal
+    When that requester invokes approvals.decide with approve
+    Then the call is refused with a 409 conflict naming the requester rule
+    And a second principal in the same tenant decides it and the gate approves
+
+  @verify=svc-12.3
+  Scenario: a destructive gate refuses an evidence-less request unless a waiver is recorded
+    Given a destructive action with a registered approval policy
+    When approvals.request is invoked with no evidence and no waiver
+    Then the call is refused with a 422 gate_evidence_missing and no approval row is written
+    And a non-empty evidence_waiver_reason opens the gate and is stored as meta.evidence_waiver
+
+  @verify=svc-12.4
+  Scenario: approval policy is tenant data with a strict default and no stored self-approval allowance
+    Given a tenant that has set no approval policy for a destructive action
+    When ops.k8s_scale is invoked without an approved gate
+    Then the call is refused with a 403 approval_required
+    And approval_policies.set refuses self_approval allowed with a 422 invalid_value
+    And approval_policies.list returns only the calling tenant&#39;s rows</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-12.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration approval_standalone</code></td>
+</tr>
+<tr>
+<td><code>svc-12.2</code></td>
+<td><code>cargo test -p conveyor-actions --test integration approval_standalone</code></td>
+</tr>
+<tr>
+<td><code>svc-12.3</code></td>
+<td><code>cargo test -p conveyor-actions --test integration approval_evidence</code></td>
+</tr>
+<tr>
+<td><code>svc-12.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration approval_policies</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>approval and approval-policy rows are owned here; each gated action is composed at the invoke boundary with the gate id and its computed target, not a second decision store</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (a distinct, evidence-gated decision per destructive action) is fixed; policy rows and per-action defaults settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-04's approval half; AS-08, AS-10, AS-14 and AS-29 gates resolve through it</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>the two families (7 actions) are in <code>actions.json</code>; <code>approval_standalone</code>, <code>approval_evidence</code>, <code>approval_policies</code> and <code>approval_race</code> tests already exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one service, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing integration test modules</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-12.1</code></td>
+<td>target computed by the action; pending gate refused <code>approval_not_approved</code>; two distinct decisions approve the gate and the call passes</td>
+<td><code>cargo test -p conveyor-actions --test integration approval_standalone</code></td>
+</tr>
+<tr>
+<td><code>svc-12.2</code></td>
+<td>409 <code>conflict</code> naming the requester rule; second principal decides and the gate approves</td>
+<td><code>cargo test -p conveyor-actions --test integration approval_standalone</code></td>
+</tr>
+<tr>
+<td><code>svc-12.3</code></td>
+<td>422 <code>gate_evidence_missing</code>, zero approval rows, one <code>gate_refusal</code> row; waiver stored in <code>meta.evidence_waiver</code></td>
+<td><code>cargo test -p conveyor-actions --test integration approval_evidence</code></td>
+</tr>
+<tr>
+<td><code>svc-12.4</code></td>
+<td>403 <code>approval_required</code> by default; 422 <code>invalid_value</code> on <code>self_approval</code>; another tenant's policies invisible</td>
+<td><code>cargo test -p conveyor-actions --test integration approval_policies</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-2</strong> (typed actions only), <strong>INV-SVC-4</strong> (fail closed) and <strong>INV-SVC-7</strong> (the executor never approves its own work).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-12-approval.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

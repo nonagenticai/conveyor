@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Tranche 7 — the exit and the review that authorises tranche 8 (#755, slice 1) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/tranche-7.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="tranche-7--the-exit-and-the-review-that-authorises-tranche-8-755-slice-1">Tranche 7 — the exit and the review that authorises tranche 8 (#755, slice 1)</h1>
+<p>Recorded live on 2026-11-29. Lane <code>issue/755-tranche-reviews</code>; the review acts ran through the deployed pod (<code>CONVEYOR_GIT_SHA fc4a63b17</code>), the document through the same transport.</p>
+<h2 id="the-record-after-the-run">The record, after the run</h2>
+<table>
+<thead>
+<tr>
+<th>Tranche</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7</td>
+<td><strong>closed</strong></td>
+<td><code>review_at 2026-11-29T21:15:11Z</code>; authorised by the tranche-6 review <code>01a2289f-1f61-7221-b9ab-b7d239ce3a39</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>authorised</strong></td>
+<td><code>authorisation_review_id 01a22929-7e9d-79ec-b65f-dd69b6c681d5</code></td>
+</tr>
+</tbody>
+</table>
+<p>The review gate: approval <code>01a22929-7724-721f-943d-9b51ae89edbf</code> (<code>tranches.review</code>, approve, requester <code>01a1efd4…</code> ≠ approver <code>01a1e8a7…</code>), decided as a <strong>rule</strong> under the standing delegation <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code>. The published review document is <code>01a22929-cce0-7699-a27b-d386b2fce7a2</code> (<code>tranche-review</code>, project P0 <code>01a1dcb8…</code>, unit <code>tranche-7</code>), published <code>2026-11-29T21:15:35Z</code>. (The first compose cited the action's <code>id</code> — the tranche row — in its Decision line; it was unpublished and replaced by this corrected one.)</p>
+<h2 id="the-tranche-7-exit-this-review-consumed">The tranche-7 exit this review consumed</h2>
+<p>Snapshot <code>a131ccc25f7b068d064a9eb39bdc2cd213a1e739</code> (the #1020 lane's head), taken after the factory and the publisher:</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Receipt</th>
+<th>Checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S06c</td>
+<td>green</td>
+<td>18</td>
+</tr>
+<tr>
+<td>S15</td>
+<td>green</td>
+<td>16</td>
+</tr>
+<tr>
+<td>S16</td>
+<td>green</td>
+<td>18</td>
+</tr>
+</tbody>
+</table>
+<p><code>python3 scripts/check-tranche-exit.py --tranche 7 --snapshot &lt;post&gt;/data</code> exits 0: <em>every member is green and fresh</em>. The verifier's register at the same snapshot returns <strong>zero</strong> open member packages at any severity.</p>
+<h2 id="the-readiness-the-exit-rests-on">The readiness the exit rests on</h2>
+<p>Live since the #1020 P1 replay: four cadences at <code>tranche-7</code> (<code>01a22792-575f…</code>, <code>-643b…</code>, <code>-6752…</code>, <code>-6ae8…</code>), both PI documents published P0/unit <code>tranche-7</code> (<code>01a22792-7bb2…</code>, <code>01a22792-7f4e…</code>), the plan approval <code>01a22793-224b…</code> under delegation <code>01a1ff1f…</code>, and the lesson <code>01a22793-3b28…</code>.</p>
+<h2 id="notes">Notes</h2>
+<ul>
+<li>The factory's first pass close-refused S06c and S16 on <code>project-registers</code> and <code>project-wbs</code>; the publisher composed both and the <code>--repair</code> pass closed them — the documented resumable flow.</li>
+<li>The 1 MiB output cap this composition needs landed with #959 (merged as #1040); the #1020 branch merged main before its PR.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/tranche-7.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

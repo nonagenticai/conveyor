@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20/T0 — self-development tenant arming: decision sheet (conveyor#3181) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T20/self-development-arming-decisions.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20t0--self-development-tenant-arming-decision-sheet-conveyor3181">T20/T0 — self-development tenant arming: decision sheet (conveyor#3181)</h1>
+<p><strong>Status: OPEN — needs human decisions and operator credentials.</strong> This sheet prepares the evidence and the exact choices for issue #3181. It records <strong>no decision on the owner's behalf</strong>, changes no live tenant configuration and does <strong>not</strong> assert that the live <code>nonagentic</code> tenant is armed. Every row below whose owner decision is <code>Pending — owner</code> is an open question that only the owner (or the owner's designated SRO/approver) can decide.</p>
+<p>Static companion: <code>scripts/ci/tests/tenant_self_dev_arming.sh</code> (scenario selectors <code>ARMP1.1</code>–<code>ARMP4.2</code>, static plan checks <code>ARMPPLAN.1.1</code>–<code>ARMPPLAN.4.2</code>) checks statically only that this sheet exists, the decision register is complete (every required field is filled and no decision is fabricated), the evidence files exist, and the code/test paths named for the already-implemented gaps are present. It does <strong>not</strong> drive the live tenant and does not attest the ARMP scenarios: it emits static-only <code>ok: ARMPPLAN.*</code> lines and <code>pending-live:</code> lines and exits 3 because live arming is pending the owner decisions (D1–D4) and operator credentials. It cannot prove live tenant staffing, live policy rows or live grants; those remain pending the decisions and operator actions below.</p>
+<h2 id="evidence-read-only-dated">Evidence (read-only, dated)</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Measured value</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tenant</td>
+<td><code>nonagentic</code> (<code>01a1cf6d-23af-7e0e-8b07-89c8f06bafb4</code>)</td>
+<td>#3181 read-only survey 2026-12-21</td>
+</tr>
+<tr>
+<td><code>job_catalogue</code> / <code>job_release</code> / <code>job_binding</code></td>
+<td>36 / 14 / 7 — 3 active: <code>pm</code>, <code>kanban_coach</code>, <code>sre</code></td>
+<td><code>docs/evidence/walk-signed-in-state.md</code> (2026-12-22 counts); #3181 survey 2026-12-21</td>
+</tr>
+<tr>
+<td><code>position</code> / <code>raci_assignment</code></td>
+<td>1 / 0</td>
+<td>#3181 read-only survey 2026-12-21</td>
+</tr>
+<tr>
+<td><code>repository</code> / <code>project_repository</code></td>
+<td>2 / 0</td>
+<td>#3181 read-only survey 2026-12-21</td>
+</tr>
+<tr>
+<td><code>approval_policy</code> rows</td>
+<td>9 total; no <code>development_projects.review_gate</code>, <code>.merge_gate</code> or <code>.deploy_gate</code> rows</td>
+<td>#3181 read-only survey 2026-12-21</td>
+</tr>
+<tr>
+<td><code>tool_binding</code> on <code>github</code>/<code>coding</code></td>
+<td>6 enabled agent-targeted rows for <code>backend_engineer</code>, <code>qa_engineer</code>, <code>reviewer</code> (2026-12-22 update; supersedes the survey's <code>tool_binding on github 0</code>)</td>
+<td>#3181 comment 2026-12-22</td>
+</tr>
+<tr>
+<td>Tranches</td>
+<td>0–17 live: tranche 15 <code>authorised</code> with <code>review_missing</code>; tranches 16–17 <code>planned</code> with <code>review_missing</code>; <strong>no tranche 20 row</strong></td>
+<td><code>docs/plans/PROGRAMME-PROGRESS.md</code> §3</td>
+</tr>
+<tr>
+<td>Approver seat</td>
+<td><code>conveyor-approver</code> exists (human, distinct from implementer); decision path proved</td>
+<td><code>docs/evidence/proof-of-delivery.md</code></td>
+</tr>
+<tr>
+<td>Role bindings</td>
+<td><code>pm</code>, <code>kanban_coach</code>, <code>sre</code> active; <code>backend_engineer</code> binding retired; <code>reviewer</code> release has 0 bindings; <code>kata_facilitator</code> no release</td>
+<td><code>docs/evidence/role-bindings/bindings.json</code>, <code>summary.json</code>; #3181 survey</td>
+</tr>
+<tr>
+<td>Wiring roles</td>
+<td>role wiring live snapshot (<code>docs/evidence/agent-wiring/wiring-live.json</code>) recorded 2026-12-18</td>
+<td><code>docs/evidence/agent-wiring/wiring-live.json</code></td>
+</tr>
+</tbody>
+</table>
+<p>Evidence files this sheet reads (all checked by the static harness):</p>
+<ul>
+<li><code>docs/evidence/walk-signed-in-state.md</code></li>
+<li><code>docs/evidence/proof-of-delivery.md</code></li>
+<li><code>docs/evidence/role-bindings/summary.json</code></li>
+<li><code>docs/evidence/role-bindings/bindings.json</code></li>
+<li><code>docs/evidence/agent-wiring/wiring-live.json</code></li>
+<li><code>docs/plans/PROGRAMME-PROGRESS.md</code></li>
+<li><code>seed/organisation.json</code></li>
+<li><code>seed/programme.json</code></li>
+</ul>
+<h2 id="decision-register">Decision register</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Part</th>
+<th>Decision needed</th>
+<th>Owner decision</th>
+<th>Status</th>
+<th>Evidence / default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1</td>
+<td>P1 staffed job set</td>
+<td>Confirm the self-development role set — implementer, independent reviewer, release manager, PM, coach and kata — with seat holders/executors and which agent principal acts in each role; approve the resulting active job releases and bindings (with positions and RACI) through <code>conveyor-approver</code></td>
+<td>Pending — owner</td>
+<td>open — needs-human</td>
+<td>Existing active bindings are only <code>pm</code>, <code>kanban_coach</code>, <code>sre</code>; <code>reviewer</code> release has 0 bindings; <code>kata_facilitator</code> has no release; <code>backend_engineer</code> binding is retired (<code>docs/evidence/role-bindings/bindings.json</code>, #3181 survey). Default: implementer/reviewer/release-manager/kata named by the owner; no role is auto-staffed.</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>P2 gates and gate set</td>
+<td>Decide the three development approval policies (<code>development_projects.review_gate</code>, <code>.merge_gate</code>, <code>.deploy_gate</code>) — human approver, self-approval stays forbidden, <code>conveyor-approver</code> or a new dev-gate seat as decider — the explicit auto-merge policy (on/off), and the <code>nonagenticai/conveyor</code> protected paths and required check names for <code>dev.gate_set</code></td>
+<td>Pending — owner</td>
+<td>open — needs-human</td>
+<td><code>approval_policies.set</code> accepts <code>deploy_gate</code> and <code>dev.gate_set_get</code> and <code>dev.gate_set_set</code> persists protected paths, required checks and <code>auto_merge</code> (<code>crates/actions/src/development.rs</code>, #3326); no live development policy rows or gate set row are recorded (#3181 survey). Default: self-approval forbidden; auto-merge off until explicitly enabled; protected paths = workflow/CODEOWNERS paths; required checks named by the owner.</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>P3 repository and programme registration</td>
+<td>Choose the tranche that authorises self-development work and resolve its review state (there is no tranche 20 live row; tranche 15 is <code>authorised</code> with <code>review_missing</code>; tranches 16–17 are <code>planned</code> with <code>review_missing</code>), choose the project row to link <code>nonagenticai/conveyor</code>, and confirm the GitHub credential alias (<code>github.token</code> rather than <code>publish.token.2</code>) and <code>installation_ref</code></td>
+<td>Pending — owner</td>
+<td>open — needs-human</td>
+<td><code>repository</code> 2 / <code>project_repository</code> 0; repository <code>installation_ref</code> NULL and <code>credential_secret_id</code> points at <code>secret publish.token.2</code>; <code>repositories.create</code> and <code>repositories.link</code> and <code>development_projects.charter</code> exist (<code>crates/actions/src/documents/repositories.rs</code>); tranche resolution is enforced by <code>scripts/ci/issue_contract.py</code> (#3328). Default: owner names the authorised tranche and project row; no new tranche is invented here.</td>
+</tr>
+<tr>
+<td>D4</td>
+<td>P4 session and agent access</td>
+<td>Decide the principal kind for self-development sessions (agent-kind machine principal vs existing service principal) and approve the MCP channel grant expansion covering <code>job_releases.*</code>, <code>job_bindings.*</code>, <code>positions.*</code>, <code>raci.*</code>, <code>authority.*</code>, <code>repositories.*</code>, <code>development_projects.*</code>, <code>tools.*</code>, <code>tranches.*</code> and <code>approval_policies.*</code> (whole-set replacement through <code>channels.policy_set</code>)</td>
+<td>Pending — owner</td>
+<td>open — needs-human</td>
+<td>Machine principals are created only by operator CLI (<code>apps/server/src/main.rs:420-440</code>, <code>conveyor admin machine-principal ensure --kind agent</code>); <code>channels.policy_set</code> is operator-only; 6 <code>tool_binding</code> rows exist since 2026-12-22; machine-channel refusal names the missing grant or person-only floor (<code>crates/actions/src/invoke.rs</code>, #3329). Default: owner picks principal kind and the exact grant set.</td>
+</tr>
+</tbody>
+</table>
+<p>No decision row above is a decision: every <code>Owner decision</code> cell is <code>Pending — owner</code>, and the static harness refuses a row that silently invents one.</p>
+<h2 id="operator-credentials-and-actions-only-after-d1d4-are-decided">Operator credentials and actions (only after D1–D4 are decided)</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Requires</th>
+<th>Evidence / route</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Mint a licence bearer for the active <code>conveyor</code> licence and keep it in a secret file in the deployed pod</td>
+<td>operator credential</td>
+<td>#3181 survey; <code>docs/evidence/proof-of-delivery.md</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>conveyor admin machine-principal ensure --tenant nonagentic --token-file &lt;file&gt; --kind agent</code> in the deployed pod</td>
+<td>D4, operator</td>
+<td><code>apps/server/src/main.rs</code> admin command; <code>crates/api/tests/mcp_agent.rs</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Apply the review, merge and deploy approval policies (<code>development_projects.review_gate</code>, <code>.merge_gate</code>, <code>.deploy_gate</code>) and set <code>dev.gate_set</code> for <code>nonagenticai/conveyor</code></td>
+<td>D2, operator action through <code>conveyor admin action invoke</code> or the granted channel</td>
+<td><code>crates/actions/src/development.rs</code>, <code>crates/actions/tests/dev_gate_set.rs</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Update the repository credential alias/installation reference and link the repository to the chosen project (<code>repositories.update</code>, <code>repositories.link</code>)</td>
+<td>D3, operator</td>
+<td><code>crates/actions/src/documents/repositories.rs</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Authorise/review the chosen tranche (<code>tranches.review</code> / <code>tranches.authorise</code>) and refresh the programme snapshot</td>
+<td>D3, programme authority</td>
+<td>#3134; <code>docs/plans/PROGRAMME-PROGRESS.md</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Apply the complete MCP channel grant set through <code>channels.policy_set</code> and confirm the audit row</td>
+<td>D4, operator</td>
+<td><code>crates/actions/src/control/channels.rs</code>, <code>crates/auth/src/principal.rs</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Staff the job releases, bindings, positions and RACI rows through the registered actions with <code>conveyor-approver</code> decisions</td>
+<td>D1, approver</td>
+<td><code>crates/actions/src/organisation.rs</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="scenario-map-armp11armp42">Scenario map (ARMP1.1–ARMP4.2)</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Part</th>
+<th>Static evidence checked</th>
+<th>Code path / test</th>
+<th>Decision</th>
+<th>Live state</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ARMP1.1</td>
+<td>P1 staffed job set</td>
+<td>D1 row complete; <code>docs/evidence/role-bindings/bindings.json</code> shows pm/kanban_coach/sre active; <code>docs/evidence/walk-signed-in-state.md</code> 36/14/7 counts dated 2026-12-22; <code>crates/actions/tests/role_resolution.rs</code> exists</td>
+<td><code>crates/actions/src/organisation.rs</code> (<code>job_bindings.resolve</code>); <code>crates/actions/tests/role_resolution.rs</code> ROLERES.1–3</td>
+<td>D1</td>
+<td>pending — owner decision and operator staffing; not live-armed</td>
+</tr>
+<tr>
+<td>ARMP1.2</td>
+<td>P1 unstaffed-role refusal</td>
+<td>D1 row names the role set; code path refuses <code>role_binding_missing</code> with the role named</td>
+<td><code>crates/actions/src/organisation.rs</code> <code>role_binding_missing</code>; <code>crates/actions/tests/role_resolution.rs</code> ROLERES.2 fixture</td>
+<td>D1 (no staffing value needed to test the refusal)</td>
+<td>code path present and static-checked; Rust DB test deferred to compilation</td>
+</tr>
+<tr>
+<td>ARMP2.1</td>
+<td>P2 gates and approver seat</td>
+<td>D2 row names review/merge/deploy gates, self-approval forbidden and <code>conveyor-approver</code>; <code>docs/evidence/proof-of-delivery.md</code> names <code>conveyor-approver</code>; <code>dev_gate_set.rs</code> DGATE.1–DGATE.2 present</td>
+<td><code>crates/actions/src/development.rs</code> review/merge/deploy gates; <code>crates/actions/src/control/policies.rs</code> <code>self_approval</code>; <code>crates/actions/tests/dev_gate_set.rs</code></td>
+<td>D2</td>
+<td>pending — live policies not applied; code path present</td>
+</tr>
+<tr>
+<td>ARMP2.2</td>
+<td>P2 repository gate set</td>
+<td>D2 row names protected paths, required checks and auto-merge policy; <code>dev.gate_set_get</code> and <code>dev.gate_set_set</code> and migration exist; DGATE.3–DGATE.4 present</td>
+<td><code>crates/actions/src/development.rs</code> <code>dev.gate_set_get</code>, <code>dev.gate_set_set</code>, <code>dev_gate_set</code>; <code>migrations/0268_dev_gate_set.sql</code>; <code>crates/actions/tests/dev_gate_set.rs</code></td>
+<td>D2</td>
+<td>pending — live gate set not set; code path present</td>
+</tr>
+<tr>
+<td>ARMP3.1</td>
+<td>P3 repository registration and programme link</td>
+<td>D3 row names tranche, project row, credential alias and installation_ref; evidence shows repository 2 / project_repository 0</td>
+<td><code>crates/actions/src/documents/repositories.rs</code> <code>repositories.create</code>, <code>repositories.link</code>, <code>project_repository</code>; <code>crates/actions/src/development.rs</code> <code>development_projects.charter</code></td>
+<td>D3</td>
+<td>pending — live registration/link not applied; code path present</td>
+</tr>
+<tr>
+<td>ARMP3.2</td>
+<td>P3 authorised tranche check</td>
+<td>D3 row names the live tranche states (no tranche 20; 15 authorised review_missing; 16–17 planned review_missing); <code>docs/plans/PROGRAMME-PROGRESS.md</code> tranche table present</td>
+<td><code>scripts/ci/issue_contract.py</code> <code>_tranche_gaps</code>, <code>TRANCHE_ACCEPTED_STATES</code>; <code>scripts/ci/tests/issue_contract_tranche.sh</code> TRANCHE.1–3</td>
+<td>D3</td>
+<td>code path present; live tranche choice pending owner</td>
+</tr>
+<tr>
+<td>ARMP4.1</td>
+<td>P4 session principal and grant coverage</td>
+<td>D4 row names principal kind and required action families; <code>docs/evidence/agent-wiring/wiring-live.json</code> and 2026-12-22 tool_binding update present</td>
+<td><code>crates/actions/src/control/channels.rs</code> <code>channels.policy_set</code>; <code>apps/server/src/admin/machine_principal.rs</code>; <code>migrations/0038_s06d_connector_standard.sql</code> <code>channel_action_grant</code></td>
+<td>D4</td>
+<td>pending — principal not issued / grant not widened; code paths present</td>
+</tr>
+<tr>
+<td>ARMP4.2</td>
+<td>P4 missing-grant refusal</td>
+<td>D4 row names the missing-grant refusal behaviour; CHGRANT test present</td>
+<td><code>crates/actions/src/invoke.rs</code> <code>channel_action_not_granted</code>, <code>machine_channel_person_only</code>; <code>crates/actions/tests/machine_channel_refusal.rs</code> CHGRANT.1–CHGRANT.3 fixtures</td>
+<td>D4</td>
+<td>code path present and static-checked; Rust DB test deferred to compilation</td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-the-static-harness-checks--and-what-it-does-not">What the static harness checks — and what it does not</h2>
+<p><code>bash scripts/ci/tests/tenant_self_dev_arming.sh</code> (default: all scenario selectors; or one of <code>ARMP1.1</code>–<code>ARMP4.2</code>) runs static-only plan checks under distinct non-attesting ids <code>ARMPPLAN.1.1</code>–<code>ARMPPLAN.4.2</code>. It exits 1 when a static check fails (this decision sheet missing or altered to fabricate a decision, an evidence file missing, or a named code/test path or fixture tag absent from the tree), and exits 3 when the static checks pass but the live scenarios are unmeasured — the default outcome, because live arming is pending owner decisions D1–D4 and operator credentials. It never exits 0 today: live mode is not implemented. It does <strong>not</strong> emit <code>ok: ARMP1.1</code>–<code>ok: ARMP4.2</code> lines and does <strong>not</strong> attest the ARMP scenarios or claim that the tenant is armed: the live checks in issue #3181 remain pending until the owner records D1–D4 and the operator executes the actions above, after which the live verification (counts, action calls, approvals and grants) is run against the tenant.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/T20/self-development-arming-decisions.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture Design — T14 Estate toolkits (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/design-T14.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-design--t14-estate-toolkits-retrospective-2026-11-28">Architecture Design — T14 Estate toolkits (retrospective, 2026-11-28)</h1>
+<h2 id="context-and-boundary">Context and boundary</h2>
+<p>T14 sits inside T13's tool platform: the boundary is the broker. In scope: the toolkit rows for the estate services, their bindings, effect classes and credential profiles, the probe-and-call publication rule, the zero-use report and the outage unbind. Out of scope: the broker itself, tool authoring and BYO (T15), the toolkit UI, any second registry, and the scientific toolkit's own delivery (#560). The live closure review <code>01a21ca3</code> is the acceptance record for this boundary.</p>
+<h2 id="aggregates-tables-and-actions">Aggregates, tables and actions</h2>
+<p>The aggregates are <code>toolkit</code> (key, service, status, version, <code>auth_adapter</code>, <code>content_hash</code>), <code>tool</code> (toolkit, tool, effect, idempotency, status), <code>tool_binding</code> (toolkit to credential profile) and <code>tool_call</code> (run, tool, status, destination answer). The actions are <code>toolkits.publish</code>, <code>tools.probe</code>, <code>tools.call</code>, <code>tools.usage</code> and the coding jobs path; the metering screen reads the usage report. The live record carried eight toolkits, five published tools and 28 calls at closure.</p>
+<h2 id="decisions">Decisions</h2>
+<p>D1 broker-only: every call goes through <code>tools.call</code> and leaves one <code>tool_call</code> row; no direct path exists. D2 publication is proof: a toolkit is published only after a live probe (http 200) and one live call with a real destination answer. D3 scale discipline: <code>scientific_processor</code> is scaled up for its probe and call and scaled back, with receipts; the live absence of the row is open item 1, not a waiver. D4 zero-use is the exit input: the 30-day report names every published tool's call count. D5 outage: a failed probe disables the binding and a new call is refused 409 before any network call; in-flight runs finish. D6 credentials: sealed aliases and effect ceilings are owned by T13's dispatcher, never by the job.</p>
+<h2 id="acceptance">Acceptance</h2>
+<p>The SPEC_V2 §12 gate scored by <code>acceptance/programme/T14.toml</code>: probe and one live call per published toolkit (pass), <code>scientific_processor</code> scale (open item 1), zero-use report (pass), outage unbind and in-flight finish (pass). The live closure review records the same four clauses and the open item; the v4 rework re-closes on that record.</p>
+<h2 id="architecture-artefacts">Architecture artefacts</h2>
+<p>The seven A–D rows published from this pack: Stakeholder Map — T14 (Phase A); Driver/Goal/Objective Catalog — T14 (Phase A); Requirements Catalog — T14 (Phase A); Solution Concept Diagram — T14 (Phase A); Business Capability Map — T14 (Phase B); Data Entity/Data Component Catalog — T14 (Phase C); Technology Standards Catalog — T14 (Phase D). Each carries its document and the links declared in the pack; the index document is the Architecture Artefact Index — T14.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/v4/design-T14.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

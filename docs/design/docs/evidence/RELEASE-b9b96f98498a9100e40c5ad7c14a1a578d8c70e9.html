@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Release receipt — merge b9b96f98498a (PR #3449) · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/RELEASE-b9b96f98498a9100e40c5ad7c14a1a578d8c70e9.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="release-receipt--merge-b9b96f98498a-pr-3449">Release receipt — merge <code>b9b96f98498a</code> (PR #3449)</h1>
+<!-- receipt-revision: b9b96f98498a9100e40c5ad7c14a1a578d8c70e9 -->
+
+<!-- receipt-image: sha256:554abea0beb74c5bcb2cc744ce914001ffbe0a34db9104282cf3858a2e8b12bf -->
+
+<p>Measured 2026-12-25T03:34Z after merge 2026-12-25T02:57:09Z. Machine receipt: <code>docs/evidence/v4-release-receipt-b9b96f98.json</code> (<code>python3 scripts/release-receipt.py check --receipt docs/evidence/v4-release-receipt-b9b96f98.json --deployed b9b96f98498a9100e40c5ad7c14a1a578d8c70e9</code>).</p>
+<h2 id="deployed-identity-at-measurement">Deployed identity at measurement</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Merge commit</td>
+<td><code>b9b96f98498a9100e40c5ad7c14a1a578d8c70e9</code> (<code>origin/main</code> b9b96f98498a after PR #3449 MERGED)</td>
+</tr>
+<tr>
+<td>Image</td>
+<td><code>ghcr.io/nonagenticai/conveyor@sha256:554abea0beb74c5bcb2cc744ce914001ffbe0a34db9104282cf3858a2e8b12bf</code></td>
+</tr>
+<tr>
+<td>Deployed revision</td>
+<td><code>CONVEYOR_GIT_SHA=b9b96f98498a9100e40c5ad7c14a1a578d8c70e9</code> in the conveyor pod</td>
+</tr>
+<tr>
+<td>Migrations</td>
+<td>284 applied (<code>kubectl logs ... -c migrate</code>: "migrations applied and runtime grants re-applied", migrations: 284; highest 0289_produce_qc_result.sql)</td>
+</tr>
+<tr>
+<td>Pods</td>
+<td>conveyor 2/2 (<code>conveyor-84869c55bd-jfsss</code>, <code>-z4cdc</code>), conveyor-worker 1/1, conveyor-record-worker 1/1 all on the digest above</td>
+</tr>
+<tr>
+<td>GitOps</td>
+<td><code>gitops-production</code> commit 63bdfd878c auto-updated clusters/strato/services/conveyor to the digest; Flux rolled out both API pods and workers</td>
+</tr>
+</tbody>
+</table>
+<p>Note: after this measurement, main moved on (<code>eed4db4e81</code> #3637, <code>5c60e87679</code> #3617, <code>e1da7b1dc8</code> #3642) and the live service now runs e1da7 (image <code>sha256:319569461772db96d34e6d1fa41339ad005ff5992873f6e871f5af8969517f7f</code>), which contains this merge as an ancestor; the probes below were re-confirmed 2026-12-25T08:55Z.</p>
+<h2 id="probes-88-pass">Probes (8/8 PASS)</h2>
+<table>
+<thead>
+<tr>
+<th>Probe</th>
+<th>Status</th>
+<th>Observed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>api-health</td>
+<td>PASS</td>
+<td><code>/health</code> 200 <code>{"status":"ok"}</code></td>
+</tr>
+<tr>
+<td>ready</td>
+<td>PASS</td>
+<td><code>/health/ready</code> 200 database/action_registry/worker ok</td>
+</tr>
+<tr>
+<td>actions-list</td>
+<td>PASS</td>
+<td><code>/api/actions</code> 200 with the designated approver bearer; 1,412 role-filtered actions, <code>documents.ingest</code> present; served-spec lock 1,479 ops</td>
+</tr>
+<tr>
+<td>web-root</td>
+<td>PASS</td>
+<td><code>/</code> 200</td>
+</tr>
+<tr>
+<td>worker</td>
+<td>PASS</td>
+<td>conveyor 2/2, worker 1/1, record-worker 1/1 ready</td>
+</tr>
+<tr>
+<td>auth-realm</td>
+<td>PASS</td>
+<td><code>auth.nonagentic.ai/realms/portal</code> 200</td>
+</tr>
+<tr>
+<td>registry-count</td>
+<td>PASS</td>
+<td>1,412 role-filtered actions observed; 1,413 actions / 221 families registry invariant at b9b96</td>
+</tr>
+<tr>
+<td>evidence-ratchet</td>
+<td>PASS</td>
+<td>PR #3449 ci-public run 51700811121 policy job + evidence-ratchet step success at 4e9c811cbf (merge tree); main push run 51713154762 success (image, checks)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="post-deploy-verification-at-b9b96-measured-0334z">Post-deploy verification at b9b96 (measured 03:34Z)</h2>
+<ul>
+<li><code>architecture.profile_get</code> standard row count <strong>64</strong>, including the lane's new seeded types <code>terminology_register</code>, <code>project_plan</code>, <code>technology_portfolio</code>, <code>conceptual_data</code>, <code>principle_derivation</code> (migrations 0282/0285/0286 applied).</li>
+<li>Migrator log: <code>migrations applied and runtime grants re-applied</code>, <code>migrations: 284</code>.</li>
+<li><code>/health</code> 200 and <code>/health/ready</code> 200 (all three components ok); <code>conveyor-ctl doctor</code>: programme 'conveyor buildout' active.</li>
+<li>CI at merge: PR #3449 all 9 required contexts PASS; merge queue ci/walk/web success; main push run 51713154762 success (image job success).</li>
+</ul>
+<h2 id="post-merge-defect-found-design-pack-publish">Post-merge defect found (design-pack publish)</h2>
+<p>The push-triggered <code>design-pack-publish</code> run 51713154865 (and reruns 51717510980, 51720228978 on later main commits) failed in <code>scripts/ci/tests/db_not_seed_refactor.sh DBT.2</code>: the workflow checks out with <code>fetch-depth: 2</code>, so <code>git log --all --diff-filter=D</code> cannot see the historical deletion commit <code>5a7d02ddd5</code> of <code>scripts/build-programme-seed.py</code>; DBT.2 was introduced by this merge (it passed PR/merge CI with full history). <code>refs/heads/design-pack-live</code> stayed at the previous 1635d215ed71; a follow-up workflow fix is required. This is a workflow shallow-clone defect, not a pack content failure — <code>design-pack.sh --data</code> passed 530/530 locally at HEAD 4e9c811cbf.</p>
+<h2 id="rollback">Rollback</h2>
+<p>Measured 165 s (2 m 45 s) from image-automation suspend to restored-and-ready in the 2026-11-27 live drill (<code>docs/evidence/S14-rollback-2026-11-27.md</code>), inside the 15-minute ceiling; not re-exercised in this session.</p>
+<h2 id="verdict">Verdict</h2>
+<p><strong>Shipped</strong> for merge b9b96f98498a: deployed identity matched, 284 migrations applied, probes 8/8 pass. Design-pack live publication remains on the prior live ref pending the workflow fetch-depth hotfix.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/RELEASE-b9b96f98498a9100e40c5ad7c14a1a578d8c70e9.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

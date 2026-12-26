@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Inception Analysis — S03 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-authoring/inception-analysis/S03.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="inception-analysis--s03">Inception Analysis — S03</h1>
+<h2 id="current-state">Current state</h2>
+<p>S02 shipped <code>migrations/0001_platform.sql</code> (eleven tables), <code>begin_scoped</code>, the <code>conveyor_runtime</code> role and <code>domain::{TenantId, Id, Version}</code>. <code>crates/store</code> has pool, outbox, jobs, audit and idempotency but no domain query module; the served routes are health, <code>/api/me</code> and <code>/api/events</code>. S03 is the one migration and domain layer every later slice builds on: fourteen aggregates from <code>02-DATA-ARCHITECTURE §2.3/§2.4</code>, with the domain as total Rust functions and Postgres enforcing the same refusal. <code>crates/domain</code> depends only on serde, uuid, time and thiserror — no sqlx, tokio or axum.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<p><code>02-DATA-ARCHITECTURE §2.3/§2.4</code> supplies the fourteen table bodies verbatim; a deviation is a contract change. <code>agent@83b8de7</code> — <code>crates/agent-api/src/{lease,tenancy}.rs</code> and <code>0190_b8_worker_lease.sql</code> — supplies the conditional <code>UPDATE … RETURNING</code>, the paired-null CHECK and <code>begin_scoped</code>, not its resume targets or tenant header. <code>strata_rag@b9426c3</code> <code>store_providers.rs</code> supplies the <code>_tx</code> convention (<code>put_store_providers_tx</code>), not its schema. <code>fr@6f7c509</code> <code>100_card_phase_lease.sql</code> §3.4 supplies the closed-degradation argument ("a lease that grants itself when the arbiter is down is not a lease"), and the <code>card_*</code> satellites plus <code>30-rm-planka</code> §1's <code>pm_*</code> supply a concept list to keep, never a schema to port.</p>
+<h2 id="build-vs-reuse">Build vs reuse</h2>
+<p>Build <code>crates/domain</code>'s machines (<code>may_move</code>, <code>Run::transition</code>, <code>Approval::decide</code>/<code>expire</code>, <code>GovernedAsset::transition</code>) and <code>0002_domain.sql</code> with the fourteen tables, columns, FKs, partial uniques, indexes and forced RLS with fourteen policies; <code>crates/store</code> gets the matching <code>_tx</code> modules taking <code>TenantId</code> first. Build the <code>catalogue_entry.kind</code> vocabulary (eleven kinds) with the project-type matrix as one row (<code>kind='project_type'</code>, <code>meta.matrix</code>) — no separate matrix kind and no second row. Do not port <code>fr</code>'s accreted migration history (R10), do not add routes or actions (S04–S06 own them), and do not add the <code>workflow</code> table or <code>run.workflow_id</code> (dropped by S13's model). Cards carry no <code>state</code> column or accessor naming one; list kind is the place and <code>archived_at</code> is exclusion.</p>
+<h2 id="risks">Risks</h2>
+<ul>
+<li><strong>List-as-state second source</strong>: a cached <code>CardState</code> is fr's disagreement class reborn. First check: <code>information_schema.columns</code> for <code>card</code> with <code>column_name IN ('state','status')</code> returns zero rows.</li>
+<li><strong><code>position numeric</code> midpoint drift</strong>: repeated <code>(a+b)/2</code> runs out of precision, and Planka's <code>double precision</code> compaction job was never written. First check: a move writes <code>list_id, prev_list_id, list_changed_at, position</code> in one statement and appends with <code>max+1024</code>.</li>
+<li><strong><code>governed_asset</code> forked by kind</strong>: a kind needing a filtered field gets a nullable column, never a second table. First check: <code>superseded ⇒ superseded_by_id IS NOT NULL</code> is an immediate CHECK, with both pointers written by the one UPDATE.</li>
+<li><strong><code>revision</code> pruning</strong>: unbounded for assets, 50 for models, policy on <code>entity_type</code> — never a trigger. First check: <code>is_prunable("model")</code> true past 50 and false for <code>"requirement"</code> at any depth.</li>
+<li><strong>Partial index versus check-then-insert</strong>: the index is the guarantee. First check: 16 concurrent inserts yield one <code>Ok</code> and fifteen <code>ApprovalConflict</code>; <code>run_id IS NULL</code> escapes <code>uq_appr_pending</code> and needs <code>INSERT … WHERE NOT EXISTS</code>.</li>
+<li><strong>RLS</strong>: <code>ENABLE</code> alone lets the owner read everything. First check: as <code>conveyor_runtime</code> scoped to A, B's rows are absent from all fourteen tables and a forged <code>tenant_id=B</code> insert fails; owner sees 0 and superuser both.</li>
+<li><strong>Denormalised <code>card.board_id</code></strong>: it must equal <code>list.board_id</code>. First check: <code>move_card_tx</code>/<code>claim_card_tx</code> join <code>list</code> in the same statement.</li>
+</ul>
+<p>Sources: docs/plans/slices/S03-domain-schema.md</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-authoring/inception-analysis/S03.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

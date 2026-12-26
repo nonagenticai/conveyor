@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>R09 — The typed evidence ledger · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/blog/R09-typed-evidence.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="r09--the-typed-evidence-ledger">R09 — The typed evidence ledger</h1>
+<p>Unit: #1979. Programme rollup: #1940. Baseline: <code>main@78f0eb1ff11d13edd3cb672ec0c59980b05c2e47</code>, measured 2026-12-09. Depends on B04, B06, B07.</p>
+<h2 id="context">Context</h2>
+<p>R09 owns BLOG-SPEC §4 (citation discipline), §5 (evidence discipline) and §13 rows 5 and 15, together with the persistence half of §15 steps 2–4. It moves the dossier ledger from the content-addressed document B04's pilot ships to the five typed tables B04 designed — <code>blog_claim</code>, <code>blog_artefact</code>, <code>blog_open_question</code>, <code>blog_article_evidence</code> and <code>blog_review</code> — makes the rows authoritative, adds <code>blog.claims_query</code> for cross-article reads, and writes the evidence ledger at the review and publish gates. The document is demoted to the export/interchange form and, once the differential test proves the two readers agree, the document reader is deleted.</p>
+<h2 id="current-state">Current state</h2>
+<ul>
+<li><code>blog.dossier_merge</code> stores a content-addressed document and writes no rows (<code>crates/actions/src/blog/mod.rs:429-597</code>; <code>write_dossier</code> at <code>:271-325</code>). The issue body records it as "document only" (<code>crates/actions/src/blog/mod.rs:309-380</code>).</li>
+<li>The module header states the pilot has no <code>blog_*</code> table (<code>crates/actions/src/blog/mod.rs:10-15</code>); no <code>blog_*</code> table exists anywhere under <code>migrations/</code> (issue #1979 P5).</li>
+<li><code>blog.review_certify</code> writes no <code>blog_review</code> row: it records a rejection through <code>review.reject</code> and returns <code>{publication_state, accepted}</code> (<code>crates/actions/src/blog/mod.rs:1032-1098</code>, P6).</li>
+<li>No <code>blog_article_evidence</code> writer exists; publish preparation writes no evidence rows (issue #1979 P6).</li>
+<li>Migrations are sqlx-embedded and expand/contract: the leading number is the version, an applied file is never edited, and a changed checksum is <code>VersionMismatch</code> (<code>migrations/README.md:3-7</code>); expand adds tables, nullable or defaulted columns, indexes and constraints old rows satisfy, while renames and drops are a later contract migration (<code>migrations/README.md:9-23</code>).</li>
+<li>A new table moves one ledger: the expected <code>MIGRATOR</code> vector in <code>crates/store/src/migrate.rs</code> and <code>scripts/check-migration-ledger.py</code> must agree, and <code>scripts/grants-runtime.sql</code> is re-applied after every migrate, so a new table is invisible to <code>conveyor_runtime</code> until it runs (<code>migrations/README.md:39-41</code>, <code>:45-53</code>). <code>migrations/0156_review_item.sql</code> is the RLS-and-grant exemplar the issue cites (issue #1979 References).</li>
+<li><code>blog.start</code> caps <code>claim_batches</code> at three (<code>crates/actions/src/blog_start.rs:62</code> <code>CLAIM_BATCH_CAP = 3</code>); R07 lifts the cap and R09 must persist the merged rows that replace the fixed batch.</li>
+</ul>
+<h2 id="target-design">Target design</h2>
+<p>One expand migration adds the five tables exactly as B04 § Five typed tables (<code>docs/plans/blog/B04-dossier-data-model.md:75-132</code>):</p>
+<ul>
+<li><code>blog_claim</code>, <code>blog_artefact</code>, <code>blog_open_question</code>, <code>blog_article_evidence</code>, <code>blog_review</code>, each with <code>tenant_id uuid not null default app_current_tenant()</code>, <code>ENABLE</code> and <code>FORCE ROW LEVEL SECURITY</code>, and a dossier identity in its unique key. <code>dossier_id</code> is the <strong>content-addressed UUID</strong> (<code>Uuid::new_v5(NAMESPACE_URL, "conveyor:blog.dossier:{tenant}:{sha256}")</code>), with <code>dossier_slug</code> and <code>document_id</code> as separate lookup columns; the key on claim and open-question is <code>unique (tenant_id, dossier_id, stable_id)</code>, and evidence/review keep their article keys plus <code>dossier_sha256</code>. One helper, <code>dossier_identity(tenant, toml)</code>, derives the id and sha for every writer and reader.</li>
+<li>The migration is expand-only: new tables, their indexes and constraints, no drop or rename (<code>migrations/README.md:11-23</code>).</li>
+<li>Grants: <code>scripts/grants-runtime.sql</code> names the five tables; the migrator re-applies it, so no GRANT is issued from inside the migration (<code>migrations/README.md:39-41</code>).</li>
+</ul>
+<p>Ledger move, in one transaction:</p>
+<ul>
+<li><code>blog.dossier_merge</code> writes the document and the claim/artefact/open-question rows inside the same <code>PgConnection</code> transaction the handler already holds (<code>crates/actions/src/blog/mod.rs:440</code>), so a failure mid-write leaves neither.</li>
+<li>Row idempotency is the unique key, not a UUID: a repeat merge is <code>INSERT … ON CONFLICT DO NOTHING</code>, matching the document's content-addressed UUIDv5 idempotency (<code>blog/mod.rs:278-284</code>).</li>
+<li>Readers switch to rows: <code>blog.dossier_validate</code>, <code>blog.check</code> row 15, <code>blog.claim_map</code> and <code>blog.dossier_slice</code> read the rows; the TOML is export/interchange only.</li>
+<li>New <code>blog.claims_query</code> filters the ledger by <code>stable_id</code>, <code>source_id</code>, <code>article_slug</code>, <code>kind</code> (the artefact kind) and <code>since</code>, and returns each claim with its dossier and stable id, deterministically ordered.</li>
+<li><code>blog.review_certify</code> writes one <code>blog_review</code> row (checklist version, dossier sha, findings); a second identical certify is a no-op against <code>unique (tenant_id, article_slug, checklist_version, dossier_sha256)</code>.</li>
+<li>Publish preparation writes <code>blog_article_evidence</code> beat-to-claim rows only when a passing <code>blog_review</code> row exists, once; with no passing row, publish is refused and no row is written.</li>
+</ul>
+<p>After the differential test proves rows and document agree on the pilot dossiers, the document reader (<code>read_dossier</code> TOML path) is deleted from every ledger action: <code>dossier_validate</code>, <code>dossier_slice</code>, <code>blog.check</code> row 15 and <code>blog.claim_map</code> derive the identity from the bytes they are given and read rows; a missing row set is <code>dossier_not_merged</code>, and a sha mismatch is <code>dossier_sha_mismatch</code>, never a fallback. The split after the switch: the rows are authoritative for claims, artefacts and open questions; the immutable dossier bytes remain authoritative for <code>meta</code> (slug/title/series/RQs) and for the export document, because the evidence schema deliberately has no dossier table. That is one authority per fact, not two readers of the same fact.</p>
+<h2 id="critical-assessment">Critical assessment</h2>
+<ul>
+<li><strong>The tables do not exist and no migration ships them.</strong> B04 designed corpus mode but wrote no migration ("Corpus mode is designed, not migrated", <code>B04-dossier-data-model.md:216-217</code>); R09 is the migration, not a description of one.</li>
+<li><strong>Two writes in one transaction is the defect to keep out.</strong> Writing the document and then the rows in separate transactions is exactly what R09.4 forces: the action already owns one <code>tx</code>, so the rows and the document must share it or a mid-write failure leaves a half-ledger.</li>
+<li><strong>RLS is load-bearing, not decoration.</strong> Without <code>FORCE ROW LEVEL SECURITY</code> and the <code>app_current_tenant()</code> default, tenant B reads tenant A's rows; <code>0156</code> is the exemplar to copy, not a new pattern.</li>
+<li><strong>Idempotency moves from the id to the key.</strong> The document is idempotent because its id is <code>UUIDv5(tenant, sha256)</code>; rows have <code>gen_random_uuid()</code> primary keys, so the unique key plus <code>ON CONFLICT DO NOTHING</code> is the only thing stopping a repeat merge from doubling the ledger.</li>
+<li><strong>Deleting the document reader before the differential is a regression hidden as cleanup.</strong> The two readers must agree on the pilot dossiers first (R09.5); deleting early removes the evidence of divergence instead of the divergence.</li>
+<li><strong>Rejected:</strong> a second ledger, a hand-rolled import of the old document ledger (the issue's scope correction forbids "old-ledger import"), and a migration that drops the document column in the same release (that is a later contract migration).</li>
+</ul>
+<h2 id="tools-and-engine-changes">Tools and engine changes</h2>
+<table>
+<thead>
+<tr>
+<th>Artefact</th>
+<th>Kind</th>
+<th>Input → output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>migrations/0NNN_blog_evidence.sql</code></td>
+<td>expand migration (to create)</td>
+<td>five tables, tenant RLS, dossier unique keys, indexes</td>
+</tr>
+<tr>
+<td><code>scripts/grants-runtime.sql</code></td>
+<td>edit</td>
+<td>grant the five tables to <code>conveyor_runtime</code></td>
+</tr>
+<tr>
+<td><code>crates/actions/src/blog/mod.rs</code> <code>blog_dossier_merge</code></td>
+<td>edit</td>
+<td>rows + document in one <code>tx</code>; <code>ON CONFLICT DO NOTHING</code></td>
+</tr>
+<tr>
+<td><code>blog.claims_query</code></td>
+<td>builtin action (to create)</td>
+<td><code>{source_id, tenant}</code> → claims with dossier and stable id</td>
+</tr>
+<tr>
+<td><code>blog_review</code> writer in <code>blog.review_certify</code></td>
+<td>edit</td>
+<td>one row per <code>(article, checklist_version, dossier_sha256)</code></td>
+</tr>
+<tr>
+<td><code>blog_article_evidence</code> writer</td>
+<td>edit in publish preparation</td>
+<td>passing review → beat-to-claim rows once</td>
+</tr>
+<tr>
+<td><code>crates/store/tests/blog_evidence.rs</code></td>
+<td>test (to create)</td>
+<td>R09.1, R09.2</td>
+</tr>
+<tr>
+<td><code>crates/actions/tests/blog_evidence.rs</code></td>
+<td>test (extend)</td>
+<td>R09.4–R09.8</td>
+</tr>
+</tbody>
+</table>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: The evidence ledger is typed
+
+  @verify=R09.1
+  Scenario: The five tables carry tenant and dossier keys
+    Given the new migration
+    When it is applied
+    Then blog_claim, blog_artefact, blog_open_question, blog_article_evidence and blog_review exist
+    And each has tenant_id defaulting to app_current_tenant, forced RLS and a dossier identity in its unique key
+    Verify: crates/store/tests/blog_evidence.rs::five_tables_carry_tenant_and_dossier_keys — asserts the five tables, the app_current_tenant default, forced RLS and each unique key.
+
+  @verify=R09.2
+  Scenario: A cross-tenant read is refused
+    Given rows in tenant A
+    When tenant B reads them
+    Then zero rows return and an unscoped write is refused by RLS
+    Verify: crates/store/tests/blog_evidence.rs::cross_tenant_read_refused — reads as tenant B and asserts zero rows and a refused unscoped write.
+
+  @verify=R09.3
+  Scenario: The migration ledger moves together
+    Given the new migration file
+    When the ledger checks run
+    Then the embedded MIGRATOR vector and scripts/check-migration-ledger.py agree
+    And scripts/grants-runtime.sql names the five tables
+    Verify: python3 scripts/check-migration-ledger.py — compares the embedded MIGRATOR vector with the files and asserts the five table grants.
+
+  @verify=R09.4
+  Scenario: Merge writes rows and document together
+    Given a typed research reference
+    When blog.dossier_merge runs and is then forced to fail mid-write
+    Then either both the document and the claim/artefact/open-question rows commit or neither is left
+    Verify: crates/actions/tests/blog_evidence.rs::merge_rows_and_document_atomic — forces a mid-write failure and asserts neither the document nor the rows remain.
+
+  @verify=R09.5
+  Scenario: The row and document readers agree
+    Given the pilot dossiers
+    When both readers run
+    Then blog.dossier_validate, row 15 of blog.check, blog.claim_map and blog.dossier_slice return identical findings from rows and from the document
+    Verify: crates/actions/tests/blog_evidence.rs::row_and_document_readers_agree — asserts identical findings from the rows and from the document.
+
+  @verify=R09.6
+  Scenario: Cross-article claim query
+    Given two dossiers citing the same source
+    When blog.claims_query filters by source_id
+    Then both claims return with their dossier and stable ids
+    Verify: crates/actions/tests/blog_evidence.rs::claims_query_by_source — asserts both claims, each with its dossier and stable id.
+
+  @verify=R09.7
+  Scenario: Certify writes the review row
+    Given a passing certify
+    When it is recorded
+    Then one blog_review row carries the checklist version, dossier sha and findings
+    And a second identical certify writes no duplicate
+    Verify: crates/actions/tests/blog_evidence.rs::certify_writes_one_review_row — asserts one row, then a second identical certify leaves the count at one.
+
+  @verify=R09.8
+  Scenario: Evidence is written only for a certified article
+    Given a publish preparation with no passing review row
+    When publish is prepared
+    Then no blog_article_evidence row is written and publish is refused
+    And with a passing row the beat-to-claim rows are written once
+    Verify: crates/actions/tests/blog_evidence.rs::evidence_written_only_after_pass — asserts no row and a refusal without a passing review, and one set of rows with it.</code></pre>
+<p>Verify R09.1: <code>crates/store/tests/blog_evidence.rs::five_tables_carry_tenant_and_dossier_keys</code> (to create) Verify R09.2: <code>crates/store/tests/blog_evidence.rs::cross_tenant_read_refused</code> (to create) Verify R09.3: <code>python3 scripts/check-migration-ledger.py</code> Verify R09.4: <code>crates/actions/tests/blog_evidence.rs::merge_rows_and_document_atomic</code> (to create) Verify R09.5: <code>crates/actions/tests/blog_evidence.rs::row_and_document_readers_agree</code> (to create) Verify R09.6: <code>crates/actions/tests/blog_evidence.rs::claims_query_by_source</code> (to create) Verify R09.7: <code>crates/actions/tests/blog_evidence.rs::certify_writes_one_review_row</code> (to create) Verify R09.8: <code>crates/actions/tests/blog_evidence.rs::evidence_written_only_after_pass</code> (to create)</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Edge</th>
+<th>Type</th>
+<th>What R09 needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B04</td>
+<td>hard</td>
+<td>the five table schemas, the stable-id rule and the dossier identity (<code>B04-dossier-data-model.md:75-132,143-169</code>)</td>
+</tr>
+<tr>
+<td>B06</td>
+<td>hard</td>
+<td><code>blog_review</code> is written at the review gate; the checklist version and findings shape</td>
+</tr>
+<tr>
+<td>B07</td>
+<td>hard</td>
+<td>the publish gate that writes <code>blog_article_evidence</code> only after a passing review</td>
+</tr>
+<tr>
+<td>R07</td>
+<td>upstream</td>
+<td>the merged rows R09 persists are the per-claim research output</td>
+</tr>
+<tr>
+<td>R08</td>
+<td>upstream</td>
+<td>the convergence and certify that produce the <code>blog_review</code> verdict</td>
+</tr>
+<tr>
+<td>#1979</td>
+<td>unit</td>
+<td>this plan is a slice of the phase-3 delivery unit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>Token counting, chunking and a token-budgeted slicer (B08).</li>
+<li>Importing the old document ledger (the issue's scope correction forbids it).</li>
+<li>Widening document content types or the 1 MiB output cap (B08).</li>
+<li>The per-claim research and per-sentence review actions (R07, R08).</li>
+<li>Cross-tenant evidence reuse and publication (B07).</li>
+<li>Forking the site checker; a divergent rule is a Rust defect (B04).</li>
+</ul>
+<h2 id="open-questions">Open questions</h2>
+<ol type="1">
+<li><strong>Backfill vs re-merge.</strong> Does the migration backfill the pilot dossiers from their documents, or does the pilot corpus re-merge from source evidence? The issue forbids an old-ledger import, which points to re-merge; the pilot rows then appear only after a fresh <code>blog.dossier_merge</code>.</li>
+<li><strong><code>blog_review</code> grain.</strong> One row per certify run, or one row per checklist item in <code>findings</code> jsonb? Metrics read the per-run jsonb today; a per-item row would change the unique key.</li>
+<li><strong><code>app_current_tenant()</code> existence.</strong> The scenarios name an <code>app_current_tenant</code> default; <code>0156</code> is the exemplar to confirm whether that exact function exists or the estate uses a different name.</li>
+<li><strong><code>blog.claims_query</code> scope.</strong> Is the cross-article read tenant-scoped only, or does publication need a tenant-crossing read? The scenario is tenant-scoped.</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/blog/R09-typed-evidence.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

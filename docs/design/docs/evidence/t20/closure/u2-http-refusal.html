@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 U2 — 409 authorityescalationdenied proved through HTTP (T20P1.3) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t20/closure/u2-http-refusal.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20-u2--409-authority_escalation_denied-proved-through-http-t20p13">T20 U2 — <code>409 authority_escalation_denied</code> proved through HTTP (T20P1.3)</h1>
+<ul>
+<li>Captured at delivery head <code>2aaaf2dd37a1053a04ed87af047cb2b6f2887920</code> against the built app on a fresh Postgres 19 database (<code>127.0.0.1:55482</code>), <code>serve</code> on <code>127.0.0.1:8938</code> (dev auth).</li>
+<li>Request: HTTP <code>POST /api/actions/authority.grant/invocations</code> with bearer <code>dev:alice</code>, input <code>{"position_id":"&lt;seat bound to a delivery-family job&gt;","action":"projects.close","decision_class":"write","allowed":true}</code>.</li>
+<li>Response: <strong>HTTP 409</strong>, <code>type: "authority_escalation_denied"</code>, <code>detail: "SPEC_V2 §4.7: the seat's job meta-role \"delivery\" is not granted projects.close; a position grant may withhold, never add"</code>, request id <code>01a2972a-efb9-70c2-8fb0-d9ce65578a8c</code>.</li>
+<li>Follow-up read: <code>authority.list</code> for that seat returned <code>[]</code> — the refused grant wrote no row.</li>
+<li>Full request/response sequence: <code>docs/evidence/t20/closure/u2-http-refusal.json</code> and <code>.json.txt</code>.</li>
+<li>The setup actions (industries.create, departments.create, job_catalogue.create with family <code>delivery</code>, positions.create bound to the job) are recorded in the same file.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t20/closure/u2-http-refusal.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
