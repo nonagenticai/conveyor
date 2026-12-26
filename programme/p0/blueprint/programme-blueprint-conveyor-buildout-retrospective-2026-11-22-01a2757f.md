@@ -8,6 +8,9 @@ category: "blueprint"
 published_at: "2026-12-14T17:05:56.707115+00:00"
 ---
 
+> **A2 reconciliation (2026-12-26).** Current record (reconciled 2026-12-26): 83 projects, 18 tranches, 13 benefit profiles. The figures below describe the 2026-11-22 retrospective snapshot (48 projects, 14 tranches, 7 benefit profiles) — the superseded historical baseline, not current; the definition seed carries 75 projects, 17 tranches and 12 benefit profiles.
+
+
 # Programme blueprint — conveyor buildout
 
 ## Aggregates and services
@@ -45,9 +48,9 @@ _Source: none recorded._
 
 ## Deployment estate
 
-The heading combines two registers: 48 projects from the programme record and 22 jobs from the organisation record, 70 rows in all. Of the projects, 26 are closed, 21 active and 1 archived; every project row is of type it. Of the jobs, 5 are active and 17 draft.
+The heading combines two registers from the 2026-11-22 snapshot (historical baseline): 48 projects from the programme record and 22 jobs from the organisation record, 70 rows in all. The current record holds 83 projects and 18 tranches. Of the projects, 26 are closed, 21 active and 1 archived; every project row is of type it. Of the jobs, 5 are active and 17 draft.
 
-The first table renders the 48 project rows.
+The first table renders the 48 project rows of the historical 2026-11-22 snapshot (the current record holds 83 projects).
 
 | Key | Name | Type | Status | Boards | Cards | Repository | ID |
 |---|---|---|---|---|---|---|---|
@@ -131,7 +134,7 @@ _Source: programme.json#/projects, organisation.json#/jobs_
 
 ## The to-be the projects deliver
 
-The record holds 48 project rows, all of type it: 26 closed, 21 active and 1 archived. No row carries a phase code. The table renders every row with the description held in the record.
+The 2026-11-22 snapshot (historical baseline) holds 48 project rows, all of type it: 26 closed, 21 active and 1 archived. The current record holds 83 projects, 18 tranches and 13 benefit profiles. No row carries a phase code. The table renders every row with the description held in the record.
 
 | Key | Name | Status | Boards | Cards | Description | ID |
 |---|---|---|---|---|---|---|

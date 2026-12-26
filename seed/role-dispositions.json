@@ -6,31 +6,79 @@
     "role": "sre",
     "agent_key": "sre",
     "toolkit": "ops",
-    "tools": ["pods", "deployments", "events", "logs", "flux_status"],
+    "tools": [
+      "pods",
+      "deployments",
+      "events",
+      "logs",
+      "flux_status"
+    ],
     "effect_ceiling": "read"
   },
   "bound_roles": {
-    "pm": ["cap.project_management.select_type"],
-    "kanban_coach": ["cap.kanban_coach.handle_error.v2"],
-    "sre": ["sre"],
-    "project_manager": ["project_manager"],
-    "product_owner": ["product_owner"],
-    "architect": ["architect"],
-    "backend_engineer": ["backend_engineer"],
-    "qa_engineer": ["qa_engineer"],
-    "reviewer": ["reviewer"],
-    "programme_manager": ["programme_manager"],
-    "kata_facilitator": ["kata_facilitator"],
-    "business_analyst": ["business_analyst"],
-    "solution_architect": ["solution_architect"],
-    "benefits_manager": ["benefits_manager"],
-    "risk_manager": ["risk_manager"],
-    "quality_manager": ["quality_manager"],
-    "strategic_architect": ["strategic_architect"],
-    "enterprise_architect": ["enterprise_architect"],
-    "programme_architect": ["programme_architect"],
-    "domain_architect": ["domain_architect"],
-    "system_architect": ["system_architect"]
+    "pm": [
+      "cap.project_management.select_type"
+    ],
+    "kanban_coach": [
+      "cap.kanban_coach.handle_error.v2"
+    ],
+    "sre": [
+      "sre"
+    ],
+    "project_manager": [
+      "project_manager"
+    ],
+    "product_owner": [
+      "product_owner"
+    ],
+    "architect": [
+      "architect"
+    ],
+    "backend_engineer": [
+      "backend_engineer"
+    ],
+    "qa_engineer": [
+      "qa_engineer"
+    ],
+    "reviewer": [
+      "reviewer"
+    ],
+    "programme_manager": [
+      "programme_manager"
+    ],
+    "kata_facilitator": [
+      "kata_facilitator"
+    ],
+    "business_analyst": [
+      "business_analyst"
+    ],
+    "solution_architect": [
+      "solution_architect"
+    ],
+    "benefits_manager": [
+      "benefits_manager"
+    ],
+    "risk_manager": [
+      "risk_manager"
+    ],
+    "quality_manager": [
+      "quality_manager"
+    ],
+    "strategic_architect": [
+      "strategic_architect"
+    ],
+    "enterprise_architect": [
+      "enterprise_architect"
+    ],
+    "programme_architect": [
+      "programme_architect"
+    ],
+    "domain_architect": [
+      "domain_architect"
+    ],
+    "system_architect": [
+      "system_architect"
+    ]
   },
   "roles": {
     "pm": {
@@ -158,6 +206,82 @@
       "reason": "catalogue identity; no published executor process; no binding is invented"
     },
     "technical_writer": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "research_lead": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "research_governance_owner": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "legal_governance_owner": {
+      "disposition": "governance-only",
+      "reason": "decision forum; the legal-governance seat (vacant by default, R1 of the research capability, conveyor#3423); no executor"
+    },
+    "information_specialist": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "screening_reviewer": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "systematic_reviewer": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "data_extractor": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "appraiser": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "methodologist": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "statistician": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "synthesis_author": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "legal_analyst": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "terminology_curator": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "report_author": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "publication_manager": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "health_economist": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "biostatistician": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "hta_analyst": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "guideline_methodologist": {
       "disposition": "standby",
       "reason": "catalogue identity; no published executor process; no binding is invented"
     },

@@ -2701,6 +2701,7 @@ dependencies = [
  "conveyor-proof-core",
  "conveyor-render",
  "conveyor-runner",
+ "conveyor-scientific",
  "conveyor-sheets",
  "conveyor-spec-ir",
  "conveyor-store",

@@ -135,6 +135,24 @@ pub enum SeedError {
     /// The organisation spine refused a seed row.
     #[error(transparent)]
     Organisation(#[from] crate::organisation::OrganisationStoreError),
+    /// The position graph refused a seeded seat or authority row.
+    #[error(transparent)]
+    Position(#[from] crate::positions::PositionStoreError),
+    /// The research profile store refused a seeded profile row (R7, conveyor#3423).
+    #[error(transparent)]
+    ResearchProfile(#[from] crate::research_profile::ResearchProfileStoreError),
+    /// The research protocol store refused a seeded starter protocol row (R12, conveyor#3423).
+    #[error(transparent)]
+    ResearchProtocol(#[from] crate::research_protocol::ResearchProtocolStoreError),
+    /// The research pack store refused an installed capability-pack row (R13-A, conveyor#3423).
+    #[error(transparent)]
+    ResearchPack(#[from] crate::research_pack::ResearchPackStoreError),
+    /// The project store refused a seeded starter research project (R12, conveyor#3423).
+    #[error(transparent)]
+    Project(#[from] crate::project::ProjectStoreError),
+    /// The research consumer activation refused the consumer or its profile (R12, conveyor#3423).
+    #[error("research activation: {0}")]
+    ResearchConsumer(String),
     /// A seeded department's industry or parent did not resolve.
     #[error(transparent)]
     ActionParent(#[from] crate::actions::ActionParentError),
@@ -1658,7 +1676,7 @@ async fn seed_game_world(pool: &PgPool) -> Result<(), SeedError> {
              VALUES ($1::uuid, $2, $3,
                      '0195f4e3-0000-7000-8000-000000000001'::uuid, 'game', $4, 'active',
                      '{}'::jsonb, '{}'::jsonb, 1)
-             ON CONFLICT (tenant_id, job_key) DO NOTHING",
+             ON CONFLICT (tenant_id, industry_id, job_key) DO NOTHING",
         )
         .bind(job_id.clone())
         .bind(tenant_id)

@@ -71,6 +71,12 @@ grep -q 'bash scripts/ci/tests/lane_truth.sh' .github/workflows/ci-public.yml \
   || { echo "FAIL: ci-public.yml does not run the lane_truth fixtures in a CI step"; fail=1; }
 grep -q 'check_fixture lane_truth scripts/ci/tests/lane_truth.sh' scripts/ci/early-gate.sh \
   || { echo "FAIL: early-gate.sh does not run the lane_truth fixtures"; fail=1; }
+# The A2 architecture trace matrix and deliverables checker must have a fixed CI step (the
+# always-on policy job, so a docs-only change still runs it) and the commit-time fixture route.
+grep -q 'bash scripts/ci/tests/architecture_trace_matrix.sh all' .github/workflows/ci-public.yml \
+  || { echo "FAIL: ci-public.yml does not run architecture_trace_matrix.sh in a CI step"; fail=1; }
+grep -q 'job_fixture architecture_trace scripts/ci/tests/architecture_trace_matrix.sh' scripts/ci/early-gate.sh \
+  || { echo "FAIL: early-gate.sh does not run the architecture_trace fixture"; fail=1; }
 
 [ "$fail" -eq 0 ] || exit 1
 

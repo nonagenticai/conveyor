@@ -142,6 +142,60 @@ mod record_snapshot;
 mod refinement;
 #[path = "register_links.rs"]
 mod register_links;
+#[path = "research_activation.rs"]
+mod research_activation;
+#[path = "research_analysis.rs"]
+mod research_analysis;
+#[path = "research_compat.rs"]
+mod research_compat;
+#[path = "research_consumers.rs"]
+mod research_consumers;
+#[path = "research_evidence.rs"]
+mod research_evidence;
+#[path = "research_governance.rs"]
+mod research_governance;
+#[path = "research_hash_profile.rs"]
+mod research_hash_profile;
+#[path = "research_legal.rs"]
+mod research_legal;
+#[path = "research_object.rs"]
+mod research_object;
+#[path = "research_orchestration.rs"]
+mod research_orchestration;
+#[path = "research_org_template.rs"]
+mod research_org_template;
+#[path = "research_output.rs"]
+mod research_output;
+#[path = "research_pack.rs"]
+mod research_pack;
+#[path = "research_profile.rs"]
+mod research_profile;
+#[path = "research_profiles.rs"]
+mod research_profiles;
+#[path = "research_protocol.rs"]
+mod research_protocol;
+#[path = "research_r16_kernel.rs"]
+mod research_r16_kernel;
+#[path = "research_r16_seed.rs"]
+mod research_r16_seed;
+#[path = "research_r17_manifests.rs"]
+mod research_r17_manifests;
+#[path = "research_r17_org.rs"]
+mod research_r17_org;
+#[path = "research_r17_profiles.rs"]
+mod research_r17_profiles;
+#[path = "research_r19.rs"]
+mod research_r19;
+#[path = "research_rights.rs"]
+mod research_rights;
+#[path = "research_screening.rs"]
+mod research_screening;
+#[path = "research_search.rs"]
+mod research_search;
+#[path = "research_surveillance.rs"]
+mod research_surveillance;
+#[path = "research_tools.rs"]
+mod research_tools;
 #[path = "retire_plan_seed.rs"]
 mod retire_plan_seed;
 #[path = "retro.rs"]

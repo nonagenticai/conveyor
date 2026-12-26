@@ -8,6 +8,9 @@ category: "mandate"
 published_at: "2026-12-14T17:30:54.671921+00:00"
 ---
 
+> **A2 reconciliation (2026-12-26).** Current record (reconciled 2026-12-26): 83 projects, 18 tranches, 13 benefit profiles. The figures below describe the 2026-11-22 retrospective snapshot (48 projects, 14 tranches, 7 benefit profiles) — the superseded historical baseline, not current; the definition seed carries 75 projects, 17 tranches and 12 benefit profiles.
+
+
 # Mandate — conveyor buildout
 
 The programme-level mandate for conveyor buildout, derived from the live programme and MSP record. In the tables, an em dash (—) marks a field the record does not carry.
