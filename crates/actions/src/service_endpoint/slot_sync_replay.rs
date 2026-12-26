@@ -349,6 +349,7 @@ async fn slot_sync_replay(
             "replayed_by": ctx.actor_id,
             "folded": result.folded,
             "folded_into": result.target_id,
+            "target_id": result.target_id,
             "replay_epoch": result.replay_epoch,
         });
         let event = store::NewEvent {
