@@ -255,6 +255,7 @@ pub(super) fn spawn(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
             runtime::write_route(Route {
                 level: current.level,
                 room: None,
+                scope: current.scope,
                 dest: current.dest,
             });
         });
