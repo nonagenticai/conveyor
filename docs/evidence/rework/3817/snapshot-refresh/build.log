@@ -1,0 +1,32 @@
+# Snapshot refresh build log — issue #3817
+
+pin written: docs/evidence/design-pack-snapshot-pin.json
+  bundle_commit 063767246987903d73630c34479132585f5d4c1e
+  bundle_manifest_sha256 23d6a6a4c5d499cdcc192d71e1a47da917b40fcb55ff7ec80d91bb12e2096073
+  generated_at 2026-12-26T08:06:21.627925+00:00
+  outputs 2258
+  issue #3817
+
+CI design-pack flow replicated:
+  bash scripts/ci/fetch-design-pack.sh
+  PACK_DATA_PIN=1 bash scripts/ci/install-design-pack-pin.sh
+  bash scripts/ci/build-design-pack.sh --no-fetch
+
+bundle manifest installed (docs/design/data/manifest.json before source rebuild):
+  sha256 23d6a6a4c5d499cdcc192d71e1a47da917b40fcb55ff7ec80d91bb12e2096073
+  installed 19 data files and 2259 docs pages
+
+source-derived build output manifest (after build-design-pack.sh --no-fetch):
+  sha256 c473d5201fae7bbe6e50b91f70a56efea46b01344477ca458b101b118dced7d1
+  git_sha 9657884d89bd6a1acd5ec9a572afd4d056f942e8
+  generated_at 2026-12-26T08:06:21.627925+00:00
+  migration 289 produce qc result
+  tenant nonagentic
+  manifest entries 2290
+
+installed counts after build: docs 2258 output pages; assets 317; contracts 326; projects 84
+source projections canonical sha256:
+  programme.json 96d2757f97746a281062e3cce1915e98afd638730f81d86e1ae9243c8b117c0c
+  msp.json a9767153d218fe5b56f4cbdd0a82ab0f96e20fa4d71e064d2607dbf184d102b1
+  architecture.json a4ac14ff035f8ac5b3b51cdac76d27e784a1e6d12cc5dd09808fc98c6bed729b
+  artefacts.json 76a703e70412278bd63b6532cb53e1d4cb7f203e320f8e7152c429dfbe19e709
