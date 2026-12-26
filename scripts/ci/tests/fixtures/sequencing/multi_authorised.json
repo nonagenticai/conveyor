@@ -1,0 +1,47 @@
+{
+  "tranches": [
+    {
+      "id": "tr0",
+      "number": 0,
+      "state": "closed",
+      "authorised_at": "2026-11-18T00:00:00+00:00",
+      "authorisation_review_id": "rev0",
+      "entry_criteria": "x",
+      "exit_criteria": "y"
+    },
+    {
+      "id": "tr15",
+      "number": 15,
+      "state": "authorised",
+      "authorised_at": "2026-12-15T00:00:00+00:00",
+      "authorisation_review_id": "rev0",
+      "entry_criteria": "x",
+      "exit_criteria": "y"
+    },
+    {
+      "id": "tr17",
+      "number": 17,
+      "state": "authorised",
+      "authorised_at": "2026-12-21T00:00:00+00:00",
+      "authorisation_review_id": "rev0",
+      "entry_criteria": "x",
+      "exit_criteria": "y"
+    }
+  ],
+  "tranche_reviews": [
+    {
+      "id": "rev0",
+      "tranche_id": "tr0",
+      "decision": "continue",
+      "reviewed_at": "2026-11-18T00:00:00+00:00",
+      "evidence": {
+        "baselines": {},
+        "benefit_status": {},
+        "risk_register": {}
+      }
+    }
+  ],
+  "projects": [],
+  "wbs_nodes": [],
+  "project_baselines": []
+}
