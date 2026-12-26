@@ -31,8 +31,8 @@ THE RULES
   a passing receipt for every `@verify` scenario at that merge SHA.
 - Project board: one GitHub Project projection per conveyor project — its work packages, delivery
   PRs, anchor and nested task issues only.
-- Forward-only: a PR created before `EFFECTIVE_SINCE` (2026-12-27) or flagged `legacy` is
-  reported `status: legacy` with no target-model gap.
+- Forward-only: a PR created before the UTC boundary `2026-12-27T00:00:00Z` (`EFFECTIVE_SINCE`)
+  or flagged `legacy` is reported `status: legacy` with no target-model gap.
 
 CLI:
     work_package_lineage.py --record PATH --pr FILE [--issues FILE] [--prs FILE]
@@ -50,6 +50,7 @@ import json
 import re
 import sys
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -60,6 +61,8 @@ SCHEMA = "work-package-lineage/v1"
 BOARD_SCHEMA = "work-package-board/v1"
 ACCEPTANCE_SCHEMA = "work-package-acceptance/v1"
 EFFECTIVE_SINCE = "2026-12-27"
+EFFECTIVE_SINCE_TS = "2026-12-27T00:00:00Z"
+EFFECTIVE_SINCE_DT = datetime(2026, 12, 27, tzinfo=timezone.utc)
 WP_LABEL_PREFIX = "wp:"
 PROJECT_LABEL_PREFIX = "project:"
 ACTIVE_TRANCHE_STATES = frozenset({"authorised", "in_review"})
@@ -958,15 +961,48 @@ def sequencing_gaps(record: dict[str, Any], resolved: dict[str, Any]) -> list[Ga
     return gaps
 
 
-def _wp_id_of_pr(pr: dict[str, Any]) -> str | None:
-    """Best-effort work-package identity of a PR for multiplicity and board projection."""
-    ids = _wp_ids_from_labels(_labels(pr))
-    if ids:
-        return ids[0]
-    raw = _row_value(
+def _wp_ids_of_pr(pr: dict[str, Any]) -> list[str]:
+    """Every work-package UUID a PR declares through wp: labels or its Programme row."""
+    ids: list[str] = []
+    for raw in _wp_ids_from_labels(_labels(pr)):
+        value = _uuid_in(raw) or raw.strip()
+        if value and value not in ids:
+            ids.append(value)
+    raw_row = _row_value(
         programme_rows(_string(pr.get("body"))), "work package", "work_package", "wp"
     )
-    return _uuid_in(raw) if raw else None
+    if raw_row:
+        for match in UUID_IN_RE.findall(raw_row):
+            if match not in ids:
+                ids.append(match)
+    return ids
+
+
+def _branch_wp8(pr: dict[str, Any]) -> str | None:
+    branch = parse_branch(_string(pr.get("head_ref") or pr.get("head")))
+    if branch and branch["kind"] == "wp":
+        return branch["wp8"].lower()
+    return None
+
+
+def _pr_matches_wp(pr: dict[str, Any], wp_id: str) -> bool:
+    """Whether any identity on the PR (every wp: label, body UUID, branch wp8) names wp_id."""
+    target = str(wp_id).strip().lower()
+    if any(identity.strip().lower() == target for identity in _wp_ids_of_pr(pr)):
+        return True
+    wp8 = _branch_wp8(pr)
+    return bool(wp8 and target.startswith(wp8))
+
+
+def _wp_id_of_pr(pr: dict[str, Any], candidates: Any = ()) -> str | None:
+    """Best-effort work-package identity of a PR for multiplicity and board projection."""
+    for candidate in sorted(str(value) for value in (candidates or ())):
+        if _pr_matches_wp(pr, candidate):
+            return candidate
+    ids = _wp_ids_of_pr(pr)
+    if ids:
+        return ids[0]
+    return None
 
 
 def multiplicity_gaps(
@@ -986,7 +1022,7 @@ def multiplicity_gaps(
             merged = bool(other.get("merged_at")) or other.get("merged") is True
             if state == "CLOSED" and not merged:
                 continue
-            if _wp_id_of_pr(other) == wp_id:
+            if _pr_matches_wp(other, wp_id):
                 gaps.append(
                     Gap(
                         "duplicate_work_package_pr",
@@ -1143,11 +1179,26 @@ def receipt_gaps(
     return gaps
 
 
+def _parse_utc(value: Any) -> datetime | None:
+    text = _string(value).strip()
+    if not text:
+        return None
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
 def _enforced(pr: dict[str, Any]) -> bool:
     if pr.get("legacy") is True:
         return False
-    created = _string(pr.get("created_at") or pr.get("createdAt"))
-    if created and created[:10] < EFFECTIVE_SINCE:
+    created = _parse_utc(pr.get("created_at") or pr.get("createdAt"))
+    if created is not None and created < EFFECTIVE_SINCE_DT:
         return False
     return True
 
@@ -1274,21 +1325,25 @@ def acceptance_gaps(
         for candidate in pull_requests or []:
             if not isinstance(candidate, dict):
                 continue
-            if _wp_id_of_pr(candidate) != str(wp_id):
+            if not _pr_matches_wp(candidate, str(wp_id)):
                 continue
+            candidate_state = _string(candidate.get("state")).upper()
             candidate_merged = (
                 bool(candidate.get("merged_at"))
-                or _string(candidate.get("state")).upper() == "MERGED"
+                or candidate_state == "MERGED"
                 or candidate.get("merged") is True
             )
-            if not candidate_merged:
-                gaps.append(
-                    Gap(
-                        "acceptance_open_work_package_pr",
-                        f"open PR #{candidate.get('number')} still delivers work package "
-                        f"{wp_id}; close or land it before acceptance",
-                    )
+            # Only an OPEN sibling blocks acceptance; a closed-unmerged PR is abandoned.
+            # A missing state is treated as open (fail-closed).
+            if candidate_merged or candidate_state == "CLOSED":
+                continue
+            gaps.append(
+                Gap(
+                    "acceptance_open_work_package_pr",
+                    f"open PR #{candidate.get('number')} still delivers work package "
+                    f"{wp_id}; close or land it before acceptance",
                 )
+            )
     evidence = acc.get("evidence")
     if not isinstance(evidence, dict) or not evidence:
         gaps.append(
@@ -1356,7 +1411,7 @@ def acceptance_gaps(
                 )
             )
         pr_wp = _wp_id_of_pr(pr)
-        if wp_id is not None and pr_wp != str(wp_id):
+        if wp_id is not None and not _pr_matches_wp(pr, str(wp_id)):
             gaps.append(
                 Gap(
                     "acceptance_pr_wrong_wp",
@@ -1489,8 +1544,8 @@ def project_board(
     for pr in pull_requests or []:
         if not isinstance(pr, dict):
             continue
-        wp_id = _wp_id_of_pr(pr)
-        if wp_id not in wp_ids:
+        wp_id = _wp_id_of_pr(pr, wp_ids)
+        if wp_id is None or wp_id not in wp_ids:
             continue
         current = best_pr.get(wp_id)
         if current is None or rank(pr) > rank(current):

@@ -222,7 +222,7 @@
   "schema": "study-snapshot/v1",
   "source_files": {
     "architecture.json": "5068694828c6682d6b60fd5ba7080cf90adb7c30b68968f47478e8e2880ae724",
-    "artefacts.json": "2ea0b65f858a156dd659e6677c8c9b223722f8d6afe59a12984f3d7ac6cfb297",
+    "artefacts.json": "06da7ec375480f6339cd16d33c7d9f120c9f461000cd78dde39ed412861f0a7b",
     "msp.json": "bd9f4ccbe1a876fc3392c791b3ab2ee36542404f9fc8d75d58d1f419f8d1126e",
     "programme.json": "d3efdfc177aea5e6223491c55841a1fd1786b5cbd2b3951fc435af4ce5c7d368"
   },

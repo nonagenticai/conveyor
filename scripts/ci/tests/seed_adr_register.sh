@@ -53,15 +53,15 @@ printf '%s\n' "$check" | grep -q "check: OK"
 pack="${1:-docs/design/data}"
 
 # P4.1 — the published snapshot is a snapshot of the live store, so the live register must carry
-# at least the 111 adr rows the live design-pack-data bundle carries (measured 2026-12-15;
-# 111 seed rows plus the carried narrative rows #1481's to re-home).
+# at least the 112 adr rows the live design-pack-data bundle carries (measured 2026-12-26;
+# 112 seed rows plus the carried narrative rows #1481's to re-home).
 "$py" - "$pack/artefacts.json" <<'PY'
 import json
 import sys
 
 rows = json.load(open(sys.argv[1])).get("governed_assets", [])
 adr = [row for row in rows if row.get("kind") == "adr"]
-assert len(adr) >= 111, f"the live record carries {len(adr)} adr rows, fewer than the 111 live adr rows"
+assert len(adr) >= 112, f"the live record carries {len(adr)} adr rows, fewer than the 112 live adr rows"
 PY
 
 # P5.1 — over the fetched pack the checker finds every source row and every content hash:
@@ -73,4 +73,4 @@ if printf '%s\n' "$reg" | grep -qE "adr_missing_row|adr_content_mismatch"; then
 fi
 printf '%s\n' "$reg" | grep -qE '"adr_rows": [0-9]+'
 
-echo "seed_adr_register: OK — 17 self-test checks, 112 seed rows, live adr rows >= 111, no missing/mismatch"
+echo "seed_adr_register: OK — 17 self-test checks, 112 seed rows, live adr rows >= 112, no missing/mismatch"

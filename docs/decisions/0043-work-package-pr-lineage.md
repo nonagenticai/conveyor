@@ -59,7 +59,7 @@ stays in the conveyor record and the evidence ledger:
    PR is refused `task_pr_forbidden`.
 2. **A project is a GitHub Project.** One Projects v2 board per conveyor `project`, carrying
    fields `Project`, `Tranche`, `Work package`, `State` (`Ready | In delivery | Accepted |
-   Blocked`), `Delivery PR`, `Merge SHA`, `Scenarios` (`evidenced/total`) and `Tasks`; items are
+   Blocked | Cancelled`), `Delivery PR`, `Merge SHA`, `Scenarios` (`evidenced/total`) and `Tasks`; items are
    that project's work-package PRs, anchor issues and task issues only. The board is projected
    from the record + GitHub facts (`work_package_lineage.project_board`); field edits on the board
    never write programme state.
@@ -131,7 +131,7 @@ stays in the conveyor record and the evidence ledger:
   in-flight R2 sequencing unit #3788.
 - In-flight work is grandfathered forward-only (see § Migration and compatibility in the design
   doc): legacy PRs, batch heads and open lanes merge under the current protocol; new work carries
-  the work-package identity from 2026-12-27.
+  the work-package identity from 2026-12-27T00:00:00Z.
 - This supersedes the 2026-11-26 "Projects V2 (a second board) out of scope" line in
   `docs/plans/delivery-system-rework.md` for the project-board level, by owner direction.
 

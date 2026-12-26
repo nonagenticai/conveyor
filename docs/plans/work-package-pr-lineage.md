@@ -193,7 +193,7 @@ most one fix run after a red**.
 One Projects v2 board per conveyor project, named `<project key> — <project name>`, with:
 
 - **Fields:** `Project` (key), `Tranche` (number), `Work package` (WBS uuid / short title),
-  `State` (`Ready | In delivery | Accepted | Blocked` from the WBS node and PR state),
+  `State` (`Ready | In delivery | Accepted | Blocked | Cancelled` from the WBS node and PR state),
   `Delivery PR` (number), `Merge SHA`, `Scenarios` (`evidenced/total`), `Tasks`.
 - **Items:** the project's WBS work packages; each work package item carries its delivery PR
   (`state`, `merged`, `merge_sha`), its anchor issue, and its task issues nested under the anchor
@@ -225,8 +225,8 @@ One Projects v2 board per conveyor project, named `<project key> — <project na
 The rule is **forward-only**: work that exists before the adoption date merges under the protocol
 it was claimed under; it is never reopened or re-branched for the new model.
 
-- **Effective date:** enforcement of the work-package identity on new work starts 2026-12-27
-  (`work_package_lineage.EFFECTIVE_SINCE`). A PR created before that date (or flagged legacy by
+- **Effective date:** enforcement of the work-package identity on new work starts
+  2026-12-27T00:00:00Z (`work_package_lineage.EFFECTIVE_SINCE` / `EFFECTIVE_SINCE_TS`). A PR created before that date (or flagged legacy by
   its caller) is reported `status: legacy` with no target-model gaps. The adoption decision (A4 /
   owner) sets the date at merge; the resolver takes the date as a parameter.
 - **In-flight PRs:** #3780 (batch 3, closes 27 issues from `issue/3330-rework-pin-refresh`),

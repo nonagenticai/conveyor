@@ -373,6 +373,17 @@ pr_duplicate = pr(
     4009, f"wp/T1-{WPS['ok'][:8]}-second-attempt", "ok",
     closes=("#5001", "#5002"), milestone="T2",
 )
+pr_closed_sibling = dict(pr_duplicate, number=4018, state="CLOSED")
+pr_branch_sibling = dict(
+    pr_duplicate, number=4019,
+    head_ref=f"wp/T1-{WPS['ok'][:8]}-branch-only-sibling",
+    labels=["T1"], body=good_body("ok", include_wp=False),
+)
+pr_reordered_sibling = dict(
+    pr_duplicate, number=4020,
+    labels=[f"wp:{WPS['other']}", f"wp:{WPS['ok']}", "T1"],
+    body=good_body("ok", include_wp=False),
+)
 pr_task = pr(
     4010, "issue/5002-task-slice", "ok",
     closes=("#5001", "#5002"), milestone="T2",
@@ -440,6 +451,14 @@ pr_boundary_enforced = dict(
     head_ref="issue/2167-boundary-enforced",
     created_at="2026-12-27T00:00:00Z",
 )
+# 2026-12-27T01:00:00+02:00 is 2026-12-26T23:00:00Z — the UTC instant, not the date prefix,
+# decides the boundary.
+pr_boundary_offset_legacy = dict(
+    pr_legacy_old,
+    number=2171,
+    head_ref="issue/2167-boundary-offset",
+    created_at="2026-12-27T01:00:00+02:00",
+)
 
 for name, payload in {
     "pr_good.json": pr_good,
@@ -450,6 +469,9 @@ for name, payload in {
     "pr_needs_open.json": pr_needs_open,
     "pr_needs_missing.json": pr_needs_missing,
     "pr_duplicate.json": pr_duplicate,
+    "pr_closed_sibling.json": pr_closed_sibling,
+    "pr_branch_sibling.json": pr_branch_sibling,
+    "pr_reordered_sibling.json": pr_reordered_sibling,
     "pr_task.json": pr_task,
     "pr_bad8.json": pr_bad8,
     "pr_badproject.json": pr_badproject,
@@ -470,6 +492,7 @@ for name, payload in {
     "pr_merged_no_sha.json": pr_merged_no_sha,
     "pr_boundary_legacy.json": pr_boundary_legacy,
     "pr_boundary_enforced.json": pr_boundary_enforced,
+    "pr_boundary_offset_legacy.json": pr_boundary_offset_legacy,
 }.items():
     write(name, payload)
 
@@ -479,6 +502,9 @@ write("prs_merged.json", [pr_merged])
 write("prs_merged_no_sha.json", [pr_merged_no_sha])
 write("prs_unmerged.json", [dict(pr_merged, state="OPEN", merged_at=None)])
 write("prs_open_sibling.json", [pr_merged, pr_duplicate])
+write("prs_closed_sibling.json", [pr_merged, pr_closed_sibling])
+write("prs_branch_sibling.json", [pr_merged, pr_branch_sibling])
+write("prs_reordered_sibling.json", [pr_merged, pr_reordered_sibling])
 write("prs_wrong_wp.json", [pr_wrong_wp])
 write("prs_board.json", [pr_merged, pr_other])
 
@@ -755,7 +781,18 @@ if wants WPPR.6; then
   run_cli "$tmp/o6open" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
     --prs "$tmp/prs_open_sibling.json" --receipts "$tmp/receipts.json" --json
   expect_refused "$tmp/o6open" acceptance_open_work_package_pr "WPPR.6 open sibling PR refused" || w6=0
-  [ "$w6" -eq 1 ] && ok "WPPR.6 work-package acceptance requires a merged PR at the merge SHA, bound scenario receipts, a non-accepted node and no open sibling PR"
+  # A closed-unmerged sibling is abandoned, not open; a sibling identified only by its branch
+  # slug or with the target wp: label not first must still be caught.
+  run_cli "$tmp/o6closed" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
+    --prs "$tmp/prs_closed_sibling.json" --receipts "$tmp/receipts.json" --json
+  expect_ready "$tmp/o6closed" "WPPR.6 closed-unmerged sibling does not block acceptance" || w6=0
+  run_cli "$tmp/o6branchsib" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
+    --prs "$tmp/prs_branch_sibling.json" --receipts "$tmp/receipts.json" --json
+  expect_refused "$tmp/o6branchsib" acceptance_open_work_package_pr "WPPR.6 branch-slug open sibling refused" || w6=0
+  run_cli "$tmp/o6reorder" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
+    --prs "$tmp/prs_reordered_sibling.json" --receipts "$tmp/receipts.json" --json
+  expect_refused "$tmp/o6reorder" acceptance_open_work_package_pr "WPPR.6 non-first wp: label open sibling refused" || w6=0
+  [ "$w6" -eq 1 ] && ok "WPPR.6 work-package acceptance requires a merged PR at the merge SHA, bound scenario receipts, a non-accepted node and no open sibling PR (closed-unmerged allowed; branch-slug and non-first wp: label siblings caught)"
 fi
 
 # ---------------------------------------------------------------- WPPR.7
@@ -787,7 +824,7 @@ if wants WPPR.7; then
     expect_field "$tmp/o7t1" "any(i['id'] == '66666666-6666-4666-8666-666666666666' and i['fields']['State'] == 'Ready' for i in p['items'])" "WPPR.7 ready WP state" || w7=0
     expect_field "$tmp/o7t0" "p['items'][0]['fields']['State'] == 'In delivery'" "WPPR.7 open PR is In delivery" || w7=0
   fi
-  [ "$w7" -eq 1 ] && ok "WPPR.7 one conveyor project projects to one GitHub Project board with its work packages, delivery PRs, anchor and nested tasks only, and Ready/In delivery/Accepted/Blocked states"
+  [ "$w7" -eq 1 ] && ok "WPPR.7 one conveyor project projects to one GitHub Project board with its work packages, delivery PRs, anchor and nested tasks only, and Ready/In delivery/Accepted/Blocked/Cancelled states"
 fi
 
 # ---------------------------------------------------------------- WPPR.8
@@ -822,6 +859,14 @@ if wants WPPR.8; then
   else
     bad "WPPR.8 2026-12-26T23:59:59Z boundary is not legacy (rc=$RC): $(head -c 400 "$tmp/o8boundary_legacy")"; w8=0
   fi
+  run_cli "$tmp/o8boundary_offset" --record "$tmp/record.json" --pr "$tmp/pr_boundary_offset_legacy.json" \
+    --issues "$tmp/issues.json" --json
+  if [ "$RC" -eq 0 ] && grep -Fq '"status": "legacy"' "$tmp/o8boundary_offset" \
+     && grep -Fq '"ready": true' "$tmp/o8boundary_offset"; then
+    :
+  else
+    bad "WPPR.8 2026-12-27T01:00:00+02:00 (= 2026-12-26T23:00:00Z) boundary is not legacy (rc=$RC): $(head -c 400 "$tmp/o8boundary_offset")"; w8=0
+  fi
   run_cli "$tmp/o8boundary_enforced" --record "$tmp/record.json" --pr "$tmp/pr_boundary_enforced.json" \
     --issues "$tmp/issues.json" --json
   if [ "$RC" -eq 1 ] && ! grep -Fq '"status": "legacy"' "$tmp/o8boundary_enforced" \
@@ -838,7 +883,7 @@ print(work_package_lineage.EFFECTIVE_SINCE)
 PY
 )
   [ "$since" = "2026-12-27" ] || { w8=0; bad "WPPR.8 effective date is $since, expected 2026-12-27"; }
-  [ "$w8" -eq 1 ] && ok "WPPR.8 in-flight legacy PRs are grandfathered with no target-model gap; the 2026-12-26/27 boundary is pinned; new work must carry the work-package identity from 2026-12-27"
+  [ "$w8" -eq 1 ] && ok "WPPR.8 in-flight legacy PRs are grandfathered with no target-model gap; the full UTC timestamp boundary 2026-12-27T00:00:00Z is pinned; new work must carry the work-package identity from 2026-12-27"
 fi
 
 if [ "$fail" -eq 0 ]; then
