@@ -428,10 +428,11 @@ mod tests {
         let per_level: Vec<usize> = (0..LEVELS)
             .map(|level| building.rooms_on(level).len())
             .collect();
-        // The mock's makeState() seed plus the customer home room on O1: 5, 3, 15, 10, 10,
-        // 17 (13 + 3 work-package cells + the customer home room), 4, 4, 4.
-        assert_eq!(per_level, vec![5, 3, 15, 10, 10, 17, 4, 4, 4]);
-        assert_eq!(building.rooms.len(), 72);
+        // The mock's makeState() seed plus the customer home room on O1 and the research office
+        // on T1 (R10, conveyor#3423): 5, 3, 15, 11 (10 + the research office), 10, 17 (13 + 3
+        // work-package cells + the customer home room), 4, 4, 4.
+        assert_eq!(per_level, vec![5, 3, 15, 11, 10, 17, 4, 4, 4]);
+        assert_eq!(building.rooms.len(), 73);
     }
 
     #[test]

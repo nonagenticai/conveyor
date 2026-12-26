@@ -27,7 +27,7 @@ test("a query renders its results", async ({ page }) => {
   await page.goto("/search");
   await expect(page.getByRole("heading", { name: "Search", level: 1 })).toBeVisible();
   await page.getByLabel("Search query").fill("door");
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByTestId("search-results")).toContainText("The door holds");
   await expect(page.getByTestId("search-results")).toContainText("card");
 });
@@ -36,7 +36,7 @@ test("an empty answer is the app's own message", async ({ page }) => {
   await page.route("**/api/actions/search.query/invocations", (route: any) => json(route, { items: [] }));
   await page.goto("/search");
   await page.getByLabel("Search query").fill("nothing");
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByText("No result for this query.")).toBeVisible();
 });
 
@@ -50,6 +50,6 @@ test("a read failure is the problem panel", async ({ page }) => {
   );
   await page.goto("/search");
   await page.getByLabel("Search query").fill("door");
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.locator(".problem")).toContainText("the search failed");
 });

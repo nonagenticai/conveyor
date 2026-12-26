@@ -226,6 +226,9 @@ pub mod rbac;
 pub mod registry;
 // S04 P1: one tenant-aware resolution model for compiled and approved imported actions.
 pub mod resolve;
+// R1 of the research capability (conveyor#3423): the tenant research profile — create, version,
+// activate, get and pin a project to an activated version.
+pub mod research;
 // T15 (#1821, W2V gap U3): the needs-review queue — request, inbox, dismiss and the
 // once-only 24-hour reminder over the `review_item` store.
 pub mod review;
@@ -292,6 +295,7 @@ pub use invoke::{
 pub use registry::{
     ActionRegistration, Registry, RegistryError, assert_registry_consistent, registry,
 };
+pub use research::research_deny_guard;
 pub use spec::{
     ActionKind, ActionSpec, AgentHints, AgentTier, ApprovalTarget, Confirm, Effect, FieldError,
     HandlerFn, HandlerFuture, HandlerOutput, HandlerRef, Schema, SchemaRef, Scope, Tenancy,

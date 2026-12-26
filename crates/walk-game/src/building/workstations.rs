@@ -38,6 +38,7 @@ const WORKSTATIONS: &[(&str, &str)] = &[
     ("pm1", "/programme"),
     ("pgmo1", "/plan"),
     ("km", "/evals"),
+    ("research", "/research/protocols"),
     // O2: IT services and projects.
     ("it0", "/settings/roles"),
     ("it1", "/operations"),
@@ -122,6 +123,7 @@ pub fn related(room: &str) -> &'static [&'static str] {
         }
         "op0" | "it4" | "op7" => &["/procedures", "/build/process-map", "/design/requirements"],
         "team0" | "cellWP-101" => &["/knowledge/sources", "/documents", "/review", "/boards"],
+        "research" => &["/research/corpus", "/research/evidence", "/documents"],
         "op3" | "op6" => &[
             "/measure",
             "/measure/prompt-audit",
