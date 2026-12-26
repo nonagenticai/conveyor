@@ -685,6 +685,68 @@
           "The audit reports zero project_decision_record gaps"
         ]
       }
+    },
+    "tranche_closed_with_open_projects": {
+      "severity": "P0",
+      "standard": "MSP",
+      "spec": "\u00a78.3",
+      "artefact": "tranche_review",
+      "scope": "tranche",
+      "owner_project": "T12",
+      "rework": {
+        "title": "Re-open a closed tranche whose projects are not all closed or proven",
+        "dod": [
+          "Every project in a closed tranche is closed or FULLY DONE",
+          "The audit reports zero tranche_closed_with_open_projects gaps"
+        ]
+      }
+    },
+    "task_before_prerequisite_done": {
+      "severity": "P1",
+      "standard": "SPEC",
+      "spec": "\u00a75.1",
+      "artefact": "wbs_node",
+      "scope": "programme",
+      "owner_project": "T12",
+      "rework": {
+        "title": "Sequence a task after its accepted needs prerequisite work package",
+        "dod": [
+          "Every accepted WBS task's typed needs prerequisite work packages are accepted",
+          "The audit reports zero task_before_prerequisite_done gaps"
+        ]
+      }
+    },
+    "wbs_accepted_without_verified_dod": {
+      "severity": "P0",
+      "standard": "SPEC",
+      "spec": "\u00a75.8",
+      "artefact": "wbs_node",
+      "scope": "project",
+      "owner_project": null,
+      "rework": {
+        "title": "Accept a WBS node only with in-tree evidence and verified scenario DoD",
+        "dod": [
+          "Every accepted WBS node carries in-tree evidence paths",
+          "Every accepted work package links a BDD spec whose scenarios each have a succeeded run and a verified DoD row with evidence",
+          "The audit reports zero wbs_accepted_without_verified_dod gaps"
+        ]
+      }
+    },
+    "unsequenced_pr": {
+      "severity": "P1",
+      "standard": "SPEC",
+      "spec": "\u00a75.1",
+      "artefact": "delivery_unit",
+      "scope": "programme",
+      "owner_project": "T12",
+      "rework": {
+        "title": "Hold or re-sequence an open PR outside the active tranche baseline",
+        "dod": [
+          "Every open PR's linked issue carries a work package in the authorised active tranche's accepted scope baseline",
+          "No PR outside the active tranche baseline merges; it is labelled deferred-by-remediation at the apply phase",
+          "The audit reports zero unsequenced_pr gaps"
+        ]
+      }
     }
   },
   "dispositions": [
