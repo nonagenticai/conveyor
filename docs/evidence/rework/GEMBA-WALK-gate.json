@@ -233,7 +233,7 @@
     "apps/walk/src/router/routes/development-surfaces.js": "sha256:4376865e83b62a42053791840b5aaaff3c58ab58ceea4fa9498cda67b207c6a2",
     "apps/walk/src/router/routes/measure-operations-utilities.js": "sha256:e0e1dd7b5e746eba8518b2a021f33cce863154aedbf650df95c47c7b8d0e56c5",
     "apps/walk/src/router/routes/portfolio-organisation.js": "sha256:fb9b99ecfcd13f3bb0607df1c6bbe9c7751843630e036a66735b2fe7c7c79c1a",
-    "apps/walk/src/router/routes/procedures-governance.js": "sha256:ad7cd45c5b4bb21dee8dcbf996e225e768f9d84346d77aa44dddb06f93930274",
+    "apps/walk/src/router/routes/procedures-governance.js": "sha256:474f16c935547939f3170bfd4d5cd1325c49c7c88846896520b42de0da93378f",
     "apps/walk/src/router/routes/v1.js": "sha256:dfccf0401abff90ae478ce3752b7a63d1202eaaef5bf15195b9087b8aee35ab0",
     "apps/walk/src/shell/shell.js": "sha256:27fe69668ead635a336bce241c724001b910c0d7b54259cb9d0b2e3d3d271ddf",
     "apps/walk/src/shell/write-outcome.js": "sha256:bc4b6199c56493924abfa88f5ac67d1ba3f857f01391f7e7b3ada1fa0b1c8355",
@@ -243,10 +243,11 @@
     "apps/walk/src/world/index.js": "sha256:d3ad3ab091e57b27d0437628e0ab09b626851fd6cc968536f523545c56281864",
     "apps/walk/src/world/port.js": "sha256:05d9fcb7c35d845c0457303482733d8a445dc99beaf11e14dbd1f293ba4abc1a",
     "apps/walk/style.css": "sha256:53006aeb32e131a77110ddad9e0cbcafa4e3f45948db71fc74fc4b4241ccbf00",
-    "docs/evidence/walk-census.json": "sha256:801ca969a5b335bea14e22a0aa1f32b3df924fb5a14a2e894932786fe0a54a63",
+    "docs/evidence/walk-census.json": "sha256:10e83e5596622d092a43f78e1ffdd745f6fd2e782716033bab57291f68d7d122",
     "scripts/build-v2-coverage.py": "sha256:67c9c3c5215113912d09cc68a829f119545f6414096d9aac3b87c4ab2f0d6342",
-    "scripts/build-walk-coverage.py": "sha256:3f85a72091cfa5c556393830f8cc7199bf6488af34074e1620af3974050e6a23",
-    "scripts/ci/walk-grounding-check.py": "sha256:b95fc2d4c7637b45fbfdfedf8395db4f60e716fe74d154da4eb8eb7576b083c2"
+    "scripts/build-walk-coverage.py": "sha256:a5f83ace399874cc6f00c8ec94f36cd19ac49ac88575b6acba40cf5cea85a6ee",
+    "scripts/ci/walk-grounding-check.py": "sha256:b95fc2d4c7637b45fbfdfedf8395db4f60e716fe74d154da4eb8eb7576b083c2",
+    "apps/walk/src/destinations/content.js": "sha256:d0505eaf196b1595d07c0c1854433652a223eaf89bf01cbefef57a24971ce709"
   },
   "runs": {
     "shell": {
