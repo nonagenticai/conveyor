@@ -8,6 +8,9 @@ category: "programme-brief"
 published_at: "2026-12-14T17:05:53.966028+00:00"
 ---
 
+> **A2 reconciliation (2026-12-26).** Current record (reconciled 2026-12-26): 83 projects, 18 tranches, 13 benefit profiles. The figures below describe the 2026-11-22 retrospective snapshot (48 projects, 14 tranches, 7 benefit profiles) — the superseded historical baseline, not current; the definition seed carries 75 projects, 17 tranches and 12 benefit profiles.
+
+
 # Programme Brief — conveyor buildout
 
 The programme-level brief for conveyor buildout, derived from the live programme and MSP record. In the tables, an em dash (—) marks a field the record does not carry.
@@ -30,7 +33,7 @@ _Source: programme.json#/programme, msp.json#/benefit_profiles_
 
 ## Benefit categories
 
-The record holds 7 benefit profiles across the categories delivery (1), efficiency (1), governance (1) and programme benefit (4); statuses are 3 active and 4 draft.
+The 2026-11-22 snapshot (historical baseline) held 7 benefit profiles across the categories delivery (1), efficiency (1), governance (1) and programme benefit (4); statuses were 3 active and 4 draft. The current record holds 13 benefit profiles, 83 projects and 18 tranches.
 
 | Ref | Category | Description | Baseline | Target | KPI | Measure | Status |
 |---|---|---|---|---|---|---|---|
@@ -46,7 +49,7 @@ _Source: msp.json#/benefit_profiles_
 
 ## Cost, timescale and effort
 
-The record holds 48 project records and one by-project inference measure carrying the cost, timescale and effort evidence. Projects span tranches 0–13, carry statuses active, archived and closed, and hold 1–30 cards each.
+The 2026-11-22 snapshot (historical baseline) held 48 project records and one by-project inference measure carrying the cost, timescale and effort evidence; projects spanned tranches 0–13. The current record holds 83 projects and 18 tranches (56 projects were added after that baseline).
 
 | Key | Name | Tranche | Status | Measured status | Cards | Plan |
 |---|---|---|---|---|---|---|
@@ -133,7 +136,7 @@ _Source: msp.json#/register_items_
 
 ## Delivery options
 
-The record holds 14 tranche options; states are 1 authorised, 3 closed and 10 planned. Each row states entry and exit criteria and, where the record carries them, the review date or authorisation.
+The 2026-11-22 snapshot (historical baseline) held 14 tranche options; states were 1 authorised, 3 closed and 10 planned. The current record holds 18 tranches with 13 benefit profiles and 83 projects. Each row states entry and exit criteria and, where the record carries them, the review date or authorisation.
 
 | Tranche | State | Entry criteria | Exit criteria | Review by | Authorised at | Authorisation review |
 |---|---|---|---|---|---|---|

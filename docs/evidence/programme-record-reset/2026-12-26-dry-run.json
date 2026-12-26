@@ -1,0 +1,630 @@
+{
+ "blocked": [
+  "tranches.reopen is not registered in the deployed action registry \u2014 PR #3780 lands it; the apply waits on it"
+ ],
+ "counts": {
+  "membership_fix": 2,
+  "probe_rows": 2,
+  "projects_reopen": 10,
+  "reviews_void": 16,
+  "tranches": 18,
+  "wbs_orphan_cancel": 9,
+  "wbs_readjudicate": 11
+ },
+ "membership_fix": [
+  {
+   "action": "programmes.project_assign",
+   "from_tranche_id": "01a249bc-72b2-7dbc-9d64-14e3fb7f962e",
+   "from_tranche_number": 14,
+   "key": "BLOG-PROGRAMME",
+   "project_id": "01a24d28-ff17-713e-9270-5e00b83ee86a",
+   "stream_id": "01a24f9f-3667-7754-8f3a-50d03c119151",
+   "to_tranche_id": "01a249bc-72cf-700f-b323-eea5181a52b1",
+   "to_tranche_number": 15
+  },
+  {
+   "action": "programmes.project_assign",
+   "from_tranche_id": "01a249bc-72cf-700f-b323-eea5181a52b1",
+   "from_tranche_number": 15,
+   "key": "CODING-DRILL",
+   "project_id": "01a266e5-f94a-7efa-ac45-bea03042b9b0",
+   "stream_id": "01a24f9f-3667-7754-8f3a-50d03c119151",
+   "to_tranche_id": "01a249bc-72b2-7dbc-9d64-14e3fb7f962e",
+   "to_tranche_number": 14
+  }
+ ],
+ "mode": "dry-run",
+ "non_programme_rows": [
+  {
+   "id": "01a289fa-bfcd-7993-b813-6b3737433ae9",
+   "key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+   "probe": false,
+   "project_type_code": "blog_article",
+   "status": "active"
+  },
+  {
+   "action": "projects.archive",
+   "blocked": "projects.archive accepts only closed projects; an active non-programme probe row cannot pass the closure gate, so no archive is attempted (engine surface gap, route to A4)",
+   "blocked_kind": "engine_surface",
+   "id": "01a2aca0-6dd2-71de-acf8-02d8d2a4f528",
+   "key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+   "probe": true,
+   "project_type_code": "delivery",
+   "status": "active"
+  },
+  {
+   "action": "projects.archive",
+   "blocked": "projects.archive accepts only closed projects; an active non-programme probe row cannot pass the closure gate, so no archive is attempted (engine surface gap, route to A4)",
+   "blocked_kind": "engine_surface",
+   "id": "01a2a547-a99a-763f-a2d9-bb6c7374b275",
+   "key": "PROCESS-FLOW-PROBE-2026-12-24",
+   "probe": true,
+   "project_type_code": "delivery",
+   "status": "active"
+  }
+ ],
+ "preflight": {
+  "change_gates": {},
+  "decision": null,
+  "missing": [],
+  "registry": {
+   "actions": 1387,
+   "tranches.reopen": false
+  },
+  "tranche_gates": {}
+ },
+ "probe_rows_blocked": [
+  {
+   "action": "projects.archive",
+   "blocked": "projects.archive accepts only closed projects; an active non-programme probe row cannot pass the closure gate, so no archive is attempted (engine surface gap, route to A4)",
+   "blocked_kind": "engine_surface",
+   "id": "01a2aca0-6dd2-71de-acf8-02d8d2a4f528",
+   "key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+   "probe": true,
+   "project_type_code": "delivery",
+   "status": "active"
+  },
+  {
+   "action": "projects.archive",
+   "blocked": "projects.archive accepts only closed projects; an active non-programme probe row cannot pass the closure gate, so no archive is attempted (engine surface gap, route to A4)",
+   "blocked_kind": "engine_surface",
+   "id": "01a2a547-a99a-763f-a2d9-bb6c7374b275",
+   "key": "PROCESS-FLOW-PROBE-2026-12-24",
+   "probe": true,
+   "project_type_code": "delivery",
+   "status": "active"
+  }
+ ],
+ "projects_reopen": [
+  {
+   "action": "projects.reopen",
+   "id": "01a27f47-3fd4-78c2-bd0c-0ed18c679408",
+   "key": "A1",
+   "needs_viability_meta": true,
+   "status": "closed",
+   "viability": null
+  },
+  {
+   "action": "projects.reopen",
+   "id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+   "key": "GEMBA-WALK",
+   "needs_viability_meta": false,
+   "status": "closed",
+   "viability": "rework"
+  },
+  {
+   "action": "projects.reopen",
+   "id": "01a27f47-2602-7981-b486-7645cf21b7e0",
+   "key": "M1",
+   "needs_viability_meta": true,
+   "status": "closed",
+   "viability": null
+  },
+  {
+   "action": "projects.reopen",
+   "id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+   "key": "S00",
+   "needs_viability_meta": false,
+   "status": "closed",
+   "viability": "rework"
+  },
+  {
+   "action": "projects.reopen",
+   "id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+   "key": "S01",
+   "needs_viability_meta": false,
+   "status": "closed",
+   "viability": "rework"
+  },
+  {
+   "action": "projects.reopen",
+   "id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f",
+   "key": "T19F",
+   "needs_viability_meta": false,
+   "status": "closed",
+   "viability": "rework"
+  },
+  {
+   "action": "projects.reopen",
+   "id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+   "key": "T2",
+   "needs_viability_meta": false,
+   "status": "closed",
+   "viability": "rework"
+  },
+  {
+   "action": "projects.reopen",
+   "id": "01a1d039-0d33-7e7e-890e-b437b0c78db9",
+   "key": "T4",
+   "needs_viability_meta": false,
+   "status": "closed",
+   "viability": "rework"
+  },
+  {
+   "action": "projects.reopen",
+   "id": "01a1d039-0d34-7973-8989-0b83246fc888",
+   "key": "T6",
+   "needs_viability_meta": false,
+   "status": "closed",
+   "viability": "rework"
+  },
+  {
+   "action": "projects.reopen",
+   "id": "01a1d039-0d35-76bb-a22e-be49e3e95d16",
+   "key": "T8",
+   "needs_viability_meta": false,
+   "status": "closed",
+   "viability": "rework"
+  }
+ ],
+ "reviews_void": [
+  {
+   "decision": "continue",
+   "id": "01a1ed84-e111-7082-9fa8-7fe77ccc9024",
+   "reviewed_at": "2026-12-21T07:56:54.049258+00:00",
+   "tranche_id": "01a1e9e0-ced2-7769-b12f-f6fba0997914",
+   "tranche_number": 0,
+   "void_by": "2026-12-25 remediation decision R4 (kept as history)"
+  },
+  {
+   "decision": "continue",
+   "id": "01a1ffa9-c06f-7921-9d6b-611d871ce6cc",
+   "reviewed_at": "2026-12-21T07:57:05.108063+00:00",
+   "tranche_id": "01a1e9e0-d787-7f5c-b5ed-15b05f3dc531",
+   "tranche_number": 1,
+   "void_by": "2026-12-25 remediation decision R4 (kept as history)"
+  },
+  {
+   "decision": "pause",
+   "id": "01a2006c-8f71-733d-a562-103c144882ce",
+   "reviewed_at": "2026-12-21T07:57:16.949519+00:00",
+   "tranche_id": "01a1e9e0-e2ac-786b-ac48-3b8bcdf12188",
+   "tranche_number": 2,
+   "void_by": "2026-12-25 remediation decision R4 (kept as history)"
+  },
+  {
+   "decision": "continue",
+   "id": "01a20227-ca12-708d-b844-8ad4c08076bb",
+   "reviewed_at": "2026-12-21T07:57:25.422669+00:00",
+   "tranche_id": "01a1e9e0-e2ac-786b-ac48-3b8bcdf12188",
+   "tranche_number": 2,
+   "void_by": "2026-12-25 remediation decision R4 (kept as history)"
+  },
+  {
+   "decision": "continue",
+   "id": "01a22231-474d-7ce9-bc57-8bb7c99c2dbb",
+   "reviewed_at": "2026-12-21T07:57:34.227487+00:00",
+   "tranche_id": "01a1e9e0-eb54-74d8-a2b5-44fb2b87eb52",
+   "tranche_number": 3,
+   "void_by": "2026-12-25 remediation decision R4 (kept as history)"
+  },
+  {
+   "decision": "continue",
+   "id": "01a2241f-e3dd-7079-b4c6-40cbed252f8b",
+   "reviewed_at": "2026-12-21T07:57:54.761681+00:00",
+   "tranche_id": "01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce",
+   "tranche_number": 4,
+   "void_by": "2026-12-25 remediation decision R4 (kept as history)"
+  },
+  {
+   "decision": "continue",
+   "id": "01a2285b-00fa-78f9-890a-168e7d74ff24",
+   "reviewed_at": "2026-12-21T07:58:05.508373+00:00",
+   "tranche_id": "01a1e9e0-fe45-77e0-993a-d571fecc5ec1",
+   "tranche_number": 5,
+   "void_by": "2026-12-25 remediation decision R4 (kept as history)"
+  },
+  {
+   "decision": "continue",
+   "id": "01a2289f-1f61-7221-b9ab-b7d239ce3a39",
+   "reviewed_at": "2026-12-21T07:58:16.86135+00:00",
+   "tranche_id": "01a1e9e1-07d3-75d3-8c99-4002d5bfe8f7",
+   "tranche_number": 6,
+   "void_by": "2026-12-25 remediation decision R4 (kept as history)"
+  },
+  {
+   "decision": "continue",
+   "id": "01a22929-7e9d-79ec-b65f-dd69b6c681d5",
+   "reviewed_at": "2026-12-21T07:58:27.632105+00:00",
+   "tranche_id": "01a1e9e1-0fab-7068-99f2-a233045b1276",
+   "tranche_number": 7,
+   "void_by": "2026-12-25 remediation decision R4 (kept as history)"
+  },
+  {
+   "decision": "continue",
+   "id": "01a22b15-203b-76d3-b396-cfbe9e57aca2",
+   "reviewed_at": "2026-12-21T07:58:38.256367+00:00",
+   "tranche_id": "01a1e9e1-183f-7433-bdf8-e264ca2320d4",
+   "tranche_number": 8,
+   "void_by": "2026-12-25 remediation decision R4 (kept as history)"
+  },
+  {
+   "decision": "continue",
+   "id": "01a22b4a-01d3-7976-b598-371487f880e3",
+   "reviewed_at": "2026-12-21T07:58:49.724623+00:00",
+   "tranche_id": "01a1e9e1-20dd-7cda-bd8b-e4fabe1d5db9",
+   "tranche_number": 9,
+   "void_by": "2026-12-25 remediation decision R4 (kept as history)"
+  },
+  {
+   "decision": "continue",
+   "id": "01a22b81-b988-7e56-9e59-663baf15b359",
+   "reviewed_at": "2026-12-21T07:58:59.45366+00:00",
+   "tranche_id": "01a1e9e1-28de-7da4-a03d-3147cb34a775",
+   "tranche_number": 10,
+   "void_by": "2026-12-25 remediation decision R4 (kept as history)"
+  },
+  {
+   "decision": "continue",
+   "id": "01a22c66-d056-70af-80e9-68a039fa983b",
+   "reviewed_at": "2026-12-21T07:59:09.113483+00:00",
+   "tranche_id": "01a1e9e1-33f4-70a7-8af4-658f1c583e99",
+   "tranche_number": 11,
+   "void_by": "2026-12-25 remediation decision R4 (kept as history)"
+  },
+  {
+   "decision": "continue",
+   "id": "01a22c80-bdbd-7975-b309-e251f199f31d",
+   "reviewed_at": "2026-12-21T07:59:20.088062+00:00",
+   "tranche_id": "01a1e9e1-3c15-7bd6-9249-1327c195635d",
+   "tranche_number": 12,
+   "void_by": "2026-12-25 remediation decision R4 (kept as history)"
+  },
+  {
+   "decision": "stop",
+   "id": "01a2352f-b32a-717a-994c-8778789ef5ca",
+   "reviewed_at": "2026-12-21T07:59:30.974882+00:00",
+   "tranche_id": "01a1e9e1-4449-7360-b3fa-0a1345d1c6ae",
+   "tranche_number": 13,
+   "void_by": "2026-12-25 remediation decision R4 (kept as history)"
+  },
+  {
+   "decision": "close",
+   "id": "01a23bfb-3aff-705d-9a29-cf93f04d48dc",
+   "reviewed_at": "2026-12-21T07:59:41.392959+00:00",
+   "tranche_id": "01a1e9e1-4449-7360-b3fa-0a1345d1c6ae",
+   "tranche_number": 13,
+   "void_by": "2026-12-25 remediation decision R4 (kept as history)"
+  }
+ ],
+ "schema": "programme-record-reset-plan/v1",
+ "source": {
+  "msp_generated_at": "2026-12-24T15:24:35.500425+00:00",
+  "msp_schema": "design-snapshot/v1",
+  "programme_generated_at": "2026-12-26T08:06:21.627925+00:00"
+ },
+ "tranches": [
+  {
+   "action": "tranches.reopen",
+   "id": "01a1e9e0-ced2-7769-b12f-f6fba0997914",
+   "number": 0,
+   "state": "closed",
+   "to_state": "planned"
+  },
+  {
+   "action": "tranches.reopen",
+   "id": "01a1e9e0-d787-7f5c-b5ed-15b05f3dc531",
+   "number": 1,
+   "state": "closed",
+   "to_state": "planned"
+  },
+  {
+   "action": "tranches.reopen",
+   "id": "01a1e9e0-e2ac-786b-ac48-3b8bcdf12188",
+   "number": 2,
+   "state": "closed",
+   "to_state": "planned"
+  },
+  {
+   "action": "tranches.reopen",
+   "id": "01a1e9e0-eb54-74d8-a2b5-44fb2b87eb52",
+   "number": 3,
+   "state": "closed",
+   "to_state": "planned"
+  },
+  {
+   "action": "tranches.reopen",
+   "id": "01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce",
+   "number": 4,
+   "state": "closed",
+   "to_state": "planned"
+  },
+  {
+   "action": "tranches.reopen",
+   "id": "01a1e9e0-fe45-77e0-993a-d571fecc5ec1",
+   "number": 5,
+   "state": "closed",
+   "to_state": "planned"
+  },
+  {
+   "action": "tranches.reopen",
+   "id": "01a1e9e1-07d3-75d3-8c99-4002d5bfe8f7",
+   "number": 6,
+   "state": "closed",
+   "to_state": "planned"
+  },
+  {
+   "action": "tranches.reopen",
+   "id": "01a1e9e1-0fab-7068-99f2-a233045b1276",
+   "number": 7,
+   "state": "closed",
+   "to_state": "planned"
+  },
+  {
+   "action": "tranches.reopen",
+   "id": "01a1e9e1-183f-7433-bdf8-e264ca2320d4",
+   "number": 8,
+   "state": "closed",
+   "to_state": "planned"
+  },
+  {
+   "action": "tranches.reopen",
+   "id": "01a1e9e1-20dd-7cda-bd8b-e4fabe1d5db9",
+   "number": 9,
+   "state": "closed",
+   "to_state": "planned"
+  },
+  {
+   "action": "tranches.reopen",
+   "id": "01a1e9e1-28de-7da4-a03d-3147cb34a775",
+   "number": 10,
+   "state": "closed",
+   "to_state": "planned"
+  },
+  {
+   "action": "tranches.reopen",
+   "id": "01a1e9e1-33f4-70a7-8af4-658f1c583e99",
+   "number": 11,
+   "state": "closed",
+   "to_state": "planned"
+  },
+  {
+   "action": "tranches.reopen",
+   "id": "01a1e9e1-3c15-7bd6-9249-1327c195635d",
+   "number": 12,
+   "state": "closed",
+   "to_state": "planned"
+  },
+  {
+   "action": "tranches.reopen",
+   "id": "01a1e9e1-4449-7360-b3fa-0a1345d1c6ae",
+   "number": 13,
+   "state": "closed",
+   "to_state": "planned"
+  },
+  {
+   "action": "tranches.reopen",
+   "id": "01a249bc-72b2-7dbc-9d64-14e3fb7f962e",
+   "number": 14,
+   "state": "closed",
+   "to_state": "planned"
+  },
+  {
+   "action": "tranches.reopen",
+   "id": "01a249bc-72cf-700f-b323-eea5181a52b1",
+   "number": 15,
+   "state": "authorised",
+   "to_state": "planned"
+  },
+  {
+   "action": "tranches.reopen",
+   "id": "01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6",
+   "number": 16,
+   "state": "closed",
+   "to_state": "planned"
+  },
+  {
+   "action": "tranches.reopen",
+   "id": "01a29281-cf55-7e8a-82bb-903f1b6a28e5",
+   "number": 17,
+   "state": "authorised",
+   "to_state": "planned"
+  }
+ ],
+ "wbs_orphan_cancel": [
+  {
+   "action": "wbs.update",
+   "id": "01a261bc-c5d3-7416-b065-02cbe8563f59",
+   "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
+   "status": "accepted",
+   "target_status": "cancelled",
+   "title": "Phase preliminary"
+  },
+  {
+   "action": "wbs.update",
+   "id": "01a261bc-c5dc-79b7-8c20-af988a05abe3",
+   "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
+   "status": "open",
+   "target_status": "cancelled",
+   "title": "Phase a"
+  },
+  {
+   "action": "wbs.update",
+   "id": "01a261bc-c5e3-747b-9b8c-65bd7388fa7d",
+   "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
+   "status": "open",
+   "target_status": "cancelled",
+   "title": "Phase b"
+  },
+  {
+   "action": "wbs.update",
+   "id": "01a261bc-c5e8-7ae0-aa71-23e0123cd834",
+   "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
+   "status": "open",
+   "target_status": "cancelled",
+   "title": "Phase c"
+  },
+  {
+   "action": "wbs.update",
+   "id": "01a261bc-c5ed-7ca2-aa7a-eba2de57019e",
+   "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
+   "status": "open",
+   "target_status": "cancelled",
+   "title": "Phase d"
+  },
+  {
+   "action": "wbs.update",
+   "id": "01a261bc-c5f3-7648-8e29-b675efeeb621",
+   "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
+   "status": "open",
+   "target_status": "cancelled",
+   "title": "Phase e"
+  },
+  {
+   "action": "wbs.update",
+   "id": "01a261bc-c5f8-71d8-ac12-bf804a77354f",
+   "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
+   "status": "open",
+   "target_status": "cancelled",
+   "title": "Phase f"
+  },
+  {
+   "action": "wbs.update",
+   "id": "01a261bc-c5fc-7892-93a5-9d7b92e58392",
+   "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
+   "status": "open",
+   "target_status": "cancelled",
+   "title": "Phase g"
+  },
+  {
+   "action": "wbs.update",
+   "id": "01a261bc-c600-7c54-9c61-79b78f34a1f7",
+   "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
+   "status": "open",
+   "target_status": "cancelled",
+   "title": "Phase h"
+  }
+ ],
+ "wbs_readjudicate": [
+  {
+   "id": "01a22214-5780-780f-9424-3dd00c0aaf79",
+   "kind": "deliverable",
+   "project_id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
+   "project_key": "T7",
+   "reason": "tmp-evidence",
+   "status": "accepted",
+   "target_status": "open",
+   "title": "Incidents are opened and triaged on the board from the operations queue"
+  },
+  {
+   "id": "01a22214-5783-7d9a-858d-df7627e81f50",
+   "kind": "deliverable",
+   "project_id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
+   "project_key": "T7",
+   "reason": "tmp-evidence",
+   "status": "accepted",
+   "target_status": "open",
+   "title": "Runbooks and postmortems are governed documents linked to the incident"
+  },
+  {
+   "id": "01a22214-578d-7a38-85bb-af59ed8216aa",
+   "kind": "deliverable",
+   "project_id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
+   "project_key": "T7",
+   "reason": "tmp-evidence",
+   "status": "accepted",
+   "target_status": "open",
+   "title": "An approved mitigation sets mitigated_at with a read-back"
+  },
+  {
+   "id": "01a22212-4c04-7064-89df-263fb6a27bc9",
+   "kind": "deliverable",
+   "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+   "project_key": "T16",
+   "reason": "tmp-evidence",
+   "status": "accepted",
+   "target_status": "open",
+   "title": "SOP intake as a governed asset: procedures.ingest_sop produces capability and job drafts"
+  },
+  {
+   "id": "01a22212-4c07-7b17-955c-fb1ceb703e4b",
+   "kind": "deliverable",
+   "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+   "project_key": "T16",
+   "reason": "tmp-evidence",
+   "status": "accepted",
+   "target_status": "open",
+   "title": "RDF/OWL/Turtle imported as a strata knowledge pack bound by knowledge_pack_ref"
+  },
+  {
+   "id": "01a22212-4c0a-7dc2-9127-96aefa36d6d2",
+   "kind": "deliverable",
+   "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+   "project_key": "T16",
+   "reason": "tmp-evidence",
+   "status": "accepted",
+   "target_status": "open",
+   "title": "BPMN, Visio and draw.io converted into PDDL procedure drafts"
+  },
+  {
+   "id": "01a1fdd8-cdf3-7108-aac5-0cec790e988d",
+   "kind": "work_package",
+   "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+   "project_key": "PLATFORM",
+   "reason": "platform-narrative-evidence",
+   "status": "accepted",
+   "target_status": "open",
+   "title": "CI and runners available"
+  },
+  {
+   "id": "01a1fdd8-ce5c-70c8-87be-2dd12bf61cb0",
+   "kind": "work_package",
+   "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+   "project_key": "PLATFORM",
+   "reason": "platform-narrative-evidence",
+   "status": "accepted",
+   "target_status": "open",
+   "title": "Registry and ingress available"
+  },
+  {
+   "id": "01a1fdd8-cedd-74c2-bad5-a22aa9918c87",
+   "kind": "work_package",
+   "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+   "project_key": "PLATFORM",
+   "reason": "platform-narrative-evidence",
+   "status": "accepted",
+   "target_status": "open",
+   "title": "Postgres primary, backups and restore"
+  },
+  {
+   "id": "01a1fdd8-cf24-737d-a364-b0bdc88eac00",
+   "kind": "work_package",
+   "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+   "project_key": "PLATFORM",
+   "reason": "platform-narrative-evidence",
+   "status": "accepted",
+   "target_status": "open",
+   "title": "Shared workflows and archetypes"
+  },
+  {
+   "id": "01a1fbb1-af67-7ef9-b1a4-4ea7cf35f8f7",
+   "kind": "deliverable",
+   "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+   "project_key": "P0",
+   "reason": "p0-bare-uuid",
+   "status": "accepted",
+   "target_status": "open",
+   "title": "Programme definition and architecture capability"
+  }
+ ]
+}

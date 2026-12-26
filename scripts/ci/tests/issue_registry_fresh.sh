@@ -4,10 +4,15 @@
 #   # @verify=REG.1 — a scheduled refresh exists and the committed registry is fresh.
 #   #                  REG.1a: .github/workflows/issue-registry.yml regenerates
 #                  docs/design/data/issues.json on a schedule and on issue changes (opened,
-#                  edited, closed, reopened) — never on push to main, which made every merged
-#                  refresh spawn the next (#3344), and no label churn (#3332); it lands the
-#                  result through one auto-merged PR.
+#                  edited, closed, reopened), and on an age-gated push: main (#3775) — the
+#                  push trigger must pass the committed registry age and the 21600 s threshold
+#                  so a merged fresh refresh never spawns the next (#3344); no label churn
+#                  (#3332); it lands the result through one auto-merged PR.
 #                  REG.1b: the committed registry's provenance.generated_at is within 24 h.
+#   # @verify=regage.3 — the refresh age threshold is 6 h (not 12 h), REG.1a accepts only the
+#                  age-gated push: main and refuses an un-age-gated push trigger.
+#   # @verify=regage.5 — the throttle step feeds the open refresh PR's failing-check state to
+#                  registry-throttle.sh, and the 7200 s supersede and claims refresh remain.
 #   # @verify=REG.2 — every open issue that existed when the registry was generated is an OPEN
 #                  row of the registry (issues opened after its stamp are the next refresh's).
 #   # @verify=REG.3 — every workflow named in fetch-issues.sh / delivery.yml headers exists.
@@ -68,6 +73,31 @@ claims_wf_ok() { # <workflow file> — the #3125 claims refresh is in the refres
 }
 
 # ── REG.1a — the scheduled refresh exists ───────────────────────────────────────────────────
+age_gated_push_ok() { # <workflow file>: push: main exists only with the 6 h age gate wired
+  python3 -I - "$1" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8") if path.is_file() else ""
+on = re.search(r"(?ms)^on:\n(.*?)(?=^[a-z])", text)
+block = on.group(1) if on else ""
+errors = []
+push = re.search(r"(?m)^  push:\n((?:    .*\n)*)", block)
+if not push:
+    errors.append("no push: main trigger")
+elif not re.search(r"(?m)^    branches:\s*\[.*main.*\]", push.group(1)):
+    errors.append("push trigger is not branches: [main]")
+if "registry_age" not in text or "21600" not in text:
+    errors.append("push trigger is not age-gated (registry age / 21600 s threshold missing)")
+if "registry-throttle.sh" not in text or "docs/design/data/issues.json" not in text:
+    errors.append("age gate is not wired to registry-throttle.sh")
+if errors:
+    print("; ".join(errors))
+    sys.exit(1)
+PY
+}
 wf=".github/workflows/issue-registry.yml"
 if [ ! -f "$wf" ]; then
   bad "REG.1 the scheduled refresh $wf does not exist"
@@ -80,12 +110,24 @@ else
   grep -qF 'docs/design/data/issues.json' "$wf" || missing="$missing issues-json"
   grep -qF 'gh pr create' "$wf" || missing="$missing pr-create"
   grep -qF -- '--auto' "$wf" || missing="$missing auto-merge"
-  if grep -qE '^  push:' "$wf"; then
-    bad "REG.1a $wf triggers on push: main — a merged refresh PR spawns the next refresh (#3344)"
-  elif [ -z "$missing" ]; then
-    ok "REG.1a $wf refreshes the registry on schedule + issue events (no push: main) and arms auto-merge"
+  threshold_6h=0
+  if grep -qF 'age >= 6' "$wf" && ! grep -qF 'age >= 12' "$wf"; then
+    threshold_6h=1
+  fi
+  if [ -z "$missing" ] && age_gated_push_ok "$wf" && [ "$threshold_6h" -eq 1 ]; then
+    ok "REG.1a $wf refreshes the registry on schedule + issue events + age-gated push: main and arms auto-merge"
+    ok "regage.3 $wf uses the 6 h refresh threshold and only an age-gated push: main trigger"
   else
-    bad "REG.1a $wf is missing:$missing"
+    [ -z "$missing" ] || bad "REG.1a $wf is missing:$missing"
+    age_gated_push_ok "$wf" || bad "REG.1a $wf push: main trigger is not age-gated"
+    [ "$threshold_6h" -eq 1 ] || bad "regage.3 $wf refresh age threshold is not 6 h (or still 12 h)"
+  fi
+  no_age_fixture="$tmp/workflow-push-no-age.yml"
+  sed 's/21600//g' "$wf" > "$no_age_fixture"
+  if age_gated_push_ok "$no_age_fixture"; then
+    bad "REG.1a the harness accepted push: main without the 21600 s age gate"
+  else
+    ok "REG.1a the harness refuses push: main without the age gate"
   fi
   if claims_wf_ok "$wf"; then
     ok "REGC.1 $wf runs verify-claims.py --projects and stages docs/evidence/claims.json"
@@ -283,12 +325,50 @@ if errors:
     sys.exit(1)
 PY
 }
+# @verify=regage.5
+throttle_red_ok() { # <workflow file>: the throttle step reads failing checks and passes them on
+  python3 -I - "$1" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8") if path.is_file() else ""
+step = re.search(
+    r"(?ms)^\s*- name: throttle burst triggers.*?(?=^\s*- name:|\Z)", text
+)
+step_text = step.group(0) if step else ""
+errors = []
+if not step_text:
+    errors.append("throttle step missing")
+if "statusCheckRollup" not in step_text:
+    errors.append("throttle step does not read statusCheckRollup")
+if "checks_failing" not in step_text:
+    errors.append("throttle step does not pass checks_failing")
+if "registry-throttle.sh" not in step_text or "1800" not in step_text:
+    errors.append("throttle step lost registry-throttle.sh or the 1800 s window")
+if "registry_age" not in step_text or "21600" not in step_text:
+    errors.append("throttle step lost the push age gate")
+if "7200" not in text or "gh pr close" not in text:
+    errors.append("workflow lost the 7200 s supersede")
+if "verify-claims.py --projects" not in text or "--claimed-status-only" not in text:
+    errors.append("workflow lost the claims refresh")
+if errors:
+    print("; ".join(errors))
+    sys.exit(1)
+PY
+}
 if [ -f "$wf" ]; then
   if stuck_guard_ok "$wf"; then
     ok "REG.6 $wf supersedes a stale-red refresh PR and leaves a fresh healthy one"
     ok "ciflow.refresh.2 $wf supersedes a stale-red refresh PR and leaves a fresh healthy one"
   else
     bad "REG.6 $wf still lets a stale-red refresh PR block later refreshes"
+  fi
+  if throttle_red_ok "$wf"; then
+    ok "regage.5 $wf passes failing-check state into registry-throttle.sh and keeps supersede/claims"
+  else
+    bad "regage.5 $wf throttle step is not red-aware or lost the supersede/claims invariants"
   fi
   no_close_fixture="$tmp/workflow-no-close.yml"
   grep -vF 'gh pr close' "$wf" > "$no_close_fixture" || true
@@ -303,6 +383,13 @@ if [ -f "$wf" ]; then
     bad "REG.6 the harness accepted a workflow with the hard-age cap changed"
   else
     ok "REG.6 the harness refuses a workflow whose hard-age cap drifted"
+  fi
+  no_red_fixture="$tmp/workflow-no-red.yml"
+  sed 's/checks_failing//g' "$wf" > "$no_red_fixture"
+  if throttle_red_ok "$no_red_fixture"; then
+    bad "regage.5 the harness accepted a workflow whose throttle step ignores failing checks"
+  else
+    ok "regage.5 the harness refuses a workflow whose throttle step ignores failing checks"
   fi
 fi
 

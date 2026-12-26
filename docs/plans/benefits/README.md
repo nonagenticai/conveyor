@@ -74,6 +74,14 @@ M5A, C1 and A1 respectively. The 2026-12-16 live snapshot registers all four as 
 with baselined measurements and transitions (state `baselined`), no post reading yet; each profile
 document carries a status note saying so.
 
+## Re-linked map (A2, 2026-12-26)
+
+The 12 seed profiles and the benefits map re-linked to real outputs — WBS deliverables or the
+project's declared output categories — with the measured baselines and their measured-before-
+transition assertion are in [`benefits-map-2026-12-26.md`](benefits-map-2026-12-26.md) and the
+machine-checked `docs/plans/architecture/a2-trace-matrix.json` `benefits` (findings A2-F-04,
+A2-F-18, A2-F-23).
+
 ## Related documents
 
 - [`BENEFITS-STRATEGY.md`](BENEFITS-STRATEGY.md) — measurement methods, review cycle, roles and

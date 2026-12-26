@@ -284,6 +284,10 @@ fn variant_path(kind: &str, value: &str) -> syn::Result<String> {
         ("scope", "studio:read") => "StudioRead",
         ("scope", "studio:write") => "StudioWrite",
         ("scope", "studio:propose") => "StudioPropose",
+        // R2 of the research capability (conveyor#3423). The research kernel's pair: a read
+        // is open and a write is a member's work on the tenant's own research record.
+        ("scope", "research:read") => "ResearchRead",
+        ("scope", "research:write") => "ResearchWrite",
         // #3355: the governance ERP register's write scope.
         ("scope", "erp:write") => "ErpWrite",
         (kind, other) => {
@@ -532,6 +536,15 @@ pub fn action(args: TokenStream, item: TokenStream) -> TokenStream {
         }
     };
     let name_lit = &args.name;
+    // R7 (#3423): every `research.*` action request is scanned for the pre-ADR regulatory-model
+    // denylist before it is deserialised, so no research action can carry a denied identifier.
+    let research_deny_guard = if args.name.value().starts_with("research.") {
+        quote! {
+            ::conveyor_actions::research_deny_guard(&input)?;
+        }
+    } else {
+        quote! {}
+    };
 
     let expanded = quote! {
         #function
@@ -553,6 +566,7 @@ pub fn action(args: TokenStream, item: TokenStream) -> TokenStream {
             input: ::conveyor_actions::serde_json::Value,
         ) -> ::conveyor_actions::HandlerFuture<'__a> {
             ::std::boxed::Box::pin(async move {
+                #research_deny_guard
                 let typed: #input_param = ::conveyor_actions::serde_json::from_value(input)
                     .map_err(::conveyor_actions::ActionError::from_serde)?;
                 let produced = #ident(conn, ctx, typed).await?;

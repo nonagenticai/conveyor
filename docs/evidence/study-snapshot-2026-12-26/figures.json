@@ -4,7 +4,7 @@
     "artefacts": {
       "documents": 2227,
       "documents_published": 2227,
-      "governed_assets": 316,
+      "governed_assets": 317,
       "plan_documents": {
         "communications-plan": 1,
         "information-plan": 1,
@@ -219,11 +219,11 @@
     },
     "tenant": "nonagentic"
   },
-  "measured_at": "2026-12-25T18:30:33Z",
+  "measured_at": "2026-12-26T12:16:52Z",
   "schema": "study-snapshot/v1",
   "source_files": {
     "architecture.json": "9508cc45ed72c16d2060ed57f657328a36507c584147eaf7e673cf162e182831",
-    "artefacts.json": "2f2f3c241b7725893dca50d255bf5c6cc353962d9b661479627cfc360226238d",
+    "artefacts.json": "b0d895361a0aeb0512e258dce2bbd2e66e0b16f0382f45f43ae4dfe8efbd329c",
     "msp.json": "5f9958a25a3aa70cd02ff35d2627499cdcc6e62bead4652bb11a6ad6e85514ab",
     "programme.json": "3d10cc9811f79ca275795e13b4ed9ae62b6a6a25747cf3b31e9f4dc8e408fb6d"
   },
