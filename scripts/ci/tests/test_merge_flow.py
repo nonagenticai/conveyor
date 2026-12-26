@@ -5,11 +5,13 @@
 # @verify=MQFLOW.2 a ready PR with a failing non-required check is enqueued once
 # @verify=MQFLOW.3 a red required context or a conflict is never enqueued; the report names each blocker
 # @verify=MQFLOW.4 an unreadable classic protection falls back to aggregate checks and checks-fast; a failed aggregate context blocks
+# @verify=MQFLOW.5 a PR already carrying a mergeQueueEntry is reported queued without enqueueing again
+# @verify=MQFLOW.6 the enqueue mutation answering already-in-queue is verified via mergeQueueEntry and treated as success
 
 Offline: a fake `gh` on PATH records every call and serves fixture JSON, and a real temp git repo
 (bare origin + checkout) is the merge-tree fixture. No network, no auth, no compile.
 
-Usage: python3 scripts/ci/tests/test_merge_flow.py [MQFLOW.1|MQFLOW.2|MQFLOW.3|MQFLOW.4|all]
+Usage: python3 scripts/ci/tests/test_merge_flow.py [MQFLOW.1|MQFLOW.2|MQFLOW.3|MQFLOW.4|MQFLOW.5|MQFLOW.6|all]
 """
 
 from __future__ import annotations
@@ -33,6 +35,8 @@ DESCRIPTIONS = {
     "MQFLOW.2": "a ready PR with a failing non-required preflight check is enqueued once",
     "MQFLOW.3": "a red required context or a conflict is never enqueued; the report names each blocker",
     "MQFLOW.4": "an unreadable classic protection falls back to aggregate checks and checks-fast and is fail-closed",
+    "MQFLOW.5": "a PR already carrying a mergeQueueEntry is reported queued without enqueueing again",
+    "MQFLOW.6": "the enqueue mutation answering already-in-queue is verified via mergeQueueEntry and treated as success",
 }
 
 FAKE_GH = r'''#!/usr/bin/env python3
@@ -142,6 +146,11 @@ if args[:1] == ["api"]:
             if not pr:
                 die("unknown pull request node: %r" % fields.get("id"))
             record({"op": "enqueue", "pr": pr})
+            if st.get("enqueue_refuses_queued"):
+                st.setdefault("queue", {})[pr] = {"position": 2, "state": "AWAITING_CHECKS"}
+                save(st)
+                print("gh: Pull request is already in the queue", file=sys.stderr)
+                sys.exit(1)
             st.setdefault("queue", {})[pr] = {"position": 1, "state": "AWAITING_CHECKS"}
             save(st)
             print(json.dumps({"data": {"enqueuePullRequest": {
@@ -475,14 +484,62 @@ def scenario_4(tmp: Path) -> None:
     assert "checks-fast failure" in r.stdout, r.stdout
 
 
+# @verify=MQFLOW.5
+# ── MQFLOW.5 ───────────────────────────────────────────────────────────────────────────────────
+def scenario_5(tmp: Path) -> None:
+    fx = build_git(tmp)
+    sha202 = fx["sha202"]
+    st = base_state(
+        prs=[prl(202, sha202, "issue/202-already-queued")],
+        pr_views={"202": pr_view(sha202, "issue/202-already-queued")},
+        check_runs={sha202: check_runs_for(sha202)},
+    )
+    st["protection_403"] = True
+    st["queue"]["202"] = {"position": 2, "state": "AWAITING_CHECKS"}
+    env, sp, cp = make_env(tmp, st)
+
+    r = run_sweep(fx, env)
+    assert r.returncode == 0, f"sweep exited {r.returncode}: {r.stderr}"
+    enq = [c for c in calls(cp) if c["op"] == "enqueue"]
+    assert not enq, f"an already-queued PR was enqueued again: {enq}"
+    assert "PR #202: queued" in r.stdout, r.stdout
+    assert "already queued" in r.stdout and "position 2" in r.stdout, r.stdout
+    state = json.loads(sp.read_text())
+    assert state["queue"]["202"] == {"position": 2, "state": "AWAITING_CHECKS"}, state["queue"]
+
+
+# @verify=MQFLOW.6
+# ── MQFLOW.6 ───────────────────────────────────────────────────────────────────────────────────
+def scenario_6(tmp: Path) -> None:
+    fx = build_git(tmp)
+    sha202 = fx["sha202"]
+    st = base_state(
+        prs=[prl(202, sha202, "issue/202-enqueue-race")],
+        pr_views={"202": pr_view(sha202, "issue/202-enqueue-race")},
+        check_runs={sha202: check_runs_for(sha202)},
+    )
+    st["enqueue_refuses_queued"] = True
+    env, sp, cp = make_env(tmp, st)
+
+    r = run_sweep(fx, env)
+    assert r.returncode == 0, f"sweep exited {r.returncode}: {r.stderr}"
+    enq = [c for c in calls(cp) if c["op"] == "enqueue"]
+    assert len(enq) == 1 and enq[0]["pr"] == "202", f"expected one enqueue attempt, got {enq}"
+    assert "PR #202: enqueued" in r.stdout, r.stdout
+    assert "already queued" in r.stdout and "position 2" in r.stdout, r.stdout
+    assert "ERROR" not in r.stderr, r.stderr
+    state = json.loads(sp.read_text())
+    assert state["queue"].get("202") is not None, "mergeQueueEntry not verified/non-null"
+
+
 SCENARIOS = {"MQFLOW.1": scenario_1, "MQFLOW.2": scenario_2, "MQFLOW.3": scenario_3,
-             "MQFLOW.4": scenario_4}
+             "MQFLOW.4": scenario_4, "MQFLOW.5": scenario_5, "MQFLOW.6": scenario_6}
 
 
 def main(argv: list[str]) -> int:
     want = argv[1] if len(argv) > 1 else "all"
     if want != "all" and want not in SCENARIOS:
-        print(f"usage: {argv[0]} MQFLOW.1|MQFLOW.2|MQFLOW.3|MQFLOW.4|all", file=sys.stderr)
+        print(f"usage: {argv[0]} MQFLOW.1|MQFLOW.2|MQFLOW.3|MQFLOW.4|MQFLOW.5|MQFLOW.6|all", file=sys.stderr)
         return 2
     selected = list(SCENARIOS) if want == "all" else [want]
     failed = 0
