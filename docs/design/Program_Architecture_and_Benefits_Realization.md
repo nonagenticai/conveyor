@@ -243,7 +243,7 @@ closure review (issue #3610): documents 2,219→**2,220** (all published); gover
 projects, tranches, contracts, compliance reviews, benefit profiles, measurements, registers,
 streams, iterations, dependencies and plan bindings unchanged.
 **On 2026-12-25 the bundle d0281e071a0f** re-measured the live record: documents 2,220→**2,227**
-(all published); governed assets 315→**316**; contracts 319→**321** (153 live, 167 superseded;
+(all published); governed assets 315→**317** (316 from the bundle plus the seeded ADR 0043 carry); contracts 319→**321** (153 live, 167 superseded;
 request-for-architecture 5→**6**, statement-of-architecture-work 105→**106**); compliance
 reviews 174 unchanged, live contracts without one 99→**101**; projects 82→**83** (active
 67→**68**; ADM phase unset 5→**6**; programme stage unset 7→**8**); projects without a live
@@ -259,7 +259,7 @@ measurements, tranches, iterations, dependencies and plan bindings unchanged.
   repair removed the last legacy `meta.plateau` keys, so no project carries one.
 - **P0's definition set is published** — all **36** declared outputs, plus its `evidence` and
   `closure-review` closure outputs. **2,227 of 2,227 documents are published**, and the record
-  carries **316 governed assets**.
+  carries **317 governed assets**.
 - **The 18 live tranches (numbers 0–17) are 16 closed / 2 authorised.** Tranche 15
   was authorised at 2026-12-15T10:53:46Z by tranche 14's `continue` review; tranche 17
   (Architecture buildout) was authorised at 2026-12-21T20:42:25Z, and the reconciliation marks
@@ -448,7 +448,7 @@ a benefits discipline is supposed to make visible.
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
 - `docs/evidence/study-snapshot-2026-12-26/` — the measured figures behind §5 on the 2026-12-25
-  bundle d0281e071a0f (2,227 documents, 316 governed assets, 16 closed / 2 authorised
+  bundle d0281e071a0f with the ADR 0043 carry (2,227 documents, 317 governed assets, 16 closed / 2 authorised
   tranches, 18 reviews — 15 continue, 1 pause, 1 stop, 1 close; 75 seed / 83 live projects),
   the command, the transport and the sha256 of the source projections.
 - `docs/evidence/study-snapshot-2026-12-24/` — the prior record on the 2026-12-24

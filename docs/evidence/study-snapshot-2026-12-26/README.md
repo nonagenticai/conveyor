@@ -21,7 +21,7 @@ recorded here, and there were no supplementary live reads (`supplementary_live_r
 
 The record now carries:
 
-- **2,227 documents** (all published: 2,227 of 2,227); **316 governed assets**.
+- **2,227 documents** (all published: 2,227 of 2,227); **317 governed assets** (316 from bundle d0281e plus the merged seed ADR 0043 carry).
 - **18 live tranches (numbers 0–17): 16 closed / 2 authorised**, **18 reviews (15 continue, 1 pause, 1 stop, 1 close)**.
 - **83 projects** (10 closed / 68 active / 2 paused / 2 draft / 1 archived), against **75 projects in the committed seed**.
 - **321 architecture contracts: 153 live, 167 superseded and 168 delivery contracts**, with **174** compliance reviews (101 live contracts without a compliance review).
@@ -36,7 +36,7 @@ The record now carries:
 Compared with the prior measure (`docs/evidence/study-snapshot-2026-12-24`):
 - `artefacts.documents`: 2220 → 2227
 - `artefacts.documents_published`: 2220 → 2227
-- `artefacts.governed_assets`: 315 → 316
+- `artefacts.governed_assets`: 315 → 316 (bundle d0281e) → 317 on the merged tree after the seed ADR 0043 carry
 - `contracts.kinds.request_for_architecture`: 5 → 6
 - `contracts.kinds.statement_of_architecture_work`: 105 → 106
 - `contracts.live`: 151 → 153

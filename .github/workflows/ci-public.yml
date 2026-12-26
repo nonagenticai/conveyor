@@ -652,6 +652,11 @@ jobs:
       - name: issue content contract fixtures
         run: bash scripts/ci/tests/issue_dor.sh
 
+      # Phase C sequencing enforcement (2026-12-25 remediation R2): the claim gate, the PR
+      # contract and the conformance audit's sequencing drift detectors, red-before/green-after.
+      - name: sequencing enforcement fixtures
+        run: bash scripts/ci/tests/sequencing_enforcement.sh
+
       - name: issue-dor dispatchable trigger fixture
         run: bash scripts/ci/tests/issue_dor_dispatch.sh
 
@@ -2988,6 +2993,7 @@ jobs:
             exit 0
           fi
           gh api "repos/${REPO}/issues/${issue}" --jq .body > "$work/issue.md"
+          gh api "repos/${REPO}/issues/${issue}" --jq '[.labels[].name]' > "$work/issue-labels.json"
           created=$(gh api "repos/${REPO}/issues/${issue}" --jq .created_at | cut -c1-10)
           # Every commit the PR carries, so a DoD row that recorded its evidence at an earlier
           # commit stays valid after a later push that did not change the tested code. The old
@@ -3012,6 +3018,7 @@ jobs:
             --issue-body "$work/issue.md" \
             --issue-number "$issue" \
             --issue-created "$created" \
+            --issue-labels "$work/issue-labels.json" \
             --tree "$GITHUB_WORKSPACE" \
             --changed-files "$work/changed.txt" \
             --head-sha "${{ github.event.pull_request.head.sha }}" \
