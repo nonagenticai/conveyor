@@ -1276,8 +1276,6 @@ class Audit:
         bound.
         """
         manifest = self.data.manifest if isinstance(self.data.manifest, dict) else {}
-        gate = tranche_exit_module()
-        problems = gate.manifest_problems(manifest)
         head = str(manifest.get("git_sha") or "").strip()
         seen: set[Any] = set()
         for review in self.data.reviews:
@@ -1290,6 +1288,9 @@ class Audit:
             if number is None or number in seen:
                 continue
             seen.add(number)
+            # Lazy: fixture trees copy this audit script alone and carry no tranche reviews.
+            gate = tranche_exit_module()
+            problems = gate.manifest_problems(manifest)
             evidence = self.data.evidence_dir
 
             def receipt_for(key: str, evidence: Path = evidence) -> dict[str, Any] | None:
