@@ -809,6 +809,15 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
+    let wbs_dependencies = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.from_node, t.to_node, t.kind, t.id), '[]'::jsonb) FROM (
+             SELECT id, from_node AS \"from\", to_node AS \"to\", kind, meta, created_at
+               FROM wbs_dependency WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
     let project_baselines = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.project_id, t.taken_at, t.id), '[]'::jsonb) FROM (
@@ -1767,6 +1776,7 @@ pub async fn snapshot_tx(
             "demo_credits": demo_credits,
             "lessons": lessons,
             "wbs_nodes": wbs_nodes,
+            "wbs_dependencies": wbs_dependencies,
             "project_baselines": project_baselines,
             "register_items": register_items,
             "project_dependencies": project_dependencies,
