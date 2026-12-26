@@ -18,7 +18,7 @@
 # @verify=PROGDOC.6 output titles, project keys and dependency edges link or state their bounds
 # @verify=PROGDOC.7 current operational docs say Postgres 19 and link the progress record
 # @verify=PROGDOC.8 the benefits and programme corpus names its true profiles and live record
-# @verify=PROGDOC.9 the programme study is re-measured on the 2026-12-16 bundle
+# @verify=PROGDOC.9 the programme study is re-measured on the 2026-12-26 live design-pack-data bundle
 # @verify=PROGDOC.10 stale design-pack documentation is corrected
 # @verify=PROGDOC.11 the programme, merqi and architecture corpus states the measured truth
 # @verify=T0-REC.4 the dossier is derived from the current live snapshot, never pinned counts
