@@ -221,7 +221,7 @@ def check_recon5():
     assert problems == [], f"project claims: {problems}"
     t20_claim = rows.get("project:T20") or {}
     assert t20_claim.get("verdict") == "UNPROVEN", "project:T20 is not honestly UNPROVEN"
-    assert "has no succeeded scenario run" in str(t20_claim.get("reason") or ""), "project:T20 reason is not the missing scenario run"
+    assert "scope-coverage-missing" in str(t20_claim.get("reason") or ""), "project:T20 reason is not the U3.1 scope-coverage mandate"
     # Negative: inserting an open item into a published review body is caught.
     d = doc("docs/evidence/rework/T14/2026-12-23-reconcile/documents-get.json")
     mutated = str(d["body"]).replace("## Open items\n\nNone.", "## Open items\n\n- an open item")
@@ -310,7 +310,7 @@ def check_recon7():
     assert problems == [], f"project claims: {problems}"
     t20 = rows["project:T20"]
     assert t20["verdict"] == "UNPROVEN", "project:T20 is not honestly UNPROVEN"
-    assert "has no succeeded scenario run" in str(t20.get("reason") or ""), "project:T20 reason is not the missing scenario run"
+    assert "scope-coverage-missing" in str(t20.get("reason") or ""), "project:T20 reason is not the U3.1 scope-coverage mandate"
     for k in ("T12",):
         assert rows[f"project:{k}"]["verdict"] == "UNPROVEN", f"project:{k}"
     for k in ("T12", "T13", "T14", "T15", "T20", "T6", "T7"):

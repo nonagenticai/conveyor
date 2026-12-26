@@ -920,8 +920,8 @@ with tempfile.TemporaryDirectory() as tmp:
 
 # The committed ledger: T1, T2 and T10 are PROVEN on qualifying behavioural evidence (their
 # manifest-declared harnesses plus scope coverage and keyed scenario runs); the reconciled
-# receipts rest on record reads/self-tests/static gates and are honestly UNPROVEN; T20 lacks
-# a succeeded scenario run, S05 is stale.
+# receipts rest on record reads/self-tests/static gates and are honestly UNPROVEN; T20's
+# receipt is red on the U3.1 scope-coverage mandate (no approved scope baseline), S05 is stale.
 ledger = json.loads(pathlib.Path("docs/evidence/claims.json").read_text(encoding="utf-8"))
 rows = {row["id"]: row for row in ledger["rows"]}
 t15 = rows.get("project:T15") or {}
@@ -932,7 +932,7 @@ assert "record read" in reason15 or "self-test" in reason15, reason15
 receipt = json.loads(pathlib.Path("docs/evidence/rework/T15.json").read_text(encoding="utf-8"))
 assert receipt.get("verdict") == "green", receipt.get("verdict")
 t20 = rows.get("project:T20") or {}
-assert t20.get("verdict") == "UNPROVEN" and "has no succeeded scenario run" in str(t20.get("reason") or ""), t20.get("reason")
+assert t20.get("verdict") == "UNPROVEN" and "scope-coverage-missing" in str(t20.get("reason") or ""), t20.get("reason")
 s05 = rows.get("project:S05") or {}
 assert s05.get("verdict") == "UNPROVEN" and "stale" in str(s05.get("reason") or ""), s05.get("reason")
 proven_projects = sorted(key for key, row in rows.items() if key.startswith("project:") and row.get("verdict") == "PROVEN")
