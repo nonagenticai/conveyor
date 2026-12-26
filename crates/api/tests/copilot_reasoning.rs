@@ -1,3 +1,10 @@
+// @verify=AGUI.4.1 — think_trace_and_reasoning_prefix_are_stripped
+// @verify=AGUI.4.2 — reasoning_only_reply_fails_with_terminal_run_error
+// @verify=AGUI.4.3 — planning_prelude_only_dropped_from_first_paragraph
+// @verify=AGUI.4.4 — tool_call_reply_allows_empty_content
+// @verify=AGUI.8.2 — every_status_ends_with_one_terminal_event
+// @verify=AGUI.9.1 — content_parts_filter_thought_and_join_text
+// @verify=AGUI.9.2 — repeated_and_unclosed_think_blocks_strip_to_empty
 //! Reasoning-safe copilot replies and fail-closed empty replies (issue #3767, P4/P8/P9).
 //!
 //! `parse_answer` reads `content` (string or OpenAI content-part array) and `reasoning_content`/

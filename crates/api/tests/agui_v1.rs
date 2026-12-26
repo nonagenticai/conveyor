@@ -1,3 +1,15 @@
+// @verify=AGUI.1.1 — completed_turn_emits_deterministic_message_and_run_finished
+// @verify=AGUI.1.2 — failed_turn_closes_with_terminal_run_error
+// @verify=AGUI.2.1 — state_snapshot_names_conversation_surface_and_cursor
+// @verify=AGUI.2.2 — state_snapshot_without_surface_invents_nothing
+// @verify=AGUI.5.1 — full_event_sequence_is_ordered
+// @verify=AGUI.5.2 — activity_snapshot_only_for_changed_surfaces
+// @verify=AGUI.6.1 — run_agent_input_maps_to_turn
+// @verify=AGUI.6.2 — version_selector_chooses_v1_and_legacy_is_default
+// @verify=AGUI.7.1 — frames_never_contain_reasoning_or_tool_payloads
+// @verify=AGUI.7.2 — control_chars_are_stripped_from_text_and_error
+// @verify=AGUI.7.3 — large_body_is_chunked_under_frame_cap
+// @verify=AGUI.8.1 — serialization_is_deterministic_across_calls
 //! AG-UI 1.0 serialization (issue #3767, P1/P2/P5/P6/P7/P8).
 //!
 //! Pure golden tests of the v1 serializer beside `agui::frames`: deterministic message ids,

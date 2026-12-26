@@ -1,3 +1,4 @@
+// @verify=SURFACE-CAPS.7.1 — build_action_carries_timestamp_and_nonce
 #![forbid(unsafe_code)]
 //! Click-time A2UI surface action payloads.
 //!

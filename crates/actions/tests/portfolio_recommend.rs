@@ -1,3 +1,23 @@
+// @verify=REC-TRUTH.1.1 — accepting_a_stale_recommendation_is_refused
+// @verify=REC-TRUTH.1.2 — accepting_an_up_to_date_recommendation_succeeds
+// @verify=REC-TRUTH.2.1 — unresolvable_accepted_ref_is_refused
+// @verify=REC-TRUTH.2.2 — live_accepted_ref_is_accepted
+// @verify=REC-TRUTH.3.1 — recommendation_without_registered_followup_is_suppressed
+// @verify=REC-TRUTH.3.2 — archived_subjects_are_dismissed_not_recommended
+// @verify=REC-TRUTH.4.1 — evidence_fingerprint_is_stored_and_recomputed
+// @verify=REC-TRUTH.4.2 — concurrent_accept_is_version_guarded
+// @verify=REC-TRUTH.5.1 — recommendation_output_names_registered_followup_and_hint
+// @verify=REC-TRUTH.5.2 — accepted_ref_kind_check_and_attribution_recorded
+// @verify=REC-TRUTH.5.3 — wrong_kind_accepted_ref_is_refused
+// @verify=REC-TRUTH.6.1 — archived_closed_subjects_excluded_from_all_signals
+// @verify=REC-TRUTH.6.2 — stale_and_suppressed_counts_are_reported
+// @verify=REC-TRUTH.7.1 — concurrent_recommend_passes_upsert_without_unique_violation
+// @verify=REC-TRUTH.7.2 — accepted_recommendation_cannot_be_redecided
+// @verify=REC-TRUTH.8.1 — recommendations_page_reports_truncation
+// @verify=REC-TRUTH.8.2 — legacy_recommendation_without_fingerprint_is_handled
+// @verify=REC-TRUTH.8.3 — stale_accept_emits_recommendation_stale_event
+// @verify=REC-TRUTH.9.1 — retired_and_draft_capabilities_and_closed_programmes_excluded
+// @verify=REC-TRUTH.9.2 — archived_project_runs_and_deliverables_do_not_count
 //! #3354 — deterministic portfolio and catalogue recommendations through the action surface.
 //!
 //! `cargo test -p conveyor-actions --test portfolio_recommend -- --test-threads=1`.

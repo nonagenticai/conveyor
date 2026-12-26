@@ -1,3 +1,18 @@
+// @verify=SURFACE-CAPS.2.1 — missing_or_malformed_action_timestamp_is_refused
+// @verify=SURFACE-CAPS.2.2 — stale_or_future_action_timestamp_is_refused
+// @verify=SURFACE-CAPS.3.1 — undeclared_context_key_is_refused
+// @verify=SURFACE-CAPS.3.2 — context_values_are_bounded_and_redacted
+// @verify=SURFACE-CAPS.5.1 — replayed_action_nonce_is_refused
+// @verify=SURFACE-CAPS.5.2 — distinct_action_nonces_pass_and_expired_are_pruned
+// @verify=SURFACE-CAPS.6.1 — undeclared_context_key_refused_in_every_dispatch_branch
+// @verify=SURFACE-CAPS.6.2 — context_values_are_bounded_and_redacted_everywhere
+// @verify=SURFACE-CAPS.6.3 — context_refusal_is_audited_without_raw_value
+// @verify=SURFACE-CAPS.7.2 — openapi_documents_409_and_required_timestamp
+// @verify=SURFACE-CAPS.8.1 — concurrent_same_nonce_dispatches_once_and_cross_tenant_is_isolated
+// @verify=SURFACE-CAPS.8.2 — retried_nonce_after_committed_decision_invokes_once_and_audits
+// @verify=SURFACE-CAPS.9.1 — context_over_total_size_or_depth_is_refused_before_hydration
+// @verify=SURFACE-CAPS.9.2 — ownerless_conversation_surface_action_requires_explicit_policy
+// @verify=SURFACE-CAPS.9.3 — feedback_turn_body_uses_declared_keys_only
 //! S2 2.2 — the conversation surface transport.
 //!
 //! Proves the pointer-not-snapshot rule end to end: a turn whose scripted model calls

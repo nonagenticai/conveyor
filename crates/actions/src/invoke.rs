@@ -4868,25 +4868,38 @@ async fn invoke_external(
                 == crate::integrations::strata_dependency::StrataService::Ingest
     );
     if call.tenancy == Tenancy::Tenant && !strata_ingest_dependency {
-        // The tenant header stays the generic tenant-scoping contract for every tenant call
-        // (media/model hosts such as jeveration scope by it, and a licence-gated host reads its
-        // Bearer credential from it, #410). conveyor#3769 P5 gates the model-attribution headers
-        // `X-Actor-Id` and `X-Project-Id` to the exact estate inference-router host; a BYO
-        // `service_endpoint` destination receives neither.
         let tenant_header = match (&bearer, auth) {
             (Some(token), Some(_)) if licence_gated_auth(auth) => format!("Bearer {token}"),
             _ => ctx.tenant.to_string(),
         };
-        headers.push((TENANT_HEADER.to_owned(), tenant_header));
-        if call.captures_usage {
+        if is_model_service {
+            // conveyor#3769 P5: the model-attribution trio (`X-Tenant-Id`, `X-Actor-Id`,
+            // `X-Project-Id`) reaches only the exact estate inference-router host; a tenant BYO
+            // `service_endpoint` destination receives none of them, including the tenant id.
             for (name, value) in crate::service_endpoint::attribution::attribution_headers(
                 url.as_str(),
                 ctx.tenant,
                 Some(ctx.actor_id),
                 tenant_level_project_id(ctx.tenant),
             ) {
-                if name != TENANT_HEADER {
-                    headers.push((name.to_owned(), value));
+                headers.push((name.to_owned(), value));
+            }
+        } else {
+            // Every other tenant call keeps the generic tenant-scoping contract (media/model
+            // hosts such as jeveration scope by it, and a licence-gated host reads its Bearer
+            // credential from it, #410); its actor/project attribution still reaches only the
+            // exact estate router.
+            headers.push((TENANT_HEADER.to_owned(), tenant_header));
+            if call.captures_usage {
+                for (name, value) in crate::service_endpoint::attribution::attribution_headers(
+                    url.as_str(),
+                    ctx.tenant,
+                    Some(ctx.actor_id),
+                    tenant_level_project_id(ctx.tenant),
+                ) {
+                    if name != TENANT_HEADER {
+                        headers.push((name.to_owned(), value));
+                    }
                 }
             }
         }

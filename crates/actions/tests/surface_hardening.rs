@@ -1,3 +1,8 @@
+// @verify=SURFACE-CAPS.1.1 — over_component_cap_is_refused_and_dropped
+// @verify=SURFACE-CAPS.1.2 — byte_cap_boundary_is_enforced
+// @verify=SURFACE-CAPS.4.1 — update_components_over_cap_is_refused
+// @verify=SURFACE-CAPS.4.2 — operation_cap_and_delete_surface_are_refused
+// @verify=SURFACE-CAPS.4.3 — unrooted_or_cyclic_component_graph_is_refused
 //! #3766 — A2UI surface document caps and graph hardening.
 //!
 //! Proves the emitted-document rules added by SURFACE-CAPS.1 and SURFACE-CAPS.4:
