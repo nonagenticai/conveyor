@@ -169,7 +169,7 @@ certification or full conformance; what is claimed is testable: the artefacts an
 organisation uses are rows, the process runs, and a deviation is a decision record rather than a
 silent fork.
 
-## 5. The buildout under its own capability — measured 2026-12-24
+## 5. The buildout under its own capability — measured 2026-12-26
 
 The programme does not only describe MSP and TOGAF; it runs under them. The figures below are read
 from the installed design-pack-data bundle **17b17c4c6d** (`docs/design/data/snapshot.js`) of the
@@ -242,6 +242,11 @@ dependencies and plan bindings unchanged.
 closure review (issue #3610): documents 2,219→**2,220** (all published); governed assets,
 projects, tranches, contracts, compliance reviews, benefit profiles, measurements, registers,
 streams, iterations, dependencies and plan bindings unchanged.
+**On 2026-12-26 the ADR 0043 carry** added the seeded ADR 0043 governed asset to the same
+2026-12-24 bundle 17b17c4c6d: governed assets 315→**316**; documents, projects, tranches,
+contracts, compliance reviews, benefit profiles, measurements, registers, streams, iterations,
+dependencies and plan bindings unchanged, committed in
+`docs/evidence/study-snapshot-2026-12-26/figures.json`.
 
 - **The programme carries 82 projects**: 10 closed, 67 active, 2 paused (`M2`, under the owner's
   2026-12-10 merqi pause, and `M6`), 2 draft (`BLOG-PROGRAMME` and `M7`) and 1 archived
@@ -251,7 +256,7 @@ streams, iterations, dependencies and plan bindings unchanged.
   repair removed the last legacy `meta.plateau` keys, so no project carries one.
 - **P0's definition set is published** — all **36** declared outputs, plus its `evidence` and
   `closure-review` closure outputs. **2,220 of 2,220 documents are published**, and the record
-  carries **315 governed assets**.
+  carries **316 governed assets**.
 - **The 18 live tranches (numbers 0–17) are 16 closed / 2 authorised.** Tranche 15
   was authorised at 2026-12-15T10:53:46Z by tranche 14's `continue` review; tranche 17
   (Architecture buildout) was authorised at 2026-12-21T20:42:25Z, and the reconciliation marks
@@ -438,7 +443,12 @@ a benefits discipline is supposed to make visible.
   declares (tranche, brief, ADM phase/plateau, benefits).
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
-- `docs/evidence/study-snapshot-2026-12-24/` — the measured figures behind §5 on the 2026-12-24
+- `docs/evidence/study-snapshot-2026-12-26/` — the measured figures behind §5 on the 2026-12-24
+  bundle 17b17c4c6d with the ADR 0043 governed-asset carry (2,220 documents, 316 governed
+  assets, 16 closed / 2 authorised tranches, 18 reviews — 15 continue, 1 pause, 1 stop,
+  1 close; 75 seed / 82 live projects), the command, the transport and the sha256 of the
+  source projections.
+- `docs/evidence/study-snapshot-2026-12-24/` — the prior record (measured 2026-12-24) on the
   bundle 17b17c4c6d (2,220 documents, 315 governed assets, 16 closed / 2 authorised
   tranches, 18 reviews — 15 continue, 1 pause, 1 stop, 1 close; 75 seed / 82 live projects),
   the command, the transport and the sha256 of the source projections.
