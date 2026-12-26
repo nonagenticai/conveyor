@@ -1,0 +1,20 @@
+{
+  "bundle_commit": "d0281e071a0f952bd9614591fa7037cedd72e26e",
+  "generated_at": "2026-12-25T18:25:06.822182+00:00",
+  "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+  "measured_at": "2026-12-26T12:16:52Z",
+  "migration": {
+    "description": "research output guard publication fix",
+    "version": 328
+  },
+  "outputs": 2227,
+  "outputs_published": 2227,
+  "schema": "snapshot-refresh-evidence/v1",
+  "source_files": {
+    "architecture.json": "9508cc45ed72c16d2060ed57f657328a36507c584147eaf7e673cf162e182831",
+    "artefacts.json": "2f2f3c241b7725893dca50d255bf5c6cc353962d9b661479627cfc360226238d",
+    "msp.json": "5f9958a25a3aa70cd02ff35d2627499cdcc6e62bead4652bb11a6ad6e85514ab",
+    "programme.json": "3d10cc9811f79ca275795e13b4ed9ae62b6a6a25747cf3b31e9f4dc8e408fb6d"
+  },
+  "tenant": "nonagentic"
+}
