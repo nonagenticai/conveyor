@@ -350,11 +350,12 @@ fn redact_pan(text: &str) -> String {
             }
             if (13..=19).contains(&digits) {
                 out.push_str(PAN_REDACTION);
-                index = last_digit + 1;
             } else {
-                out.push(chars[index]);
-                index += 1;
+                for character in &chars[index..=last_digit] {
+                    out.push(*character);
+                }
             }
+            index = last_digit + 1;
         } else {
             out.push(chars[index]);
             index += 1;
