@@ -173,6 +173,10 @@
       "class": "write",
       "target": "crates/actions/tests/authoring_assistant.rs::proposal_accept_drafts_and_never_publishes"
     },
+    "authoring.promote_source": {
+      "class": "write",
+      "target": "crates/actions/tests/authoring_assistant.rs::promote_queued_media_submits_to_documents_ingest"
+    },
     "authoring.publish": {
       "class": "write",
       "target": "crates/api/tests/meetings_authoring.rs::policy_publish_requires_review"
