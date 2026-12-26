@@ -29,6 +29,13 @@ use uuid::Uuid;
 const TOKEN: &str = "dev:alice";
 const ROUTER: &str = "http://inference-router.conveyor.svc.cluster.local:8150/inference-router";
 
+fn attr<'a>(headers: &'a [(&'static str, String)], name: &str) -> Option<&'a str> {
+    headers
+        .iter()
+        .find(|(key, _)| *key == name)
+        .map(|(_, value)| value.as_str())
+}
+
 fn header_map(headers: &HeaderMap) -> std::collections::HashMap<String, String> {
     headers
         .iter()
@@ -65,25 +72,22 @@ async fn attribution_headers_only_sent_to_exact_router_host() {
         Some(actor),
         project,
     );
-    let attr = |name: &str| {
-        on_router
-            .iter()
-            .find(|(key, _)| *key == name)
-            .map(|(_, value)| value.as_str())
-    };
+    let expected_tenant = tenant.to_string();
+    let expected_actor = actor.to_string();
+    let expected_project = project.to_string();
     assert_eq!(
-        attr("X-Tenant-Id"),
-        Some(tenant.to_string().as_str()),
+        attr(&on_router, "X-Tenant-Id"),
+        Some(expected_tenant.as_str()),
         "the exact estate router receives X-Tenant-Id: {on_router:?}"
     );
     assert_eq!(
-        attr("X-Actor-Id"),
-        Some(actor.to_string().as_str()),
+        attr(&on_router, "X-Actor-Id"),
+        Some(expected_actor.as_str()),
         "the exact estate router receives X-Actor-Id: {on_router:?}"
     );
     assert_eq!(
-        attr("X-Project-Id"),
-        Some(project.to_string().as_str()),
+        attr(&on_router, "X-Project-Id"),
+        Some(expected_project.as_str()),
         "the exact estate router receives X-Project-Id: {on_router:?}"
     );
 
@@ -275,9 +279,10 @@ async fn cross_host_redirect_drops_attribution_headers() {
         .unwrap_or_else(|poison| poison.into_inner())
         .clone();
     assert_eq!(captured.len(), 1, "the first host received the one request");
+    let expected_tenant = seeded.tenant.to_string();
     assert_eq!(
         header(&captured[0], "x-tenant-id"),
-        Some(seeded.tenant.to_string().as_str()),
+        Some(expected_tenant.as_str()),
         "the exact estate router host received the attribution headers: {:?}",
         captured[0]
     );

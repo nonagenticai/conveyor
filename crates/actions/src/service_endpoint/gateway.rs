@@ -1219,8 +1219,15 @@ pub async fn complete(
     attribution: Option<&ModelAttribution>,
 ) -> Result<Value, GatewayError> {
     let prepared = prepare(registration, input)?;
-    let response = crate::service_endpoint::probe::execute_prepared(
+    // conveyor#3769 P5: an estate `inference_router` destination is called at the operator's
+    // internal router URL when one is configured; a BYO destination keeps its stored URL.
+    let destination = crate::service_endpoint::attribution::internal_router_base(
         &registration.destination_url,
+        &registration.api_format,
+    )
+    .unwrap_or_else(|| registration.destination_url.clone());
+    let response = crate::service_endpoint::probe::execute_prepared(
+        &destination,
         &prepared,
         token,
         attribution,

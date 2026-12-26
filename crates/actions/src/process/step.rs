@@ -1427,7 +1427,6 @@ pub(crate) async fn judge_and_record(
                     context,
                     step,
                     row,
-                    &output,
                     next_position,
                     error,
                     subject,
@@ -1801,7 +1800,6 @@ async fn refuse_judge_subject(
     context: &RunContext,
     step: &ProcessStepRecord,
     row: &RunStepRecord,
-    output: &Value,
     next_position: Option<i32>,
     error: crate::invoke::ActionError,
     subject_model: &str,
@@ -1955,7 +1953,7 @@ async fn router_verdict(
         judge_case_input(pool, tenant, request_document, &row.input, row.run_id).await?;
     let request_body =
         judge::router_request(judge_model, output, acceptance_criteria, Some(&case_input));
-    let prompt_sha = conveyor_domain::compare::content_hash(&json!(request_body["messages"]));
+    let prompt_sha = conveyor_domain::compare::content_hash(&request_body["messages"]);
     let request_sha = store::idempotency::request_hash(&request_body);
     let deadline =
         tokio::time::Instant::now() + std::time::Duration::from_millis(u64::from(deadline_ms));

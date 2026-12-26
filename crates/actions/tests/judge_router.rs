@@ -438,19 +438,6 @@ async fn invocations(pg: &support::Pg, seeded: &support::Seeded, action: &str) -
     .expect("invocation count")
 }
 
-async fn run_status(
-    pg: &support::Pg,
-    seeded: &support::Seeded,
-    run: &str,
-) -> (String, Option<String>) {
-    sqlx::query_as("SELECT status, error_class FROM run WHERE tenant_id = $1 AND id = $2")
-        .bind(seeded.tenant_id)
-        .bind(Uuid::parse_str(run).expect("run id"))
-        .fetch_one(&pg.super_pool)
-        .await
-        .expect("the run row")
-}
-
 async fn set_tenant_settings(running: &support::Running, judge_router: Value) {
     let (status, tenant) = running
         .invoke("tenants.get", TOKEN, json!({}), None, None, None)
