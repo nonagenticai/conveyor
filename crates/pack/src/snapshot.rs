@@ -845,7 +845,7 @@ static HOME_PATH_PATTERN: std::sync::LazyLock<regex::Regex> = std::sync::LazyLoc
         .expect("the home-path pattern is a constant")
 });
 static INTERNAL_HOST_PATTERN: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-    regex::Regex::new(r"\b([A-Za-z0-9][A-Za-z0-9_-]*)\.internal\b")
+    regex::Regex::new(r"\.internal([^A-Za-z0-9_-]|$)")
         .expect("the internal-host pattern is a constant")
 });
 static PRIVATE_REPO_PATTERN: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
@@ -881,7 +881,7 @@ pub(crate) fn redact(value: &mut Value) {
             let masked = PRIVATE_KEY_PATTERN.replace_all(&masked, "[redacted-key]");
             let masked = IP_PATTERN.replace_all(&masked, "[redacted-ip]");
             let masked = HOME_PATH_PATTERN.replace_all(&masked, "[redacted-path]");
-            let masked = INTERNAL_HOST_PATTERN.replace_all(&masked, "$1.example.com");
+            let masked = INTERNAL_HOST_PATTERN.replace_all(&masked, ".example.com${1}");
             let masked = PRIVATE_REPO_PATTERN.replace_all(&masked, "gitops-production");
             let masked = DEPLOY_KEY_PATTERN.replace_all(&masked, "deploy-key");
             let masked = DEPLOY_HOST_PATTERN.replace_all(&masked, "deploy-host");

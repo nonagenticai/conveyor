@@ -2,6 +2,71 @@
 
 Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI changes in this branch. The review follows the controls in [game.html](../../../design/game.html), their behavior in [game.js](../../../design/game.js), and the [Gemba Walk specification](../../../design/GEMBA-WALK-SPEC.md). The mock's IndexedDB records and local mutations illustrate workflows. A production equivalent needs an authenticated tenant and the relevant action grants.
 
+## Architecture wall · 2026-12-25
+
+The Architecture Board (`/design/adm`) and EA desk (`/architecture`) screens now show one grouped
+Architecture wall: phase overview, artefact repository and search, contracts and waivers,
+reviews, organisation context and related board records.
+
+- [The wall model](../../../../crates/walk-game/src/model/architecture_wall.rs) parses the
+  settled `architecture.profile_get`, `artifacts_list`, `repository_search`, `contracts_list`,
+  `waivers_list`, `reviews_list`, `board_list`, `positions.chart` and `departments.list` outputs
+  into labelled rows and never invents a missing record.
+- [The wall panel](../../../../crates/walk-game/src/destinations/architecture.rs) groups them
+  into the sections and draws loading, denied, empty and the server's refusal verbatim;
+  [the screen catalogue](../../../../crates/walk-game/data/screens.json) adds the reads to both
+  screens and [the station sheet](../../../../crates/walk-game/src/world/sheet.rs) names the wall
+  at the EA desk and Architecture Board stations.
+- The fixture checks in
+  [architecture.world.spec.ts](../../../../crates/walk-game/e2e/architecture.world.spec.ts)
+  drive the grouped wall, a verbatim refused read, both stations and the denied-read state.
+
+**Still open** Live tenant architecture registers and physical devices remain unverified while
+the local API returns 502.
+
+## Council view · 2026-12-25
+
+The Executive council (`ceo`) and Architecture Board (`board`) stations now open a scoped Council
+view. The station sheet carries an **Open Council** control that opens the Meetings destination,
+whose Council panel shows the current council (the first live meeting, else the first on the
+page) and the tenant's governance decision records, ladder decisions and published minutes. The
+meeting room (`/meetings/:id`) adds the scoped Council panel for that meeting: the meeting line
+and decision rule, the signed-in player's attendance seat read from the server's `attendance`
+row, the agenda, the attendance seats, the recorded positions, the governance decision records
+(`decisions.list`), the ladder decisions scoped to the meeting's card (`ladder.list`) and the
+minutes scoped to the meeting id (`governed_assets.list` with `kind = minutes`), with links to the
+meeting's card (`/card/:card_id`) and the decision records screen. Chair-only controls
+(`meetings.minutes_publish` and `meetings.close`) are drawn only when the recorded seat is `chair`
+and the manifest grants the action; a participant sees the seat rule named, an ungranted role sees
+the denied state, and a server refusal is shown verbatim. The meeting room's existing minutes and
+close driving controls and the screen's generic `meetings.close` action follow the same recorded
+chair rule, so a seated participant never sees a chair-only control even with the grants. The
+decision, ladder and minutes reads the Council adds to `/meetings` are recorded as exemptions
+with reasons in the walk-read parity harness (the console MeetingsScreen reads only its own
+meetings and messages actions).
+
+- [The council model](../../../../crates/walk-game/src/model/council.rs) parses the meeting
+  detail, decision, ladder and minutes outputs into labelled rows, reads the principal's seat from
+  the server's attendance row, and derives the chair controls from the seat, the meeting state and
+  the manifest grant; malformed output yields no rows.
+- [The council panel](../../../../crates/walk-game/src/destinations/council.rs) draws the Council
+  overview on `/meetings` and the scoped panel on `/meetings/:id`, fetches the granted decision,
+  ladder and minutes reads for the meeting room, consumes the minutes publication form and shows
+  the loading, denied, empty and verbatim refusal states for every section.
+- [The station sheet](../../../../crates/walk-game/src/world/sheet.rs) adds the `world.council`
+  control to the `ceo` and `board` stations; the [screen catalog](../../../../crates/walk-game/data/screens.json)
+  adds the decision, ladder and minutes reads to `/meetings`.
+- The fixture check in
+  [council.world.spec.ts](../../../../crates/walk-game/e2e/council.world.spec.ts) drives the
+  chair scenario (agenda, seats, positions, decisions, scoped ladder decisions and minutes,
+  refusal, record link, minutes publication), the station flow from `ceo` and `board`, the
+  participant (non-chair) seat and the ungranted-denied state; the offline harness is
+  [bevy_game_council_gaps.sh](../../../../scripts/ci/tests/bevy_game_council_gaps.sh).
+
+**Still open** The local API returns 502, so live tenant seats, chair grants and published minutes
+remain unverified; the "Decision records" button on the Council panel opens `/decisions`' ladder
+list (the governance ADR list lives on the council panel itself).
+
 ## Cross-wall navigation with scope · 2026-12-25
 
 The game now has one **Walls** switcher (HUD, destination header and palette) that carries a
@@ -28,6 +93,75 @@ project, programme, meeting or work-package scope across the ten operating walls
 Kanban flow, Project timeline, Council, Runtime racks, Strategy gate) remain their own gap rows;
 live tenant scopes and physical devices remain unverified while the local API returns 502.
 
+## Kanban board flow · 2026-12-25
+
+The Board screen at `/board/:board_id` now carries a **Board flow** panel beside its lanes and
+cards, reading `boards.get`, `metrics.flow`, `coach.list` and `messages.list` beside the board and
+cards GETs:
+
+- [The board flow model](../../../../crates/walk-game/src/model/board_flow.rs) parses each lane's
+  server `wip_limit` against its `card_count` (a lane without a limit says `no WIP limit`), the
+  flow summary from `metrics.flow` (WIP, throughput, blocked and lead times, flow efficiency,
+  rework and every figure the server reports unavailable with its reason; a null figure is
+  `not computed`, never zero), the blocked cards on the board (a card carrying a checklist task
+  whose server `status` is `blocked`, with its blocker), the board's coach queue items (the
+  `coach.list` rows whose interrupted or coach card is on the board, with state, triage class and
+  remedy class), and the board's collaboration threads (`messages.list` threads whose subject is a
+  board card).
+- [The board flow panel](../../../../crates/walk-game/src/destinations/board_flow.rs) draws each
+  section loading, denied, empty or the server's refusal verbatim; a denied or failed read never
+  hides the granted sections and the board's lanes and cards stay usable. Each coach item carries
+  an **Open in Improve** button that opens `/improve`.
+- The fixture check in
+  [board_flow.world.spec.ts](../../../../crates/walk-game/e2e/board_flow.world.spec.ts) drives
+  the WIP policy rows, flow and blocked summaries, the coach queue with its Improve link, the
+  collaboration threads, a refused coach read shown verbatim and an ungranted read shown denied.
+
+**Still open** The local API returns 502, so live tenant boards, flow metrics and coach queues
+remain unverified. `coach.list` carries no board or project filter, so the panel scopes items to
+the board by the cards page's own ids; there is no tenant-wide board collaboration read, so the
+panel reads the `messages.list` threads whose subject is a board card.
+
+**Contract notes** Lane `wip_limit` and `card_count` are read from `boards.get`; changing a limit
+stays on the existing lane `lists.update` action (out of scope for this read-only panel).
+`metrics.predictability` and `metrics.threshold_get` exist but the acceptance scenario asks for
+the throughput and blocked summaries from `metrics.flow`, so they are not read here.
+
+## Portfolio and programme dashboard · 2026-12-25
+
+The Portfolio (`/portfolio`) and Programme (`/portfolio/:programme_id`) screens now carry one
+dashboard each: the portfolio dashboard combines the investment queue, budget and capacity,
+stakeholders and scoped organisation/RACI, and the programme dashboard combines the delivery
+timeline, benefits, programme metrics and streams, stakeholders and scoped RACI.
+
+- [The dashboard model](../../../../crates/walk-game/src/model/programme_dashboard.rs) parses the
+  settled `portfolio.in_flight`, `value_stream_budgets.list`, `stakeholders.list`,
+  `metrics.flow`, `positions.chart`, `raci.matrix`, `benefits.list`, `tranches.list`,
+  `metrics.programme` and `programmes.stream_list` outputs into labelled rows and never invents
+  a missing record or figure.
+- [The dashboard panels](../../../../crates/walk-game/src/destinations/programme.rs) group them
+  into the sections and draw loading, denied, empty and the server's refusal verbatim;
+  [the screen catalogue](../../../../crates/walk-game/data/screens.json) adds the reads to both
+  screens and [the screen dispatch](../../../../crates/walk-game/src/destinations/screen.rs)
+  draws the dashboards beside the existing catalogue tables and actions.
+- The fixture checks in
+  [programme.world.spec.ts](../../../../crates/walk-game/e2e/programme.world.spec.ts) drive both
+  dashboards, a verbatim refused read, a refused tranche read on reopen and the denied-read
+  state without fabricated rows.
+- **Read-scope limits**: the portfolio dashboard's `portfolio.in_flight` read names no portfolio
+  (`{"limit": 50}`), so it reads the tenant's default portfolio and offers no portfolio
+  selector. The programme dashboard's `stakeholders.list` read is tenant-wide (`{"limit": 50}`):
+  the action accepts only `limit`, `cursor` and `project_id`, so the Stakeholders section lists
+  the tenant's stakeholders and does not claim they belong to the programme. The other
+  programme reads (`benefits.list`, `tranches.list`, `metrics.programme`,
+  `programmes.stream_list`, the scoped `positions.chart` and the scoped `raci.matrix`) carry the
+  programme id. The console `PortfolioScreen` has no budget, flow, streams or stakeholder panel,
+  so those five reads are recorded exempt with reasons in `scripts/ci/tests/walk_read_parity.sh`
+  and `scripts/build-ui-parity.py`.
+
+**Still open** Live tenant portfolio and programme data and physical devices remain unverified
+while the local API returns 502.
+
 ## Principal presence contract · 2026-12-25
 
 The proposed design record
@@ -48,6 +182,130 @@ is unchanged; implementing the principal-presence server and game units waits on
 adopting the record. Live tenant data and physical devices remain unverified while the local API
 returns 502.
 
+## Review handoff and seat delegation · 2026-12-25
+
+The work-package gallery now carries the whole review handoff: the package's approval gates with
+every recorded decision and rationale, the project-scoped seats, and each seat's delegations with
+holder-only create and revoke controls.
+
+- [The handoff model](../../../../crates/walk-game/src/model/handoff.rs) parses `approvals.list`
+  gates and decisions, `positions.list` seats and `positions.get` delegations, labels them,
+  validates a delegation window before any request and builds the `positions.delegate` and
+  `positions.revoke_delegation` inputs.
+- [The handoff section](../../../../crates/walk-game/src/destinations/handoff.rs) is drawn under
+  the work-package gallery by [the destination screen](../../../../crates/walk-game/src/destinations/screen.rs);
+  [the screen catalog](../../../../crates/walk-game/data/screens.json) adds the `approvals.list`
+  and project `positions.list` reads. Approving stays on the Approvals screen and the inbox; a
+  non-holder sees no delegation write controls and every refusal shows verbatim.
+- The fixture check in
+  [handoff.world.spec.ts](../../../../crates/walk-game/e2e/handoff.world.spec.ts) drives the
+  approval decisions with rationale, the project seats, a holder's delegation create and revoke,
+  the non-holder read-only view and the empty-input refusal.
+
+**Still open** Live tenant approval and delegation writes remain unverified while the local API
+returns 502; physical devices remain open.
+
+## Staffing contract · 2026-12-25
+
+The `HR staffing` row now has a decision record:
+[Gemba Walk — the staffing contract decision record](../../../design/GEMBA-WALK-STAFFING-CONTRACT.md).
+It records the measured partial state over the existing `positions.*`, `job_catalogue.*`,
+`job_releases.*`, `job_bindings.*`, `jobs.*`, `members.*`, `invites.*` and `research.*` actions
+and the absence of any staffing-case or candidate family, lays out three options (a new
+staffing-case/candidate lifecycle contract; a thin case over the existing position, job-release
+and invite actions; no new contract with the HR desk as an honest gate) each with its reads and
+writes, restates the authority boundary — a player who assumes a role or views an HR desk never
+gains hiring authority by assuming it — and marks the owner decision **pending** with the
+honest-gate default. No code, action, schema or migration changed.
+
+**Still open** The owner decides between the three options; until then the HR desk stays an
+honest gate naming the record.
+
+## Strategy contract · 2026-12-25
+
+The Strategy decision record
+[GEMBA-WALK-STRATEGY-CONTRACT.md](../../../design/GEMBA-WALK-STRATEGY-CONTRACT.md) fixes the
+options and the pending owner decision for the Business Model Canvas, Operating Model and
+Go-to-market rooms.
+
+- The measured state at the baseline is recorded there: the server already carries
+  `strategy.artefact_set/get/list` over the seven strategic output-standard categories seeded
+  2026-12-22 (including `business-model-canvas`, `target-operating-model`, `go-to-market`),
+  `strategy.set_list/get`, the ICP, claim and brand-identity actions and 18 `gtm.*` actions; the
+  game's `/strategy/*` screens read only `models.list` (plus `campaign.list` on go-to-market) and
+  the `bmc`/`om`/`gtm` stations map to `/design/models`, `/build/process-map` and `/plan`.
+- The record lays out three options with their reads and writes (documents with a new output
+  category, architecture artefacts under a new kind, tenant templates) and records the owner
+  decision as pending with the honest-gate default: no canvas cell, operating-model element or
+  GTM metric is fabricated until the owner decides.
+- The offline harness
+  [bevy_game_strategy_contract.sh](../../../../scripts/ci/tests/bevy_game_strategy_contract.sh)
+  checks the record and this row (`@verify=BGG.30`).
+
+**Still open** The owner decision on the Strategy contract is pending; the game strategy rooms
+stay honest gates and the local API returns 502 for live tenant data.
+
+## Project wall · 2026-12-25
+
+The project screen `/projects/:project_id` now carries one project wall: the delivery timeline
+from the WBS, deliverables and baselines, the scenario and evidence rollup, the
+done-without-proof state, the closure state and the project-scoped organisation and RACI.
+
+- [The project-wall model](../../../../crates/walk-game/src/model/project_wall.rs) parses the
+  settled project view (`GET /api/projects/$project_id`), the WBS tree, baselines, registers and
+  the project-scoped organisation chart and RACI matrix; proof exists only when a DoD row is
+  verified with recorded evidence, and a malformed output yields no row.
+- [The project-wall panel](../../../../crates/walk-game/src/destinations/project_wall.rs) reads
+  the project heading and closure state, the timeline, registers, the evidence rollup with one
+  `cards.spec_get` per WBS row carrying a card, the done-without-proof state and the
+  project-scoped seats and RACI; every read renders loading, denied, empty or the server's
+  refusal verbatim without hiding the granted sections.
+- `crates/walk-game/data/screens.json` adds `baselines.list`, `registers.list`,
+  `positions.chart` and `raci.matrix` scoped to `$project_id` beside the project, programme and
+  WBS reads; `crates/walk-game/src/destinations/screen.rs` keeps the generic tables for the
+  three pre-existing reads only and the panel draws the appended reads, each once. The per-card
+  spec cache resets with the screen's read request (open, Refresh, manifest change).
+- The fixture check in
+  [project_wall.world.spec.ts](../../../../crates/walk-game/e2e/project_wall.world.spec.ts)
+  drives the closed-project fixture, a refused per-card spec read and a restricted manifest.
+
+**Still open** The local API returns 502, so a live project wall and a real server refusal
+remain unverified. Each WBS card takes one `cards.spec_get`; the live tenant's per-card read
+count is unmeasured.
+
+## Runtime rack chain · 2026-12-25
+
+The Operations (`/operations`) and Platform (`/platform`) screens now show one read-only runtime
+rack chain from the selected run through the service queue, the app and dependency health, the
+pod section state and the named host reads, and the B1–B3 runtime stations name and open it.
+
+- [The chain model](../../../../crates/walk-game/src/model/rack_chain.rs) parses the settled
+  `runs.list`, `runs.get`, `jobs.list`, `workers.list`, `ops.stack`, `ops.dependency_health`,
+  `ops.host_status`, `ops.host_logs` and `ops.host_metrics` outputs into labelled rows, renders
+  the pod section state (`ok`, `withheld`, `unavailable`) verbatim with namespace and items only
+  when `ok`, validates the host and unit name against the server's own rule before any request,
+  and never invents a record.
+- [The chain panel](../../../../crates/walk-game/src/destinations/rack_chain.rs) draws the
+  sections with loading, denied, empty and the server's refusal verbatim and requests the three
+  host reads itself after the host and unit from `workers.list` pass `valid_name` (the server's
+  own `name_of` rule), so a hostile or missing host or unit is refused before any `ops.host_*`
+  request is sent and no `ops.host_*` call is made in that case;
+  [the screen catalogue](../../../../crates/walk-game/data/screens.json) replaces the
+  cluster-only `ops.k8s_*` reads on both screens with the directly callable chain reads
+  (`runs.list`, `runs.get`, `jobs.list`, `workers.list`, `ops.stack`, `ops.dependency_health`)
+  and [the station sheet](../../../../crates/walk-game/src/world/sheet.rs) names the chain at the
+  `run`, `svc`, `queue`, `ns`, `pod`, `node`, `host` and `os` stations, with an
+  `Open runtime rack chain` button at the `run` and `queue` stations.
+- The fixture checks in
+  [rack_chain.world.spec.ts](../../../../crates/walk-game/e2e/rack_chain.world.spec.ts) drive
+  the withheld and ok pod states, the refused and denied reads, the host reads, the hostile
+  host and unit refusals before any request and the stations.
+
+**Still open** The cluster-only `ops.k8s_pods`, `ops.k8s_events`, `ops.k8s_flux_status` and
+`ops.k8s_deployments` reads are refused `403 internal_action` to a direct caller, so the pod
+section comes from `ops.stack`'s own `withheld`/`unavailable`/`ok` state and the node and OS
+stations state that gap honestly; live tenant host agents and physical devices remain
+unverified while the local API returns 502.
 ## Tenant-driven floor population · 2026-12-25
 
 The building reconciles the tenant's supported records — projects, programmes, portfolios,
@@ -636,17 +894,17 @@ The mock's wall selector has ten entries with tabs and scope selection. Bevy has
 | Surface | Gap or partial coverage |
 | --- | --- |
 | Cross-wall navigation | Bevy's Walls switcher (HUD, destination header and palette) lists the ten operating walls with a scope picker built from granted reads (projects, programmes, meetings and work-package runs); a wall with a scoped destination opens its canonical route and every other wall carries the scope in the fragment, so a reload restores the same scoped screen. |
-| Architecture | Bevy has architecture, ADM, requirements and models destinations. The mock's phase overview, artefact repository, contracts and waivers, organisation context and related records are grouped in one wall. Verify each register and connect these surfaces through the Architecture Board and the EA desk. |
-| Portfolio and programme | Bevy exposes portfolio, programme, benefits, tranche and planning data and actions. The mock combines the investment queue, budget/capacity summary, delivery timeline, stakeholders and scoped organisation/RACI in a dashboard. Bevy does not have the same integrated timeline and role-context view. |
-| Kanban and coaching | Bevy has a board with card actions and a separate coach queue. The mock co-locates project selection, WIP and flow policy, throughput/blocked summaries and collaboration. Check lane policy and limits against the server contract, then connect these views to the selected board and its coach. |
-| Project workspace | Bevy has project WBS, baseline, register and change actions. The mock's project wall brings these together with a Gantt-style timeline, scenario/evidence rollup, done-without-proof state, closure and scoped organisation. Bevy does not expose that combined delivery/evidence view. |
+| Architecture | Bevy's Architecture wall at `/design/adm` (Architecture Board station) and `/architecture` (EA desk station) groups the adopted profile's phase overview, the artefact repository and search, contracts and waivers, reviews, organisation context and related board records from the existing `architecture.*`, `positions.chart` and `departments.list` reads; denied or refused reads are shown honestly and the station sheets name the wall. |
+| Portfolio and programme | The Portfolio (`/portfolio`) and Programme (`/portfolio/:programme_id`) screens now carry one dashboard each: the investment queue from `portfolio.in_flight`, budget and capacity from `value_stream_budgets.list` and `metrics.flow`, delivery timeline from `tranches.list`, benefits from `benefits.list`, programme metrics from `metrics.programme`, streams from `programmes.stream_list`, stakeholders from `stakeholders.list` and scoped organisation/RACI from `positions.chart` and `raci.matrix`, with denied or refused reads shown honestly. | Verify live tenant portfolio and programme data; the local API returns 502. |
+| Kanban and coaching | The Board screen at `/board/:board_id` carries a Board flow panel beside its lanes and cards: each lane's server `wip_limit` against its `card_count` (a lane without a limit says so), the flow summary from `metrics.flow` and the blocked cards (blocked checklist tasks), the board's coach queue items with an **Open in Improve** button, and the board's collaboration threads; a denied or refused read stays honest and the board stays usable. Changing a lane limit remains on `lists.update`; live tenant boards, metrics and coach queues are unverified (local API 502). |
+| Project workspace | Implemented 2026-12-25: `/projects/:project_id` adds the baseline, register, project-seat and project-RACI reads beside the project and WBS reads, and a project-wall panel groups the delivery timeline (WBS rows, deliverables and baselines), the scenario and evidence rollup from one `cards.spec_get` per WBS card, the done-without-proof state, the closure state and the project-scoped organisation; the local API's 502 leaves the live tenant unverified. |
 | Work-package room and intake | The seeded O1 work-package stations open their package's gallery: the screen shows the user story, acceptance scenarios, INVEST readiness, per-scenario evidence and live record links from the existing reads, and a station without a resolvable package degrades to the projects catalogue. Intake-to-review writes (artifacts, delegation and closure) remain with the card and board screens. | Verify live tenant work-package specs and record links; the local API returns 502. |
-| HR staffing | The mock walks an HR request through research, candidate review and acquisition, then adds a staffed position in the building. Bevy has organisation, role, position, job and agent screens. There is no equivalent staffing-case lifecycle linked to a new in-world desk. Preserve server grants and the separation between player viewpoint and hiring authority. |
+| HR staffing | The mock walks an HR request through research, candidate review and acquisition, then adds a staffed position in the building. Bevy has organisation, role, position, job and agent screens; no staffing-case lifecycle is linked to a new in-world desk. [The staffing contract decision record](../../../design/GEMBA-WALK-STAFFING-CONTRACT.md) states the measured partial state over the existing position, job, binding, member, invite and research actions, the three options with their reads and writes, and the authority boundary (role assumption never grants hiring authority); the owner decision is pending with the honest-gate default — the HR desk stays an honest gate until the owner decides. | Verify the owner decision; the local API returns 502. |
 | Coach, Kata and Andon | The Improve screen follows one Andon case from the cord history through the coach inspection and remedy to the linked Kata's Gets, measurement, adoption and release, stops at a missing or foreign link, and browses the Kata ledger by title and status. | Verify live tenant coach, Kata and cord histories; the local API returns 502. |
-| Council | Bevy's meeting room already has agenda, conversation, attendance, decisions and minutes. Executive and architecture board workstations link to Meetings, Decisions and Approvals through Tools. They still lack a scoped Council experience linking the current agenda, decisions, minutes and records. Connect existing meeting flows to those stations and retain the distinction between participant and chair grants. |
-| Runtime floors | Bevy has a run detail, dispatch/execution, platform and operations reads. The B1–B3 racks route to broad screens. The mock provides a rack-specific chain from work package/run and service queue to pod/namespace/node and physical host/OS/storage, with a manual and probes. A faithful version needs verified resource IDs, safe read-only probes and clear handling for metrics the server cannot provide. |
-| Strategy | The mock has separate Business Model Canvas, Operating Model and Go-to-market tabs. Its strategy sheets also show planning placeholders. Bevy's corresponding S2 stations link to generic models, process maps and plans. Dedicated artefact views and decision workflows still need a defined data contract. |
-| Approvals and delegation | Bevy has real approval and inbox surfaces. The mock's work-package sheet shows the reviewer, a decision rationale/history and delegation in the same context. Bevy does not present the whole handoff at the specific work-package workstation. Verify delegation support before offering it. |
+| Council | The Executive council and Architecture Board stations open the Council view: the Meetings screen shows the current council and the decision records, ladder decisions and minutes reads, and the meeting room adds the scoped Council panel (agenda, seats, positions, decisions, minutes, card and decision links, chair controls only for the recorded chair seat and a granted action) with loading, denied, empty and verbatim refusal states. | Verify live tenant seats, chair grants and published minutes; the local API returns 502. |
+| Runtime floors | Bevy's runtime rack chain on `/operations` and `/platform` shows the selected run (`runs.list`, `runs.get`), the service queue (`jobs.list`, `workers.list`), the app and dependency health (`ops.stack`, `ops.dependency_health`), the pod section state verbatim (`ok`, `withheld`, `unavailable`) and the named host reads (`ops.host_status`, `ops.host_logs`, `ops.host_metrics`); the `run` and `queue` station sheets open it and no cluster-only `ops.k8s_*` read is offered. | Verify live tenant host agents, pod sections and physical devices; the local API returns 502. |
+| Strategy | The mock has separate Business Model Canvas, Operating Model and Go-to-market tabs. Its strategy sheets also show planning placeholders. The server already serves the strategic artefact contract (`strategy.artefact_*` over the seven categories seeded 2026-12-22, `strategy.set_list/get`, 18 `gtm.*` actions); Bevy's `/strategy/*` screens read only `models.list` and `campaign.list` and the S2 stations link to generic models, process maps and plans. The [Strategy contract record](../../../design/GEMBA-WALK-STRATEGY-CONTRACT.md) lays out the options and holds the owner decision pending; until it is recorded the rooms stay honest gates with no fabricated cells. |
+| Approvals and delegation | Bevy has real approval and inbox surfaces, and the work-package gallery now carries the review handoff: its approval gates with every recorded decision and rationale note, the project-scoped seats, and each seat's delegations with holder-only create and revoke controls through `positions.delegate` and `positions.revoke_delegation`; a non-holder sees no write controls and refusals show verbatim. | Verify live tenant approvals and delegation writes and physical devices; the local API returns 502. |
 
 Reference behavior is implemented in [the mock's wall definitions and dispatcher](../../../design/game.js), and its dedicated room markup is in [game.html](../../../design/game.html#workPackages). The owning backend status is described in the [capability inventory](11-backend-feature-inventory.md). That inventory predates later action waves, so verify current grants and screens before concluding that a server action is absent.
 

@@ -1,12 +1,16 @@
 //! The native model: plain data shared by the wasm app and the headless tests.
 
 pub mod activity;
+pub mod architecture_wall;
 pub mod art;
+pub mod board_flow;
 pub mod building;
 pub mod camera;
 pub mod chain;
 pub mod character_motion;
 pub mod collision;
+pub mod council;
+pub mod handoff;
 #[cfg(any(test, target_arch = "wasm32"))]
 pub(crate) mod inbox;
 pub mod journal;
@@ -20,6 +24,9 @@ pub mod observations;
 pub mod picking;
 pub mod population;
 pub mod prefs;
+pub mod programme_dashboard;
+pub mod project_wall;
+pub mod rack_chain;
 pub mod role;
 pub mod round;
 pub mod routine;

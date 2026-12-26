@@ -8,6 +8,9 @@ category: "blueprint"
 published_at: "2026-12-14T17:02:14.010447+00:00"
 ---
 
+> **A2 reconciliation (2026-12-26).** Current record (reconciled 2026-12-26): 83 projects, 18 tranches, 13 benefit profiles. The figures below describe the 2026-11-22 retrospective snapshot (48 projects, 14 tranches, 7 benefit profiles) — the superseded historical baseline, not current; the definition seed carries 75 projects, 17 tranches and 12 benefit profiles.
+
+
 # Blueprint — P0 (retrospective, 2026-11-26)
 
 ## Aggregates and services
@@ -26,4 +29,4 @@ The to-be is a row-backed programme rather than a document library: gates, benef
 The blueprint's organisation is the nine positions of SPEC_V2 §8.3: sponsoring group, SRO, programme board, programme office, programme manager, programme architect, BCM, PMO lead and quality manager, each a job key with authority rows. The skills side is the seven-category assessment published on 2026-11-18 at 08:18:18 (`01a1e9d1-3a6b-71cd-884b-5234febf5e45`); proficiency is baselined, not yet developed.
 
 ## Current, intermediate and target states
-The current state at the P0 baseline was V1 far implemented: 25 measured-built slices and two partial (S14, S21), the T0 organisation spine merged, and a seed of 47 projects with no programme-definition project. The intermediate state is the accepted definition set. The target state is the programme the dossier describes, sequenced by the tranche plan's 14 tranches. The transition from intermediate to target is the delivery programme's work, not P0's.
+The current state at the P0 baseline was V1 far implemented: 25 measured-built slices and two partial (S14, S21), the T0 organisation spine merged, and a seed of 47 projects with no programme-definition project. The intermediate state is the accepted definition set. The target state is the programme the dossier describes, sequenced by the tranche plan's 14 tranches of the 2026-11-18 plan (historical baseline; the current record holds 83 projects, 18 tranches and 13 benefit profiles). The transition from intermediate to target is the delivery programme's work, not P0's.

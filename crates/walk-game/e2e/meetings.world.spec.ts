@@ -84,7 +84,7 @@ async function text(page: Page, key: string, value: string) {
   await expect.poll(async () => (await ui(page)).texts[key]).toContain(value);
 }
 
-async function fixture(page: Page, { mayWrite = true, ownSeat = true, openThread = false, board = false } = {}) {
+async function fixture(page: Page, { mayWrite = true, ownSeat = true, seat = "chair", openThread = false, board = false } = {}) {
   await page.context().addCookies([{
     name: "conveyor_dev", value: "meeting-contract-fixture", url: "http://127.0.0.1:8977",
   }]);
@@ -114,7 +114,7 @@ async function fixture(page: Page, { mayWrite = true, ownSeat = true, openThread
   const calls: { action: string; input: ActionInput }[] = [];
   const attendance = ownSeat ? [{
     participant_id: principal.id, participant_kind: "app_user",
-    seat: "observer", response_state: "pending", invitation_state: "invited",
+    seat, response_state: "pending", invitation_state: "invited",
   }] : [];
   const agenda: ActionInput[] = [
     { id: "item1", sequence: 1, resolved_kind: "card", resolved_id: "c2", outcome: null },
@@ -333,6 +333,28 @@ test("meeting detail hides writes outside the manifest", async ({ page }) => {
   const nodes = (await ui(page)).nodes;
   for (const key of ["join", "decline", "invite", "threads.new", "note"]) {
     expect(nodes[`dest.meeting.${key}`]).toBeUndefined();
+  }
+  expect(calls).toEqual([]);
+});
+
+test("a seated non-chair sees no chair-only control even with the grants", async ({ page }) => {
+  const calls = await fixture(page, { seat: "observer" });
+  await page.goto(`${meetingPath}/m1`);
+  await signIn(page);
+  await text(page, "dest.meeting.self", "observer");
+  // The observer seat still drives the non-chair items (the agenda), but the chair-only
+  // minutes publication and close controls are absent — and so is the generic meetings.close
+  // action — even though the manifest grants both actions.
+  await expect
+    .poll(async () => (await ui(page)).nodes["dest.meeting.drive.agenda"], { timeout: t(20_000) })
+    .toBeDefined();
+  const nodes = (await ui(page)).nodes;
+  for (const key of [
+    "dest.meeting.drive.minutes",
+    "dest.meeting.drive.close-meeting",
+    "dest.action.meetings-close",
+  ]) {
+    expect(nodes[key], `${key} is hidden from an observer seat`).toBeUndefined();
   }
   expect(calls).toEqual([]);
 });
