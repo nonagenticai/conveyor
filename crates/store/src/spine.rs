@@ -1551,12 +1551,15 @@ pub struct TrancheRecord {
     pub authorised_at: Option<DateTime<Utc>>,
     /// The review that authorised it.
     pub authorisation_review_id: Option<Uuid>,
+    /// The approved `tranche.reopen` gate that re-authorised it, when the reopen path set it.
+    pub authorisation_approval_id: Option<Uuid>,
     /// The If-Match version.
     pub version: i64,
 }
 
 const TRANCHE_COLUMNS: &str = "id, programme_id, number, name, state, entry_criteria, exit_criteria, \
-    baseline_ref, review_at, retired_reason, authorised_at, authorisation_review_id, version";
+    baseline_ref, review_at, retired_reason, authorised_at, authorisation_review_id, \
+    authorisation_approval_id, version";
 
 /// Create a tranche. An absent or blank `name` is the trigger's `Tranche <number>`.
 #[allow(clippy::too_many_arguments)]
@@ -2574,6 +2577,177 @@ pub async fn resume_tranche_tx(
     // The row was locked above, so this is unreachable while the lock is held; a changed row
     // is still refused rather than reported as a successful resume.
     row.ok_or(PlanStoreError::Illegal(PlanError::TrancheNotPaused {
+        state: "changed".to_owned(),
+    }))
+}
+
+/// Reopen a closed or authorised tranche under the cited `tranche.reopen` gate (conveyor#3728).
+///
+/// `to_state = 'planned'` clears the authorisation and returns the tranche to the remediation
+/// sequence. `to_state = 'authorised'` is allowed only for the programme's genesis tranche (no
+/// lower-numbered tranche): it sets the state, `authorised_at` and `authorisation_approval_id`
+/// so the tranche-start guard accepts a project start in it. Any other transition is refused.
+///
+/// The gate is the only authorisation — approved, opened for `tranche.reopen`, naming this
+/// tranche in `meta.target`, carrying at least one human `approve` decision or a rule decision
+/// backed by an active published `decision` delegation. The reopen record is merged into the
+/// gate's own `meta` under `reopen`, the same pattern [`resume_tranche_tx`] uses.
+pub async fn reopen_tranche_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    tranche_id: Uuid,
+    approval_id: Uuid,
+    to_state: &str,
+    reason: &str,
+    decision_ref: Option<Uuid>,
+) -> Result<TrancheRecord, PlanStoreError> {
+    if !matches!(to_state, "planned" | "authorised") {
+        return Err(PlanStoreError::Vocabulary {
+            what: "tranche reopen state",
+            value: to_state.to_owned(),
+        });
+    }
+    let sql = format!(
+        "SELECT {TRANCHE_COLUMNS} FROM programme_tranche
+          WHERE tenant_id = $1 AND id = $2 FOR UPDATE"
+    );
+    let current: TrancheRecord = sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(tranche_id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(PlanStoreError::NotFound { what: "tranche" })?;
+    if !matches!(current.state.as_str(), "closed" | "authorised") {
+        return Err(PlanStoreError::Illegal(PlanError::TrancheNotReopenable {
+            state: current.state,
+        }));
+    }
+    let authorised: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+            SELECT 1 FROM approval a
+             WHERE a.tenant_id = $1 AND a.id = $2
+               AND a.status = 'approved' AND a.gate = 'tranche.reopen'
+               AND a.meta->>'target' = $3
+               AND EXISTS (
+                   SELECT 1 FROM approval_decision d
+                    WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id
+                      AND d.decision = 'approve'
+                      AND (d.decided_by_kind = 'human'
+                           OR (d.decided_by_kind = 'rule'
+                               AND d.via->>'delegation_ref' IS NOT NULL
+                               AND EXISTS (
+                                   SELECT 1 FROM document doc
+                                    WHERE doc.tenant_id = a.tenant_id
+                                      AND doc.id::text = d.via->>'delegation_ref'
+                                      AND doc.status = 'active'
+                                      AND doc.published_at IS NOT NULL
+                                      AND doc.category = 'decision')))))",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .bind(tranche_id.to_string())
+    .fetch_one(&mut *conn)
+    .await?;
+    if !authorised {
+        return Err(PlanStoreError::Illegal(
+            PlanError::TrancheReopenApprovalMissing { approval_id },
+        ));
+    }
+    if let Some(decision_ref) = decision_ref {
+        let published: Option<i32> = sqlx::query_scalar(
+            "SELECT 1 FROM document
+              WHERE tenant_id = $1 AND id = $2
+                AND status = 'active' AND published_at IS NOT NULL AND category = 'decision'",
+        )
+        .bind(tenant.as_uuid())
+        .bind(decision_ref)
+        .fetch_optional(&mut *conn)
+        .await?;
+        if published.is_none() {
+            return Err(PlanStoreError::Illegal(
+                PlanError::TrancheReopenDecisionInvalid { decision_ref },
+            ));
+        }
+    }
+    if to_state == "authorised" {
+        // The genesis tranche is the programme's lowest-numbered tranche: re-authorising any
+        // later tranche by reopen would bypass its predecessor's `continue` review.
+        let has_lower: bool = sqlx::query_scalar(
+            "SELECT EXISTS (
+                SELECT 1 FROM programme_tranche
+                 WHERE tenant_id = $1 AND programme_id = $2 AND number < $3
+            )",
+        )
+        .bind(tenant.as_uuid())
+        .bind(current.programme_id)
+        .bind(current.number)
+        .fetch_one(&mut *conn)
+        .await?;
+        if has_lower {
+            return Err(PlanStoreError::Illegal(
+                PlanError::TrancheReopenNotGenesis {
+                    number: current.number,
+                },
+            ));
+        }
+    }
+    sqlx::query(
+        "UPDATE approval
+            SET meta = meta || jsonb_build_object(
+                    'reopen', jsonb_build_object(
+                        'reopened_at', to_jsonb(now()),
+                        'reopen_approval_id', $3::text,
+                        'tranche_id', $4::text,
+                        'to_state', $5::text,
+                        'reason', $6::text,
+                        'decision_ref', $7::text)),
+                version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .bind(approval_id.to_string())
+    .bind(tranche_id.to_string())
+    .bind(to_state)
+    .bind(reason)
+    .bind(decision_ref.map(|id| id.to_string()))
+    .execute(&mut *conn)
+    .await?;
+    let row: Option<TrancheRecord> = if to_state == "authorised" {
+        let sql = format!(
+            "UPDATE programme_tranche
+                SET state = 'authorised', authorised_at = now(),
+                    authorisation_review_id = NULL,
+                    authorisation_approval_id = $3,
+                    review_at = NULL, version = version + 1, updated_at = now()
+              WHERE tenant_id = $1 AND id = $2 AND state IN ('closed', 'authorised')
+              RETURNING {TRANCHE_COLUMNS}"
+        );
+        sqlx::query_as(AssertSqlSafe(sql))
+            .bind(tenant.as_uuid())
+            .bind(tranche_id)
+            .bind(approval_id)
+            .fetch_optional(&mut *conn)
+            .await?
+    } else {
+        let sql = format!(
+            "UPDATE programme_tranche
+                SET state = 'planned', authorised_at = NULL,
+                    authorisation_review_id = NULL,
+                    authorisation_approval_id = NULL,
+                    review_at = NULL, version = version + 1, updated_at = now()
+              WHERE tenant_id = $1 AND id = $2 AND state IN ('closed', 'authorised')
+              RETURNING {TRANCHE_COLUMNS}"
+        );
+        sqlx::query_as(AssertSqlSafe(sql))
+            .bind(tenant.as_uuid())
+            .bind(tranche_id)
+            .fetch_optional(&mut *conn)
+            .await?
+    };
+    // The row was locked above, so this is unreachable while the lock is held; a changed row
+    // is still refused rather than reported as a successful reopen.
+    row.ok_or(PlanStoreError::Illegal(PlanError::TrancheNotReopenable {
         state: "changed".to_owned(),
     }))
 }
@@ -6475,8 +6649,8 @@ pub async fn assert_project_tranche_authorised_tx(
         ProjectTrancheState::State { number, state }
             if matches!(state.as_str(), "authorised" | "in_review") =>
         {
-            let row: Option<(Uuid, Option<Uuid>)> = sqlx::query_as(
-                "SELECT t.id, t.authorisation_review_id
+            let row: Option<(Uuid, Option<Uuid>, Option<Uuid>)> = sqlx::query_as(
+                "SELECT t.id, t.authorisation_review_id, t.authorisation_approval_id
                    FROM programme_tranche t
                    JOIN project p
                      ON p.tenant_id = t.tenant_id AND p.programme_id = t.programme_id
@@ -6487,37 +6661,59 @@ pub async fn assert_project_tranche_authorised_tx(
             .bind(number)
             .fetch_optional(&mut *conn)
             .await?;
-            let Some((tranche_id, Some(_))) = row else {
+            let Some((tranche_id, review_id, approval_id)) = row else {
                 return Err(PlanStoreError::Illegal(PlanError::TrancheNotAuthorised));
             };
-            let linked: bool = sqlx::query_scalar(
-                "SELECT EXISTS (
-                    SELECT 1
-                      FROM programme_tranche t
-                      JOIN programme_tranche_review r
-                        ON r.tenant_id = t.tenant_id AND r.id = t.authorisation_review_id
-                     WHERE t.tenant_id = $1 AND t.id = $2
-                       AND r.decision = 'continue'
-                       AND (
-                            r.tranche_id = t.id
-                            OR EXISTS (
-                                SELECT 1 FROM programme_tranche prev
-                                 WHERE prev.tenant_id = r.tenant_id
-                                   AND prev.id = r.tranche_id
-                                   AND prev.programme_id = t.programme_id
-                                   AND prev.number = t.number - 1)
-                       )
-                )",
-            )
-            .bind(tenant.as_uuid())
-            .bind(tranche_id)
-            .fetch_one(&mut *conn)
-            .await?;
-            if linked {
-                Ok(())
-            } else {
-                Err(PlanStoreError::Illegal(PlanError::TrancheNotAuthorised))
+            if review_id.is_some() {
+                let linked: bool = sqlx::query_scalar(
+                    "SELECT EXISTS (
+                        SELECT 1
+                          FROM programme_tranche t
+                          JOIN programme_tranche_review r
+                            ON r.tenant_id = t.tenant_id AND r.id = t.authorisation_review_id
+                         WHERE t.tenant_id = $1 AND t.id = $2
+                           AND r.decision = 'continue'
+                           AND (
+                                r.tranche_id = t.id
+                                OR EXISTS (
+                                    SELECT 1 FROM programme_tranche prev
+                                     WHERE prev.tenant_id = r.tenant_id
+                                       AND prev.id = r.tranche_id
+                                       AND prev.programme_id = t.programme_id
+                                       AND prev.number = t.number - 1)
+                           )
+                    )",
+                )
+                .bind(tenant.as_uuid())
+                .bind(tranche_id)
+                .fetch_one(&mut *conn)
+                .await?;
+                if linked {
+                    return Ok(());
+                }
             }
+            // conveyor#3728: a genesis tranche re-authorised by `tranches.reopen` carries the
+            // approved `tranche.reopen` gate naming it instead of a `continue` review link.
+            if let Some(approval_id) = approval_id {
+                let reopened: bool = sqlx::query_scalar(
+                    "SELECT EXISTS (
+                        SELECT 1 FROM approval a
+                         WHERE a.tenant_id = $1 AND a.id = $2
+                           AND a.status = 'approved'
+                           AND a.gate = 'tranche.reopen'
+                           AND a.meta->>'target' = $3
+                    )",
+                )
+                .bind(tenant.as_uuid())
+                .bind(approval_id)
+                .bind(tranche_id.to_string())
+                .fetch_one(&mut *conn)
+                .await?;
+                if reopened {
+                    return Ok(());
+                }
+            }
+            Err(PlanStoreError::Illegal(PlanError::TrancheNotAuthorised))
         }
         ProjectTrancheState::State { .. } | ProjectTrancheState::Missing => {
             Err(PlanStoreError::Illegal(PlanError::TrancheNotAuthorised))

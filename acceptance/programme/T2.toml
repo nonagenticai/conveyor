@@ -1,8 +1,9 @@
 [project]
 key = "T2"
 name = "Decision ladder"
-gate = "a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card"
-gate_checks = ["T2-project", "T2-baseline", "T2-charter", "T2-closure-outputs", "T2-contract", "T2-review", "T2-closure-gate", "T2-waivers", "T2-pi-cadence", "T2-pi-plan", "T2-pi-objectives", "T2-wsjf", "T2-demo-credits", "T2-lessons", "T2-product", "T2-artefact-standard", "T2-rework", "T2-decision-ladder-gate"]
+evidence_class = "behavioural"
+gate ="a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card"
+gate_checks = ["T2-project", "T2-baseline", "T2-charter", "T2-closure-outputs", "T2-contract", "T2-review", "T2-closure-gate", "T2-waivers", "T2-pi-cadence", "T2-pi-plan", "T2-pi-objectives", "T2-wsjf", "T2-demo-credits", "T2-lessons", "T2-product", "T2-artefact-standard", "T2-rework", "T2-scope-coverage", "T2-decision-ladder-gate"]
 [[check]]
 id = "T2-project"
 check = "project"
@@ -123,3 +124,39 @@ kind = "command"
 severity = "P0"
 description = "the named decision-ladder tests exercise the declared gate: a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card"
 command = "python3 -I scripts/check-t2-decision-ladder-gate.py --check"
+
+[[scenario]]
+id = "RULESP4.1"
+surface = "code"
+description = "the default §7.3 decision policies and option sets are seeded in the repository seed and in a freshly seeded tenant"
+
+[[scenario]]
+id = "RULESP4.2"
+surface = "code"
+description = "request classification, project type, job routing, coach triage/remedy, severity and kata candidate selection are laya decisions recorded with pins and the fail policy is applied"
+
+[[scenario]]
+id = "RULESP4.3"
+surface = "code"
+description = "the gate pre-check never skips laya: an unconfigured tenant is refused and a configured tenant records a pinned decision"
+
+[[scenario]]
+id = "CLOWN.T2.1"
+surface = "code"
+description = "the refinement publish-gate ledger item is carried by its open unit and the refinement publish-gate witnesses are present"
+
+[[scenario]]
+id = "CLOWN.T2.2"
+surface = "code"
+description = "the human-decision gate-binding ledger item is carried by its open unit and the human-decision gate-binding witnesses are present"
+
+[[scope]]
+kind = "output"
+id = "01a2005c-5973-782b-b582-e8934bde20b8"
+scenarios = ["RULESP4.1", "RULESP4.2", "RULESP4.3", "CLOWN.T2.1", "CLOWN.T2.2"]
+
+[[check]]
+id = "T2-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"

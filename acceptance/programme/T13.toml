@@ -1,8 +1,9 @@
 [project]
 key = "T13"
 name = "Tool platform"
-gate = "a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt"
-gate_checks = ["T13-project", "T13-baseline", "T13-charter", "T13-contract", "T13-review", "T13-waivers", "T13-pi-cadence", "T13-pi-plan", "T13-pi-objectives", "T13-wsjf", "T13-demo-credits", "T13-lessons", "T13-product", "T13-artefact-standard", "T13-rework", "T13-tool-platform-gate"]
+evidence_class = "behavioural"
+gate ="a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt"
+gate_checks = ["T13-project", "T13-baseline", "T13-charter", "T13-contract", "T13-review", "T13-waivers", "T13-pi-cadence", "T13-pi-plan", "T13-pi-objectives", "T13-wsjf", "T13-demo-credits", "T13-lessons", "T13-product", "T13-artefact-standard", "T13-rework", "T13-scope-coverage", "T13-tool-platform-gate"]
 [[check]]
 id = "T13-project"
 check = "project"
@@ -111,3 +112,59 @@ kind = "command"
 severity = "P0"
 description = "the named executable tests and code exercise the declared gate clause by clause — a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt — and the reconciled 2026-12-23 open items (production tool_binding writer v1-p111-1, no in-memory storage fallback v1-p1110-1, authorised destructive execution, kag-era/V1 live-call receipts, and the v1-w4a-5 / v1-p111-3 / v1-p118-2 / v1-w4a-6 sub-features) are bound to existing tests; the gate refuses any #[ignore] on a mapped test and binds the executed real-S3 wire proof receipt (S3_WIRE_PROVEN, SSE-S3 AES256) at the head"
 command = "python3 -I scripts/check-t13-tool-platform-gate.py --self-test"
+
+[[scenario]]
+id = "T13P1.1"
+surface = "code"
+description = "the wire tests run un-ignored against a real S3 endpoint, not memory"
+
+[[scenario]]
+id = "T13P1.2"
+surface = "code"
+description = "the T13 gate refuses an ignored mapped test and binds the wire proof receipt"
+
+[[scenario]]
+id = "T13P2.1"
+surface = "code"
+description = "all 28 coding External actions refuse a direct call 403 internal_action"
+
+[[scenario]]
+id = "T13P2.2"
+surface = "code"
+description = "a bound call reaches coding only through tools.call and records one row"
+
+[[scenario]]
+id = "T13P3.1"
+surface = "code"
+description = "the storage adapter opens MinIO from a sealed tenant credential profile"
+
+[[scenario]]
+id = "T13P3.2"
+surface = "code"
+description = "the SSE-S3 escape is removed; every sealed write requests AES256"
+
+[[scenario]]
+id = "T13P4.1"
+surface = "code"
+description = "tools.usage reports success rate, p95, error classes and cost from the ledger"
+
+[[scenario]]
+id = "T13P4.2"
+surface = "code"
+description = "window boundaries, refused calls and zero-use tools stay truthful"
+
+[[scope]]
+kind = "output"
+id = "01a20277-8d10-702f-a975-4dd6469e7b1d"
+scenarios = ["T13P1.1", "T13P1.2", "T13P2.1", "T13P2.2", "T13P3.1", "T13P3.2", "T13P4.1", "T13P4.2"]
+
+[[scope]]
+kind = "output"
+id = "01a20279-82b3-77d7-abf4-19c99e62330b"
+scenarios = ["T13P1.1", "T13P1.2", "T13P2.1", "T13P2.2", "T13P3.1", "T13P3.2", "T13P4.1", "T13P4.2"]
+
+[[check]]
+id = "T13-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"

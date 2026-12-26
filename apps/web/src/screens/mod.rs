@@ -10,6 +10,7 @@ pub mod boards;
 pub mod capability_scope;
 pub mod chat;
 pub mod cockpit;
+pub mod content;
 pub mod copilot;
 pub mod data_governance;
 pub mod decision_inbox;

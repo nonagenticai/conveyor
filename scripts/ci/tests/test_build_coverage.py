@@ -101,7 +101,6 @@ class ZeroMeasuredProject(unittest.TestCase):
         snapshot = ROOT / "docs" / "design" / "data" / "programme.json"
         if snapshot.is_file():
             claim_truth = verify_claims.load_claim_truth()
-            approvals, decisions = claim_truth.load_work_records(ROOT)
             for key in green:
                 row = rows[key]
                 manifest_path = ROOT / "acceptance" / "programme" / f"{key}.toml"
@@ -110,28 +109,11 @@ class ZeroMeasuredProject(unittest.TestCase):
                         row["verdict"], "PROVEN", f"{key} is PROVEN with no acceptance manifest"
                     )
                     continue
-                manifest = tomllib.loads(manifest_path.read_text(encoding="utf-8"))
                 receipt_path = ROOT / "docs" / "evidence" / "rework" / f"{key}.json"
                 receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
-                project_row = claim_truth.load_project_row(ROOT, key)
-                seed_row = claim_truth.load_seed_row(ROOT, key)
-                project_id = (
-                    str(project_row.get("id"))
-                    if isinstance(project_row, dict) and project_row.get("id")
-                    else None
-                )
-                problems = claim_truth.project_claim_problems(
-                    manifest=manifest,
-                    receipt_problem=verify_claims.project_receipt_problem(
-                        receipt, key, now, window
-                    ),
-                    closure_reviews=claim_truth.load_closure_reviews(ROOT, key, project_id),
-                    approvals=approvals,
-                    decisions=decisions,
-                    project_id=project_id,
-                    project_row=project_row,
-                    seed_row=seed_row,
-                )
+                # U3.3: the full corrected rule — behavioural receipt, snapshot freshness,
+                # scenario runs, manifest acceptance and closure truth.
+                problems = claim_truth.project_proof_problems(ROOT, key, receipt, now, window)
                 if row["verdict"] == "PROVEN":
                     self.assertEqual(problems, [], f"{key} is PROVEN against claim truth: {problems}")
                 else:

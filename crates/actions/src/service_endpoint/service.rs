@@ -81,16 +81,6 @@ pub struct ProbeSpec {
     pub paths: &'static [(&'static str, &'static str)],
     /// Path when a service has no format-specific path or no format is known.
     pub default_path: &'static str,
-    /// `format_auth_header_when_token_present` and friends.
-    pub auth: &'static str,
-    /// Probe HTTP method (`GET`).
-    pub method: &'static str,
-    /// Redirect policy (`refuse`).
-    pub redirects: &'static str,
-    /// Behaviour on an absent row (`unconfigured` or `standard_dependency`).
-    pub on_absent: &'static str,
-    /// The typed states a probe may return.
-    pub states: &'static [&'static str],
 }
 
 /// One canonical service key and the facts every boundary needs.
@@ -122,8 +112,6 @@ pub struct Service {
     pub settings: &'static [&'static str],
     /// The typed schema of each `settings` member.
     pub setting_specs: &'static [SettingSpec],
-    /// Legacy closed setting value sets (empty for every v2 service).
-    pub setting_values: &'static [(&'static str, &'static [&'static str])],
     /// Provider field label, when the service has one.
     pub provider_label: Option<&'static str>,
     /// Probe metadata.
@@ -291,7 +279,6 @@ fn parse_service(value: &Value) -> Service {
         .expect("every catalogue service has a key");
     let probe = value.get("probe");
     let paths = leak_pair_list(probe.and_then(|probe| probe.get("path_by_format")));
-    let states = leak_list(probe.and_then(|probe| probe.get("states")));
     let default_path = if key == "unlimited_svg" {
         "/health/ready"
     } else {
@@ -344,36 +331,10 @@ fn parse_service(value: &Value) -> Service {
         closed_field_values: parse_closed_field_values(value),
         settings,
         setting_specs,
-        setting_values: &[],
         provider_label: leak_option(value.get("provider_label")),
         probe: ProbeSpec {
             paths,
             default_path,
-            auth: leak(
-                probe
-                    .and_then(|probe| probe.get("auth"))
-                    .and_then(Value::as_str)
-                    .unwrap_or("format_auth_header_when_token_present"),
-            ),
-            method: leak(
-                probe
-                    .and_then(|probe| probe.get("method"))
-                    .and_then(Value::as_str)
-                    .unwrap_or("GET"),
-            ),
-            redirects: leak(
-                probe
-                    .and_then(|probe| probe.get("redirects"))
-                    .and_then(Value::as_str)
-                    .unwrap_or("refuse"),
-            ),
-            on_absent: leak(
-                probe
-                    .and_then(|probe| probe.get("on_absent"))
-                    .and_then(Value::as_str)
-                    .unwrap_or("unconfigured"),
-            ),
-            states,
         },
         slot_sync,
         strata_standard_dependency,
@@ -480,7 +441,7 @@ pub fn is_registrable(key: &str) -> bool {
 ///
 /// Only the two strata services have a deployment default; every other canonical service is BYO
 /// and a missing row is `unconfigured`. Deployment-only keys outside the catalogue (coding,
-/// media_discovery, ...) keep their pre-existing environment configuration.
+/// scientific, ...) keep their pre-existing environment configuration.
 pub fn reads_env(key: &str) -> bool {
     match lookup(key) {
         Some(service) => service.env_var.is_some(),
@@ -546,7 +507,7 @@ pub fn env_fallback_url(service: &str) -> Option<String> {
 /// The contract names `https://api.nonagentic.ai/<service>`; the deployed routes that predate
 /// the canonical keys (`inference-router`, `laya`, `image-gen`) are accepted beside the
 /// canonical segment, and the strata standard dependency also accepts its configured
-/// environment fallback URL.
+/// environment fallback URL (set to an HTTPS endpoint by the deployment).
 pub fn deployment_standard_urls(service: &str) -> Vec<String> {
     let canonical = normalise(service);
     let mut segments: Vec<String> = vec![canonical.to_owned()];
@@ -590,7 +551,7 @@ struct NormalisedDestination {
 
 fn normalise_destination_for_compare(raw: &str) -> Option<NormalisedDestination> {
     let parsed = url::Url::parse(raw.trim()).ok()?;
-    if !matches!(parsed.scheme(), "http" | "https")
+    if parsed.scheme() != "https"
         || !parsed.username().is_empty()
         || parsed.password().is_some()
         || parsed.query().is_some()
@@ -626,7 +587,7 @@ fn path_is_under(actual: &str, base: &str) -> bool {
 ///
 /// The comparison is exact on scheme, host and effective port, and allows the base path or a
 /// sub-path beneath it (contract base URLs may carry `/v1` or `/api`, and the strata deployment
-/// fallback may be an internal HTTP URL). A tenant-chosen host is never accepted.
+/// fallback is an internal HTTPS URL). A tenant-chosen host is never accepted.
 pub fn is_deployment_standard_destination(service: &str, destination: &str) -> bool {
     let Some(actual) = normalise_destination_for_compare(destination) else {
         return false;
@@ -697,12 +658,12 @@ mod tests {
     fn the_catalogue_bytes_are_pinned() {
         assert_eq!(
             crate::spec::sha256_hex(CATALOGUE_JSON.as_bytes()),
-            "55917435d05f837bea30ecc2d882777dba11350bf2733b7aaddc6b71e1575d61"
+            "2693128a1813a4e67dbeae6c94f044424b2e96984b03ccca041296c9415db909"
         );
     }
 
     #[test]
-    fn the_catalogue_is_the_frozen_seventeen_keys_in_order() {
+    fn the_catalogue_is_the_frozen_eighteen_keys_in_order() {
         let document = catalogue_json();
         let expected: Vec<&str> = document["services"]
             .as_array()
@@ -728,6 +689,7 @@ mod tests {
                 "unlimited_svg",
                 "jeveration",
                 "docling",
+                "media_discovery",
                 "strata_rag",
                 "strata_ingest",
             ]
@@ -831,7 +793,7 @@ mod tests {
     #[test]
     fn every_canonical_service_is_registrable_and_only_strata_read_env() {
         let keys: Vec<&str> = registrable().map(|service| service.key).collect();
-        assert_eq!(keys.len(), 17);
+        assert_eq!(keys.len(), 18);
         for service in &*SERVICES {
             assert!(
                 is_registrable(service.key),

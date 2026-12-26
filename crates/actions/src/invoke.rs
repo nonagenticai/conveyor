@@ -615,6 +615,12 @@ impl ActionError {
         .with_errors(errors)
     }
 
+    /// `422` for a `service_endpoint.*` schema failure: the tenant-services contract codes
+    /// (`invalid_field`, `missing_required_field`) at both the `type` and `errors[].code` levels.
+    pub fn contract_schema_refusal(errors: Vec<FieldError>) -> Self {
+        contract_schema_refusal(errors)
+    }
+
     /// `412` for a stale or required precondition.
     pub fn precondition(detail: impl Into<String>) -> Self {
         Self::new(412, "precondition-failed", detail)
@@ -1253,8 +1259,8 @@ pub(crate) fn licence_app_for_service(service: &str) -> Option<&'static str> {
 }
 
 /// The sealed secret a licence-gated destination's tenant credential lives under: the
-/// canonical `<service>.token` (`tts.token`, `asr.token`, `image_gen.token`); the legacy shared
-/// `licence.token` is no longer a fallback for catalogued services.
+/// canonical `<service>.token` (`tts.token`, `asr.token`, `image_gen.token`,
+/// `media_discovery.token`); the legacy shared `licence.token` is no longer a fallback.
 fn licence_secret_for_service(service: &str) -> String {
     match service {
         crate::integrations::audio::SPEECH_SERVICE | "speech" => {
@@ -1263,9 +1269,6 @@ fn licence_secret_for_service(service: &str) -> String {
         crate::integrations::audio::TRANSCRIBE_SERVICE | "transcription" => {
             crate::integrations::audio::TRANSCRIBE_TOKEN_SECRET.to_owned()
         }
-        // media_discovery is outside the tenant-services catalogue and keeps the shared
-        // licence secret its provisioning path seals.
-        "media_discovery" => crate::integrations::audio::LICENCE_TOKEN_SECRET.to_owned(),
         other => crate::service_endpoint::service::credential_name(other),
     }
 }
@@ -1279,7 +1282,31 @@ fn licence_gated_auth(auth: Option<&str>) -> bool {
                 || name == crate::integrations::audio::TRANSCRIBE_TOKEN_SECRET
                 || name == crate::integrations::audio::LICENCE_TOKEN_SECRET
                 || name == crate::integrations::imagegen::TOKEN_SECRET
+                || name == crate::integrations::media_discovery::TOKEN_SECRET
     )
+}
+
+/// Map a schema-level `validate_input` refusal onto the tenant-services contract codes:
+/// `unknown_field` / `invalid_type` / `invalid_value` become `invalid_field`, schema `required`
+/// becomes `missing_required_field`, and the top-level `type` is the contract code.
+pub(crate) fn contract_schema_refusal(errors: Vec<FieldError>) -> ActionError {
+    let mapped: Vec<FieldError> = errors
+        .into_iter()
+        .map(|mut error| {
+            error.code = match error.code.as_str() {
+                "required" => "missing_required_field".to_owned(),
+                "unknown_field" | "invalid_type" | "invalid_value" => "invalid_field".to_owned(),
+                other => other.to_owned(),
+            };
+            error
+        })
+        .collect();
+    let type_code: &'static str = match mapped.first().map(|error| error.code.as_str()) {
+        Some("missing_required_field") => "missing_required_field",
+        _ => "invalid_field",
+    };
+    ActionError::new(422, type_code, "the input does not match the action schema")
+        .with_errors(mapped)
 }
 
 /// `; it needs licence app \`speech\`` when the service is a known licence-gated host.
@@ -2050,6 +2077,9 @@ pub async fn precheck(
 
     let field_errors = validate_input(&spec.input, &input);
     if !field_errors.is_empty() {
+        if spec.name.starts_with("service_endpoint.") {
+            return Err(contract_schema_refusal(field_errors));
+        }
         return Err(ActionError::invalid_input(field_errors));
     }
 

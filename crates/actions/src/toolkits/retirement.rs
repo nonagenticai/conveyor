@@ -122,6 +122,38 @@ fn seed_invalid(reason: impl Into<String>) -> ActionError {
     ActionError::internal()
 }
 
+/// Resolve the destination a caller-matrix probe dials: a catalogued service uses the tenant's
+/// `tenant_service_endpoint` row (with the deployment env only for the strata standard
+/// dependency); a non-catalogue service keeps its `CONVEYOR_EXTERNAL_<SERVICE>_URL` alias.
+async fn caller_matrix_base(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    service: &str,
+) -> Option<String> {
+    let canonical = crate::service_endpoint::service::normalise(service);
+    if crate::service_endpoint::service::lookup(canonical).is_none() {
+        return crate::invoke::service_url(service);
+    }
+    let row = match crate::service_endpoint::registry::read_row(&mut *tx, tenant, canonical).await {
+        Ok(row) => row,
+        Err(error) => {
+            tracing::warn!(%error, service = canonical, "caller matrix: read the tenant endpoint");
+            None
+        }
+    };
+    if let Some(base) = row
+        .and_then(|row| row.destination_url)
+        .map(|url| url.trim().to_owned())
+        .filter(|url| !url.is_empty())
+    {
+        return Some(base);
+    }
+    if crate::service_endpoint::service::reads_env(canonical) {
+        return crate::service_endpoint::service::env_fallback_url(canonical);
+    }
+    None
+}
+
 #[crate::action(
     name = "tools.caller_matrix",
     version = 1,
@@ -138,7 +170,6 @@ async fn tools_caller_matrix(
     ctx: HandlerCtx,
     _input: EmptyIn,
 ) -> Result<CallerMatrixOut, ActionError> {
-    let _ = (&mut *tx, &ctx);
     let seed: CallerMatrixSeed = serde_json::from_str(CALLER_MATRIX_SEED).map_err(|error| {
         seed_invalid(format!(
             "the embedded caller matrix does not parse: {error}"
@@ -192,30 +223,40 @@ async fn tools_caller_matrix(
     let client = probe_client()?;
     let mut rows = Vec::with_capacity(seed.rows.len());
     for row in seed.rows {
-        let (probe_result, http_status, latency_ms, detail) =
-            match crate::invoke::service_url(&row.service) {
-                None => (
+        let destination = caller_matrix_base(&mut *tx, ctx.tenant, &row.service).await;
+        let (probe_result, http_status, latency_ms, detail) = match destination {
+            None => {
+                let catalogued = crate::service_endpoint::service::lookup(&row.service).is_some();
+                (
                     "unconfigured".to_owned(),
                     None,
                     None,
-                    Some(format!(
-                        "CONVEYOR_EXTERNAL_{}_URL is not set",
-                        row.service.to_ascii_uppercase()
-                    )),
-                ),
-                Some(base) => {
-                    let answer = probe_health(&client, &base, &row.probe).await;
-                    if !PROBE_RESULTS.contains(&answer.outcome) {
-                        return Err(ActionError::internal());
-                    }
-                    (
-                        answer.outcome.to_owned(),
-                        answer.http_status,
-                        answer.latency_ms,
-                        answer.detail,
-                    )
+                    Some(if catalogued {
+                        format!(
+                            "no tenant registration exists for {:?}",
+                            crate::service_endpoint::service::normalise(&row.service)
+                        )
+                    } else {
+                        format!(
+                            "CONVEYOR_EXTERNAL_{}_URL is not set",
+                            row.service.to_ascii_uppercase()
+                        )
+                    }),
+                )
+            }
+            Some(base) => {
+                let answer = probe_health(&client, &base, &row.probe).await;
+                if !PROBE_RESULTS.contains(&answer.outcome) {
+                    return Err(ActionError::internal());
                 }
-            };
+                (
+                    answer.outcome.to_owned(),
+                    answer.http_status,
+                    answer.latency_ms,
+                    answer.detail,
+                )
+            }
+        };
         rows.push(CallerMatrixRow {
             register_id: row.register_id,
             surface: row.surface,

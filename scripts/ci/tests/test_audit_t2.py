@@ -181,6 +181,28 @@ class T2Acceptance(unittest.TestCase):
                 ):
                     self.assertEqual(module.check(evidence, ROOT), 1)
 
+        # The committed fresh-evidence receipt shows the capability check passed and its
+        # content block still matches the current tested source and test-file digests.
+        receipt_path = ROOT / "docs" / "evidence" / "rework" / "T2.json"
+        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        row = next(
+            check
+            for check in receipt.get("checks", [])
+            if check.get("id") == "T2-decision-ladder-gate"
+        )
+        self.assertEqual(row.get("result"), "pass")
+        binding = module.gate_evidence.binding_from_script(ROOT, GATE_SCRIPT)
+        self.assertEqual(
+            module.gate_evidence.content_block_problems(
+                row,
+                filters=binding["filters"],
+                test_files=binding["test_files"],
+                source_files=binding["source_files"],
+                expected_snapshot_sha=(receipt.get("snapshot") or {}).get("git_sha"),
+            ),
+            [],
+        )
+
     def test_t2_2_outputs_carry_recorded_provenance(self):
         """@verify=T2.2 every closure output names its real gate and commit."""
         good = {

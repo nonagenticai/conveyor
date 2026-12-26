@@ -1,0 +1,3 @@
+# AP-08 Model calls ledgered and budgeted
+
+Action `model_elements.create` (principle) in model 01a2ab51-cb22-77fb-acf9-c52f017375ac. Source docs/architecture/programme/models/programme_strategy.archimate.json.

@@ -1266,29 +1266,39 @@ mod tests {
                 // publication fields in the immutable snapshot tuple
                 // (0328_research_output_guard_publication_fix.sql).
                 (328, "research output guard publication fix".to_owned()),
-                // Turn idempotency (#3765): the per-conversation client turn key
-                // (0329_turn_client_key.sql).
+                // copilot turn idempotency key (conveyor#3765, 0329_turn_client_key.sql).
                 (329, "turn client key".to_owned()),
+                // Owner direction 2026-12-25: the sales-acceptance → ERP invoice bridge; an
+                // `erp_invoice` may record the accepted `sales_contract_acceptance` it was
+                // generated from (0330_sales_acceptance_invoice_bridge.sql, renumbered from
+                // 0290 after #3728 reserved 0290 and the research lane took 0290-0328).
+                (330, "sales acceptance invoice bridge".to_owned()),
+                // conveyor#3728: the approved `tranche.reopen` gate that re-authorised a tranche
+                // through the governed `tranches.reopen` action, renumbered from 0290 to 0329 over
+                // the research lane's 0290-0328 at the 2026-12-26 batch-3 merge, then to 0331 over
+                // main's 0329_turn_client_key at the 2026-12-26 origin/main merge
+                // (0331_tranche_reopen.sql).
+                (331, "tranche reopen".to_owned()),
                 // Surface action replay containment (#3766 P5/P8): the tenant-scoped nonce
                 // store with its composite unique key and RLS
-                // (0331_surface_action_nonce.sql).
-                (331, "surface action nonce".to_owned()),
+                // (0332_surface_action_nonce.sql).
+                (332, "surface action nonce".to_owned()),
                 // conveyor#3770: the recommendation evidence fingerprint, computed time and
                 // acceptance attribution columns on portfolio_recommendation
-                // (0332_portfolio_recommendation_truth.sql).
-                (332, "portfolio recommendation truth".to_owned()),
+                // (0333_portfolio_recommendation_truth.sql).
+                (333, "portfolio recommendation truth".to_owned()),
                 // #3771 P8: queued-media promotion provenance and claim/lease columns
-                // (0333_authoring_promote_provenance.sql).
-                (333, "authoring promote provenance".to_owned()),
+                // (0334_authoring_promote_provenance.sql).
+                (334, "authoring promote provenance".to_owned()),
                 // conveyor#3772: operator list/replay of failed slot_sync_outbox rows — replay
                 // attribution, fold link, skip_reason, attempt/replay history, the failed partial
                 // index and the (tenant, service) advisory lock on enqueue
-                // (0334_slot_sync_replay.sql).
-                (334, "slot sync replay".to_owned()),
+                // (0335_slot_sync_replay.sql).
+                (335, "slot sync replay".to_owned()),
                 // conveyor#3769 P6: the capability_agent timeout bound moves 60 s above the
                 // 1,500 s tool ceiling to 1,560 s
-                // (0335_capability_agent_timeout_bound_1560.sql).
-                (335, "capability agent timeout bound 1560".to_owned()),
+                // (0336_capability_agent_timeout_bound_1560.sql).
+                (336, "capability agent timeout bound 1560".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

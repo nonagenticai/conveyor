@@ -43,13 +43,17 @@ by design (R-16); `scripts/**` contains 0 references to it and no script runs on
   (`0267_tenant_service_endpoint_contract_drop.sql`, `0268_dev_gate_set.sql`,
   `0269_tool_timeout_bound_1500.sql`, `0270_tool_row_timeout_backfill.sql`,
   `0271_tool_row_timeout_backfill_rls.sql`, `0272_slot_sync_secret_trigger.sql`), and at the
-  2026-12-24 third merge the architecture-buildout lane's block became `0280`–`0289`, and at the
-  2026-12-25 merge the research-capability lane's block became `0290`–`0328`. The merged
-  agent-plan round added `0329_turn_client_key.sql`, `0331_surface_action_nonce.sql`,
-  `0332_portfolio_recommendation_truth.sql`, `0333_authoring_promote_provenance.sql`,
-  `0334_slot_sync_replay.sql` and `0335_capability_agent_timeout_bound_1560.sql`. At HEAD the
-  highest migration id is `0335_capability_agent_timeout_bound_1560.sql` (329 migrations), so the
-  next free migration id is **0336**.
+  2026-12-24 third merge the architecture-buildout lane's block became `0280`–`0289`; session 31
+  added the sales acceptance to ERP invoice bridge, and the 2026-12-25 merge brought the
+  research-capability lane's block `0290`–`0328`. At the 2026-12-26 batch-3 merge the lane's
+  migrations 0290/0291 were renumbered to `0330_sales_acceptance_invoice_bridge.sql` and
+  `0331_tranche_reopen.sql` over the research lane's 0290–0328, and main's turn-idempotency lane
+  added `0329_turn_client_key.sql`. The agent-plan round then added
+  `0332_surface_action_nonce.sql`, `0333_portfolio_recommendation_truth.sql`,
+  `0334_authoring_promote_provenance.sql`, `0335_slot_sync_replay.sql` and
+  `0336_capability_agent_timeout_bound_1560.sql` (renumbered above main's 0330 and 0331). At HEAD
+  the highest migration id is `0336_capability_agent_timeout_bound_1560.sql` (331 migrations), so
+  the next free migration id is **0337**.
 - **Not executed here:** the #3117 remainder did not drop the table (the drop is not dropped here;
   it lives in DU4 #3165's `migrations/0284_drop_business_capability.sql`, prepared locally and
   **live-pending** — no live migration, deploy or restore ran on this lane);

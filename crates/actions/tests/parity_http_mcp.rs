@@ -2057,6 +2057,64 @@ async fn seed_parity_paused_tranche_resume(pg: &support::Pg, ctx: &Ctx) -> (Uuid
     (tranche, approval.id)
 }
 
+/// A closed tranche and the approved human `tranche.reopen` gate naming it (conveyor#3728).
+///
+/// The reopen reads the authorisation off the approval row itself — status `approved`, gate
+/// `tranche.reopen`, a HUMAN approve decision and `meta.target` naming this tranche — so the
+/// fixture builds exactly that through the store's own writers. The refusal paths (wrong gate,
+/// pending, wrong target, machine-only, non-reopenable state) live in `tranche_reopen`; here
+/// the sample needs the surface both transports share.
+async fn seed_parity_closed_tranche_reopen(pg: &support::Pg, ctx: &Ctx) -> (Uuid, Uuid) {
+    let mut tx = begin_scoped(&pg.owner, ctx.tenant).await.expect("scope");
+    let programme: Uuid =
+        sqlx::query_scalar("INSERT INTO programme (tenant_id, name) VALUES ($1, $2) RETURNING id")
+            .bind(ctx.tenant_id)
+            .bind(format!("Parity reopen {}", Uuid::now_v7().simple()))
+            .fetch_one(&mut *tx)
+            .await
+            .expect("insert programme");
+    let tranche: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number, state)
+         VALUES ($1, $2, 0, 'closed') RETURNING id",
+    )
+    .bind(ctx.tenant_id)
+    .bind(programme)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert closed tranche");
+    let approval = store::approval::insert_approval_tx(
+        &mut tx,
+        ctx.tenant,
+        &store::approval::NewApproval {
+            run_id: None,
+            card_id: None,
+            project_id: None,
+            eval_id: None,
+            gate: "tranche.reopen".to_owned(),
+            kind: "gate".to_owned(),
+            required_decisions: 1,
+            requested_by: None,
+            expires_at: None,
+            callback_url: None,
+            correlation_id: None,
+            meta: json!({"target": tranche.to_string()}),
+        },
+    )
+    .await
+    .expect("insert the tranche.reopen gate");
+    store::approval::record_decision_tx(
+        &mut tx,
+        ctx.tenant,
+        approval.id,
+        &conveyor_domain::Decision::approve(ctx.alice_user),
+        false,
+    )
+    .await
+    .expect("approve the tranche.reopen gate");
+    tx.commit().await.expect("commit the reopen fixture");
+    (tranche, approval.id)
+}
+
 async fn seed_parity_benefit(pg: &support::Pg, ctx: &Ctx, programme: Uuid) -> Uuid {
     let mut tx = begin_scoped(&pg.owner, ctx.tenant).await.expect("scope");
     let id: Uuid = sqlx::query_scalar(
@@ -3613,6 +3671,11 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let (t, gate) = seed_parity_paused_tranche_resume(pg, ctx).await;
             ctx.push("tranches.resume.tranche", t);
             ctx.push("tranches.resume.approval", gate);
+        }
+        "tranches.reopen" => {
+            let (t, gate) = seed_parity_closed_tranche_reopen(pg, ctx).await;
+            ctx.push("tranches.reopen.tranche", t);
+            ctx.push("tranches.reopen.approval", gate);
         }
         "cadences.create" => {
             let g = seed_parity_programme(pg, ctx).await;
@@ -5414,6 +5477,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("contact.links", json!({}), None),
         plain("contact.list", json!({}), None),
         plain("content.benchmark_record", json!({}), None),
+        plain("content.build_verify", json!({}), None),
         plain("content.copy_check", json!({}), None),
         plain("content.evidence_check", json!({}), None),
         plain("content.evidence_ingest", json!({}), None),
@@ -5424,11 +5488,14 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("content.newsletter_send", json!({}), None),
         plain("content.page_cleanup", json!({}), None),
         plain("content.page_commit", json!({}), None),
+        plain("content.page_get", json!({}), None),
+        plain("content.page_list", json!({}), None),
         plain("content.page_merge", json!({}), None),
         plain("content.page_open_pr", json!({}), None),
         plain("content.page_render", json!({}), None),
         plain("content.page_status", json!({}), None),
         plain("content.public_link_check", json!({}), None),
+        plain("content.qa_record", json!({}), None),
         plain("content.render_chart", json!({}), None),
         plain("content.seo_a11y_check", json!({}), None),
         plain("content.video_input_pack", json!({}), None),
@@ -5513,6 +5580,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("erp.delivery_reject", json!({}), None),
         plain("erp.delivery_update", json!({}), None),
         plain("erp.invoice_create", json!({}), None),
+        plain("erp.invoice_from_acceptance", json!({}), None),
         plain("erp.invoice_get", json!({}), None),
         plain("erp.invoice_issue", json!({}), None),
         plain("erp.invoice_list", json!({}), None),
@@ -5624,6 +5692,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("media.inspect_app", json!({}), None),
         plain("media.mux_video", json!({}), None),
         plain("media.prepare_image", json!({}), None),
+        plain("media.qa_page", json!({}), None),
         plain("media.render_mermaid", json!({}), None),
         plain("media.render_segment", json!({}), None),
         plain("media.render_static_insert", json!({}), None),
@@ -11109,6 +11178,21 @@ fn spine_samples() -> Vec<Sample> {
                     "tranche_id": ctx.pop("tranches.resume.tranche"),
                     "approval_id": ctx.pop("tranches.resume.approval"),
                     "note": "parity resume",
+                })
+            });
+            expecting(sample, 200)
+        },
+        {
+            // conveyor#3728: a closed tranche reopens to planned under its approved
+            // `tranche.reopen` gate naming it. Prepare builds the gate fresh per round; the
+            // refusal paths live in `tranche_reopen`.
+            let mut sample = plain("tranches.reopen", json!({}), None);
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| {
+                json!({
+                    "tranche_id": ctx.pop("tranches.reopen.tranche"),
+                    "approval_id": ctx.pop("tranches.reopen.approval"),
+                    "reason": "parity reopen",
                 })
             });
             expecting(sample, 200)

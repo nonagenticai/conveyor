@@ -19,7 +19,7 @@
 //! (`models.validate`, post-commit — slice trap 6).
 //!
 //! **Revisions are written at publish, not per mutation** (decision 3): `revision.content` is
-//! capped at 256 KiB, so `models.publish` freezes the graph and every other edit bumps
+//! capped at 512 KiB, so `models.publish` freezes the graph and every other edit bumps
 //! `version` only.
 
 use conveyor_domain::Version;

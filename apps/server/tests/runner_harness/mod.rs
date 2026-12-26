@@ -10,6 +10,7 @@
 #![allow(dead_code)]
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -23,6 +24,7 @@ use conveyor_runner::{Cluster, ClusterConfig};
 use conveyor_store as store;
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use tokio::sync::Semaphore;
 use uuid::Uuid;
 
 /// The job-token key every test config mints pods with.
@@ -30,15 +32,49 @@ pub const JOB_KEY_HEX: &str = "2a3b4c5d6e7f8091a2b3c4d5e6f70819a2b3c4d5e6f70819a
 
 /// The smallest Kubernetes API the runner client talks to: create ConfigMap/Secret/Job, read and
 /// delete a Job. Statuses are per Job name, so a test can make one pod die.
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct Stub {
     jobs: Arc<Mutex<Vec<Value>>>,
     secrets: Arc<Mutex<HashMap<String, String>>>,
     status: Arc<Mutex<HashMap<String, Value>>>,
     deleted: Arc<Mutex<Vec<String>>>,
+    hold_jobs: Arc<AtomicBool>,
+    job_posted: Arc<Semaphore>,
+    job_release: Arc<Semaphore>,
+}
+
+impl Default for Stub {
+    fn default() -> Self {
+        Self {
+            jobs: Arc::default(),
+            secrets: Arc::default(),
+            status: Arc::default(),
+            deleted: Arc::default(),
+            hold_jobs: Arc::new(AtomicBool::new(false)),
+            job_posted: Arc::new(Semaphore::new(0)),
+            job_release: Arc::new(Semaphore::new(0)),
+        }
+    }
 }
 
 impl Stub {
+    /// Hold a Job create request inside the API server until the test releases it, so a test can
+    /// observe the database state at the exact moment the pod could first start.
+    pub fn hold_jobs(&self) {
+        self.hold_jobs.store(true, Ordering::SeqCst);
+    }
+
+    /// Wait until a held Job create has reached the API server, before it answers.
+    pub async fn wait_for_job_post(&self) {
+        let permit = self.job_posted.acquire().await.expect("stub open");
+        permit.forget();
+    }
+
+    /// Let the held Job create finish.
+    pub fn release_job_post(&self) {
+        self.job_release.add_permits(1);
+    }
+
     pub fn job_names(&self) -> Vec<String> {
         self.jobs
             .lock()
@@ -72,7 +108,14 @@ impl Stub {
 async fn created(State(stub): State<Stub>, body: Json<Value>) -> impl IntoResponse {
     let body = body.0;
     match body["kind"].as_str() {
-        Some("Job") => stub.jobs.lock().expect("jobs").push(body.clone()),
+        Some("Job") => {
+            if stub.hold_jobs.load(Ordering::SeqCst) {
+                stub.job_posted.add_permits(1);
+                let permit = stub.job_release.acquire().await.expect("stub open");
+                permit.forget();
+            }
+            stub.jobs.lock().expect("jobs").push(body.clone());
+        }
         Some("Secret") => {
             if let (Some(name), Some(token)) = (
                 body["metadata"]["name"].as_str(),

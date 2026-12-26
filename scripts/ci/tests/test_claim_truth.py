@@ -30,6 +30,8 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 NOW = dt.datetime(2026, 12, 18, 12, 0, tzinfo=dt.timezone.utc)
+# A real behavioural command for the fixture manifest: the declared harness executes proof checks.
+BEHAVIOURAL_COMMAND = "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2"
 RECEIPT_TIME = "2026-12-16T10:00:00+00:00"
 
 
@@ -74,12 +76,14 @@ def manifest_text(
         f"key = {json.dumps(key)}",
         f"name = {json.dumps(key)}",
         f"gate = {json.dumps(gate_text)}",
+        'evidence_class = "document"',
     ]
     if acceptance_open is not None:
         lines.append("acceptance_open = " + json.dumps(acceptance_open))
     checks: list[str] = []
     if include_project:
         checks.append(f"{key}-project")
+    checks.append(f"{key}-gate")
     if closure_gate_id:
         checks.append(closure_gate_id)
     if gate_checks is None:
@@ -96,6 +100,15 @@ def manifest_text(
         ]
         if project_status:
             lines.append(f"status = {json.dumps(project_status)}")
+    lines += [
+        "",
+        "[[check]]",
+        f"id = {json.dumps(key + '-gate')}",
+        'kind = "command"',
+        'severity = "P0"',
+        'description = "the fixture behavioural gate"',
+        f"command = {json.dumps(BEHAVIOURAL_COMMAND)}",
+    ]
     if closure_gate_id:
         lines += [
             "",
@@ -141,7 +154,17 @@ def write_receipt(
                 "description": "the fixture project row",
                 "result": check_result,
                 "detail": "project row",
-            }
+            },
+            {
+                "id": f"{key}-gate",
+                "kind": "command",
+                "severity": "P0",
+                "description": "the fixture behavioural gate",
+                "command": BEHAVIOURAL_COMMAND,
+                "exit": 0,
+                "result": "pass",
+                "detail": "exit 0",
+            },
         ],
         "failures": failures or [],
         "warnings": [],
@@ -198,6 +221,9 @@ def build_fixture(
     project_id: str = "project-1",
 ) -> pathlib.Path:
     root = pathlib.Path(tmp)
+    script = root / "scripts" / "ci" / "tests" / "verify_claims_proof.sh"
+    script.parent.mkdir(parents=True, exist_ok=True)
+    script.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
     manifest_path = root / "acceptance" / "programme" / f"{key}.toml"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(manifest if manifest is not None else manifest_text(key), encoding="utf-8")

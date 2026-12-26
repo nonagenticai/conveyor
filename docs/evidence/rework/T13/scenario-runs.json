@@ -1,0 +1,87 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "T13",
+  "snapshot": {
+    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+  },
+  "runs": [
+    {
+      "id": "T13P1.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P1.1",
+      "scenario_keys": [
+        "T13P1.1"
+      ]
+    },
+    {
+      "id": "T13P1.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P1.2",
+      "scenario_keys": [
+        "T13P1.2"
+      ]
+    },
+    {
+      "id": "T13P2.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P2.1",
+      "scenario_keys": [
+        "T13P2.1"
+      ]
+    },
+    {
+      "id": "T13P2.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P2.2",
+      "scenario_keys": [
+        "T13P2.2"
+      ]
+    },
+    {
+      "id": "T13P3.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P3.1",
+      "scenario_keys": [
+        "T13P3.1"
+      ]
+    },
+    {
+      "id": "T13P3.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P3.2",
+      "scenario_keys": [
+        "T13P3.2"
+      ]
+    },
+    {
+      "id": "T13P4.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P4.1",
+      "scenario_keys": [
+        "T13P4.1"
+      ]
+    },
+    {
+      "id": "T13P4.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P4.2",
+      "scenario_keys": [
+        "T13P4.2"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-26T18:12:32Z",
+  "source_sha": "248362324602edcf16a47b1460b1f6904f7cfbfb",
+  "scenario_files": {
+    "scripts/ci/tests/t13_tool_platform_proof.sh": "sha256:218d951fa40e05673b641fb287ac9f8f3cee119df406f7e38f24b306bc93afa8",
+    "acceptance/programme/T13.toml": "sha256:5e23915432089c0e0a9d9624fae26fda9550d44b89163dea34a12f564afd823a"
+  }
+}

@@ -77,6 +77,8 @@ pub const PRODUCE_VIDEO: &str = "media.produce_video";
 pub const RECORD_BROWSER: &str = "media.record_browser";
 /// Crawl an app's pages through a browser and archive a screenshot of each.
 pub const INSPECT_APP: &str = "media.inspect_app";
+/// Browser QA across a page path set and viewport matrix (CONTENT WP3, conveyor#2942).
+pub const QA_PAGE: &str = conveyor_media::browser::qa_page::KIND;
 /// The one work-directory name `media.record_browser` resolves its session to.
 ///
 /// The session is a write-only payload sealed into the tenant secret store; the job carries only
@@ -209,7 +211,7 @@ pub const GHERKIN_REPORT: &str = "report.json";
 /// `media.mux_video` lives in [`crate::media_mux`] because it was delivered alongside a
 /// concurrent edit of this file (#1802 P4); it is still one of this group's job kinds, so the
 /// probe's test names it here.
-pub const KINDS: [&str; 18] = [
+pub const KINDS: [&str; 19] = [
     RENDER_HTML,
     RENDER_MERMAID,
     COMPILE_VIDEO,
@@ -228,6 +230,7 @@ pub const KINDS: [&str; 18] = [
     crate::media_mux::MUX_VIDEO,
     INSPECT_APP,
     crate::media_selectors::ACTION,
+    QA_PAGE,
 ];
 
 /// `media.generate_image` — the one capability served by an external model host rather than by the
@@ -271,7 +274,7 @@ pub const DIRECT_KINDS: [&str; 6] = [
 ];
 
 /// The kinds that produce an artefact. The other four only measure.
-pub const WRITE_KINDS: [&str; 14] = [
+pub const WRITE_KINDS: [&str; 15] = [
     RENDER_HTML,
     RENDER_MERMAID,
     COMPILE_VIDEO,
@@ -286,6 +289,7 @@ pub const WRITE_KINDS: [&str; 14] = [
     crate::media_mux::MUX_VIDEO,
     INSPECT_APP,
     crate::media_selectors::ACTION,
+    QA_PAGE,
 ];
 
 /// The kinds served directly (no executor envelope, no job row) that **write** the store without
@@ -800,6 +804,17 @@ fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
             name: "screenshots.zip".to_owned(),
             content_type: "application/zip",
         }],
+        // browser/qa_page.rs writes the deterministic report and the screenshots archive.
+        QA_PAGE => vec![
+            Declared {
+                name: conveyor_media::browser::qa_page::REPORT_NAME.to_owned(),
+                content_type: "application/json",
+            },
+            Declared {
+                name: conveyor_media::browser::qa_page::SCREENSHOTS_NAME.to_owned(),
+                content_type: "application/zip",
+            },
+        ],
         // media_selectors.rs writes the selector corpus, the browser-pass document and one
         // screenshot per requested scene/page id; action and executor share one name derivation.
         crate::media_selectors::ACTION => crate::media_selectors::declared_outputs(params)
@@ -4846,7 +4861,7 @@ mod declared {
     fn every_kind_is_accounted_for() {
         for kind in KINDS.iter().chain(EXECUTOR_ONLY_KINDS.iter()) {
             let outputs = declared_outputs(kind, &json!({}));
-            let expected = if *kind == crate::media_selectors::ACTION {
+            let expected = if *kind == crate::media_selectors::ACTION || *kind == QA_PAGE {
                 2
             } else {
                 usize::from(ONE_ARTEFACT.contains(kind))

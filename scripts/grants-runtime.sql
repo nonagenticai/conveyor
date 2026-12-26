@@ -415,7 +415,7 @@ BEGIN
     END IF;
 END $$;
 
--- conveyor#3772 (0334_slot_sync_replay.sql): the attempt/replay history is append-only; the
+-- conveyor#3772 (0335_slot_sync_replay.sql): the attempt/replay history is append-only; the
 -- runtime role holds no UPDATE and no DELETE on a history row. Guarded by to_regclass for
 -- partial migrations.
 DO $$

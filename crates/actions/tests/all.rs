@@ -268,10 +268,14 @@ mod compliance_findings;
 mod compliance_register;
 #[path = "content_benchmarks.rs"]
 mod content_benchmarks;
+#[path = "content_build_verify.rs"]
+mod content_build_verify;
 #[path = "content_checks.rs"]
 mod content_checks;
 #[path = "content_delivery.rs"]
 mod content_delivery;
+#[path = "content_e2e.rs"]
+mod content_e2e;
 #[path = "content_evidence.rs"]
 mod content_evidence;
 #[path = "content_family_reachability.rs"]
@@ -284,12 +288,20 @@ mod content_multimedia_assets;
 mod content_newsletter;
 #[path = "content_public_links.rs"]
 mod content_public_links;
+#[path = "content_qa.rs"]
+mod content_qa;
+#[path = "content_roles.rs"]
+mod content_roles;
 #[path = "content_spec.rs"]
 mod content_spec;
 #[path = "content_video_inputs.rs"]
 mod content_video_inputs;
 #[path = "content_website_adapter.rs"]
 mod content_website_adapter;
+#[path = "content_workbench.rs"]
+mod content_workbench;
+#[path = "content_workflow.rs"]
+mod content_workflow;
 #[path = "conversations.rs"]
 mod conversations;
 #[path = "copilot_coverage.rs"]
@@ -872,6 +884,8 @@ mod safe_cadence;
 mod safe_levels;
 #[path = "safe_work_items.rs"]
 mod safe_work_items;
+#[path = "sales_invoice_bridge.rs"]
+mod sales_invoice_bridge;
 #[path = "sales_lead_order.rs"]
 mod sales_lead_order;
 #[path = "scene_plan.rs"]
@@ -974,6 +988,8 @@ mod t14_live_receipts;
 mod t1_t2_declared_rules;
 #[path = "tenant_services_followup_v2.rs"]
 mod tenant_services_followup_v2;
+#[path = "tenant_services_followup_v3.rs"]
+mod tenant_services_followup_v3;
 #[path = "tenant_services_gaps.rs"]
 mod tenant_services_gaps;
 #[path = "test_decision_kinds.rs"]
@@ -1044,6 +1060,8 @@ mod toolkit_catalogue;
 mod toolkit_publish_live;
 #[path = "trace_link_ends.rs"]
 mod trace_link_ends;
+#[path = "tranche_reopen.rs"]
+mod tranche_reopen;
 #[path = "tranche_retire.rs"]
 mod tranche_retire;
 #[path = "tranche_review_docs.rs"]

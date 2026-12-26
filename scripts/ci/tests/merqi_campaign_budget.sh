@@ -769,7 +769,8 @@ LOCAL_DOC_TERMS = (
     "crates/actions/tests/campaign_budget.rs",
     "scripts/ci/tests/merqi_campaign_budget.sh",
     "locally built source",
-    "preflight pending",
+    "merged in PR #3449",
+    "deployed 2026-12-25",
     "live-pending",
 )
 
@@ -1218,9 +1219,9 @@ else:
             replace_in(DESIGN_NOTE, "migrations/0258_campaign_budget.sql", "removed.sql"),
         ),
         (
-            "design preflight status removed",
-            "preflight pending",
-            replace_in(DESIGN_NOTE, "preflight pending", "completed"),
+            "design PR merge status removed",
+            "merged in PR #3449",
+            replace_in(DESIGN_NOTE, "merged in PR #3449", "withdrawn build"),
         ),
         (
             "design INVEST dropped",

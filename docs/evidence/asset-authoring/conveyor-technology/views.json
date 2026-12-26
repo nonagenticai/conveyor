@@ -1,0 +1,258 @@
+{
+ "conveyor-technology-archimate-d-hld-v1": {
+  "view-platform-decomposition": {
+   "view_id": "01a2ab53-7841-7646-afb8-72bf184a6f37",
+   "placement_sha": "1244099c4f384d4e1dada72b48a520e826f0c6eb49e01f5f7d4cdcc00ce50fb6",
+   "objects": {
+    "tech-b-01": {
+     "object_id": "01a2ab53-823a-7ac0-ab81-3019338076a3",
+     "version": 1
+    },
+    "tech-b-02": {
+     "object_id": "01a2ab53-823e-7954-9e31-b4cd3882985d",
+     "version": 1
+    },
+    "tech-b-03": {
+     "object_id": "01a2ab53-8257-790d-86d9-335563fb5ee1",
+     "version": 1
+    },
+    "tech-b-04": {
+     "object_id": "01a2ab53-823e-7ef6-9ab2-67892b92650e",
+     "version": 1
+    },
+    "tech-b-05": {
+     "object_id": "01a2ab53-8194-7ccc-98fd-8f0d05c55f48",
+     "version": 1
+    },
+    "tech-b-06": {
+     "object_id": "01a2ab53-819c-7e2e-ad77-a4c0d38f0a36",
+     "version": 1
+    },
+    "tech-b-07": {
+     "object_id": "01a2ab53-8257-7db1-9d40-42cc3962ba87",
+     "version": 1
+    },
+    "tech-b-08": {
+     "object_id": "01a2ab53-81d8-71c9-96a1-1749eddda51b",
+     "version": 1
+    },
+    "tech-b-09": {
+     "object_id": "01a2ab53-823a-7ac0-8f6a-c26c5596b322",
+     "version": 1
+    },
+    "tech-b-10": {
+     "object_id": "01a2ab53-82dc-7bdb-a923-f551d11189eb",
+     "version": 1
+    },
+    "tech-b-11": {
+     "object_id": "01a2ab53-82a8-7cba-ab89-698108e5a9d8",
+     "version": 1
+    },
+    "tech-b-12": {
+     "object_id": "01a2ab53-8257-7fe7-ac50-e27aab3bff3e",
+     "version": 1
+    },
+    "tech-b-13": {
+     "object_id": "01a2ab53-8965-7841-9660-712b09cc473c",
+     "version": 1
+    },
+    "tech-b-14": {
+     "object_id": "01a2ab53-896e-7047-a4c3-a5ac403855e1",
+     "version": 1
+    },
+    "tech-b-15": {
+     "object_id": "01a2ab53-8abe-7090-8d02-52249b50136b",
+     "version": 1
+    },
+    "tech-b-16": {
+     "object_id": "01a2ab53-8a54-79b9-ab68-2b333ae6b78e",
+     "version": 1
+    },
+    "tech-b-17": {
+     "object_id": "01a2ab53-8a55-71ce-80c8-6bd3fad12748",
+     "version": 1
+    },
+    "tech-b-18": {
+     "object_id": "01a2ab53-8a54-799e-96dd-538166b2f84b",
+     "version": 1
+    }
+   },
+   "connections": {
+    "rel-006": {
+     "connection_id": "01a2ab54-fc58-7cd3-81ed-8eea56265628",
+     "version": 1,
+     "source_object_id": "01a2ab53-823e-7954-9e31-b4cd3882985d",
+     "target_object_id": "01a2ab53-823a-7ac0-8f6a-c26c5596b322"
+    },
+    "rel-002": {
+     "connection_id": "01a2ab54-fda5-77db-96e6-b64089d5bda6",
+     "version": 1,
+     "source_object_id": "01a2ab53-823e-7954-9e31-b4cd3882985d",
+     "target_object_id": "01a2ab53-823e-7ef6-9ab2-67892b92650e"
+    },
+    "rel-003": {
+     "connection_id": "01a2ab54-fda5-77ce-b3f6-c3ed2cd419e2",
+     "version": 1,
+     "source_object_id": "01a2ab53-823e-7954-9e31-b4cd3882985d",
+     "target_object_id": "01a2ab53-8194-7ccc-98fd-8f0d05c55f48"
+    },
+    "rel-001": {
+     "connection_id": "01a2ab54-fda5-7cc3-9ea9-681853f773a1",
+     "version": 1,
+     "source_object_id": "01a2ab53-823e-7954-9e31-b4cd3882985d",
+     "target_object_id": "01a2ab53-8257-790d-86d9-335563fb5ee1"
+    },
+    "rel-004": {
+     "connection_id": "01a2ab54-fdcd-72a3-9620-424b9424e70c",
+     "version": 1,
+     "source_object_id": "01a2ab53-823e-7954-9e31-b4cd3882985d",
+     "target_object_id": "01a2ab53-82dc-7bdb-a923-f551d11189eb"
+    },
+    "rel-005": {
+     "connection_id": "01a2ab54-fda5-7e2c-9adc-e71bc0a8a124",
+     "version": 1,
+     "source_object_id": "01a2ab53-823a-7ac0-ab81-3019338076a3",
+     "target_object_id": "01a2ab53-82dc-7bdb-a923-f551d11189eb"
+    },
+    "rel-007": {
+     "connection_id": "01a2ab54-fe33-7c93-bd20-3982326780a5",
+     "version": 1,
+     "source_object_id": "01a2ab53-82dc-7bdb-a923-f551d11189eb",
+     "target_object_id": "01a2ab53-8257-7fe7-ac50-e27aab3bff3e"
+    },
+    "rel-008": {
+     "connection_id": "01a2ab54-fea4-7b17-905b-59472ae86ff4",
+     "version": 1,
+     "source_object_id": "01a2ab53-82dc-7bdb-a923-f551d11189eb",
+     "target_object_id": "01a2ab53-8a54-79b9-ab68-2b333ae6b78e"
+    }
+   }
+  },
+  "view-processing": {
+   "view_id": "01a2ab55-0634-7c1f-834b-98b6587a8a3a",
+   "placement_sha": "d3303573997cbf3c9c95a6cf7de2d52e27564aadd5760d7f33f421858ddd70ec",
+   "objects": {
+    "tp-01": {
+     "object_id": "01a2ab55-1035-758b-9c2b-a951b7b25749",
+     "version": 1
+    },
+    "tech-b-05": {
+     "object_id": "01a2ab55-1052-7dc9-825c-bc17fc0efac5",
+     "version": 1
+    },
+    "tech-b-18": {
+     "object_id": "01a2ab55-1080-7807-a96a-0bbc9ae25597",
+     "version": 1
+    },
+    "tech-b-02": {
+     "object_id": "01a2ab55-10eb-791a-9c27-09b3e86cc68a",
+     "version": 1
+    },
+    "tp-02": {
+     "object_id": "01a2ab55-1130-7353-9977-046b8b25d003",
+     "version": 1
+    },
+    "tech-b-01": {
+     "object_id": "01a2ab55-1068-7cfb-a9c8-5aaf61a60ab6",
+     "version": 1
+    },
+    "tech-b-06": {
+     "object_id": "01a2ab55-1081-789c-a9ee-6c9a3b613cbc",
+     "version": 1
+    },
+    "tf-01": {
+     "object_id": "01a2ab55-10b9-7d77-b5b2-a64db03a4d87",
+     "version": 1
+    },
+    "tp-04": {
+     "object_id": "01a2ab55-11b9-78f9-ba88-613731257a1f",
+     "version": 1
+    },
+    "tp-03": {
+     "object_id": "01a2ab55-11ef-734c-b68c-16a8b6b2e3b1",
+     "version": 1
+    }
+   },
+   "connections": {
+    "rel-010": {
+     "connection_id": "01a2ab55-1b84-7aff-a4ff-6fc1c9180e38",
+     "version": 1,
+     "source_object_id": "01a2ab55-1068-7cfb-a9c8-5aaf61a60ab6",
+     "target_object_id": "01a2ab55-1035-758b-9c2b-a951b7b25749"
+    },
+    "rel-012": {
+     "connection_id": "01a2ab55-1bc8-7d08-bea6-bf0b73d060bf",
+     "version": 1,
+     "source_object_id": "01a2ab55-10b9-7d77-b5b2-a64db03a4d87",
+     "target_object_id": "01a2ab55-1035-758b-9c2b-a951b7b25749"
+    },
+    "rel-011": {
+     "connection_id": "01a2ab55-1be9-705a-82d7-e5fc36ec8720",
+     "version": 1,
+     "source_object_id": "01a2ab55-10eb-791a-9c27-09b3e86cc68a",
+     "target_object_id": "01a2ab55-1035-758b-9c2b-a951b7b25749"
+    },
+    "rel-016": {
+     "connection_id": "01a2ab55-1c0c-7817-b3d7-cb5c2c086970",
+     "version": 1,
+     "source_object_id": "01a2ab55-1035-758b-9c2b-a951b7b25749",
+     "target_object_id": "01a2ab55-1080-7807-a96a-0bbc9ae25597"
+    },
+    "rel-014": {
+     "connection_id": "01a2ab55-1c14-74b4-b11e-e373bd6df4d9",
+     "version": 1,
+     "source_object_id": "01a2ab55-10b9-7d77-b5b2-a64db03a4d87",
+     "target_object_id": "01a2ab55-11ef-734c-b68c-16a8b6b2e3b1"
+    },
+    "rel-015": {
+     "connection_id": "01a2ab55-1c28-7086-bbde-fe121d4cc3dd",
+     "version": 1,
+     "source_object_id": "01a2ab55-10b9-7d77-b5b2-a64db03a4d87",
+     "target_object_id": "01a2ab55-11b9-78f9-ba88-613731257a1f"
+    },
+    "rel-013": {
+     "connection_id": "01a2ab55-1c28-7436-8d60-c9b088664234",
+     "version": 1,
+     "source_object_id": "01a2ab55-10b9-7d77-b5b2-a64db03a4d87",
+     "target_object_id": "01a2ab55-1130-7353-9977-046b8b25d003"
+    }
+   }
+  },
+  "view-environments-locations": {
+   "view_id": "01a2ab55-23ec-7fb7-b3fe-d55f0f6d68e4",
+   "placement_sha": "59316908976c92db497c5a28a7767b87409d0d42027ac2f1026262c1052a6286",
+   "objects": {
+    "tech-b-02": {
+     "object_id": "01a2ab55-2c7c-70db-a73c-22c77fabaf67",
+     "version": 1
+    },
+    "loc-01": {
+     "object_id": "01a2ab55-2db6-7e11-a109-dd1a488fd066",
+     "version": 1
+    },
+    "loc-02": {
+     "object_id": "01a2ab55-2da6-776c-92dc-13271299ebc0",
+     "version": 1
+    },
+    "tech-b-01": {
+     "object_id": "01a2ab55-2db6-7c64-a246-a29c5a78e720",
+     "version": 1
+    }
+   },
+   "connections": {
+    "rel-020": {
+     "connection_id": "01a2ab55-3770-7d3e-8b81-32d372335dc0",
+     "version": 1,
+     "source_object_id": "01a2ab55-2db6-7e11-a109-dd1a488fd066",
+     "target_object_id": "01a2ab55-2db6-7c64-a246-a29c5a78e720"
+    },
+    "rel-021": {
+     "connection_id": "01a2ab55-3c6a-7c88-84a0-1129f501241f",
+     "version": 1,
+     "source_object_id": "01a2ab55-2da6-776c-92dc-13271299ebc0",
+     "target_object_id": "01a2ab55-2c7c-70db-a73c-22c77fabaf67"
+    }
+   }
+  }
+ }
+}

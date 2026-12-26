@@ -504,7 +504,8 @@ def spec_problems(t):
     else:
         for phrase in (
             "local source wired",
-            "preflight/build pending",
+            "merged in PR #3449",
+            "deployed 2026-12-25",
             "Playwright execution pending",
             "live-pending",
         ):

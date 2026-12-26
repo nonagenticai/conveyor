@@ -270,3 +270,21 @@ Verification: `bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1|ADMC.2|ADMC.3`
 `python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_adm_phases.py`,
 `python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py`,
 `python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py`.
+
+## Session 30 live acts — gap register refreshed 2026-12-25
+
+- **`05-model/ADM-PHASE-ARTEFACTS.json`**, **`05-model/ADM-PHASES.md`** — gap register updated
+  against `docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/`: 9 rows close
+  live-executed 2026-12-25 `ADM-A-GAP-01`, `ADM-A-GAP-06`, `ADM-C-GAP-05`, `ADM-D-GAP-04`,
+  `ADM-E-GAP-09`, `ADM-H-GAP-04`, `ADM-P-GAP-04`, `ADM-P-GAP-05`, `ADM-P-GAP-07`; 11 rows stay
+  open live-pending with what remains. 53 rows = **42 closed / 11 open**.
+- **`05-model/check_adm_phases.py`** — classifies the 9 live-executed rows (`closed 2026-12-25`)
+  and pins 42 closed / 11 live-pending.
+- **`scripts/ci/tests/adm_phase_coverage.sh`**, **`scripts/ci/tests/arch_maturity_reassessment.sh`**
+  — pins updated to the session-30 closure state.
+- **`docs/architecture/programme/manifest.json`** — status `published`, content_hash
+  `2bceed08d38296c53c455c6c8a67d997298763c6a242e79996098fc2e73f4308` (published version 2);
+  `scripts/check-programme-model-mirror.py` and `scripts/ci/tests/arch_programme_model_bindings.sh`
+  accept the measured published state. **`docs/architecture/conveyor-strategy/README.md`** —
+  validated, publish refused 422 (329,083 bytes over the 262,144-byte cap; cap raised locally to
+  512 KiB), Business-layer model publish and Board decision pending.

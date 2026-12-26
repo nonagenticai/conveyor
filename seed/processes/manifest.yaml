@@ -85,6 +85,10 @@ processes:
   - {key: consistency_analysis.DONE, file: types/consistency_analysis.yaml, list: done}
   - {key: consistency_analysis.QA, file: types/consistency_analysis.yaml, list: qa}
   - {key: consistency_analysis.READY, file: types/consistency_analysis.yaml, list: ready}
+  - {key: content_publication.DOING, file: types/content_publication.yaml, list: doing}
+  - {key: content_publication.DONE, file: types/content_publication.yaml, list: done}
+  - {key: content_publication.QA, file: types/content_publication.yaml, list: qa}
+  - {key: content_publication.READY, file: types/content_publication.yaml, list: ready}
   - {key: crm_lead.DOING, file: types/crm_lead.yaml, list: doing}
   - {key: crm_lead.DONE, file: types/crm_lead.yaml, list: done}
   - {key: crm_lead.QA, file: types/crm_lead.yaml, list: qa}

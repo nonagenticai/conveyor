@@ -39,12 +39,20 @@ const READY_POLL: Duration = Duration::from_millis(20);
 /// image's default window (`--window-size=1280,720`), so the event lands on the page either way.
 const VIEWPORT_FALLBACK: (f64, f64) = (639.0, 359.0);
 
+/// The most event frames buffered between drains. A QA page that floods the console must not grow
+/// the buffer without bound; the oldest retained events are still enough for the error checks.
+const MAX_EVENTS: usize = 4096;
+
 /// One attached page target and its websocket.
 pub struct Session {
     socket: WebSocketStream<TcpStream>,
     /// The flattened session id; empty until [`Session::launch`] has attached its target.
     session_id: String,
     next_id: u64,
+    /// Event frames observed while waiting for a response (`Runtime.consoleAPICalled`,
+    /// `Network.loadingFailed`, …). [`Session::call`] skips them for its response match and keeps
+    /// them here so a capability such as `media.qa_page` can read them after an action.
+    events: Vec<Value>,
     /// Held for the session's life: see [`LaunchLock`].
     _lock: LaunchLock,
 }
@@ -203,6 +211,9 @@ impl Session {
                         continue;
                     };
                     if value.get("id").and_then(Value::as_u64) != Some(id) {
+                        if value.get("method").is_some() && self.events.len() < MAX_EVENTS {
+                            self.events.push(value);
+                        }
                         continue;
                     }
                     if let Some(error) = value.get("error") {
@@ -233,6 +244,16 @@ impl Session {
                 Message::Binary(_) | Message::Pong(_) | Message::Frame(_) => {}
             }
         }
+    }
+
+    /// Drain the event frames buffered since the last drain, in arrival order.
+    pub fn take_events(&mut self) -> Vec<Value> {
+        std::mem::take(&mut self.events)
+    }
+
+    /// Drop any buffered event frames without returning them (before the next navigation).
+    pub fn clear_events(&mut self) {
+        self.events.clear();
     }
 
     /// Replace a detached page target with a fresh `about:blank` target and re-enable the
@@ -668,6 +689,7 @@ async fn attach(child: &mut Child, lock: LaunchLock) -> Result<Session, Capabili
         socket,
         session_id: String::new(),
         next_id: 1,
+        events: Vec::new(),
         _lock: lock,
     };
     let created = session

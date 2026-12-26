@@ -12,10 +12,9 @@ live_status: live-pending
 
 # M4 acceptance — target discovery and enrichment (M4.1)
 
-Status: locally built source, preflight pending, live-pending. The discovery recording action
+Status: locally built source, merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25, live-pending. The discovery recording action
 family, migration, store, seeded procedure definition, tests and static harness exist as
-local source in this repository; their compile/runtime verdict belongs to preflight/CI and is
-not claimed here. No live discovery run, card, evidence or client read-back is claimed; every
+local source in this repository; their compile and runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25. No live discovery run, card, evidence or client read-back is claimed; every
 live clause is marked live-pending.
 
 ## User story
@@ -123,7 +122,7 @@ Feature: A target is discovered, enriched and recorded as typed cards
 | Independent | New modules `crates/actions/src/discovery.rs`, `crates/store/src/discovery.rs`, migration 0261, the seeded `merqi.marketing.target_discovery` row in `seed/content-produce-procedures.json` and the definition |
 | Negotiable | The outcome (typed cards with sources, closed kinds, fail-closed refusals) is fixed; step wiring and presentation are settled at delivery |
 | Valuable | Removes the M4.1 gap: a target profile's discovery is recorded as typed cards with sources from existing captured evidence and visible from the campaign record |
-| Estimable | Baseline, files and verify commands are named (`bash scripts/ci/tests/merqi_discovery.sh`, `cargo test -p conveyor-actions --test integration discovery` via preflight) |
+| Estimable | Baseline, files and verify commands are named (`bash scripts/ci/tests/merqi_discovery.sh`, `cargo test -p conveyor-actions --test integration discovery` via CI, PR #3449 `b9b96f9849`) |
 | Small | One action family, one store module, one migration file (shared with WP-M5B-M4), one test file, one harness, docs |
 | Testable | Every scenario carries `@verify=DISC.1`–`@verify=DISC.3` and a harness scenario |
 
@@ -131,9 +130,9 @@ Feature: A target is discovered, enriched and recorded as typed cards
 
 | Scenario | Evidence at completion | Verify: |
 |---|---|---|
-| DISC.1 | local source + static harness green (preflight pending) | `bash scripts/ci/tests/merqi_discovery.sh DISC.1` |
-| DISC.2 | local source + static harness green (preflight pending) | `bash scripts/ci/tests/merqi_discovery.sh DISC.2` |
-| DISC.3 | local source + static harness green (preflight pending) | `bash scripts/ci/tests/merqi_discovery.sh DISC.3` |
+| DISC.1 | local source + static harness green (merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25) | `bash scripts/ci/tests/merqi_discovery.sh DISC.1` |
+| DISC.2 | local source + static harness green (merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25) | `bash scripts/ci/tests/merqi_discovery.sh DISC.2` |
+| DISC.3 | local source + static harness green (merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25) | `bash scripts/ci/tests/merqi_discovery.sh DISC.3` |
 
 Runtime tests are preflight/CI only (`crates/actions/tests/discovery.rs`); no local cargo
 compilation and no live run are claimed.
@@ -165,8 +164,7 @@ compilation and no live run are claimed.
 
 The discovery action family, store queries, migration table, seeded procedure definition
 (`seed/content-produce-procedures.json` row `merqi.marketing.target_discovery`), tests and
-static harness exist as local source in the repository. Their compile and runtime verdict
-belongs to preflight/CI and is not claimed here. The discovery harness
+static harness exist as local source in the repository. Their compile and runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25. The discovery harness
 (`bash scripts/ci/tests/merqi_discovery.sh`) is static source-reading only. No live target
 discovery, card, evidence or client read-back was produced for this record.
 
