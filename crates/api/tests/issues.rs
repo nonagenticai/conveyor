@@ -1150,6 +1150,7 @@ async fn sweep_is_complete() {
 }
 
 /// P1.2: a budget that cannot finish the sweep is an error, never a short map.
+// @verify=IRPB.2 — an exhausted MAX_CALLS budget is an explicit error, never a short map.
 #[tokio::test(flavor = "multi_thread")]
 async fn truncated_refresh_refuses_instead_of_serving_a_short_map() {
     let pg = support::Pg::fresh().await;
@@ -1186,6 +1187,7 @@ async fn truncated_refresh_refuses_instead_of_serving_a_short_map() {
 /// pull requests) = 38 full pages and a 41-item page 39; `/pulls?state=all` returns 1,899 pulls
 /// = 18 full pages and a 99-item page 19. 39 + 19 = 58 calls, inside `MAX_CALLS`; the live
 /// `/issues` Link names only `rel="next"`, so the walk stops at the first short page.
+// @verify=IRPB.1 — the measured 39 issue pages + 19 pull pages complete inside MAX_CALLS.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_measured_registry_page_counts_fit_the_budget() {
     let pg = support::Pg::fresh().await;
