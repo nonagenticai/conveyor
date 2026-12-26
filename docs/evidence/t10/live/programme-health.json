@@ -38,7 +38,7 @@
         "approved": 0,
         "decided": 0,
         "gate": "actions.describe",
-        "refused": 9,
+        "refused": 23,
         "rejected": 0,
         "status": "ok"
       },
@@ -165,8 +165,16 @@
       {
         "approved": 0,
         "decided": 0,
+        "gate": "architecture.board_decide",
+        "refused": 34,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
         "gate": "architecture.board_get",
-        "refused": 24,
+        "refused": 25,
         "rejected": 0,
         "status": "ok"
       },
@@ -205,14 +213,22 @@
       {
         "approved": 0,
         "decided": 0,
+        "gate": "architecture.reviews_get",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
         "gate": "architecture.reviews_record",
         "refused": 38,
         "rejected": 0,
         "status": "ok"
       },
       {
-        "approved": 283,
-        "decided": 283,
+        "approved": 318,
+        "decided": 318,
         "gate": "architecture_board",
         "refused": 0,
         "rejected": 0,
@@ -293,6 +309,14 @@
       {
         "approved": 0,
         "decided": 0,
+        "gate": "benefits.baseline",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
         "gate": "benefits.dependency_list",
         "refused": 1,
         "rejected": 0,
@@ -350,7 +374,7 @@
         "approved": 0,
         "decided": 0,
         "gate": "blog.check_shape",
-        "refused": 3,
+        "refused": 5,
         "rejected": 0,
         "status": "ok"
       },
@@ -366,14 +390,14 @@
         "approved": 0,
         "decided": 0,
         "gate": "blog.contract_build",
-        "refused": 7,
+        "refused": 9,
         "rejected": 0,
         "status": "ok"
       },
       {
         "approved": 0,
         "decided": 0,
-        "gate": "blog.cores_compose",
+        "gate": "blog.contract_check",
         "refused": 1,
         "rejected": 0,
         "status": "ok"
@@ -381,8 +405,16 @@
       {
         "approved": 0,
         "decided": 0,
-        "gate": "blog.dossier_merge",
+        "gate": "blog.cores_compose",
         "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "blog.dossier_merge",
+        "refused": 3,
         "rejected": 0,
         "status": "ok"
       },
@@ -413,7 +445,7 @@
       {
         "approved": 0,
         "decided": 0,
-        "gate": "blog.render",
+        "gate": "blog.publish",
         "refused": 1,
         "rejected": 0,
         "status": "ok"
@@ -421,9 +453,25 @@
       {
         "approved": 0,
         "decided": 0,
-        "gate": "blog.research_compose",
+        "gate": "blog.render",
         "refused": 2,
         "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "blog.research_compose",
+        "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 9,
+        "gate": "blog.review",
+        "refused": 9,
+        "rejected": 9,
         "status": "ok"
       },
       {
@@ -446,7 +494,7 @@
         "approved": 0,
         "decided": 0,
         "gate": "blog.review_target",
-        "refused": 3,
+        "refused": 5,
         "rejected": 0,
         "status": "ok"
       },
@@ -454,7 +502,7 @@
         "approved": 0,
         "decided": 0,
         "gate": "blog.split_refuse",
-        "refused": 14,
+        "refused": 17,
         "rejected": 0,
         "status": "ok"
       },
@@ -478,7 +526,7 @@
         "approved": 0,
         "decided": 0,
         "gate": "boards.get",
-        "refused": 1,
+        "refused": 2,
         "rejected": 0,
         "status": "ok"
       },
@@ -507,8 +555,8 @@
         "status": "ok"
       },
       {
-        "approved": 25,
-        "decided": 25,
+        "approved": 28,
+        "decided": 28,
         "gate": "cadences.approve_plan",
         "refused": 0,
         "rejected": 0,
@@ -582,7 +630,7 @@
         "approved": 0,
         "decided": 0,
         "gate": "cards.create",
-        "refused": 3,
+        "refused": 4,
         "rejected": 0,
         "status": "ok"
       },
@@ -598,7 +646,7 @@
         "approved": 0,
         "decided": 0,
         "gate": "cards.move",
-        "refused": 61,
+        "refused": 68,
         "rejected": 0,
         "status": "ok"
       },
@@ -670,7 +718,7 @@
         "approved": 0,
         "decided": 0,
         "gate": "coach.remedy",
-        "refused": 12,
+        "refused": 18,
         "rejected": 0,
         "status": "ok"
       },
@@ -1003,6 +1051,14 @@
         "status": "ok"
       },
       {
+        "approved": 0,
+        "decided": 0,
+        "gate": "documents.create",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
         "approved": 5,
         "decided": 5,
         "gate": "documents.delete",
@@ -1014,7 +1070,7 @@
         "approved": 0,
         "decided": 0,
         "gate": "documents.get",
-        "refused": 262,
+        "refused": 264,
         "rejected": 0,
         "status": "ok"
       },
@@ -1035,10 +1091,10 @@
         "status": "ok"
       },
       {
-        "approved": 2401,
-        "decided": 2401,
+        "approved": 2429,
+        "decided": 2429,
         "gate": "documents.publish",
-        "refused": 12,
+        "refused": 45,
         "rejected": 0,
         "status": "ok"
       },
@@ -1174,7 +1230,7 @@
         "approved": 0,
         "decided": 0,
         "gate": "inference.chat",
-        "refused": 4,
+        "refused": 16,
         "rejected": 0,
         "status": "ok"
       },
@@ -1291,6 +1347,14 @@
         "status": "ok"
       },
       {
+        "approved": 0,
+        "decided": 0,
+        "gate": "media.verify_recording",
+        "refused": 1,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
         "approved": 1,
         "decided": 1,
         "gate": "meeting_minutes",
@@ -1382,7 +1446,7 @@
         "approved": 0,
         "decided": 0,
         "gate": "models.publish",
-        "refused": 2,
+        "refused": 3,
         "rejected": 0,
         "status": "ok"
       },
@@ -1427,8 +1491,8 @@
         "status": "ok"
       },
       {
-        "approved": 5,
-        "decided": 5,
+        "approved": 6,
+        "decided": 6,
         "gate": "ops.mitigate",
         "refused": 6,
         "rejected": 0,
@@ -1478,7 +1542,7 @@
         "approved": 0,
         "decided": 0,
         "gate": "procedures.get",
-        "refused": 13,
+        "refused": 15,
         "rejected": 0,
         "status": "ok"
       },
@@ -1518,7 +1582,7 @@
         "approved": 0,
         "decided": 0,
         "gate": "process_runs.start",
-        "refused": 2,
+        "refused": 3,
         "rejected": 0,
         "status": "ok"
       },
@@ -1526,7 +1590,7 @@
         "approved": 0,
         "decided": 0,
         "gate": "processes.get",
-        "refused": 14,
+        "refused": 29,
         "rejected": 0,
         "status": "ok"
       },
@@ -1535,6 +1599,14 @@
         "decided": 1,
         "gate": "processes.publish",
         "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "produce.demo_film",
+        "refused": 1,
         "rejected": 0,
         "status": "ok"
       },
@@ -1747,10 +1819,10 @@
         "status": "broken"
       },
       {
-        "approved": 3,
-        "decided": 3,
+        "approved": 4,
+        "decided": 4,
         "gate": "secrets.rotate",
-        "refused": 5,
+        "refused": 6,
         "rejected": 0,
         "status": "ok"
       },
@@ -1759,6 +1831,14 @@
         "decided": 0,
         "gate": "service_endpoint.get",
         "refused": 15,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "service_endpoint.set",
+        "refused": 1,
         "rejected": 0,
         "status": "ok"
       },
@@ -1839,6 +1919,14 @@
         "decided": 0,
         "gate": "studio.presence_report",
         "refused": 3,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "studio.render_finalize",
+        "refused": 10,
         "rejected": 0,
         "status": "ok"
       },
@@ -1926,7 +2014,7 @@
         "approved": 0,
         "decided": 0,
         "gate": "tools.probe",
-        "refused": 3,
+        "refused": 7,
         "rejected": 0,
         "status": "ok"
       },
@@ -1971,10 +2059,18 @@
         "status": "ok"
       },
       {
-        "approved": 18,
-        "decided": 18,
+        "approved": 19,
+        "decided": 19,
         "gate": "tranches.review",
         "refused": 2,
+        "rejected": 0,
+        "status": "ok"
+      },
+      {
+        "approved": 0,
+        "decided": 0,
+        "gate": "tranches.review_list",
+        "refused": 1,
         "rejected": 0,
         "status": "ok"
       },
@@ -2006,7 +2102,7 @@
         "approved": 0,
         "decided": 0,
         "gate": "workflows.get",
-        "refused": 22,
+        "refused": 25,
         "rejected": 0,
         "status": "ok"
       },
@@ -2021,8 +2117,8 @@
     ]
   },
   "provenance": {
-    "documents": 2208,
-    "unrecorded": 2208,
+    "documents": 2226,
+    "unrecorded": 2226,
     "with_source_commit": 0
   },
   "tranches": [
@@ -2314,11 +2410,9 @@
       "review": null
     },
     {
-      "authorised": false,
-      "declared_state": "planned",
-      "flags": [
-        "review_missing"
-      ],
+      "authorised": true,
+      "declared_state": "closed",
+      "flags": [],
       "number": 16,
       "projects": {
         "active": 1,
@@ -2328,11 +2422,14 @@
         "paused": 0,
         "total": 1
       },
-      "review": null
+      "review": {
+        "decided_at": "2026-12-21T20:42:25.957917+00:00",
+        "decision": "continue"
+      }
     },
     {
-      "authorised": false,
-      "declared_state": "planned",
+      "authorised": true,
+      "declared_state": "authorised",
       "flags": [
         "review_missing"
       ],
@@ -2341,7 +2438,7 @@
         "active": 5,
         "archived": 0,
         "closed": 0,
-        "draft": 5,
+        "draft": 0,
         "paused": 0,
         "total": 5
       },

@@ -1,0 +1,11 @@
+{
+  "gate": "documents.publish",
+  "kind": "document.publish",
+  "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+  "target": "document/01a2acac-6833-7222-b52f-6f1222300147",
+  "proposed_input": {
+    "id": "01a2acac-6833-7222-b52f-6f1222300147",
+    "publish": true
+  },
+  "description": "Publish the T10 pi-objectives output for tranche-15 recording the 2026-12-25 SAFe record completion (issue #3654)."
+}

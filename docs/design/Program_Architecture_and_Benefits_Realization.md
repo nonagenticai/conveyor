@@ -242,14 +242,19 @@ dependencies and plan bindings unchanged.
 closure review (issue #3610): documents 2,219→**2,220** (all published); governed assets,
 projects, tranches, contracts, compliance reviews, benefit profiles, measurements, registers,
 streams, iterations, dependencies and plan bindings unchanged.
-**On 2026-12-25 the bundle d0281e071a0f** re-measured the live record: documents 2,220→**2,227**
-(all published); governed assets 315→**317** (316 from the bundle plus the seeded ADR 0043 carry); contracts 319→**321** (153 live, 167 superseded;
-request-for-architecture 5→**6**, statement-of-architecture-work 105→**106**); compliance
-reviews 174 unchanged, live contracts without one 99→**101**; projects 82→**83** (active
-67→**68**; ADM phase unset 5→**6**; programme stage unset 7→**8**); projects without a live
-contract 29 (the live-only `OPENPLANNER-V2-DEMO-PACKAGE-ASSE` joins, `ARCH-PRELIM` leaves);
-streams' unassigned 21→**22**; the risk register gains 2 `accepted` rows; benefit profiles,
-measurements, tranches, iterations, dependencies and plan bindings unchanged.
+**On 2026-12-25 the bundle d0281e071a0f** re-measured the live record after the T10 tranche 15–17
+SAFe record (issue #3654, bundle ff33a12d02) and the superseding T1/T2
+closure reviews and the T20 closure gate (issues #3723/#3724/#3725): documents 2,220→**2,227**
+(all published); governed assets 315→**316**; projects 82→**83** (active 67→**68**; ADM phase
+unset 5→**6**; programme stage unset 7→**8**); contracts 319→**321** (153 live, 167 superseded,
+1 draft; request for architecture 5→**6**, statement of architecture work 105→**106**); projects
+with a live contract 53→**54**; live contracts without a compliance review 99→**101**; risk
+register accepted rows absent→**2**; streams' unassigned 21→**22**. Tranches, compliance reviews,
+benefit profiles, measurements, iterations, dependencies and plan bindings unchanged.
+**On 2026-12-26 the ADR 0043 carry** added the seeded ADR 0043 governed asset to the bundle
+d0281e071a0f: governed assets 316→**317**; documents, projects, tranches, contracts, compliance
+reviews, benefit profiles, measurements, registers, streams, iterations, dependencies and plan
+bindings unchanged, committed in `docs/evidence/study-snapshot-2026-12-26/figures.json`.
 
 - **The programme carries 83 projects**: 10 closed, 68 active, 2 paused (`M2`, under the owner's
   2026-12-10 merqi pause, and `M6`), 2 draft (`BLOG-PROGRAMME` and `M7`) and 1 archived
@@ -269,8 +274,8 @@ measurements, tranches, iterations, dependencies and plan bindings unchanged.
   seed carries 17 tranches and **75 seed projects**; the record carries
   **83 live projects** (the 75 seed rows plus eight live-only projects:
   `BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING`, `ARCH-PRELIM`, `ARCH-PRINCIPLES`,
-  `ARCH-DATA`, `ARCH-MODEL`, `ARCH-BIZ`, `OPENPLANNER-V2-DEMO-PACKAGE-ASSE` and
-  `PROCESS-FLOW-PROBE-2026-12-24`). This study measures
+  `ARCH-DATA`, `ARCH-MODEL`, `ARCH-BIZ`, `PROCESS-FLOW-PROBE-2026-12-24` and
+  `OPENPLANNER-V2-DEMO-PACKAGE-ASSE`). This study measures
   the record, not the seed.
 - **The benefit profiles are live.** Thirteen profiles (4 active, 5 realized, 4 draft), 19
   benefits-map links, 35 measurements and 13 transitions; the realization projection reads 5
@@ -448,10 +453,10 @@ a benefits discipline is supposed to make visible.
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
 - `docs/evidence/study-snapshot-2026-12-26/` — the measured figures behind §5 on the 2026-12-25
-  bundle d0281e071a0f with the ADR 0043 carry (2,227 documents, 317 governed assets, 16 closed / 2 authorised
+  bundle d0281e071a0f (2,227 documents, 316 governed assets, 16 closed / 2 authorised
   tranches, 18 reviews — 15 continue, 1 pause, 1 stop, 1 close; 75 seed / 83 live projects),
   the command, the transport and the sha256 of the source projections.
-- `docs/evidence/study-snapshot-2026-12-24/` — the prior record on the 2026-12-24
+- `docs/evidence/study-snapshot-2026-12-24/` — the prior record (measured 2026-12-24) on the
   bundle 17b17c4c6d (2,220 documents, 315 governed assets, 16 closed / 2 authorised
   tranches, 18 reviews — 15 continue, 1 pause, 1 stop, 1 close; 75 seed / 82 live projects),
   the command, the transport and the sha256 of the source projections.

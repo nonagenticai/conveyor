@@ -1,8 +1,9 @@
 [project]
 key = "T1"
 name = "Plan spine — WBS, baselines, registers, cadence, tranches, benefits"
+evidence_class = "behavioural"
 gate = "one project with a baseline, a change request and a refused self-approval; WSJF recomputes from inputs; the portfolio view lists the in-flight set; a dependency cycle is refused; a benefit profile without baseline, target, method or owner is refused; a benefit-map edge names its five levels"
-gate_checks = ["T1-project", "T1-baseline", "T1-charter", "T1-contract", "T1-review", "T1-waivers", "T1-pi-cadence", "T1-pi-plan", "T1-pi-objectives", "T1-wsjf", "T1-demo-credits", "T1-lessons", "T1-product", "T1-artefact-standard", "T1-rework", "T1-spine-gate"]
+gate_checks = ["T1-project", "T1-baseline", "T1-charter", "T1-contract", "T1-review", "T1-waivers", "T1-pi-cadence", "T1-pi-plan", "T1-pi-objectives", "T1-wsjf", "T1-demo-credits", "T1-lessons", "T1-product", "T1-artefact-standard", "T1-rework", "T1-scope-coverage", "T1-declared-rules-RULESP1.1", "T1-declared-rules-RULESP1.2", "T1-declared-rules-RULESP2.1", "T1-declared-rules-RULESP2.2", "T1-declared-rules-RULESP3.1", "T1-declared-rules-RULESP3.2", "T1-spine-gate"]
 [[check]]
 id = "T1-project"
 check = "project"
@@ -113,3 +114,86 @@ kind = "command"
 severity = "P0"
 description = "one project with a baseline, a change request and a refused self-approval; WSJF recomputes from inputs; the portfolio view lists the in-flight set; a dependency cycle is refused; a benefit profile without baseline, target, method or owner is refused; a benefit-map edge names its five levels"
 command = "python3 -I scripts/check-t1-spine-gate.py --self-test"
+
+[[scenario]]
+id = "RULESP1.1"
+surface = "code"
+description = "a project inherits programme shared_config with locked keys kept"
+
+[[scenario]]
+id = "RULESP1.2"
+surface = "code"
+description = "project, binding, policy, budget and cadence production reads consume the resolved programme configuration"
+
+[[scenario]]
+id = "RULESP2.1"
+surface = "code"
+description = "trace links resolve architecture_contract, wbs_node and approval ends and trace_links.view walks the full chain requirement to evidence"
+
+[[scenario]]
+id = "RULESP2.2"
+surface = "code"
+description = "an ADM-phase card is refused 409 card_trace_link_required without a trace link"
+
+[[scenario]]
+id = "RULESP3.1"
+surface = "code"
+description = "an INVEST criterion marked met without its rule evidence is refused 422 work_package_dor_unmet"
+
+[[scenario]]
+id = "RULESP3.2"
+surface = "code"
+description = "a run starts only from a spec whose rule evidence is complete; the refusal names the criterion"
+
+[[scope]]
+kind = "output"
+id = "01a1ff8a-b41e-739d-9398-1a910931746e"
+scenarios = ["RULESP1.1", "RULESP1.2", "RULESP2.1", "RULESP2.2", "RULESP3.1", "RULESP3.2"]
+
+[[check]]
+id = "T1-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+[[check]]
+id = "T1-declared-rules-RULESP1.1"
+kind = "command"
+severity = "P0"
+description = "the RULESP1.1 declared-rule harness scenario passes: a project inherits programme shared_config with locked keys kept"
+command = "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP1.1"
+
+[[check]]
+id = "T1-declared-rules-RULESP1.2"
+kind = "command"
+severity = "P0"
+description = "the RULESP1.2 declared-rule harness scenario passes: production reads consume the resolved programme configuration"
+command = "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP1.2"
+
+[[check]]
+id = "T1-declared-rules-RULESP2.1"
+kind = "command"
+severity = "P0"
+description = "the RULESP2.1 declared-rule harness scenario passes: trace links resolve contract, WBS and approval ends and view walks requirement to evidence"
+command = "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP2.1"
+
+[[check]]
+id = "T1-declared-rules-RULESP2.2"
+kind = "command"
+severity = "P0"
+description = "the RULESP2.2 declared-rule harness scenario passes: an ADM-phase card needs a trace link"
+command = "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP2.2"
+
+[[check]]
+id = "T1-declared-rules-RULESP3.1"
+kind = "command"
+severity = "P0"
+description = "the RULESP3.1 declared-rule harness scenario passes: INVEST met criteria need their rule evidence"
+command = "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP3.1"
+
+[[check]]
+id = "T1-declared-rules-RULESP3.2"
+kind = "command"
+severity = "P0"
+description = "the RULESP3.2 declared-rule harness scenario passes: a run starts only from a spec whose rule evidence is complete"
+command = "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP3.2"

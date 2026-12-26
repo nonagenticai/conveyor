@@ -28703,9 +28703,243 @@
       "title": "Tranche 1 review — continue and authorise tranche 2",
       "unit": null,
       "updated_at": "2026-12-21T07:48:08.4354+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "tranche-review",
+      "created_at": "2026-12-21T20:41:28.767183+00:00",
+      "id": "01a29a56-7c1e-765f-a5d1-26d1741f3d59",
+      "kind": "document",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "publishable": true,
+      "published_at": "2026-12-21T20:41:58.858628+00:00",
+      "title": "Tranche 16 review — continue (Tranche 17 — Architecture buildout authorised)",
+      "unit": "tranche-16",
+      "updated_at": "2026-12-21T20:41:58.858628+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "closure-review",
+      "created_at": "2026-12-23T14:11:11.272595+00:00",
+      "id": "01a2a33d-e184-71f1-915b-ec870b7b4c62",
+      "kind": "document",
+      "project_id": "01a249bc-6380-7de8-bf09-8367397aa880",
+      "publishable": true,
+      "published_at": "2026-12-23T14:11:33.552964+00:00",
+      "title": "Closure review — T20 Org charts, the chain of command and RACI (reconciliation, 2026-12-23)",
+      "unit": "T20",
+      "updated_at": "2026-12-23T14:11:33.552964+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "closure-review",
+      "created_at": "2026-12-23T14:11:47.30419+00:00",
+      "id": "01a2a33e-6e40-7522-9d21-00a70d3f9b07",
+      "kind": "document",
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "publishable": true,
+      "published_at": "2026-12-23T14:12:00.639485+00:00",
+      "title": "Closure review — T14 Estate toolkits (acceptance reconciliation, 2026-12-23)",
+      "unit": "T14",
+      "updated_at": "2026-12-23T14:12:00.639485+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "closure-review",
+      "created_at": "2026-12-23T14:12:07.499572+00:00",
+      "id": "01a2a33e-bd23-75c0-9583-402d3c249a88",
+      "kind": "document",
+      "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+      "publishable": true,
+      "published_at": "2026-12-23T14:12:22.186454+00:00",
+      "title": "Closure review — T13 Tool platform (reconciliation, 2026-12-23)",
+      "unit": "T13",
+      "updated_at": "2026-12-23T14:12:22.186454+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "closure-review",
+      "created_at": "2026-12-23T14:12:29.281896+00:00",
+      "id": "01a2a33f-123f-7147-a70c-e6eea8b1eba4",
+      "kind": "document",
+      "project_id": "01a1d039-0d37-7f20-9959-979c31daeb5e",
+      "publishable": true,
+      "published_at": "2026-12-23T14:12:41.649646+00:00",
+      "title": "Closure review — T15 Tool authoring and BYO (reconciliation, 2026-12-23)",
+      "unit": "T15",
+      "updated_at": "2026-12-23T14:12:41.649646+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "closure-review",
+      "created_at": "2026-12-23T14:17:51.321781+00:00",
+      "id": "01a2a343-fc40-7362-a7c5-62eaade011b3",
+      "kind": "document",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "publishable": true,
+      "published_at": "2026-12-23T14:18:04.036201+00:00",
+      "title": "Closure review — T6 Development project (acceptance reconciliation, 2026-12-23)",
+      "unit": "T6",
+      "updated_at": "2026-12-23T14:18:04.036201+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "closure-review",
+      "created_at": "2026-12-23T14:18:26.258962+00:00",
+      "id": "01a2a344-84ab-767c-b26d-999a5583661d",
+      "kind": "document",
+      "project_id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
+      "publishable": true,
+      "published_at": "2026-12-23T14:18:40.584036+00:00",
+      "title": "Closure review — T7 Operations (acceptance reconciliation, 2026-12-23)",
+      "unit": "T7",
+      "updated_at": "2026-12-23T14:18:40.584036+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "closure-review",
+      "created_at": "2026-12-24T09:25:45.412101+00:00",
+      "id": "01a2a75e-eb9d-761e-8c4f-fb848202a177",
+      "kind": "document",
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "publishable": true,
+      "published_at": "2026-12-24T09:26:09.554309+00:00",
+      "title": "Closure review — T14 Estate toolkits (residual closure, 2026-12-24)",
+      "unit": "T14",
+      "updated_at": "2026-12-24T09:26:09.554309+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "closure-review",
+      "created_at": "2026-12-24T09:26:52.198106+00:00",
+      "id": "01a2a75f-f0a0-7419-9e11-5d1f7edb3817",
+      "kind": "document",
+      "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+      "publishable": true,
+      "published_at": "2026-12-24T09:27:06.917138+00:00",
+      "title": "Closure review — T16 SOP, RDF/OWL and process-document ingestion (residual closure, 2026-12-24)",
+      "unit": "T16",
+      "updated_at": "2026-12-24T09:27:06.917138+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "closure-review",
+      "created_at": "2026-12-24T09:27:16.060712+00:00",
+      "id": "01a2a760-4db5-72dd-98b4-7f382a1b2b94",
+      "kind": "document",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "publishable": true,
+      "published_at": "2026-12-24T09:27:30.817859+00:00",
+      "title": "Closure review — T6 Development project (residual closure, 2026-12-24)",
+      "unit": "T6",
+      "updated_at": "2026-12-24T09:27:30.817859+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "closure-review",
+      "created_at": "2026-12-24T09:27:39.912922+00:00",
+      "id": "01a2a760-aae5-701a-9547-f572e7c90438",
+      "kind": "document",
+      "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+      "publishable": true,
+      "published_at": "2026-12-24T09:27:52.722495+00:00",
+      "title": "Closure review — T13 Tool platform (residual closure, 2026-12-24)",
+      "unit": "T13",
+      "updated_at": "2026-12-24T09:27:52.722495+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "closure-review",
+      "created_at": "2026-12-24T15:23:45.859319+00:00",
+      "id": "01a2a8a6-afd1-73dc-a449-4c14c70c5d07",
+      "kind": "document",
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "publishable": true,
+      "published_at": "2026-12-24T15:24:35.500425+00:00",
+      "title": "Closure review — T14 Estate toolkits (jeveration published, 2026-12-24)",
+      "unit": "T14",
+      "updated_at": "2026-12-24T15:24:35.500425+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "pi-plan",
+      "created_at": "2026-12-25T10:08:22.315455+00:00",
+      "id": "01a2acac-4b83-769e-9b29-365067d39f48",
+      "kind": "document",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "publishable": true,
+      "published_at": "2026-12-25T10:09:53.114439+00:00",
+      "title": "PI Plan — tranche-16",
+      "unit": "tranche-16",
+      "updated_at": "2026-12-25T10:09:53.114439+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "pi-plan",
+      "created_at": "2026-12-25T10:08:25.899053+00:00",
+      "id": "01a2acac-59b4-73db-8b23-74eee9701cd1",
+      "kind": "document",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "publishable": true,
+      "published_at": "2026-12-25T10:09:57.165523+00:00",
+      "title": "PI Plan — tranche-17",
+      "unit": "tranche-17",
+      "updated_at": "2026-12-25T10:09:57.165523+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "pi-objectives",
+      "created_at": "2026-12-25T10:08:29.652886+00:00",
+      "id": "01a2acac-6833-7222-b52f-6f1222300147",
+      "kind": "document",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "publishable": true,
+      "published_at": "2026-12-25T10:10:01.476068+00:00",
+      "title": "PI Objectives — tranche-15",
+      "unit": "tranche-15",
+      "updated_at": "2026-12-25T10:10:01.476068+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "pi-objectives",
+      "created_at": "2026-12-25T10:08:33.24606+00:00",
+      "id": "01a2acac-7637-761a-9ea3-5f2e2ba42835",
+      "kind": "document",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "publishable": true,
+      "published_at": "2026-12-25T10:10:06.88342+00:00",
+      "title": "PI Objectives — tranche-16",
+      "unit": "tranche-16",
+      "updated_at": "2026-12-25T10:10:06.88342+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "pi-objectives",
+      "created_at": "2026-12-25T10:08:37.077745+00:00",
+      "id": "01a2acac-8531-7177-a018-3f6fe98ae86b",
+      "kind": "document",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "publishable": true,
+      "published_at": "2026-12-25T10:10:10.801606+00:00",
+      "title": "PI Objectives — tranche-17",
+      "unit": "tranche-17",
+      "updated_at": "2026-12-25T10:10:10.801606+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "closure-review",
+      "created_at": "2026-12-25T10:10:20.146416+00:00",
+      "id": "01a2acae-17ca-741d-b85c-4dfb44eeee5e",
+      "kind": "document",
+      "project_id": "01a1d039-0d36-70c1-a5e8-f50956c5e3f9",
+      "publishable": true,
+      "published_at": "2026-12-25T10:10:40.957342+00:00",
+      "title": "Closure review — T10 SAFe cadence and MSP tranches (record reconciled, 2026-12-25)",
+      "unit": "T10",
+      "updated_at": "2026-12-25T10:10:40.957342+00:00"
     }
   ],
-  "generated_at": "2026-12-21T08:00:00Z",
+  "generated_at": "2026-12-25T10:10:40.957342+00:00",
   "governed_assets": [
     {
       "confidence": null,
@@ -30038,6 +30272,68 @@
     },
     {
       "confidence": null,
+      "created_at": "2026-12-22T20:50:14.210879+00:00",
+      "effort": null,
+      "id": "01a29f84-dcf7-7d86-a97a-7fff8b684951",
+      "impact": null,
+      "key": "adr-0041",
+      "kind": "adr",
+      "links": {},
+      "meta": {
+        "adr_number": 41,
+        "content_sha256": "6f46321bcfaf2d663eb8bef3a75a7b102f6ea82618ef5630fcf3ded77b829085",
+        "date": "2026-12-22",
+        "decided_at": "2026-12-22",
+        "deciders": [
+          "the programme owner"
+        ],
+        "source": "docs/decisions/0041-prompt-parts-preparation-and-improvement-loop.md",
+        "status_line": "**Status:** Accepted · Date: 2026-12-22 - **Scope:** compiled prompts (SPEC_V2 §7.7), the improvement loop (§9.4), prompt recipes and the prompt audit (S16/S21) - **Owner direction:** 2026-12-22 — prompts carry knowledge, procedure and context; the parts must be correct, pruned/compacted before use by recurring laya/agent steps, and the prompt-improvement loop must be closed."
+      },
+      "owner_user_id": null,
+      "phase_code": null,
+      "project_id": null,
+      "reach": null,
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "PROMPT-PARTS-PREPARE: three knowledge parts, prompt preparation and the closed prompt-improvement loop",
+      "updated_at": "2026-12-22T20:50:19.266873+00:00",
+      "version": 3
+    },
+    {
+      "confidence": null,
+      "created_at": "2026-12-23T22:18:47.760676+00:00",
+      "effort": null,
+      "id": "01a2a4fc-4d12-7706-86a3-9b5ce57130af",
+      "impact": null,
+      "key": "adr-0042",
+      "kind": "adr",
+      "links": {},
+      "meta": {
+        "adr_number": 42,
+        "content_sha256": "77cc60d0915a552ae8dd9d8efdca82a69a084fb2c377b197dfd0e320e2dfe811",
+        "date": "2026-12-22",
+        "decided_at": "2026-12-22",
+        "deciders": [
+          "the programme owner"
+        ],
+        "source": "docs/decisions/0042-c1-d1-improvement-baseline.md",
+        "status_line": "**Status:** Accepted · Date: 2026-12-22 · Issue: #3342 - **Scope:** `acceptance/programme/C1.toml` (`C1-baseline-model`), `docs/plans/maturity/C1-measurement-and-improvement.md` §6–§7, `migrations/0250_improvement_baseline.sql` and the `improvements.baseline_upsert|get|list` action family. - **Owner decision:** 2026-12-22 — **Option A: implement C1-D1** (the `improvement_baseline` table and the `improvements.*` baseline actions), not Option B (re-pin `C1-baseline-model` to"
+      },
+      "owner_user_id": null,
+      "phase_code": null,
+      "project_id": null,
+      "reach": null,
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "C1-D1: improvement baseline decision record",
+      "updated_at": "2026-12-23T22:19:12.740475+00:00",
+      "version": 3
+    },
+    {
+      "confidence": null,
       "created_at": "2026-11-29T14:20:30.527743+00:00",
       "effort": null,
       "id": "01a227ad-c9ca-7b84-8154-ffd67eea1afa",
@@ -30209,6 +30505,34 @@
       "supersedes_id": null,
       "title": "D1 — V1 decision",
       "updated_at": "2026-12-04T07:35:14.700999+00:00",
+      "version": 3
+    },
+    {
+      "confidence": null,
+      "created_at": "2026-12-23T22:19:08.170401+00:00",
+      "effort": null,
+      "id": "01a2a4fc-9cbf-74cc-9a5d-fe40938326ff",
+      "impact": null,
+      "key": "spec-d100",
+      "kind": "adr",
+      "links": {},
+      "meta": {
+        "content_sha256": "880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8",
+        "date": "2026-12-20",
+        "source": "docs/SPEC_V2.md",
+        "spec_decision": "D100",
+        "spec_section": "15.1",
+        "status_line": "approved"
+      },
+      "owner_user_id": null,
+      "phase_code": null,
+      "project_id": null,
+      "reach": null,
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "D100 — PF-1 v5 principles catalogue — AP-01…AP-33",
+      "updated_at": "2026-12-23T22:19:17.49791+00:00",
       "version": 3
     },
     {
@@ -30452,7 +30776,7 @@
       "kind": "adr",
       "links": {},
       "meta": {
-        "content_sha256": "5988364287bf1336a8a7800ca318e7f2833498d5dc034e1281624ebce1b9399c",
+        "content_sha256": "1b9a50331ef0daf8f4e6094d2f799043fe593c995b6bd74da962e813d15c217d",
         "date": "",
         "source": "docs/SPEC_V2.md",
         "spec_decision": "D24",
@@ -30467,8 +30791,8 @@
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "D24 — V1 decision",
-      "updated_at": "2026-12-04T07:35:32.145638+00:00",
-      "version": 3
+      "updated_at": "2026-12-23T22:18:50.46345+00:00",
+      "version": 4
     },
     {
       "confidence": null,
@@ -30480,7 +30804,7 @@
       "kind": "adr",
       "links": {},
       "meta": {
-        "content_sha256": "157f68396c3e032d27a46aa8512d08ae81e00203b679fdef293c484ad6077ca3",
+        "content_sha256": "e2fda187d2013013c92b2dda0183fc86e3cf1fa8597fea4d88bf35f9822c91a1",
         "date": "",
         "source": "docs/SPEC_V2.md",
         "spec_decision": "D26",
@@ -30495,8 +30819,8 @@
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "D26 — V1 decision",
-      "updated_at": "2026-12-04T07:35:33.720063+00:00",
-      "version": 3
+      "updated_at": "2026-12-23T22:18:53.428572+00:00",
+      "version": 4
     },
     {
       "confidence": null,
@@ -30508,7 +30832,7 @@
       "kind": "adr",
       "links": {},
       "meta": {
-        "content_sha256": "ea25eebe3898691fb7b560d896a435378f18e91927daeedcc6dcb33311de3f54",
+        "content_sha256": "75bc4143f3a35efa085431d4ad1107059a146a514c2747875a021302bc28c255",
         "date": "",
         "source": "docs/SPEC_V2.md",
         "spec_decision": "D27",
@@ -30523,8 +30847,8 @@
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "D27 — benchmark, eval, hillclimb, compiled prompts",
-      "updated_at": "2026-12-04T07:35:35.308296+00:00",
-      "version": 3
+      "updated_at": "2026-12-23T22:18:55.858866+00:00",
+      "version": 4
     },
     {
       "confidence": null,
@@ -31180,7 +31504,7 @@
       "kind": "adr",
       "links": {},
       "meta": {
-        "content_sha256": "c9c1172222428f2209424c57dea5288c22c7991b6137b743e2f76b80abfa7013",
+        "content_sha256": "97b3b1e2e64a7c95ad3b59381d1a85fae00cfe9cefea3966632d2e9a11cd669e",
         "date": "2026-11-11",
         "source": "docs/SPEC_V2.md",
         "spec_decision": "D50",
@@ -31195,8 +31519,8 @@
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "D50 — Tenant configuration over code",
-      "updated_at": "2026-12-04T07:36:19.912482+00:00",
-      "version": 3
+      "updated_at": "2026-12-23T22:18:58.14362+00:00",
+      "version": 4
     },
     {
       "confidence": null,
@@ -31488,7 +31812,7 @@
       "kind": "adr",
       "links": {},
       "meta": {
-        "content_sha256": "84761f65e4f4ed9fa3bd6973b2a2f35a284247ffcded73ddb5044e8a1d776e1a",
+        "content_sha256": "3bc8176092d3cd0fbf5db8a5f08f6133baa3be68605eedced23e53866aaa1434",
         "date": "2026-11-27",
         "source": "docs/SPEC_V2.md",
         "spec_decision": "D68",
@@ -31503,8 +31827,8 @@
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "D68 — The Gemba Walk has its own host and its own public client",
-      "updated_at": "2026-12-04T07:36:35.335915+00:00",
-      "version": 3
+      "updated_at": "2026-12-23T22:19:00.410353+00:00",
+      "version": 4
     },
     {
       "confidence": null,
@@ -31796,7 +32120,7 @@
       "kind": "adr",
       "links": {},
       "meta": {
-        "content_sha256": "f7825681876cb96525c82e32d3f7f5e9edfcfa434f29b8b022336da0a23b99ab",
+        "content_sha256": "9b2a39331dc5f4e913e63cf785009dbacc35f65ad8a32465bcb570441f82bad0",
         "date": "2026-12-05",
         "source": "docs/SPEC_V2.md",
         "spec_decision": "D79",
@@ -31811,8 +32135,8 @@
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "D79 — SAFe 6.0 as the conformance target, with the Large Solution level excluded",
-      "updated_at": "2026-12-06T06:39:43.015636+00:00",
-      "version": 1
+      "updated_at": "2026-12-23T22:19:02.936902+00:00",
+      "version": 2
     },
     {
       "confidence": null,
@@ -31964,7 +32288,7 @@
       "kind": "adr",
       "links": {},
       "meta": {
-        "content_sha256": "84ef8427c7fd02e4d3ec52913bd1b78b299f5e566a9b3c43f89e9914ae9859e9",
+        "content_sha256": "6ebebfe367b18c276619b451bc6e32416432af0cba23b7df41629b5085a89989",
         "date": "2026-12-13",
         "source": "docs/SPEC_V2.md",
         "spec_decision": "D85",
@@ -31979,8 +32303,8 @@
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "D85 — Configuration is an evaluation subject",
-      "updated_at": "2026-12-15T10:29:16.794963+00:00",
-      "version": 3
+      "updated_at": "2026-12-23T22:19:05.60428+00:00",
+      "version": 4
     },
     {
       "confidence": null,
@@ -35337,6 +35661,49 @@
       "supersedes_id": null,
       "title": "Postmortem: injected crash loop in nonagentic-ops",
       "updated_at": "2026-12-21T07:30:40.622445+00:00",
+      "version": 1
+    },
+    {
+      "confidence": null,
+      "created_at": "2026-12-23T12:49:50.004117+00:00",
+      "effort": null,
+      "id": "01a2a2f3-66d4-708b-9d39-9b60d5ee09f5",
+      "impact": null,
+      "key": "incident-01a2a2f2-7cc0-7541-9e77-ed7f60b668c6",
+      "kind": "postmortem",
+      "links": {
+        "incident_card_id": "01a2a2f2-7cc0-7541-9e77-ed7f60b668c6",
+        "run_id": null
+      },
+      "meta": {
+        "evidence": {
+          "detection_gap": "the kubelet readiness probe timeout was 1 s (period 10 s, failureThreshold 3) while measured readiness latency was 0.78-1.39 s; no readiness-latency alert or cache bound exposed the gap before the rollout stopped converging",
+          "evidence_line": "sqlx::query slow statement SELECT id, tenant_id, version, source_sha, generated_at, json FROM record_snapshot ... elapsed:9.013710261s at 2026-12-08T18:39:01Z",
+          "fix": "issue #1918 / PR #1919 (READYCACHE.1-3); no cluster write was performed to record this incident",
+          "issue": "#1917",
+          "mechanism": "/health/ready ran store::ping plus a per-active-tenant imported_report fan-out (crates/api/src/routes/health.rs:62-101); under load the record_snapshot query took 9.013710261 s, pushing readiness to 0.78-1.39 s over 14 samples (5 over the 1 s probe budget)",
+          "no_cluster_write": true,
+          "outage_date": "2026-12-08",
+          "recorded": "2026-12-23T12:50Z as the historical incident card for #1917 P3 (readiness-cause-recorded); the incident was opened, triaged, mitigated with no_action_required=true and postmortemed under the sanctioned lifecycle",
+          "timeline": [
+            "2026-12-08T18:37Z public /health and /design/... returned 503; deployment 0/2 ready; zero endpoints",
+            "2026-12-08T18:39Z deployment 2/2 ready; public /health 10/10 = 200 (0.19-0.55 s)",
+            "2026-12-08T18:39:01Z record_snapshot statement elapsed 9.013710261 s; outbox/andon gauge scrape-budget warnings 18:38-18:39Z",
+            "2026-12-08T18:39-18:41Z :8930/health/ready measured 0.78-1.39 s over 14 samples; kubelet probe deadline exceeded events at -12 s and -71 s",
+            "fix landed outside the incident lifecycle: issue #1918 / PR #1919 (readiness cache/bound, keys READYCACHE.1-3)"
+          ]
+        },
+        "systemic": false
+      },
+      "owner_user_id": null,
+      "phase_code": null,
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "reach": null,
+      "status": "draft",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Postmortem: conveyor serves 503 — the readiness route exceeds its 1 s probe (2026-12-08)",
+      "updated_at": "2026-12-23T12:49:50.004117+00:00",
       "version": 1
     },
     {

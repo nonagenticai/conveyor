@@ -8,6 +8,9 @@ acceptance rules the audit's own output does not enforce on its own:
     snapshot pin) is named and refused — it is never waived;
   * a baseline accepted for another snapshot (different provenance or output set) is named as a
     mismatch and is not silently applied to the measured snapshot;
+  * the baseline's recorded `manifest_sha256` is provenance, matched against the committed
+    design-pack snapshot pin's `bundle_manifest_sha256` when that pin exists — never against a
+    pull-request tree's re-pinned manifest (`publish-standards.sh` re-hashes the manifest);
   * under an accepted baseline for the measured snapshot, any new or worsened P0/P1 gap fails;
   * the only allowed non-strict state is a recorded blocker (`docs/evidence/
     conformance-baseline-blocker.json`) whose exact gap set covers every measured P0/P1 gap and
@@ -36,6 +39,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SNAPSHOT = ROOT / "docs" / "design" / "data"
 DEFAULT_BASELINE = ROOT / "docs" / "evidence" / "conformance-baseline.json"
 DEFAULT_BLOCKER = ROOT / "docs" / "evidence" / "conformance-baseline-blocker.json"
+DEFAULT_PIN = ROOT / "docs" / "evidence" / "design-pack-snapshot-pin.json"
 DEFAULT_AUDIT = ROOT / "scripts" / "audit-programme-conformance.py"
 SEVERITY_ORDER = {"P0": 0, "P1": 1, "P2": 2, "P3": 3}
 HEADER_FIELDS = (
@@ -117,7 +121,49 @@ def acceptance_problems(baseline: Any) -> list[str]:
     return problems
 
 
+def pin_problems(baseline: dict[str, Any], pin: Any) -> list[str]:
+    """Whether the baseline's manifest sha256 is the base-pinned bundle's manifest sha256.
+
+    `manifest_sha256` is provenance, not snapshot identity: a pull-request tree's policy job
+    re-pins its manifest (`publish-standards.sh`), so the measured manifest bytes differ from
+    the accepted bundle's. The committed snapshot pin (`docs/evidence/
+    design-pack-snapshot-pin.json`) records the bundle's manifest sha256, so the accepted
+    baseline's field is checked against that pin whenever the pin is present.
+    """
+    if not isinstance(pin, dict):
+        return ["snapshot pin is not a JSON object"]
+    problems: list[str] = []
+    schema = pin.get("schema")
+    if schema != "design-pack-snapshot-pin/v1":
+        problems.append(
+            f"snapshot pin schema is {schema!r}, expected 'design-pack-snapshot-pin/v1'"
+        )
+    expected = pin.get("bundle_manifest_sha256")
+    baseline_sha = (baseline.get("snapshot") or {}).get("manifest_sha256")
+    if not expected:
+        problems.append("snapshot pin is missing bundle_manifest_sha256")
+    elif baseline_sha != expected:
+        problems.append(
+            f"snapshot.manifest_sha256 {baseline_sha!r} does not match the design-pack snapshot "
+            f"pin bundle_manifest_sha256 {expected!r}"
+        )
+    return problems
+
+
 def snapshot_mismatches(baseline: dict[str, Any], measured: dict[str, Any]) -> list[str]:
+    """Whether the accepted baseline describes the snapshot the gate just measured.
+
+    The snapshot identity is its immutable content provenance: `git_sha`, `generated_at` and
+    the output count. `manifest_sha256` is recorded with the acceptance (the header requires it)
+    but is NOT the identity: the policy job runs `publish-standards.sh` over the installed
+    bundle, whose `repin-manifest` re-hashes the tree's own data/docs index, so the manifest
+    bytes legitimately differ for every pull-request tree (measured 2026-12-25 on sibling PRs
+    #3732/#3738/#3741: three different manifest hashes for the same snapshot e4cf308a@…).
+    Comparing it refused every accepted baseline on the next PR. Its provenance is checked
+    against the committed snapshot pin (`pin_problems`), not against the measured manifest. A
+    different snapshot release still mismatches on `git_sha`/`generated_at`/`outputs` and needs
+    its own acceptance.
+    """
     base = baseline.get("snapshot") or {}
     reasons: list[str] = []
     if base.get("git_sha") != measured.get("git_sha"):
@@ -128,11 +174,6 @@ def snapshot_mismatches(baseline: dict[str, Any], measured: dict[str, Any]) -> l
         reasons.append(
             "generated_at: baseline accepted "
             f"{base.get('generated_at')!r}, measured {measured.get('generated_at')!r}"
-        )
-    if base.get("manifest_sha256") != measured.get("manifest_sha256"):
-        reasons.append(
-            "manifest_sha256: baseline accepted "
-            f"{base.get('manifest_sha256')!r}, measured {measured.get('manifest_sha256')!r}"
         )
     if measured.get("outputs") is not None and base.get("outputs") != measured.get("outputs"):
         reasons.append(
@@ -242,6 +283,7 @@ def evaluate(
     blocker_path: Path,
     fail_on: set[str],
     audit_path: Path,
+    pin_path: Path | None = DEFAULT_PIN,
     out: Any = None,
     err: Any = None,
 ) -> int:
@@ -278,6 +320,23 @@ def evaluate(
             f"unaccepted baseline {base_label}: {'; '.join(problems)} — "
             "named and refused, never waived"
         )
+
+    if pin_path is not None:
+        pin_path = pin_path.resolve()
+        if pin_path.is_file():
+            try:
+                pin = read_json(pin_path)
+            except (OSError, json.JSONDecodeError) as error:
+                return fail(
+                    f"unaccepted baseline {base_label}: snapshot pin "
+                    f"{display(pin_path)} does not parse: {error} — named and refused, never waived"
+                )
+            pin_issues = pin_problems(baseline, pin)
+            if pin_issues:
+                return fail(
+                    f"unaccepted baseline {base_label}: {'; '.join(pin_issues)} — "
+                    "named and refused, never waived"
+                )
 
     measured = measured_snapshot(snapshot)
     if measured is None:
@@ -546,8 +605,28 @@ def self_test() -> int:
 
         manifest_path = data / "manifest.json"
         no_blocker = root / "no-blocker.json"
+        pin_path = root / "snapshot-pin.json"
 
-        def run(baseline: dict[str, Any], blocker: Path = no_blocker) -> tuple[int, str]:
+        def write_pin(manifest_sha256: str) -> None:
+            pin_path.write_text(
+                json.dumps(
+                    {
+                        "schema": "design-pack-snapshot-pin/v1",
+                        "bundle_manifest_sha256": manifest_sha256,
+                    },
+                    indent=2,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+
+        write_pin(hashlib.sha256(manifest_path.read_bytes()).hexdigest())
+
+        def run(
+            baseline: dict[str, Any],
+            blocker: Path = no_blocker,
+            pin: Path = pin_path,
+        ) -> tuple[int, str]:
             baseline_path = root / "baseline.json"
             baseline_path.write_text(json.dumps(baseline, indent=2) + "\n", encoding="utf-8")
             before = baseline_path.read_bytes()
@@ -559,6 +638,7 @@ def self_test() -> int:
                     blocker_path=blocker,
                     fail_on={"P0", "P1"},
                     audit_path=DEFAULT_AUDIT,
+                    pin_path=pin,
                 )
             if baseline_path.read_bytes() != before:
                 raise AssertionError("the gate rewrote the baseline file")
@@ -572,7 +652,27 @@ def self_test() -> int:
         good = accepted_baseline(severe, manifest_path)
         rc, text = run(good)
         check(
-            "accepted baseline matching the snapshot passes",
+            "accepted baseline matching the snapshot and the snapshot pin passes",
+            rc == 0 and "ok: conformance gate: strict audit OK" in text,
+            text,
+        )
+
+        write_pin("0" * 64)
+        rc, text = run(good)
+        check(
+            "a baseline whose manifest_sha256 does not match the snapshot pin is refused",
+            rc != 0
+            and "FAIL: conformance gate: unaccepted baseline" in text
+            and "snapshot pin" in text
+            and "bundle_manifest_sha256" in text
+            and "never waived" in text,
+            text,
+        )
+        write_pin(hashlib.sha256(manifest_path.read_bytes()).hexdigest())
+
+        rc, text = run(good, pin=root / "absent-pin.json")
+        check(
+            "an absent snapshot pin skips the provenance cross-check (the strict audit still runs)",
             rc == 0 and "ok: conformance gate: strict audit OK" in text,
             text,
         )
@@ -632,10 +732,20 @@ def self_test() -> int:
         rc, text = run(good)
         manifest_path.write_bytes(original_manifest)
         check(
-            "a baseline whose manifest sha no longer matches is named as a mismatch",
+            "a re-pinned manifest keeps the accepted baseline matched "
+            "(identity is git_sha/generated_at/outputs)",
+            rc == 0 and "ok: conformance gate: strict audit OK" in text,
+            text,
+        )
+
+        other_release = accepted_baseline(severe, manifest_path)
+        other_release["snapshot"]["generated_at"] = "2026-01-01T00:00:00Z"
+        rc, text = run(other_release)
+        check(
+            "a baseline accepted for another snapshot release is named as a mismatch",
             rc != 0
             and "FAIL: conformance gate: baseline snapshot mismatch" in text
-            and "manifest_sha256" in text
+            and "generated_at" in text
             and "not waived" in text,
             text,
         )
@@ -684,6 +794,8 @@ def self_test() -> int:
                     print(f"FAIL: self-test {name}", file=sys.stderr)
                     print(output, file=sys.stderr)
             return 1
+        for name, _passed, _output in checks:
+            print(f"ok: self-test {name}")
         print(f"conformance gate self-test: OK ({len(checks)} cases)")
         return 0
 
@@ -695,6 +807,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--blocker", type=Path, default=DEFAULT_BLOCKER)
     parser.add_argument("--fail-on", default="P0,P1")
     parser.add_argument("--audit", type=Path, default=DEFAULT_AUDIT)
+    parser.add_argument("--pin", type=Path, default=DEFAULT_PIN)
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args(argv)
     if args.self_test:
@@ -709,6 +822,7 @@ def main(argv: list[str] | None = None) -> int:
         blocker_path=args.blocker,
         fail_on=fail_on,
         audit_path=args.audit,
+        pin_path=args.pin,
     )
 
 

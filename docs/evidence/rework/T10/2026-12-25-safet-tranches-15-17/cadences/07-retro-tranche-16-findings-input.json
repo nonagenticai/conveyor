@@ -1,0 +1,23 @@
+{
+  "cadence_id": "01a2ac9f-d01e-75e4-a590-3d351a610936",
+  "findings": [
+    {
+      "key": "L-1",
+      "statement": "Tranche 16 carried one draft project (M7) with no accepted deliverable; its review closed the tranche and authorised tranche 17 on 2026-12-21, so the cutover work continues under the architecture buildout rather than closing on evidence.",
+      "evidence": [
+        "docs/evidence/architecture-buildout/t17-activation/journal.md",
+        "docs/evidence/architecture-buildout/t17-activation/12-tranches-review.json",
+        "issue#3654"
+      ]
+    },
+    {
+      "key": "L-2",
+      "statement": "The SAFe cadence record did not follow tranches 15, 16 and 17 after they were authorised: they carried projects but had no PI cadence, PI plan, PI objectives or refinement cadence, so the conformance audit raised pi_plan_missing P0 packages. The cadence now follows the tranche authorisation.",
+      "evidence": [
+        "docs/evidence/rework/T10/2026-12-25-safet-tranches-15-17/journal.md",
+        "issue#3654",
+        "docs/design/data/rework.json"
+      ]
+    }
+  ]
+}
