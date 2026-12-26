@@ -32,6 +32,18 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# The sequencing rules and loader are shared with the claim gate and PR contract
+# (`scripts/ci/issue_contract.py`, `scripts/ci/sequencing.py`): one definition, three doors.
+# A standalone copy of this script (a fixture that copies only the audit file) carries no
+# scripts/ci; the sequencing rules then report no table instead of failing the audit import.
+try:
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
+    import issue_contract as issue_contract_rules  # noqa: E402
+    import sequencing as sequencing_rules  # noqa: E402
+except ImportError:  # pragma: no cover — standalone fixture copies
+    issue_contract_rules = None  # type: ignore[assignment]
+    sequencing_rules = None  # type: ignore[assignment]
+
 # The ADR register's only source grammar lives in `scripts/seed-adr-register.py`: the SPEC_V2
 # D## tables, the D reference regex and the agent-platform exclusions. The audit imports that
 # module rather than forking the parser, so the rule and the seeder can never disagree about
@@ -332,6 +344,7 @@ class Dataset:
         output_standard: dict[str, Any],
         standard: dict[str, Any],
         repo_root: Path,
+        work: dict[str, Any] | None = None,
     ) -> None:
         self.programme = programme
         self.msp = msp
@@ -354,6 +367,15 @@ class Dataset:
         self.output_standard = output_standard
         self.standard = standard
         self.repo_root = repo_root
+        # The work projection carries the BDD work-package specs, runs and run steps the
+        # accepted-WBS DoD rule verifies against; a snapshot without it is reported, not guessed.
+        self.work_projection = work is not None
+        work_doc = work or {}
+        self.cards = [row for row in work_doc.get("cards", []) if isinstance(row, dict)]
+        self.runs = [row for row in work_doc.get("runs", []) if isinstance(row, dict)]
+        self.run_steps = [
+            row for row in work_doc.get("run_steps", []) if isinstance(row, dict)
+        ]
         all_projects = [
             row for row in programme.get("projects", []) if isinstance(row, dict)
         ]
@@ -903,6 +925,305 @@ class Audit:
         except (TypeError, ValueError):
             return None
 
+    # ── Sequencing drift detectors (2026-12-25 remediation R2, Phase C) ──────────────
+
+    def sequencing_table(self) -> dict[str, Any] | None:
+        """The live snapshot as the shared sequencing record, or None when unreadable."""
+        if sequencing_rules is None or issue_contract_rules is None:
+            return None
+        table, _error = sequencing_rules.normalize_table(
+            self.data.msp,
+            {"projects": self.data.projects, "programme": self.data.programme.get("programme", [])},
+            source="audit snapshot",
+        )
+        return table
+
+    def _sequencing_active(self, table: dict[str, Any]) -> int | None:
+        active, _reason = issue_contract_rules.active_tranche(table)
+        return active
+
+    def _project_tranche(self, project: dict[str, Any], tranche_by_id: dict[str, int]) -> int | None:
+        meta = project.get("meta") if isinstance(project.get("meta"), dict) else {}
+        number = issue_contract_rules._int_value(meta.get("tranche"))
+        if number is None:
+            number = issue_contract_rules._int_value(project.get("tranche"))
+        if number is None and project.get("tranche_id") is not None:
+            number = tranche_by_id.get(str(project.get("tranche_id")))
+        return number
+
+    def tranche_closed_with_open_projects(self) -> None:
+        """A closed tranche carrying projects that are not closed is a sequencing drift."""
+        table = self.sequencing_table()
+        if table is None:
+            return
+        if self._sequencing_active(table) is None:
+            return
+        tranche_by_id = {
+            str(row.get("id")): number
+            for row in table.get("tranches") or []
+            if isinstance(row, dict) and row.get("id") is not None
+            and (number := issue_contract_rules._int_value(row.get("number"))) is not None
+        }
+        open_by_tranche: dict[int, list[str]] = {}
+        for project in self.data.projects:
+            number = self._project_tranche(project, tranche_by_id)
+            if number is None:
+                continue
+            status = str(project.get("status") or "").strip().lower()
+            if status in {"closed", "archived", "retired", "cancelled"}:
+                continue
+            key = str(project.get("key") or project.get("id") or "?")
+            open_by_tranche.setdefault(number, []).append(key)
+        for tranche in table.get("tranches") or []:
+            if not isinstance(tranche, dict):
+                continue
+            if str(tranche.get("state") or "").strip().lower() != "closed":
+                continue
+            number = issue_contract_rules._int_value(tranche.get("number"))
+            if number is None:
+                continue
+            open_keys = sorted(open_by_tranche.get(number, []))
+            if not open_keys:
+                continue
+            self.add(
+                "tranche_closed_with_open_projects",
+                "P0",
+                f"tranche {number}",
+                f"tranche {number} is closed with {len(open_keys)} open project(s): "
+                + ", ".join(open_keys),
+            )
+
+    def task_before_prerequisite_done(self) -> None:
+        """An accepted task whose `needs` prerequisite work package is not accepted."""
+        table = self.sequencing_table()
+        if table is None:
+            return
+        if self._sequencing_active(table) is None:
+            return
+        nodes = {
+            str(node.get("id")): node
+            for node in table.get("wbs_nodes") or []
+            if isinstance(node, dict) and node.get("id") is not None
+        }
+        edges = issue_contract_rules.wp_needs_edges(table)
+        project_keys = {
+            str(project.get("id")): project.get("key") or project.get("id")
+            for project in self.data.projects
+        }
+        for node_id, prerequisites in sorted(edges.items()):
+            node = nodes.get(node_id)
+            if node is None:
+                continue
+            if str(node.get("status") or "").strip().lower() != "accepted":
+                continue
+            problems: list[str] = []
+            for prereq_id in prerequisites:
+                prereq = nodes.get(prereq_id)
+                if prereq is None:
+                    problems.append(f"prerequisite {prereq_id} is absent from the WBS record")
+                    continue
+                status = str(prereq.get("status") or "").strip().lower()
+                if status != "accepted":
+                    title = prereq.get("title") or prereq_id
+                    problems.append(
+                        f"prerequisite {prereq_id} ({title}) is "
+                        f"{prereq.get('status') or 'unknown'}, not accepted"
+                    )
+            if problems:
+                project_key = project_keys.get(str(node.get("project_id")))
+                subject = f"{project_key or node.get('project_id')}:{node.get('title') or node_id}"
+                self.add(
+                    "task_before_prerequisite_done",
+                    "P1",
+                    subject,
+                    "accepted task has an unaccepted needs prerequisite: "
+                    + "; ".join(problems),
+                )
+
+    def evidence_values(self, evidence: Any) -> list[str]:
+        """The string paths an evidence value carries (str, dict or nested list)."""
+        values: list[str] = []
+        if isinstance(evidence, str):
+            values.append(evidence)
+        elif isinstance(evidence, dict):
+            for field in ("path", "file", "coverage_record", "evidence", "paths", "files"):
+                if field in evidence:
+                    values.extend(self.evidence_values(evidence.get(field)))
+        elif isinstance(evidence, list):
+            for item in evidence:
+                values.extend(self.evidence_values(item))
+        return [value.strip() for value in values if isinstance(value, str) and value.strip()]
+
+    def evidence_problems(self, node: dict[str, Any]) -> list[str]:
+        """Evidence that is empty, lies outside the tree, or resolves to nothing in it."""
+        problems: list[str] = []
+        values = self.evidence_values(node.get("evidence"))
+        root = self.data.repo_root.resolve()
+        if not values:
+            problems.append("no evidence path recorded in the tree")
+            return problems
+        for value in values:
+            path = Path(value)
+            if value.startswith(("/", "~")) or ".." in path.parts:
+                problems.append(f"evidence {value!r} lies outside the tree")
+                continue
+            candidate = (root / value).resolve()
+            try:
+                candidate.relative_to(root)
+            except ValueError:
+                problems.append(f"evidence {value!r} lies outside the tree")
+                continue
+            if not candidate.exists():
+                problems.append(f"evidence {value!r} is not a path in the tree")
+        return problems
+
+    def card_spec(
+        self, node: dict[str, Any]
+    ) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+        card_id = node.get("card_id")
+        card = (
+            next(
+                (
+                    row
+                    for row in self.data.cards
+                    if card_id is not None and str(row.get("id")) == str(card_id)
+                ),
+                None,
+            )
+            if card_id
+            else None
+        )
+        spec = card.get("spec") if isinstance(card, dict) else None
+        return (
+            card if isinstance(card, dict) else None,
+            spec if isinstance(spec, dict) else None,
+        )
+
+    def scenario_run_keys(self, card_id: Any) -> set[str]:
+        """Scenario keys a succeeded run (or step of one) recorded for the card."""
+        keys: set[str] = set()
+        succeeded_runs: set[Any] = set()
+        for run in self.data.runs:
+            if run.get("card_id") != card_id or run.get("status") != "succeeded":
+                continue
+            succeeded_runs.add(run.get("id"))
+            for key in run.get("scenario_keys") or []:
+                if str(key).strip():
+                    keys.add(str(key))
+        for step in self.data.run_steps:
+            if step.get("run_id") not in succeeded_runs:
+                continue
+            if str(step.get("status") or "").lower() not in {"succeeded", "passed", "ok"}:
+                continue
+            for key in step.get("scenario_keys") or []:
+                if str(key).strip():
+                    keys.add(str(key))
+        return keys
+
+    def verification_problems(self, node: dict[str, Any]) -> list[str]:
+        """Why an accepted WBS node has no verified scenario run or per-scenario DoD."""
+        kind = str(node.get("kind") or "").strip().lower()
+        if kind != "work_package":
+            return []
+        if not self.data.work_projection:
+            return ["the snapshot carries no work projection to verify the DoD"]
+        _card, spec = self.card_spec(node)
+        if spec is None:
+            return ["no linked card BDD spec (no verified scenario run or DoD)"]
+        scenarios = [row for row in (spec.get("scenarios") or []) if isinstance(row, dict)]
+        if not scenarios:
+            return ["the linked card spec carries no scenarios"]
+        keys = self.scenario_run_keys(node.get("card_id"))
+        dod_rows = {
+            str(row.get("scenario")): row
+            for row in (spec.get("dod") or [])
+            if isinstance(row, dict) and row.get("scenario") is not None
+        }
+        problems: list[str] = []
+        for scenario in scenarios:
+            key = str(scenario.get("key") or "")
+            verify = str(scenario.get("verify") or "")
+            label = key or verify or "?"
+            if not ((key and key in keys) or (verify and verify in keys)):
+                problems.append(f"scenario {label!r} has no succeeded scenario run")
+            row = dod_rows.get(key)
+            if row is None:
+                problems.append(f"scenario {label!r} has no DoD row")
+                continue
+            if not row.get("verified"):
+                problems.append(f"the DoD row for scenario {label!r} is not verified")
+            elif not self.evidence_values(row.get("evidence")):
+                problems.append(f"the DoD row for scenario {label!r} carries no evidence")
+        return problems
+
+    def wbs_accepted_without_verified_dod(self) -> None:
+        """An accepted WBS node carries in-tree evidence and a verified scenario DoD."""
+        table = self.sequencing_table()
+        if table is None:
+            return
+        if self._sequencing_active(table) is None:
+            return
+        project_keys = {
+            str(project.get("id")): project.get("key") or project.get("id")
+            for project in self.data.projects
+        }
+        for node in table.get("wbs_nodes") or []:
+            if not isinstance(node, dict):
+                continue
+            if str(node.get("status") or "").strip().lower() != "accepted":
+                continue
+            problems = self.evidence_problems(node) + self.verification_problems(node)
+            if not problems:
+                continue
+            project_key = project_keys.get(str(node.get("project_id")))
+            subject = f"{project_key or node.get('project_id')}:{node.get('title') or node.get('id')}"
+            self.add(
+                "wbs_accepted_without_verified_dod",
+                "P0",
+                subject,
+                "; ".join(dict.fromkeys(problems)),
+            )
+
+    def unsequenced_pr(self) -> None:
+        """An open PR whose linked issue is outside the active tranche's accepted baseline."""
+        table = self.sequencing_table()
+        if table is None:
+            return
+        active = self._sequencing_active(table)
+        if active is None:
+            return
+        issues = self.data.issues.get("issues", self.data.issues)
+        if not isinstance(issues, list):
+            return
+        for issue in issues:
+            if not isinstance(issue, dict):
+                continue
+            open_prs = [
+                pr
+                for pr in issue.get("prs") or []
+                if isinstance(pr, dict) and str(pr.get("state") or "").upper() == "OPEN"
+            ]
+            if not open_prs:
+                continue
+            title = str(issue.get("title") or "")
+            body = str(issue.get("body") or "")
+            if issue_contract_rules.phase_r_exempt(title) or issue_contract_rules.phase_r_exempt(body):
+                continue
+            labels = issue_contract_rules.normalize_labels(issue.get("labels"))
+            gaps = issue_contract_rules.wp_baseline_gaps(labels, table)
+            if not gaps:
+                continue
+            for pr in open_prs:
+                pr_number = pr.get("number")
+                subject = f"#{pr_number}" if pr_number is not None else f"#{issue.get('number')}"
+                self.add(
+                    "unsequenced_pr",
+                    "P1",
+                    subject,
+                    f"open PR for #{issue.get('number')} is outside the authorised active "
+                    f"tranche {active}'s accepted scope baseline: " + "; ".join(gaps),
+                )
+
     def run(self) -> list[dict[str, Any]]:
         self.snapshot_schema()
         self.programme_outputs()
@@ -928,6 +1249,10 @@ class Audit:
         self.dependencies()
         self.cadence()
         self.wbs()
+        self.tranche_closed_with_open_projects()
+        self.task_before_prerequisite_done()
+        self.wbs_accepted_without_verified_dod()
+        self.unsequenced_pr()
         self.safe()
         self.gaps.sort(
             key=lambda gap: (
@@ -1870,6 +2195,9 @@ def load_dataset(
         ),
         standard=standard,
         repo_root=repo_root,
+        work=read_json(data_dir / "work.json")
+        if (data_dir / "work.json").exists()
+        else None,
     )
 
 
@@ -2163,6 +2491,10 @@ def standard_checks(standard: dict[str, Any], seed_dir: Path) -> None:
         "retro_lesson_missing",
         "wsjf_inputs_missing",
         "backlog_refinement_missing",
+        "tranche_closed_with_open_projects",
+        "task_before_prerequisite_done",
+        "wbs_accepted_without_verified_dod",
+        "unsequenced_pr",
     }
     unknown = sorted(set(rules) - known)
     missing = sorted(known - set(rules))
@@ -3272,6 +3604,7 @@ def self_test() -> None:
             output_standard=output_standard,
             standard=local_standard,
             repo_root=ROOT,
+            work={"cards": [], "runs": [], "run_steps": []},
         )
 
     def _benefit(reference: str, ident: str) -> dict[str, Any]:
@@ -3377,6 +3710,160 @@ def self_test() -> None:
 
     expect(drop_authorisation, "tranche_review_without_authorisation")
     expect(drop_authorisation, "project_in_unauthorised_tranche")
+
+    # Phase C sequencing drift detectors (2026-12-25 remediation R2): the fixture base has
+    # tranche 1 as the single authorised active tranche, so the sequencing gate is in force.
+    def open_project_in_closed_tranche(data: Dataset) -> None:
+        data.projects.append(
+            {
+                "id": "t2",
+                "key": "T2",
+                "status": "active",
+                "created_at": "2026-11-20T00:00:00+00:00",
+                "meta": {
+                    "track": "v2",
+                    "tranche": 0,
+                    "adm_phase": "a",
+                    "plateau": "psa",
+                    "expected_outputs": [],
+                    "closure_outputs": [],
+                    "measured_status": "built",
+                },
+            }
+        )
+
+    expect(open_project_in_closed_tranche, "tranche_closed_with_open_projects", "P0")
+
+    def accepted_task_before_prerequisite(data: Dataset) -> None:
+        data.msp["wbs_nodes"] = [
+            {
+                "id": "wp-a",
+                "project_id": "t1",
+                "kind": "work_package",
+                "title": "prerequisite",
+                "status": "open",
+            },
+            {
+                "id": "wp-b",
+                "project_id": "t1",
+                "kind": "work_package",
+                "title": "dependent",
+                "status": "accepted",
+                "meta": {"depends_on": [{"to": "wp-a", "kind": "needs"}]},
+                "evidence": ["docs/SPEC.md"],
+            },
+        ]
+
+    expect(accepted_task_before_prerequisite, "task_before_prerequisite_done", "P1")
+
+    def accepted_wp_without_dod(data: Dataset) -> None:
+        data.msp["wbs_nodes"] = [
+            {
+                "id": "wp-bad",
+                "project_id": "t1",
+                "kind": "work_package",
+                "title": "paperwork",
+                "status": "accepted",
+                "evidence": ["/tmp/outside.json"],
+            }
+        ]
+
+    expect(accepted_wp_without_dod, "wbs_accepted_without_verified_dod", "P0")
+
+    def compliant_accepted_wp(data: Dataset) -> None:
+        data.msp["wbs_nodes"] = [
+            {
+                "id": "wp-ok",
+                "project_id": "t1",
+                "kind": "work_package",
+                "title": "proven",
+                "status": "accepted",
+                "evidence": ["docs/SPEC.md"],
+                "card_id": "card-1",
+            }
+        ]
+        data.cards.append(
+            {
+                "id": "card-1",
+                "spec": {
+                    "scenarios": [{"key": "OK.1", "verify": "@verify=OK.1"}],
+                    "dod": [
+                        {"scenario": "OK.1", "verified": True, "evidence": ["docs/SPEC.md"]}
+                    ],
+                },
+            }
+        )
+        data.runs.append(
+            {
+                "id": "run-1",
+                "card_id": "card-1",
+                "status": "succeeded",
+                "scenario_keys": ["OK.1"],
+            }
+        )
+
+    expect_absent(compliant_accepted_wp, "wbs_accepted_without_verified_dod")
+
+    def in_sequence_pr(data: Dataset) -> None:
+        data.msp["wbs_nodes"] = [
+            {
+                "id": "wp-1",
+                "project_id": "t1",
+                "kind": "work_package",
+                "title": "delivery",
+                "status": "open",
+            }
+        ]
+        data.msp["project_baselines"] = [
+            {
+                "id": "b1",
+                "project_id": "t1",
+                "kind": "scope",
+                "approved_by": "u1",
+                "taken_by": "u2",
+                "taken_at": "2026-11-20T00:00:00+00:00",
+                "snapshot": {"frozen": True, "wbs": [{"id": "wp-1"}]},
+            }
+        ]
+        data.issues["issues"].append(
+            {
+                "number": 9001,
+                "title": "a unit",
+                "state": "OPEN",
+                "labels": [{"name": "unit"}, {"name": "wp:wp-1"}],
+                "prs": [{"number": 9002, "state": "OPEN"}],
+            }
+        )
+
+    expect_absent(in_sequence_pr, "unsequenced_pr")
+
+    def unsequenced_pr_without_baseline(data: Dataset) -> None:
+        in_sequence_pr(data)
+        data.msp["project_baselines"] = []
+
+    expect(unsequenced_pr_without_baseline, "unsequenced_pr", "P1")
+
+    def unsequenced_pr_wrong_tranche(data: Dataset) -> None:
+        in_sequence_pr(data)
+        next(row for row in data.projects if row.get("key") == "T1")["meta"]["tranche"] = 0
+        tranche_one = next(
+            row for row in data.msp["tranches"] if row.get("number") == 1
+        )
+        tranche_one["state"] = "planned"
+        tranche_one["authorisation_review_id"] = None
+        data.msp["tranches"].append(
+            {
+                "id": "tr2",
+                "number": 2,
+                "state": "authorised",
+                "authorised_at": "2026-11-20T00:00:00+00:00",
+                "authorisation_review_id": "rev0",
+                "entry_criteria": "x",
+                "exit_criteria": "y",
+            }
+        )
+
+    expect(unsequenced_pr_wrong_tranche, "unsequenced_pr", "P1")
 
     # SPEC_V2 §8.1/§8.3: the typed MSP set, the ADR register, and each project's class outputs
     # and decision record are measured (issue #1442).

@@ -135,6 +135,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import issue_contract as contract  # noqa: E402 — after the path insert
 import pr_contract as pr_contract_rules  # noqa: E402 — the PR contract's forward-only date
+import sequencing as sequencing_rules  # noqa: E402 — the sequencing-record loader
 import wip  # noqa: E402 — the WIP cap's single source (#1776 P3)
 
 READY = "status:ready"
@@ -184,6 +185,7 @@ CONTRACT_SCHEMA = "unit-contract/v1"
 # explicit table path with `--tranche-table`; a missing or unreadable source fails closed naming
 # the source and never reports a numeric tranche ready (conveyor#3328).
 DEFAULT_TRANCHE_SOURCE = "docs/design/data/msp.json"
+DEFAULT_SEQUENCING_SOURCE = sequencing_rules.DEFAULT_SOURCE
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 # `03-DELIVERY.md`: "A `status:blocked` issue carries a plain line STARTING `Blocker: #N`;
@@ -1789,7 +1791,11 @@ def blocker_states(repo: str):
 
 
 def claim_check(
-    repo: str, number: int, override: str | None, tranche: dict | None = None
+    repo: str,
+    number: int,
+    override: str | None,
+    tranche: dict | None = None,
+    sequencing: dict | None = None,
 ) -> int:
     """`--claim-check N`: the WIP gate at claim time, over the same evidence as rule D.
 
@@ -1830,7 +1836,12 @@ def claim_check(
         print(f"board: {error}", file=sys.stderr)
         return 2
     ready_code, gaps, message = readiness_verdict(
-        repo, raw, check_blockers=True, tranche=tranche, open_issues=guard_issues
+        repo,
+        raw,
+        check_blockers=True,
+        tranche=tranche,
+        open_issues=guard_issues,
+        sequencing=sequencing,
     )
     if ready_code != 0:
         print(message, file=sys.stderr if ready_code == 2 else sys.stdout)
@@ -1967,12 +1978,43 @@ def online_tranche_context(explicit: dict | None) -> dict | None:
     return tranche_context(DEFAULT_TRANCHE_SOURCE)
 
 
+def sequencing_context(source: str | None) -> dict | None:
+    """Resolve a sequencing source (snapshot directory or combined table) for the parser.
+
+    `None` keeps the pre-sequencing behaviour (no sequencing check). A configured source that
+    is unreadable yields a `None` table with its source and error so the gate fails closed
+    naming the source, exactly like the tranche context.
+    """
+    if source is None:
+        return None
+    table, error = sequencing_rules.load_sequencing_table(source)
+    return {
+        "sequencing_table": table,
+        "sequencing_source": source,
+        "sequencing_error": error,
+    }
+
+
+def online_sequencing_context(explicit: dict | None) -> dict:
+    """The one sequencing context every online readiness mode uses.
+
+    An explicit `--sequencing-table` wins; otherwise the rendered programme snapshot at
+    `DEFAULT_SEQUENCING_SOURCE` is resolved once and passed to `--dor`, `--claim-check`,
+    `--branch-claim`, `--not-ready`, `--dor-metrics` and `--contract` alike, so a unit can never
+    be ready for one of them and not the others.
+    """
+    if explicit is not None:
+        return explicit
+    return sequencing_context(DEFAULT_SEQUENCING_SOURCE) or {}
+
+
 def readiness_verdict(
     repo: str,
     raw: dict,
     check_blockers: bool = False,
     tranche: dict | None = None,
     open_issues: list[dict] | None = None,
+    sequencing: dict | None = None,
 ) -> tuple[int, list[str], str]:
     """The forward-only readiness verdict over one issue payload: (code, gaps, message).
 
@@ -2000,6 +2042,7 @@ def readiness_verdict(
         return cached_states(blocker)
 
     tranche_kwargs = tranche or {}
+    seq_kwargs = sequencing or {}
     gaps = contract_gaps(
         body,
         require_invest=created >= INVEST_SINCE,
@@ -2014,6 +2057,10 @@ def readiness_verdict(
         tranche_table=tranche_kwargs.get("tranche_table"),
         tranche_source=tranche_kwargs.get("tranche_source"),
         tranche_error=tranche_kwargs.get("tranche_error"),
+        labels=contract.normalize_labels(raw.get("labels")),
+        sequencing_table=seq_kwargs.get("sequencing_table"),
+        sequencing_source=seq_kwargs.get("sequencing_source"),
+        sequencing_error=seq_kwargs.get("sequencing_error"),
     )
     if gaps:
         return 1, gaps, f"#{number}: not ready — {', '.join(gaps)}"
@@ -2062,7 +2109,9 @@ def open_unit_issues(repo: str) -> list[dict]:
     )
 
 
-def not_ready_rows(repo: str, tranche: dict | None = None) -> list[dict]:
+def not_ready_rows(
+    repo: str, tranche: dict | None = None, sequencing: dict | None = None
+) -> list[dict]:
     """The open units whose contract has gaps, cheapest-to-repair first (#2472).
 
     `readiness_verdict` with `check_blockers=False`: an open blocker is a dependency fact, not a
@@ -2073,7 +2122,7 @@ def not_ready_rows(repo: str, tranche: dict | None = None) -> list[dict]:
     issues = open_unit_issues(repo)
     for issue in issues:
         code, gaps, _ = readiness_verdict(
-            repo, issue, tranche=tranche, open_issues=issues
+            repo, issue, tranche=tranche, open_issues=issues, sequencing=sequencing
         )
         if code == 1:
             rows.append({"issue": issue["number"], "title": issue["title"], "gaps": gaps})
@@ -2106,11 +2155,14 @@ def gap_family(gap: str) -> str:
 
 
 def not_ready_queue(
-    repo: str, as_json: bool = False, tranche: dict | None = None
+    repo: str,
+    as_json: bool = False,
+    tranche: dict | None = None,
+    sequencing: dict | None = None,
 ) -> int:
     """`--not-ready`: print the readiness queue, ordered by fewest gaps."""
     try:
-        rows = not_ready_rows(repo, tranche=tranche)
+        rows = not_ready_rows(repo, tranche=tranche, sequencing=sequencing)
     except (RuntimeError, json.JSONDecodeError) as error:
         print(f"board: {error}", file=sys.stderr)
         return 2
@@ -2127,7 +2179,12 @@ def not_ready_queue(
     return 0
 
 
-def dor_metrics(repo: str, as_json: bool = False, tranche: dict | None = None) -> int:
+def dor_metrics(
+    repo: str,
+    as_json: bool = False,
+    tranche: dict | None = None,
+    sequencing: dict | None = None,
+) -> int:
     """`--dor-metrics`: the readiness measure the DoR is improved against (CMMI-5, #2472).
 
     Reads the open unit queue once and reports the ready/not-ready split and the gap histogram.
@@ -2142,7 +2199,9 @@ def dor_metrics(repo: str, as_json: bool = False, tranche: dict | None = None) -
     histogram: dict[str, int] = {}
     not_ready = 0
     for issue in issues:
-        code, gaps, _ = readiness_verdict(repo, issue, tranche=tranche, open_issues=issues)
+        code, gaps, _ = readiness_verdict(
+            repo, issue, tranche=tranche, open_issues=issues, sequencing=sequencing
+        )
         if code != 1:
             continue
         not_ready += 1
@@ -2165,7 +2224,11 @@ def dor_metrics(repo: str, as_json: bool = False, tranche: dict | None = None) -
 
 
 def check_dor(
-    repo: str, number: int, as_json: bool = False, tranche: dict | None = None
+    repo: str,
+    number: int,
+    as_json: bool = False,
+    tranche: dict | None = None,
+    sequencing: dict | None = None,
 ) -> int:
     """`--dor N`: the Definition-of-ready half of the contract, for the pickup gate.
 
@@ -2195,7 +2258,12 @@ def check_dor(
         print(f"board: {error}", file=sys.stderr)
         return 2
     code, gaps, message = readiness_verdict(
-        repo, raw, check_blockers=True, tranche=tranche, open_issues=guard_issues
+        repo,
+        raw,
+        check_blockers=True,
+        tranche=tranche,
+        open_issues=guard_issues,
+        sequencing=sequencing,
     )
     if as_json:
         print(json.dumps(contract_json(number, gaps if code == 1 else [])))
@@ -2269,7 +2337,9 @@ def clear_not_ready(repo: str, number: int) -> None:
             pass
 
 
-def branch_claim(repo: str, ref: str, tranche: dict | None = None) -> int:
+def branch_claim(
+    repo: str, ref: str, tranche: dict | None = None, sequencing: dict | None = None
+) -> int:
     """`--branch-claim REF`: a lane was just created; name the gaps where the claim is read.
 
     The local hook refuses the claim in a session that has one; this runs server-side on the
@@ -2302,7 +2372,12 @@ def branch_claim(repo: str, ref: str, tranche: dict | None = None) -> int:
         print(f"board: {error}", file=sys.stderr)
         return 2
     code, gaps, message = readiness_verdict(
-        repo, raw, check_blockers=True, tranche=tranche, open_issues=guard_issues
+        repo,
+        raw,
+        check_blockers=True,
+        tranche=tranche,
+        open_issues=guard_issues,
+        sequencing=sequencing,
     )
     if code == 1:
         try:
@@ -2318,7 +2393,12 @@ def branch_claim(repo: str, ref: str, tranche: dict | None = None) -> int:
 
 
 def check_contract(
-    repo: str, number: int, apply: bool, as_json: bool = False, tranche: dict | None = None
+    repo: str,
+    number: int,
+    apply: bool,
+    as_json: bool = False,
+    tranche: dict | None = None,
+    sequencing: dict | None = None,
 ) -> int:
     """`--contract N`: the full issue content contract, on the event that changes the body.
 
@@ -2351,7 +2431,7 @@ def check_contract(
         print(f"board: {error}", file=sys.stderr)
         return 2
     code, gaps, message = readiness_verdict(
-        repo, raw, tranche=tranche, open_issues=guard_issues
+        repo, raw, tranche=tranche, open_issues=guard_issues, sequencing=sequencing
     )
     if gaps and apply:
         mark_not_ready(repo, number, contract_message(gaps, number))
@@ -5051,6 +5131,23 @@ def main() -> int:
         ),
     )
     parser.add_argument(
+        "--sequencing-table",
+        metavar="PATH",
+        help=(
+            "the programme sequencing record (snapshot dir holding msp.json + programme.json, "
+            "or a combined fixture JSON) used by the sequencing gate; an unreadable source "
+            "fails closed naming it"
+        ),
+    )
+    parser.add_argument(
+        "--labels",
+        metavar="PATH",
+        help=(
+            "with --contract-body: a JSON array (or one-per-line file) of the issue's labels, "
+            "for the `wp:<uuid>` sequencing check"
+        ),
+    )
+    parser.add_argument(
         "--apply",
         action="store_true",
         help="with --contract: set status:not-ready and one marked comment, or clear them",
@@ -5134,6 +5231,17 @@ def main() -> int:
     )
     # Every online readiness mode shares the same resolved tranche context (conveyor#3328).
     online_tranche = online_tranche_context(explicit_tranche)
+    explicit_sequencing = (
+        sequencing_context(args.sequencing_table) if args.sequencing_table else None
+    )
+    if explicit_sequencing is not None:
+        online_sequencing = explicit_sequencing
+    elif args.tranche_table:
+        # An explicit --tranche-table is the offline fixture mode: the fixture stays hermetic
+        # and sequencing runs only when --sequencing-table names its record too.
+        online_sequencing = {}
+    else:
+        online_sequencing = online_sequencing_context(None)
     if args.contract_body is not None:
         try:
             with open(args.contract_body, encoding="utf-8") as handle:
@@ -5156,6 +5264,27 @@ def main() -> int:
                 if args.open_issues:
                     with open(args.open_issues, encoding="utf-8") as open_handle:
                         open_issues = json.load(open_handle)
+                labels = []
+                if args.labels:
+                    with open(args.labels, encoding="utf-8") as label_handle:
+                        raw_labels = label_handle.read()
+                    try:
+                        parsed_labels = json.loads(raw_labels)
+                    except json.JSONDecodeError:
+                        parsed_labels = raw_labels.splitlines()
+                    if not isinstance(parsed_labels, list):
+                        raise ValueError(
+                            "labels file must be a JSON array or one label per line"
+                        )
+                    labels = contract.normalize_labels(parsed_labels)
+                seq_kwargs = {}
+                sequencing_on = bool(args.labels or args.sequencing_table)
+                if sequencing_on:
+                    seq_kwargs = explicit_sequencing or {
+                        "sequencing_table": None,
+                        "sequencing_source": "--sequencing-table",
+                        "sequencing_error": "no sequencing table supplied to --contract-body",
+                    }
                 gaps = contract_gaps(
                     handle.read(),
                     require_invest=True,
@@ -5169,8 +5298,12 @@ def main() -> int:
                     tranche_table=tranche_kwargs.get("tranche_table"),
                     tranche_source=tranche_kwargs.get("tranche_source"),
                     tranche_error=tranche_kwargs.get("tranche_error"),
+                    labels=labels if sequencing_on else None,
+                    sequencing_table=seq_kwargs.get("sequencing_table"),
+                    sequencing_source=seq_kwargs.get("sequencing_source"),
+                    sequencing_error=seq_kwargs.get("sequencing_error"),
                 )
-        except (OSError, json.JSONDecodeError) as error:
+        except (OSError, json.JSONDecodeError, ValueError) as error:
             print(f"board: {error}", file=sys.stderr)
             return 2
         if args.json:
@@ -5188,14 +5321,24 @@ def main() -> int:
     if args.lane_count:
         return lane_count(args.repo)
     if args.branch_claim is not None:
-        return branch_claim(args.repo, args.branch_claim, tranche=online_tranche)
+        return branch_claim(
+            args.repo, args.branch_claim, tranche=online_tranche, sequencing=online_sequencing
+        )
     if args.not_ready:
-        return not_ready_queue(args.repo, args.json, tranche=online_tranche)
+        return not_ready_queue(
+            args.repo, args.json, tranche=online_tranche, sequencing=online_sequencing
+        )
     if args.dor_metrics:
-        return dor_metrics(args.repo, args.json, tranche=online_tranche)
+        return dor_metrics(
+            args.repo, args.json, tranche=online_tranche, sequencing=online_sequencing
+        )
     if args.claim_check is not None:
         return claim_check(
-            args.repo, args.claim_check, args.override_reason, tranche=online_tranche
+            args.repo,
+            args.claim_check,
+            args.override_reason,
+            tranche=online_tranche,
+            sequencing=online_sequencing,
         )
     if args.contract is not None:
         # The online contract check reads the rendered programme snapshot by default and fails
@@ -5206,9 +5349,12 @@ def main() -> int:
             args.apply,
             args.json,
             tranche=online_tranche,
+            sequencing=online_sequencing,
         )
     if args.dor is not None:
-        return check_dor(args.repo, args.dor, args.json, tranche=online_tranche)
+        return check_dor(
+            args.repo, args.dor, args.json, tranche=online_tranche, sequencing=online_sequencing
+        )
 
     try:
         # --snapshot alone also reports the governance rules (plan() sets governance when a

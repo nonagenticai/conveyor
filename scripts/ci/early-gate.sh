@@ -84,7 +84,7 @@ print("ok")
 PY
   }
   write_clean_fixtures() {
-    for fx in merge_proven commit_msg_signoff board lane_truth install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring gate_affected_fixes; do
+    for fx in merge_proven commit_msg_signoff board lane_truth install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring gate_affected_fixes sequencing_enforcement; do
       cat >"$tmp/scripts/ci/tests/$fx.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -632,6 +632,19 @@ fixture_runs() {
         'CLAUDE.md' \
         '.claude/skills/conveyor-refusals/*' \
         '.claude/hooks/tests/test-foreign-claim.py' ;;
+    sequencing_enforcement)
+      any_changed \
+        'scripts/ci/issue_contract.py' \
+        'scripts/ci/sequencing.py' \
+        'scripts/ci/board.py' \
+        'scripts/ci/pr_contract.py' \
+        'scripts/audit-programme-conformance.py' \
+        'governance/conformance.json' \
+        'governance/standards-coverage.json' \
+        '.github/workflows/ci-public.yml' \
+        'scripts/ci/early-gate.sh' \
+        'scripts/ci/tests/sequencing_enforcement.sh' \
+        'scripts/ci/tests/fixtures/sequencing/*' ;;
     principles)
       # check-principles.py scans docs/**, .claude/skills/**, crates/**, scripts/** and
       # seed/**, so any change under those trees can affect its verdict.
@@ -671,6 +684,7 @@ run_job() {
     14) job_py_fixture unfinished_push_range .claude/hooks/tests/test-unfinished-push-range.py ;;
     15) job_py_fixture foreign_claim .claude/hooks/tests/test-foreign-claim.py ;;
     16) job_fixture principles scripts/ci/tests/check-principles.sh ;;
+    17) job_fixture sequencing_enforcement scripts/ci/tests/sequencing_enforcement.sh ;;
   esac
 }
 
@@ -736,10 +750,11 @@ set_fixture_run 13 gate_affected_fixes
 set_fixture_run 14 unfinished_push_range
 set_fixture_run 15 foreign_claim
 set_fixture_run 16 principles
+set_fixture_run 17 sequencing_enforcement
 
 # Launch slowest first so the oldest-pid wait does not stall idle slots; output order is fixed
 # by the canonical index below, not by completion order.
-for idx in 8 14 4 11 15 16 7 9 10 5 6 12 13 0 1 2 3; do
+for idx in 8 14 4 11 15 16 7 9 10 5 6 12 13 17 0 1 2 3; do
   [ "${is_run[$idx]:-0}" = "1" ] || continue
   while [ "$active" -ge "$MAX_JOBS" ]; do
     wait_one
@@ -757,7 +772,7 @@ done
 # Print in canonical order: shell syntax, python syntax, workflow lint, workflow pin, fixtures.
 fail=0
 idx=0
-while [ "$idx" -le 16 ]; do
+while [ "$idx" -le 17 ]; do
   if [ -f "$TMP_WORK/rc.$idx" ]; then
     rc="$(cat "$TMP_WORK/rc.$idx")"
     if [ "$rc" != "0" ]; then
