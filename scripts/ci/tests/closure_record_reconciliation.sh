@@ -29,7 +29,7 @@
 # @verify=RECON.17 the snapshot-refresh residual is recorded resolved with its bundle and evidence pack
 # @verify=RECON.18 the superseding T14 closure review is published and read back: 16 published / 1 draft (`youtube`) toolkits, 438 rows / 324 zero-use, Open items None.
 # @verify=RECON.19 the T14 and T15 content-bound receipts pass `--check`; project:T14/T15 are PROVEN; a stale receipt and a non-PROVEN verdict are refused
-# @verify=RECON.20 the third snapshot refresh pin, bundle, claims, study figures, page §5, progress dossier, shortcut register and count/date pins agree; T1/T2/T16/T14/T15/T20 PROVEN and T12 UNPROVEN
+# @verify=RECON.20 the third snapshot refresh pin, bundle, claims, study figures, page §5, progress dossier, shortcut register and count/date pins agree; T1/T2/T6/T7/T10/T16/T14/T15/T20 PROVEN and T12 UNPROVEN
 #
 # Usage: bash scripts/ci/tests/closure_record_reconciliation.sh [RECON.1 .. RECON.20]
 set -uo pipefail
@@ -310,7 +310,7 @@ def check_recon7():
         assert rows[f"project:{k}"]["verdict"] == "PROVEN", f"project:{k}"
     t20 = rows["project:T20"]
     assert t20["verdict"] == "PROVEN" and "acceptance receipt green" in str(t20.get("reason") or ""), "project:T20"
-    for k in ("T1", "T2", "T20"):
+    for k in ("T1", "T2", "T10", "T20"):
         assert rows[f"project:{k}"]["verdict"] == "PROVEN", f"project:{k}"
         assert "acceptance receipt green" in str(rows[f"project:{k}"].get("reason") or ""), f"project:{k} reason"
     for k in ("T12",):
@@ -559,10 +559,10 @@ def check_recon14():
     assert (reg.get("metrics") or {}).get("documents") == len(outs), "shortcut register documents != claims outputs"
     for doc_id in live_review_docs():
         assert f"output:{doc_id}" in rows, f"2026-12-24 output {doc_id} is absent from the refreshed ledger"
-    for k in ("T1", "T2", "T6", "T7", "T13", "T14", "T15", "T16", "T20"):
+    for k in ("T1", "T2", "T6", "T7", "T10", "T13", "T14", "T15", "T16", "T20"):
         assert project_row(rows, k).get("verdict") == "PROVEN", f"project:{k} is not PROVEN on the refreshed snapshot"
         assert "acceptance receipt green" in str(project_row(rows, k).get("reason") or ""), f"project:{k} reason is not the green receipt"
-    for k in ("T10", "T12"):
+    for k in ("T12",):
         assert project_row(rows, k).get("verdict") == "UNPROVEN", f"project:{k} is not honestly UNPROVEN"
     for k in ("T6", "T7", "T13", "T14", "T16"):
         assert (ROOT / f"docs/evidence/rework/{k}.json").is_file(), f"receipt {k}.json absent"
@@ -599,10 +599,10 @@ def refreshed_ledger_problems(rows, figures):
             problems.append(f"2026-12-24 output {doc_id} absent from the ledger")
         elif row.get("verdict") != "UNPROVEN" or row.get("remediation_issue") != "#2997":
             problems.append(f"output:{doc_id} is {row.get('verdict')} owned by {row.get('remediation_issue')}")
-    for k in ("T1", "T2", "T6", "T7", "T13", "T14", "T15", "T16", "T20"):
+    for k in ("T1", "T2", "T6", "T7", "T10", "T13", "T14", "T15", "T16", "T20"):
         if project_row(rows, k).get("verdict") != "PROVEN":
             problems.append(f"project:{k} is not PROVEN")
-    for k in ("T10", "T12"):
+    for k in ("T12",):
         if project_row(rows, k).get("verdict") != "UNPROVEN":
             problems.append(f"project:{k} is not honestly UNPROVEN")
     return problems
@@ -1138,12 +1138,12 @@ def second_refresh_problems(rows, figures, reg, page, progress, claims27, prog_t
             "nor the refresh pack records the superseding T14 review"
         )
     problems.extend(study_record_problems(figures, reg, page, progress, claims27, prog_test))
-    for k in ("T1", "T2", "T16", "T14", "T15", "T20"):
+    for k in ("T1", "T2", "T6", "T7", "T10", "T16", "T14", "T15", "T20"):
         if project_row(rows, k).get("verdict") != "PROVEN":
             problems.append(
                 f"project:{k} is {project_row(rows, k).get('verdict')!r}, not PROVEN"
             )
-    for k in ("T10", "T12"):
+    for k in ("T12",):
         if project_row(rows, k).get("verdict") != "UNPROVEN":
             problems.append(
                 f"project:{k} is {project_row(rows, k).get('verdict')!r}, not honestly UNPROVEN"
@@ -1192,6 +1192,15 @@ def check_recon20():
         T14_JEVERATION_REVIEW_DOC, pack_record,
     )
     assert problems == [], f"third snapshot refresh: {problems}"
+
+    mapping = text("scripts/model-artefacts.py")
+    assert '"value_stream_stages": "archimate"' in mapping, (
+        "model-artefacts.py lacks the value_stream_stages -> archimate mapping"
+    )
+    refresh_readme = text(f"{REFRESH_EVIDENCE}/README.md")
+    assert "163 typed rows satisfied" in refresh_readme and "0 unclassified" in refresh_readme, (
+        "snapshot-refresh README lacks the 163-row / 0-unclassified coverage claim"
+    )
     bundle_manifest_path = ROOT / REFRESH_EVIDENCE / "bundle-manifest.json"
     if bundle_manifest_path.is_file():
         got = hashlib.sha256(bundle_manifest_path.read_bytes()).hexdigest()

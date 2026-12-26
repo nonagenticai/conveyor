@@ -2550,9 +2550,9 @@ class ProjectProbe(unittest.TestCase):
             self.assertEqual(after[row_id]["verdict"], row["verdict"], row_id)
             self.assertEqual(after[row_id].get("reason"), row.get("reason"), row_id)
             self.assertEqual(after[row_id].get("evidence"), row.get("evidence"), row_id)
-        for key in ("T1", "T2", "T6", "T7", "T13", "T14", "T15", "T16", "T20"):
+        for key in ("T1", "T2", "T6", "T7", "T10", "T13", "T14", "T15", "T16", "T20"):
             self.assertEqual(after[f"project:{key}"]["verdict"], "PROVEN", key)
-        for key in ("T10", "T12"):
+        for key in ("T12",):
             self.assertEqual(after[f"project:{key}"]["verdict"], "UNPROVEN", key)
 
     # @verify=ciflow.registry.1

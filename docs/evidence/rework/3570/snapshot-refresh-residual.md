@@ -113,9 +113,15 @@ Resolved by issue #3802 on 2026-12-26: the staged design-pack-data bundle `d0281
 generated_at 2026-12-25T18:25:06.822182+00:00, git_sha 3d38a377cf71c0afb8c06846e83e67f083e7143f, migration 328
 `research output guard publication fix`, 2227 published outputs,
 83 projects) was installed and the derived records regenerated — claims ledger, closure carrier ledger,
-project receipts T6/T7/T12/T13/T14/T15/T16/T20, shortcut register, PROGRAMME-PROGRESS.md,
+project receipts T6/T7/T10/T12/T13/T14/T15/T16/T20, shortcut register, PROGRAMME-PROGRESS.md,
 study-snapshot-2026-12-26, study page §5/§7/§8, T13 output-provenance, claims27/study/reconciliation
-pins and the snapshot pin (`issue: #3802`). `project:T1`, `project:T2` and `project:T20` are PROVEN
-on green receipts; `project:T12` stays honestly UNPROVEN on `acceptance-open`. The refresh evidence
+pins and the snapshot pin (`issue: #3802`). `project:T1`, `project:T2`, `project:T6`, `project:T7`,
+`project:T10`, `project:T13`, `project:T14`, `project:T15`, `project:T16` and `project:T20` are
+PROVEN on green receipts; `project:T12` stays honestly UNPROVEN on `acceptance-open` (claims ledger:
+3,937 rows — 3,253 PROVEN, 681 UNPROVEN, 2 HONEST-EMPTY, 1 MISSING). The refresh evidence
 pack is `docs/evidence/rework/3802/snapshot-refresh/`. The ARCH coverage rows added by the same
-bundle remain with the architecture-buildout lane (peer PR #3780).
+bundle (31 rows for ARCH-BIZ/ARCH-DATA/ARCH-PRELIM/ARCH-PRINCIPLES, 15 diagram, 12 catalog,
+4 matrix) are carried in this refresh byte-identical to peer PR #3780, with the one-line
+`value_stream_stages` → `archimate` mapping in `scripts/model-artefacts.py`;
+`--coverage --complete` reports 163 typed rows satisfied and 0 unclassified and
+`--coverage --check` reports 163 typed / 148 backed.

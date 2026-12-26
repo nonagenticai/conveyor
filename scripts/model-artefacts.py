@@ -107,6 +107,7 @@ NOTATION_BY_KEY = {
     "business_capability_map": "archimate",
     "business_footprint": "archimate",
     "functional_decomposition": "archimate",
+    "value_stream_stages": "archimate",
     "conceptual_data": "archimate",
     "logical_data": "archimate",
     "data_dissemination": "archimate",
