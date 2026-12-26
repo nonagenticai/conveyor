@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Closure record reconciliation — issues #3479, #3570, #3590, #3610 and the 2026-12-25 snapshot refresh.
+# Closure record reconciliation — issues #3479, #3570, #3590, #3610 and the 2026-12-26 snapshot refresh.
 #
 # Offline verifier for the 2026-12-23 (#3479), 2026-12-24 (#3570) and superseding snapshot
 # refresh (#3590, #3610) reconciliation of the SPEC_V2 wave-2 closure records: the published
@@ -520,10 +520,10 @@ def output_count_problems(rows, figures):
     return problems
 
 
-STUDY_DIR_2026_12_26 = "docs/evidence/study-snapshot-2026-12-26"  # the 2026-12-25 snapshot refresh measure
-REFRESH_EVIDENCE = "docs/evidence/rework/3802/snapshot-refresh"
+STUDY_DIR_2026_12_26 = "docs/evidence/study-snapshot-2026-12-26"  # the 2026-12-26 snapshot refresh measure
+REFRESH_EVIDENCE = "docs/evidence/rework/3817/snapshot-refresh"
 REFRESH_PIN = "docs/evidence/design-pack-snapshot-pin.json"
-PRIOR_REFRESH_OUTPUTS = 2220  # the #3610 bundle's outputs; the 2026-12-25 refresh moves past it
+PRIOR_REFRESH_OUTPUTS = 2227  # the 2026-12-25 (#3802) bundle's outputs; the 2026-12-26 refresh moves past it
 
 
 def newest_study_dir():
@@ -1059,7 +1059,7 @@ def check_recon19():
 def second_refresh_problems(rows, figures, reg, page, progress, claims27, prog_test,
                             pin, pack_manifest, installed_manifest, bundle,
                             t14_review_doc, pack_record):
-    """The third snapshot refresh predicate (2026-12-25 bundle d0281e071a0f): bundle identity, count
+    """The fourth snapshot refresh predicate (2026-12-26 live bundle 1319c93878): bundle identity, count
     agreement, the superseding T14 review, the study/progress/register/page pins and the
     project verdicts. Pure over its inputs."""
     problems = []
@@ -1083,8 +1083,8 @@ def second_refresh_problems(rows, figures, reg, page, progress, claims27, prog_t
         problems.append(
             f"snapshot pin bundle_commit {pin.get('bundle_commit')!r} != bundle.txt {bundle!r}"
         )
-    if pin.get("issue") not in (None, "#3802"):
-        problems.append(f"snapshot pin issue {pin.get('issue')!r} is not #3802")
+    if pin.get("issue") not in (None, "#3817"):
+        problems.append(f"snapshot pin issue {pin.get('issue')!r} is not #3817")
     if pack_manifest.get("bundle_commit") != bundle:
         problems.append(
             f"refresh manifest bundle_commit {pack_manifest.get('bundle_commit')!r} "
@@ -1152,7 +1152,7 @@ def second_refresh_problems(rows, figures, reg, page, progress, claims27, prog_t
 
 
 def check_recon20():
-    """The third snapshot refresh (2026-12-25 bundle d0281e071a0f): the new bundle is pinned and installed, the
+    """The fourth snapshot refresh (2026-12-26 live bundle 1319c93878): the new bundle is pinned and installed, the
     claims/study/register counts agree, the snapshot carries the superseding T14 review,
     and the study figures, page §5, dossier and count/date pins agree."""
     for name in ("README.md", "bundle.txt", "manifest.json"):
