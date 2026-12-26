@@ -1,0 +1,1740 @@
+#!/usr/bin/env python3
+"""Work-package PR lineage (ADR 0043) — the pure resolver and contract over the target model.
+
+WHY THIS FILE EXISTS
+--------------------
+The 2026-12-26 owner direction records the delivery lineage as programme -> tranche -> project
+(GitHub Project) -> work package (PR) -> task (issue/commit). The existing gates are issue-first:
+`board.py --contract` / `block-unready-claim.py` bind claims to `issue/<n>-*` branches,
+`pr_contract.py` compares one PR body with one issue body, `wbs.update` accepts any non-empty
+evidence, and no GitHub Project object exists. This module makes the target rules executable and
+offline-testable without editing the files the in-flight R2 sequencing unit (#3788) owns.
+
+PURE BY CONSTRUCTION: no network, git, clock or filesystem access outside the CLI loader.
+`scripts/ci/tests/work_package_lineage.sh` is the matrix; `scripts/ci/issue_contract.py` supplies
+the story, INVEST, DoD and verify-route rules so the two contracts cannot drift.
+
+THE RULES
+---------
+- One PR per WBS `work_package` node: a second PR naming the same `wp:<uuid>` is refused
+  `duplicate_work_package_pr`; a task issue (label `task`) with its own branch/PR is refused
+  `task_pr_forbidden` / `task_branch_forbidden`.
+- Branch `wp/<project-key>-<wp8>-<slug>` (wp8 = first 8 hex of the node id); a legacy
+  `issue/<n>-<slug>` resolves only through an anchor issue carrying `wp:<uuid>`.
+- The PR body carries the four delivery artefacts (story, Gherkin with unique `@verify` ids,
+  INVEST DoR, per-scenario DoD with filled evidence and the declared `Verify:` command).
+- Sequencing: with exactly one active tranche (`authorised` | `in_review`) the work package's
+  project must be in that tranche, listed in the project's accepted frozen scope baseline, and
+  every typed `needs` prerequisite work package must be `accepted`; zero or several active
+  tranches leave the gate not in force (same rule as R2, #3788).
+- Acceptance (`work_package_acceptance/v1`) requires a merged work-package PR, its merge SHA and
+  a passing receipt for every `@verify` scenario at that merge SHA.
+- Project board: one GitHub Project projection per conveyor project — its work packages, delivery
+  PRs, anchor and nested task issues only.
+- Forward-only: a PR created before `EFFECTIVE_SINCE` (2026-12-27) or flagged `legacy` is
+  reported `status: legacy` with no target-model gap.
+
+CLI:
+    work_package_lineage.py --record PATH --pr FILE [--issues FILE] [--prs FILE]
+        [--branches FILE] [--receipts FILE] [--head-sha SHA] [--legacy] [--json]
+    work_package_lineage.py --record PATH --acceptance FILE [--prs FILE] [--receipts FILE] [--json]
+    work_package_lineage.py --record PATH --board PROJECT_KEY [--issues FILE] [--prs FILE] [--json]
+    work_package_lineage.py --self-test
+Exit codes: 0 ready/accepted/board, 1 gaps, 2 unreadable input or usage error.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import issue_contract as contract  # noqa: E402  (single source of the BDD parsers)
+
+SCHEMA = "work-package-lineage/v1"
+BOARD_SCHEMA = "work-package-board/v1"
+ACCEPTANCE_SCHEMA = "work-package-acceptance/v1"
+EFFECTIVE_SINCE = "2026-12-27"
+WP_LABEL_PREFIX = "wp:"
+PROJECT_LABEL_PREFIX = "project:"
+ACTIVE_TRANCHE_STATES = frozenset({"authorised", "in_review"})
+PASS_RESULTS = frozenset({"pass", "passed", "success", "ok"})
+BOARD_FIELDS = (
+    "Project",
+    "Tranche",
+    "Work package",
+    "State",
+    "Delivery PR",
+    "Merge SHA",
+    "Scenarios",
+    "Tasks",
+)
+
+WP_BRANCH_RE = re.compile(
+    r"^wp/(?P<project>[A-Za-z0-9][A-Za-z0-9._-]*)-(?P<wp8>[0-9a-f]{8})-(?P<slug>[a-z0-9][a-z0-9-]*)$"
+)
+LEGACY_BRANCH_RE = re.compile(r"^issue/(?P<issue>\d+)-(?P<slug>.+)$")
+UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+UUID_IN_RE = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+CLOSES_RE = re.compile(r"(?i)\b(?:closes|fixes|resolves)\s*:?\s*#(\d+)\b")
+HEADING_RE = re.compile(r"^(#{2,3})\s+(.*?)\s*$")
+TABLE_ROW_RE = re.compile(r"^\s*\|(.+)\|\s*$")
+
+
+@dataclass(frozen=True)
+class Gap:
+    """One named refusal or gap: a stable code and a human sentence."""
+
+    code: str
+    message: str
+
+    def as_dict(self) -> dict[str, str]:
+        return {"code": self.code, "message": self.message}
+
+
+def _gap_dicts(gaps: list[Gap]) -> list[dict[str, str]]:
+    return [gap.as_dict() for gap in gaps]
+
+
+def _dedupe(gaps: list[Gap]) -> list[Gap]:
+    seen: set[tuple[str, str]] = set()
+    out: list[Gap] = []
+    for gap in gaps:
+        key = (gap.code, gap.message)
+        if key not in seen:
+            seen.add(key)
+            out.append(gap)
+    return out
+
+
+def _labels(item: Any) -> list[str]:
+    names: list[str] = []
+    for label in (item or {}).get("labels", []) if isinstance(item, dict) else []:
+        if isinstance(label, str):
+            name = label.strip()
+        elif isinstance(label, dict) and isinstance(label.get("name"), str):
+            name = label["name"].strip()
+        else:
+            continue
+        if name and name not in names:
+            names.append(name)
+    return names
+
+
+def _wp_ids_from_labels(labels: list[str]) -> list[str]:
+    ids: list[str] = []
+    for name in labels:
+        if not name.startswith(WP_LABEL_PREFIX):
+            continue
+        value = name[len(WP_LABEL_PREFIX) :].strip()
+        if value and value not in ids:
+            ids.append(value)
+    return ids
+
+
+def _string(value: Any) -> str:
+    return value if isinstance(value, str) else ("" if value is None else str(value))
+
+
+def _int_value(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str):
+        text = value.strip().strip("`").strip()
+        if re.fullmatch(r"-?\d+", text):
+            return int(text)
+    return None
+
+
+def _uuid_in(raw: str | None) -> str | None:
+    if raw is None:
+        return None
+    match = UUID_IN_RE.search(str(raw))
+    if match:
+        return match.group(0)
+    text = str(raw).strip().strip("`* ").strip()
+    if text.startswith(WP_LABEL_PREFIX):
+        text = text[len(WP_LABEL_PREFIX) :].strip()
+    return text if UUID_RE.match(text) else None
+
+
+def parse_branch(ref: str) -> dict[str, Any] | None:
+    """Parse a work-package or legacy unit branch ref; None for any other shape."""
+    text = (ref or "").strip()
+    match = WP_BRANCH_RE.match(text)
+    if match:
+        return {
+            "kind": "wp",
+            "project_key": match.group("project"),
+            "wp8": match.group("wp8"),
+            "slug": match.group("slug"),
+        }
+    match = LEGACY_BRANCH_RE.match(text)
+    if match:
+        return {"kind": "legacy_issue", "issue": int(match.group("issue")), "slug": match.group("slug")}
+    return None
+
+
+def programme_rows(body: str) -> dict[str, str]:
+    """The `## Programme` table rows of a PR or issue body, keyed lowercase."""
+    rows: dict[str, str] = {}
+    in_section = False
+    level = 0
+    for line in (body or "").splitlines():
+        heading = HEADING_RE.match(line)
+        if heading:
+            hashes = len(heading.group(1))
+            title = heading.group(2).strip().lower().rstrip("#").strip()
+            if in_section and hashes <= level:
+                in_section = False
+            if not in_section and title == "programme":
+                in_section = True
+                level = hashes
+            continue
+        if not in_section:
+            continue
+        match = TABLE_ROW_RE.match(line)
+        if not match:
+            continue
+        cells = [cell.strip() for cell in match.group(1).split("|")]
+        if len(cells) != 2:
+            continue
+        key = cells[0].strip("*` ").strip()
+        value = cells[1].strip()
+        if not key or key.lower() == "field" or set(key) <= set("-: "):
+            continue
+        rows[key.lower()] = value
+    return rows
+
+
+def _row_value(rows: dict[str, str], *names: str) -> str | None:
+    for name in names:
+        if name.lower() in rows:
+            return rows[name.lower()]
+    return None
+
+
+def _parse_tranche(value: str | None) -> int | None:
+    text = _string(value).strip().strip("`").strip()
+    if not text:
+        return None
+    if text.lower().startswith(("none", "pending", "n/a", "—", "-", "–")):
+        return None
+    text = re.sub(r"#\s*\d+", "", text)
+    match = re.search(r"(?i)\b(?:t|tranche)?\s*([0-9]+)\b", text)
+    return int(match.group(1)) if match else None
+
+
+def _milestone_tranche(milestone: Any) -> int | None:
+    if isinstance(milestone, dict):
+        name = _string(milestone.get("title") or milestone.get("name") or milestone.get("number"))
+    else:
+        name = _string(milestone)
+    if not name.strip():
+        return None
+    match = re.match(r"(?i)^T\s*(\d+)\b", name.strip())
+    if match:
+        return int(match.group(1))
+    return _int_value(name)
+
+
+def _find_issue(issues: Any, number: int) -> dict[str, Any] | None:
+    for issue in issues or []:
+        if isinstance(issue, dict) and _int_value(issue.get("number")) == number:
+            return issue
+    return None
+
+
+def normalize_record(record: Any) -> dict[str, Any]:
+    """Normalise the programme record (combined fixture or msp + programme documents)."""
+    if not isinstance(record, dict):
+        raise ValueError("record must be a JSON object")
+    msp = record.get("msp") if isinstance(record.get("msp"), dict) else {}
+    programme = record.get("programme") if isinstance(record.get("programme"), dict) else {}
+
+    def pick(key: str) -> list:
+        value = record.get(key)
+        if value is None:
+            value = msp.get(key)
+        if value is None and key == "projects":
+            value = programme.get("projects")
+        return [row for row in value or [] if isinstance(row, dict)] if isinstance(value, list) else []
+
+    return {
+        "tranches": pick("tranches"),
+        "projects": pick("projects"),
+        "wbs_nodes": pick("wbs_nodes"),
+        "project_baselines": pick("project_baselines"),
+        "wbs_dependencies": pick("wbs_dependencies"),
+    }
+
+
+def load_record_source(source: str | Path) -> dict[str, Any]:
+    """Read the record from a snapshot directory (msp.json + programme.json) or one JSON file."""
+    path = Path(source).expanduser()
+    if path.is_dir():
+        msp_path = path / "msp.json"
+        programme_path = path / "programme.json"
+        if not msp_path.is_file():
+            raise ValueError(f"{msp_path}: no msp.json in the record directory")
+        data: dict[str, Any] = {"msp": json.loads(msp_path.read_text(encoding="utf-8"))}
+        if programme_path.is_file():
+            data["programme"] = json.loads(programme_path.read_text(encoding="utf-8"))
+        return normalize_record(data)
+    return normalize_record(json.loads(path.read_text(encoding="utf-8")))
+
+
+def _nodes_by_id(record: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    return {
+        str(node.get("id")): node
+        for node in record["wbs_nodes"]
+        if isinstance(node, dict) and node.get("id") is not None
+    }
+
+
+def _projects_by_id(record: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    return {
+        str(project.get("id")): project
+        for project in record["projects"]
+        if isinstance(project, dict) and project.get("id") is not None
+    }
+
+
+def _tranche_number_by_id(record: dict[str, Any]) -> dict[str, int]:
+    numbers: dict[str, int] = {}
+    for row in record["tranches"]:
+        if not isinstance(row, dict) or row.get("id") is None:
+            continue
+        number = _int_value(row.get("number"))
+        if number is not None:
+            numbers[str(row.get("id"))] = number
+    return numbers
+
+
+def project_tranche_number(record: dict[str, Any], project: dict[str, Any]) -> int | None:
+    meta = project.get("meta") if isinstance(project.get("meta"), dict) else {}
+    number = _int_value(meta.get("tranche"))
+    if number is None:
+        number = _int_value(project.get("tranche_number"))
+    if number is None:
+        number = _int_value(project.get("tranche"))
+    if number is None and project.get("tranche_id") is not None:
+        number = _tranche_number_by_id(record).get(str(project.get("tranche_id")))
+    return number
+
+
+def active_tranche(record: dict[str, Any]) -> tuple[int | None, str]:
+    """The unique active tranche number (state authorised|in_review), or (None, reason)."""
+    active: list[int] = []
+    for row in record["tranches"]:
+        state = _string(row.get("state")).strip().lower()
+        if state not in ACTIVE_TRANCHE_STATES:
+            continue
+        number = _int_value(row.get("number"))
+        if number is not None and number not in active:
+            active.append(number)
+    active.sort()
+    if len(active) == 1:
+        return active[0], ""
+    if not active:
+        return None, "no tranche is in state authorised|in_review"
+    listed = ", ".join(str(number) for number in active)
+    return None, f"{len(active)} tranches are authorised ({listed}); expected exactly one active tranche"
+
+
+def sequencing_state(record: dict[str, Any]) -> dict[str, Any]:
+    active, reason = active_tranche(record)
+    return {"in_force": active is not None, "active_tranche": active, "reason": reason}
+
+
+def wp_needs_edges(record: dict[str, Any]) -> dict[str, list[str]]:
+    """Typed `needs` prerequisite edges between work packages: dependent -> prerequisites."""
+    edges: dict[str, list[str]] = {}
+
+    def add(dependent: Any, prerequisite: Any) -> None:
+        if dependent is None or prerequisite is None:
+            return
+        source = str(dependent)
+        target = str(prerequisite)
+        if not source or not target or source == target:
+            return
+        bucket = edges.setdefault(source, [])
+        if target not in bucket:
+            bucket.append(target)
+
+    for edge in record["wbs_dependencies"]:
+        if not isinstance(edge, dict):
+            continue
+        kind = _string(edge.get("kind") or "needs").strip().lower()
+        if kind != "needs":
+            continue
+        add(
+            edge.get("from") or edge.get("source") or edge.get("node") or edge.get("dependent"),
+            edge.get("to") or edge.get("target") or edge.get("prerequisite") or edge.get("needs"),
+        )
+    for node in record["wbs_nodes"]:
+        if not isinstance(node, dict) or node.get("id") is None:
+            continue
+        meta = node.get("meta") if isinstance(node.get("meta"), dict) else {}
+        for container in (node, meta):
+            for field in ("needs", "depends_on"):
+                items = container.get(field)
+                if not isinstance(items, list):
+                    continue
+                for item in items:
+                    if isinstance(item, str):
+                        kind = field if field == "needs" else None
+                        target = item
+                    elif isinstance(item, dict):
+                        kind = _string(item.get("kind") or field or "").strip().lower()
+                        target = (
+                            item.get("to")
+                            or item.get("project")
+                            or item.get("prerequisite")
+                            or item.get("id")
+                        )
+                    else:
+                        continue
+                    if kind == "needs":
+                        add(node.get("id"), target)
+    return edges
+
+
+def accepted_scope_baseline(record: dict[str, Any], project_id: Any) -> dict[str, Any] | None:
+    """The project's latest accepted scope baseline: kind scope, approved, frozen, distinct taker."""
+    candidates: list[dict[str, Any]] = []
+    for row in record["project_baselines"]:
+        if not isinstance(row, dict):
+            continue
+        if str(row.get("project_id")) != str(project_id):
+            continue
+        if _string(row.get("kind")).strip().lower() != "scope":
+            continue
+        approved = row.get("approved_by")
+        if not (isinstance(approved, str) and approved.strip()):
+            continue
+        taken_by = row.get("taken_by")
+        if isinstance(taken_by, str) and taken_by.strip() and approved.strip() == taken_by.strip():
+            continue
+        snapshot = row.get("snapshot")
+        if not isinstance(snapshot, dict) or snapshot.get("frozen") is not True:
+            continue
+        candidates.append(row)
+    if not candidates:
+        return None
+    return max(
+        candidates,
+        key=lambda row: (
+            str(row.get("taken_at") or row.get("created_at") or ""),
+            str(row.get("id") or ""),
+        ),
+    )
+
+
+def baseline_wbs_ids(baseline: dict[str, Any] | None) -> set[str]:
+    snapshot = baseline.get("snapshot") if isinstance(baseline, dict) else None
+    rows = snapshot.get("wbs") if isinstance(snapshot, dict) else None
+    ids: set[str] = set()
+    for row in rows or []:
+        if isinstance(row, dict):
+            value = row.get("id") or row.get("wbs_id") or row.get("node_id")
+            if value is not None:
+                ids.add(str(value))
+        elif isinstance(row, str):
+            ids.add(row)
+    return ids
+
+
+def _extract_wp_identity(pr: dict[str, Any]) -> tuple[str | None, list[Gap]]:
+    """The PR's work-package UUID from its `wp:` label and/or Programme table row."""
+    gaps: list[Gap] = []
+    label_ids = _wp_ids_from_labels(_labels(pr))
+    body_raw = _row_value(programme_rows(pr.get("body") or ""), "work package", "work_package", "wp")
+    body_id: str | None = None
+    if body_raw is not None:
+        body_id = _uuid_in(body_raw)
+        if body_id is None:
+            gaps.append(
+                Gap(
+                    "malformed_work_package",
+                    f"the Programme `Work package` row {body_raw!r} names no work-package UUID",
+                )
+            )
+    if len(label_ids) > 1:
+        gaps.append(
+            Gap(
+                "multiple_work_packages",
+                f"the PR carries more than one wp:<uuid> label: {', '.join(label_ids)}",
+            )
+        )
+    if label_ids and body_id and label_ids[0] != body_id:
+        gaps.append(
+            Gap(
+                "work_package_conflict",
+                f"the PR label wp:{label_ids[0]} disagrees with the Programme Work package row {body_id}",
+            )
+        )
+    wp_id: str | None = None
+    if label_ids:
+        wp_id = label_ids[0]
+    elif body_id:
+        wp_id = body_id
+    if wp_id is None and not gaps:
+        gaps.append(
+            Gap(
+                "no_work_package_identity",
+                "no `wp:<uuid>` label or Programme `Work package` row names the work package",
+            )
+        )
+    return wp_id, gaps
+
+
+def resolve_work_package(
+    record: dict[str, Any], pr: dict[str, Any], issues: Any = ()
+) -> dict[str, Any]:
+    """Resolve a work-package PR to its WBS node, project, tranche and branch identity."""
+    gaps: list[Gap] = []
+    body = pr.get("body") or ""
+    labels = _labels(pr)
+    rows = programme_rows(body)
+    nodes = _nodes_by_id(record)
+    projects = _projects_by_id(record)
+    projects_by_key = {
+        str(project.get("key") or project.get("id")): project for project in projects.values()
+    }
+    wp_id, identity_gaps = _extract_wp_identity(pr)
+    gaps.extend(identity_gaps)
+
+    branch = parse_branch(_string(pr.get("head_ref") or pr.get("head")))
+    anchor_issue: dict[str, Any] | None = None
+    if branch is None:
+        gaps.append(
+            Gap(
+                "branch_shape",
+                f"branch {pr.get('head_ref')!r} is neither wp/<project-key>-<wp8>-<slug> "
+                "nor issue/<n>-<slug>",
+            )
+        )
+    elif branch["kind"] == "wp" and wp_id and not wp_id.lower().startswith(branch["wp8"].lower()):
+        gaps.append(
+            Gap(
+                "branch_identity_mismatch",
+                f"branch {pr.get('head_ref')} carries wp8 {branch['wp8']} but the work package "
+                f"id is {wp_id}",
+            )
+        )
+    elif branch["kind"] == "legacy_issue":
+        anchor_issue = _find_issue(issues, branch["issue"])
+        if anchor_issue is None:
+            gaps.append(
+                Gap(
+                    "legacy_branch_without_anchor",
+                    f"legacy branch {pr.get('head_ref')} names issue #{branch['issue']} which is "
+                    "not among the supplied issues",
+                )
+            )
+        else:
+            anchor_labels = _labels(anchor_issue)
+            anchor_wps = _wp_ids_from_labels(anchor_labels)
+            if "task" in anchor_labels:
+                gaps.append(
+                    Gap(
+                        "task_pr_forbidden",
+                        f"issue #{branch['issue']} is a task; it may not own a PR/branch — commit "
+                        f"it on the work-package PR for {wp_id or 'its work package'}",
+                    )
+                )
+            if wp_id and wp_id not in anchor_wps:
+                gaps.append(
+                    Gap(
+                        "legacy_branch_without_anchor",
+                        f"anchor issue #{branch['issue']} carries no wp:{wp_id} label",
+                    )
+                )
+            elif not wp_id and anchor_wps:
+                wp_id = anchor_wps[0]
+
+    node: dict[str, Any] | None = None
+    project: dict[str, Any] | None = None
+    project_key = ""
+    tranche_number: int | None = None
+    if wp_id:
+        # A legacy branch resolved through its anchor issue supplies the work-package identity.
+        gaps = [gap for gap in gaps if gap.code != "no_work_package_identity"]
+        node = nodes.get(wp_id)
+        if node is None:
+            gaps.append(
+                Gap("unknown_work_package", f"work package {wp_id} is not a WBS node in the record")
+            )
+        else:
+            kind = _string(node.get("kind")).strip().lower()
+            if kind != "work_package":
+                gaps.append(
+                    Gap(
+                        "not_work_package",
+                        f"WBS node {wp_id} is kind {kind or 'unknown'}, not work_package",
+                    )
+                )
+                node = None
+        if node is not None:
+            project = projects.get(str(node.get("project_id")))
+            if project is None:
+                gaps.append(
+                    Gap(
+                        "unknown_project",
+                        f"work package {wp_id} belongs to project {node.get('project_id')!r}, "
+                        "which is not in the record",
+                    )
+                )
+            else:
+                project_key = _string(project.get("key") or project.get("id"))
+                tranche_number = project_tranche_number(record, project)
+
+    label_projects: list[str] = []
+    for label in labels:
+        if label.startswith(PROJECT_LABEL_PREFIX):
+            label_projects.append(label[len(PROJECT_LABEL_PREFIX) :])
+        elif label in projects_by_key:
+            label_projects.append(label)
+    label_projects = list(dict.fromkeys(label_projects))
+    if len(label_projects) > 1:
+        gaps.append(
+            Gap("multiple_projects", f"more than one project-key label: {', '.join(label_projects)}")
+        )
+    body_project = _row_value(rows, "project")
+    named_projects = [
+        str(value).strip().strip("`").strip()
+        for value in ([body_project] if body_project else []) + label_projects
+        if value
+    ]
+    if project is not None:
+        for named in named_projects:
+            if named not in (project_key, str(project.get("id"))):
+                gaps.append(
+                    Gap(
+                        "project_mismatch",
+                        f"the PR names project {named!r} but work package {wp_id} belongs to "
+                        f"project {project_key}",
+                    )
+                )
+                break
+        if branch and branch["kind"] == "wp" and branch["project_key"] != project_key:
+            gaps.append(
+                Gap(
+                    "branch_identity_mismatch",
+                    f"branch {pr.get('head_ref')} names project {branch['project_key']} but work "
+                    f"package {wp_id} belongs to {project_key}",
+                )
+            )
+
+    tranche_raw = _row_value(rows, "tranche")
+    named_tranche = _parse_tranche(tranche_raw) if tranche_raw is not None else None
+    if named_tranche is not None and tranche_number is not None and named_tranche != tranche_number:
+        gaps.append(
+            Gap(
+                "tranche_mismatch",
+                f"Programme Tranche says {named_tranche} but work package {wp_id} is in project "
+                f"{project_key} tranche {tranche_number}",
+            )
+        )
+    milestone_tranche = _milestone_tranche(pr.get("milestone"))
+    if (
+        milestone_tranche is not None
+        and tranche_number is not None
+        and milestone_tranche != tranche_number
+    ):
+        gaps.append(
+            Gap(
+                "tranche_mismatch",
+                f"milestone {pr.get('milestone')!r} does not match project {project_key} "
+                f"tranche {tranche_number}",
+            )
+        )
+
+    return {
+        "wp_id": wp_id,
+        "node": node,
+        "project": project,
+        "project_key": project_key,
+        "tranche_number": tranche_number,
+        "branch": branch,
+        "anchor_issue": anchor_issue,
+        "gaps": gaps,
+    }
+
+
+def scenario_section(body: str) -> str | None:
+    """The Gherkin section of a work-package PR (`Acceptance criteria` or the issue heading)."""
+    for name in ("Acceptance criteria", "Parts and acceptance criteria"):
+        lines = contract.section_lines(body, name, suffix=True)
+        if lines is not None:
+            return "\n".join(lines)
+    return None
+
+
+def scenario_specs(body: str) -> list[dict[str, Any]]:
+    """The PR's Gherkin scenarios: id (nearest @verify above), name, Given/When/Then presence."""
+    section = scenario_section(body)
+    if section is None:
+        return []
+    scenarios = list(contract.SCENARIO_RE.finditer(section))
+    tags = list(contract.VERIFY_TAG_RE.finditer(section))
+    specs: list[dict[str, Any]] = []
+    for index, match in enumerate(scenarios):
+        end = scenarios[index + 1].start() if index + 1 < len(scenarios) else len(section)
+        key = ""
+        for tag in tags:
+            if tag.start() > match.start():
+                break
+            key = tag.group(1)
+        segment = section[match.end() : end]
+        steps = {
+            keyword: bool(
+                re.search(rf"^\s*{keyword}\b", segment, re.IGNORECASE | re.MULTILINE)
+            )
+            for keyword in ("Given", "When", "Then")
+        }
+        specs.append({"id": key, "name": match.group(1).strip(), "steps": steps})
+    return specs
+
+
+def scenario_cell_id(cell: str) -> str:
+    """The @verify id a DoD scenario cell names (`@verify=X`, a backticked id, or bare X)."""
+    match = contract.VERIFY_TAG_RE.search(cell or "")
+    if match:
+        return match.group(1)
+    return _string(cell).strip().strip("`* ").split()[0] if _string(cell).strip() else ""
+
+
+def _normalise_command(command: str) -> str:
+    return " ".join(command.replace("`", "").replace("*", "").split())
+
+
+def dod_table(body: str) -> tuple[list[str], list[dict[str, Any]]] | None:
+    """The Definition-of-done table: (header, rows), or None when the section is absent."""
+    lines = contract.section_lines(body, "Definition of done", suffix=True)
+    if lines is None:
+        return None
+    header: list[str] = []
+    rows: list[dict[str, Any]] = []
+    in_table = False
+    for line in lines:
+        stripped = line.strip()
+        if not stripped.startswith("|"):
+            in_table = False
+            continue
+        cells = [cell.strip() for cell in stripped.strip("|").split("|")]
+        if cells and all(re.fullmatch(r":?-{3,}:?", cell) for cell in cells):
+            continue
+        if not in_table:
+            header = cells
+            in_table = True
+            continue
+        evidence_index = next(
+            (i for i, cell in enumerate(header) if "evidence" in cell.lower()), 1
+        )
+        verify_index = next(
+            (i for i, cell in enumerate(header) if "verify" in cell.lower()), None
+        )
+        evidence = cells[evidence_index] if evidence_index < len(cells) else ""
+        normalised = contract._normalise_evidence(evidence)
+        rows.append(
+            {
+                "scenario": scenario_cell_id(cells[0] if cells else ""),
+                "cells": cells,
+                "evidence": evidence,
+                "evidenced": bool(normalised) and normalised not in contract.UNDONE_DOD_CELLS,
+                "verify": (
+                    contract._command_of(cells[verify_index])
+                    if verify_index is not None and verify_index < len(cells)
+                    else ""
+                ),
+                "has_verify_column": verify_index is not None,
+            }
+        )
+    return header, rows
+
+
+def bdd_gaps(pr_body: str) -> list[Gap]:
+    """The four delivery artefacts a work-package PR body must carry (empty = pass)."""
+    gaps: list[Gap] = []
+    for message in contract.story_gaps(pr_body):
+        gaps.append(Gap("bdd_story", message))
+    section = scenario_section(pr_body)
+    specs = scenario_specs(pr_body)
+    if section is None:
+        gaps.append(
+            Gap("bdd_scenarios", "`Acceptance criteria` section with the work package's Gherkin")
+        )
+    elif not specs:
+        gaps.append(Gap("bdd_scenarios", "no Gherkin `Scenario:` in the acceptance criteria"))
+    else:
+        seen: set[str] = set()
+        for spec in specs:
+            if not spec["id"]:
+                gaps.append(
+                    Gap("bdd_verify_missing", f"scenario {spec['name']!r} has no @verify tag")
+                )
+                continue
+            if spec["id"] in seen:
+                gaps.append(
+                    Gap(
+                        "bdd_verify_duplicate",
+                        f"@verify id {spec['id']} is shared by more than one scenario",
+                    )
+                )
+            seen.add(spec["id"])
+            missing = [key for key, present in spec["steps"].items() if not present]
+            if missing:
+                gaps.append(
+                    Gap(
+                        "bdd_scenario_steps",
+                        f"scenario {spec['name']!r} has no {'/'.join(missing)} step",
+                    )
+                )
+    commands = contract.scenario_verify_commands(pr_body)
+    for spec in specs:
+        verify_id = spec["id"]
+        if not verify_id:
+            continue
+        command = commands.get(verify_id, "")
+        if not command:
+            gaps.append(Gap("bdd_verify_missing", f"no `Verify:` command for `{verify_id}`"))
+            continue
+        route, detail = contract.verify_route(command)
+        if route == "refused":
+            gaps.append(
+                Gap(
+                    "bdd_verify_route",
+                    f"scenario `{verify_id}` has no provable acceptance: {detail}",
+                )
+            )
+    if contract.section_lines(pr_body, "Definition of ready", suffix=True) is None:
+        gaps.append(
+            Gap("bdd_invest", "`Definition of ready` section with the six INVEST rows")
+        )
+    else:
+        for message in contract.invest_gaps(pr_body, suffix=True, table=True):
+            gaps.append(Gap("bdd_invest", message))
+    table = dod_table(pr_body)
+    if table is None:
+        gaps.append(
+            Gap("bdd_dod", "`Definition of done` section with one evidence row per scenario")
+        )
+    else:
+        header, rows = table
+        has_verify = any(row["has_verify_column"] for row in rows) or any(
+            "verify" in cell.lower() for cell in header
+        )
+        if not has_verify:
+            gaps.append(
+                Gap(
+                    "bdd_dod_verify_column",
+                    "the Definition-of-done table names no `Verify:` column",
+                )
+            )
+        by_id: dict[str, dict[str, Any]] = {}
+        for row in rows:
+            if row["scenario"] and row["scenario"] not in by_id:
+                by_id[row["scenario"]] = row
+        for spec in specs:
+            verify_id = spec["id"]
+            if not verify_id:
+                continue
+            row = by_id.get(verify_id)
+            if row is None:
+                row = next(
+                    (
+                        candidate
+                        for candidate in rows
+                        if any(
+                            contract._cell_names(cell, verify_id)
+                            for cell in candidate["cells"][:1]
+                        )
+                    ),
+                    None,
+                )
+            if row is None:
+                gaps.append(
+                    Gap(
+                        "bdd_dod_row_missing",
+                        f"a Definition-of-done row for `{verify_id}`",
+                    )
+                )
+                continue
+            if not row["evidenced"]:
+                gaps.append(
+                    Gap(
+                        "bdd_dod_evidence_unfilled",
+                        f"the Definition-of-done row for `{verify_id}` has no evidence",
+                    )
+                )
+            declared = commands.get(verify_id, "")
+            if row["has_verify_column"] and declared and row["verify"]:
+                if _normalise_command(row["verify"]) != _normalise_command(declared):
+                    gaps.append(
+                        Gap(
+                            "bdd_dod_verify_mismatch",
+                            f"the Definition-of-done row for `{verify_id}` verifies "
+                            f"`{row['verify']}` but the scenario declares `{declared}`",
+                        )
+                    )
+    return gaps
+
+
+def sequencing_gaps(record: dict[str, Any], resolved: dict[str, Any]) -> list[Gap]:
+    """Tranche, accepted-baseline and `needs`-prerequisite gaps for a resolved work package."""
+    state = sequencing_state(record)
+    if not state["in_force"]:
+        return []
+    node = resolved.get("node")
+    project = resolved.get("project")
+    wp_id = resolved.get("wp_id")
+    if not node or not project or not wp_id:
+        return []
+    active = state["active_tranche"]
+    gaps: list[Gap] = []
+    project_key = resolved.get("project_key") or ""
+    tranche_number = resolved.get("tranche_number")
+    if tranche_number != active:
+        gaps.append(
+            Gap(
+                "sequencing_tranche",
+                f"work package {wp_id} belongs to project {project_key} in tranche "
+                f"{tranche_number}, not the authorised active tranche {active}",
+            )
+        )
+        return gaps
+    baseline = accepted_scope_baseline(record, project.get("id"))
+    if baseline is None:
+        gaps.append(
+            Gap(
+                "sequencing_baseline_missing",
+                f"project {project_key} has no accepted scope baseline (kind=scope, approved, "
+                f"frozen) for work package {wp_id}",
+            )
+        )
+        return gaps
+    if str(wp_id) not in baseline_wbs_ids(baseline):
+        baseline_id = baseline.get("id") or "accepted scope baseline"
+        gaps.append(
+            Gap(
+                "sequencing_baseline_absent",
+                f"work package {wp_id} is not in project {project_key}'s accepted scope "
+                f"baseline ({baseline_id})",
+            )
+        )
+        return gaps
+    edges = wp_needs_edges(record)
+    nodes = _nodes_by_id(record)
+    for prerequisite in edges.get(str(wp_id), []):
+        pre_node = nodes.get(prerequisite)
+        if pre_node is None:
+            gaps.append(
+                Gap(
+                    "sequencing_prerequisite_missing",
+                    f"`needs` prerequisite work package {prerequisite} for {wp_id} is absent "
+                    "from the WBS record",
+                )
+            )
+            continue
+        status = _string(pre_node.get("status")).strip().lower()
+        if status != "accepted":
+            title = pre_node.get("title") or prerequisite
+            gaps.append(
+                Gap(
+                    "sequencing_prerequisite_not_accepted",
+                    f"`needs` prerequisite work package {prerequisite} ({title}) for {wp_id} "
+                    f"is {pre_node.get('status') or 'unknown'}, not accepted",
+                )
+            )
+    return gaps
+
+
+def _wp_id_of_pr(pr: dict[str, Any]) -> str | None:
+    """Best-effort work-package identity of a PR for multiplicity and board projection."""
+    ids = _wp_ids_from_labels(_labels(pr))
+    if ids:
+        return ids[0]
+    raw = _row_value(
+        programme_rows(_string(pr.get("body"))), "work package", "work_package", "wp"
+    )
+    return _uuid_in(raw) if raw else None
+
+
+def multiplicity_gaps(
+    resolved: dict[str, Any], pr: dict[str, Any], issues: Any = (), pull_requests: Any = ()
+) -> list[Gap]:
+    """A second PR for the same work package, or a task issue owning a branch/PR."""
+    gaps: list[Gap] = []
+    wp_id = resolved.get("wp_id")
+    current = _int_value(pr.get("number"))
+    if wp_id:
+        for other in pull_requests or []:
+            if not isinstance(other, dict):
+                continue
+            if current is not None and _int_value(other.get("number")) == current:
+                continue
+            state = _string(other.get("state")).upper()
+            merged = bool(other.get("merged_at")) or other.get("merged") is True
+            if state == "CLOSED" and not merged:
+                continue
+            if _wp_id_of_pr(other) == wp_id:
+                gaps.append(
+                    Gap(
+                        "duplicate_work_package_pr",
+                        f"PR #{other.get('number')} ({other.get('head_ref')}) already delivers "
+                        f"work package {wp_id}",
+                    )
+                )
+    branch = parse_branch(_string(pr.get("head_ref")))
+    if branch and branch["kind"] == "legacy_issue":
+        issue = _find_issue(issues, branch["issue"])
+        if issue is not None and "task" in _labels(issue):
+            issue_wps = _wp_ids_from_labels(_labels(issue))
+            if not wp_id or not issue_wps or wp_id in issue_wps:
+                gaps.append(
+                    Gap(
+                        "task_pr_forbidden",
+                        f"issue #{branch['issue']} is a task; it may not own a PR/branch — "
+                        f"commit it on the work-package PR for {wp_id or (issue_wps[0] if issue_wps else 'its work package')}",
+                    )
+                )
+    return gaps
+
+
+def task_gaps(
+    resolved: dict[str, Any], pr: dict[str, Any], issues: Any = (), require_anchor: bool = True
+) -> list[Gap]:
+    """The anchor and task issues a work-package PR closes through its `Closes #N` lines."""
+    gaps: list[Gap] = []
+    wp_id = resolved.get("wp_id")
+    if not wp_id:
+        return gaps
+    closed = {int(number) for number in CLOSES_RE.findall(_string(pr.get("body")))}
+    anchors = [
+        issue
+        for issue in issues or []
+        if isinstance(issue, dict)
+        and "work-package" in _labels(issue)
+        and wp_id in _wp_ids_from_labels(_labels(issue))
+    ]
+    tasks = [
+        issue
+        for issue in issues or []
+        if isinstance(issue, dict)
+        and "task" in _labels(issue)
+        and wp_id in _wp_ids_from_labels(_labels(issue))
+    ]
+    if require_anchor and not anchors:
+        gaps.append(
+            Gap(
+                "no_anchor_issue",
+                f"no work-package anchor issue (label work-package + wp:{wp_id}) supplied for {wp_id}",
+            )
+        )
+    for anchor in anchors:
+        number = _int_value(anchor.get("number"))
+        if number is not None and number not in closed:
+            gaps.append(
+                Gap(
+                    "anchor_not_closed",
+                    f"the work-package PR body does not close anchor issue #{number}",
+                )
+            )
+    for task in tasks:
+        number = _int_value(task.get("number"))
+        if (
+            number is not None
+            and _string(task.get("state")).upper() != "CLOSED"
+            and number not in closed
+        ):
+            gaps.append(
+                Gap(
+                    "task_not_closed",
+                    f"the work-package PR body does not close task issue #{number}",
+                )
+            )
+    return gaps
+
+
+def _normalise_receipts(receipts: Any) -> dict[str, dict[str, str]]:
+    out: dict[str, dict[str, str]] = {}
+    if isinstance(receipts, dict):
+        for key, value in receipts.items():
+            if isinstance(value, dict):
+                out[str(key)] = {
+                    "result": _string(
+                        value.get("result") or value.get("status") or value.get("conclusion")
+                    ),
+                    "sha": _string(
+                        value.get("sha")
+                        or value.get("head_sha")
+                        or value.get("merge_sha")
+                        or value.get("commit")
+                    ),
+                }
+            else:
+                out[str(key)] = {"result": _string(value), "sha": ""}
+    elif isinstance(receipts, list):
+        for item in receipts:
+            if not isinstance(item, dict):
+                continue
+            verify_id = item.get("verify_id") or item.get("id") or item.get("scenario")
+            if verify_id is None:
+                continue
+            out[str(verify_id)] = {
+                "result": _string(item.get("result") or item.get("status")),
+                "sha": _string(item.get("sha") or item.get("head_sha") or item.get("merge_sha")),
+            }
+    return out
+
+
+def receipt_gaps(
+    scenario_ids: list[str], receipts: Any, expected_shas: list[str] | set[str]
+) -> list[Gap]:
+    """Every scenario id needs a passing receipt at one of the expected SHAs."""
+    gaps: list[Gap] = []
+    normalised = _normalise_receipts(receipts)
+    expected = {str(sha) for sha in expected_shas if sha}
+    for verify_id in scenario_ids:
+        receipt = normalised.get(verify_id)
+        if receipt is None:
+            gaps.append(
+                Gap(
+                    "scenario_receipt_missing",
+                    f"no acceptance receipt for scenario `{verify_id}`",
+                )
+            )
+            continue
+        result = receipt["result"].strip().lower()
+        if result not in PASS_RESULTS:
+            gaps.append(
+                Gap(
+                    "scenario_receipt_failed",
+                    f"the receipt for scenario `{verify_id}` records "
+                    f"{receipt['result'] or 'no result'!r}, not pass",
+                )
+            )
+            continue
+        if expected and receipt["sha"] not in expected:
+            gaps.append(
+                Gap(
+                    "scenario_receipt_sha_mismatch",
+                    f"the receipt for scenario `{verify_id}` names sha "
+                    f"{receipt['sha'] or 'none'}, not {', '.join(sorted(expected))}",
+                )
+            )
+    return gaps
+
+
+def _enforced(pr: dict[str, Any]) -> bool:
+    if pr.get("legacy") is True:
+        return False
+    created = _string(pr.get("created_at") or pr.get("createdAt"))
+    if created and created[:10] < EFFECTIVE_SINCE:
+        return False
+    return True
+
+
+def lineage_verdict(
+    record: dict[str, Any],
+    pr: dict[str, Any],
+    issues: Any = (),
+    pull_requests: Any = (),
+    branches: Any = (),
+    receipts: Any = None,
+    head_sha: str | None = None,
+    enforce: bool | None = None,
+    require_anchor: bool = True,
+) -> dict[str, Any]:
+    """The full work-package PR verdict: ready, legacy, or refused with named gaps."""
+    record = normalize_record(record)
+    pr = dict(pr) if isinstance(pr, dict) else {}
+    state = sequencing_state(record)
+    enforced = _enforced(pr) if enforce is None else bool(enforce)
+    if not enforced:
+        return {
+            "schema": SCHEMA,
+            "status": "legacy",
+            "ready": True,
+            "gaps": [],
+            "gap_codes": [],
+            "note": "grandfathered: created before the work-package lineage effective date",
+            "work_package": None,
+            "project": None,
+            "tranche": None,
+            "branch": parse_branch(_string(pr.get("head_ref"))),
+            "scenarios": [],
+            "sequencing": state,
+        }
+    resolved = resolve_work_package(record, pr, issues)
+    gaps: list[Gap] = list(resolved["gaps"])
+    wp_id = resolved.get("wp_id")
+    if wp_id and resolved.get("node") and resolved.get("project"):
+        gaps.extend(sequencing_gaps(record, resolved))
+        gaps.extend(multiplicity_gaps(resolved, pr, issues, pull_requests))
+        gaps.extend(task_gaps(resolved, pr, issues, require_anchor))
+    body = _string(pr.get("body"))
+    gaps.extend(bdd_gaps(body))
+    specs = scenario_specs(body)
+    scenario_ids = [spec["id"] for spec in specs if spec["id"]]
+    if receipts is not None:
+        expected = [sha for sha in (head_sha, pr.get("head_sha")) if sha]
+        gaps.extend(receipt_gaps(scenario_ids, receipts, expected))
+    for ref in branches or []:
+        parsed = parse_branch(_string(ref))
+        if parsed and parsed["kind"] == "legacy_issue":
+            issue = _find_issue(issues, parsed["issue"])
+            if (
+                issue is not None
+                and "task" in _labels(issue)
+                and wp_id in _wp_ids_from_labels(_labels(issue))
+            ):
+                gaps.append(
+                    Gap(
+                        "task_branch_forbidden",
+                        f"task issue #{parsed['issue']} has its own branch {ref}; commit it on "
+                        "the work-package PR",
+                    )
+                )
+    gaps = _dedupe(gaps)
+    node = resolved.get("node") or {}
+    project = resolved.get("project") or {}
+    return {
+        "schema": SCHEMA,
+        "status": "ready" if not gaps else "refused",
+        "ready": not gaps,
+        "gaps": _gap_dicts(gaps),
+        "gap_codes": sorted({gap.code for gap in gaps}),
+        "work_package": (
+            {"id": wp_id, "title": node.get("title"), "status": node.get("status")}
+            if wp_id
+            else None
+        ),
+        "project": (
+            {"key": resolved.get("project_key"), "id": project.get("id")}
+            if resolved.get("project")
+            else None
+        ),
+        "tranche": resolved.get("tranche_number"),
+        "branch": resolved.get("branch"),
+        "scenarios": scenario_ids,
+        "sequencing": state,
+    }
+
+
+def acceptance_gaps(
+    record: dict[str, Any],
+    acceptance: dict[str, Any],
+    pull_requests: Any = (),
+    receipts: Any = None,
+) -> list[Gap]:
+    """Why a `wbs.update status=accepted` record lacks its merged-PR merge-SHA receipt."""
+    record = normalize_record(record)
+    acc = acceptance if isinstance(acceptance, dict) else {}
+    status = _string(acc.get("status") or "accepted").strip().lower()
+    if status != "accepted":
+        return []
+    gaps: list[Gap] = []
+    wp_id = acc.get("work_package_id") or acc.get("wp_id") or acc.get("id")
+    nodes = _nodes_by_id(record)
+    node = nodes.get(str(wp_id)) if wp_id is not None else None
+    if node is None or _string(node.get("kind")).strip().lower() != "work_package":
+        gaps.append(
+            Gap(
+                "unknown_work_package",
+                f"acceptance names work package {wp_id!r}, which is not a WBS work_package node",
+            )
+        )
+    evidence = acc.get("evidence")
+    if not isinstance(evidence, dict) or not evidence:
+        gaps.append(
+            Gap(
+                "acceptance_evidence_missing",
+                "acceptance requires typed evidence {pr_number, merge_sha, scenarios} naming "
+                "the merged work-package PR and its merge SHA",
+            )
+        )
+        return gaps
+    pr_number = evidence.get("pr_number") or evidence.get("pull_request") or evidence.get("pr")
+    merge_sha = _string(
+        evidence.get("merge_sha") or evidence.get("merge_commit_sha") or evidence.get("sha")
+    )
+    if pr_number is None:
+        gaps.append(
+            Gap("acceptance_pr_missing", "acceptance evidence names no merged work-package PR")
+        )
+    if not merge_sha:
+        gaps.append(
+            Gap("acceptance_merge_sha_missing", "acceptance evidence names no merge SHA")
+        )
+    pr: dict[str, Any] | None = None
+    if pr_number is not None:
+        wanted = _int_value(pr_number)
+        if wanted is None:
+            gaps.append(
+                Gap("acceptance_pr_missing", f"acceptance evidence PR {pr_number!r} is not a number")
+            )
+        else:
+            for candidate in pull_requests or []:
+                if isinstance(candidate, dict) and _int_value(candidate.get("number")) == wanted:
+                    pr = candidate
+                    break
+            if pr is None:
+                gaps.append(
+                    Gap(
+                        "acceptance_pr_not_found",
+                        f"PR #{wanted} is not in the supplied pull requests",
+                    )
+                )
+    scenario_ids: list[str] = []
+    if pr is not None:
+        merged = (
+            bool(pr.get("merged_at"))
+            or _string(pr.get("state")).upper() == "MERGED"
+            or pr.get("merged") is True
+        )
+        actual_merge = _string(
+            pr.get("merge_commit_sha") or pr.get("merge_sha") or pr.get("merge_commit")
+        )
+        if not merged or not actual_merge:
+            gaps.append(
+                Gap(
+                    "acceptance_pr_not_merged",
+                    f"PR #{pr_number} is not merged with a merge commit SHA",
+                )
+            )
+        elif merge_sha and actual_merge != merge_sha:
+            gaps.append(
+                Gap(
+                    "acceptance_merge_sha_mismatch",
+                    f"acceptance names merge SHA {merge_sha}, but PR #{pr_number} merged at "
+                    f"{actual_merge}",
+                )
+            )
+        pr_wp = _wp_id_of_pr(pr)
+        if wp_id is not None and pr_wp != str(wp_id):
+            gaps.append(
+                Gap(
+                    "acceptance_pr_wrong_wp",
+                    f"PR #{pr_number} delivers work package {pr_wp or 'none'}, not {wp_id}",
+                )
+            )
+        scenario_ids = [
+            spec["id"] for spec in scenario_specs(_string(pr.get("body"))) if spec["id"]
+        ]
+        if not scenario_ids:
+            gaps.append(
+                Gap(
+                    "acceptance_scenarios_absent",
+                    f"PR #{pr_number} carries no @verify scenarios to receipt",
+                )
+            )
+    scenario_receipts: Any = receipts
+    if scenario_receipts is None:
+        scenario_receipts = evidence.get("scenarios") or evidence.get("receipts") or {}
+    if scenario_ids:
+        gaps.extend(receipt_gaps(scenario_ids, scenario_receipts, [merge_sha] if merge_sha else []))
+    return _dedupe(gaps)
+
+
+def acceptance_verdict(
+    record: dict[str, Any],
+    acceptance: dict[str, Any],
+    pull_requests: Any = (),
+    receipts: Any = None,
+) -> dict[str, Any]:
+    gaps = acceptance_gaps(record, acceptance, pull_requests, receipts)
+    return {
+        "schema": ACCEPTANCE_SCHEMA,
+        "ready": not gaps,
+        "gaps": _gap_dicts(gaps),
+        "gap_codes": sorted({gap.code for gap in gaps}),
+    }
+
+
+def _board_state(node: dict[str, Any], pr: dict[str, Any] | None, merged: bool) -> str:
+    status = _string(node.get("status")).strip().lower()
+    if status == "accepted":
+        return "Accepted"
+    if status == "cancelled":
+        return "Cancelled"
+    if pr is not None:
+        return "In delivery"
+    return "Ready"
+
+
+def project_board(
+    record: dict[str, Any], project_key: str, issues: Any = (), pull_requests: Any = ()
+) -> dict[str, Any]:
+    """Project one conveyor project to its GitHub Project board (items, fields, scenario counts)."""
+    record = normalize_record(record)
+    projects = _projects_by_id(record)
+    project = next(
+        (
+            row
+            for row in projects.values()
+            if str(row.get("key")) == str(project_key) or str(row.get("id")) == str(project_key)
+        ),
+        None,
+    )
+    if project is None:
+        raise ValueError(f"unknown project {project_key!r}")
+    key = _string(project.get("key") or project_key)
+    tranche = project_tranche_number(record, project)
+    node_list = sorted(
+        (
+            node
+            for node in record["wbs_nodes"]
+            if _string(node.get("kind")).strip().lower() == "work_package"
+            and str(node.get("project_id")) == str(project.get("id"))
+        ),
+        key=lambda node: str(node.get("id")),
+    )
+    wp_ids = {str(node.get("id")) for node in node_list}
+
+    def issue_wp(issue: dict[str, Any]) -> str | None:
+        for candidate in _wp_ids_from_labels(_labels(issue)):
+            if candidate in wp_ids:
+                return candidate
+        return None
+
+    def issue_is_project(issue: dict[str, Any]) -> bool:
+        labels = _labels(issue)
+        if key in labels or f"{PROJECT_LABEL_PREFIX}{key}" in labels:
+            return True
+        return issue_wp(issue) is not None
+
+    project_issues = [
+        issue for issue in issues or [] if isinstance(issue, dict) and issue_is_project(issue)
+    ]
+    best_pr: dict[str, dict[str, Any]] = {}
+
+    def rank(pr: dict[str, Any]) -> tuple[int, int]:
+        merged = (
+            bool(pr.get("merged_at"))
+            or _string(pr.get("state")).upper() == "MERGED"
+            or pr.get("merged") is True
+        )
+        return (1 if merged else 0, _int_value(pr.get("number")) or 0)
+
+    for pr in pull_requests or []:
+        if not isinstance(pr, dict):
+            continue
+        wp_id = _wp_id_of_pr(pr)
+        if wp_id not in wp_ids:
+            continue
+        current = best_pr.get(wp_id)
+        if current is None or rank(pr) > rank(current):
+            best_pr[wp_id] = pr
+
+    items: list[dict[str, Any]] = []
+    for node in node_list:
+        wp_id = str(node.get("id"))
+        pr = best_pr.get(wp_id)
+        pr_body = _string((pr or {}).get("body"))
+        specs = scenario_specs(pr_body) if pr else []
+        scenario_ids = [spec["id"] for spec in specs if spec["id"]]
+        evidenced = 0
+        if pr and scenario_ids:
+            table = dod_table(pr_body)
+            if table is not None:
+                _header, rows = table
+                for verify_id in scenario_ids:
+                    if any(
+                        row["evidenced"]
+                        and any(contract._cell_names(cell, verify_id) for cell in row["cells"][:1])
+                        for row in rows
+                    ):
+                        evidenced += 1
+        merged = bool(
+            pr
+            and (
+                pr.get("merged_at")
+                or _string(pr.get("state")).upper() == "MERGED"
+                or pr.get("merged") is True
+            )
+        )
+        merge_sha = (
+            _string(pr.get("merge_commit_sha") or pr.get("merge_sha")) if merged and pr else ""
+        )
+        anchors = [
+            issue
+            for issue in project_issues
+            if "work-package" in _labels(issue)
+            and wp_id in _wp_ids_from_labels(_labels(issue))
+        ]
+        anchor = anchors[0] if anchors else None
+        anchor_number = _int_value(anchor.get("number")) if anchor else None
+        tasks = sorted(
+            (
+                issue
+                for issue in project_issues
+                if "task" in _labels(issue) and wp_id in _wp_ids_from_labels(_labels(issue))
+            ),
+            key=lambda issue: _int_value(issue.get("number")) or 0,
+        )
+        state = _board_state(node, pr, merged)
+        fields = {
+            "Project": key,
+            "Tranche": tranche,
+            "Work package": wp_id,
+            "State": state,
+            "Delivery PR": _int_value((pr or {}).get("number")),
+            "Merge SHA": merge_sha or None,
+            "Scenarios": f"{evidenced}/{len(scenario_ids)}",
+            "Tasks": len(tasks),
+        }
+        items.append(
+            {
+                "kind": "work_package",
+                "id": wp_id,
+                "title": _string(node.get("title")),
+                "state": _string(node.get("status") or "open"),
+                "fields": fields,
+                "delivery": {
+                    "pr_number": _int_value((pr or {}).get("number")),
+                    "state": (pr or {}).get("state"),
+                    "merged": merged,
+                    "merge_sha": merge_sha or None,
+                    "head_ref": (pr or {}).get("head_ref"),
+                },
+                "anchor_issue": anchor_number,
+                "tasks": [
+                    {
+                        "number": _int_value(task.get("number")),
+                        "title": _string(task.get("title")),
+                        "state": task.get("state"),
+                        "parent": anchor_number,
+                        "wp_id": wp_id,
+                    }
+                    for task in tasks
+                ],
+                "scenarios": {
+                    "total": len(scenario_ids),
+                    "evidenced": evidenced,
+                    "ids": scenario_ids,
+                },
+            }
+        )
+    return {
+        "schema": BOARD_SCHEMA,
+        "name": f"{key} — {_string(project.get('name'))}".strip(),
+        "project_key": key,
+        "project_id": project.get("id"),
+        "tranche": tranche,
+        "state": _string(project.get("status")),
+        "fields": list(BOARD_FIELDS),
+        "items": items,
+        "counts": {
+            "work_packages": len(items),
+            "delivery_prs": sum(1 for item in items if item["delivery"]["pr_number"] is not None),
+            "tasks": sum(len(item["tasks"]) for item in items),
+            "issues": len(project_issues),
+        },
+    }
+
+
+def _read_json(path: str | Path) -> Any:
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def _read_list(path: str | Path) -> list:
+    text = Path(path).read_text(encoding="utf-8")
+    try:
+        data = json.loads(text)
+        if isinstance(data, list):
+            return data
+    except json.JSONDecodeError:
+        pass
+    return [line.strip() for line in text.splitlines() if line.strip()]
+
+
+def _print(payload: Any, as_json: bool) -> None:
+    if as_json:
+        print(json.dumps(payload, indent=2, sort_keys=True))
+        return
+    if isinstance(payload, dict) and "gaps" in payload:
+        print(f"{payload.get('status', 'verdict')}: {len(payload['gaps'])} gap(s)")
+        for gap in payload["gaps"]:
+            print(f"  {gap['code']}: {gap['message']}")
+        return
+    print(json.dumps(payload, indent=2, sort_keys=True))
+
+
+def _self_test() -> int:
+    """A minimal in-module smoke check; the full matrix is work_package_lineage.sh."""
+    wp_id = "01a20255-b2e2-70b9-89e9-e0ad09906d65"
+    record = normalize_record(
+        {
+            "tranches": [{"id": "t2", "number": 2, "state": "authorised"}],
+            "projects": [{"id": "p1", "key": "T1", "status": "active", "meta": {"tranche": 2}}],
+            "wbs_nodes": [
+                {
+                    "id": wp_id,
+                    "project_id": "p1",
+                    "kind": "work_package",
+                    "title": "smoke",
+                    "status": "open",
+                }
+            ],
+            "project_baselines": [
+                {
+                    "id": "b1",
+                    "project_id": "p1",
+                    "kind": "scope",
+                    "approved_by": "approver",
+                    "taken_by": "taker",
+                    "taken_at": "2026-12-21T00:00:00+00:00",
+                    "snapshot": {"frozen": True, "wbs": [{"id": wp_id}]},
+                }
+            ],
+            "wbs_dependencies": [],
+        }
+    )
+    body = f"""## Programme
+
+| Field | Value |
+|---|---|
+| Project | T1 |
+| Tranche | 2 |
+| Work package | `wp:{wp_id}` |
+
+## User story
+As a reviewer, I want the lineage rules, so that work stays observable.
+
+## Acceptance criteria
+```gherkin
+@verify=SMOKE.1
+Scenario: smoke
+  Given a work package
+  When the contract runs
+  Then it is ready
+```
+Verify: `bash scripts/ci/tests/work_package_lineage.sh SMOKE.1`
+
+## Definition of ready
+| Criterion | Evidence |
+|---|---|
+| Independent | no blocked-by; one fixture |
+| Negotiable | outcome fixed |
+| Valuable | removes the lineage gap |
+| Estimable | baseline named |
+| Small | one work package |
+| Testable | SMOKE.1 runs the harness |
+
+## Definition of done
+| Scenario | Command / test | Result | SHA | Verify |
+|---|---|---|---|---|
+| `@verify=SMOKE.1` | `bash scripts/ci/tests/work_package_lineage.sh SMOKE.1` | pass | `abc1234` | `bash scripts/ci/tests/work_package_lineage.sh SMOKE.1` |
+"""
+    issues = [
+        {"number": 1, "labels": ["work-package", f"wp:{wp_id}"], "state": "OPEN", "body": ""},
+    ]
+    pr = {
+        "number": 10,
+        "head_ref": f"wp/T1-{wp_id[:8]}-smoke",
+        "body": body.replace("Scenario: smoke", "Scenario: smoke\n\nCloses #1"),
+        "labels": ["wp:" + wp_id],
+        "created_at": "2026-12-27",
+        "head_sha": "abc1234",
+    }
+    verdict = lineage_verdict(record, pr, issues=issues, head_sha="abc1234")
+    if not verdict["ready"]:
+        for gap in verdict["gaps"]:
+            print(f"FAIL: self-test expected ready, got {gap['code']}: {gap['message']}")
+        return 1
+    pr_bad = dict(pr, head_ref="wp/T1-deadbeef-smoke")
+    if lineage_verdict(record, pr_bad, issues=issues)["ready"]:
+        print("FAIL: self-test expected a mismatched branch to be refused")
+        return 1
+    print("work_package_lineage: self-test passed")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description=__doc__.splitlines()[0], formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("--record", metavar="PATH", help="snapshot directory or record JSON")
+    parser.add_argument("--pr", metavar="PATH", help="work-package PR JSON")
+    parser.add_argument("--issues", metavar="PATH", help="issues JSON array")
+    parser.add_argument("--prs", metavar="PATH", help="pull requests JSON array")
+    parser.add_argument("--branches", metavar="PATH", help="branches JSON array or one per line")
+    parser.add_argument("--receipts", metavar="PATH", help="scenario receipts JSON")
+    parser.add_argument("--head-sha", metavar="SHA", help="the PR head SHA")
+    parser.add_argument("--legacy", action="store_true", help="force the legacy grandfather path")
+    parser.add_argument("--no-enforce", action="store_true", help="alias for --legacy")
+    parser.add_argument("--no-anchor", action="store_true", help="do not require an anchor issue")
+    parser.add_argument("--acceptance", metavar="PATH", help="acceptance record JSON")
+    parser.add_argument("--board", metavar="PROJECT_KEY", help="project the GitHub Project board")
+    parser.add_argument("--json", action="store_true", help="machine-readable JSON output")
+    parser.add_argument("--self-test", action="store_true", help="run the minimal self-test")
+    args = parser.parse_args(argv)
+    if args.self_test:
+        return _self_test()
+    if not args.record:
+        parser.print_usage(sys.stderr)
+        print("work_package_lineage: --record is required", file=sys.stderr)
+        return 2
+    try:
+        record = load_record_source(args.record)
+        issues = _read_json(args.issues) if args.issues else []
+        pull_requests = _read_json(args.prs) if args.prs else []
+        branches = _read_list(args.branches) if args.branches else []
+        receipts = _read_json(args.receipts) if args.receipts else None
+    except (OSError, ValueError, json.JSONDecodeError) as error:
+        print(f"work_package_lineage: {error}", file=sys.stderr)
+        return 2
+    if args.board:
+        try:
+            board = project_board(record, args.board, issues, pull_requests)
+        except ValueError as error:
+            print(f"work_package_lineage: {error}", file=sys.stderr)
+            return 2
+        _print(board, args.json)
+        return 0
+    if args.acceptance:
+        try:
+            acceptance = _read_json(args.acceptance)
+        except (OSError, json.JSONDecodeError) as error:
+            print(f"work_package_lineage: {error}", file=sys.stderr)
+            return 2
+        payload = acceptance_verdict(record, acceptance, pull_requests, receipts)
+        _print(payload, args.json)
+        return 0 if payload["ready"] else 1
+    if not args.pr:
+        parser.print_usage(sys.stderr)
+        print("work_package_lineage: --pr or --board or --acceptance is required", file=sys.stderr)
+        return 2
+    try:
+        pr = _read_json(args.pr)
+    except (OSError, json.JSONDecodeError) as error:
+        print(f"work_package_lineage: {error}", file=sys.stderr)
+        return 2
+    enforce = False if (args.legacy or args.no_enforce) else None
+    payload = lineage_verdict(
+        record,
+        pr,
+        issues=issues,
+        pull_requests=pull_requests,
+        branches=branches,
+        receipts=receipts,
+        head_sha=args.head_sha,
+        enforce=enforce,
+        require_anchor=not args.no_anchor,
+    )
+    _print(payload, args.json)
+    return 0 if payload["ready"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
