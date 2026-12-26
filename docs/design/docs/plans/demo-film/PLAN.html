@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Demo-film work package — multi-session plan (issue #2711) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/demo-film/PLAN.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="demo-film-work-package--multi-session-plan-issue-2711">Demo-film work package — multi-session plan (issue #2711)</h1>
+<p><strong>Work package issue:</strong> #2711 · <strong>Branch:</strong> <code>issue/2711-demo-film</code> · <strong>Worktree:</strong> <code>.worktrees/issue-2711</code> · <strong>One PR</strong> closing #2711, #2438 and the ten demo-package follow-ups (#2738, #2739, #2740, #2742, #2743, #2744, #2745, #2746, #2747, #2748).</p>
+<p>This file is self-contained: a fresh session or agent reads this plus <a href="STATUS.html"><code>STATUS.md</code></a> and starts on the next unblocked slice without re-deriving the plan. The source finding report is <a href="REPORT-2026-12-15.html"><code>REPORT-2026-12-15.md</code></a>.</p>
+<h2 id="context">Context</h2>
+<p>The 2026-12-15 OpenPlanner demo recording exposed eight conveyor gaps (report §2): no interactive <code>media.record_browser</code> steps/marks, no composer mixing animated slides + recorded chapters + narration + captions, no standalone screenshot deck, no language-aware or supplied-audio narration, no role/text/label locators or session reuse in <code>media.run_gherkin</code>, no TOTP login or trim of idle waits, no HTTP-poll or <code>wait_until</code> steps, and no <code>/version</code>/capability discovery. The owner wants all of it delivered over multiple Claude Code sessions and agents, on one branch, one worktree and one PR, plus improved Dutch TTS narration quality (companion U9).</p>
+<h2 id="ground-truth-baseline-originmain7761b2b79e-measured-2026-12-15">Ground truth (baseline <code>origin/main@7761b2b79e</code>, measured 2026-12-15)</h2>
+<ul>
+<li>The shared root checkout may be stale; always work from this worktree and re-measure with <code>git show origin/main:&lt;path&gt;</code> when citing a fact.</li>
+<li><strong>Delivery contract</strong> (<code>docs/plans/03-DELIVERY.md</code>): one issue = one branch = one PR. Work package issues absorb 2–10 units as checklist items; the PR body's first <code>Closes #N</code> is #2711 and it also carries <code>Closes #2438</code>. Every issue <code>@verify</code> id must resolve to a test in a file the PR changes that literally tags <code>@verify=&lt;id&gt;</code> and passes (<code>scripts/ci/pr_contract.py</code>, <code>scenario-attest</code>).</li>
+<li><strong>Hooks:</strong> never <code>git commit</code> in the shared root; PR head must match <code>issue/&lt;n&gt;-&lt;slug&gt;</code> and the body must carry <code>Closes #&lt;n&gt;</code>.</li>
+<li><strong>Compile rule:</strong> no bare local <code>cargo</code> (hook <code>block-local-cargo.py</code>). Push the branch and read <code>preflight.yml</code> once, bounded ≤10 min. The full local gate (<code>~/.claude/scripts/conveyor-pr-gate.sh 2711</code>, which uses <code>cargo-guard.py</code> and the shared <code>target/claude</code>) runs once at final integration, never two suites at once on this box.</li>
+<li><strong>Action/schema mirrors</strong> (after any action addition or input/output schema change): <code>crates/actions/tests/registry.rs</code> EXPECTED/lengths, <code>crates/actions/tests/parity_http_mcp.rs</code> via <code>bash scripts/ci/tests/registry_gen.sh --write</code>, <code>crates/api/src/lib.rs</code> action-count literal, <code>docs/design/data/actions.json</code>, <code>served-spec.lock.json</code> (<code>--print-openapi --write-lock</code>), <code>docs/SPEC_V2.md</code> §10.4 action table, <code>crates/actions/tests/schema_contract.rs</code>, walk census (<code>python3 scripts/build-walk-coverage.py --freeze</code>), <code>docs/evidence/walk-exemptions.json</code> and the pinned literals in <code>scripts/ci/tests/walk_coverage.sh</code> / <code>walk_grounding.sh</code>, plus <code>python3 scripts/check-registry-invariants.py</code> at a committed HEAD. The INT slice owns these; do not hand-merge them per slice.</li>
+<li><strong>Docs:</strong> new tracked <code>docs/**/*.md</code> must pass <code>bash scripts/ci/no-private-refs.sh</code> (no private hostnames, tailnet IPs, estate node names, home-directory paths); design-pack pages are generated build output (gitignored) and <code>check-docs</code> runs in the gate.</li>
+<li><strong>Related work already on main:</strong> overlay tracks + still clips (#2514), caption burn-in (#2587), <code>speech.voices</code>, <code>decks.animate</code> (<code>NarrationIn{audio_document}</code>), studio timeline/render, <code>media.render_timeline</code>/<code>mux_video</code>, <code>produce.walkthrough</code>.</li>
+<li><strong>Related issues:</strong> #2438 absorbed into P1 (Closes in PR); #1923 claimed, consumes <code>gherkin.rs</code>; #2475/#2476 merged; #2478/#2479/#2480/#2482 ready and own M5T blueprint phase params — check live branches before editing <code>crates/produce/blueprints/*.json</code>.</li>
+</ul>
+<h2 id="slices-at-a-glance">Slices at a glance</h2>
+<table>
+<thead>
+<tr>
+<th>Slice</th>
+<th>Scope</th>
+<th>Owned files (exclusive)</th>
+<th>Deps</th>
+<th>Wave</th>
+<th><code>@verify</code> ids</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>U1</td>
+<td><code>record_browser</code> interactive steps, marks, MP4 quality, #2438 capture options; shared step/locator engine</td>
+<td><code>apps/media/src/browser/record.rs</code>, new <code>apps/media/src/browser/steps.rs</code>, <code>apps/media/tests/browser_record.rs</code> (to create), <code>crates/actions/src/media.rs</code> (<code>RecordBrowserIn</code>, <code>capabilities()</code>, <code>declared_outputs</code>), <code>crates/actions/tests/{browser_auth,walkthrough_chain,media_runner_payload}.rs</code>, <code>apps/media/src/contract.rs</code> + <code>contract/*/capabilities.txt</code> if kinds change</td>
+<td>—</td>
+<td>1</td>
+<td>DF-U1.1–U1.4</td>
+</tr>
+<tr>
+<td>U3</td>
+<td>Standalone deck from screenshot documents with notes + animations (pptx/pdf)</td>
+<td><code>crates/actions/src/deck.rs</code>, <code>crates/deck/src/lib.rs</code>, <code>crates/actions/tests/{generate_deck,deck_render_base,decks_templates_preview}.rs</code></td>
+<td>—</td>
+<td>1</td>
+<td>DF-U3.1–U3.2</td>
+</tr>
+<tr>
+<td>U4</td>
+<td>Language/voice discovery, <code>produce.speech</code> <code>language</code> + <code>voice_language_unsupported</code>, supplied <code>audio_document</code> narration, docs</td>
+<td><code>crates/actions/src/integrations/audio.rs</code>, <code>crates/actions/src/produce/speech_voices.rs</code>, <code>crates/produce/src/speech.rs</code>, <code>crates/actions/src/produce/walkthrough.rs</code> (narration block only), <code>crates/actions/tests/{speech_voices,walkthrough_chain}.rs</code>, voice-catalogue docs</td>
+<td>—</td>
+<td>1</td>
+<td>DF-U4.1–U4.2</td>
+</tr>
+<tr>
+<td>U8</td>
+<td><code>GET /version</code> (build identity + actions), licence error names app key, README operator token/invocation docs</td>
+<td><code>crates/api/src/lib.rs</code>, <code>crates/api/src/actions.rs</code>, new <code>crates/api/src/routes/version.rs</code>, <code>crates/actions/src/invoke.rs</code> (error body), <code>crates/api/tests/version.rs</code> (to create), <code>README.md</code>/docs</td>
+<td>—</td>
+<td>1</td>
+<td>DF-U8.1–U8.2</td>
+</tr>
+<tr>
+<td>U2</td>
+<td><code>produce.demo_film</code> composer (slides + clips + stills + narration + captions + marks + deck)</td>
+<td>new <code>crates/actions/src/produce/demo_film.rs</code>, <code>crates/actions/src/produce/mod.rs</code>, <code>crates/actions/src/deck_animate.rs</code>, <code>crates/actions/src/media_mux.rs</code>, <code>apps/media/src/ffmpeg/mux.rs</code>, <code>crates/actions/src/captions.rs</code>, <code>crates/produce/blueprints/demo_video.json</code>, new <code>crates/actions/tests/demo_film.rs</code></td>
+<td>U1, U3, U4</td>
+<td>2</td>
+<td>DF-U2.1–U2.3</td>
+</tr>
+<tr>
+<td>U5</td>
+<td><code>run_gherkin</code> locators (<code>role=</code>, <code>text=</code>, <code>label=</code>, <code>testid=</code>), new keywords, session reuse + <code>login</code>, optional video/marks</td>
+<td><code>apps/media/src/browser/gherkin.rs</code>, <code>apps/media/src/browser/steps.rs</code> (locator additions), <code>crates/actions/src/media.rs</code> (<code>RunGherkinIn</code>), <code>apps/media/tests/gherkin_refusals.rs</code>, new gherkin fixture test</td>
+<td>U1</td>
+<td>2</td>
+<td>DF-U5.1–U5.3</td>
+</tr>
+<tr>
+<td>U6</td>
+<td>TOTP sealed secret login (no approval gate), optional gate, marks-based trim of idle wait with caption shift</td>
+<td><code>crates/actions/src/media.rs</code> (login/OTP), <code>apps/media/src/browser/record.rs</code> (login/OTP + marks), <code>crates/actions/src/produce/demo_film.rs</code> (trim), <code>crates/actions/src/produce/walkthrough.rs</code>, <code>crates/actions/tests/browser_auth.rs</code>, new TOTP fixture test</td>
+<td>U1, U2</td>
+<td>3</td>
+<td>DF-U6.1–U6.2</td>
+</tr>
+<tr>
+<td>U7</td>
+<td><code>poll_http</code>, <code>extract_regex</code>, variable <code>goto</code>, <code>capture_document</code>, <code>wait_until</code> + <code>run_after</code> scheduler</td>
+<td><code>apps/media/src/browser/steps.rs</code> + new poll module, <code>crates/actions/src/media.rs</code> enqueue <code>run_after</code> if needed, new <code>apps/media/tests/steps_poll.rs</code>, <code>crates/actions/tests/media_runner_payload.rs</code></td>
+<td>U1, U5</td>
+<td>3</td>
+<td>DF-U7.1–U7.2</td>
+</tr>
+<tr>
+<td>INT</td>
+<td>Mirrors/locks/census, docs build, full gate, DoD evidence, PR body, single PR</td>
+<td>generated/mirror files, <code>docs/plans/demo-film/*</code></td>
+<td>U1–U8</td>
+<td>4</td>
+<td>—</td>
+</tr>
+<tr>
+<td>U9</td>
+<td>Dutch narration quality companion (separate service repo; not in this PR)</td>
+<td><code>nonagenticai/mlx-inference-server</code> or a new Dutch TTS service + its launchd unit on the TTS host</td>
+<td>U4 contract</td>
+<td>parallel</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>Waves: <strong>W1</strong> U1, U3, U4, U8 → <strong>W2</strong> U2, U5 → <strong>W3</strong> U6, U7 → <strong>W4</strong> INT. U9 runs in parallel in its own repo.</p>
+<h2 id="session-protocol-read-this-before-touching-anything">Session protocol (read this before touching anything)</h2>
+<ol type="1">
+<li><code>cd .worktrees/issue-2711</code>; <code>git fetch origin</code>; ensure <code>git status</code> is clean; <code>git pull --ff-only</code>.</li>
+<li>Read <code>STATUS.md</code>; pick the first <code>todo</code> slice whose dependencies are <code>done</code>.</li>
+<li>Claim it: edit its STATUS row to <code>claimed</code> + your session/agent id, commit and push (<code>git commit -s -m "claim: U&lt;k&gt; ..." &amp;&amp; git push</code>; use <code>~/.claude/scripts/commit-with-retry.sh</code> for non-empty commits if a commit is OOM-killed). Never claim two slices.</li>
+<li>Edit <strong>only</strong> your slice's owned files. Need another slice's file? Record the need in STATUS and stop — do not edit it.</li>
+<li>Commit often with <code>Signed-off-by</code> (<code>git commit -s</code>; the Co-Authored-By trailer). Push after coherent milestones; read <code>preflight.yml</code> conclusion once (bounded ≤10 min, no loops). Update the issue Claim HEAD after pushes.</li>
+<li><strong>Done</strong> = every <code>@verify=DF-U&lt;k&gt;.&lt;n&gt;</code> test for the slice lives in a file the PR changes, carries the literal <code>@verify=DF-U&lt;k&gt;.&lt;n&gt;</code> tag, and passes; preflight is green; the STATUS row is <code>done</code> with commit SHA + test names. Mark the row, commit, push.</li>
+<li>Parallel sessions/agents: either the orchestrating session dispatches subagents on file-disjoint slices and commits for them in order, or a session uses a temporary slice worktree off the lane branch (<code>git worktree add -b slice/2711-&lt;slice&gt; ...</code>), then <code>git fetch &amp;&amp; git merge origin/issue/2711-demo-film</code> locally and pushes <code>HEAD:issue/2711-demo-film</code>. Slices never get their own branch on origin beyond a temporary one and never a PR. The canonical worktree remains <code>.worktrees/issue-2711</code>.</li>
+<li>Never force-push, never open a PR, never run two build/test suites at once, never edit another slice's files.</li>
+</ol>
+<h2 id="slice-briefs">Slice briefs</h2>
+<h3 id="u1--interactive-recording-steps-marks-mp4-quality-2438-capture-options">U1 — interactive recording steps, marks, MP4 quality, #2438 capture options</h3>
+<p>Acceptance: issue #2711 P1, <code>@verify=DF-U1.1–U1.4</code>; tests <code>apps/media/tests/browser_record.rs::scripted_steps_record_one_flow</code>, <code>::recording_is_h264_mp4_with_marks</code>, <code>::capture_options_and_origins_apply</code>, <code>crates/actions/tests/media_runner_payload.rs::an_unknown_record_step_kind_is_refused</code>.</p>
+<p>Reuse: <code>apps/media/src/browser/cdp.rs</code> <code>Session</code> (<code>click</code>, <code>type_text</code>, <code>scroll</code>, <code>hover</code>, <code>upload</code>, <code>dump_dom</code>, <code>screenshot</code>, <code>evaluate</code>, <code>wait_for</code>); <code>record.rs</code> <code>Plan::parse</code> closed-key refusals (<code>code::INTERACTION</code>, <code>SCROLL</code>, <code>SCREENS</code>, <code>SESSION_ORIGINS</code>, <code>HEADFUL</code>, <code>CAPTURE_SCALE</code>, <code>COLOUR_SCHEME</code>, <code>SLOW_MO</code>, <code>WAIT_SELECTOR</code>, <code>TIMEOUT</code>), <code>Login</code>/<code>Otp</code>, <code>record()</code> (already encodes mp4 H.264 with fixed <code>-preset veryfast -crf 23</code>); <code>crates/actions/src/media.rs</code> <code>RecordBrowserIn</code>, <code>capabilities()</code>, <code>declared_outputs</code>, <code>invalid(field, detail)</code>.</p>
+<p>Steps: extract a shared <code>apps/media/src/browser/steps.rs</code> (step model, selector/locator parser + resolver, execution loop, marks recording) so U5/U6/U7 extend it instead of editing <code>record.rs</code> internals. Step kinds: <code>goto</code>, <code>click</code>, <code>fill</code>/<code>type</code> (delay), <code>press</code>, <code>select</code>, <code>scroll</code>, <code>hover</code>, <code>wait_for_selector</code>, <code>wait_for_text</code>, <code>wait_ms</code>, <code>screenshot</code> (named), <code>mark</code> (chapter key), <code>set_viewport</code>. Locators: <code>#id</code>, <code>.class</code>, CSS, and <code>role=&lt;role&gt;[name="&lt;text&gt;"]</code>, <code>text="&lt;text&gt;"</code>, <code>label="&lt;text&gt;"</code> (resolved via <code>cdp::Session::evaluate</code>). Recording: live-time capture when steps are present (virtual-time path preserved for existing tests), configurable <code>fps</code>/width/height/codec/<code>crf</code> with even-dimension validation, marks artefact <code>[{key, at_seconds}]</code> in the result, longer max / per-chapter clips. #2438 P3: <code>record_clips</code>, <code>clip_dwell_ms</code>, <code>scroll_config</code>, session <code>origins</code> (bootstrap page seeding localStorage), <code>capture_scale</code>, <code>color_scheme</code>, <code>headful</code>, <code>slow_mo</code>, <code>timeout_ms</code>, <code>quality_preset</code>, non-mp4 <code>output_format</code>, <code>webhook_url</code>, CSP <code>bypass_csp</code>/hide-CSS option; kept refusal: inline <code>auth_config</code>/<code>auth_info</code> stays <code>auth_not_supported</code> without secrets. Advertise the new fields in <code>media.capabilities</code> (or document the chosen shape) and keep <code>apps/media/src/contract.rs</code> parity files in sync if kinds change.</p>
+<h3 id="u3--standalone-deck-export-with-screenshot-documents-notes-and-animations">U3 — standalone deck export with screenshot documents, notes and animations</h3>
+<p>Acceptance: issue #2711 P3, <code>@verify=DF-U3.1–U3.2</code>; tests <code>crates/actions/tests/generate_deck.rs::image_slides_embed_documents_and_notes</code>, <code>crates/deck/tests/animation.rs::image_slides_keep_animation_metadata</code>.</p>
+<p>Reuse: <code>crates/deck/src/lib.rs</code> <code>Deck</code>/<code>Slide::Image{title,image,caption}</code>/<code>AnimationMetadata</code>/ <code>to_pptx_in</code>/<code>to_pdf</code>; <code>crates/actions/src/deck.rs</code> <code>GenerateDeckSlide</code> (layouts title|bullets|notes; <code>image</code> refused ~690), <code>GenerateDeckIn</code>, <code>media_generate_deck</code>, <code>render_pptx</code>, <code>deck_from</code>, <code>notes_content</code>; documents byte path (<code>create_from_bytes</code> in <code>crates/actions/src/documents/actions.rs</code>, <code>store_artefact</code> pattern in <code>walkthrough.rs</code>). Extend <code>GenerateDeckIn</code>/<code>GenerateDeckSlide</code> with image documents, speaker notes on image slides, optional <code>animation: AnimationMetadata</code>, and pdf output stored as a tenant document; validation must prove slide count, embedded images, notes and animation XML. Schema change ⇒ mirrors at INT.</p>
+<h3 id="u4--language-aware-speech-and-supplied-audio-narration">U4 — language-aware speech and supplied-audio narration</h3>
+<p>Acceptance: issue #2711 P4, <code>@verify=DF-U4.1–U4.2</code>; tests <code>crates/actions/tests/speech_voices.rs::language_selects_a_voice_and_refuses_unsupported</code>, <code>crates/actions/tests/walkthrough_chain.rs::supplied_audio_document_is_muxed</code>.</p>
+<p>Reuse: <code>crates/actions/src/produce/speech_voices.rs</code> (<code>speech.voices</code>, <code>VoicesIn</code>, <code>VoicesOut</code>, pure catalogue in <code>conveyor_produce::speech</code>), <code>crates/actions/src/integrations/audio.rs</code> (<code>SpeechIn</code>, <code>speech_input()</code> closed JSON schema, <code>speech()</code> ActionSpec, licence gate in <code>invoke.rs</code>), <code>crates/actions/src/produce/walkthrough.rs</code> <code>NarrationIn</code> (text/voice/speed), <code>crates/actions/src/deck_animate.rs</code> <code>NarrationIn{audio_document: Uuid}</code> (existing pattern), <code>apps/media/src/ffmpeg/mux.rs</code> (AAC 48 kHz stereo already; add resample/normalisation if needed). Add language codes to voices, a <code>language</code> input on <code>produce.speech</code> selecting a configured provider/voice and failing fast <code>voice_language_unsupported</code> (e.g. <code>nl-NL</code> on kokoro), the supplied <code>audio_document</code> narration alternative, and docs on registering a tenant TTS endpoint (and the estate Dutch endpoint once U9 lands). External <code>ActionSpec</code> constraints: see <code>audio.rs</code>/<code>transcribe()</code> upload pattern if a document input needs the engine.</p>
+<h3 id="u8--version-licence-app-key-detail-and-operator-docs">U8 — <code>/version</code>, licence app-key detail and operator docs</h3>
+<p>Acceptance: issue #2711 P8, <code>@verify=DF-U8.1–U8.2</code>; tests <code>crates/api/tests/version.rs::version_reports_build_identity_and_actions</code>, <code>crates/actions/tests/media_captions.rs::licence_refusal_names_the_app_key</code>.</p>
+<p>Reuse: <code>crates/api/src/routes/health.rs</code> (<code>health</code>/<code>live</code>/<code>ready</code> handlers, public route pattern), <code>crates/api/src/lib.rs</code> (<code>api_router()</code>, <code>ApiDoc</code>, route tests), <code>crates/api/src/config.rs</code> (<code>git_sha</code>, <code>build_time</code>, <code>build_identity</code>), <code>crates/actions/src/build.rs</code> <code>BuildIdentity</code>, <code>crates/api/src/actions.rs</code> <code>manifest()</code>, <code>crates/actions/src/invoke.rs</code> <code>licence_unconfigured</code>/ <code>licence_refused</code>. Add unauthenticated <code>GET /version</code> returning <code>git_sha</code>, build time and the registered action names (+ versions/schemas where available); name the required app key in licence-refusal detail; document token creation and the HTTP invocation path for a non-internal action in <code>README.md</code>/docs; expose a scoped operator path for <code>produce.walkthrough</code>/ <code>produce.demo_film</code> (or a concrete workflow trigger example with the <code>gate</code> parent).</p>
+<h3 id="u2--the-producedemo_film-composer">U2 — the <code>produce.demo_film</code> composer</h3>
+<p>Acceptance: issue #2711 P2, <code>@verify=DF-U2.1–U2.3</code>; tests <code>crates/actions/tests/demo_film.rs::slides_and_clips_compose_one_film</code>, <code>::narration_subtitles_and_marks_align</code>, <code>::the_deck_is_emitted_and_capabilities_advertise</code>.</p>
+<p>Reuse: <code>crates/actions/src/produce/walkthrough.rs</code> (detached handler pattern, <code>WalkthroughIn</code>, <code>invoke_step</code>, <code>store_artefact</code>, <code>walkthrough_spec</code>), <code>crates/actions/src/deck_animate.rs</code> (<code>DecksAnimateIn</code>, <code>compose</code>, <code>enqueue_slide</code>, <code>assemble</code>, <code>mux</code>), <code>crates/actions/src/media_mux.rs</code> (<code>MuxVideoIn</code>), <code>apps/media/src/ffmpeg/mux.rs</code> (add soft subtitle stream support), <code>crates/actions/src/captions.rs</code> + <code>apps/media/src/timeline/</code> (tick EDL, captions, loudness), <code>crates/actions/src/media.rs</code> (<code>RenderTimelineIn</code>, <code>CompileVideoIn</code>, <code>MuxVideoIn</code>, <code>ExportCaptionsIn</code>, <code>capabilities()</code>). Input: ordered <code>chapters[]</code> (<code>slide|clip|still</code>, source, seconds, narration <code>{text, voice, speed, language?, audio_document?}</code>, animation, transition, captions, marks, trim), <code>deck</code>, <code>output {width,height,fps,codec,crf}</code>. Output: document ids for film, captions (srt/vtt), marks, deck pptx/pdf, chapters, duration. Soft <code>mov_text</code> subtitle stream, aligned marks (stretch factor from narration duration), deck emitted via U3. <code>crates/produce/blueprints/demo_video.json</code>: edit only after confirming #2478/#2479/#2480/#2482 are unclaimed (<code>git ls-remote --heads origin</code>); otherwise ship the action and note it.</p>
+<h3 id="u5--gherkin-locator-grammar-and-session-reuse">U5 — gherkin locator grammar and session reuse</h3>
+<p>Acceptance: issue #2711 P5, <code>@verify=DF-U5.1–U5.3</code>; tests <code>apps/media/tests/gherkin_refusals.rs::role_and_text_locators_click_labelled_controls</code>, <code>::ambiguous_and_compound_selectors_are_refused</code>, <code>crates/actions/tests/media_runner_payload.rs::gherkin_session_reuse_and_step_keywords</code>.</p>
+<p>Reuse: <code>apps/media/src/browser/gherkin.rs</code> (<code>Options::parse</code>, <code>Feature</code>/<code>Scenario</code>/<code>Step</code>, <code>Action</code>, <code>compile_step</code>, <code>assertion_step</code>, <code>require_selector</code>, <code>parse_selector</code> (currently only <code>#id</code>/<code>.class</code>/<code>tag</code>/<code>[attr=value]</code>), <code>selector_matches</code>, <code>Browser::next_profile</code>, <code>run_scenario</code>, <code>Page</code>/<code>Live</code>), shared <code>steps.rs</code> locator engine from U1, <code>cdp::Session</code>; <code>crates/actions/src/media.rs</code> <code>RunGherkinIn</code> (add session/login/viewport/video fields with validation). Extend locator grammar (<code>role=&lt;role&gt;[name="…"]</code>, <code>text="…"</code>, <code>label="…"</code>, <code>testid=&lt;id&gt;</code>), one-selector-form rule, stable refusal codes for ambiguous/compound selectors, keywords <code>select</code>, <code>upload</code>, <code>set_viewport</code>, <code>wait_for</code>, one shared browser context per feature with <code>Background</code> login, optional video+marks. Keep all existing grammar tests green (#1923 uses this file; re-measure before editing).</p>
+<h3 id="u6--totp-login-and-trimming-idle-waits">U6 — TOTP login and trimming idle waits</h3>
+<p>Acceptance: issue #2711 P6, <code>@verify=DF-U6.1–U6.2</code>; tests <code>crates/actions/tests/browser_auth.rs::sealed_totp_login_skips_the_approval_gate</code>, <code>crates/actions/tests/demo_film.rs::trim_between_marks_removes_the_idle_span</code>.</p>
+<p>Reuse: <code>apps/media/src/browser/record.rs</code> <code>Login</code>/<code>Otp</code>/<code>answer_otp</code>/<code>wait_for_otp_document</code> (<code>OTP_PENDING_FILE</code>), <code>crates/actions/src/media.rs</code> <code>OTP_SECRET_PREFIX</code>, <code>OTP_WAIT_MAX_MS</code>, <code>login_otp</code>, <code>media_record_browser</code> (job secret plumbing), <code>crates/actions/src/produce/walkthrough.rs</code> <code>GateParent</code>, <code>open_otp_gate</code>, <code>seal_otp_answer</code>, <code>wait_for_record</code>; trim vocabulary in <code>apps/media/src/browser/produce.rs</code> <code>Edit{trim_start,trim_end}</code> and the timeline tick model; U2's composer trim contract. No TOTP exists anywhere yet: add RFC 6238 generation (dependency or small implementation) from a sealed job/tenant secret at submit time, skipping the approvals gate; keep the gate for push/SMS; make <code>gate</code> optional/documented when no human UI exists; trim between marks removes the idle span and shifts captions.</p>
+<h3 id="u7--http-polling-and-scheduled-waits">U7 — HTTP polling and scheduled waits</h3>
+<p>Acceptance: issue #2711 P7, <code>@verify=DF-U7.1–U7.2</code>; tests <code>apps/media/tests/steps_poll.rs::poll_http_extract_and_capture_document</code>, <code>crates/actions/tests/media_runner_payload.rs::wait_until_sets_run_after_for_the_window</code>.</p>
+<p>Reuse: shared <code>steps.rs</code> from U1 and <code>Action</code>/<code>compile_step</code> in <code>gherkin.rs</code>; <code>record.rs</code> <code>Plan::parse</code> + <code>allow_network</code> gating; <code>cdp::Session::evaluate</code>; <code>crates/store/src/jobs.rs</code> <code>enqueue</code>/<code>enqueue_tx</code> (<code>run_after</code>), claim query honours <code>run_after</code>; <code>apps/server/src/worker.rs</code> tick; local HTTP fixture pattern (<code>spawn_server</code> in <code>apps/media/tests/browser_e2e.rs</code>, <code>inspect.rs</code>). Add <code>poll_http {url, until_jsonpath?, until_text?, interval_ms, timeout_ms}</code>, <code>extract_regex</code> into variables, variable URL in <code>goto</code>, <code>capture_document</code> storing response HTML as a document, and <code>wait_until=&lt;iso time&gt;</code> setting <code>run_after</code> (mockable clock in tests).</p>
+<h3 id="int--integration-and-the-single-pr-one-session-serial">INT — integration and the single PR (one session, serial)</h3>
+<ol type="1">
+<li><code>git fetch origin &amp;&amp; git merge origin/main</code>; resolve generated files by re-running generators.</li>
+<li>Regenerate all schema mirrors/locks/census listed in Ground truth; run <code>bash scripts/ci/tests/registry_gen.sh</code>, <code>python3 scripts/check-registry-invariants.py</code>, <code>python3 scripts/build-walk-coverage.py --freeze</code>, <code>bash scripts/ci/tests/walk_coverage.sh</code>, <code>bash scripts/ci/tests/walk_grounding.sh</code>, served-spec lock (<code>--print-openapi --write-lock</code> and <code>--check-lock</code> via <code>scripts/ci/served-spec-lock.sh</code>), <code>docs/design/data/actions.json</code> (<code>conveyor admin actions dump --json --out …</code>). Check new actions have walk grounding or a signed <code>docs/evidence/walk-exemptions.json</code> row.</li>
+<li>Run <code>docs/design/scripts/build-docs.py --check</code> if docs changed; <code>bash scripts/ci/no-private-refs.sh</code>.</li>
+<li>Run <code>~/.claude/scripts/conveyor-pr-gate.sh 2711</code> (full local gate at the merged-current-main head; <code>--fast</code> for a first pass); fix any red locally.</li>
+<li>Fill the issue DoD table (one row per <code>@verify</code>, command/test + passing result + head SHA); fill <code>## Evidence at completion</code>; write the PR body from the issue with <code>Closes #2711</code>, <code>Closes #2438</code>, the story, Gherkin, INVEST rows, filled DoD table, and <code>🤖 Generated with Claude Code</code>. Preview offline with <code>python3 scripts/ci/pr_contract.py --pr-body … --issue-body … --issue-created …</code>.</li>
+<li><code>gh pr create --head issue/2711-demo-film</code> once, non-draft. One bounded check (≤10 min) after opening, then stop — never wait on CI. Later fixes are commits on the same branch/PR.</li>
+</ol>
+<h3 id="u9--dutch-narration-quality-companion-not-in-this-pr">U9 — Dutch narration quality companion (not in this PR)</h3>
+<p>See issue #2711 "Companion delivery". In short: benchmark corpus from the demo's 19 Dutch chapters; bake-off of Piper Dutch (<code>nl_NL-mls-medium</code>/<code>nl_BE-*</code>, MIT, CPU), Chatterbox Multilingual (MIT; verify Dutch + MPS/MLX), XTTS-v2 (<code>nl</code>, CPML non-commercial — owner decision), Qwen3-TTS only if it ships Dutch, optional cloud BYO endpoint; record WER (ASR back-transcription), RTF/memory fit, licence, loudness and an owner listening verdict; deploy the winner on the TTS host behind <code>/api/tts/synthesize</code> + <code>/api/tts/voices</code> (<code>{id, language, provider}</code>) on its own port/launchd unit (never port 8000), register via tenant <code>service_endpoint.set</code> / TTS endpoint; prove <code>produce.speech</code> with <code>language: "nl-NL"</code> and record the live probe. Code lives in <code>nonagenticai/mlx-inference-server</code> (or a new Dutch TTS service) on its own branch/PR; the agent prepares evidence and the owner signs the verdict.</p>
+<h2 id="follow-up-slices-f1f10--int2-same-branch-same-pr">Follow-up slices F1–F10 + INT2 (same branch, same PR)</h2>
+<p>Owner direction 2026-12-15: the ten demo-package follow-up issues land in this same lane branch and the same single PR (no extra lanes or PRs). Each follow-up remains the acceptance source for its own <code>@verify</code> ids; #2711's body remains the PR contract. Slice agents work in temporary slice worktrees (<code>slice/2711-f&lt;n&gt;</code>, pushed claims, preflight only) and the orchestrator merges them into this lane and owns <code>STATUS.md</code>, shared registration files and generated mirrors.</p>
+<table>
+<thead>
+<tr>
+<th>Slice</th>
+<th>Issue</th>
+<th>Scope / actions</th>
+<th>Owned files (exclusive)</th>
+<th>Tests (<code>@verify</code>)</th>
+<th>Deps</th>
+<th>Wave</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F1</td>
+<td>#2738</td>
+<td><code>produce.film_storyboard</code>, <code>produce.film_timeline</code>, <code>produce.film_plan</code></td>
+<td>new <code>crates/produce/src/film_{storyboard,timeline,plan}.rs</code>, new <code>crates/actions/src/produce/film_{storyboard,timeline,plan}.rs</code>, tests <code>crates/{produce,actions}/tests/film_{storyboard,timeline,plan}.rs</code></td>
+<td>FST-1.1–3.2 (8)</td>
+<td>—</td>
+<td>A</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>#2739</td>
+<td><code>produce.vo_pack</code> (scene WAVs, timing manifest, alignment)</td>
+<td>new <code>crates/produce/src/vo_pack.rs</code>, new <code>crates/actions/src/produce/vo_pack.rs</code>, tests <code>crates/{produce,actions}/tests/vo_pack.rs</code></td>
+<td>VOP-1.1–3.2 (8)</td>
+<td>U4</td>
+<td>A</td>
+</tr>
+<tr>
+<td>F3</td>
+<td>#2740</td>
+<td><code>media.capture_static_insert</code>, <code>media.render_static_insert</code></td>
+<td>new <code>crates/produce/src/static_insert.rs</code>, new <code>crates/actions/src/produce/static_insert.rs</code>, tests <code>crates/{produce,actions}/tests/static_insert.rs</code></td>
+<td>INS-1.1–2.2 (5)</td>
+<td>—</td>
+<td>A</td>
+</tr>
+<tr>
+<td>F4</td>
+<td>#2742</td>
+<td>deck theme model, themed renders, <code>.thmx</code>/<code>.potx</code>, theme input, persisted render</td>
+<td><code>crates/deck/src/{lib,ooxml,svg,theme}.rs</code>, <code>crates/actions/src/deck.rs</code>, new <code>crates/deck/tests/theme.rs</code>, new <code>crates/actions/tests/deck_theme.rs</code></td>
+<td>DECK-TH.1.1–5.1 (12)</td>
+<td>U3</td>
+<td>B</td>
+</tr>
+<tr>
+<td>F5</td>
+<td>#2743</td>
+<td><code>analyse.design_tokens</code> (CSS tokens → theme profile)</td>
+<td>new <code>crates/analysis/src/design_tokens.rs</code>, new <code>crates/actions/src/analysis/design_tokens.rs</code>, tests <code>crates/{analysis,actions}/tests/design_tokens.rs</code></td>
+<td>DT.P1.1–P3.2 (8)</td>
+<td>F4</td>
+<td>C</td>
+</tr>
+<tr>
+<td>F6</td>
+<td>#2744</td>
+<td><code>media.prepare_image</code> (crop/split/downscale)</td>
+<td>new <code>crates/actions/src/media_image.rs</code>, new <code>apps/media</code> image module, tests <code>crates/actions/tests/image_prepare.rs</code></td>
+<td>IMG-PREP.1.1–3.2 (8)</td>
+<td>—</td>
+<td>A</td>
+</tr>
+<tr>
+<td>F7</td>
+<td>#2745</td>
+<td><code>media.verify_selectors</code> (selector probe)</td>
+<td>new <code>apps/media/src/browser/selector_probe.rs</code>, new <code>crates/actions/src/media_selectors.rs</code>, tests <code>crates/actions/tests/media_selectors.rs</code>, <code>apps/media/tests/selector_probe.rs</code></td>
+<td>SEL.1–6 (6)</td>
+<td>U5</td>
+<td>B</td>
+</tr>
+<tr>
+<td>F8</td>
+<td>#2746</td>
+<td><code>produce.scene_plan</code> (manifests, Gherkin, readiness)</td>
+<td>new <code>crates/produce/src/scene_plan.rs</code>, new <code>crates/actions/src/produce/scene_plan.rs</code>, tests <code>crates/actions/tests/scene_plan.rs</code></td>
+<td>SPL.1–6 (6)</td>
+<td>—</td>
+<td>A</td>
+</tr>
+<tr>
+<td>F9</td>
+<td>#2747</td>
+<td><code>analyse.environment</code> (probe, Mailpit, windows)</td>
+<td>new <code>crates/analysis/src/environment.rs</code>, new <code>crates/actions/src/analysis/environment.rs</code>, tests <code>crates/actions/tests/analyse_environment.rs</code></td>
+<td>ENV.1–6 (6)</td>
+<td>F3</td>
+<td>B</td>
+</tr>
+<tr>
+<td>F10</td>
+<td>#2748</td>
+<td><code>produce.package</code> (manifest, scan, ZIP)</td>
+<td>new <code>crates/produce/src/package.rs</code>, new <code>crates/actions/src/produce/package.rs</code>, tests <code>crates/actions/tests/produce_package.rs</code></td>
+<td>PKG.1–6 (6)</td>
+<td>—</td>
+<td>A</td>
+</tr>
+<tr>
+<td>INT2</td>
+<td>—</td>
+<td>merge slices/main, regenerate all mirrors for 12 new actions, full gate, fill #2711 + follow-up DoD, single PR (first line <code>Closes #2711</code>, then <code>Closes #2438</code>, then one <code>Closes #&lt;n&gt;</code> per follow-up)</td>
+<td>generated mirrors, <code>docs/plans/demo-film/*</code></td>
+<td>—</td>
+<td>F1–F10</td>
+<td>D</td>
+</tr>
+</tbody>
+</table>
+<p>Waves: <strong>A</strong> F1, F2, F3, F6, F8, F10 (parallel) → <strong>B</strong> F4, F7, F9 → <strong>C</strong> F5 → <strong>INT2</strong>. Slices append only their own files and <code>mod</code> declaration lines in the crate <code>lib.rs</code>/family <code>mod.rs</code>; the orchestrator resolves mod-line unions and owns every generated mirror. INT2-only files: <code>crates/actions/tests/{registry,parity_http_mcp}.rs</code>, <code>crates/api/src/lib.rs</code> count, <code>docs/design/data/actions.json</code>, <code>served-spec.lock.json</code>, <code>docs/SPEC_V2.md</code> §10.4, <code>docs/evidence/walk-census.json</code>, <code>docs/evidence/walk-exemptions.json</code>, pinned walk literals, media contract/capabilities parity files.</p>
+<h2 id="verification">Verification</h2>
+<ul>
+<li>Per slice: every <code>@verify</code> id for the slice is literally tagged in an owned test file that the PR changes; preflight conclusion <code>success</code> on the pushed branch; <code>STATUS.md</code> row updated.</li>
+<li>End: <code>conveyor-pr-gate.sh 2711</code> exit 0 at the PR head; <code>board.py --contract 2711</code> and <code>--dor 2711</code> exit 0; offline <code>pr_contract.py</code> check exit 0; <code>git diff --check</code> clean; one open PR whose first <code>Closes</code> is <code>#2711</code> and which also carries <code>Closes #2438</code> and one <code>Closes</code> line per follow-up.</li>
+<li>Browser-driven tests need Chrome and the machine-wide browser lease (<code>browser-testing</code> skill); media executor tests skip honestly when Chrome/ffmpeg/ffprobe are absent.</li>
+</ul>
+<h2 id="risks">Risks</h2>
+<ul>
+<li>#1923 is claimed and touches <code>gherkin.rs</code>; U5 rebases onto current main and keeps all existing grammar tests passing.</li>
+<li>Blueprint <code>demo_video.json</code> may be owned by M5T flow units; check live branches before editing.</li>
+<li>New action <code>produce.demo_film</code> + changed input schemas trip registry/parity/OpenAPI/walk mirrors; INT owns them.</li>
+<li>Report claims measured on the deployed pod (e.g. VP9 WebM) may lag <code>origin/main</code>; re-measure at the branch HEAD and record reality in STATUS.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/demo-film/PLAN.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

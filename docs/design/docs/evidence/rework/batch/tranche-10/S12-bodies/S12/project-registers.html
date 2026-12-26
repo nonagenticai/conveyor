@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Project Registers — UI build-out · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-10/S12-bodies/S12/project-registers.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="project-registers--ui-build-out">Project Registers — UI build-out</h1>
+<h2 id="risks">Risks</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;A spec that asserted only the happy path could not fail when the empty or error state disappeared. The `ea03b188a` audit measured three such specs and eight missing one state; #965&#39;s repair at `9ef678e0f` added the assertions, and the suite now fails a screen that loses a state. The risk is closed on its measurement.&quot;,
+      &quot;code&quot;: &quot;S12-R1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:28:16.539912+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5a-bdb6-7976-b527-3716523fdac9&quot;,
+      &quot;impact&quot;: 4,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;R2&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the UI owner&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;high&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;response&quot;: &quot;the gap was closed by #965&#39;s test-only repair and the audit re-run at `9ef678e0f`&quot;,
+      &quot;review_at&quot;: &quot;2027-02-28&quot;,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;A screen loses a state and still passes its suite&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:28:16.539912+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;A screen that reads the database or caches a model it does not own would fork the read path and drift from the slice that serves it. The action client is the only write path; the design records the rule and the specs assert the requests.&quot;,
+      &quot;code&quot;: &quot;S12-R2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:28:19.53966+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5a-c96d-7691-9b6e-4ff9662d7bb7&quot;,
+      &quot;impact&quot;: 5,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;R3&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the UI owner&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;low&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;response&quot;: &quot;no client database; writes through the action invocation path only&quot;,
+      &quot;review_at&quot;: &quot;2027-02-28&quot;,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;A screen becomes a second store&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:28:19.53966+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;Runtime request mocking would let the suite pass while the real API disagrees. The harness runs the real binary against a seeded database, and the deployed run uses the OIDC helper rather than the dev cookie.&quot;,
+      &quot;code&quot;: &quot;S12-R3&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:28:22.657985+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5a-d5a2-79d6-aeeb-80182c89fc27&quot;,
+      &quot;impact&quot;: 5,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;R5&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the UI owner&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;low&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;response&quot;: &quot;real binary, seeded database, no runtime mocks&quot;,
+      &quot;review_at&quot;: &quot;2027-02-28&quot;,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;A mocked suite green-lights a broken screen&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:28:22.657985+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="issues">Issues</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;board, prompt-audit and eval-audit asserted only a happy path; the project&#39;s gate sentence says such a spec fails review. #965 (PR #973) added their empty and error assertions at `9ef678e0f`; the issue is closed.&quot;,
+      &quot;code&quot;: &quot;S12-I1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:28:25.794802+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5a-e1dd-70fe-907f-aad6b01123e8&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;issue&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The gate&#39;s state half was repaired by #965&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:28:25.794802+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;Six specs had no empty-state assertion and two rendered no refusal; the eval-run screen was covered only inside evals.spec.ts. #965&#39;s parts P2 and P3 closed them at `9ef678e0f`, and screen 16 has its own eval-run.spec.ts.&quot;,
+      &quot;code&quot;: &quot;S12-I2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:28:28.828173+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5a-edd0-7d96-af9d-77453f4e3c9d&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;issue&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;Eight specs missed one state; screen 16 lacked a dedicated spec&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:28:28.828173+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The record&#39;s row is closed while `meta.closure_outputs` is empty and no closure review is published. This pack authors both the closure and its review; the factory&#39;s steps 3 and 8 declare and publish them, and step 11 decides the closure gate.&quot;,
+      &quot;code&quot;: &quot;S12-I3&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:28:32.148055+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5a-fab0-77c8-ba06-f2125deed9df&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;issue&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The row was closed with no published closure review and no declared outputs&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:28:32.148055+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="assumptions">Assumptions</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;S12 renders what S05\u2013S20 serve. The assumption holds while those slices&#39; contracts stand; a change to a read model is their unit&#39;s, re-read by this app rather than forked.&quot;,
+      &quot;code&quot;: &quot;S12-A1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:28:35.333186+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-072b-75bb-a914-1048aee06768&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;assumption&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The declaring slices&#39; read models are stable&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:28:35.333186+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The row&#39;s `status_source` records that it was derived from issue state, measured coverage and plan frontmatter, not from a closure decision. This pack authors the documents, the closure and its review; the closure gate itself is the factory&#39;s step 11.&quot;,
+      &quot;code&quot;: &quot;S12-A2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:28:38.616247+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-13fa-73cd-acde-269049f36473&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;assumption&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The record&#39;s closed status is a derived status&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:28:38.616247+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The screens render their empty and error states, and #965&#39;s repair at `9ef678e0f` made the suite assert them. Its open question records the exception: a screen found without such a state becomes a product finding on that unit, not a workaround in the test.&quot;,
+      &quot;code&quot;: &quot;S12-A3&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:28:41.745325+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-2028-7908-b575-ac591a83991a&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;assumption&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The gate gap is a test gap, not a product gap&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:28:41.745325+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="dependencies">Dependencies</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The improvement screen renders benchmark_runs.trend over S18&#39;s rows; the dependency is a `needs` edge in the project row.&quot;,
+      &quot;code&quot;: &quot;S12-D1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:28:44.892765+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-2c80-7846-bb01-67888ae43549&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;dependency&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;S18 supplies the improvement view&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:28:44.892765+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The benchmarks screen renders S17&#39;s suites, runs and cases; S12 renders the report, it does not produce it.&quot;,
+      &quot;code&quot;: &quot;S12-D2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:28:48.06007+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-38e1-7e99-93be-e65665b8e2a0&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;dependency&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;S17 supplies the benchmark view&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:28:48.06007+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;Tranche 10 is planned; this pack and the readiness rows claim no authorisation. The closure review is authored at the met gate, and the closure gate stays the factory&#39;s step 11.&quot;,
+      &quot;code&quot;: &quot;S12-D3&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:28:51.259326+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-4585-7dc3-a23c-f47a6a681f1b&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;dependency&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The tranche authorisation is the review&#39;s&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:28:51.259326+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="benefits">Benefits</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The cockpit renders each decision&#39;s decider kind and channel, and the eval sign-off screens render every input as data. That is `B1` auditable decisions at the point a person acts.&quot;,
+      &quot;code&quot;: &quot;S12-B1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:28:54.267383+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-5131-7432-8e1f-56eb5fe54789&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;benefit&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;Decisions are visible where they are taken&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:28:54.267383+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The signed parity contract and the real-binary suite make the UI&#39;s coverage measurable, which is `B6` predictable delivery&#39;s UI half.&quot;,
+      &quot;code&quot;: &quot;S12-B2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:28:57.261238+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-5ccc-7034-9f59-211128f8cc92&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;benefit&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The delivery is predictable&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:28:57.261238+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The cutover reuses the same suite against the deployed app, so the host switch is a configuration change over a tested product rather than a second UI.&quot;,
+      &quot;code&quot;: &quot;S12-B3&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:29:00.268586+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-687d-738a-8d50-c75ac6e773a1&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;benefit&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;One app, one cutover&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:29:00.268586+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="changes">Changes</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: &quot;01a22b5b-765b-7d30-9769-5f53d16ca02a&quot;,
+      &quot;body&quot;: &quot;The retrospective MSP/TOGAF/SAFe rework changed this project&#39;s record: its artefacts were re-versioned with documents and links, its register was written, and its schedule and cost baselines were taken. This change records that rework against the frozen scope baseline.&quot;,
+      &quot;code&quot;: &quot;CH-S12-e5b629&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:30:39.711378+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5c-edfb-7691-8617-824958e5b629&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;change&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {
+        &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+        &quot;impact&quot;: {
+          &quot;scope&quot;: &quot;the retrospective rework&#39;s record acts&quot;
+        }
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;title&quot;: &quot;The retrospective rework of S12&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:30:47.61849+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/batch/tranche-10/S12-bodies/S12/project-registers.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

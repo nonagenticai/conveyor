@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T19F acceptance repair — issue #2900 (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t19f/acceptance-fix/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t19f-acceptance-repair--issue-2900-2026-12-16">T19F acceptance repair — issue #2900 (2026-12-16)</h1>
+<p>Worktree: <code>.worktrees/issue-2900-t19f-acceptance</code>, branch <code>issue/2900-t19f-acceptance</code>, based on the batch lane tip <code>d2427cfadf</code>.</p>
+<h2 id="p1--delegation-reference-and-executable-capability-acceptance">P1 — delegation reference and executable capability acceptance</h2>
+<h3 id="same-contract-architecturereviews_record-refused">Same-contract <code>architecture.reviews_record</code> (refused)</h3>
+<p>The live delivery contract <code>01a23d08-1fa2-72a2-86f5-71d99474aa9a</code> carried Phase-G review <code>01a23fc8-4359-779c-9b65-e352b911e71f</code> (level <code>compliant</code>) whose <code>evidence.delegation_ref</code> was <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code> — a decision document no longer published after the 2026-12 re-authoring, so <code>T19F-review</code> was red. The published re-authored replacement is decision <code>01a2757e-5905-778d-bf46-25155d50a106</code> (active, publishable, published; owned by PLATFORM).</p>
+<p>A direct <code>architecture.reviews_record</code> call on the same contract through <code>scripts/programme-record.py</code> (input <code>same-contract-review-input.json</code>, evidence <code>00-same-contract-review.md</code>, actor <code>conveyor-approver</code> <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>) was refused: <code>409 the compliance review: this delivery contract already records its one level</code> (one review per <code>(tenant, project, contract)</code>; no review-update action exists).</p>
+<h3 id="governed-contract-revision-all-writes-live-via-programme-recordpy-evidence--read-back">Governed contract revision (all writes live, via programme-record.py, evidence + read-back)</h3>
+<ol type="1">
+<li><code>architecture.contracts_request</code> (<code>01-contract-request.md</code>) → revised delivery contract <code>01a27f99-5245-701d-ab8b-667b14cb8608</code>, draft, superseding <code>01a23d08-1fa2-72a2-86f5-71d99474aa9a</code>; same body with <code>delegation_ref</code> = <code>01a2757e-5905-778d-bf46-25155d50a106</code>, declared <code>enacting_actions</code>, and a <code>revision_note</code>.</li>
+<li><code>architecture.board_decide</code> (<code>02-board-decision.md</code>) by body <code>01a1f2c0-b22a-7e27-a6cc-1a8e48db327e</code> (<code>conveyor-architecture-board</code>), actor <code>conveyor-approver</code>, delegation <code>01a2757e-5905-778d-bf46-25155d50a106</code> → approval <code>01a27f99-a30c-7dda-ab37-4c1b7787673f</code>.</li>
+<li><code>architecture.contracts_approve</code> (<code>03-contract-approve.md</code>), If-Match 1, actor <code>conveyor-approver</code> → contract <code>01a27f99-5245-701d-ab8b-667b14cb8608</code> is live (v2), approved_by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> (distinct from requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>).</li>
+<li><code>architecture.reviews_record</code> (<code>04-review.md</code>), actor <code>conveyor-approver</code> → review <code>01a27f9a-1dc3-731e-92c6-80d66cab5992</code>, level <code>compliant</code>, contract_id <code>01a27f99-5245-701d-ab8b-667b14cb8608</code>, <code>evidence.delegation_ref</code> = <code>01a2757e-5905-778d-bf46-25155d50a106</code>; prior reference retained under <code>evidence.repoint</code>.</li>
+</ol>
+<p>Read-backs are appended in each <code>0N-*.md</code> and saved as JSON in <code>05-live-*.json</code>: <code>05-live-project-readback.json</code> (T19F <code>status: closed</code>, <code>closure_deferred_to_tranche: 6</code>), <code>05-live-contracts-readback.json</code> (one live delivery contract <code>01a27f99-5245-...</code>), <code>05-live-review-readback.json</code> (review <code>01a27f9a-1dc3-...</code> on the live contract), <code>05-delegation-readback.json</code> (replacement decision active/publishable/published).</p>
+<h3 id="strengthened-executable-checks">Strengthened executable checks</h3>
+<p>Measured gaps in <code>scripts/t19f-live-gate-check.py --check</code> against the manifest gate: it did not assert the authoring route or human review, the immutability of the v1/v2 meeting_type rows, the cadence row's <code>meeting_type_key</code> or that exactly one non-cancelled meeting exists for the cadence, the sitting seat/decision linkage, the body activated by <code>architecture.board_decide</code>, or the recorded closure deferral. The check now makes 37 assertions (was 13) and exits 0; its output is <code>docs/evidence/t19f/live-gate-check.txt</code>.</p>
+<p>Added <code>scripts/check-t19f-forum-gate.py --self-test</code>, bound in the manifest as <code>T19F-forum-gate</code> and in <code>gate_checks</code>, mapping all five manifest gate clauses to 13 named executable checks: the real-Postgres tests in <code>crates/api/tests/meetings_authoring.rs</code>, <code>meetings_binding.rs</code>, <code>meetings_policy.rs</code> for the four capability clauses, and the closure-review deferral statement in <code>docs/plans/T19F/closure-review.md</code> for the fifth.</p>
+<h2 id="p2--output-and-closure-provenance">P2 — output and closure provenance</h2>
+<p>On the materialized + normalized published pack (<code>docs/design/docs/outputs.js</code>, 2164 outputs; 36 belonging to T19F): every T19F output carries <code>provenance.gate</code> and <code>provenance.commit</code> (<code>393c8063...</code> after normalization), a real owner (<code>georgiedekker</code>), and a non-placeholder body (no TODO/TBD/FIXME/placeholder; rendered-SVG pages are not placeholders). <code>node docs/design/scripts/check-outputs.cjs</code> exits 0 ("2164 page(s) and the index agree"). On the fresh live snapshot (2167 outputs, 36 T19F) the same holds after provenance normalization. The five "(retrospective, ...)" titles are historical after the owner-ruled in-place re-authoring, not placeholders.</p>
+<h2 id="p3--status-matches-measured-truth">P3 — status matches measured truth</h2>
+<p>P1 and P2 pass on fresh evidence: <code>python3 scripts/verify-project.py --project T19F</code> against the fresh live snapshot returns <code>T19F: green — 18 checks, 0 failures, 0 warnings</code> (exit 0), including <code>T19F-project</code>, <code>T19F-review</code>, <code>T19F-live-gate</code> and <code>T19F-forum-gate</code>. Because both parts pass, the closure is supported by the measured capability and output evidence; the manifest pin was aligned to the live row (<code>status = "closed"</code>, description states the closure review deferred closure to the tranche-6 review, now recorded) instead of reopening the project. The fresh snapshot was taken from the live primary with the deployed pod binary (git sha <code>5a1b6912f2...</code>, binary sha256 <code>1f4ad2fab0ba...</code>) into the gitignored pack build output; the evidence receipt is <code>docs/evidence/rework/T19F.json</code> (verdict <code>green</code>).</p>
+<h2 id="corrections-to-the-issue-body-measured-on-a-stale-2026-12-13-checkout">Corrections to the issue body (measured on a stale 2026-12-13 checkout)</h2>
+<ul>
+<li>On the fresh pack the verifier's <code>T19F-project</code> check did not fail: current <code>verify-project.py</code> accepts an <code>active</code> manifest pin against a <code>closed</code> row as the recorded pre-closure deviation. The red checks were <code>T19F-review</code> and its consequences (<code>gate</code>, <code>closed-on-red</code>); after the live repair the fresh snapshot is green 18/18.</li>
+<li>P2's "all outputs render <code>Gate unrecorded</code>" and "3 thin/TODO placeholders" were stale: on the normalized fresh pack all 36 T19F outputs have gate+commit and none has placeholder content.</li>
+</ul>
+<h2 id="tests">Tests</h2>
+<p><code>python3 scripts/ci/tests/test_audit_t19f.py</code> — 3 tests carrying the literal tags <code>@verify=T19F.1</code>, <code>@verify=T19F.2</code>, <code>@verify=T19F.3</code>, each with positive and negative fixtures; exits 0.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t19f/acceptance-fix/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

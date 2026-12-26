@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>conveyor (tenant A) strategy + brand set — evidence record (prepared, live-pending) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M8/tenant-a/evidence.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="conveyor-tenant-a-strategy--brand-set--evidence-record-prepared-live-pending">conveyor (tenant A) strategy + brand set — evidence record (prepared, live-pending)</h1>
+<p><strong>Status: prepared — live-pending. This record writes nothing, approves nothing and claims no live row.</strong> It accompanies <a href="README.html">version 1 of the package</a> (<a href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M8/tenant-a/strategy-set.json"><code>strategy-set.json</code></a>, <a href="strategy.html"><code>strategy.md</code></a>, <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M8/tenant-a/brand-facts.json"><code>brand-facts.json</code></a>) for subject <strong>conveyor</strong> in tenant A (<code>nonagentic</code>). The owner acts that author the package in the live tenant and person-approve every claim and the brand identity are recorded here as <strong>live-pending owner acts</strong>. The machine-readable record is <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M8/tenant-a/evidence.json"><code>evidence.json</code></a>; MA.2 reads both.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Package</td>
+<td><code>docs/plans/merqi/M8/tenant-a/</code> (version 1)</td>
+</tr>
+<tr>
+<td>Subject</td>
+<td>conveyor</td>
+</tr>
+<tr>
+<td>Tenant</td>
+<td>tenant A — <code>nonagentic</code></td>
+</tr>
+<tr>
+<td>Status</td>
+<td><strong>prepared — live-pending</strong> (local package only)</td>
+</tr>
+<tr>
+<td>Live authoring</td>
+<td><strong>live-pending</strong> — no <code>documents.*</code> or <code>strategy.*</code> invocation occurred</td>
+</tr>
+<tr>
+<td>Person approval</td>
+<td><strong>live-pending</strong> — no approval row exists for any claim or the brand identity</td>
+</tr>
+<tr>
+<td>Agent self-approval</td>
+<td><strong>not claimed</strong> — refused by M8 (human principal approver, distinct from requester)</td>
+</tr>
+<tr>
+<td>Local harness</td>
+<td><code>bash scripts/ci/tests/merqi_tenant_a_content.sh MA.1</code> and <code>MA.2</code> (static, offline)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="1-live-tenant-a-authoring--live-pending-owner-acts">1. Live tenant-A authoring — live-pending owner acts</h2>
+<p>Each act below is a governed owner act in tenant <code>nonagentic</code> through the existing <code>documents.*</code> and <code>strategy.*</code> actions (<code>docs/plans/merqi/M8/strategy-capability.md</code> § Design; <code>crates/actions/src/strategy.rs</code>). <strong>None has run.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Act</th>
+<th>Action</th>
+<th>Scope</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LA-01</td>
+<td><code>documents.compose</code></td>
+<td>Compose the strategy set document and the cited source/evidence documents in tenant <code>nonagentic</code> through the existing <code>documents.*</code> path.</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>LA-02</td>
+<td><code>documents.request_publish</code></td>
+<td>Request publication of each source/evidence document and the strategy and brand identity documents after review.</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>LA-03</td>
+<td><code>documents.publish</code></td>
+<td>Publish each cited source document so <code>strategy.claim_add</code> can cite an active, published tenant document; publish the strategy set and brand identity documents only after person approval.</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>LA-04</td>
+<td><code>strategy.set_create</code></td>
+<td>Create the conveyor strategy set in tenant <code>nonagentic</code> with the positioning, ICP, personas and messaging from <code>strategy-set.json</code>.</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>LA-05</td>
+<td><code>strategy.claim_add</code></td>
+<td>Add every claim C-01…C-28 with <code>source_id</code> (the tenant-published document supporting the cited repository path and section) and <code>source_ref</code>.</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>LA-06</td>
+<td><code>strategy.brand_identity_set</code></td>
+<td>Set the conveyor brand identity (name, voice, visuals, narrative and Perceived Value Index candidate identity) with caller-recorded <code>brand_facts</code> and provenance from <code>brand-facts.json</code> (<code>source: "caller"</code>).</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>LA-07</td>
+<td><code>strategy.claim_use</code></td>
+<td>Consume a claim only after its person approval holds for the current version; an unapproved claim or brand identity is refused.</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-person-approval-of-every-claim-and-the-brand-identity--live-pending">2. Person approval of every claim and the brand identity — live-pending</h2>
+<p>M8 requires a person to approve every claim and the brand identity: <code>approvals.request</code> then <code>approvals.decide</code> at gate <code>strategy.claim.approve</code> (target <code>strategy_claim/&lt;claim-id&gt;</code>) and gate <code>strategy.brand_identity.approve</code> (target <code>strategy_brand_identity/&lt;identity-id&gt;</code>), with a human principal approver distinct from the requester; an agent principal is refused as approver (<code>docs/plans/merqi/M8/strategy-capability.md</code> § Person approval). Approval records the approver, the version and the timestamp; an unapproved claim or identity cannot be used or published.</p>
+<p><strong>No approval row exists for any claim or the brand identity.</strong> Every row below is <code>live-pending</code>, with <code>approval_id</code>, <code>approved_by</code> and <code>approved_at</code> all null.</p>
+<table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Gate</th>
+<th>Target</th>
+<th>Approver requirement</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C-01</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-01&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-02</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-02&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-03</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-03&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-04</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-04&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-05</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-05&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-06</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-06&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-07</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-07&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-08</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-08&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-09</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-09&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-10</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-10&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-11</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-11&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-12</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-12&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-13</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-13&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-14</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-14&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-15</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-15&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-16</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-16&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-17</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-17&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-18</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-18&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-19</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-19&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-20</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-20&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-21</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-21&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-22</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-22&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-23</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-23&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-24</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-24&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-25</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-25&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-26</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-26&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-27</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-27&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>C-28</td>
+<td><code>strategy.claim.approve</code></td>
+<td><code>strategy_claim/&lt;claim-id of C-28&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>Brand identity</td>
+<td><code>strategy.brand_identity.approve</code></td>
+<td><code>strategy_brand_identity/&lt;identity-id of conveyor brand identity&gt;</code></td>
+<td>human principal, distinct from requester</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+<p><strong>No agent self-approval is claimed.</strong> The approver must be a human principal (<code>ctx.actor_kind == "user"</code>), the requester must differ from the approver, and an agent principal is refused as approver.</p>
+<h2 id="3-what-this-does-not-claim">3. What this does not claim</h2>
+<ul>
+<li><strong>No live invocation.</strong> No <code>documents.compose</code>, <code>documents.request_publish</code>, <code>documents.publish</code>, <code>strategy.set_create</code>, <code>strategy.claim_add</code>, <code>strategy.brand_identity_set</code> or <code>strategy.claim_use</code> call occurred.</li>
+<li><strong>No live row.</strong> No tenant document id, strategy set id, claim id, brand identity id, brand fact id or <code>strategy_brand_fact</code> row is claimed.</li>
+<li><strong>No approval.</strong> No approval row, <code>approval_id</code>, <code>approved_by</code>, <code>approved_at</code> or <code>approved</code> status is claimed for any claim or the brand identity.</li>
+<li><strong>No agent self-approval.</strong> Not claimed; refused by the M8 Person approval rule.</li>
+<li><strong>No database, migration or GitHub write.</strong> No live database row, migration, GitHub write or live tenant read was performed by this package.</li>
+<li><strong>No commercial or market claim.</strong> No price, offer, CTA, campaign, market size, segment sizing or PVI score is authored.</li>
+</ul>
+<h2 id="4-live-pending-decisions">4. Live-pending decisions</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Decision</th>
+<th>Status</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PD-01</td>
+<td>Canonical tagline, wordmark casing and brand mark selection</td>
+<td>live-pending</td>
+<td>Recorded variants: app shell <code>the work, not the workflow</code> (<code>apps/web/src/app.rs</code>); design pack <code>THE OPERATING SYSTEM FOR WORK</code> (<code>docs/design/v2.js</code>, <code>docs/design/enterprise.js</code>); studio mock <code>WORK, WITH INTENT</code> (<code>docs/design/studio.js</code>); legacy <code>FROM INTENT TO EVIDENCE</code> (<code>docs/design/legacy/workspace.js</code>); app shell letter <code>C</code> versus design pack <code>layers</code> icon. No published source selects one; the owner selects.</td>
+</tr>
+<tr>
+<td>PD-02</td>
+<td>Perceived Value Index definition, dimensions, formula and score</td>
+<td>live-pending</td>
+<td>No published Perceived Value Index definition, dimensions, formula or score exists in the repository; <code>perceived_value_index</code> is recorded as a candidate identity with scoring live-pending.</td>
+</tr>
+<tr>
+<td>PD-03</td>
+<td>External ICP firmographics, market sizing and buyer titles</td>
+<td>live-pending</td>
+<td>Published sources name the current tenants and programme roles only; external market sizing and buyer titles are not recorded in a published document.</td>
+</tr>
+<tr>
+<td>PD-04</td>
+<td>Commercial model (price, revenue, unit cost) and offers</td>
+<td>live-pending</td>
+<td><code>docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md</code> § 2 records the commercial model as GAP; no price, offer, CTA or revenue claim is authored.</td>
+</tr>
+<tr>
+<td>PD-05</td>
+<td>Tenant source documents and <code>source_id</code>s for every claim</td>
+<td>live-pending</td>
+<td>Repository citations must be composed and published as tenant documents (or an evidence record) in tenant <code>nonagentic</code> before <code>strategy.claim_add</code> can cite them as active, published tenant documents; no such row exists.</td>
+</tr>
+<tr>
+<td>PD-06</td>
+<td>Person approval of every claim and the brand identity</td>
+<td>live-pending</td>
+<td>Every claim (C-01…C-28) and the brand identity require <code>approvals.request</code> then <code>approvals.decide</code> by a human principal distinct from the requester; no approval row exists and no agent self-approval is claimed.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-local-checks">5. Local checks</h2>
+<ul>
+<li><code>bash scripts/ci/tests/merqi_tenant_a_content.sh MA.1</code> — static grounding: package elements, every claim resolves to an existing published repository document and section with its evidence quote, brand identity grounded in recorded brand facts; includes negative fixtures.</li>
+<li><code>bash scripts/ci/tests/merqi_tenant_a_content.sh MA.2</code> — static evidence check: live-pending <code>documents.*</code> / <code>strategy.*</code> authoring and person approval of every claim and the brand identity, with no approval row or agent self-approval claimed; includes negative fixtures.</li>
+</ul>
+<p>See <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M8/tenant-a/evidence.json"><code>evidence.json</code></a> for the machine-readable record read by MA.2.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M8/tenant-a/evidence.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Compliance review refactor report — T19 (01a27ff0-0626-75c1-8f65-ff0e4f7f2e81) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-preliminary/p-series-refactor/report-t19.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="compliance-review-refactor-report--t19-01a27ff0-0626-75c1-8f65-ff0e4f7f2e81">Compliance review refactor report — T19 (01a27ff0-0626-75c1-8f65-ff0e4f7f2e81)</h1>
+<p><strong>Status: prepared — live-pending. Held — owner approval required.</strong> This report is derived from the committed local record of the live compliance review (<code>docs/evidence/rework/T19/reissue-review-record.json</code>); no live database query was made, and the approved <code>architecture_compliance_review</code> row and its reviewed documents are immutable history and are not edited in place. A refactor records new versions/documents through the governed action path after owner approval. <strong>No waiver is granted</strong> (owner decision R-03, <code>docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md</code> §1a: no waiver; refactor from written reports that become GitHub issues).</p>
+<h2 id="review">Review</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project</td>
+<td><code>T19</code></td>
+</tr>
+<tr>
+<td>Project id</td>
+<td><code>01a20c80-b9b8-7214-abc6-f2c4f75a1fc1</code></td>
+</tr>
+<tr>
+<td>Live compliance review id</td>
+<td><code>01a27ff0-0626-75c1-8f65-ff0e4f7f2e81</code></td>
+</tr>
+<tr>
+<td>Delivery contract id</td>
+<td><code>01a27fee-20e7-7e0c-b567-7051c1256e7f</code></td>
+</tr>
+<tr>
+<td>Recorded level</td>
+<td><code>consistent</code></td>
+</tr>
+<tr>
+<td>Review record source</td>
+<td><code>docs/evidence/rework/T19/reissue-review-record.json</code></td>
+</tr>
+<tr>
+<td>Review input source</td>
+<td><code>docs/evidence/rework/T19/reissue-review-record-input.json</code></td>
+</tr>
+<tr>
+<td>Report status</td>
+<td>prepared — live-pending; held — owner approval required</td>
+</tr>
+</tbody>
+</table>
+<h2 id="stale-citations">Stale citations</h2>
+<p>The review's own findings text carries no retired principle id; the reviewed record carries the retired citation(s): <code>P4 conflict exclusion</code>.</p>
+<ul>
+<li><code>docs/evidence/rework/T19/reissue-contract-approve.json</code> — Live delivery contract 01a27fee-20e7-7e0c-b567-7051c1256e7f compliance clause cites the retired SPEC P4 (dual control / executor never approves own work) as 'P4 conflict exclusion'. Citation token: <code>P4 conflict exclusion</code>.</li>
+<li><code>docs/evidence/rework/tranche-4/rework-content-T19.json</code> — T19 rework content (delivery contract, project registers, meeting design) carries the same retired P4 citation. Citation token: <code>P4 conflict exclusion</code>.</li>
+</ul>
+<h2 id="replacement-mapping-3146-crosswalk">Replacement mapping (#3146 crosswalk)</h2>
+<p>Crosswalk source: <code>docs/architecture/principles/catalogue.v5.json</code> <code>crosswalk.spec_v2_s3</code> and <code>docs/SPEC_V2.md</code> §15.1 D100 (PF-1 v5, <code>AP-01…AP-33</code>, adopted 2026-12-19).</p>
+<table>
+<thead>
+<tr>
+<th>Retired id</th>
+<th>Replacement (AP-##)</th>
+<th>Entry short name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>P4</code></td>
+<td><code>AP-03</code></td>
+<td>Independent approval (dual control)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-this-does-not-claim">What this does not claim</h2>
+<ul>
+<li>No live database row was read or changed; live DB verification of the review/record set is pending.</li>
+<li>No waiver is granted for the retired citations.</li>
+<li>No GitHub issue was opened; the prepared issue body is <code>docs/evidence/architecture-preliminary/prepared-issues/refactor-t19.md</code> and is held — owner approval required.</li>
+<li>The review's recorded level is unchanged; the list refactor is a new document/version, never an edit of approved history.</li>
+</ul>
+<h2 id="verify">Verify</h2>
+<p><code>bash scripts/ci/tests/p_series_refactor_reports.sh REF.1</code></p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-preliminary/p-series-refactor/report-t19.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

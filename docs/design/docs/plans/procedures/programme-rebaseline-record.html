@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Procedure — record the accepted A4 re-baseline · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/procedures/programme-rebaseline-record.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="procedure--record-the-accepted-a4-re-baseline">Procedure — record the accepted A4 re-baseline</h1>
+<p><strong>Precondition: the owner acceptance is recorded first.</strong> <strong>No step runs before</strong> the owner has signed the acceptance and the programme has published the <code>decision</code> document (category <code>decision</code>, status active) referenced as <code>--decision-ref</code>. The recorder <strong>writes no owner, no <code>approved_by</code>, no <code>SRO</code> and decides no gate</strong>; without that document every mode refuses with <strong>no write</strong>. The sign-off request is <code>docs/plans/architecture/a4-owner-decision-request-2026-12-26.md</code>; the dossier is <code>docs/plans/architecture/a4-acceptance-dossier.md</code>.</p>
+<p><strong>Precondition: change control CR-A4-01 is approved</strong> and the programme management, governance and boundary baselines are taken (<code>programmes.baseline</code>) and approved by a separate approver (<code>programmes.baseline_approve</code>; that Board/owner act is step 5). The recorder never calls <code>programmes.baseline</code> or <code>programmes.baseline_approve</code> — it only reads the approved baseline id in preflight. Record the approved change register item id for <code>--change-ref</code> and the approved programme baseline id (read by preflight).</p>
+<h2 id="ordered-steps">Ordered steps</h2>
+<ol type="1">
+<li><strong>Owner acceptance</strong> — the owner signs the acceptance and the 27 owner decisions; a published <code>decision</code> document exists and its id is <code>--decision-ref</code>. No session signs it.</li>
+<li><strong>Preflight</strong> — <code>python3 -I scripts/programme-rebaseline-record.py --plan docs/plans/architecture/a3-remediation-plan.json --preflight --decision-ref &lt;uuid&gt;</code> must exit 0 with an empty <code>missing</code> list (it checks the registry, the published decision document, tranches 0–13 in state <code>planned</code>, and an approved management/governance/boundary programme baseline; it prints <code>pending</code> items such as a missing <code>tranche.reopen</code> gate).</li>
+<li><strong>Request gates</strong> — <code>python3 -I scripts/programme-rebaseline-record.py --plan docs/plans/architecture/a3-remediation-plan.json --request-gates --decision-ref &lt;uuid&gt; --evidence docs/evidence/architecture/a4-apply-evidence.md</code> opens the pending <code>tranche.reopen</code> gates (tranche 0 to <code>authorised</code>, any closed/authorised plan tranche to <code>planned</code>) with a literal <code>target</code> tranche uuid and no <code>action</code>/<code>input</code> (the gate payload <code>approvals.request</code> accepts — <code>tranches.reopen</code> declares no approval target); a <strong>distinct approver</strong> decides each gate. The recorder never decides one.</li>
+<li><strong>Apply</strong> — with the owner acceptance recorded and preflight green: <code>python3 -I scripts/programme-rebaseline-record.py --plan docs/plans/architecture/a3-remediation-plan.json --apply --decision-ref &lt;uuid&gt; --evidence &lt;path&gt; [--change-ref &lt;uuid&gt;] [--cards &lt;file&gt;] --quiet --json &lt;out&gt;</code>. It is resumable: every act reads the live row first, skips what is done, writes only through <code>scripts/programme-record.py</code> with its read-back, and reports blocked acts with no doomed write. Order inside apply: benefit profile updates; project <code>programme_meta</code>; typed <code>needs</code> project dependency edges; <code>tranches.update</code> 0–13; <code>tranches.retire</code> 14–17 as superseded history; architecture contract requests; scope baselines (<code>projects.baseline</code> kind <code>scope</code>) where the charter gate is approved and <code>--cards</code> names every work_package; benefit links; the archive-blocked untranched rows; tranche 0 authorisation. A second run invokes no write.</li>
+<li><strong>Distinct approver acts</strong> — the Board/owner approves the requested architecture contracts (<code>architecture.contracts_approve</code> with the Board decision and <code>delegation_ref</code>) and every baseline gate opened by <code>projects.baseline</code>; the programme baselines are approved by the distinct approver. The recorder never approves.</li>
+<li><strong>Authorise tranche 0</strong> — only on the accepted baseline and with the approved <code>tranche.reopen</code> gate, <code>--apply</code> calls <code>tranches.reopen</code> <code>to_state=authorised</code> for tranche 0. It is blocked today by the two gaps in the next section (<code>tranches.reopen</code> not registered on main; a <code>planned</code> genesis tranche is not reopenable to <code>authorised</code>). Do not authorise any later tranche here: tranche N+1 is authorised only by tranche N's recorded review (<code>tranches.review</code> <code>continue</code>).</li>
+</ol>
+<h2 id="verification-and-post-checks">Verification and post-checks</h2>
+<ul>
+<li><code>bash scripts/ci/tests/programme_rebaseline_record.sh all</code> (A4REC.1–7) — offline harness, green before the PR.</li>
+<li>Dry run: <code>python3 -I scripts/programme-rebaseline-record.py --plan docs/plans/architecture/a3-remediation-plan.json --dry-run --json &lt;out&gt;</code>; the committed run against A3 head <code>1d9fc83cd003</code> is <code>docs/evidence/architecture/a4-recording-plan-2026-12-26.json</code>.</li>
+<li>After apply: <code>python3 scripts/audit-programme-conformance.py</code> (0 P0/P1 on the accepted baseline), <code>python3 scripts/verify-project.py --project &lt;KEY&gt; --snapshot &lt;fresh&gt;</code>, and <code>python3 scripts/check-tranche-exit.py --tranche 0 --snapshot &lt;fresh&gt;</code> before tranche 0's review.</li>
+</ul>
+<h2 id="engine-surface-and-prerequisite-gaps-no-step-may-work-around-them">Engine-surface and prerequisite gaps (no step may work around them)</h2>
+<table>
+<thead>
+<tr>
+<th>Gap</th>
+<th>Effect</th>
+<th>Required fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tranches.reopen</code> not registered on main (PR #3780 / issue #3728)</td>
+<td>preflight refuses; tranche reopen and authorisation cannot run</td>
+<td>land PR #3780</td>
+</tr>
+<tr>
+<td><code>planned</code> genesis tranche cannot be authorised (<code>reopen_tranche_tx</code> accepts only <code>closed</code>/<code>authorised</code>; <code>tranches.authorise</code> needs a <code>continue</code> review of tranche −1)</td>
+<td>tranche 0 stays planned after the U2 reset</td>
+<td>engine path authorising the planned genesis tranche under an approved <code>tranche.reopen</code> gate</td>
+</tr>
+<tr>
+<td><code>projects.archive</code> accepts only <code>closed</code></td>
+<td>the 3 active untranched rows stay unarchived</td>
+<td>governed archive path for an active non-programme row (or the owner retires them)</td>
+</tr>
+<tr>
+<td>no action creates WBS-to-WBS <code>needs</code> edges (3,155)</td>
+<td>WBS skeleton records nodes and scope baselines, not its dependency edges</td>
+<td>governed WBS dependency action</td>
+</tr>
+<tr>
+<td>no action records programme-definition jobs (4)</td>
+<td>jobs stay seed-only</td>
+<td>governed programme-definition job surface</td>
+</tr>
+<tr>
+<td><code>projects.baseline</code> needs an approved <code>charter</code> gate and a <code>card_id</code> on every work_package</td>
+<td>80 scope baselines blocked until charters approved and 294 cards exist and <code>--cards</code> maps them</td>
+<td>charter approvals + cards; then rerun apply</td>
+</tr>
+<tr>
+<td><code>tranches.update baseline_ref</code> needs an approved change register item in the programme</td>
+<td>tranches update without <code>baseline_ref</code> unless <code>--change-ref</code> is supplied</td>
+<td>approve the change and pass <code>--change-ref</code></td>
+</tr>
+<tr>
+<td>benefit gaps: B8 live profile, B1 project_id, B8-LIVE-GEMBA link fields</td>
+<td>those links stay unrecorded</td>
+<td>owner/BCM supplies the profile and fields</td>
+</tr>
+</tbody>
+</table>
+<h2 id="refusal-and-failure-handling">Refusal and failure handling</h2>
+<ul>
+<li>A refusal from <code>programme-record.py</code> (non-zero) stops apply at that act; prior acts already read back are recorded in the <code>--json</code> output; rerun resumes and skips them.</li>
+<li>A missing gate or a refused write invokes no further write; never retry in a loop.</li>
+<li>Never edit an action input to force a write the engine refuses; record the gap and stop.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/procedures/programme-rebaseline-record.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Prepared re-author payload — T12 (review 01a27ffa-71b2-7d90-9a99-d340e596b89c, issue #3313) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-preliminary/p-series-refactor/re-authors/t12.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="prepared-re-author-payload--t12-review-01a27ffa-71b2-7d90-9a99-d340e596b89c-issue-3313">Prepared re-author payload — T12 (review <code>01a27ffa-71b2-7d90-9a99-d340e596b89c</code>, issue #3313)</h1>
+<p><strong>Status: prepared-live-pending.</strong> This offline payload rewrites the retired SPEC §3 principle citations in the reviewed record of live compliance review <code>01a27ffa-71b2-7d90-9a99-d340e596b89c</code> through <code>crosswalk.spec_v2_s3</code> (<code>docs/architecture/principles/catalogue.v5.json</code>; <code>docs/SPEC_V2.md</code> §15.1 D100, PF-1 v5 <code>AP-01…AP-33</code>). It is a <strong>prepared</strong> draft only: the live re-author is a governed live act through the <code>documents.*</code> / <code>architecture.*</code> action path and stays <strong>live-pending</strong>; no live database row was read or written and live DB verification is pending.</p>
+<p><strong>Immutable-record rule:</strong> the approved compliance review row and its reviewed record are immutable approved history and are never edited in place. The refactor records a <strong>new document/version</strong> through the governed action path. <strong>No review level change</strong> — the recorded level <code>consistent</code> is unchanged. <strong>No waiver is granted</strong> (owner decision R-03, <code>docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md</code> §1/§1a: no waiver; refactor from written reports that become GitHub issues).</p>
+<h2 id="mapping">Mapping</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project</td>
+<td><code>T12</code></td>
+</tr>
+<tr>
+<td>Review id</td>
+<td><code>01a27ffa-71b2-7d90-9a99-d340e596b89c</code></td>
+</tr>
+<tr>
+<td>Contract id</td>
+<td><code>01a27ff9-e2d4-77bd-bdff-ff1443a34b77</code></td>
+</tr>
+<tr>
+<td>Recorded level</td>
+<td><code>consistent</code></td>
+</tr>
+<tr>
+<td>Related issue</td>
+<td>conveyor#3313 (<code>docs/evidence/architecture-preliminary/prepared-issues/refactor-t12.md</code>)</td>
+</tr>
+<tr>
+<td>Parent</td>
+<td>conveyor#3120 (R-03)</td>
+</tr>
+<tr>
+<td>Reviewed record type</td>
+<td>Requirements Catalog artefact entry (T12 rework content)</td>
+</tr>
+<tr>
+<td>Stale namespace</td>
+<td><code>spec_v2_s3</code></td>
+</tr>
+<tr>
+<td>Crosswalk</td>
+<td><code>docs/architecture/principles/catalogue.v5.json</code> <code>crosswalk.spec_v2_s3</code>; <code>docs/SPEC_V2.md</code> §15.1 D100</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>prepared-live-pending</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Retired id</th>
+<th>Replacement (AP-##)</th>
+<th>Entry short name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>P1</code></td>
+<td><code>AP-11</code></td>
+<td>One record per fact; one model, store, registry</td>
+</tr>
+</tbody>
+</table>
+<h2 id="source-evidence">Source evidence</h2>
+<ul>
+<li><code>docs/evidence/rework/tranche-13/rework-content-T12.json</code> — citation <code>SPEC_V2 §10.1 and P1</code></li>
+</ul>
+<h2 id="rewritten-record-draft">Rewritten record draft</h2>
+<p>Each block below is verbatim from the committed source except that each retired SPEC §3 principle citation is rewritten through <code>crosswalk.spec_v2_s3</code>, preserving sentence structure. All other record content is unchanged; the new version re-uses the source text verbatim elsewhere.</p>
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-13/rework-content-T12.json</code> field <code>artifacts[2].entries[4].axis_b</code> (Requirements Catalog, entry position 5)</strong></p>
+<!-- rewritten-draft:start -->
+
+<p>SPEC_V2 §10.1 and AP-11</p>
+<!-- rewritten-draft:end -->
+
+<h2 id="gaps">GAPs</h2>
+<ul>
+<li>None — every cited source text for this record is committed; no section is missing.</li>
+</ul>
+<h2 id="what-this-does-not-claim">What this does not claim</h2>
+<ul>
+<li>The approved record is immutable; this payload prepares a new document/version for the governed action path and never edits an approved record in place.</li>
+<li>No live database row was read or changed; live DB verification is pending.</li>
+<li>No review level change: the recorded level stays <code>consistent</code>.</li>
+<li>No waiver is granted for the retired citations.</li>
+<li>The live re-author has not been performed; it remains live-pending.</li>
+<li>Non-principle P-number uses in the source are excluded and unchanged: <code>§12 P11/P12</code> is a delivery-slice part citation, not a retired SPEC §3 principle (reported in <code>report-t12.md</code>).</li>
+</ul>
+<h2 id="verify">Verify</h2>
+<p><code>bash scripts/ci/tests/p_series_refactor_reports.sh REF.3</code></p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/t12.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

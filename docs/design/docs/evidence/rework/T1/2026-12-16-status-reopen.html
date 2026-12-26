@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T1 — status reconciled to the measured acceptance (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T1/2026-12-16-status-reopen.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t1--status-reconciled-to-the-measured-acceptance-2026-12-16">T1 — status reconciled to the measured acceptance (2026-12-16)</h1>
+<p>Unit #2889, P3. The issue's rule: the live row is <code>closed</code> only when P1 (the executable acceptance manifest green on fresh evidence) and P2 (every published output's gate, commit, owner and body) pass; otherwise the row is reopened or held open with the remaining gaps recorded.</p>
+<h2 id="measured-state-before-the-action">Measured state before the action</h2>
+<ul>
+<li>Fresh live snapshot bundle installed from <code>refs/heads/design-pack-data</code> (<code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T14:38:59Z, 19 data files + 2,168 docs pages).</li>
+<li><code>python3 scripts/verify-project.py --project T1 --snapshot docs/design/data</code> → red: 20 checks, 3 failures on <code>T1-review</code>, <code>gate</code> and <code>closed-on-red</code>. The new capability check <code>T1-spine-gate</code> passes (<code>python3 -I scripts/check-t1-spine-gate.py --self-test</code> → 2 clauses, 11 tests and 4 backing manifest checks mapped and bound, exit 0).</li>
+<li>P2 output provenance: all 34 T1 outputs carry a recorded gate and a real owner (<code>georgiedekker</code>), no placeholder/TODO marker and no thin body, but 0 of 34 carry a recorded commit (<code>provenance.commit = null</code>; rendered <code>data-provenance-commit="unrecorded"</code>) — the shared pack mechanism delivered by #2918 / the batch provenance unit is absent on this branch. Recorded in <code>docs/evidence/rework/T1/output-provenance.json</code>.</li>
+<li><code>T1-review</code> fails because the live contract's Phase-G review cites the unpublished delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>; <code>architecture.reviews_record</code> refused 409 (one review per contract) — <code>docs/evidence/rework/T1/2026-12-16-review-delegation.md</code>.</li>
+<li>The live row was <code>closed</code> at version 20 (<code>meta.viability = "rework"</code>).</li>
+</ul>
+<h2 id="governed-action">Governed action</h2>
+<p><code>projects.reopen</code> via <code>scripts/programme-record.py</code>, with the reason, decision reference (<code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>, the published re-authored standing delegation extension), cost and scope recorded on the row's <code>meta</code>.</p>
+<h2 id="result--reopened-read-back-verified">Result — reopened (read-back verified)</h2>
+<p><code>projects.reopen</code> exited 0 and <code>programme-record.py</code> read the row back with <code>projects.get</code>. The row now reads:</p>
+<ul>
+<li><code>status</code>: <code>active</code> (version 21, previously <code>closed</code> at version 20)</li>
+<li><code>meta.reopen_reason</code>: the measured P1/P2 gaps (<code>T1-review</code> cites unpublished delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>, the governed repair was refused 409; P2 output commit provenance follows shared mechanism #2918)</li>
+<li><code>meta.reopen_decision_ref</code>: <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code></li>
+<li><code>meta.reopen_cost</code>: <code>one acceptance repair unit (#2889); no scope or delivery change</code></li>
+<li><code>meta.reopen_scope</code>: the standing <code>T1-spine-gate</code> check and acceptance manifest; the Phase-G review delegation reference and the shared output commit provenance remain open</li>
+<li><code>meta.reopened_at</code>: <code>2026-12-16T17:31:38.915029+00:00</code></li>
+</ul>
+<p>The read-back is stored at <code>docs/evidence/rework/T1/2026-12-16-projects-get.json</code>.</p>
+<h2 id="remaining-gaps-recorded-on-the-reopened-row">Remaining gaps recorded on the reopened row</h2>
+<ul>
+<li><code>T1-review</code> (P0) — the live delivery contract <code>01a23ac1-6d59-7ac8-af94-89fbbc4d1910</code>'s Phase-G review <code>01a23ac1-7f27-7b96-8110-802099ef18a9</code> cites the unpublished delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>; the governed repair through <code>architecture.reviews_record</code> refused 409.</li>
+<li><code>gate</code> (P0) — aggregates <code>T1-review</code>.</li>
+<li><code>closed-on-red</code> (P0) — the snapshot row was still <code>closed</code> while its manifest is red; the live row is now <code>active</code> (above).</li>
+<li>P2 output provenance (shared code) — all 34 outputs' commit provenance is unrecorded until the shared pack mechanism (#2918) lands; gate, owner and page body pass.</li>
+</ul>
+<p>Passing: <code>T1-project</code>, <code>T1-baseline</code>, <code>T1-charter</code>, <code>T1-closure-outputs</code>, <code>T1-contract</code>, <code>T1-closure-gate</code>, <code>T1-waivers</code>, <code>T1-pi-cadence</code>, <code>T1-pi-plan</code>, <code>T1-pi-objectives</code>, <code>T1-wsjf</code>, <code>T1-demo-credits</code>, <code>T1-lessons</code>, <code>T1-product</code>, <code>T1-artefact-standard</code>, <code>T1-rework</code>, and the new executable capability check <code>T1-spine-gate</code> (<code>python3 -I scripts/check-t1-spine-gate.py --self-test</code> → 2 clauses, 11 tests and 4 backing manifest checks mapped and bound, exit 0).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T1/2026-12-16-status-reopen.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Line-management architecture procedures and artefact standard — drafts · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/procedures/line-management-architecture-procedures.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="line-management-architecture-procedures-and-artefact-standard--drafts">Line-management architecture procedures and artefact standard — drafts</h1>
+<p>This is the governance pack of the <strong>line-management architecture capability</strong>: the continuous architecture practice at the strategic and tactical levels (Bevy conveyor game floors S2, S1, T2, T1 — Executives/strategy, Enterprise architecture and Architecture Board, departments and portfolios). It owns the strategic architecture, the enterprise baseline and target, the standards and the roadmap that projects consume. The change-management pack is <a href="change-management-architecture-procedures.html"><code>change-management-architecture-procedures.md</code></a>; the role split is <a href="../architecture/architecture-roles-and-capabilities.html"><code>../architecture/architecture-roles-and-capabilities.md</code></a>.</p>
+<p>The existing procedure drafts <code>PR-ARCH-01…14</code> in <a href="architecture-and-pm-procedures.html"><code>architecture-and-pm-procedures.md</code></a> are re-seated to the line-management capability where they belong (PR-ARCH-01, 02, 03, 04, 06, 07, 08, 14); this file adds the three procedures that were missing.</p>
+<h2 id="1-capability-and-seats">1. Capability and seats</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Capability</td>
+<td>line-management architecture (continuous)</td>
+</tr>
+<tr>
+<td>Levels</td>
+<td>strategic (S2/S1) and tactical (T1/T2)</td>
+</tr>
+<tr>
+<td>Roles</td>
+<td><code>strategic_architect</code> (strategic), <code>enterprise_architect</code> (strategic + tactical), <code>domain_architect</code> (domain), <code>system_architect</code> (system inside a delivery)</td>
+</tr>
+<tr>
+<td>Boundaries</td>
+<td>sets and maintains the strategic/enterprise architecture, standards and roadmap; does <strong>not</strong> run a project's contract chain, Phase-G review or just-in-time decision (change-management)</td>
+</tr>
+<tr>
+<td>Approval</td>
+<td>the Architecture Board / owner approves (<code>architecture.artifacts_approve</code> by a distinct approver, <code>architecture.board_decide</code>); no preparer role approves its own artefact</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-procedure-catalogue">2. Procedure catalogue</h2>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>Procedure</th>
+<th>Capability</th>
+<th>Lead seat</th>
+<th>Trigger</th>
+<th>Gates</th>
+<th>Outputs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PR-ARCH-01</td>
+<td>Capability modelling</td>
+<td>line-management</td>
+<td>enterprise architect</td>
+<td>a capability is proposed, challenged, or a tranche needs it defined</td>
+<td>model validation; artefact approval by a distinct approver</td>
+<td>capability rows, model revision, typed artefact</td>
+</tr>
+<tr>
+<td>PR-ARCH-02</td>
+<td>Resource-gap analysis</td>
+<td>line-management</td>
+<td>enterprise architect</td>
+<td>a capability has no resource, a service is ABSENT, a project cannot build</td>
+<td>Board decision on severity; artefact approval</td>
+<td>gap matrix, severity rows, escalation</td>
+</tr>
+<tr>
+<td>PR-ARCH-03</td>
+<td>Current-state architecture</td>
+<td>line-management</td>
+<td>enterprise architect</td>
+<td>a baseline or review needs the measured as-is</td>
+<td>artefact approval; baseline acceptance</td>
+<td>as-is artefact + entries, published document</td>
+</tr>
+<tr>
+<td>PR-ARCH-04</td>
+<td>Future-state and gap closure</td>
+<td>line-management</td>
+<td>enterprise architect</td>
+<td>a tranche needs the target and its gap closure</td>
+<td>contract approval; Board decision; artefact approval</td>
+<td>target artefact, gap-closure matrix, contract</td>
+</tr>
+<tr>
+<td>PR-ARCH-06</td>
+<td>Plateau planning</td>
+<td>line-management</td>
+<td>enterprise architect (with programme manager)</td>
+<td>a tranche boundary or programme grouping is due</td>
+<td>Board ratification; programme baseline approval</td>
+<td>plateau artefact, roadmap, programme baseline</td>
+</tr>
+<tr>
+<td>PR-ARCH-07</td>
+<td>Service catalogue and service BDD</td>
+<td>line-management</td>
+<td>enterprise architect</td>
+<td>a capability has no service contract, or a service needs a BDD</td>
+<td>Definition of Ready; contract approval</td>
+<td>catalogue artefact, service spec, delivery card, contract</td>
+</tr>
+<tr>
+<td>PR-ARCH-08</td>
+<td>Studio publication and verification</td>
+<td>line-management</td>
+<td>enterprise architect</td>
+<td>an approved artefact or procedure must be published and served</td>
+<td>publication approval; live read-back by a fresh verifier</td>
+<td>published documents, publish status, proof id</td>
+</tr>
+<tr>
+<td>PR-ARCH-14</td>
+<td>Board lifecycle</td>
+<td>line-management</td>
+<td>enterprise architect</td>
+<td>a governance body must be chartered, convened, seated or retired</td>
+<td>draft cannot govern; own approved decision convenes</td>
+<td>governance_body row, approval and decision rows</td>
+</tr>
+<tr>
+<td><strong>PR-LMA-01</strong></td>
+<td><strong>Strategic architecture review</strong></td>
+<td>line-management</td>
+<td>strategic architect</td>
+<td>a strategy signal, capability change, board request or annual/tranche review is due</td>
+<td>Board/owner review; distinct artefact approver; principles citation lint</td>
+<td>strategic architecture artefact (business model, operating model, go-to-market, three-horizon, enterprise continuum), strategic roadmap</td>
+</tr>
+<tr>
+<td><strong>PR-LMA-02</strong></td>
+<td><strong>Enterprise architecture standard and principles governance</strong></td>
+<td>line-management</td>
+<td>enterprise architect</td>
+<td>the ADM profile, artefact standard, taxonomy, principles catalogue or governance log must change</td>
+<td>distinct approver; <code>architecture.artifacts_approve</code>; citation lint</td>
+<td>ADM profile, artefact standard, principles catalogue, governance log</td>
+</tr>
+<tr>
+<td><strong>PR-LMA-03</strong></td>
+<td><strong>Architecture governance calendar and maturity cycle</strong></td>
+<td>line-management</td>
+<td>enterprise architect</td>
+<td>the assurance calendar is due, or maturity/skills must be assessed and planned</td>
+<td>Board/owner acceptance of the calendar and maturity plan; owner role recorded, never a person</td>
+<td>review calendar, maturity (9 dimensions) and skills (7 categories) assessments, dated target plan</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-the-new-procedures">3. The new procedures</h2>
+<h3 id="pr-lma-01--strategic-architecture-review">PR-LMA-01 — Strategic architecture review</h3>
+<ul>
+<li><strong>Lead seat:</strong> <code>strategic_architect</code>. <strong>Approver:</strong> Architecture Board / owner (distinct).</li>
+<li><strong>Steps:</strong> (1) read the strategic signals (drivers, assessments, goals, outcomes, capability changes); (2) model or revise the Motivation/Strategy elements through <code>models.*</code>, <code>model_elements.*</code>, <code>model_relationships.*</code> within the ArchiMate 3.2 profile; (3) author the strategic artefact (business model / operating model / go-to-market / three-horizon / enterprise continuum) as a typed artefact; (4) validate the model (<code>models.validate</code>, <code>models.traceability</code>); (5) bind to strategy sets, campaigns, benefits and trace links (<code>trace_links.create</code>); (6) submit for Board/owner review — the role never approves; (7) record the outcome and hand the updated target to the enterprise architect.</li>
+<li><strong>Gates:</strong> model validation; artefact approval by a distinct approver; principle citation lint (<code>scripts/ci/check-principles.py</code>).</li>
+<li><strong>Outputs:</strong> strategic architecture artefact with the LMA-AS-1 metadata, strategic roadmap, model revision.</li>
+</ul>
+<h3 id="pr-lma-02--enterprise-architecture-standard-and-principles-governance">PR-LMA-02 — Enterprise architecture standard and principles governance</h3>
+<ul>
+<li><strong>Lead seat:</strong> <code>enterprise_architect</code>. <strong>Approver:</strong> Board / owner (distinct).</li>
+<li><strong>Steps:</strong> (1) resolve the change (ADM profile, artefact type, taxonomy/metadata standard, principles catalogue, governance log); (2) author via <code>architecture.profile_tailor</code>, <code>architecture.types_create</code>, <code>architecture.artifacts_create|update|supersede</code>; (3) keep the repo checks green (<code>scripts/ci/check-principles.py</code>, <code>scripts/model-artefacts.py</code>); (4) submit for approval; (5) publish the governance-log entry or principles page through the standards pipeline after approval; (6) record the version and review date.</li>
+<li><strong>Gates:</strong> distinct approver; <code>architecture.artifacts_approve</code>; the citation lint and the standard's mandatory metadata.</li>
+<li><strong>Outputs:</strong> ADM profile, artefact standard/taxonomy, principles catalogue or governance log row at the approved version.</li>
+</ul>
+<h3 id="pr-lma-03--architecture-governance-calendar-and-maturity-cycle">PR-LMA-03 — Architecture governance calendar and maturity cycle</h3>
+<ul>
+<li><strong>Lead seat:</strong> <code>enterprise_architect</code>. <strong>Approver:</strong> Board / owner (accepts the calendar and the dated target plan).</li>
+<li><strong>Steps:</strong> (1) read the waiver review calendar, review due dates and current maturity/skills assessments (<code>architecture.maturity_list</code>, <code>architecture.skills_list</code>); (2) assess (<code>architecture.maturity_assess</code>, <code>architecture.skills_assess</code> with a catalogue <code>job_key</code>); (3) prepare the maturity plan (<code>architecture.maturity_plan</code>) and the calendar dates; (4) submit for Board/owner acceptance; (5) record the accepted calendar and plan; the owner is the role, never a person.</li>
+<li><strong>Gates:</strong> the owner role recorded; the Board/owner accepts the calendar and plan; no invented target or score.</li>
+<li><strong>Outputs:</strong> review calendar, maturity (9 dimensions, 0–5) and skills (7 categories) assessments, dated target plan.</li>
+</ul>
+<h2 id="4-artefact-standard-lma-as-1--line-management-architecture-governance-standard">4. Artefact standard LMA-AS-1 — line-management architecture governance standard</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td><strong>LMA-AS-1</strong></td>
+</tr>
+<tr>
+<td>owner</td>
+<td>enterprise architect proposes; Board/owner approves by a distinct approver</td>
+</tr>
+<tr>
+<td>scope</td>
+<td>strategic and enterprise architecture artefacts at the continuous strategic and tactical levels</td>
+</tr>
+<tr>
+<td>seed rows</td>
+<td>the 64 <code>artifact_type</code> rows (<code>crates/store/src/architecture.rs</code> <code>seed_standard_tx</code>); mandatory per phase/plateau through the ADM profile</td>
+</tr>
+<tr>
+<td>categories</td>
+<td><code>architecture-principles</code>, <code>adm-profile</code>, <code>artifact-standard</code>, <code>architecture-governance-log</code>, <code>architecture-capability</code>, <code>architecture-analysis</code>, <code>architecture-design</code>, <code>architecture-artifact</code>, <code>architecture-artifact-instance</code>, <code>maturity-assessment</code>, <code>skills-assessment</code>, <code>phase-preliminary</code>, <code>phase-a</code>, <code>phase-b</code>, <code>phase-c</code>, <code>phase-d</code>, <code>phase-e</code>, <code>phase-f</code>, <code>candidate-solutions</code>, <code>gap-analysis</code>, <code>benefits-diagram</code>, <code>project-context-diagram</code>, <code>business-model-canvas</code>, <code>target-operating-model</code>, <code>go-to-market</code>, <code>three-horizon-planning</code>, <code>enterprise-continuum</code>, <code>swot-balanced-scorecard</code>, <code>strategic-workshop-sequence</code></td>
+</tr>
+<tr>
+<td>required metadata</td>
+<td>the common metadata of <code>docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md</code> §3 (owner, reviewer, review date, version, purpose, stakeholders, scope, project, published document); a diagram also carries <code>meta.viewpoint</code> and <code>document_id</code>; a catalog/matrix carries its entries</td>
+</tr>
+<tr>
+<td>traceability</td>
+<td><code>trace_link</code> to the capability and value-stream ends, and to the goal <code>model_element</code> it serves (there is no <code>goal</code> end type — a goal is a <code>model_element</code> of kind <code>goal</code>); principle citations through <code>capability.meta.principles</code> and the <code>AP-01…AP-33</code> entries</td>
+</tr>
+<tr>
+<td>gate</td>
+<td>the ADM phase-gate rule (<code>architecture.phases_advance</code> / snapshot <code>phase_progress</code>); stale model-bound artefacts refuse (<code>architecture_artifact_model_stale</code>)</td>
+</tr>
+<tr>
+<td>strategic categories</td>
+<td><code>business-model-canvas</code>, <code>target-operating-model</code>, <code>go-to-market</code>, <code>three-horizon-planning</code>, <code>enterprise-continuum</code>, <code>swot-balanced-scorecard</code> and <code>strategic-workshop-sequence</code> were added to <code>seed/output-standard.json</code> on 2026-12-22 as grounded templates (authored documents, <code>due: false</code>, no live rows); the #3116 Table C gap is closed</td>
+</tr>
+</tbody>
+</table>
+<p>Diagram and BDD authoring: <a href="diagram-development-procedures.html"><code>diagram-development-procedures.md</code></a> binds the seeded diagram keys and BDD artefacts to their family, lead role, skill, procedure (PR-DIAG-01…04) and gates; the output-standard categories above are document categories (authored and published through <code>documents.compose</code> / <code>documents.publish</code> by <code>standards-author</code>), a different namespace from the 64 seeded <code>artifact_type</code> rows. The seven strategic categories (<code>business-model-canvas</code>, <code>target-operating-model</code>, <code>go-to-market</code>, <code>three-horizon-planning</code>, <code>enterprise-continuum</code>, <code>swot-balanced-scorecard</code>, <code>strategic-workshop-sequence</code>) are document templates in <code>seed/output-standard.json</code>, not <code>artifact_type</code> rows — no type is invented for them.</p>
+<h3 id="gherkin">Gherkin</h3>
+<pre class="gherkin"><code>Feature: Line-management architecture assigns its procedures, artifacts and standards
+
+  @verify=ARCHROLE.LMA.1
+  Scenario: A strategic architecture review is led by the strategic architect
+    Given the line-management capability and its strategic architecture procedure PR-LMA-01
+    When the procedure&#39;s owner seat and gates are read
+    Then the lead seat is strategic_architect, the Board/owner approves, and the output is a strategic architecture artefact with the standard&#39;s metadata
+
+  @verify=ARCHROLE.LMA.2
+  Scenario: The enterprise architecture standard and principles governance is owned by the enterprise architect
+    Given the line-management capability and PR-LMA-02 with artefact standard LMA-AS-1
+    When the procedure&#39;s owner seat, gates and standard categories are read
+    Then the lead seat is enterprise_architect, the Board/owner approves by a distinct approver, and the standard names its categories and required metadata
+
+  @verify=ARCHROLE.LMA.3
+  Scenario: The governance calendar and maturity cycle is owned by the enterprise architect
+    Given the line-management capability and PR-LMA-03
+    When the procedure&#39;s owner seat, gates and outputs are read
+    Then the lead seat is enterprise_architect and the outputs are the review calendar, maturity/skills assessments and a dated target plan
+
+  @verify=ARCHROLE.LMA.4
+  Scenario: The strategic-architecture artefacts have grounded output-standard categories
+    Given the seven strategic-artefact categories and seed/output-standard.json
+    When the categories, their templates and LMA-AS-1 are read
+    Then business-model-canvas, target-operating-model, go-to-market, three-horizon-planning, enterprise-continuum, swot-balanced-scorecard and strategic-workshop-sequence each exist as a category with a template and required headings, LMA-AS-1 names them, and an unanswered template cell stays GAP</code></pre>
+<p>Verify: bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.LMA.1 — PR-LMA-01 strategic architecture review. Verify: bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.LMA.2 — PR-LMA-02 enterprise architecture standard and principles governance. Verify: bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.LMA.3 — PR-LMA-03 architecture governance calendar and maturity cycle. Verify: bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.LMA.4 — grounded strategic-artefact output-standard categories.</p>
+<h2 id="5-what-this-does-not-claim">5. What this does not claim</h2>
+<ul>
+<li>No procedure is published (<code>procedures.publish</code> pending, an owner/Board act); no live artefact or approval row is written.</li>
+<li>The strategic-artefact categories for Business Model Canvas, target operating model, go-to-market, three-horizon planning, Enterprise Continuum, SWOT and Balanced Scorecard, and the strategic-workshop sequence were added to <code>seed/output-standard.json</code> on 2026-12-22 as grounded templates (<code>business-model-canvas</code>, <code>target-operating-model</code>, <code>go-to-market</code>, <code>three-horizon-planning</code>, <code>enterprise-continuum</code>, <code>swot-balanced-scorecard</code>, <code>strategic-workshop-sequence</code>); templates only, no live row or approval — the #3116 Table C gap is closed.</li>
+<li><code>domain_architect</code> and <code>system_architect</code> are active bound roles (2026-12-22); no live agent row is created yet (role-text evidence agent_id null, live-pending).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/procedures/line-management-architecture-procedures.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

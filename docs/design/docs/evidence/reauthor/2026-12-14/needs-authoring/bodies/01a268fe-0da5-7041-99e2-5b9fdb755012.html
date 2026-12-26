@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Statement Of Intent — Usage inventory → parity/parity.yaml · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a268fe-0da5-7041-99e2-5b9fdb755012.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="statement-of-intent--usage-inventory--parityparityyaml">Statement Of Intent — Usage inventory → parity/parity.yaml</h1>
+<h2 id="intended-use">Intended use</h2>
+<p>The statement of intent records the intended use of the work as follows: S00 measures from durable and sampled evidence which fr, RM, Planka and n8n operations are actually used, then publishes one signed <code>parity/parity.yaml</code> that every slice consumes as <code>parity_ids</code> and S14 gates on. Zero-usage surface is dropped, not ported, so the inventory is the single feature list for the rebuild. The statement is recorded in <code>architecture.json#/contracts</code> as contract <code>01a23f92-82ce-70e8-a0fb-97473969e789</code> (titled "Statement of Intent — S00", kind <code>statement_of_intent</code>, phase code <code>a</code>, status <code>live</code>, version 2) for project <code>01a1d039-0d26-7573-9b0c-e0f60af92003</code>. It was requested by <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> and approved by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> at <code>2026-12-04T05:41:40.572455+00:00</code>.</p>
+<h2 id="ownership">Ownership</h2>
+<p>The statement records ownership as follows: S00 is the owning programme project and a fresh session is its executor. The reviewer (programme owner) signs <code>parity/SUMMARY.md</code>, which records <code>signed_off: &lt;reviewer&gt; &lt;date&gt; &lt;sha256 parity.yaml&gt;</code> and attests that every <code>used</code> id will be built and every <code>dropped</code> id will not. The contract record for this statement has <code>approval_id</code> <code>null</code>, <code>enacting_actions</code> <code>[]</code>, <code>links</code> <code>{}</code>, and <code>meta</code> <code>{}</code>. It was created at <code>2026-12-04T05:41:35.94852+00:00</code> and updated at <code>2026-12-04T05:41:40.572455+00:00</code>, with <code>superseded_by_id</code> <code>null</code>, <code>supersedes_id</code> <code>null</code> and <code>terminal_reason</code> <code>null</code>. The gate recorded for this statement in its metadata is <code>01a268fe-31f6-70fa-bc92-1f80144f393f</code>. The live record fields are reproduced verbatim below:</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:41:40.572455+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S00 measures from durable and sampled evidence which fr, RM, Planka and n8n operations are actually used, then publishes one signed `parity/parity.yaml` that every slice consumes as `parity_ids` and S14 gates on. Zero-usage surface is dropped, not ported, so the inventory is the single feature list for the rebuild.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S00-usage-inventory.md` \u00a77 gate G1\u2013G7 plus `check-jsonschema`: ids are unique and match `^P-[0-9]{4}$`; every `used` row carries an acceptance of `test:`, `e2e:` or `probe:`; every surface appears exactly once and the count reconciles; B-only `used` rows have two Loki samples; every `dropped` row starts `evidence` with `decision:` or `replacement:`. The two Loki samples, `matched.tsv`, per-area counts, evidence classes A\u2013E and the signed `SUMMARY.md` hash are the evidence set.&quot;,
+        &quot;Ownership&quot;: &quot;S00 is the owning programme project and a fresh session is its executor. The reviewer (programme owner) signs `parity/SUMMARY.md`, which records `signed_off: &lt;reviewer&gt; &lt;date&gt; &lt;sha256 parity.yaml&gt;` and attests that every `used` id will be built and every `dropped` id will not.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:41:35.94852+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f92-82ce-70e8-a0fb-97473969e789&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d26-7573-9b0c-e0f60af92003&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S00&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:41:40.572455+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="measures-of-effectiveness">Measures of effectiveness</h2>
+<p>The statement's measures of effectiveness are: <code>docs/plans/slices/S00-usage-inventory.md</code> §7 gate G1–G7 plus <code>check-jsonschema</code>: ids are unique and match <code>^P-[0-9]{4}$</code>; every <code>used</code> row carries an acceptance of <code>test:</code>, <code>e2e:</code> or <code>probe:</code>; every surface appears exactly once and the count reconciles; B-only <code>used</code> rows have two Loki samples; every <code>dropped</code> row starts <code>evidence</code> with <code>decision:</code> or <code>replacement:</code>. The two Loki samples, <code>matched.tsv</code>, per-area counts, evidence classes A–E and the signed <code>SUMMARY.md</code> hash are the evidence set. The statement is the Phase <code>a</code> contract <code>01a23f92-82ce-70e8-a0fb-97473969e789</code> for project <code>01a1d039-0d26-7573-9b0c-e0f60af92003</code>, approved by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> at <code>2026-12-04T05:41:40.572455+00:00</code>; it is <code>live</code> at version 2 and its source is <code>architecture.json#/contracts</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a268fe-0da5-7041-99e2-5b9fdb755012.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

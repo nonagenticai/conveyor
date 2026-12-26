@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S04 — Candidate solutions · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a2220b-4f42-771f-bd8b-c58807f67545.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s04--candidate-solutions">S04 — Candidate solutions</h1>
+<h2 id="candidates">Candidates</h2>
+<ol type="1">
+<li>Hand-written per-transport routes.</li>
+<li>One ActionSpec registry with a derive macro (chosen).</li>
+<li>Code generation at build time from a separate DSL.</li>
+</ol>
+<p>Three candidates were considered for S04's solution concept: candidate 1 is hand-written per-transport routes; candidate 2 is one ActionSpec registry with a derive macro, and it is the chosen path; candidate 3 is code generation at build time from a separate DSL. The list records the candidates considered before the choice of candidate 2.</p>
+<h2 id="criteria">Criteria</h2>
+<p>One source of truth; no drift between transports; the lock pins the served spec; the invocation path audits.</p>
+<p>The candidates were weighed against four criteria: one source of truth; no drift between transports; the lock pins the served spec; and the invocation path audits. These are the measures a candidate for S04 must meet, so a candidate that fails any one of them does not satisfy the solution concept.</p>
+<h2 id="options-rejected">Options rejected</h2>
+<p>Candidate 1 drifts and forks the audit path. Candidate 3 adds a second language surface without removing the registry. Candidate 2 is the shipped path.</p>
+<p>Candidate 1 was rejected because it drifts and forks the audit path. Candidate 3 was rejected because it adds a second language surface without removing the registry. Candidate 2 — one ActionSpec registry with a derive macro — is the chosen and shipped path, and the rejected options remain recorded here so the choice can be read against the criteria.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a2220b-4f42-771f-bd8b-c58807f67545.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

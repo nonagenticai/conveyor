@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Conveyor improvement report — from the OpenPlanner end-to-end demo recording (2026-12-15) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/demo-film/REPORT-2026-12-15.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="conveyor-improvement-report--from-the-openplanner-end-to-end-demo-recording-2026-12-15">Conveyor improvement report — from the OpenPlanner end-to-end demo recording (2026-12-15)</h1>
+<p><strong>For a fresh session working on the conveyor repo.</strong> Read this first, verify every fact against <code>origin/main</code> before acting (the repo moves; the deployed pod lags <code>main</code>).</p>
+<ul>
+<li>Repo: the conveyor checkout (the shared root may be stale; verify against <code>git show origin/main:&lt;path&gt;</code>)</li>
+<li><code>origin/main</code> at report time: <code>7761b2b79e</code> (2026-12-15 08:12:55Z)</li>
+<li>Deployed conveyor pod at recording time: image <code>ghcr.io/nonagenticai/conveyor@sha256:54add8ea…</code>, <code>CONVEYOR_GIT_SHA=0a76832a1e099006c172a0d92decbe2508967146</code> (pods created 2026-12-15T07:43:06Z; one commit behind <code>origin/main</code> then), ns <code>conveyor</code>, svc <code>conveyor.conveyor.svc.cluster.local:8930</code>, pods <code>conveyor</code> (2), <code>conveyor-worker</code>, <code>conveyor-record-worker</code>; <code>/health</code> → 200.</li>
+<li>Deployed OpenPlanner app: <code>a56a3676ed36b48a1d51e327ae3f88c9166fa49c</code>, <code>https://85-190-114-138.sslip.io</code></li>
+<li>Lane protocol: one unit = one branch <code>lane/&lt;slug&gt;</code> = at most one PR; push the lane branch (empty marker commit) <strong>before</strong> the work; no local compiling <code>cargo</code> (preflight CI is the compile verdict; <code>cargo-guard.py</code> on m4 only for interactive work). See <code>~/.claude/CLAUDE.md</code>.</li>
+</ul>
+<hr />
+<h2 id="1-what-was-attempted-and-what-was-actually-produced">1. What was attempted and what was actually produced</h2>
+<p>Goal: record the full OpenPlanner flow on the live host — participant books a slot on <code>/g/toeslagen</code>, confirms via the real emailed link, planner views groups/overview/staffing/agenda, agent claims the booking in the 15-minute queue window — and produce a narrated 1920×1080 MP4.</p>
+<h3 id="what-conveyor-offered-measured-not-assumed">What conveyor offered (measured, not assumed)</h3>
+<p>Cluster services inspected read-only on 2026-12-15:</p>
+<table>
+<thead>
+<tr>
+<th>service</th>
+<th>state</th>
+<th>usable for this demo?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>conveyor</strong> (<code>conveyor:8930</code>)</td>
+<td>live, current build (#1802 landed)</td>
+<td>partially — see findings</td>
+</tr>
+<tr>
+<td><code>bdd-playwright-service</code></td>
+<td>healthy</td>
+<td>no — authors suites only, does not execute or record video</td>
+</tr>
+<tr>
+<td><code>research</code> (webscraper)</td>
+<td><code>/health</code> 200 but <code>playwright_available:false</code></td>
+<td>no — no browser capture</td>
+</tr>
+<tr>
+<td><code>media-discovery/research-media</code></td>
+<td>running</td>
+<td>no — metadata/search service</td>
+</tr>
+<tr>
+<td><code>w2v Studio</code> / <code>w2v_orchestrator</code></td>
+<td><strong>not deployed</strong> (no w2v namespace; studio host 404)</td>
+<td>no</td>
+</tr>
+<tr>
+<td>estate TTS service (port 9202 on the TTS host)</td>
+<td>healthy, <code>hexgrad/Kokoro-82M</code>, default <code>af_heart</code></td>
+<td>no — English voices only, no <code>nl*</code> voice in the catalogue</td>
+</tr>
+</tbody>
+</table>
+<p>Conveyor actions confirmed in the <strong>deployed</strong> binary/spec (<code>strings</code> on the pod binary + <code>origin/main</code> source, since the pod exposes no version/capability endpoint): <code>produce.walkthrough</code>, <code>media.record_browser</code> (now with <code>session</code> + <code>login</code> + OTP gate), <code>media.run_gherkin</code>, <code>media.compile_video</code>, <code>media.mux_video</code>, <code>produce.speech</code>, <code>media.capabilities</code>, <code>media.generate_deck</code>, <code>decks.render</code>, <code>decks.animate</code>.</p>
+<h3 id="what-was-actually-built-instead-outside-conveyor">What was actually built instead (outside conveyor)</h3>
+<ul>
+<li>Recording: <code>scripts/record-e2e.mjs</code> — Playwright <code>recordVideo</code> in one nl-NL context per take (1280×720 source), three takes: <code>part-a.webm</code> (participant B1–B8), <code>part-p.webm</code> (planner P1–P4/P6), <code>part-b.webm</code> (employee E1–E5 inside the 10:00–10:15 CET queue window, booking OP-000015, queue emptied/claimed at 10:00:04–10:00:16 CET). Real Mailpit email captured as the B6 static insert; <code>.env-bar</code> hidden with <code>bypassCSP: true</code> (the portal CSP blocked the inline hide style).</li>
+<li>Assembly: <code>scripts/assemble-e2e.py</code> — ffmpeg per-chapter segments with time-stretch, Dutch narration per chapter via macOS <code>say -v Xander</code> (nl_NL), SRT/VTT, soft subtitles (<code>mov_text</code>), 1920×1080 16:9 30 fps H.264 High CRF 18 yuv420p + AAC LC 48 kHz stereo.</li>
+<li>Output: <code>assets/video/openplanner-e2e-demo.mp4</code>, 93.94 s, 19 chapters, 5.8 MB.</li>
+</ul>
+<p>So the demo shipped, but not through conveyor. The findings below are what would have let conveyor produce it, and what is needed for the <strong>next version</strong> the owner asked for: animated slides mixed into the video and a standalone PowerPoint deck with screenshots.</p>
+<hr />
+<h2 id="2-findings-and-improvement-opportunities-prioritised">2. Findings and improvement opportunities (prioritised)</h2>
+<h3 id="p0-1--interactive-recording-is-still-refused-mediarecord_browser">P0-1 — Interactive recording is still refused (<code>media.record_browser</code>)</h3>
+<p><strong>Observed.</strong> <code>apps/media/src/browser/record.rs</code> records a page by virtual-time screenshots and explicitly refuses interaction steps: <code>code::INTERACTION = "interaction_steps_not_supported"</code>, <code>SCROLL = "scroll_not_supported"</code>, <code>SCREENS = "screenshot_steps_not_supported"</code>. <code>RecordBrowserIn</code> (<code>crates/actions/src/media.rs</code>) accepts page source, <code>duration_ms</code>, <code>fps</code>, viewport, <code>session</code>, <code>login</code>, <code>otp</code> — no steps list. <code>media.run_gherkin</code> is the only thing that clicks/types/scrolls, and it returns a pass/fail report, never video, with a fresh session per scenario (<code>gherkin.rs</code>). Therefore <strong>no conveyor action can record an interactive flow as video</strong> (gap G2).</p>
+<p><strong>What the demo needed.</strong> A single recorded flow with: click day → click time → fill form (visible typing) → submit → navigate to emailed link → click confirm → authenticated MFA login → navigate dashboard pages → click "Volgende oppakken" → capture states. We did this with Playwright <code>recordVideo</code> + chapter marks in ~170 lines.</p>
+<p><strong>Improvement.</strong> Add a <code>steps</code> array to <code>media.record_browser</code> (or a new <code>media.record_walkthrough</code> job kind):</p>
+<ul>
+<li>step kinds: <code>goto</code>, <code>click</code>, <code>fill</code>/<code>type</code> (with delay), <code>press</code>, <code>select</code>, <code>scroll</code>, <code>hover</code>, <code>wait_for_selector</code>, <code>wait_for_text</code>, <code>wait_ms</code>, <code>screenshot</code> (named), <code>mark</code> (chapter key), <code>set_viewport</code>;</li>
+<li>selectors: <code>#id</code>, <code>.class</code>, CSS, plus Playwright role/text/label locators (see P1-1);</li>
+<li>recording: live-time (wall clock) capture or virtual-time stepping that still executes input; emit 1920×1080 @ 30 fps H.264 MP4 directly (today it writes VP9 WebM; measured 190 s recording took ~3 min to encode at close, fixed 25 fps, 1280×720);</li>
+<li>emit a <strong>marks artefact</strong> (<code>[{key, at_seconds}]</code>) alongside the video so downstream editing, captions and slide sync can use chapter times.</li>
+</ul>
+<p><strong>Acceptance.</strong></p>
+<ul>
+<li>New test in <code>crates/actions/tests/</code> records a two-page local fixture: click link, type into a field, click submit, assert the resulting MP4 passes <code>ffprobe</code> (h264, requested width/height/fps) and the marks artefact has the expected chapter keys/times.</li>
+<li><code>record_browser</code> input validation rejects unknown step kinds with field-scoped codes (<code>deny_unknown_fields</code> discipline); <code>media.capabilities</code> advertises the new fields.</li>
+<li>Existing refusals for un-honoured config fields stay for fields still un-honoured.</li>
+</ul>
+<h3 id="p0-2--slides-mixed-into-the-video--standalone-deck-owner-requirement-for-next-demo-version">P0-2 — Slides mixed into the video + standalone deck (owner requirement for next demo version)</h3>
+<p><strong>Owner requirement (2026-12-15):</strong> next version of the demo video should include <strong>animated slides mixed into the video</strong> — announcing what will be shown, like a management presentation — and a <strong>separate PowerPoint deck with screenshots</strong> that can be shared with Belastingdienst and viewed standalone without the video.</p>
+<p><strong>What conveyor already has (origin/main):</strong></p>
+<ul>
+<li><code>decks.render</code> / <code>produce.deck</code> (<code>crates/actions/src/deck.rs</code>): renders the <code>conveyor_deck::Deck</code> model to OOXML <code>.pptx</code>, PDF or ZIP of per-slide PNGs; <code>media.generate_deck</code> persists a <code>.pptx</code> as a tenant document from a flat slide list; <code>decks.templates</code>, <code>decks.slide_preview</code>.</li>
+<li>Animation model (<code>crates/deck/src/lib.rs</code>): <code>AnimationMetadata { animations: {slide_n: [AnimationEntry {shape, effect, trigger, duration_ms, delay_ms, order, direction}]}, transitions: {slide_n: Transition} }</code> with triggers <code>on_click</code>, <code>after_previous</code>, <code>with_previous</code>, transitions cut/fade/wipe/push/cover/uncover/dissolve.</li>
+<li><code>decks.animate</code> (<code>crates/actions/src/deck_animate.rs</code>, #1976/#2062): renders one motion page per slide → one <code>media.produce_video</code> job per slide → stores clips → assembles them into one video. Degrades to stills when an animated clip fails.</li>
+<li><code>crates/produce/blueprints/demo_video.json</code>: phases <code>brief</code> → <code>screen_capture</code> (<code>media.record_browser</code>) → <code>narration</code> (<code>produce.speech</code>) → <code>slides</code> (<code>decks.render</code>) → <code>render</code> (<code>media.compile_video</code>) → <code>publish</code> (<code>youtube.upload</code>).</li>
+<li>Timeline actions exist: <code>media.render_timeline</code> / <code>media.render_segment</code> (EDL/tick plan), <code>media.export_captions</code> (srt/vtt from cue list or document), <code>media.inspect_app</code> (crawl app into screens/graph/a11y), <code>media.generate_svg</code>.</li>
+</ul>
+<p><strong>Gaps that stopped this demo from using them:</strong></p>
+<ol type="1">
+<li><strong>No composer that interleaves chapters</strong>: <code>produce.walkthrough</code> records <em>one</em> page and narrates <em>one</em> text; <code>demo_video</code> blueprint has one <code>screen_capture</code> + static <code>decks.render</code> + one <code>produce.speech</code>. Nothing expresses "Slide 1 (animated, 6 s, VO A) → clip chapter 1 → Slide 2 → clip chapter 2 …" with per-chapter narration, transitions and marks.</li>
+<li><strong><code>demo_video</code> blueprint binds <code>media.record_browser</code></strong> (no interactions, P0-1) and <code>decks.render</code> (static) rather than <code>decks.animate</code> for the mixed video.</li>
+<li><strong>Standalone deck from screenshots</strong>: <code>media.generate_deck</code> exists but there is no path from recorded stills (from <code>record_browser</code>/<code>inspect_app</code>/step screenshots) into deck image slides and out as a shareable <code>.pptx</code>/<code>.pdf</code> with animations preserved. Need: documents → deck image slide binding, and a slide builder that pairs a title/caption + screenshot + speaker notes.</li>
+<li><strong>Captions</strong>: <code>media.export_captions</code> builds srt/vtt, but the walkthrough/demo mux has no subtitle track step (our demo muxed <code>mov_text</code> + sidecars with ffmpeg).</li>
+<li><strong>Per-slide animation output is per-slide MP4 clips</strong>; there is no documented way to assemble those clips <em>between</em> recorded screen chapters in one timeline.</li>
+</ol>
+<p><strong>Improvement.</strong> A higher-level composer (proposing <code>produce.demo_film</code> or extending <code>produce.walkthrough</code> + <code>demo_video</code> blueprint):</p>
+<ul>
+<li>Input: ordered <code>chapters[]</code>, each <code>{kind: "slide" | "clip" | "still", source, seconds, narration?: {text, voice, speed}, animation?: AnimationMetadata, transition?, captions?: text, marks?}</code> + <code>deck: {title, theme, slides[]}</code> + <code>output: {width:1920, height:1080, fps:30, codec:"h264", crf:18}</code>.</li>
+<li>Steps: render/animate slides (<code>decks.animate</code> / <code>decks.render</code>), record or ingest screen clips (with marks), synthesise per-chapter narration (or accept supplied WAV documents), compose timeline via <code>media.render_timeline</code>/ffmpeg, mux AAC, attach soft subtitles + sidecar srt/vtt, and emit a standalone <code>.pptx</code> (and <code>.pdf</code>) with the slide text + selected screenshots + notes.</li>
+<li>Output: <code>{film: document_id, captions: doc, deck_pptx: doc, deck_pdf?: doc, chapters: [...], marks: [...], duration_s}</code>.</li>
+<li><code>media.capabilities</code> advertises it; <code>produce.walkthrough</code> stays for the single-page case.</li>
+</ul>
+<p><strong>Acceptance.</strong></p>
+<ul>
+<li>A test blueprint/fixture proves one film with: animated title slide → recorded clip chapter → animated section slide → recorded clip → animated closing slide, per-chapter Dutch text (supplied WAVs acceptable), soft subtitle track, <code>ffprobe</code>: 1920×1080, 16:9, 30 fps, H.264 High, AAC, mov_text subtitle stream, duration equals chapter sum ±1 frame.</li>
+<li>A standalone <code>.pptx</code> document renders with image slides (the recorded screenshots) and animation metadata; <code>decks.render</code> → pptx opens with expected slide count, images embedded, notes present.</li>
+<li>Re-run the OpenPlanner recording with this action (see section 4).</li>
+</ul>
+<h3 id="p0-3--dutchmultilingual-tts-and-narration-sources">P0-3 — Dutch/multilingual TTS and narration sources</h3>
+<p><strong>Observed.</strong> <code>produce.speech</code> (<code>crates/actions/src/integrations/audio.rs</code>) POSTs <code>{CONVEYOR_EXTERNAL_TTS_URL}/api/tts/synthesize</code> with <code>{text, voice?, speed?}</code>. Estate the estate TTS service (port 9202) reports <code>models_loaded:["hexgrad/Kokoro-82M"]</code>, default <code>af_heart</code>; the voices catalogue has no <code>nl</code>/Dutch voice. <code>produce.speech</code> also requires a licence token whose app scope is <code>speech</code> (audio.rs gate); no conveyor/speech token file exists on m4 (<code>~/.config/coding/token</code> etc. exist, <code>~/.config/conveyor/token</code> does not). The demo used macOS <code>say -v Xander</code> (nl_NL) locally (G4 remains on the estate).</p>
+<p><strong>Improvement.</strong></p>
+<ul>
+<li>Voice/language discovery before synthesis: expose a <code>produce.speech</code> <code>voices</code>/catalogue query or <code>GET /api/tts/voices</code> relay returning <code>{voice, language, provider}</code> and fail fast with <code>voice_language_unsupported</code> instead of producing English audio for Dutch text.</li>
+<li><code>produce.speech</code> accepts <code>language</code> and selects a provider/voice (e.g. multilingual model or a configurable second provider); document how to register a tenant's TTS endpoint.</li>
+<li>Allow <code>narration: {audio_document: &lt;id&gt;}</code> (pre-recorded WAV) as an alternative to text, so a human/third-party narrator can be used without bypassing conveyor.</li>
+<li>Loudness normalisation + sample rate/resample to 48 kHz stereo in the mux leg (our ffmpeg build used <code>loudnorm</code>-free AAC 48 kHz stereo; check LUFS).</li>
+</ul>
+<p><strong>Acceptance.</strong> A test proves language-aware voice selection and the supplied-WAV path; doc lists available voices/languages; error code for unsupported language.</p>
+<h3 id="p1-1--mediarun_gherkin-locator-vocabulary-and-session-model-g5">P1-1 — <code>media.run_gherkin</code> locator vocabulary and session model (G5)</h3>
+<p><strong>Observed.</strong> <code>glossary/grammar</code>: runner accepts only <code>#id</code>, <code>.class</code>, <code>tag</code>, <code>[attr=value]</code>; compound selectors refused (<code>selector_not_supported</code>). The product tour uses <code>page.getByRole('button', { name: 'Volgende oppakken' })</code>; the admin controls ("Volgende oppakken", "Vrijgeven", "Opslaan") have no id or unique class and <code>[type=submit]</code> is wrong (nav/profile submit buttons precede content). Also: one scenario = one fresh browser session (B1–B5 must be a single scenario); no <code>selectOption</code>, no video, no auth/login step, no session/cookie input.</p>
+<p><strong>Improvement.</strong></p>
+<ul>
+<li>Add a locator grammar extension: <code>role=&lt;role&gt;[name="&lt;text&gt;"]</code>, <code>text="&lt;text&gt;"</code>, <code>label="&lt;text&gt;"</code>, <code>testid=&lt;id&gt;</code> (or accept Playwright selector engine strings behind a validated subset), while keeping the one-selector-form rule (<code>#id</code>, <code>.class</code>, <code>tag</code>, <code>[attr=value]</code>, or a single <code>role=</code>/<code>text=</code>/<code>label=</code> token).</li>
+<li>Add <code>select</code>, <code>upload</code>, <code>set_viewport</code>, <code>wait_for</code> step keywords.</li>
+<li>Allow scenarios to share a browser context/session (or add Background/session reuse) and a <code>login</code> block like <code>record_browser</code> has.</li>
+<li>Return a video + marks option (alias into P0-1).</li>
+</ul>
+<p><strong>Acceptance.</strong> Gherkin test clicks a text-labelled button in a fixture with no id/class; rejects ambiguous/compound selectors with stable codes; existing grammar tests unchanged.</p>
+<h3 id="p1-2--otp--2fa-handling-for-recording-and-login">P1-2 — OTP / 2FA handling for recording and login</h3>
+<p><strong>Observed.</strong> #1802's <code>login</code> document supports an OTP challenge: the job writes <code>otp.pending</code> and waits for a person's answer sealed through an <code>approvals.request</code> gate; <code>gate.project_id</code> or <code>gate.card_id</code> is required. In the live recording the Keycloak MFA step paused the video for <strong>2 min 39 s</strong> (a human round-trip) and forced us to cut the wait out in editing; the planner take with an auto-generated code paused only ~1.2 s. The demo accounts' TOTP secrets were already in the macOS Keychain, so we generated RFC 6238 codes locally.</p>
+<p><strong>Improvement.</strong></p>
+<ul>
+<li>Optional sealed <code>totp</code> credential on the login document: conveyor generates the RFC 6238 code at submit time from a tenant/job secret, removing the human gate and the on-camera pause for pre-authorized demo accounts. Keep the approvals gate for push/SMS challenges.</li>
+<li>Add a <code>trim</code>/<code>marks</code> contract so a wait can be cut (or fast-forwarded) cleanly in the composed video, with recorded time removed from the caption timeline.</li>
+<li>Make <code>gate</code> optional when no human approval UI exists (or provide a documented default project).</li>
+</ul>
+<p><strong>Acceptance.</strong> A browser-auth test drives a TOTP fixture (realm/seed) without an approvals gate; the recorded result carries marks around the login wait; trimming removes the idle span.</p>
+<h3 id="p1-3--mailbox--http-polling-and-scheduled-waits-for-real-world-flows">P1-3 — Mailbox / HTTP polling and scheduled waits for real-world flows</h3>
+<p><strong>Observed.</strong> The OpenPlanner flow requires the confirmation link from a real Mailpit email; there is no mailbox step in conveyor. We polled <code>http://127.0.0.1:8025/api/v1/messages</code> over an SSH tunnel, fetched <code>/api/v1/message/{id}</code>, extracted the <code>/b/{token}/confirm</code> link and rendered the HTML for the B6 still. Also the employee scene is only visible in a 15-minute window (<code>start-15m</code> to <code>start+15m</code>); the booking must be made ≥60 min before the slot. Conveyor has no scheduled start/wait-until.</p>
+<p><strong>Improvement.</strong> Add reusable recorder/Gherkin steps:</p>
+<ul>
+<li><code>wait_until=&lt;iso time&gt;</code> (with a scheduler so a job can start inside a time window),</li>
+<li><code>poll_http {url, until_jsonpath?, until_text?, interval_ms, timeout_ms}</code>,</li>
+<li><code>extract_regex</code> from response/HTML into a variable; <code>goto</code> a variable URL;</li>
+<li><code>capture_document</code> step (store response HTML as a document for later <code>still</code>/insert).</li>
+</ul>
+<p><strong>Acceptance.</strong> Fixture test polls a local HTTP server until a token appears, navigates to the extracted URL, asserts final page; time-window test starts at a mocked clock.</p>
+<h3 id="p1-4--operator-access-auth-and-capability-discovery">P1-4 — Operator access, auth and capability discovery</h3>
+<p><strong>Observed.</strong> <code>GET /api/actions</code> on the pod returns <strong>401 authentication required</strong>; no docs in the pod and no <code>~/.config/conveyor/token</code> on m4. We confirmed the deployed binary has an action only by <code>strings</code> on the pod binary, and its git SHA via <code>CONVEYOR_GIT_SHA</code> env / image config — there is no version or capabilities endpoint. <code>produce.walkthrough</code> is <code>Authority::Internal</code> (workflow node dispatch only), so an operator cannot call the one action that composes the whole chain over HTTP or MCP. <code>~/.config/conveyor/e2e.pass</code> exists but no API token.</p>
+<p><strong>Improvement.</strong></p>
+<ul>
+<li>Add <code>GET /health</code> / <code>GET /version</code> (or <code>/api/capabilities</code>) returning <code>git_sha</code>, build time, and the action names + versions/schemas (unauthenticated read-only liveness shape, or token-scoped for detail). This replaces binary-string forensics and catches deployed-vs-main drift (pod was one commit behind main).</li>
+<li>Document the token/licence setup in the repo and expose a <code>conveyor</code> CLI or operator action for <code>produce.walkthrough</code>/demo composer (explicitly scoped, audit-logged) — or add a concrete workflow trigger example with the required <code>gate</code> parent.</li>
+<li>Make licence-token app keys discoverable from an endpoint/error body (e.g. "needs app <code>speech</code>") so callers know which token to provision.</li>
+</ul>
+<p><strong>Acceptance.</strong> A test asserts <code>/version</code> matches the build SHA and lists registered actions; README documents token creation and the HTTP invocation path for a non-internal action.</p>
+<h3 id="p2--recording-quality-encoders-limits-and-trimming">P2 — Recording quality, encoders, limits, and trimming</h3>
+<ul>
+<li><code>media.record_browser</code> output is VP9 WebM @ 25 fps 1280×720; conversion on context close is slow (measured ~3 min for a 190 s take; 8 MB). Our final deliverable required <strong>1920×1080 16:9, 30 fps, H.264 High yuv420p CRF 18, AAC 48 kHz stereo, soft subtitles</strong>.</li>
+<li><code>RecordIn</code> defaults 1280×720, 10 s; max duration 120 s (<code>walkthrough.rs</code> RECORD_BUDGET, executor 120 s cap); live demos run longer. Add direct MP4/H.264 encode, codec/bitrate/crf settings, configurable fps/resolution (even widths/heights validation exists), and either longer max or per-chapter clips concatenated.</li>
+<li>Browser CSP: the portal's CSP blocked the injected <code>.env-bar</code> hide style; we needed <code>bypassCSP: true</code>. Conveyor's record_browser should support an explicit "inject hide CSS" or <code>bypass_csp</code> option documented for test-environment banners (we hid <code>.env-bar</code> the way the product's own tour does).</li>
+<li>Input supports only cookies in <code>session</code> (storageState <code>origins</code> refused: <code>session_origins_not_supported</code>); some apps need localStorage origins. Implement or document storage origin seeding via a one-time bootstrap page.</li>
+</ul>
+<p><strong>Acceptance.</strong> Record job returning mp4 directly with requested dimensions/fps passes ffprobe; existing virtual-time tests unchanged.</p>
+<h3 id="p2--timelinecaptions-polish">P2 — Timeline/captions polish</h3>
+<ul>
+<li><code>media.render_timeline</code> is powerful (tick EDL, cached segments, partial range) but heavy to author by hand; our simple 19-chapter film was faster in ffmpeg. The new demo-film composer (P0-2) should generate the tick plan internally — no caller-authored EDL.</li>
+<li>Captions: <code>media.export_captions</code> exists; wire it into the demo composer and also allow burn-in vs soft subtitles (<code>mov_text</code>). Include authored chapter texts (used for VO) as cues rather than relying on ASR.</li>
+<li>Slide timing: when a slide clip is stretched for narration, chapter marks must stay aligned to the final timeline (our assembler computes this: stretch factor from VO duration; reuse that algorithm or compute from <code>decks.animate</code> durations).</li>
+</ul>
+<hr />
+<h2 id="3-suggested-work-packages-fresh-session">3. Suggested work packages (fresh session)</h2>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>unit</th>
+<th>scope</th>
+<th>key files</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>U1</td>
+<td><code>record_browser</code> interactive steps + marks + mp4 output</td>
+<td>P0-1, P2 quality</td>
+<td><code>apps/media/src/browser/record.rs</code>, <code>crates/actions/src/media.rs</code> (<code>RecordBrowserIn</code>), <code>crates/actions/tests/browser_auth.rs</code>, <code>walkthrough_chain.rs</code>, <code>media_runner_payload.rs</code></td>
+</tr>
+<tr>
+<td>U2</td>
+<td><code>demo_film</code> composer (slides + clips + narration + captions) and animated slide mixing</td>
+<td>P0-2 (1,2,4,5)</td>
+<td><code>crates/actions/src/produce/walkthrough.rs</code> or new <code>produce/demo_film.rs</code>, <code>crates/produce/blueprints/demo_video.json</code>, <code>crates/actions/src/deck_animate.rs</code>, <code>media_mux.rs</code>, <code>captions.rs</code></td>
+</tr>
+<tr>
+<td>U3</td>
+<td>standalone deck export with screenshots + animations</td>
+<td>P0-2 (3)</td>
+<td><code>crates/actions/src/deck.rs</code>, <code>crates/deck/src/lib.rs</code>, documents byte path</td>
+</tr>
+<tr>
+<td>U4</td>
+<td>TTS language/voice selection + supplied-audio narration</td>
+<td>P0-3</td>
+<td><code>crates/actions/src/integrations/audio.rs</code>, <code>walkthrough.rs</code> narration block</td>
+</tr>
+<tr>
+<td>U5</td>
+<td>locator grammar + session reuse for <code>media.run_gherkin</code></td>
+<td>P1-1</td>
+<td><code>apps/media/src/browser/gherkin.rs</code>, <code>crates/actions/src/media.rs</code> (<code>RunGherkinIn</code>)</td>
+</tr>
+<tr>
+<td>U6</td>
+<td>TOTP secret login + trim/marks around waits</td>
+<td>P1-2</td>
+<td><code>media.rs</code> login/OTP sealing, <code>walkthrough.rs</code> gate, <code>apps/media/src/browser/record.rs</code></td>
+</tr>
+<tr>
+<td>U7</td>
+<td>mailbox/HTTP poll + wait_until steps</td>
+<td>P1-3</td>
+<td><code>gherkin.rs</code>/record steps, job scheduler</td>
+</tr>
+<tr>
+<td>U8</td>
+<td><code>/version</code>/capabilities endpoint + operator docs/CLI</td>
+<td>P1-4</td>
+<td><code>crates/api</code>, README/SPEC</td>
+</tr>
+</tbody>
+</table>
+<p>Suggested order: <strong>U1 → U2 → U3 → U4</strong>, then U5–U8 by user value. Each unit is its own lane branch + PR; preflight CI is the compile check (no local compiling <code>cargo</code>).</p>
+<hr />
+<h2 id="4-how-to-re-record-the-next-demo-version-with-conveyor-target-shape">4. How to re-record the next demo version with conveyor (target shape)</h2>
+<ol type="1">
+<li>Record the 3 takes with the new interactive step recording (or supply Playwright <code>recordVideo</code> clips until U1 lands).</li>
+<li>Author the management deck: title slide, "Wat u gaat zien" agenda, section slides (Deelnemer / Planner / Medewerker), closing slide — with entrance animations and transitions. Screenshots for the deck: B1–B8, P1–P4/P6, E1–E5 (already in <code>netcare/demo-package/assets/screenshots/</code>).</li>
+<li>Compose: slide (animated, narrated) → recorded chapter(s) → slide → chapters… → closing slide; per-chapter Dutch narration (estate TTS once U4 lands, or macOS <code>say</code> WAVs supplied as audio documents until then); soft subtitles; final 1920×1080 16:9 30 fps H.264 High CRF 18 yuv420p AAC 48 kHz stereo.</li>
+<li>Export the standalone <code>.pptx</code> (screenshots + notes + animations) for Belastingdienst; verify it opens with the expected slides/images/notes.</li>
+<li><code>media.capabilities</code> / <code>/version</code> should let the session confirm the deployed build supports the composer before starting.</li>
+</ol>
+<hr />
+<h2 id="5-evidence--measured-facts-re-check-before-quoting">5. Evidence &amp; measured facts (re-check before quoting)</h2>
+<ul>
+<li>Cluster read-only inspection (2026-12-15 ~07:50Z, via the control-plane ssh and kubeconfig):
+<ul>
+<li>ns <code>conveyor</code>: deployments <code>conveyor</code> (2/2), <code>conveyor-worker</code> (1/1), <code>conveyor-record-worker</code> (1/1); svc <code>conveyor</code> port 8930; pod image <code>ghcr.io/nonagenticai/conveyor@sha256:54add8ea…</code>; <code>CONVEYOR_GIT_SHA=0a76832a1e099006c172a0d92decbe2508967146</code>; pods created 2026-12-15T07:43:06Z; <code>GET /health</code> → 200; <code>GET /api/actions</code> → 401.</li>
+<li>binary strings in pod contained: <code>produce.walkthrough</code> (3), <code>media.record_browser</code> (13), <code>media.run_gherkin</code> (4), <code>media.compile_video</code> (16), <code>media.mux_video</code> (6), <code>produce.speech</code> (17), <code>awaiting_otp</code> (1), <code>login_failed</code> (1).</li>
+<li>the estate TTS host answers on :9202, <code>/health</code> 200, <code>models_loaded:["hexgrad/Kokoro-82M"]</code>, default <code>af_heart</code>; no Dutch voice in <code>~/.cache/tts/voices-v1.0.bin</code> catalogues.</li>
+<li>bdd-playwright-service healthy but author-only; research /health 200 with <code>playwright_available:false</code>; no w2v namespace; <code>https://studio.nonagentic.ai</code> 404.</li>
+</ul></li>
+<li>Live OpenPlanner recording (2026-12-15, m4):
+<ul>
+<li>deployed SHA <code>a56a3676ed36b48a1d51e327ae3f88c9166fa49c</code> (production.state, 2026-12-14T15:08:21Z).</li>
+<li>booking id 15, ref <code>PiMT6uYbB0lVOcNa85oX2A</code>, email <code>demo.burger+&lt;redacted&gt;</code> at example.org, slot 2026-12-15T09:15Z (10:15 CET), Mailpit msg <code>2fy3YsBY3glkpcXVXz92iM</code>.</li>
+<li>queue window 10:00–10:15 CET; E1–E5 captured 10:00:04–10:00:16 CET; claim URL <code>/admin/groups/toeslagen/queue/15</code>; <code>.data-table</code>, <code>#claimed-heading</code>, <code>.facts</code>, <code>.chip</code> proven.</li>
+<li>final video: <code>assets/video/openplanner-e2e-demo.mp4</code> 93.937 s, 1920×1080 SAR 1:1 DAR 16:9, 30 fps, H.264 High yuv420p, AAC LC 48 kHz stereo, mov_text (nld) subtitle stream, 5.8 MB.</li>
+<li>raw takes: <code>assets/clips/part-a.webm</code> (191.5 s incl. OTP wait; participant cut 0–20.3 s), <code>part-p.webm</code> 16.48 s, <code>part-b.webm</code> 19.12 s.</li>
+</ul></li>
+<li>Repo files inspected on <code>origin/main</code> (<code>git show origin/main:&lt;path&gt;</code>): <code>crates/actions/src/media.rs</code>, <code>crates/actions/src/media_mux.rs</code>, <code>crates/actions/src/produce/walkthrough.rs</code>, <code>crates/actions/src/deck.rs</code>, <code>crates/actions/src/deck_animate.rs</code>, <code>crates/actions/src/captions.rs</code>, <code>crates/actions/src/integrations/audio.rs</code>, <code>crates/deck/src/lib.rs</code>, <code>crates/produce/blueprints/demo_video.json</code>, <code>apps/media/src/browser/record.rs</code>, <code>apps/media/src/browser/gherkin.rs</code>, and tests <code>crates/actions/tests/{walkthrough_chain,browser_auth,deck_animate,deck_animate_stage,generate_deck}.rs</code>.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/demo-film/REPORT-2026-12-15.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

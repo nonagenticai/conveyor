@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>SAFe 6.0 conformance — implementation plan · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/SAFe-6.0-conformance.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="safe-60-conformance--implementation-plan">SAFe 6.0 conformance — implementation plan</h1>
+<p><strong>Unit:</strong> issue #1595 · <strong>Lane:</strong> <code>issue/1595-safe-60-conformance</code> · <strong>Baseline:</strong> <code>main@5286f0283</code> (2026-12-05) · <strong>Decision record:</strong> SPEC_V2 §15.1 D79 (proposed)</p>
+<h2 id="context">Context</h2>
+<p><code>docs/SPEC_V2.md</code> §8.2 borrows SAFe as the programme cadence and §8.6 honestly disclaims a compliance badge — but the borrowing stops being load-bearing at the structural level. A verified gap analysis (<code>docs/evidence/2026-12-05-safe-gap-analysis.md</code>, W1–W13) found missing levels, taxonomy, PI commitments, portfolio instruments, roles, flow measurement, runway/NFR rows, gate kinds and any framework version pin. Meanwhile <code>seed/output-standard.json</code> already declares eight <strong>mandatory SAFe templates</strong> (<code>safe-portfolio</code>, <code>safe-art</code>, <code>safe-cadence</code>, <code>pi-plan</code>, <code>pi-objectives</code>, <code>system-demo</code>, <code>inspect-adapt</code>, <code>epic</code>) whose verifiers pass on proxies — for example "Strategic themes" derives from <code>benefit_profiles</code> and "Value streams" from <code>benefit_links</code> — because the typed rows do not exist.</p>
+<p>The owner's instruction is to <strong>fully and durably enhance the implementation</strong>: pin SAFe 6.0 as the conformance target and close the gaps (option A), with the Large Solution level explicitly excluded as correct scoping for a single-value-stream programme. Delivery is <strong>one work-package issue, one lane, one worktree, one pull request</strong>.</p>
+<h2 id="review-of-the-gap-analysis-what-stands-what-is-overstated">Review of the gap analysis (what stands, what is overstated)</h2>
+<p>Re-verified against <code>origin/main</code>, not the analysis's own claims.</p>
+<p><strong>Stands:</strong> W1 (levels: portfolio → programme → project → card; no value-stream/team/epic row), W3 (the <code>capability</code> name collision), W4 (no PI timebox or tranche link), W5 (no commitment half), W6 (no portfolio instruments), W7 (no SAFe role titles), W10 (no runway/NFR rows), W11 (Large Solution absent and unstated), W12 (no edition pin), W13 (gate keys are free text).</p>
+<p><strong>Overstated — this plan corrects them:</strong></p>
+<ul>
+<li><strong>W2:</strong> <code>seed/catalogue.json</code> carries <code>architecture_epic</code>, <code>development_feature_new/update</code> and <code>research_spike</code>. The gap is that card types are tenant templates, not a hierarchy: no epic→feature→enabler links, no portfolio/ART binding.</li>
+<li><strong>W8:</strong> flow metrics <strong>exist</strong> — <code>crates/actions/src/metrics/mod.rs:754</code> computes throughput, lead time, cycle time and flow efficiency. The gap is velocity, predictability / PI-objective attainment and team/ART rollups (they depend on W2/W5).</li>
+<li><strong>W1 (partly):</strong> §8.2 maps Programme/ART to <code>programme</code>, so an ART-shaped row exists — but it carries no teams, no PI link and no ART instruments, and it is conflated with the MSP programme. The owner's model (2026-12-05) is that the <strong>tranche</strong> is the ART; this plan adopts it.</li>
+<li><strong>W4 (partly):</strong> §8.3 states "a tranche is not a PI" — the axes are deliberately distinct. The defects are the missing PI timebox and the missing containment link, not their distinctness.</li>
+<li><strong>W13 (partly):</strong> <code>approval_policy</code> making a gate waivable is a deliberate tenant control; the defect is that gate keys are unenumerated free text.</li>
+</ul>
+<h2 id="decisions-taken-not-open">Decisions (taken, not open)</h2>
+<ol type="1">
+<li><strong>Option (A): pin SAFe 6.0 and close the gaps.</strong> Large Solution (solution trains, solution intent, supplier coordination) is excluded and stated in §8.2/§8.6, in D79 and in the output standard's concept map.</li>
+<li><strong>Additive naming, no rename.</strong> <code>capability</code> stays the AI-agent aggregate; the business capability becomes <code>business_capability</code>, plus <code>COMMENT ON TABLE capability</code> and a §8.2 note. Renaming a live aggregate is blast radius with no conformance gain (migrations are expand-only).</li>
+<li><strong>The programme tranche is the ART</strong> — a group of projects around a common topic/area within a programme. No separate <code>art</code> table. Teams are persistent rows joined to a tranche; PI cadences belong to a tranche; features are tranche-scoped; the RTE seat scopes to a tranche.</li>
+<li><strong>Tranche ≠ PI, but a PI is contained in a tranche</strong> (<code>programme_cadence.tranche_id</code>) and every PI carries a timebox (<code>starts_on</code>/<code>ends_on</code>).</li>
+<li><strong>Two conformance instruments, both truthful.</strong>
+<ul>
+<li>The pin is machine-checked: <code>seed/output-standard.json</code> gains <code>standards.editions</code> and a concept→implementation map; a Rust test asserts every template's standard declares an edition and every <code>implemented</code> claim resolves to a <code>CREATE TABLE</code> in <code>migrations/</code> or an action in the live registry. Completeness (every required concept present) is added by P9.</li>
+<li>The record is strengthened, never worsened: a new <code>msp.json</code> source is marked <code>projection: live</code> (design-pack CI resolves pointers against the published pack) and <code>optional: true</code>; a proxy is re-pointed only after the same migration backfills a row that keeps the section evidenced on the live snapshot. Removing the fallbacks is a post-publish commit on merged main — the one residual cost of the single-PR shape.</li>
+</ul></li>
+<li><strong>Roles are seed rows</strong> (<code>seed/organisation.json</code> jobs), not a new role table.</li>
+<li><strong>Flow metrics are computed on read</strong>, never stored (the WSJF precedent).</li>
+<li><strong>Gates become schema:</strong> a <strong>global</strong> <code>gate_kind</code> vocabulary + FK <code>approval.gate → gate_kind.key</code>, the distinct existing gates backfilled first, and a <code>BEFORE INSERT OR UPDATE OF gate</code> trigger that auto-registers an unknown gate as boundary <code>other</code>. Global rather than tenant-scoped because <code>approvals.request</code> accepts arbitrary gates and fixtures insert approvals directly; a trigger cannot be bypassed. The SAFe value-boundary gates are seeded with their real boundary.</li>
+<li><strong>One work-package issue with nine parts.</strong> Absorbed work is checklist items and commits on the lane, never its own PR.</li>
+<li><strong>Release on demand (W9) is a mapping, not a pipeline:</strong> add <code>release</code> to the cadence kinds, map the existing release evidence in §8.2, and state the non-claim (conveyor records releases; it does not deploy estates).</li>
+</ol>
+<h2 id="target-shape-all-additive">Target shape (all additive)</h2>
+<pre><code>portfolio
+  └ value_stream            (new; programme.value_stream_id)
+      └ programme           (exists)
+          └ tranche (ART)   (exists; + name/topic; shares the programme&#39;s `shared_config`)
+              ├ team ⟷ tranche membership (new persistent team rows)
+              ├ PI cadence   (programme_cadence kind=&#39;pi&#39;, tranche_id, starts_on/ends_on)
+              │    ├ pi_objective (per team; planned/actual business value)
+              │    ├ pi_risk      (ROAM: resolved|owned|accepted|mitigated)
+              │    └ pi_confidence_vote (per team, 1–5)
+              └ project     (exists; + tranche_id backfilled from meta.tranche)
+                    └ card  (work package = SAFe story)
+
+epic (portfolio; horizon, lean business case, funding, kanban state)
+  └ feature (tranche = ART, team, enabler kind)
+      └ card (card.feature_id)
+business_capability (new; feature.realises via trace_link)
+nonfunctional_requirement (new profile; governed_asset kind=&#39;requirement&#39;)
+gate_kind (new registry; approval.gate FK)
+strategic_theme / value_stream_budget (new; portfolio governance)</code></pre>
+<h2 id="parts-dependency-order">Parts (dependency order)</h2>
+<p>Each part is a commit group on the lane. Migration numbers are provisional until the design pass of each part confirms the next free number.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Gap</th>
+<th>Delivers</th>
+<th>Acceptance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>P1 — Pin &amp; statement</strong></td>
+<td>W12, W11, W9 (docs)</td>
+<td>SPEC_V2 §8.2 rewritten to the tranche-as-ART model, §8.6 updated, §15.1 <strong>D79</strong> (proposed); <code>standards</code> editions + concept→implementation map in <code>seed/output-standard.json</code> (version 5→6); <code>crates/actions/tests/framework_targets.rs</code>; in-repo plan + analysis; SPEC digest re-pin</td>
+<td><code>framework_targets.rs</code>; <code>check-output-standard.py</code>; <code>seed-adr-register.py --check</code>; docs link check</td>
+</tr>
+<tr>
+<td><strong>P2 — Levels</strong></td>
+<td>W1</td>
+<td>migration 0144: <code>value_stream</code>, <code>team</code>, <code>tranche_team</code>; <code>programme.value_stream_id</code>; <code>programme_tranche.name</code>; <code>project.tranche_id</code> (backfilled from <code>meta.tranche</code>); position scopes `value_stream</td>
+<td>tranche</td>
+</tr>
+<tr>
+<td><strong>P3 — Work items</strong></td>
+<td>W2, W3</td>
+<td>migration 0145: <code>business_capability</code>, <code>epic</code>, <code>feature</code>, <code>card.feature_id</code>; <code>COMMENT ON TABLE capability</code>; 12 actions + <code>cards.remove_feature</code> (P3.4, the unlink the absent-means-unchanged convention could not express); snapshot; epic template sources</td>
+<td>epic→feature→card chain; feature-team membership refused outside the tranche; a card's feature link is clearable; <code>--check-category epic</code></td>
+</tr>
+<tr>
+<td><strong>P4 — Cadence &amp; PI commitments</strong></td>
+<td>W4, W5</td>
+<td>migration 0146: cadence <code>tranche_id</code>, <code>starts_on</code>/<code>ends_on</code> + window CHECK, <code>release</code> kind; <code>pi_objective</code>, <code>pi_risk</code>, <code>pi_confidence_vote</code>; 10 actions; snapshot; pi-plan/pi-objectives sources</td>
+<td>PI in a tranche with per-team objectives/risks/votes; <code>--check-category pi-plan</code>, <code>pi-objectives</code></td>
+</tr>
+<tr>
+<td><strong>P5 — Portfolio governance</strong></td>
+<td>W6</td>
+<td>migration 0147: <code>strategic_theme</code>, <code>value_stream_budget</code> (whole cents: <code>amount_cents</code>), epic horizon/business case/funding (<code>funded_cents</code>) + the guardrail; 9 actions; snapshot; safe-portfolio sources</td>
+<td>budget guardrail refuses over-allocation; epic transition state machine</td>
+</tr>
+<tr>
+<td><strong>P6 — Roles</strong></td>
+<td>W7</td>
+<td>nine SAFe jobs in <code>seed/organisation.json</code> (draft catalogue rows, <code>definition: {}</code>)</td>
+<td><code>cargo test -p conveyor-store --test organisation --test seed_organisation_limits</code></td>
+</tr>
+<tr>
+<td><strong>P7 — Flow &amp; predictability</strong></td>
+<td>W8</td>
+<td><code>metrics.flow</code> accepts <code>programme_id</code>/<code>tranche_id</code>/<code>team_id</code>; <code>metrics.predictability</code> (planned vs actual objective value, team breakdown, nulls never zeros), computed on read; snapshot <code>msp.predictability</code></td>
+<td>fixture: two teams, two PIs → expected velocity and predictability; no stored metric rows</td>
+</tr>
+<tr>
+<td><strong>P8 — Gates as schema</strong></td>
+<td>W13</td>
+<td>migration 0149: global <code>gate_kind</code> (key PK, boundary CHECK, required_decisions); backfill distinct gates; trigger auto-registers unknown gates as <code>other</code>; FK; SAFe value-boundary kinds; <code>gate_kinds.list</code></td>
+<td>arbitrary gate inserts and registers; seeded SAFe kinds carry their boundary</td>
+</tr>
+<tr>
+<td><strong>P9 — Runway &amp; NFR</strong></td>
+<td>W10</td>
+<td>migration 0148: <code>nonfunctional_requirement</code> profile (ISO 25010 quality attribute, exactly-one scope, target, measurement, status) + 4 actions; enabler→artefact trace endpoint types; snapshot; §8.2</td>
+<td>NFR round-trip; enabler→artefact trace resolves; completeness assertion on the concept map</td>
+</tr>
+</tbody>
+</table>
+<p>Build order rationale: P1 pins the target; P2 precedes P5 (budgets hang off value streams) and P3 (features may reference teams); P4 needs P2+P3; P7 needs P4 (predictability reads PI objectives); P9 needs P3's enabler kind and lands before P8; P8 touches approval creation and lands after every new action exists, so it takes the final part and the PR's full CI.</p>
+<p><strong>Migration numbering (S5, 2026-12-05):</strong> <code>origin/main</code> landed <code>0137_process_step_routing.sql</code> and the open peer PR #1590 claims 0135/0136/0138/0139, so the lane renumbered above every current claim: P2 = <code>0142_safe_levels</code>, P3 = <code>0143_safe_work_items</code>, P4 = <code>0144_safe_cadence</code>, P5 = <code>0145_safe_portfolio_governance</code>, P9 = 0146, P8 = 0147 (S7 renumbered again when the peer #1596 merged 0140/0141). The ledger check compares sets (main already carries 134 -&gt; 137), so the gap below 0140 is legal. Every later session re-checks main's and every open PR's highest migration before a push and renumbers again if the head collides.</p>
+<p><strong>S10 renumber (2026-12-06):</strong> main landed <code>0142_project_stage_backfill_rls.sql</code> (#1644), so the lane moved up one: P2 = <code>0143_safe_levels</code>, P3 = <code>0144_safe_work_items</code>, P4 = <code>0145_safe_cadence</code>, P5 = <code>0146_safe_portfolio_governance</code>, P9 = <code>0147_safe_runway</code>, P8 = <code>0148_gate_kind</code> (files, headers and the embedded ledger).</p>
+<p><strong>S13 renumber (2026-12-06):</strong> main then landed <code>0143_inference_refusal_ledger.sql</code> (#1660), so the six moved again: P2 = <code>0144_safe_levels</code>, P3 = <code>0145_safe_work_items</code>, P4 = <code>0146_safe_cadence</code>, P5 = <code>0147_safe_portfolio_governance</code>, P9 = <code>0148_safe_runway</code>, P8 = <code>0149_gate_kind</code>.</p>
+<h2 id="session-protocol-sequential-sessions-one-lane-one-worktree">Session protocol (sequential sessions, one lane, one worktree)</h2>
+<ul>
+<li>Branch <code>issue/1595-safe-60-conformance</code>; work in <code>.worktrees/issue-1595</code>; never commit in the shared root checkout.</li>
+<li>Before a branch: the four claim checks (<code>gh issue view</code>, <code>gh pr list</code>, <code>git ls-remote --heads</code>, <code>git log origin/main --grep</code>). The pushed branch is the claim.</li>
+<li>Each session takes the first part whose DoD row is still <code>to fill</code>; never re-plans a part.</li>
+<li>Commit per coherent change with <code>-s</code>; run the non-compiling local checks, the full mirror set and <code>bash scripts/ci/gate-affected.sh</code>; SQL-prove each migration on a disposable PostgreSQL 19.</li>
+<li><strong>Local phase (owner 2026-12-05):</strong> no branch push at S4–S6. S7 carries P9 and the first push of the lane (P2–P7 + P9 + the P3.4 unlink), and reads the push-triggered <code>preflight.yml</code> conclusion once (≤10 minutes) — never dispatch it separately, because the dispatch cancels the push run. S8 carries P8, the full gate and the one PR. The <code>## Claim</code> HEAD moves at the S7 push.</li>
+<li>Fill the part's DoD row with the command, result and SHA; post a <code>&lt;!-- handoff --&gt;</code> comment even when continuing.</li>
+<li>Only the session that completes P8 opens the PR: one full local gate (<code>bash scripts/ci/gate.sh</code>) at the final head, then one non-draft PR with <code>Closes #1595</code>, the DoD table and the evidence. Budget: PR run, merge run, at most one fix run.</li>
+<li>Never publish the design pack from the lane; merged main publishes.</li>
+</ul>
+<h2 id="every-sessions-mirrors">Every session's mirrors</h2>
+<p>A new action or schema change touches all of them:</p>
+<ul>
+<li><code>python3 scripts/check-registry-invariants.py --write</code> (registry.rs EXPECTED + length, API lib count, parity samples, <code>docs/design/data/actions.json</code>), then the same script without <code>--write</code> at a committed HEAD.</li>
+<li>Build <code>conveyor-server</code> through the sanctioned build route, then regenerate and check <code>served-spec.lock.json</code>; trust only a binary whose freshness is verified.</li>
+<li><code>python3 scripts/build-walk-coverage.py --freeze</code> + the pinned counts in <code>scripts/ci/tests/walk_coverage.sh</code> (baseline 60 routes / 693 actions; this plan lands ~47 new actions, no new scopes).</li>
+<li><code>python3 scripts/check-data-architecture.py --write</code> then <code>--check</code> (new tables and columns need the <code>CONTEXT_RULES</code> entries; a global vocabulary like <code>gate_kind</code> needs its allowlist).</li>
+<li><code>python3 scripts/build-coverage.py --check</code> and <code>python3 scripts/build-v2-coverage.py --check</code>.</li>
+<li><code>python3 docs/design/scripts/build-docs.py</code> when a document is added; expect to regenerate <code>documents.js/json</code> if main moves.</li>
+</ul>
+<h2 id="verification">Verification</h2>
+<p>Local, non-compiling (every session, at the exact head):</p>
+<pre class="bash"><code>cargo fmt --all -- --check
+cargo metadata --locked --format-version 1
+python3 scripts/check-migration-ledger.py --check
+python3 scripts/check-registry-invariants.py
+bash scripts/ci/gate-affected.sh</code></pre>
+<p>SQL proof without a local Rust build: apply <code>migrations/*.sql</code> in order to a disposable PostgreSQL 19 database outside this repository, exercise the new CHECKs/FKs, then drop it. Compile and test verdicts come from <code>preflight.yml</code> during the build and from the PR's CI at the end; the standards categories are proven by <code>generate-standards.py --check-category</code> against a locally built snapshot.</p>
+<p>Final acceptance = the issue's Definition of Done: every <code>@verify</code> scenario has a command, a result and the SHA; the PR's full CI is green; the merge goes through the queue.</p>
+<h2 id="risks-and-open-questions">Risks and open questions</h2>
+<ol type="1">
+<li><strong><code>approval.gate</code> FK (P8)</strong> — <code>approvals.request</code> accepts arbitrary gate names and raw fixtures insert approvals directly, so a plain FK would break existing paths. The design is a global <code>gate_kind</code> vocabulary + a trigger that auto-registers an unknown gate as boundary <code>other</code>, with the distinct existing gates backfilled before the FK. The table is reference vocabulary (the <code>commercial_price</code> precedent) and is documented in the data-architecture <code>TENANCY_REASONS</code>.</li>
+<li><strong>Output-standard re-pointing must never worsen the live record.</strong> The snapshot is built from the live database, and design-pack CI resolves pointers against the published pack, so a new <code>msp.json</code> pointer without <code>projection: live</code> fails <code>pointer_defects</code> on the branch. Therefore every new collection source is marked <code>projection: live</code>; a source is re-pointed only by <em>adding</em> it (the old source stays) until a same-migration default row keeps it evidenced on the live snapshot.</li>
+<li><strong>Snapshot shape</strong> — a new row family is invisible to the pack until the snapshot carries it and the publish script writes it. Every part that re-points a template also extends the snapshot and proves the JSON pointer resolves.</li>
+<li><strong>SPEC_V2 digest</strong> — every SPEC edit re-pins <code>SPEC_V2_SHA256</code> and must pass <code>proof_programme</code>.</li>
+<li><strong>Seed counts</strong> — the nine role jobs move <code>crates/store/tests/organisation.rs</code> (created and skipped 28→37); each carries <code>definition: {}</code> so <code>releases_published</code> stays 5 and <code>seed_organisation_limits.rs</code> stays at five limits.</li>
+<li><strong>Walk census / served-spec lock</strong> — invisible to the local diff gate; every action part runs <code>check-registry-invariants.py</code>, the lock regeneration and <code>build-walk-coverage.py --freeze</code> with its pinned counts.</li>
+<li><strong>Migration number</strong> — 0134 is next at the baseline; each session re-checks and takes the next free number (other lanes may land first). Rebase on main before the PR; the merge queue squashes on the latest base.</li>
+<li><strong>Peer lanes</strong> — several sessions work in this repository. The lane stays file-disjoint where possible; the four claim checks and a <code>gh pr list</code> read happen before the claim and again before opening the PR. Generated-file overlap is handled by a commit on this lane, never a second PR.</li>
+<li><strong>CI budget</strong> — one PR run, one merge run, at most one fix run. Preflight dispatches are the compile loop and are not counted.</li>
+<li><strong>Public-tree scrub</strong> — the committed plan and analysis must pass <code>scripts/ci/no-private-refs.sh</code> (no internal hostnames, addresses or private repository slugs).</li>
+</ol>
+<p>Open questions (defaults stated, not blocking):</p>
+<ul>
+<li><strong>Board authorisation</strong> — the issue records tranche 0 (the <code>PLATFORM</code> project) as programme context; the board's authorisation of later tranche work is a separate human act.</li>
+<li><strong>Large Solution</strong> — excluded; if a solution train is ever needed, that is a new decision, not a retrofit of these rows.</li>
+<li><strong>Release on demand (W9)</strong> — mapped in §8.2 and given a <code>release</code> cadence kind; conveyor records releases, it does not deploy estates.</li>
+<li><strong>Portfolio-level standards subject</strong> — the standards generator has no <code>portfolio</code> subject kind; <code>epic</code> instances stay project-level filtered by <code>programme_id</code> and the portfolio roll-up is documented. Adding a portfolio subject is a separate generator change.</li>
+</ul>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>Large Solution: solution trains, solution intent, supplier coordination (W11) — deliberate.</li>
+<li>Renaming the AI-agent <code>capability</code> aggregate — additive disambiguation only.</li>
+<li>A deployment/pipeline engine: conveyor records release evidence; it does not deploy estates (W9).</li>
+<li>Publishing the design pack from the lane — merged main publishes.</li>
+<li>Backward-compatibility shims: pre-prod is forward-only.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/SAFe-6.0-conformance.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

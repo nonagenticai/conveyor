@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>#2277 — the live Links packages, measured 2026-12-12 · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-links/2026-12-12-packages.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="2277--the-live-links-packages-measured-2026-12-12">#2277 — the live Links packages, measured 2026-12-12</h1>
+<p>Lane <code>issue/2277-links-packages</code>. Both halves measured from the freshness of the live record; every open <code>std-togaf-architecture-artifact-instance-*</code> key below is copied from a <code>verify-project.py --kind snapshot</code> run, not inferred.</p>
+<h2 id="method">Method</h2>
+<table>
+<thead>
+<tr>
+<th>Half</th>
+<th>Source</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Live</td>
+<td>a fresh <code>conveyor snapshot</code> of the live primary, taken through the deployed pod binary on the control-plane host: <code>generated_at</code> 2026-12-11T21:03:38.857656Z, manifest <code>e045d8a96a7acef4384e3547a3845e6b2945ad423ef604b2f28f3b529e5323fb</code>, 2,148 data files / 2,131 outputs</td>
+<td><code>python3 -I scripts/verify-project.py --all --kind snapshot --snapshot &lt;snap&gt;/data</code></td>
+</tr>
+<tr>
+<td>Pack ref</td>
+<td><code>origin/design-pack-live</code> at <code>2026-12-12</code> after <code>git fetch</code>, <code>git_sha</code> 75fd451eef46d0faada4bfe7b1e132bebd381c08, <code>generated_at</code> 2026-12-10T19:55:38.892775Z</td>
+<td>the same command against <code>&lt;ref&gt;/docs/design/data</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="live-half--36-of-37-packages-evidenced-1-open">Live half — 36 of 37 packages evidenced, 1 open</h2>
+<p>Open Links packages on the live record: <strong>1</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Owner</th>
+<th>Key</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PLATFORM</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a2618d-3b2b-7f17-a5e9-71499e5278db:PLATFORM</code></td>
+</tr>
+</tbody>
+</table>
+<p>Every other owner in the issue's scope passes: S04's remaining open package is <code>std-safe-epic-s04:S04</code> (a different package class, out of this issue), and DESIGN-PUBLISH, P0, S02, SPEC-V2, T1, T10, T11 report "no open standard artefact package".</p>
+<h2 id="pack-ref-half--the-stale-baseline-the-issue-was-written-from">Pack ref half — the stale baseline the issue was written from</h2>
+<p>Open Links packages on the ref: <strong>37</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Owner</th>
+<th>Key</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DESIGN-PUBLISH</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249be-51c9-7856-a334-571ce5ec8e2f:DESIGN-PUBLISH</code></td>
+</tr>
+<tr>
+<td><code>DESIGN-PUBLISH</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249bf-9224-7122-9586-c716a0b091ee:DESIGN-PUBLISH</code></td>
+</tr>
+<tr>
+<td><code>DESIGN-PUBLISH</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c1-7163-7a88-a517-76af70766f28:DESIGN-PUBLISH</code></td>
+</tr>
+<tr>
+<td><code>DESIGN-PUBLISH</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c4-3167-791a-ba77-e89e8a1817e3:DESIGN-PUBLISH</code></td>
+</tr>
+<tr>
+<td><code>DESIGN-PUBLISH</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c5-7beb-7783-8b7a-c6b1e3065688:DESIGN-PUBLISH</code></td>
+</tr>
+<tr>
+<td><code>P0</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249be-bc3a-7c54-95e0-4222fc13b0c9:P0</code></td>
+</tr>
+<tr>
+<td><code>P0</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c0-6673-7ee6-ac51-f46e49201a45:P0</code></td>
+</tr>
+<tr>
+<td><code>P0</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c2-4835-736e-9b50-7946c0c4c161:P0</code></td>
+</tr>
+<tr>
+<td><code>P0</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c3-c5f2-7c72-a89d-d2b43485d2db:P0</code></td>
+</tr>
+<tr>
+<td><code>P0</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c5-46d3-7157-a315-831bba953c47:P0</code></td>
+</tr>
+<tr>
+<td><code>PLATFORM</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a2618d-3b2b-7f17-a5e9-71499e5278db:PLATFORM</code></td>
+</tr>
+<tr>
+<td><code>S02</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249be-86b8-7199-8ff0-fed7e070044e:S02</code></td>
+</tr>
+<tr>
+<td><code>S02</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249bf-c648-721f-9eef-05bd9e250611:S02</code></td>
+</tr>
+<tr>
+<td><code>S02</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c1-a5bc-7065-9607-b74ba5155a4e:S02</code></td>
+</tr>
+<tr>
+<td><code>S02</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c2-e07c-744e-be7d-cb5aab9a458b:S02</code></td>
+</tr>
+<tr>
+<td><code>S02</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c4-a37f-722a-8456-6acade27a2a4:S02</code></td>
+</tr>
+<tr>
+<td><code>S04</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c0-9a43-7917-9f87-11edb6544c29:S04</code></td>
+</tr>
+<tr>
+<td><code>S04</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c0-ceed-734b-944b-d8799c2011ce:S04</code></td>
+</tr>
+<tr>
+<td><code>S04</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c1-03cc-79d9-a46d-e58801f80b10:S04</code></td>
+</tr>
+<tr>
+<td><code>S04</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c1-3910-7e1a-9ff8-0f3124a5da77:S04</code></td>
+</tr>
+<tr>
+<td><code>S04</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c2-afa8-7299-a977-36b6a7ca6e8a:S04</code></td>
+</tr>
+<tr>
+<td><code>S04</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c3-fb5a-7d2c-ba88-60172dc1ff89:S04</code></td>
+</tr>
+<tr>
+<td><code>S04</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c4-69f5-7978-b218-3a5d7639a861:S04</code></td>
+</tr>
+<tr>
+<td><code>SPEC-V2</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a24d76-ea8e-7212-90fa-854be1fe7151:SPEC-V2</code></td>
+</tr>
+<tr>
+<td><code>SPEC-V2</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a2521f-56e0-70be-b0fe-51aff70e6c73:SPEC-V2</code></td>
+</tr>
+<tr>
+<td><code>SPEC-V2</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a25220-c225-734f-b320-ee4a43170ba5:SPEC-V2</code></td>
+</tr>
+<tr>
+<td><code>T1</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249be-f025-79c1-be9d-ceb3b82a11f0:T1</code></td>
+</tr>
+<tr>
+<td><code>T1</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249bf-fb25-7edc-a4ed-9a0fbfcf201c:T1</code></td>
+</tr>
+<tr>
+<td><code>T1</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c1-da96-792a-b2a2-cdc36d178a6b:T1</code></td>
+</tr>
+<tr>
+<td><code>T1</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c3-541c-745b-9b67-5c634093d4b3:T1</code></td>
+</tr>
+<tr>
+<td><code>T1</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c4-dc3d-737d-ae2d-a2a6e418809a:T1</code></td>
+</tr>
+<tr>
+<td><code>T10</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a24d82-d2e3-77ee-9a50-6552c9292e19:T10</code></td>
+</tr>
+<tr>
+<td><code>T11</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249bf-24aa-7f94-932b-810032c7c4ef:T11</code></td>
+</tr>
+<tr>
+<td><code>T11</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c0-3194-7d41-8700-3ff634e73f29:T11</code></td>
+</tr>
+<tr>
+<td><code>T11</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c2-0f14-711a-9af3-9206c7f7a475:T11</code></td>
+</tr>
+<tr>
+<td><code>T11</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c3-8c9e-787a-b15f-fb68651bb257:T11</code></td>
+</tr>
+<tr>
+<td><code>T11</code></td>
+<td><code>std-togaf-architecture-artifact-instance-01a249c5-11c7-73b5-88e4-15fad93f61c1:T11</code></td>
+</tr>
+</tbody>
+</table>
+<p>The ref's database-derived half is carried forward by the publisher (<code>design-pack-publish.yml</code>) and is refreshed only by the owner's publish; this lane did not hand-push it. That disagreement is recorded here as a transport finding, per the issue's P3.</p>
+<h2 id="why-the-last-live-package-cannot-close">Why the last live package cannot close</h2>
+<p>The subject is <code>01a2618d-3b2b-7f17-a5e9-71499e5278db</code> ("Conveyor architecture principles — PF-1", v3, <code>status: approved</code>). Its live <code>architecture.artifacts_get</code> returns <strong><code>project_id: null</code></strong> and <code>supersedes_id: 01a2024a-b65e-7ac0-85ae-9d5faa632ab0</code> (the superseded v2 catalogue).</p>
+<ol type="1">
+<li><strong>The store refuses a link when either end has no project.</strong> <code>crates/store/src/architecture.rs:1711-1723</code> joins <code>f.project_id = t.project_id</code>; a NULL equals nothing, so the insert selects zero rows and <code>:1757-1760</code> raises "both artefacts must belong to the same project of this tenant".</li>
+<li><strong>No action assigns a project to an existing artefact.</strong> <code>ArtifactUpdateIn</code> (<code>crates/actions/src/architecture.rs:463-503</code>) has no project field; <code>artifacts_supersede</code> copies the row including <code>project_id</code> (<code>crates/store/src/architecture.rs:1547-1556</code>).</li>
+<li><strong>Retiring it is not a route either.</strong> <code>scripts/generate-standards.py:616-620</code> skips superseded and archived artefacts ("a package that could never close"), so a replacement would simply owe a new Links package.</li>
+<li><strong>No allowed kind is true for the only same-family pair.</strong> A fresh verifier reviewed the candidate v2 → v3 edge and returned <strong>NO</strong>: the relation is supersession (already recorded in <code>supersedes_id</code>), which is not one of derivation/realization/reuse/dependency; the proposed derivation would reverse the record's own v3→v2 direction.</li>
+</ol>
+<p>So PLATFORM's last Links package cannot be closed by <code>architecture.artifacts_link</code> on this record, and no true edge exists to close it with. LNK.2 and LNK.4 cannot pass; the issue is blocked on the record defect, not on transport.</p>
+<h2 id="fix-options-for-the-blocker-issue">Fix options (for the blocker issue)</h2>
+<ul>
+<li><strong>(a) Register:</strong> do not instance a Links package for an artefact with no project — it has no repository to evidence (the narrowest change; <code>scripts/generate-standards.py</code>).</li>
+<li><strong>(b) Store:</strong> allow a link when both ends are programme-level (both <code>project_id</code> NULL), keeping the cross-project refusal (<code>crates/store/src/architecture.rs:1711-1723</code>).</li>
+<li><strong>(c) Governance:</strong> re-issue the principles catalogue project-scoped through a Board-approved version, then retire the null-project row. This is an owner/Board act, not a session's.</li>
+</ul>
+<p>Recorded 2026-12-12T05:35Z.</p>
+<h2 id="post-fix-state--2026-12-12-after-2340s-re-issue">Post-fix state — 2026-12-12 (after #2340's re-issue)</h2>
+<p>The null-project artefact that stranded the last package was re-issued project-scoped and its null-project row retired (conveyor#2340; its receipt is <code>2026-12-12-reissue.md</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Measurement</th>
+<th>Open <code>std-togaf-architecture-artifact-instance-*</code> packages</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>live record, before the re-issue (2026-12-12T06:48Z snapshot)</td>
+<td>1 — PLATFORM's <code>01a2618d</code></td>
+</tr>
+<tr>
+<td>live record, after the re-issue</td>
+<td><strong>0</strong></td>
+</tr>
+<tr>
+<td>pack ref <code>design-pack-live</code>, before</td>
+<td>37</td>
+</tr>
+<tr>
+<td>pack ref, after the <code>data_ref</code> publish</td>
+<td>see <code>2026-12-12-links.measure.json</code> (<code>ref_post</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>The nine owners' togaf counts are all zero. The residual non-togaf packages — PLATFORM's <code>std-msp-blueprint-01a1d039-0d24-7d16-ae52-4841e96ccfac</code>, S04's <code>std-safe-epic-s04</code>, T3's <code>std-safe-epic-t3</code> — are different classes, out of this unit's scope, and recorded, not hidden.</p>
+<h2 id="live-link-rows-lnk1">Live link rows (LNK.1)</h2>
+<p>The ten rows written on 2026-12-11 (row ids quoted in the issue comments, all present in the post-fix snapshot) and the re-issue edge:</p>
+<table>
+<thead>
+<tr>
+<th>Row id</th>
+<th>Pair / source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01a264f5-ab0a-7b80-9a80-9242dec71d79</code></td>
+<td>T10: Phase B HLD → Phase A solution concept (<code>derivation</code>)</td>
+</tr>
+<tr>
+<td><code>01a26565-cd10-7fa3-82dd-0f1125906e84</code></td>
+<td>S04: goals → requirements (<code>derivation</code>)</td>
+</tr>
+<tr>
+<td><code>01a26565-d39b-7603-9c0f-a7382eae50e3</code></td>
+<td>S04: stakeholder map → goals (<code>derivation</code>)</td>
+</tr>
+<tr>
+<td><code>01a26565-d9f1-71b5-bde5-df3b5e39e095</code></td>
+<td>S04: requirements → solution concept (<code>derivation</code>)</td>
+</tr>
+<tr>
+<td><code>01a26565-e132-7ab4-b1fd-9fd1f4ce29e0</code></td>
+<td>S04: solution concept → capability map (<code>derivation</code>)</td>
+</tr>
+<tr>
+<td><code>01a26565-e7cd-7a9a-89a9-397c55a6965c</code></td>
+<td>S04: capability map → data entity (<code>derivation</code>)</td>
+</tr>
+<tr>
+<td><code>01a26565-ed64-7ff7-ba81-2e106e56bfe5</code></td>
+<td>S04: data entity → technology standards (<code>derivation</code>)</td>
+</tr>
+<tr>
+<td><code>01a263b7-1768-7d12-8e45-33cc64596ee0</code></td>
+<td>P0: goals → requirements (<code>derivation</code>)</td>
+</tr>
+<tr>
+<td><code>01a263b7-4a92-78a8-94cd-c3970f71c0af</code></td>
+<td>P0: stakeholder map → requirements (<code>dependency</code>)</td>
+</tr>
+<tr>
+<td><code>01a263b7-3ee6-7941-ade4-b5e12fbb063a</code></td>
+<td>P0: data entity → technology standards (<code>derivation</code>)</td>
+</tr>
+<tr>
+<td><code>01a26a21-3a88-7a45-89e4-0b7dfd07df43</code></td>
+<td>the re-issue: v4 principles catalogue → Architecture Requirement Catalog (<code>derivation</code>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="justification-lnk3">Justification (LNK.3)</h2>
+<ul>
+<li>The 2026-12-11 pairs: the direction follows the historical generation edges; each pair's justification was recorded in the issue comments (2026-12-11T11:57Z and 13:58Z) and reviewed before the write; reciprocal duplicates were rejected (one edge per pair).</li>
+<li>The re-issue pair: a fresh verifier returned TRUE for v4 → the Architecture Requirement Catalog, <code>derivation</code> — AR1 derives from P6 (with P4/P5), AR2 from P2 via P1's registry, AR3 from P1+P2, AR4 from P7/P8.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-links/2026-12-12-packages.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

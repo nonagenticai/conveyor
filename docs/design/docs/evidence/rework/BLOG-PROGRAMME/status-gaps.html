@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>BLOG-PROGRAMME status and open gaps (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/BLOG-PROGRAMME/status-gaps.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="blog-programme-status-and-open-gaps-2026-12-16">BLOG-PROGRAMME status and open gaps (2026-12-16)</h1>
+<p>Project <code>BLOG-PROGRAMME</code> <code>01a24d28-ff17-713e-9270-5e00b83ee86a</code> · issue #2854.</p>
+<h2 id="p1--executable-capability-acceptance-delivered-locally-by-this-lane">P1 — executable capability acceptance: DELIVERED locally by this lane</h2>
+<ul>
+<li>Manifest: <code>acceptance/programme/BLOG-PROGRAMME.toml</code> (gate bound to <code>BLOG-PROGRAMME-capability-gate</code>).</li>
+<li>Check: <code>python3 -I scripts/check-blog-programme-gate.py --self-test</code>; source <code>docs/plans/blog/00-INDEX.md + docs/architecture/blog-programme/</code>; 1 gate clause, 6 sha256-pinned non-ignored seam tests, 10 area plans, plan checker and register check exit 0.</li>
+<li>Receipt: <code>docs/evidence/rework/BLOG-PROGRAMME.json</code> — <code>python3 scripts/verify-project.py --project BLOG-PROGRAMME --snapshot docs/design/data --evidence-dir docs/evidence/rework</code> reports green (1 check, 0 failures, 0 warnings, exit 0) against the fresh 2026-12-16 snapshot.</li>
+</ul>
+<h2 id="p2--output-and-closure-provenance-open-not-closed-by-this-lane">P2 — output and closure provenance: OPEN (not closed by this lane)</h2>
+<ul>
+<li>Measured (fresh snapshot <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T14:38:59Z): 53 published outputs; <code>provenance.gate</code> recorded on 53/53; <code>provenance.owner</code> recorded on 53/53; <code>provenance.commit</code> recorded on 0/53; 0 pages render <code>Gate unrecorded</code>; 53/53 pages render <code>data-provenance-commit="unrecorded"</code>; 0 thin pages; 0 placeholder pages; 1 historical retrospective title (project-dossier, 636-word substantive body).</li>
+<li>Evidence: <code>docs/evidence/rework/BLOG-PROGRAMME/output-provenance.json</code> and <code>docs/evidence/rework/BLOG-PROGRAMME/p2-provenance-gap.json</code>.</li>
+<li>Owner: Lane A <strong>#2918</strong> (<code>issue/2918-output-provenance</code>, PR #2923) records commit provenance and makes <code>check-outputs.cjs</code> require gate and commit. This lane does not touch its files and does not claim P2 passed; P2 is OPEN and not closed by this lane.</li>
+</ul>
+<h2 id="p3--live-status-matches-measured-truth-held-open-with-gaps-recorded">P3 — live status matches measured truth: held open with gaps recorded</h2>
+<ul>
+<li>Live write performed: <code>projects.update</code> via <code>scripts/programme-record.py --if-match 4</code> (input <code>docs/evidence/rework/BLOG-PROGRAMME/2026-12-16-projects-update-input.json</code>, evidence <code>docs/evidence/rework/BLOG-PROGRAMME/2026-12-16-status-hold.md</code>), exit 0.</li>
+<li>Live <code>projects.get</code> readback: <code>docs/evidence/rework/BLOG-PROGRAMME/2026-12-16-projects-get.json</code> — status <code>draft</code> version 5 (previously version 4, never closed), with <code>meta.acceptance_audit_unit=2854</code>, <code>meta.acceptance_audit_reason</code>, <code>meta.acceptance_audit_scope</code> and <code>meta.acceptance_audit_at=2026-12-16T17:52:00Z</code>.</li>
+<li>The row is held open (not closed) because P2 is OPEN; P3 is recorded OPEN with the gaps on the row and in this file, and closes only when P1 and P2 both pass.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/BLOG-PROGRAMME/status-gaps.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

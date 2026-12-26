@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Closure follow-up — #2505 gate-affected.sh exit 0 at the #2505 head · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/closure-followup-2505.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="closure-follow-up--2505-gate-affectedsh-exit-0-at-the-2505-head">Closure follow-up — #2505 gate-affected.sh exit 0 at the #2505 head</h1>
+<p>Closure-followup evidence for closed issue <strong>#2505</strong> ("docs: bring four slice plans inside their prose caps and close the stale approval.eval_id CCR note"), recorded by <strong>#3371</strong>. Static facts were measured read-only on 2026-12-22; <code>bash scripts/ci/gate-affected.sh</code> is <strong>NOT-RUN</strong> under static-only validation and is not claimed as a pass.</p>
+<h2 id="source-issue-and-merge">Source issue and merge</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Issue</td>
+<td>#2505 (closed) — unchecked DoD row: <code>- [ ] \</code>bash scripts/ci/gate-affected.sh` exit 0 at the exact head.`</td>
+<td>closed #2505 record</td>
+</tr>
+<tr>
+<td>PR</td>
+<td>#2523 "#2505 docs: four slices inside their caps and the CCR note closed"</td>
+<td>PR #2523</td>
+</tr>
+<tr>
+<td>PR head</td>
+<td><code>ab8ead59e04d0ec9eb7b17f33ffa5d05b498e7da</code></td>
+<td>PR #2523 <code>headRefOid</code></td>
+</tr>
+<tr>
+<td>Merged</td>
+<td>2026-12-13T21:34:19Z, merge commit <code>e9d4079337b6485cb1fa629c45e87126b7bc36d1</code></td>
+<td>PR #2523 <code>mergedAt</code> / <code>mergeCommit</code></td>
+</tr>
+<tr>
+<td>Gate script</td>
+<td><code>scripts/ci/gate-affected.sh</code></td>
+<td>committed tree</td>
+</tr>
+</tbody>
+</table>
+<h2 id="static-facts-measured-2026-12-22">Static facts measured (2026-12-22)</h2>
+<p>Measured in the worktree at head <code>03f7eeb2cdd0d07272472eb83dd9d3de35eac31f</code> (a merge of <code>origin/main</code> <code>0dac9c8864d3883ff3784bea8bc9f2ce9a45bdb9</code> plus the lane commits):</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S07 narrative prose (cap 1,800)</td>
+<td><strong>1,758</strong> words — inside cap</td>
+</tr>
+<tr>
+<td>S08 narrative prose (cap 2,400)</td>
+<td><strong>2,297</strong> words — inside cap</td>
+</tr>
+<tr>
+<td>S09 narrative prose (cap 1,800)</td>
+<td><strong>1,608</strong> words — inside cap</td>
+</tr>
+<tr>
+<td>S11 narrative prose (cap 1,800)</td>
+<td><strong>1,652</strong> words — inside cap</td>
+</tr>
+<tr>
+<td><code>docs/plans/00-INDEX.md</code> CCR note</td>
+<td><code>CCR 5 closed by 0026_s19_eval</code> present <strong>2</strong> times; stale phrases <code>carried, not fixed</code>, <code>one **open CCR**</code>, <code>CCR 5 remains open</code> absent</td>
+</tr>
+<tr>
+<td><code>migrations/0026_s19_eval.sql</code></td>
+<td><code>ALTER TABLE approval ADD COLUMN eval_id uuid;</code> at line 44; <code>CREATE UNIQUE INDEX uq_appr_eval_pending</code> at line 48</td>
+</tr>
+</tbody>
+</table>
+<p>The prose counts were measured with the contract's pipeline from #2505 (<code>python3 -I</code> word count over the file after stripping front-matter and fenced blocks and dropping <code>|</code> table rows).</p>
+<h2 id="gate-result--not-run-blocked">Gate result — NOT-RUN (blocked)</h2>
+<p>Required: <code>bash scripts/ci/gate-affected.sh</code> runs at a head carrying #2505's work (the PR #2523 merge <code>e9d4079337b6485cb1fa629c45e87126b7bc36d1</code> or a follow-up head carrying the same changes), exits 0, and its result, exit code and head sha are recorded here.</p>
+<p><strong>Status: NOT-RUN (blocked).</strong> The gate is the diff-scoped local gate mirroring CI (<code>cargo</code> compile/clippy/nextest, served-spec lock build, design-pack build, PostgreSQL 19/Redis/Docker services and the repository test suites). Static-only validation forbids cargo compilation, database/Docker/Redis/service starts and app execution, so the gate was not run and no exit code is recorded. Missing:</p>
+<ul>
+<li>The full <code>bash scripts/ci/gate-affected.sh</code> output at a head carrying #2505's changes,</li>
+<li>Its exit code (required: 0),</li>
+<li>The exact head sha the run executed at.</li>
+</ul>
+<p>No <code>gate-affected.sh</code> exit 0 was recorded for PR #2523's head <code>ab8ead59e04d0ec9eb7b17f33ffa5d05b498e7da</code> or its merge <code>e9d4079337b6485cb1fa629c45e87126b7bc36d1</code> in the closed #2505 record or PR comments read on 2026-12-22.</p>
+<h2 id="status">Status</h2>
+<p><code>@verify=CF-2505.1</code> — <strong>NOT-RUN (blocked)</strong>: the static cap, CCR and migration facts are verified, but <code>bash scripts/ci/gate-affected.sh</code> exit 0 at the exact head requires a real service/test run that is out of scope in static-only validation and is not claimed.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/closure-followup-2505.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

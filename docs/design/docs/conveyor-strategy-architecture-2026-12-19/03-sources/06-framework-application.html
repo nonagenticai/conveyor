@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Sources → architecture: what is applied, what is proposed and what was not adopted · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/conveyor-strategy-architecture-2026-12-19/03-sources/06-framework-application.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="sources--architecture-what-is-applied-what-is-proposed-and-what-was-not-adopted">Sources → architecture: what is applied, what is proposed and what was not adopted</h1>
+<p>Companion to the source transcripts in this directory. It records which concepts from the supplied owner decks (D1 <code>01-deck-togaf-adm-non-agentic.md</code>, D2 <code>02-deck-adm-applied-architecture-capability.md</code>) and the article digest (<code>03-articles-digest.md</code>) the decision pack in <code>00-decisions/</code> already applies, which are follow-ups, and which were considered and not adopted. Dispositions in Table B and Table C were decided by the owner on <strong>2026-12-19</strong> (decision date and adoption date 2026-12-19; <code>DECISION-REGISTER.md</code> §2b); they are recorded here and change no decided scope in <code>00-decisions/</code> beyond the owner's decisions.</p>
+<h2 id="method-statement">Method statement</h2>
+<p>TOGAF ADM is the framework of the supplied owner decks. The package uses ADM phase names and artefacts, but its normative profile is the repository's 30-kind / 11-relationship ArchiMate profile (<code>crates/domain/src/profile/archimate.rs</code>), so a concept is adopted only where it fits an existing artefact, row or profile kind/relationship — except where the owner decided on 2026-12-19 to extend the profile (Table B #7 <code>plateau</code>). Slide numbers are the PPTX slide numbers.</p>
+<h2 id="table-a--applied-in-the-decisions">Table A — Applied in the decisions</h2>
+<table>
+<thead>
+<tr>
+<th>Concept (source slide/section)</th>
+<th>Where it is applied in <code>00-decisions/</code></th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TOGAF ADM phases Preliminary, A–H and continuous Requirements Management (D1 S2–S7, S15, S41–S44; D2 S1–S7, S15)</td>
+<td><code>02</code> §4B ADM cycle table; <code>01</code> §4c Preliminary gate; <code>03</code> §6</td>
+<td>Phase gates reuse existing <code>architecture.*</code> families; C (Data) is strongest, D (Technology) is thin. Owner direction 2026-12-19 (R-06): Strategy (BMC/GTM etc.) + strategic architecture → TOGAF ADM A–E → project start request → MSP programme with SAFe projects; MSP/SAFe cover Phase F/G.</td>
+</tr>
+<tr>
+<td>ADM artefacts in an <code>architecture_artifact</code> repository (D1 S45–S47; D2 S45)</td>
+<td><code>02</code> §4B artefact column; <code>03</code> §3.2 (<code>principles_catalog</code>); <code>02</code> C-U3</td>
+<td>Applied as typed artefact rows; the full taxonomy/metadata standard is now adopted (Table B #6).</td>
+</tr>
+<tr>
+<td>Architecture Board approval and decision gates (D1 S11, S28; D2 S10–S11)</td>
+<td><code>02</code> §4A (Board approval row), C-19; O-6 <code>subject_kind='model'</code>; <code>01</code> §4c <code>board_decide</code></td>
+<td>Mechanics; charter/membership/Design Board adopted as a follow-up (Table B #5) on 2026-12-19.</td>
+</tr>
+<tr>
+<td>Architecture compliance review and waiver record (D1 S13, S51; D2 S13)</td>
+<td><code>02</code> §4B Phase G row; <code>02</code> §4A; <code>01</code> P-U3</td>
+<td>One compliance level and waiver owner+date applied; six categories and PDCA cycle adopted as a follow-up (Table B #4) on 2026-12-19.</td>
+</tr>
+<tr>
+<td>Architecture contracts: Statement of Architecture Work, Delivery contract, Request for Architecture Work (D1 S15–S16, S40; D2 S15–S16, S40)</td>
+<td><code>02</code> §4B Phase A/F/H rows; <code>02</code> §4A; <code>03</code> §3.3</td>
+<td>Applied as rows and gates; the usage agreement / Statement of Intent and Design Board adopted as a follow-up (Table B #5) on 2026-12-19.</td>
+</tr>
+<tr>
+<td>Motivation/Strategy traceability and line of sight (articles §2, §3, §6; D1 S29–S31)</td>
+<td><code>03</code> §3.1 relation list; <code>02</code> §3b; <code>01</code> §2; C-U5 <code>benefits.trace</code></td>
+<td>Applied through the 30-kind/11-relationship graph.</td>
+</tr>
+<tr>
+<td>Capability vs value stream; capability catalogue; per-capability maturity (articles §4–§6; D1 S59; D2 S59)</td>
+<td><code>02</code> §3a; <code>03</code> §3.3; <code>02</code> §7 risk rows</td>
+<td>Applied; stages are <code>value_stream</code> elements with <code>meta.key='st-xx'</code>. Owner clarification 2026-12-19 (R-05/R-10): SAFe value stream = inside a project; ArchiMate value stream = enterprise/domain, BMC-linked — distinct concepts.</td>
+</tr>
+<tr>
+<td>Capability-based planning chain and portfolio review (D1 S28, S37; D2 S28, S37)</td>
+<td><code>02</code> §4B planning chain; <code>02</code> §4A; <code>02</code> §5</td>
+<td>Applied as the planning/reporting spine. Owner direction 2026-12-19 (R-06): architecture capability uses TOGAF capability-based planning (assessment/roadmapping/plateaus) and decides the enterprise capabilities.</td>
+</tr>
+<tr>
+<td>Viewpoints tailored to audiences; diagram keys (articles §2–§3; D1 S42; D2 S42)</td>
+<td><code>02</code> C-U7 viewpoint pack; <code>04</code> §6</td>
+<td>Partially applied: five diagram keys named in C-U7; Phase B views authored in <code>docs/architecture/conveyor-strategy/</code>.</td>
+</tr>
+<tr>
+<td>Enterprise constraints modelled without a <code>constraint</code> kind (D1 S38; D2 S38)</td>
+<td><code>03</code> §3.1 (<code>requirement</code> tagged <code>meta.type='constraint'</code>)</td>
+<td>Applied as a profile mapping; <code>constraint</code>/<code>restricts</code> remain out of profile.</td>
+</tr>
+<tr>
+<td>Architecture principles (D1 S39; D2 S39)</td>
+<td><code>01</code> §2 (AP-01…AP-20), §4c, P-U1–P-U3; <code>03</code> §3.2</td>
+<td>Applied; the best-covered ADM area (Preliminary).</td>
+</tr>
+<tr>
+<td>Business-layer architecture and BIZBOK mapping (articles §2, §3, §6; deck slides 4, 41–42, 58)</td>
+<td><code>BUSINESS-ARCHITECTURE.md</code>; <code>docs/architecture/conveyor-strategy/</code>; <code>05-model/BUSINESS-VIEWPOINTS.md</code></td>
+<td><strong>DECIDED 2026-12-19</strong> (P-BA-01): adopt the Business layer by extending C-U9/C-U6; separate Phase B draft with 3 <code>artifact_type</code> rows via DB/migration (P-BA-08); model remains offline draft until the units land.</td>
+</tr>
+<tr>
+<td>Plateau deliberately excluded from the model (articles §8; D1 S44)</td>
+<td><code>02</code> §7 risk table ("Standards cosplay / profile expansion"); <code>03</code> §3.1</td>
+<td><strong>Changed 2026-12-19</strong> (Table B #7): owner decided to extend the profile with the <code>plateau</code> kind and transition/Implementation &amp; Migration elements.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="table-b--follow-ups-and-gaps-owner-dispositions-2026-12-19">Table B — Follow-ups and gaps: owner dispositions (2026-12-19)</h2>
+<p>Every row was <strong>PROPOSED</strong> before 2026-12-19 and was decided by the owner on that date (decision date and adoption date 2026-12-19; <code>DECISION-REGISTER.md</code> §2b). Adoption as a follow-up means a unit issue is opened; no follow-up is delivered by this package.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Gap (source)</th>
+<th>Meaning</th>
+<th>Exists today in the pack</th>
+<th>Owner disposition (2026-12-19)</th>
+<th>Follow-up / note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>RCDA solution-architecture decision cycle and runway (D1 S32, S33, S35, S44, S59; D2 S33, S35)</td>
+<td>Decks pair TOGAF ADM (EA) with Risk and Cost Driven Architecture (SA); concerns backlog → research possible solutions → decide best-fit, repeated; architecture runway improvements alongside user features in product/sprint backlogs; architecture microcycle; solution increment.</td>
+<td>Nothing in <code>00-decisions/</code>; only name overlap with <code>solution-architect</code>, C-02 and C-19.</td>
+<td><strong>ADOPTED</strong> — under C-02/C-19 (<code>P-BA-07</code>): decision cycle + architecture runway.</td>
+<td>Unit and procedure map to be named in the follow-up unit.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>9-dimension architecture maturity model and development plan (D1 S2, S9, S19, S20–S23, S37; D2 S20–S23)</td>
+<td>0–5 scale (None…Measured); nine practice dimensions; Baseline/Stage 1/Stage 2 descriptions and milestones; project scope by maturity stage.</td>
+<td>Only per-capability <code>maturity:{as_is,to_be}</code> 0–5 (<code>03</code> §3.3); no 9-dimension model or milestones.</td>
+<td><strong>ADOPTED</strong> — under Preliminary; deconflict with AS-06.</td>
+<td>Author baseline/target, nine dimensions and milestones in the follow-up unit.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>7-category Architecture Skills Framework assessment (D1 S2, S9, S24–S26; D2 S24–S26)</td>
+<td>Seven categories (General; Business and methods; Architecture; Programme/project management; General IT; Technical IT; Legal environment); maturity-stage assessment; role development paths/skills radar.</td>
+<td>Nothing; <code>strategy-architect</code> (C-U7) is an agent skill, not this framework.</td>
+<td><strong>ADOPTED</strong> — under Preliminary beside the maturity model.</td>
+<td>Author the 7-category assessment, maturity-stage mapping and role development paths.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Six compliance categories and waiver/risk-acceptance/PDCA cycle (D1 S13, S18, S51; D2 S13)</td>
+<td>Categories Irrelevant, Consistent, Compliant, Conformant, Fully Conformant, Non-conformant; formal review; waiver approval and reassessment; Plan–Do–Check–Act; asset owner accepts risk; review calendar.</td>
+<td><code>architecture_compliance_review</code> (one level) and <code>architecture_waiver</code> (owner + review date); no categories, PDCA or calendar.</td>
+<td><strong>ADOPTED</strong> — in C-19/C-02 (<code>P-BA-06</code>).</td>
+<td>Map the six categories to the review level; add waiver reassessment/PDCA.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Board charter, Design Board and full contract chain (D1 S11, S15–S16, S40; D2 S15–S16, S40)</td>
+<td>Board membership/charter/triggers/decision limits; Design Board approves solution architectures; SoAW → delivery contract → usage agreement/Statement of Intent → Request for Architecture Work.</td>
+<td>SoAW, <code>delivery_contract</code>, <code>request_for_architecture</code>; Board <code>board_decide</code>; C-U3. No charter, Design Board, Statement of Intent or Lean Canvas.</td>
+<td><strong>ADOPTED</strong> — in C-19/C-02/C-U3 (<code>P-BA-06</code>): Board charter, Design Board, full contract chain.</td>
+<td>Do not invent charter text; author in the governance follow-up.</td>
+</tr>
+<tr>
+<td>6</td>
+<td>TOGAF artifact taxonomy and metadata standard (D1 S45–S47, S58; D2 S45, S58)</td>
+<td>Chart of catalogs, matrices, core and extension diagrams by phase/domain; common and artifact-specific metadata; three-level repositories and reuse.</td>
+<td><code>architecture_artifact</code> rows/entries/links, <code>artifact_type</code>, named artefacts; no taxonomy names, metadata standard or reuse policy.</td>
+<td><strong>ADOPTED — taxonomy + metadata</strong>: the full TOGAF chart is the required artefact inventory and the metadata standard is mandatory in C-02/C-U3.</td>
+<td>Author metadata fields and the taxonomy reference in the follow-up unit.</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Plateau, roadmap and transition scenarios (articles §8, §2, §6; D1 S44)</td>
+<td>Plateau = stable state for a period aggregating elements/relationships; sub-plateau time alignment; alternative transition scenarios; increments/releases; Implementation &amp; Migration elements.</td>
+<td><code>plateau</code> kind deferred by the profile guardrail; <code>plateau-plan.md</code> and artefact field names only.</td>
+<td><strong>ADOPTED — extend the profile</strong> with the <code>plateau</code> kind and transition/Implementation &amp; Migration elements; model plateaus in ArchiMate.</td>
+<td>Profile change (<code>crates/domain/src/profile/archimate.rs</code>) and model update in the follow-up unit.</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Architecture KPI set (D1 S49; D2 S49)</td>
+<td>Objective; 8 critical success factors; 7 example indicators; for each KPI indicator, frequency, method and target.</td>
+<td>Only C-19 refusal counts and G-07 coverage; no KPI set.</td>
+<td><strong>ADOPTED</strong> — follow-up under C-07/C-19/C-20 (<code>P-BA-05</code>).</td>
+<td>No targets invented in this pack.</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Capability heat-map assessment (articles §4, §5)</td>
+<td>Heat map colour = rolled-up IT run+change cost; line width = weighted strategic importance; assessment criteria (efficiency, priority, complexity, maturity, strategic importance, adaptability); five-step method.</td>
+<td>Capability catalogue C-01…C-22 with maturity/owner/consumer and value streams/goals/principles; no heat map or criteria.</td>
+<td><strong>ADOPTED</strong> — follow-up under C-07/C-19/C-20 (<code>P-BA-05</code>).</td>
+<td>Fund cost/importance data; author criteria in the follow-up unit.</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Business-layer elements and BIZBOK mappings beyond value stream (articles §6, §3)</td>
+<td>Business Actor/Role/Process/Function/Service/Object; Organization/Business Unit → Business Actor; Business Process realizes Value Stream stage; Business Function realizes Capability; Application Process performed by Application Component; Value Stream as whole value chain.</td>
+<td><code>BUSINESS-ARCHITECTURE.md</code>; <code>docs/architecture/conveyor-strategy/</code> (164-element Phase B model, 21 active BS, 14 BF, 19 BP, 21 BO, 318 relationships, 5 views); programme model (C-U9) lists Motivation + Strategy only.</td>
+<td><strong>ADOPTED</strong> — extend C-U9/C-U6 with the Business layer (<code>P-BA-01</code>); separate Phase B draft and DB-created <code>artifact_type</code> rows (<code>P-BA-08</code>).</td>
+<td>Follow-up unit; no live publish/hash until C-U9/C-U6.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="table-c--considered-concepts-owner-dispositions-2026-12-19">Table C — Considered concepts: owner dispositions (2026-12-19)</h2>
+<p>The owner adopted every concept below. Adoption as a follow-up means a unit issue is opened; nothing here is delivered by this package.</p>
+<table>
+<thead>
+<tr>
+<th>Concept (source)</th>
+<th>Original reason not adopted</th>
+<th>Disposition (2026-12-19)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Business Model Canvas by planning horizon (D1 S55; D2 S55; articles §4)</td>
+<td>A strategy-workshop tool, not an architecture artefact or profile concept; no owner decision to author canvases.</td>
+<td><strong>ADOPTED</strong> — author the Business Model Canvas by planning horizon as a follow-up.</td>
+</tr>
+<tr>
+<td>Three-horizon planning (D1 S54; D2 S54)</td>
+<td>Workshop framing; tranches and the planning chain already carry sequencing.</td>
+<td><strong>ADOPTED</strong> — as a follow-up.</td>
+</tr>
+<tr>
+<td>SWOT and Balanced Scorecard (articles §3)</td>
+<td>Standard strategy inputs, neither modelled nor requested.</td>
+<td><strong>ADOPTED</strong> — as a follow-up (with three-horizon).</td>
+</tr>
+<tr>
+<td>Strategic-workshop sequence (D1 S52–S56; D2 S52–S56)</td>
+<td>A facilitated exercise, not a decision artefact; notes blank in the deck.</td>
+<td><strong>ADOPTED</strong> — author the workshop sequence as a follow-up.</td>
+</tr>
+<tr>
+<td>Enterprise Continuum: ABB, SBB, deployed solutions (articles §7)</td>
+<td>Abstraction framework with no mapping to the 30 kinds/11 relationships; <code>architecture_artifact</code> rows carry deliverables instead.</td>
+<td><strong>ADOPTED</strong> — as a follow-up (with industry templates).</td>
+</tr>
+<tr>
+<td>Industry capability templates — BIAN, Business Architecture Guild (articles §5)</td>
+<td>External reference libraries; the C-01…C-22 catalogue is the decided vocabulary.</td>
+<td><strong>ADOPTED</strong> — as reference/templates in the follow-up.</td>
+</tr>
+<tr>
+<td>Model-maximalism critique and relationship-discipline advice (articles §2, §3, §6)</td>
+<td>Guidance rather than a concept; the pack already uses a lean guardrail (AP-09 zero-use, <code>02</code> §7 "Catalogue bloat / executive wallpaper", profile-scoped claim).</td>
+<td>Not a concept; guidance stands.</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/conveyor-strategy-architecture-2026-12-19/03-sources/06-framework-application.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

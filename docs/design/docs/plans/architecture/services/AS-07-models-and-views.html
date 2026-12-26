@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-07 — Models, elements and views · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-07-models-and-views.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-07--models-elements-and-views">AS-07 — Models, elements and views</h1>
+<p>Layer: application · Capability: <strong>C-02</strong> Architecture management (ADM) · Business service: <strong>BS-02</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>models.create</code>, <code>models.get</code>, <code>models.list</code>, <code>models.update</code>, <code>models.publish</code>, <code>models.delete</code>, <code>models.validate</code>, <code>models.compare</code></td>
+<td>the model document, its published revision and its diff</td>
+</tr>
+<tr>
+<td><code>models.render</code>, <code>models.export_xmi</code>, <code>models.export_bpmn</code>, <code>models.import_xmi</code></td>
+<td>render and exchange in XMI and BPMN</td>
+</tr>
+<tr>
+<td><code>model_elements.create</code>, <code>model_elements.update</code>, <code>model_elements.list</code>, <code>model_elements.delete</code>, <code>model_relationships.create</code>, <code>model_relationships.update</code>, <code>model_relationships.list</code>, <code>model_relationships.delete</code></td>
+<td>the typed model graph</td>
+</tr>
+<tr>
+<td><code>model_views.create</code>, <code>model_views.get</code>, <code>model_views.list</code>, <code>model_views.update</code>, <code>model_views.delete</code>, <code>model_views.generate</code>, <code>view_objects.create</code>, <code>view_objects.update</code>, <code>view_objects.delete</code>, <code>view_connections.create</code>, <code>view_connections.update</code>, <code>view_connections.delete</code></td>
+<td>views, placed view objects and connections</td>
+</tr>
+<tr>
+<td><code>models.traceability</code>, <code>models.gaps</code>, <code>models.impact</code>, <code>models.completeness</code></td>
+<td>the read-only binding and analysis reports</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As an <strong>architect</strong>, I want <strong>one model with typed elements, relationships, views and placed objects whose published content_hash anchors its consumers</strong>, so that <strong>an artefact binds a published model view rather than a copied diagram and the binding reports its gaps honestly</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Models, elements and views
+  # source: capability-model.md §5 (AS-07); action family models.*, model_*.*, view_*.*
+
+  @verify=svc-07.1
+  Scenario: a model is created in a declared language and an unknown language is refused
+    Given an authorised architect in a tenant scope
+    When models.create is invoked with a bpmn model
+    And models.create is invoked with an unknown language
+    Then exactly one model row is written
+    And the unknown language is refused with a 422
+
+  @verify=svc-07.2
+  Scenario: element counts and unique canonical keys are enforced
+    Given a published programme model with canonical element keys
+    When models.traceability is invoked for that model
+    Then the element counts reconcile to the expected counts
+    And a duplicate canonical key is named
+
+  @verify=svc-07.3
+  Scenario: a missing trace binding is listed unbound and nothing is invented
+    Given a model whose capability element has no traces link
+    When models.traceability is invoked for that model
+    Then the missing binding is listed unbound
+    And no trace link is written
+
+  @verify=svc-07.4
+  Scenario: a duplicate traces link fails named
+    Given a model whose capability element carries one traces link
+    When models.traceability is invoked after a second traces link is added
+    Then the duplicate trace link is named
+    And the binding report is incomplete</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-07.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration model_bpmn</code></td>
+</tr>
+<tr>
+<td><code>svc-07.2</code></td>
+<td><code>bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.6</code></td>
+</tr>
+<tr>
+<td><code>svc-07.3</code></td>
+<td><code>bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.5</code></td>
+</tr>
+<tr>
+<td><code>svc-07.4</code></td>
+<td><code>bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.7</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>model, element, relationship, view and placed-object rows are owned here; AS-06 binds them by pinned model/view id and content hash</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (a published model graph with honest binding reports) is fixed; view layout fields settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-02 and gives AS-06 and AS-15 the published content_hash their artefacts and decisions cite</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>the <code>models.*</code>, <code>model_*.*</code> and <code>view_*.*</code> families are in <code>actions.json</code>; the model tests and CU6 harness exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing commands</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-07.1</code></td>
+<td>201 for bpmn, 422 naming the unknown language, one row</td>
+<td><code>cargo test -p conveyor-actions --test integration model_bpmn</code></td>
+</tr>
+<tr>
+<td><code>svc-07.2</code></td>
+<td>expected counts (21/3/14/7/33) and named duplicate key</td>
+<td><code>bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.6</code></td>
+</tr>
+<tr>
+<td><code>svc-07.3</code></td>
+<td>unbound C-21 listed, trace_link count unchanged</td>
+<td><code>bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.5</code></td>
+</tr>
+<tr>
+<td><code>svc-07.4</code></td>
+<td><code>trace_link.traces</code> duplicate named, report incomplete</td>
+<td><code>bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.7</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-1</strong> (consumers pin the published content_hash), <strong>INV-SVC-2</strong> (no transition outside a typed action) and <strong>INV-SVC-3</strong> (tenant scope).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-07-models-and-views.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

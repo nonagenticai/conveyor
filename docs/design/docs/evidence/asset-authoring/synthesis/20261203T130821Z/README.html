@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The synthesis, corrected to v2 after the independent audit · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/asset-authoring/synthesis/20261203T130821Z/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-synthesis-corrected-to-v2-after-the-independent-audit">The synthesis, corrected to v2 after the independent audit</h1>
+<p>Unit: conveyor#1327 · branch <code>issue/1327-retrofit-sweep</code> · slice P38 (correction) Measured 2026-12-03 against the live record (operator path, tenant <code>nonagentic</code>).</p>
+<h2 id="what-changed">What changed</h2>
+<p>The independent <code>validator-deep</code> audit of the lane returned NO on one gate: the published synthesis asserted four counts the record does not support. The document was corrected and republished:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Original (v1)</th>
+<th>Corrected (v2)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Document</td>
+<td><code>01a23bea-d044-732e-bdfa-c20a9486ac40</code></td>
+<td>same</td>
+</tr>
+<tr>
+<td>Published at</td>
+<td>2026-12-03T12:39:39.691286Z</td>
+<td><strong>2026-12-03T13:08:16.856295Z</strong></td>
+</tr>
+<tr>
+<td>Version</td>
+<td>1</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Content hash</td>
+<td><code>e224f765…</code></td>
+<td><strong><code>ae8e266a6fa04cbd45e012913f1e088eefe25fef69a90968473846fe08f48883</code></strong> (equals the repo copy's sha256)</td>
+</tr>
+</tbody>
+</table>
+<p>The correction cycle: <code>documents.publish {publish:false}</code> → <code>documents.update</code> with the corrected body → <code>documents.publish {publish:true}</code>; the publish transition re-ran the heading gate and passed. The read-back is <code>document.json</code> beside this file.</p>
+<h2 id="the-four-defects-the-audit-found-all-real-all-fixed">The four defects the audit found (all real, all fixed)</h2>
+<ol type="1">
+<li><strong>"Eleven of them" claimed more process projects than the record supports.</strong> It is <strong>ten</strong> (S13, S20, T3, T5, T6, T10, T12, T15, T16 plus SPEC-V2's three cited delivery processes); S19/T17 are P39, not among the 34.</li>
+<li><strong>The 34-project list was wrong.</strong> It read "S02–S13" (which silently includes S05/S06/S06a, not applied on this lane) and double-listed T2–T9. Now: S02–S04, S06b–S06d, S07–S13, S16, S20, SPEC-V2, T0, T1, T10–T16, T19, T2–T9.</li>
+<li><strong>The register row range was wrong.</strong> "rows 15–57" → the register carries <strong>rows 1–52</strong>.</li>
+<li><strong>"its two renders" did not fit SPEC-V2.</strong> The 34 include SPEC-V2, whose four diagram keys carry four renders; the sentence now says "its diagram renders published".</li>
+</ol>
+<p>Also corrected while there: the lane-start baseline now reads <strong>74</strong> outstanding rows (the issue's measured value), not 76 — the 76 was the count after P39 added S19/T17's two <code>process_flow</code> rows.</p>
+<h2 id="discrepancy-named-not-repaired">Discrepancy named (not repaired)</h2>
+<ol type="1">
+<li>The served standards snapshot lags this correction as it lagged the publication; the pack refresh picks up the latest version. The live <code>documents.get</code> is the proof now.</li>
+</ol>
+<p><strong>Addendum (2026-12-03T13:17Z, v3):</strong> the second audit found one more instance of the same lane-start count in Risk 1 ("76 approved diagram rows … at the lane's start") — the start count is 74; 76 was the post-P39 count. The line is corrected and the document republished as v3 (published 2026-12-03T13:17:47.706418Z, content hash <code>6a8d30ac852d84890a77f99685fc1f719e109a30c40952e12ede99f966302360</code>, equal to the repo copy's sha256). The v2 → v3 cycle restates the v1 → v2 one: unpublish, update, publish; the heading gate passed again.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/asset-authoring/synthesis/20261203T130821Z/README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

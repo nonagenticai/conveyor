@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>0031 — Package A: the BCM seat and the homepage verify gate · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/deferred/0031-package-a-bcm-and-homepage-gate.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="0031--package-a-the-bcm-seat-and-the-homepage-verify-gate">0031 — Package A: the BCM seat and the homepage verify gate</h1>
+<p>Status: Accepted · Date: 2026-12-10 · Recorded by: the package A record-freshness slice (#2096, #2113) · Relates: <code>docs/evidence/closure-open-items.json</code>, ADR 0029 · Test: <code>scripts/ci/tests/record_freshness.sh</code></p>
+<h2 id="context">Context</h2>
+<p>Two closure-review items carried by #2096 stand open in the published record:</p>
+<ol type="1">
+<li>the tranche-0 review names the BCM unstaffed;</li>
+<li>The homepage mirror of the design pack programme-manager a separate gated <code>make verify</code> + PR in the homepage repository.</li>
+</ol>
+<p>The owner has ruled on both. This record states the rulings; it invents no person and names no private repository slug.</p>
+<h2 id="decision">Decision</h2>
+<h3 id="1-the-bcm-seat-is-held-by-the-programme-owner">1. The BCM seat is held by the programme owner</h3>
+<p>The Business Change Manager (BCM) role is held by the programme owner, by the owner's own direction of 2026-12-10 (the principal is the owner's account, <code>georgedekker</code>). No appointment is pending: the owner is the named holder. Benefits realization is accepted by the SRO; the BCM's standing duties sit with the owner.</p>
+<h3 id="2-the-homepage-gate-is-ci-enforced-and-the-design-pack-is-reached-by-outbound-links">2. The homepage gate is CI-enforced and the design pack is reached by outbound links</h3>
+<p>The homepage repository's <code>make verify</code> target runs build → audit → repos-check → unit and node checks → dist-drift, and its CI workflow runs <code>make verify</code>. That gate is the homepage's own and is enforced in its CI. The design-pack mirror was retired on 2026-11-18, so the design pack is reached from the homepage by outbound links, not by a mirrored copy. The homepage is referred to here by its public role only; no private repository slug is recorded.</p>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>The BCM-unstaffed item is answered by the owner's appointment of themselves as holder (owner direction, 2026-12-10); no appointment is pending.</li>
+<li>The homepage-mirror item is answered by the CI-enforced gate and the 2026-11-18 retirement.</li>
+<li><code>scripts/ci/record-freshness.py --check-hygiene</code> verifies both records and refuses a tree that omits them, drops a required fact, or names a private repository slug.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/decisions/deferred/0031-package-a-bcm-and-homepage-gate.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

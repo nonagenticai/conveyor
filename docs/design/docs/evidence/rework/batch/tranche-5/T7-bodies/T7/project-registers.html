@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Project Registers — Operations · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-5/T7-bodies/T7/project-registers.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="project-registers--operations">Project Registers — Operations</h1>
+<h2 id="risks">Risks</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 2,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;docs/evidence/record/evidence/T7-acceptance.md records the executed 31-test operations suite as the manifest&#39;s gate and states that scripts/ops-live-proof.sh did not run: the operator CLI it drives is absent on this box and the deployed conveyor was digest sha256:60898434 (rollout 2026-11-21), older than the lane. The live proof remains a deploy-bound item, not a green claim; the record must not present the suite as the live cluster proof.&quot;,
+      &quot;code&quot;: &quot;T7-R1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:20:09.519175+00:00&quot;,
+      &quot;id&quot;: &quot;01a22852-4452-711d-9a53-9953a698ace3&quot;,
+      &quot;impact&quot;: 2,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [
+          &quot;D2 Approval + dry run + dual control&quot;
+        ],
+        &quot;requirements&quot;: [
+          &quot;R10 Executed suite&quot;,
+          &quot;R4 Refused unapproved write&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the programme architect (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;medium&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7f89-a0be-f3de3c9f540e&quot;,
+      &quot;response&quot;: &quot;After the deployed image carries the lane (at least ca155fada), run scripts/ops-live-proof.sh against the cluster and record the incident, the approved write, the postmortem and the resolution; cite the receipt, not this suite, for the live clause.&quot;,
+      &quot;review_at&quot;: &quot;2026-12-15&quot;,
+      &quot;severity&quot;: &quot;medium&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The live cluster proof is deploy-bound and was not run on this box&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:20:09.519175+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The \u00a76.5 gate and the no-action mitigation are fixed at ca155fada. A deployed conveyor older than that commit still admits a one-decision ops gate and still refuses a zero-write mitigation. Until the image rolls, the live behaviour is the old behaviour; the tests and the receipt prove the lane, not the deployment.&quot;,
+      &quot;code&quot;: &quot;T7-R2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:20:12.59123+00:00&quot;,
+      &quot;id&quot;: &quot;01a22852-5050-7ca7-8a94-ac5f529f0651&quot;,
+      &quot;impact&quot;: 2,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [
+          &quot;D5 A no-action mitigation is a record, not a write&quot;
+        ],
+        &quot;requirements&quot;: [
+          &quot;R5 Dual control and dry run&quot;,
+          &quot;R7 Zero-write incident&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the programme architect (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;medium&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7f89-a0be-f3de3c9f540e&quot;,
+      &quot;response&quot;: &quot;Verify the deployed CONVEYOR_GIT_SHA is at least ca155fada before any live ops proof; if it is older, record the gap and do not claim the fix live.&quot;,
+      &quot;review_at&quot;: &quot;2026-12-15&quot;,
+      &quot;severity&quot;: &quot;medium&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The deployed image predates the dual-control and zero-write fixes&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:20:12.59123+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="issues">Issues</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;At the 2026-11-27 snapshot the T7 project row is active at version 12 with a scope baseline and a charter but no delivery contract, Phase A\u2013D artefact set, Phase-G compliance review or closure evidence; the seed says closed, so the record also drifts. This pack supplies the lifecycle set, the contract and the review, closes the project through the one gate, and resolves the seed/live drift.&quot;,
+      &quot;code&quot;: &quot;T7-I1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:20:15.691011+00:00&quot;,
+      &quot;id&quot;: &quot;01a22852-5c67-7709-8c4c-72827e9a1763&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;issue&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7f89-a0be-f3de3c9f540e&quot;,
+      &quot;response&quot;: &quot;Supplied by this rework and re-verified by verify-project.py --project T7 at a fresh snapshot.&quot;,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: &quot;high&quot;,
+      &quot;status&quot;: &quot;closed&quot;,
+      &quot;title&quot;: &quot;The record claimed built without the lifecycle set the close gate reads&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:20:15.691011+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="assumptions">Assumptions</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The rework reads the project row, the SPEC row, the issue #78 delivery and the T7 acceptance evidence at the 2026-11-27 snapshot. It assumes that snapshot is the authoritative lifecycle state and that no contemporaneous T7 approval exists outside it. If one is found, the retrospective review must be re-read against it rather than silently overwritten.&quot;,
+      &quot;code&quot;: &quot;T7-A1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:20:18.845934+00:00&quot;,
+      &quot;id&quot;: &quot;01a22852-68be-76cf-8dee-acb74c9960f9&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;assumption&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7f89-a0be-f3de3c9f540e&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for T7&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:20:18.845934+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="dependencies">Dependencies</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;T7 builds on T2&#39;s job, event and audit rows, T4&#39;s ActionSpec registry and destructive effect, T13&#39;s tools and bindings, and P0&#39;s programme definition. The dependency is one-way: T7 consumes those surfaces and ships no duplicate of them, and an ops asset may request a tool grant but never widen one.&quot;,
+      &quot;code&quot;: &quot;T7-D1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:20:21.964451+00:00&quot;,
+      &quot;id&quot;: &quot;01a22852-74f5-7228-bc28-738e7f37c8a6&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;dependency&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7f89-a0be-f3de3c9f540e&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;T7 depends on T2, T4, T13 and P0&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:20:21.964451+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="benefits">Benefits</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The charter&#39;s mandate and the Driver/Goal/Objective Catalog&#39;s D1/G1 and D2/G2 record the benefit: one incident card with one lifecycle, and every destructive ops write behind an approval, a recorded dry run and two distinct human approvers. The benefit is declared in the record and carried by the operations suite, the two fixes at ca155fada and the /operations console; the live proof remains deploy-bound.&quot;,
+      &quot;code&quot;: &quot;T7-B1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:20:25.095543+00:00&quot;,
+      &quot;id&quot;: &quot;01a22852-812b-7444-b418-558d401c1d51&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;benefit&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7f89-a0be-f3de3c9f540e&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;One incident lifecycle makes every destructive ops write gated, dry-run and dual-controlled&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:20:25.095543+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="changes">Changes</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: &quot;01a22214-579a-7bc6-b16c-fd8a9d92ec81&quot;,
+      &quot;body&quot;: &quot;The six T7 deliverables are complete against the frozen scope baseline. This change authorises recording their acceptance and evidence on the WBS rows.&quot;,
+      &quot;code&quot;: &quot;CH-T7-24c8e7&quot;,
+      &quot;created_at&quot;: &quot;2026-11-28T12:14:53.658185+00:00&quot;,
+      &quot;id&quot;: &quot;01a22214-6cea-7ad2-a018-33f9c524c8e7&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;change&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {
+        &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+        &quot;impact&quot;: {
+          &quot;scope&quot;: &quot;WBS deliverables 1-6: status accepted, evidence refs, no scope change&quot;
+        }
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7f89-a0be-f3de3c9f540e&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;title&quot;: &quot;Accept the T7 deliverables with their evidence&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:21:51.510599+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/batch/tranche-5/T7-bodies/T7/project-registers.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

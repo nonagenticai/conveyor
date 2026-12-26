@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S12 — status reconciled to the measured acceptance (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S12/2026-12-16-status-reopen.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s12--status-reconciled-to-the-measured-acceptance-2026-12-16">S12 — status reconciled to the measured acceptance (2026-12-16)</h1>
+<p>Unit #2877, P3. The issue's rule: the live row is <code>closed</code> only when P1 (the executable acceptance manifest green on fresh evidence) and P2 (every published output's gate, commit, owner and body) pass; otherwise the row is reopened or held open with the remaining gaps recorded.</p>
+<h2 id="measured-state-before-the-action">Measured state before the action</h2>
+<ul>
+<li>Fresh live snapshot bundle installed from <code>refs/heads/design-pack-data</code> (<code>e399b0e908221b11c44ce4db6040e431d34720c8</code>; snapshot <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T14:38:59Z, 19 data files + 2,168 rendered pages verified against the manifest).</li>
+<li><code>python3 scripts/verify-project.py --project S12 --snapshot docs/design/data --evidence-dir docs/evidence/rework</code> → red: 20 checks, 3 failures on <code>S12-review</code>, <code>gate</code> and <code>closed-on-red</code>. The new executable capability check <code>S12-ui-gate</code> passes (3 clauses, 22 screen specs and 66 state assertions mapped and bound; the coverage table has no orphan, exit 0). The remaining red check is <code>S12-review</code>: the live delivery contract <code>01a23cfe-f8a2-72ae-99da-dafce8b273ec</code> carries Phase-G review <code>01a2420e-3f44-7cb7-b38e-9c20cca3fe4f</code>, whose <code>evidence.delegation_ref</code> is <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code> — a standing-delegation document no longer published after the 2026-12 re-authoring (the same measured gap as S06b / #2869).</li>
+<li>P2 does not pass: of 33 S12 published outputs, all 33 carry a recorded gate and owner <code>georgiedekker</code>, no page renders <code>Gate unrecorded</code> or a placeholder, and the only short pages are the two <code>rendered svg</code> figure pages (559/555 chars, exempt). But every <code>provenance.commit</code> is <code>null</code> (<code>data-provenance-commit="unrecorded"</code> on all 33 pages), pending the shared output-provenance mechanism (#2918 / batch branch), and 14 of the 33 outputs are retrospective bulk authoring (titles carrying <code>(retrospective, …)</code>). <code>node docs/design/scripts/check-outputs.cjs</code> currently reports 2,167 page(s) and the index agree.</li>
+<li>The live row was <code>closed</code> at version 16 (<code>meta.viability = "rework"</code>), with the earlier 2026-11-30 retrospective-rework reopen record still on <code>meta</code>.</li>
+</ul>
+<h2 id="governed-action">Governed action</h2>
+<p><code>projects.reopen</code> via <code>scripts/programme-record.py</code>, with the reason, decision reference (<code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>, the published re-authored standing delegation extension), cost and scope recorded on the row's <code>meta</code>.</p>
+<h2 id="result--reopened-read-back-verified">Result — reopened (read-back verified)</h2>
+<p><code>projects.reopen</code> via <code>scripts/programme-record.py</code> exited 0 and the script read the row back with <code>projects.get</code>. The row now reads:</p>
+<ul>
+<li><code>status</code>: <code>active</code> (version 17, previously <code>closed</code> at version 16)</li>
+<li><code>meta.reopen_reason</code>: the measured P1/P2 gaps (<code>S12-review</code> cites the unpublished delegation <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>; all 33 S12 outputs carry <code>provenance.commit=null</code> and 14 are retrospective bulk authoring pending the shared output-provenance mechanism #2918 / batch branch; the <code>S12-ui-gate</code> check passes)</li>
+<li><code>meta.reopen_decision_ref</code>: <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code></li>
+<li><code>meta.reopen_cost</code>: <code>one acceptance repair unit (#2877); no scope or delivery change</code></li>
+<li><code>meta.reopen_scope</code>: the standing <code>S12-ui-gate</code> capability check and manifest binding; the Phase-G review delegation reference and output commit provenance remain open</li>
+<li><code>meta.reopened_at</code>: <code>2026-12-16T17:28:21.569325+00:00</code></li>
+</ul>
+<p>The read-back is stored at <code>docs/evidence/rework/S12/2026-12-16-projects-get.json</code>.</p>
+<h2 id="remaining-gaps-recorded-on-the-reopened-row">Remaining gaps recorded on the reopened row</h2>
+<p>The refreshed receipt <code>docs/evidence/rework/S12.json</code> (fresh snapshot <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T14:38:59Z, 19 data files</p>
+<ul>
+<li>2,168 rendered pages verified against the manifest) is red at 20 checks, 3 failures:</li>
+</ul>
+<ul>
+<li><code>S12-review</code> (P0) — the live delivery contract <code>01a23cfe-f8a2-72ae-99da-dafce8b273ec</code>'s Phase-G review <code>01a2420e-3f44-7cb7-b38e-9c20cca3fe4f</code> cites the unpublished <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>; no review-amendment action exists (<code>architecture.reviews_record</code> refuses a second review per contract — the same gap S06b measured).</li>
+<li><code>gate</code> (P0) — aggregates that red gate check.</li>
+<li><code>closed-on-red</code> (P0) — the snapshot row was still <code>closed</code> while its manifest was red; the live row is now <code>active</code> (above).</li>
+</ul>
+<p>Passing: <code>S12-project</code>, <code>S12-baseline</code>, <code>S12-charter</code>, <code>S12-closure-outputs</code>, <code>S12-contract</code>, <code>S12-closure-gate</code>, <code>S12-waivers</code>, <code>S12-pi-cadence</code>, <code>S12-pi-plan</code>, <code>S12-pi-objectives</code>, <code>S12-wsjf</code>, <code>S12-demo-credits</code>, <code>S12-lessons</code>, <code>S12-product</code>, <code>S12-artefact-standard</code>, <code>S12-rework</code> and the new executable capability check <code>S12-ui-gate</code> (<code>python3 -I scripts/check-s12-ui-gate.py --self-test</code> → 3 clauses, 22 screen specs and 66 state assertions mapped and bound; coverage native map present, exit 0). Output provenance (P2): all 33 S12 outputs carry a recorded gate and owner <code>georgiedekker</code>, no page renders <code>Gate unrecorded</code> or placeholders, and the two short pages are the <code>rendered svg</code> figure pages (exempt); but every <code>provenance.commit</code> is <code>null</code> (<code>data-provenance-commit="unrecorded"</code>) until the shared output-provenance mechanism (#2918 / batch branch) fills it from the snapshot manifest, and 14 outputs are retrospective bulk authoring; <code>node docs/design/scripts/check-outputs.cjs</code> currently reports 2,167 page(s) and the index agree.</p>
+<h2 id="phase-g-review-delegation-repair-2026-12-16">Phase-G review delegation repair (2026-12-16)</h2>
+<p>The live delivery contract <code>01a23cfe-f8a2-72ae-99da-dafce8b273ec</code> was re-issued as <code>01a28010-3d59-7972-ad2f-96fb0e581873</code> (superseding the predecessor), approved by board decision <code>01a28010-4d07-70ba-8b54-3ea392749aa0</code> under the published replacement <code>01a2757d-b30b-7256-990c-b6bed029befa</code> (the re-authoring of the review's cited <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>), and the unchanged <code>consistent</code> Phase-G review was recorded on the new live contract as <code>01a28010-7671-73f2-a476-747d0ba5f01f</code> citing <code>01a2757d-b30b-7256-990c-b6bed029befa</code>. <code>S12-review</code> and <code>S12-contract</code> pass on a fresh read-only live snapshot; see <code>review-repair.md</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/S12/2026-12-16-status-reopen.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

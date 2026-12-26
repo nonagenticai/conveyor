@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>A4 acceptance dossier — accept and record the 2026-12-26 re-baseline · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/a4-acceptance-dossier.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="a4-acceptance-dossier--accept-and-record-the-2026-12-26-re-baseline">A4 acceptance dossier — accept and record the 2026-12-26 re-baseline</h1>
+<p>Phase A, unit <strong>A4</strong> of the approved 2026-12-25 remediation plan: <em>Accept and record the re-baseline (Board/owner, distinct approver)</em>. This dossier is the <strong>preparation</strong>: the independent verification of A1–A3, the change-control record and the acceptance form. <strong>It is unsigned.</strong> The owner has not accepted the re-baseline and has not decided the 27 pending owner decisions. No <code>owner</code>, <code>approved_by</code>, <code>SRO</code> or approval row is written by this unit.</p>
+<p><strong>Inputs verified (measured 2026-12-26):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Ref</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1 owner-direction register</td>
+<td><code>docs/plans/owner-direction-register-2026-12-26.md</code> at <code>origin/main@b8db0b8b0d</code> (blob <code>8a72e53b8f29e0109fe61e04daf825c0efa99c1e</code>)</td>
+</tr>
+<tr>
+<td>A2 trace matrix, truth pass, findings register</td>
+<td><code>docs/plans/architecture/a2-trace-matrix.json</code> (blob <code>7641dde3145da82b37506eb7449bf307053a2bc7</code>), <code>a2-truth-pass-2026-12-26.md</code>, <code>a2-findings-register.md</code> at <code>origin/main@b8db0b8b0d</code></td>
+</tr>
+<tr>
+<td>A3 plan, plan document, snapshot extract</td>
+<td><code>docs/plans/architecture/a3-remediation-plan.json</code> (blob <code>bdad8dcdf359446a5c8b6b27404083d48a2375d6</code>), <code>a3-rebaseline-2026-12-26.md</code>, <code>docs/evidence/architecture/a3-snapshot-input-2026-12-25.json</code> at <code>origin/main@9657884d89</code> (A3 landed via PR #3810, issue #3807; at A3 head <code>1d9fc83cd003c9947c63ea8bc1e4bdf78b3fd94a</code>)</td>
+</tr>
+<tr>
+<td>Machine-readable verification evidence</td>
+<td><code>docs/evidence/architecture/a4-verification-2026-12-26.json</code></td>
+</tr>
+<tr>
+<td>Dry-run recording plan (generated from the A3 plan JSON)</td>
+<td><code>docs/evidence/architecture/a4-recording-plan-2026-12-26.json</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="1-independent-verification-of-a1a3-fresh-verifier">1. Independent verification of A1–A3 (fresh verifier)</h2>
+<p>A fresh session — independent of the A1, A2 and A3 authors — ran the A1/A2/A3 machine checks and recomputed the invariants from the committed artefacts at the A3 head <code>1d9fc83cd003</code> (in a detached worktree so the lane branches were untouched); the A3 artefacts are now on main (<code>origin/main@9657884d89</code>, PR #3810) and the A4REC.6 harness cross-checks the committed 27-decision fixture against the plan on main.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th style="text-align: right;">Exit</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>python3 -I scripts/check-architecture-trace.py --check</code></td>
+<td style="text-align: right;">0</td>
+<td><code>ok: trace matrix clean — 22 capabilities (22 owners), 22 requirements, 80 projects, 14 benefit records, 138 owners, 40 trace rows, 0 orphan requirement, 0 orphan output, 0 orphan benefit, 0 orphan project, 0 duplicate owner</code></td>
+</tr>
+<tr>
+<td><code>python3 -I scripts/check-remediation-plan.py --check</code></td>
+<td style="text-align: right;">0</td>
+<td><code>ok: remediation plan clean — 80 projects re-baselined, 203 typed needs edges, 0 inversion, 0 untyped edge, 0 cycle, 0 orphan phase, 0 project without work package, 294 work packages, 14 tranches</code></td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/remediation_plan.sh all</code></td>
+<td style="text-align: right;">0</td>
+<td><code>ok: REPLAN.1</code> … <code>REPLAN.7</code> (7 of 7)</td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/architecture_trace_matrix.sh all</code></td>
+<td style="text-align: right;">0</td>
+<td><code>ok: ARCHTRACE.1</code> … <code>ARCHTRACE.7</code>, <code>A2FIX.1</code> … <code>A2FIX.4</code> (11 of 11)</td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/owner_direction_register.sh all</code></td>
+<td style="text-align: right;">0</td>
+<td><code>ok: ODR.1</code> … <code>ODR.6</code> (6 of 6)</td>
+</tr>
+</tbody>
+</table>
+<p>Independent recomputation over the artefacts (not only the checkers):</p>
+<ul>
+<li><strong>Trace completeness:</strong> 40 trace rows covering 22 requirements and 22 capabilities; 0 orphan requirements, 0 orphan outputs, 0 orphan benefits, 0 orphan projects; every capability maps to at least one project; the A1 register has 48 rows with 16 owner-confirmation rows derived from the record (32 record-derived).</li>
+<li><strong>Edge validity:</strong> all 203 project dependency edges carry kind <code>needs</code>; the tranche sequence is their topological order — 0 inversions, 0 same-tranche edges, 0 cycles (depth-first search); the 3 claimed-status violation clusters (8 edges) of the 2026-12-25 snapshot are gone by construction. The WBS skeleton carries 3,155 <code>needs</code> edges across 534 nodes (160 phases, 294 work packages, 80 deliverables), 0 orphan phases and 0 projects without a work package.</li>
+<li><strong>No duplicate owner:</strong> 138 owner subjects each carry exactly one canonical owner project (44 application services, 17 business services, 6 application components, 9 technology nodes, 12 data objects, 5 external systems, 13 data contexts, 20 technology standards, 12 interfaces); 22 capabilities each have one canonical owner.</li>
+<li><strong>Benefit baselines:</strong> 14 benefit records, each with a measured pre-transition baseline (13 measured; seed <strong>B8</strong> unmeasured — 11 of the 12 seed benefits measured, only seed B8 unmeasured, while the live GEMBA-WALK profile is measured). The A2 benefit map re-links the seed's prose outputs to WBS node ids; 0 benefit projects without a deliverable.</li>
+<li><strong>Owner decisions:</strong> A3 records 27 decisions <code>pending-owner</code> and none decided; the 3 untranched snapshot rows are dispositioned archive-in-A4 and the 9 orphan WBS phases are dispositioned.</li>
+</ul>
+<p><strong>Verdict: PASS</strong> on the A1–A3 verification, with the known findings in §2 and the open owner acts of §5. No blocking defect was found in A1–A3.</p>
+<h2 id="2-known-non-blocking-findings">2. Known non-blocking findings</h2>
+<p>From <code>docs/plans/architecture/a2-findings-register.md</code> (24 findings, all closed, closed-routed-A3, closed-routed-A4 or owner-pending; parsed in the evidence JSON <code>known_findings</code>). The findings that touch the A4 record, all non-blocking for acceptance and routed to acts:</p>
+<table>
+<thead>
+<tr>
+<th>Finding</th>
+<th>Severity</th>
+<th>What it requires in A4</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A2-F-03</td>
+<td>P1</td>
+<td>B1's live benefit profile has no <code>project_id</code>; the trace matrix links T2 and T18, so the owner/BCM names the single project (gap <code>benefit-project-unresolved-B1</code>)</td>
+</tr>
+<tr>
+<td>A2-F-04</td>
+<td>P1</td>
+<td>the live B8 profile is the GEMBA-WALK benefit: A4 re-labels it <code>B8-LIVE-GEMBA</code>; the seed B8 (M3/M4) has no live profile and needs <code>benefits.create</code> with owner job ids (gap <code>benefit-profile-missing-B8</code>)</td>
+</tr>
+<tr>
+<td>A2-F-05</td>
+<td>P2</td>
+<td>exclude the mis-filed B7 link to the T13 deliverable <code>01a20277-…</code> (planned <code>benefits.unlink</code>)</td>
+</tr>
+<tr>
+<td>A2-F-07</td>
+<td>P2</td>
+<td>the open duplicate T13 deliverable <code>01a20279-…</code> is superseded by canonical <code>01a20277-…</code></td>
+</tr>
+<tr>
+<td>A2-F-10</td>
+<td>P2</td>
+<td>technology standards are namespaced <code>TECH-STD-01…20</code> (in-tree correction; the ADM standards ids follow)</td>
+</tr>
+<tr>
+<td>A2-F-16</td>
+<td>P2</td>
+<td>the 3 untranched snapshot rows are routed to archive — blocked on the engine surface (<code>projects.archive</code> accepts only <code>closed</code>) and DEC-PROBES</td>
+</tr>
+<tr>
+<td>A2-F-18</td>
+<td>P1</td>
+<td>the legacy benefit links name prose <code>output_ref</code>s, not WBS node ids; A4 unlinks them and creates the WBS-node links from the A3 benefit schedule (17 unlinks, 14 creates, 1 incomplete — see below)</td>
+</tr>
+<tr>
+<td>A2-F-23</td>
+<td>P2</td>
+<td>the measured baselines stand (11 of 12 seed; B8 unmeasured); no baseline is re-claimed as post-transition</td>
+</tr>
+</tbody>
+</table>
+<p>The dry-run recording plan records 13 precise gaps (<code>docs/evidence/architecture/a4-recording-plan-2026-12-26.json</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Gap id</th>
+<th>Kind</th>
+<th>Blocks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>registry-tranches-reopen</code></td>
+<td>registry</td>
+<td><code>tranches.reopen</code> is not registered on main (PR #3780 / issue #3728); authorising tranche 0</td>
+</tr>
+<tr>
+<td><code>surface-authorise-planned-genesis</code></td>
+<td>engine surface</td>
+<td>after the U2 reset leaves tranche 0 <code>planned</code>, <code>reopen_tranche_tx</code> accepts only <code>closed</code>/<code>authorised</code> and <code>tranches.authorise</code> needs a <code>continue</code> review of tranche -1 — no governed action authorises a planned genesis tranche</td>
+</tr>
+<tr>
+<td><code>surface-archive-active-row</code></td>
+<td>engine surface</td>
+<td><code>projects.archive</code> accepts only <code>closed</code>; the 3 active untranched rows have no closure gate</td>
+</tr>
+<tr>
+<td><code>surface-wbs-dependency</code></td>
+<td>engine surface</td>
+<td>no governed action creates WBS-to-WBS <code>needs</code> edges (3,155 edges)</td>
+</tr>
+<tr>
+<td><code>surface-programme-definition-jobs</code></td>
+<td>engine surface</td>
+<td>no governed action records the 4 programme-definition jobs (<code>jobs.create</code> is an organisation catalogue position)</td>
+</tr>
+<tr>
+<td><code>prerequisite-charter-gate</code></td>
+<td>prerequisite</td>
+<td><code>projects.baseline</code> requires an approved <code>charter</code> gate per project</td>
+</tr>
+<tr>
+<td><code>prerequisite-work-package-card</code></td>
+<td>prerequisite</td>
+<td>the 294 WBS work packages carry no <code>card_id</code>; <code>projects.baseline</code> requires one per work_package</td>
+</tr>
+<tr>
+<td><code>prerequisite-approval-distinct</code></td>
+<td>prerequisite</td>
+<td>baseline gates and architecture contracts are approved only by a distinct approver</td>
+</tr>
+<tr>
+<td><code>prerequisite-tranche-change-ref</code></td>
+<td>prerequisite</td>
+<td><code>tranches.update baseline_ref</code> needs an approved change register item (<code>--change-ref</code>)</td>
+</tr>
+<tr>
+<td><code>prerequisite-owner-acceptance</code></td>
+<td>gate</td>
+<td>the owner has not accepted the re-baseline; <code>--apply</code> refuses with zero writes until <code>--decision-ref</code> is a published decision document</td>
+</tr>
+<tr>
+<td><code>benefit-project-unresolved-B1</code></td>
+<td>prerequisite</td>
+<td>B1 <code>project_id</code> chosen between T2 and T18</td>
+</tr>
+<tr>
+<td><code>benefit-profile-missing-B8</code></td>
+<td>prerequisite</td>
+<td>a live B8 profile from the owner/BCM (baseline/target/method and owner job ids)</td>
+</tr>
+<tr>
+<td><code>benefit-link-incomplete-B8-LIVE-GEMBA-01a21bf7</code></td>
+<td>prerequisite</td>
+<td>B8-LIVE-GEMBA link fields (capability_ref, operational_outcome, strategic_objective) are empty in the trace matrix</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-change-control-record--cr-a4-01">3. Change-control record — CR-A4-01</h2>
+<p><strong>Change request CR-A4-01</strong> (the wording the owner approves with the acceptance):</p>
+<blockquote>
+<p><strong>Title:</strong> Programme re-baseline accepted: record the A3 re-derived plan, sequence, architecture contracts, WBS skeleton and scope baselines. <strong>Rationale:</strong> the 2026-12-25 evidence audit found the programme record did not represent a proven baseline. A1 dispositioned every owner addition after the programme start, A2 verified the architecture truth and built the machine-checked trace matrix, A3 re-derived the plan, the typed topological tranche sequence and the WBS skeleton. This change requests the owner accept the re-baseline as the programme baseline and authorise its governed recording. <strong>Scope:</strong> record projects (tranche, ADM phase, output class, typed <code>needs</code> depends_on), tranches 0–13 re-baselined with rows 14–17 as superseded history, 80 architecture contract requests, the 80-project WBS skeleton, 80 scope baselines, benefit profile relabels and links, and authorise tranche 0 on the accepted baseline.</p>
+</blockquote>
+<p><strong>Baselines re-recorded</strong> (the record acts run through governed actions via <code>scripts/programme-rebaseline-record.py</code> and <code>scripts/programme-record.py</code>; the programme baselines are an <strong>external precondition</strong>, taken and approved by the owner/Board — the recorder reads the approved baseline id in preflight and <strong>never calls <code>programmes.baseline</code> or <code>programmes.baseline_approve</code></strong>):</p>
+<table>
+<thead>
+<tr>
+<th>Baseline / record</th>
+<th>Governed acts</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Programme <strong>management</strong>, <strong>governance</strong> and <strong>boundary</strong> baselines</td>
+<td>precondition, outside the recorder: <code>programmes.baseline</code> then <code>programmes.baseline_approve</code> (distinct approver)</td>
+<td>the owner/Board approves; a session never does; the recorder reads the approved baseline and cites it on <code>tranches.update</code></td>
+</tr>
+<tr>
+<td>Programme definition — benefits and links</td>
+<td><code>benefits.update</code> (relabel the live GEMBA profile <code>B8-LIVE-GEMBA</code>; B-LOOP single-project id), <code>benefits.unlink</code> (15 legacy prose links, 1 mis-filed B7 link, 1 old GEMBA output), <code>benefits.link</code> (14 schedule links where the trace fields are complete)</td>
+<td>programme-definition <code>jobs</code> stay seed-only (gap)</td>
+</tr>
+<tr>
+<td>Projects (80)</td>
+<td><code>projects.programme_meta</code> (<code>tranche</code>, <code>adm_phase</code>, <code>output_class</code>, <code>depends_on</code>), <code>project_dependencies.create</code> kind <code>needs</code> (203 typed edges)</td>
+<td>read-back per project</td>
+</tr>
+<tr>
+<td>Tranches 0–13 (re-baselined) + 14–17 (superseded history)</td>
+<td><code>tranches.update</code> 0–13 (name, entry/exit criteria, and <code>baseline_ref</code> once <code>--change-ref</code> and the approved programme baseline exist), <code>tranches.retire</code> 14–17 with the superseded reason</td>
+<td>recorded from <code>planned</code>; old reviews stay as history</td>
+</tr>
+<tr>
+<td>Architecture contracts (80)</td>
+<td><code>architecture.contracts_request</code> per traced project (kind by ADM phase, mandatory artefacts, compliance gate); Board decision + <code>architecture.contracts_approve</code> by a distinct approver</td>
+<td>requester never approves</td>
+</tr>
+<tr>
+<td>WBS skeleton (160 phases, 294 work packages, 80 deliverables) and 80 scope baselines</td>
+<td><code>projects.baseline</code> kind=<code>scope</code> with the project's WBS (requires its approved charter gate and a <code>card_id</code> per work_package)</td>
+<td>baseline gate approved by a distinct approver; WBS dependency edges are an engine gap</td>
+</tr>
+<tr>
+<td>Untranched rows (3)</td>
+<td><code>projects.archive</code> — blocked on the engine surface (only <code>closed</code> accepted)</td>
+<td>no doomed write; DEC-PROBES pending</td>
+</tr>
+<tr>
+<td>Tranche 0 authorisation</td>
+<td><code>tranches.reopen</code> <code>to_state=authorised</code> under an approved <code>tranche.reopen</code> gate naming tranche 0, <strong>only</strong> after the owner's acceptance is recorded</td>
+<td>blocked today by <code>registry-tranches-reopen</code> and <code>surface-authorise-planned-genesis</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-owner-acceptance-form--unsigned">4. Owner acceptance form — UNSIGNED</h2>
+<p>The owner signs a published <code>decision</code> document carrying this form (the session does not sign; the unsigned request text with the 27 decision rows is <code>docs/plans/architecture/a4-owner-decision-request-2026-12-26.md</code>):</p>
+<blockquote>
+<p><strong>Programme baseline acceptance — 2026-12-26 re-baseline.</strong> I accept the A1–A3 re-baseline (the owner-direction register, the A2 truth pass and trace matrix, and the A3 re-derived plan, 14-tranche topological sequence and WBS skeleton) as the conveyor buildout programme baseline under change control <strong>CR-A4-01</strong>. I confirm the dispositions of the owner-direction register and the 27 owner decisions listed in the owner decision request. I authorise the governed recording of the re-baseline and the authorisation of the re-baselined tranche 0 on that accepted baseline only. I understand that the management, governance and boundary programme baselines are taken and approved by a distinct approver, and that no engine gap is waived: a pending decision keeps its dependent projects and tranches blocked until I decide it.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Owner (name)</td>
+<td>______________________________</td>
+</tr>
+<tr>
+<td>Owner signature</td>
+<td>______________________________</td>
+</tr>
+<tr>
+<td>Date</td>
+<td>______________________________</td>
+</tr>
+<tr>
+<td>Decision document id</td>
+<td>to be created as a published <code>decision</code> document</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Status: unsigned.</strong> Acceptance is not recorded; the recorder refuses to write until a published active <code>decision</code> document is supplied as <code>--decision-ref</code>.</p>
+<h2 id="5-the-27-owner-decisions-blocking-a4">5. The 27 owner decisions blocking A4</h2>
+<p>All are <code>pending-owner</code> in the A3 plan; each row names what it blocks. Full wording and the answer table are in <code>docs/plans/architecture/a4-owner-decision-request-2026-12-26.md</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Blocks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OD-01</td>
+<td>GEMBA-WALK in tranche 0 — whether the Gemba Walk stays programme scope</td>
+</tr>
+<tr>
+<td>OD-14</td>
+<td>M2 stays paused until M3 opens; M2 is a prerequisite of M3, M4, M5A, M5B, M5C, M6, M7, M8, W1 (tranches 1, 2, 3, 6)</td>
+</tr>
+<tr>
+<td>OD-22</td>
+<td>M6 in tranche 3 — whether M6 stays paused until a measured case</td>
+</tr>
+<tr>
+<td>OD-27</td>
+<td>the five ARCH-* projects (ARCH-BIZ, ARCH-DATA, ARCH-MODEL, ARCH-PRELIM, ARCH-PRINCIPLES) placement in tranche 0</td>
+</tr>
+<tr>
+<td>OD-33</td>
+<td>T10 in tranche 4 — SAFe 6.0 conformance scope and project</td>
+</tr>
+<tr>
+<td>OD-34</td>
+<td>no programme project in the dependency graph — research capability mapping</td>
+</tr>
+<tr>
+<td>OD-35</td>
+<td>M8 in tranche 3 — Strategy contract fold or new requirement</td>
+</tr>
+<tr>
+<td>OD-36</td>
+<td>no programme project in the dependency graph — HR staffing contract capability</td>
+</tr>
+<tr>
+<td>OD-37</td>
+<td>no programme project in the dependency graph — conversation surface / principal presence</td>
+</tr>
+<tr>
+<td>OD-38</td>
+<td>no programme project in the dependency graph — prompt-parts loop placement</td>
+</tr>
+<tr>
+<td>OD-39</td>
+<td>no programme project in the dependency graph — marketing/GTM core placement</td>
+</tr>
+<tr>
+<td>OD-40</td>
+<td>no programme project in the dependency graph — architecture companion items register or retire</td>
+</tr>
+<tr>
+<td>OD-41</td>
+<td>no programme project in the dependency graph — conveyor replaces fr/n8n/kanban/w2v ruling</td>
+</tr>
+<tr>
+<td>OD-42</td>
+<td>no programme project in the dependency graph — MinIO retirement confirmation</td>
+</tr>
+<tr>
+<td>OD-43</td>
+<td>T11 in tranche 1 — tenant-only licences ruling and capability mapping</td>
+</tr>
+<tr>
+<td>OD-44</td>
+<td>A1 in tranche 4 — MCP grant surface ruling</td>
+</tr>
+<tr>
+<td>DEC-M3-DEFERRAL</td>
+<td>M3, M6, M7 in tranches 2, 3 — M3 deferral and C-11</td>
+</tr>
+<tr>
+<td>DEC-M7</td>
+<td>M7 in tranche 3</td>
+</tr>
+<tr>
+<td>DEC-W1</td>
+<td>W1 in tranche 6</td>
+</tr>
+<tr>
+<td>DEC-ASSET</td>
+<td>ASSET in tranche 6</td>
+</tr>
+<tr>
+<td>DEC-ORPHAN-WBS</td>
+<td>disposition of the 9 orphan WBS phases under project id <code>01a261bc-c5c6-7f96-a596-26dae0a56d1c</code> (A3 records cancel-pending-owner)</td>
+</tr>
+<tr>
+<td>DEC-PROBES</td>
+<td>A4 archive disposition of the 3 untranched snapshot rows (BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, OPENPLANNER-V2-DEMO-PACKAGE-ASSE, PROCESS-FLOW-PROBE-2026-12-24)</td>
+</tr>
+<tr>
+<td>ADR-0043-1</td>
+<td>delivery-lineage projection and work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 1)</td>
+</tr>
+<tr>
+<td>ADR-0043-2</td>
+<td>delivery-lineage projection and work-package/task mapping (ADR 0043 decision 2)</td>
+</tr>
+<tr>
+<td>ADR-0043-3</td>
+<td>delivery-lineage projection and work-package/task mapping (ADR 0043 decision 3)</td>
+</tr>
+<tr>
+<td>ADR-0043-4</td>
+<td>delivery-lineage projection and work-package/task mapping (ADR 0043 decision 4)</td>
+</tr>
+<tr>
+<td>ADR-0043-5</td>
+<td>delivery-lineage projection and work-package/task mapping (ADR 0043 decision 5)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-what-is-ready-and-what-is-blocked">6. What is ready and what is blocked</h2>
+<ul>
+<li><strong>Ready to apply after the owner signs:</strong> the dossier, the dry-run-verified recorder, the offline harness (A4REC.1–7), the owner decision request and the runbook (<code>docs/plans/procedures/programme-rebaseline-record.md</code>).</li>
+<li><strong>Blocked on the owner:</strong> the acceptance decision document (<code>--decision-ref</code>) and the 27 owner decisions; no record write happens first.</li>
+<li><strong>Blocked on merges:</strong> PR #3780 (issue #3728) for <code>tranches.reopen</code>. (A3, PR #3810, is on main; PR #3804 for ADR 0043's decisions landed with #3800 — its 5 decisions remain pending-owner.)</li>
+<li><strong>Blocked on the engine surface:</strong> planned-genesis tranche-0 authorisation, archiving an active untranched row, WBS dependency edges, programme-definition jobs; and per-project charter gates and 294 work_package cards before scope baselines.</li>
+</ul>
+<h2 id="7-evidence">7. Evidence</h2>
+<ul>
+<li><code>docs/evidence/architecture/a4-verification-2026-12-26.json</code> — machine-readable verification evidence (sources, commands, results, counts, benefit baselines, known findings, change control, unsigned acceptance, 27 owner decisions).</li>
+<li><code>docs/evidence/architecture/a4-recording-plan-2026-12-26.json</code> — the deterministic dry-run recording plan generated by <code>scripts/programme-rebaseline-record.py --dry-run</code> from the A3 plan at head <code>1d9fc83cd003</code>.</li>
+<li>Harness: <code>bash scripts/ci/tests/programme_rebaseline_record.sh all</code> (A4REC.1–A4REC.7).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/a4-acceptance-dossier.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Compliance review refactor report — S19 (01a28011-55c9-71a6-8c01-ad254058f119) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-preliminary/p-series-refactor/report-s19.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="compliance-review-refactor-report--s19-01a28011-55c9-71a6-8c01-ad254058f119">Compliance review refactor report — S19 (01a28011-55c9-71a6-8c01-ad254058f119)</h1>
+<p><strong>Status: prepared — live-pending. Held — owner approval required.</strong> This report is derived from the committed local record of the live compliance review (<code>docs/evidence/rework/S19/reissue-review-record.json</code>); no live database query was made, and the approved <code>architecture_compliance_review</code> row and its reviewed documents are immutable history and are not edited in place. A refactor records new versions/documents through the governed action path after owner approval. <strong>No waiver is granted</strong> (owner decision R-03, <code>docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md</code> §1a: no waiver; refactor from written reports that become GitHub issues).</p>
+<h2 id="review">Review</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project</td>
+<td><code>S19</code></td>
+</tr>
+<tr>
+<td>Project id</td>
+<td><code>01a1d039-0d31-77b6-80e2-1c7205d63f99</code></td>
+</tr>
+<tr>
+<td>Live compliance review id</td>
+<td><code>01a28011-55c9-71a6-8c01-ad254058f119</code></td>
+</tr>
+<tr>
+<td>Delivery contract id</td>
+<td><code>01a28011-24d4-76cd-a4cc-8065b0339435</code></td>
+</tr>
+<tr>
+<td>Recorded level</td>
+<td><code>compliant</code></td>
+</tr>
+<tr>
+<td>Review record source</td>
+<td><code>docs/evidence/rework/S19/reissue-review-record.json</code></td>
+</tr>
+<tr>
+<td>Review input source</td>
+<td><code>docs/evidence/rework/S19/reissue-review-record-input.json</code></td>
+</tr>
+<tr>
+<td>Report status</td>
+<td>prepared — live-pending; held — owner approval required</td>
+</tr>
+</tbody>
+</table>
+<h2 id="stale-citations">Stale citations</h2>
+<p>The review's own findings text carries no retired principle id; the reviewed record carries the retired citation(s): <code>SPEC_V2 §3 P1–P11</code>.</p>
+<ul>
+<li><code>docs/evidence/rework/batch/tranche-8/S19-bodies/S19/statement-of-architecture-work.md</code> — Committed rework-batch Statement of Architecture Work document for this project; its composed row list includes the live T0 Statement of Architecture Work row whose scope cites the retired SPEC §3 principle series P1–P11. Citation token: <code>SPEC_V2 §3 P1–P11</code>.</li>
+<li><code>docs/evidence/record-w4/replay.jsonl</code> (<code>artefact:S19:statement-of-architecture-work:6798f1469f02e20f</code>) — Live-record replay compose payload for this project's statement-of-architecture-work document; the decoded body contains the same retired citation. Citation token: <code>SPEC_V2 §3 P1–P11</code>.</li>
+</ul>
+<h2 id="replacement-mapping-3146-crosswalk">Replacement mapping (#3146 crosswalk)</h2>
+<p>Crosswalk source: <code>docs/architecture/principles/catalogue.v5.json</code> <code>crosswalk.spec_v2_s3</code> and <code>docs/SPEC_V2.md</code> §15.1 D100 (PF-1 v5, <code>AP-01…AP-33</code>, adopted 2026-12-19).</p>
+<table>
+<thead>
+<tr>
+<th>Retired id</th>
+<th>Replacement (AP-##)</th>
+<th>Entry short name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>P1</code></td>
+<td><code>AP-11</code></td>
+<td>One record per fact; one model, store, registry</td>
+</tr>
+<tr>
+<td><code>P2</code></td>
+<td><code>AP-01</code></td>
+<td>Decision ladder</td>
+</tr>
+<tr>
+<td><code>P3</code></td>
+<td><code>AP-02</code></td>
+<td>Card, action and evidence</td>
+</tr>
+<tr>
+<td><code>P4</code></td>
+<td><code>AP-03</code></td>
+<td>Independent approval (dual control)</td>
+</tr>
+<tr>
+<td><code>P5</code></td>
+<td><code>AP-04</code></td>
+<td>Measurement before adoption</td>
+</tr>
+<tr>
+<td><code>P6</code></td>
+<td><code>AP-05</code></td>
+<td>Meta-jobs are ordinary jobs</td>
+</tr>
+<tr>
+<td><code>P7</code></td>
+<td><code>AP-06</code></td>
+<td>Builds itself under its own gates</td>
+</tr>
+<tr>
+<td><code>P8</code></td>
+<td><code>AP-07</code></td>
+<td>Fail closed on missing configuration</td>
+</tr>
+<tr>
+<td><code>P9</code></td>
+<td><code>AP-08</code></td>
+<td>Model calls ledgered and budgeted</td>
+</tr>
+<tr>
+<td><code>P10</code></td>
+<td><code>AP-09</code></td>
+<td>No speculative aggregates</td>
+</tr>
+<tr>
+<td><code>P11</code></td>
+<td><code>AP-10</code></td>
+<td>Tenant configuration over code</td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-this-does-not-claim">What this does not claim</h2>
+<ul>
+<li>No live database row was read or changed; live DB verification of the review/record set is pending.</li>
+<li>No waiver is granted for the retired citations.</li>
+<li>No GitHub issue was opened; the prepared issue body is <code>docs/evidence/architecture-preliminary/prepared-issues/refactor-s19.md</code> and is held — owner approval required.</li>
+<li>The review's recorded level is unchanged; the list refactor is a new document/version, never an edit of approved history.</li>
+</ul>
+<h2 id="verify">Verify</h2>
+<p><code>bash scripts/ci/tests/p_series_refactor_reports.sh REF.1</code></p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-preliminary/p-series-refactor/report-s19.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

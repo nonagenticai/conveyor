@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Closure follow-up #18 — audit contradictions reconciled and docs checks evidenced · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/closure-followup-18.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="closure-follow-up-18--audit-contradictions-reconciled-and-docs-checks-evidenced">Closure follow-up #18 — audit contradictions reconciled and docs checks evidenced</h1>
+<p>Issue #3361 (closure follow-up of #18 — #18 was reopened 2026-12-22T10:23:16Z and is OPEN, with <code>stateReason: REOPENED</code>; its Definition of done rows are lines 89, 90 and 91 of the issue body, not the lines 86–88 cited by #3361, whose body belongs to the owner). This file records the row-by-row disposition of the 13 contradiction rows in <a href="2026-11-10-plan-audit.html"><code>docs/evidence/2026-11-10-plan-audit.md</code></a> § "Contradictions to reconcile", the stale-count and applied-migration checks on <a href="../plans/00-INDEX.html"><code>docs/plans/00-INDEX.md</code></a>, and the relative-link and whitespace checks.</p>
+<p>Verified 2026-12-22 at worktree head <code>3bc0a4164b119834d162f6614f25879282798b50</code> (on <code>lane/self-development</code>, based on <code>origin/main</code> <code>a3c41e2c1cc8982dae8f04174cf97742ca4cc728</code> plus this lane's local commits) and this unit's working-tree diff (the delivery PR lands on this tree). The audit file now carries a <code>Disposition (2026-12-22)</code> column; every row names a resolution doc, and any residual sentence in a file outside this unit's owned files is explicitly deferred with its reason and owner.</p>
+<h2 id="p1--row-by-row-disposition-cf-181-18-dod-line-89">P1 — row-by-row disposition (CF-18.1, #18 DoD line 89)</h2>
+<p>The 13 rows of <code>docs/evidence/2026-11-10-plan-audit.md</code> § "Contradictions to reconcile":</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Contradiction (short)</th>
+<th>Disposition</th>
+<th>Resolution doc / deferral</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>SPEC D8/§8/§9 and S14 replacement, old-engine rehearsals and decommission</td>
+<td>resolved in the S14 rewrite; residual SPEC D8/§9/R9 wording deferred</td>
+<td><code>docs/plans/slices/S14-cutover.md</code> §1/§3/§4/§5 (rewritten 2026-11-29, #29) and <code>docs/SPEC.md</code> D16/§8 S14 carry independent deployment and coexistence; residual <code>docs/SPEC.md</code> D8/§9/R9 old-cutover wording — deferred: reason: <code>docs/SPEC.md</code> is outside this unit's owned files; owner: programme architect (George)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>S13 couples native runtime completion to reauthoring/retiring old flows</td>
+<td>resolved</td>
+<td><code>docs/plans/slices/S13-n8n-engine.md</code> §5.9/§7 Scope correction (old-flow retirement is not a launch gate; the n8n fixtures stay as the engine's regression test) and <code>docs/SPEC.md</code> §8 S13</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Signed old inventory/S15 ownership become a mandatory ledger migration</td>
+<td>resolved</td>
+<td><code>docs/plans/slices/S15-capability-knowledge-memory.md</code> §7 gate (no ledger/import step) and <code>docs/plans/slices/S14-cutover.md</code> §3 OUT (the old card ledger excluded); <code>docs/SPEC.md</code> §4 (never imports it and never gates on the old system stopping)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>S14 HMAC/gateway settings and <code>mcp_server</code> approval wording contradict D19</td>
+<td>resolved</td>
+<td><code>docs/plans/slices/S14-cutover.md</code> §5 agent seam (D19: direct <code>/mcp</code> + tenant licence; old <code>mcp_server</code> untouched) and <code>docs/SPEC.md</code> D19</td>
+</tr>
+<tr>
+<td>5</td>
+<td>D27 means both compiled prompts and multi-tenant identity</td>
+<td>resolved</td>
+<td><code>docs/SPEC.md</code> D27 (compiled prompts) and D32 (one identity, many tenants; split 2026-11-12, distinct from D27)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>SPEC startup migrations contradict explicit code/compose <code>migrate</code></td>
+<td>resolved</td>
+<td><code>docs/SPEC.md</code> §5.3 (migrations run before rollout as the separate <code>migrate</code> subcommand with <code>DATABASE_MIGRATE_URL</code>; <code>serve</code> never migrates implicitly)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Blanket version checks contradict guarded status/quorum transition exemptions</td>
+<td>resolved</td>
+<td><code>docs/plans/01-CONTRACT.md</code> §3 (state transitions are status-guarded, not version-guarded), <code>docs/SPEC.md</code> §2 and <code>docs/plans/02-DATA-ARCHITECTURE.md</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Old one-membership prose contradicts active-tenant selection</td>
+<td>resolved</td>
+<td><code>docs/SPEC.md</code> D32/§5.4 (one identity, many tenants; <code>X-Active-Tenant</code>) and <code>docs/plans/00-INDEX.md</code> (several without <code>X-Active-Tenant</code> is 400)</td>
+</tr>
+<tr>
+<td>9</td>
+<td>D23 completeness contradicts optional/best-effort capture; prompt identities differ</td>
+<td>resolved</td>
+<td><code>docs/SPEC.md</code> D23 amended 2026-11-12 (capture failure is logged and continues; the ledger never claims a row it did not write; <code>prompt_ref</code> + version + rendered-prompt SHA-256)</td>
+</tr>
+<tr>
+<td>10</td>
+<td>D25 ledger-derived cost contradicts hillclimb prose/code</td>
+<td>resolved</td>
+<td><code>docs/SPEC.md</code> D25 and §6 (cost derived from <code>inference_call</code> at read time, never stored; spend is derived from the same ledger model, W12) and <code>docs/plans/slices/S20-eval-hillclimb.md</code> (spend is <code>sum</code> over the <code>inference_call</code> ledger via <code>ledger_spend_tx</code>; never a result-row column)</td>
+</tr>
+<tr>
+<td>11</td>
+<td>S20 evidence says retire special <code>AGENT_TOOLS</code>; invocation still uses it</td>
+<td>resolved</td>
+<td><code>docs/SPEC.md</code> D25 (one machine-channel grant set; <code>AGENT_TOOLS</code> allowlist, renamed — not retired) and <code>docs/plans/00-INDEX.md</code> S20 row (grant set stays one contract, no retirement; role matrix is its S06d floor)</td>
+</tr>
+<tr>
+<td>12</td>
+<td>R12 says no grading node chosen; index records the grading node</td>
+<td>resolved; residual DATA-ARCH sentence deferred</td>
+<td><code>docs/SPEC.md</code> R12 (grading node recorded, never silently repointed), <code>docs/plans/00-INDEX.md</code> Decision register grading-node row (<code>SANDBOX_NODE_SELECTOR=conveyor.ai/grading=compute-1</code> live run; the grading-node relay deployment) and <code>docs/evidence/S17-CORE.md</code>; residual <code>docs/plans/02-DATA-ARCHITECTURE.md</code> §8 sentence — deferred: reason: outside owned files; owner: programme architect</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Frontmatter/counts/early remaining paragraphs/UI hints lag later build records</td>
+<td>resolved</td>
+<td><code>docs/plans/00-INDEX.md</code> (Current disposition column; stale counts and early remaining notes corrected; counts are inventory, not backlog; applied migrations preserved)</td>
+</tr>
+</tbody>
+</table>
+<p>Deferred residuals are named above with their reason and owner. Historical evidence files (<code>docs/evidence/S20.md</code>, whose line 151 records the historical <code>AGENT_TOOLS</code> retirement note) are preserved, not rewritten; the reconciled contract is <code>docs/SPEC.md</code> D25 and <code>docs/plans/00-INDEX.md</code>.</p>
+<h2 id="p2--no-stale-count-presented-as-current-applied-migrations-preserved-cf-182-18-dod-line-90">P2 — no stale count presented as current; applied migrations preserved (CF-18.2, #18 DoD line 90)</h2>
+<p><code>docs/plans/00-INDEX.md</code> reconciled:</p>
+<ul>
+<li>Every slice row in the § Slices table (26 rows: <code>S00</code>–<code>S21</code> including <code>S06a</code>–<code>S06d</code>) carries a <code>Current disposition (2026-12-22)</code> cell naming an issue (<code>#N</code>) or a closed/archived-with-evidence state. S04 is <code>active</code> at <code>#3, #812</code> per <code>seed/programme.json</code>; the controlled slices are closed with the issues or evidence docs named in each row.</li>
+<li>Stale counts and early remaining claims corrected to current disposition/evidence:
+<ul>
+<li>"Do not read all nineteen plans." → "Do not read every plan."</li>
+<li>"19 slice plans" snapshot marked historical (<code>2026-11-07</code>).</li>
+<li>Contract-delta register totals labelled <strong>Inventory snapshot 2026-11-09</strong> (inventory, not current status or backlog).</li>
+<li>Migration-sequence section notes <strong>284 tracked <code>.sql</code> files</strong> through <code>0289_produce_qc_result.sql</code> at this delivery head (<code>origin/main</code> <code>b9b96f9849</code>) (247 at <code>origin/main</code> <code>1daf5094e8</code>; the later block includes <code>0277_tenant_removal.sql</code> from #3471/P5 and the architecture buildout migrations through <code>0289_produce_qc_result.sql</code>); applied migrations are never deleted or rewritten (CONTRACT §2).</li>
+<li>Early remaining/progress notes for S12, S14, S17 and S20 superseded with the later build records and evidence (<code>docs/evidence/S17-CORE.md</code> §P4 and §Final live receipts for S17).</li>
+</ul></li>
+<li>Applied migrations preserved: the diff deletes and renames no migration file; all 284 <code>.sql</code> files tracked at <code>origin/main</code> and all 284 tracked at the delivery head remain present.</li>
+</ul>
+<p>Result: <strong>CF-18.2 migration preservation: PASS</strong> (0 deleted, 0 renamed; 284/284 base <code>.sql</code> files present at <code>origin/main</code> <code>b9b96f9849</code>, 284/284 at the delivery head — <code>0277_tenant_removal.sql</code> and <code>0289_produce_qc_result.sql</code> present). <strong>CF-18.2 slice rows and stale counts: PASS</strong> (26/26 slice rows name an issue or a closed-with-evidence state; stale-claim guards clean).</p>
+<h2 id="p3--relative-links-resolve-and-git-diff---check-clean-cf-183-18-dod-line-91">P3 — relative links resolve and <code>git diff --check</code> clean (CF-18.3, #18 DoD line 91)</h2>
+<p>Reconciled docs checked: <code>docs/evidence/2026-11-10-plan-audit.md</code>, <code>docs/plans/00-INDEX.md</code>, <code>docs/evidence/closure-followup-18.md</code> (and <code>docs/evidence/S17-CORE.md</code>).</p>
+<ul>
+<li>Relative links: all resolve, 0 broken — <strong>CF-18.3 relative links: PASS</strong>.</li>
+<li><code>git diff --check</code>: exit 0 — <strong>CF-18.3 git diff --check: PASS</strong>.</li>
+</ul>
+<h2 id="verification-commands-run-2026-12-22">Verification commands (run 2026-12-22)</h2>
+<table>
+<thead>
+<tr>
+<th>scenario</th>
+<th>command</th>
+<th>result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CF-18.1</td>
+<td><code>bash scripts/ci/tests/closure_followup_18.sh CF-18.1</code></td>
+<td>exit 0</td>
+</tr>
+<tr>
+<td>CF-18.2</td>
+<td><code>bash scripts/ci/tests/closure_followup_18.sh CF-18.2</code></td>
+<td>exit 0</td>
+</tr>
+<tr>
+<td>CF-18.3</td>
+<td><code>bash scripts/ci/tests/closure_followup_18.sh CF-18.3</code></td>
+<td>exit 0</td>
+</tr>
+</tbody>
+</table>
+<p>Re-verified 2026-12-23 at local commit <code>396563e065</code> on <code>origin/main</code> <code>f118b11c87</code>: the migration count was reconciled from 244/<code>0268_dev_gate_set.sql</code> to 245/<code>0269_tool_timeout_bound_1500.sql</code>; after #3534 merged <code>0270_tool_row_timeout_backfill.sql</code> on <code>origin/main</code> <code>bcfe2ef69e</code> the count was reconciled to 246/<code>0270_tool_row_timeout_backfill.sql</code>, and after #3541 merged <code>0271_tool_row_timeout_backfill_rls.sql</code> on <code>origin/main</code> <code>9ec6b13df0</code> it was reconciled to 247/<code>0271_tool_row_timeout_backfill_rls.sql</code>; after the #3449 and #3471 merges landed it was reconciled to 284/<code>0289_produce_qc_result.sql</code>; <code>bash scripts/ci/tests/closure_followup_18.sh</code> exits 0 with 284/284 base <code>.sql</code> files and 284/284 at the delivery head preserved.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/closure-followup-18.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

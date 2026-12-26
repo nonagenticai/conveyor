@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Tranche 5 — the exit and the review that authorises tranche 6 (#958) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/tranche-5.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="tranche-5--the-exit-and-the-review-that-authorises-tranche-6-958">Tranche 5 — the exit and the review that authorises tranche 6 (#958)</h1>
+<p>Recorded live on 2026-11-29. The lane is <code>issue/958-tranche-5</code>; the write transport was the lane's own binary at <code>9a9e9eccd</code> over the ssh tunnel to the primary (the branch honours <code>delegation_ref</code>; governance rows are written through it), and every read below is the product's own projection of the live rows (<code>scripts/snapshot-live.sh</code>, snapshot <code>9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2</code>, live schema <code>114</code>). The deployed binary at the time of the execution was <code>CONVEYOR_GIT_SHA 1fa381e343fc…</code> (image <code>sha256:a4ab2e93…</code>); no deployed action was needed — every document on this lane is row-backed, so compose and publish are database writes.</p>
+<h2 id="the-record-after-the-run">The record, after the run</h2>
+<table>
+<thead>
+<tr>
+<th>Tranche</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5</td>
+<td><strong>closed</strong> (v4)</td>
+<td><code>review_at 2026-11-29T17:29:37Z</code>; authorised by the tranche-4 review <code>01a2241f-e3dd-7079-b4c6-40cbed252f8b</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>authorised</strong> (v2)</td>
+<td><code>authorisation_review_id 01a2285b-00fa-78f9-890a-168e7d74ff24</code></td>
+</tr>
+</tbody>
+</table>
+<p>The review gate: approval <code>01a2285a-df5f-76cf-8fd4-50be00568f50</code> (<code>tranches.review</code>, approve; requester <code>01a1e607…</code> ≠ approver <code>01a1e8a7…</code>), decided as a <strong>rule</strong> decision under the standing delegation <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code> — recorded, never claimed as a human. The review row is <code>01a2285b-00fa-78f9-890a-168e7d74ff24</code> (<code>continue</code>, reviewed_by <code>01a1e8a7…</code>, the delegation in its evidence). The published review document is <code>01a2285b-0d6d-739d-8645-72236d0d73fb</code> (<code>tranche-review</code>, project P0, unit <code>tranche-5</code>, published <code>2026-11-29T17:29:49Z</code>, version 1).</p>
+<h2 id="the-five-members">The five members</h2>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Live state</th>
+<th>Receipt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S06</td>
+<td>active (v9)</td>
+<td>green — 16 checks</td>
+</tr>
+<tr>
+<td>S08</td>
+<td>closed (v10)</td>
+<td>green — 18 checks</td>
+</tr>
+<tr>
+<td>S17</td>
+<td>active (v10)</td>
+<td>green — 16 checks</td>
+</tr>
+<tr>
+<td>T17</td>
+<td>active (v13)</td>
+<td>green — 16 checks</td>
+</tr>
+<tr>
+<td>T7</td>
+<td>closed (v12)</td>
+<td>green — 18 checks</td>
+</tr>
+</tbody>
+</table>
+<p>S06 stays active by its own instrument; S08 and T7 close; S17 and T17 are <strong>reopened</strong> from a closed-without-closure-review residue to their declared keep-active state (their packs say <code>closes: false</code>), which is the repair their <code>closed_without_closure_review</code> cards named. Every receipt is rendered at <code>9a9e9eccd</code> from <code>/tmp/tr58/live-post/data</code>, and <code>check-tranche-exit.py --tranche 5</code> exits 0: <em>tranche 5 exit criteria hold: every member is green and fresh</em>.</p>
+<h2 id="the-factory-run">The factory run</h2>
+<p><code>rework-batch.py --tranche 5 --snapshot /tmp/tr58/live-pre/data --content-dir docs/evidence/rework --journal docs/evidence/rework/batch/tranche-5-live.jsonl --publish</code> — <strong>520 acts</strong> (S06 108, S08 114, S17 87, T17 89, T7 122), journal <code>docs/evidence/rework/batch/tranche-5-live.jsonl</code>, summary <code>{"blocked": 0, "green": 5, "red": 0}</code>. The two designed intermediate refusals are recorded, not hidden: S08's <code>projects.close</code> named <code>project-registers</code>, <code>project-wbs</code> and <code>statement-of-architecture-work</code> and T7's named the first two; the publisher composed them from the rows and the second pass closed both.</p>
+<p>Eighteen board cards were cleared, including both CODE findings — <code>v1-p102-2:T7</code> and <code>v1-p57-1:T17</code> — every <code>std-togaf-architecture-artifact-*</code> card, the two <code>closed_without_closure_review</code> cards, and the tranche-level <code>contract_missing</code>, <code>wbs_absent</code>, <code>closure_outputs_undeclared</code> and <code>unpublished_declared_output</code> cards.</p>
+<p>The publisher refused two <strong>optional</strong> (<code>mandatory: false</code>) categories on each member — <code>statement-of-intent</code> (no contract row) and <code>waiver</code> (no waiver row), both <code>EMPTY_POINTER</code>, twice for S08 and T7 because their closes re-ran the publisher — and no waiver was invented. No refusal is a tranche-5 package, and none is mandatory.</p>
+<p>The #846 staging artefacts are archived, not lost: <code>batch/tranche-5/S06.log</code> and <code>S06-bodies/</code> were renamed to <code>S06-526.log</code> / <code>S06-bodies-526/</code> (the archived log's sha256 is byte-identical to the file at <code>origin/main</code>, <code>14f34272…</code>), and the live run then wrote its own <code>S06.log</code> and <code>S06-bodies/</code>.</p>
+<h2 id="the-audit">The audit</h2>
+<p>The live rework register (<code>scripts/rework_register.py</code> on the post snapshot) is <strong>0 packages for the five members</strong> (from 52), programme-wide <strong>309 → 244 open</strong>. The zero is the <strong>publish-shaped derivation</strong>: <code>rework_register.py</code> runs the audit's own fixpoint (audit → <code>generate-standards.py</code> → audit), and the same fixpoint run by hand on the live snapshot gives the same 244 / 0. A bare <code>audit-programme-conformance.py</code> given the committed <code>docs/evidence/standards-findings.json</code> reports 363 / <strong>54</strong> on that snapshot, because that file was generated at 13:30Z, before the live documents existed; <code>publish-data.sh</code> pass 1 re-pins it (and <code>docs/evidence/rework-register.json</code>, likewise still the 13:30Z copy), and the tranche publish is a separate lane — the same limitation the tranche-4 receipt records. The zero is reproducible from the fixpoint, never from the stale committed ledger. The two CODE findings carry their receipts:</p>
+<ul>
+<li><code>v1-p57-1</code> (T17) — <code>resolved_by</code> commit <code>2abde2108</code>, <code>crates/actions/tests/sop_ingestion.rs</code> 23 passed: the intake is one run of the <strong>published</strong> <code>procedure.author</code> process.</li>
+<li><code>v1-p102-2</code> (T7) — <code>resolved_by</code> commit <code>646a9b54f</code>, <code>crates/actions/tests/ops_toolkit.rs</code> 9 passed at the full-suite gate <code>ded8e1dda</code>: the cluster verbs are the internal ops toolkit, <code>tools.call</code> injects the binding's namespace before validation, one <code>tool_call</code> row per call, an out-of-binding namespace is refused 403 with no row, and the direct <code>ops.pods</code> path answers 403 <code>internal_action</code> to a non-internal caller.</li>
+</ul>
+<h2 id="what-the-execution-fixed-all-committed-on-the-lane">What the execution fixed (all committed on the lane)</h2>
+<ul>
+<li>the tranche-5 refinement cadence carried <strong>no</strong> WSJF inputs; it is seeded with the five members' four integers (live version 2 → 3) or the factory refuses every member;</li>
+<li>the review's evidence helper filtered risk evidence to the tranche's members, and the five own no <code>risk</code> row (S08 one issue, T7 one change) — the class is the <strong>programme's</strong> risk register, which is the store's own resolution rule; the helper now cites the 77 live risks and reports the members' own rows under <code>detail.risk.member_register</code>;</li>
+<li>the SoAW composer rendered the programme-wide contract list into five headings (475,667 bytes against the 262,144 compose cap); the rendered rows are bounded to the template's <code>item_limit</code> while validation keeps the full rows;</li>
+<li>the design pack's manifest re-pins <code>actions.json</code> after the new tool binding moved it.</li>
+</ul>
+<h2 id="reproduce">Reproduce</h2>
+<pre><code>python3 scripts/check-tranche-exit.py --tranche 5 --snapshot /tmp/tr58/live-post/data \
+  --evidence-dir docs/evidence/rework
+python3 scripts/rework_register.py --snapshot /tmp/tr58/live-post/data --out /tmp/register.json
+# the same fixpoint by hand (audit -&gt; generate-standards -&gt; audit), the publish&#39;s own order:
+python3 scripts/audit-programme-conformance.py --snapshot /tmp/tr58/live-post/data --out /tmp/fix --report
+python3 scripts/generate-standards.py --snapshot /tmp/tr58/live-post/data --outputs-dir /tmp/tr58/live-post/docs \
+  --gaps /tmp/fix/conformance-gap-register.json --findings-out /tmp/fix/standards-findings.json
+python3 scripts/audit-programme-conformance.py --snapshot /tmp/tr58/live-post/data \
+  --findings docs/evidence/v1-conformance-findings.json --findings /tmp/fix/standards-findings.json \
+  --deep-review docs/evidence/record-w3/deep-review-findings.json \
+  --deep-review docs/evidence/record-w4/deep-review-findings.json \
+  --deep-review docs/evidence/record-w5/deep-review-findings.json \
+  --rework-out /tmp/fix/rework.json --out /tmp/fix --report
+python3 scripts/verify-project.py --project &lt;KEY&gt; --snapshot /tmp/tr58/live-post/data   # each of the five
+python3 scripts/audit-programme-conformance.py --snapshot /tmp/tr58/live-post/data \
+  --findings docs/evidence/v1-conformance-findings.json --findings docs/evidence/standards-findings.json \
+  --deep-review docs/evidence/record-w3/deep-review-findings.json \
+  --deep-review docs/evidence/record-w4/deep-review-findings.json \
+  --deep-review docs/evidence/record-w5/deep-review-findings.json \
+  --rework-check v1-p102-2:T7 --out /tmp/audit</code></pre>
+<p>Raw acts: <code>docs/evidence/tranche-review/tranche-5/</code> (the update, the compose and publish, the approval request and decision, the review) with their inputs.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/tranche-5.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

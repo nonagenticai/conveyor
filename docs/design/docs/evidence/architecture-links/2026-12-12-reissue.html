@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>conveyor#2340 — the principles catalogue re-issued project-scoped · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-links/2026-12-12-reissue.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="conveyor2340--the-principles-catalogue-re-issued-project-scoped">conveyor#2340 — the principles catalogue re-issued project-scoped</h1>
+<p>Owner decision 2026-12-12: the <strong>Board-approved project-scoped re-issue</strong>. This receipt records the four live actions, the reviewed edge, and the two measurements. Machine-readable half: <code>2026-12-12-reissue.measure.json</code>.</p>
+<h2 id="the-defect">The defect</h2>
+<p>The only open <code>std-togaf-architecture-artifact-instance-*</code> package in the live record was <code>std-togaf-architecture-artifact-instance-01a2618d-3b2b-7f17-a5e9-71499e5278db:PLATFORM</code>. The subject — "Conveyor architecture principles — PF-1", v3, approved — had <code>project_id: null</code>; the store refuses a link when either end has no project (<code>crates/store/src/architecture.rs:1693-1760</code>), no action assigns a project, and superseded rows are not register subjects (<code>scripts/generate-standards.py:616-620</code>). No allowed link kind named the only same-family relation (supersession), and a fresh verifier refused a derivation between the two versions.</p>
+<h2 id="the-re-issue-live-action-receipts">The re-issue (live action receipts)</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Input</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>architecture.artifacts_create</code></td>
+<td>v3's type, document, phase, plateau, title, stakeholders, scope and its ten entries, <code>project_id = 01a1d039-0d39-79ce-84b6-1173b94bc67f</code></td>
+<td>v4 <code>01a26a20-e88e-71d6-87b4-8aaacace8015</code>, version 1, ten entries</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>architecture.artifacts_approve</code></td>
+<td><code>{"id": "01a26a20-…"}</code> with <code>If-Match: 1</code></td>
+<td><code>status: approved</code>, reviewer <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> (the same identity as v3's approval)</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>architecture.artifacts_retire</code></td>
+<td><code>{"id": "01a2618d-…", "replaced_by_id": "01a26a20-…", "reason": "Re-issued project-scoped as v4 under owner direction 2026-12-12 (#2340); the null-project row can carry no same-project link."}</code> with <code>If-Match: 3</code></td>
+<td>v3 <code>status: superseded</code>, <code>superseded_by_id: 01a26a20-…</code>, row version 4</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>architecture.artifacts_link</code></td>
+<td><code>{"from_artifact_id": "01a26a20-…", "to_artifact_id": "01a227ab-d5d0-7615-8aa4-7cd30e0a57f6", "kind": "derivation"}</code></td>
+<td>link <code>01a26a21-3a88-7a45-89e4-0b7dfd07df43</code>, version 1</td>
+</tr>
+</tbody>
+</table>
+<p>The edge was reviewed <strong>before</strong> the write (no unlink exists). A fresh verifier returned TRUE: the v4 carries P1–P10 verbatim, and the Architecture Requirement Catalog's entries derive from them — AR1 from P6 (with P4/P5), AR2 from P2 via P1's registry, AR3 from P1+P2, AR4 from P7/P8. Direction: source = the principles (v4), target = the requirements catalog.</p>
+<h2 id="measurements">Measurements</h2>
+<table>
+<thead>
+<tr>
+<th>Half</th>
+<th>Source</th>
+<th>Open <code>std-togaf-architecture-artifact-instance-*</code> packages</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Before</td>
+<td>fresh live snapshot, <code>generated_at</code> 2026-12-12T06:48:40Z</td>
+<td>1 — <code>std-togaf-architecture-artifact-instance-01a2618d-3b2b-7f17-a5e9-71499e5278db:PLATFORM</code></td>
+</tr>
+<tr>
+<td>After</td>
+<td>fresh live snapshot, manifest <code>bc2d35dd…</code>, same record instant</td>
+<td><strong>0</strong></td>
+</tr>
+</tbody>
+</table>
+<p>PLATFORM's artefact-standard check still reports <code>std-msp-blueprint-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM</code> — an MSP-blueprint package, a different class and out of this unit's scope. That residual is recorded, not hidden.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-links/2026-12-12-reissue.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

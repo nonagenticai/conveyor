@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M2 — design validation · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M2/design-validation.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m2--design-validation">M2 — design validation</h1>
+<h2 id="1-rule">1. Rule</h2>
+<p>The builder never validates its own design. A fresh agent that did not write the pack runs the checks below and records its verdict here; the owner's D6 implementation decision follows the verdict, and no session writes that decision.</p>
+<h2 id="2-the-validation-matrix">2. The validation matrix</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Claim to verify</th>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>V1</td>
+<td>every M1 row has exactly one family owner and one destination</td>
+<td><code>python3 -I scripts/ci/check-m2-coverage.py</code> (183 rows)</td>
+<td>PASS — exit 0; 183 rows (17+140+5+21); families 108/35/7/7</td>
+</tr>
+<tr>
+<td>V2</td>
+<td>the capability map's counts match the M1 source</td>
+<td>the script's printed counts against <code>M1/procedure-inventory.md</code> §5</td>
+<td>PASS — the script's counts equal <code>capability-map.md</code> §2 and M1 §5</td>
+</tr>
+<tr>
+<td>V3</td>
+<td>the architecture contract names the flows, aggregates, actions, modules, integrations, tools, licence gates and the budget</td>
+<td>read <code>architecture-design.md</code> §2–§5 against <code>M0/briefs/M2-target-architecture.md</code> M2.1</td>
+<td>PASS (live) — <code>delivery_contract</code> <code>01a26100-44bd-70f7-bd43-3d1701600ed8</code> v2, status <code>live</code>, read back with <code>architecture.contracts_get</code>; Board decision <code>01a26100-5124-79b6-92ca-b57568c73da5</code> on <code>conveyor-architecture-board</code> under the standing delegation <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code>, recorded as a <code>rule</code> decision; approved by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> (conveyor-approver, distinct from the requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>); the body names the five flows, the nine aggregates, the action families and 13 gap units, the eight modules, the four integrations, the tools, the licence gates, the D9 budget (<code>enforce_run_budget</code>) and the run-lifecycle mapping</td>
+</tr>
+<tr>
+<td>V4</td>
+<td>the artefacts are typed and the model lifecycle is named</td>
+<td><code>python3 -I scripts/ci/check-modelling-skills.py --plan docs/plans/merqi/M2/architecture-design.md --require-model</code></td>
+<td>PASS — <code>plan docs/plans/merqi/M2/architecture-design.md: ok</code>; live artefacts: matrix <code>01a260fa-6e53-704a-96ce-2d3ef382b150</code> (183 entries), orchestration diagram <code>01a260fd-7e99-7e6a-972b-7f098c56d620</code> with document <code>01a260fd-582d-7168-bad5-525aaef11cfe</code>, client-surface diagram <code>01a260ff-f65e-77ad-a04d-a9a341eeb1d9</code> with document <code>01a260ff-cf3b-7450-ab0e-2c6e1953c2d0</code>; both models validated (<code>conveyor-archimate-3.2-v1</code>, status <code>ok</code>) and published; each render's <code>graph_hash</code> equals its published revision's <code>content_hash</code></td>
+</tr>
+<tr>
+<td>V5</td>
+<td>every capability screen names an existing destination</td>
+<td>read <code>client-surface-map.md</code> §2 against <code>apps/web/src/screens/</code>; no new walk room (D5)</td>
+<td>PASS — every named screen file and route exists (<code>apps/web/src/app.rs</code>, <code>screens/*</code>); no new walk room</td>
+</tr>
+<tr>
+<td>V6</td>
+<td>the input-only posture holds</td>
+<td>read <code>dependency-decisions.md</code> against D4; no runtime dependency on sales/marketing/growth/Twenty</td>
+<td>PASS — the input-only posture holds; no such runtime dependency</td>
+</tr>
+<tr>
+<td>V7</td>
+<td>orchestration maps onto existing primitives with no second scheduler</td>
+<td>read <code>orchestration-design.md</code> §2; every w2v lifecycle operation is a primitive or a named gap unit</td>
+<td>PASS — 10/10 lifecycle operations mapped; the named primitives (`runs.cancel</td>
+</tr>
+<tr>
+<td>V8</td>
+<td>the BYO model is the owner's decision</td>
+<td>read <code>orchestration-design.md</code> §5 and <code>procedure-conversion-design.md</code>; every GPU service always registered, owner URLs, vlm/ocr, video dialect, live video NOT-RUN</td>
+<td>PASS — the 2026-12-10 owner decision is cited; every GPU service BYO; vlm/ocr gap owned by #2106; video dialect recorded; live video NOT-RUN</td>
+</tr>
+<tr>
+<td>V9</td>
+<td>no private reference, credential or invented count enters the pack</td>
+<td><code>scripts/ci/no-private-refs.sh</code>-equivalent read of the pack; every count traced to a command</td>
+<td>PASS — <code>no-private-refs.sh</code> exit 0 (18,902 files, 45 allowlisted); counts trace to the script, M1, the action dump and the blueprints</td>
+</tr>
+<tr>
+<td>V10</td>
+<td>the programme registration is correct</td>
+<td><code>cargo-guard.py nextest run -p conveyor-store --test seed_programme --test seed_runnability</code>; <code>node docs/design/scripts/check-coverage.cjs</code>; <code>build-docs.py --check</code></td>
+<td>PASS — the seed run is green (57 created / 56 projects); the M2 row is A/definition, tranche 14, issue #2104. The design-pack half was subsequently measured with a fully fetched pack (<code>build-design-pack.sh</code> EXIT=0, <code>design-pack-live</code> 0ea8539979) and the refreshed registry (<code>issues.json</code> 1053 issues): <code>check-coverage.cjs</code> exit 0 (56 projects, 49 invoked actions resolve), <code>build-docs.py --check</code> exit 0 (1252 sources, 0 failures), <code>check-output-standard.py</code> exit 0, <code>check-m2-coverage.py</code> exit 0. Re-measured at the merged head <code>494718c381</code> (origin/main@<code>30022075ce</code>): <code>no-private-refs.sh</code> exit 0 (19,036 tracked files, 45 allowlisted); <code>build-docs.py --check</code> exit 0 (1,256 sources, 0 failures); <code>check-coverage.cjs</code> exit 0 (56 projects, 49 invoked actions resolve); <code>check-output-standard.py</code> exit 0 (12 classes, 86 categories). The PR's design-pack CI remains the final gate</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-the-verdict">3. The verdict</h2>
+<p><strong>PASS (YES)</strong> — a fresh <code>validator-deep</code> run (2026-12-10, read-only, independent of the pack's author) found all executable gates green: the coverage partition, the modelling check, the issue contract and DoR, the live contract and its distinct approver, the three typed artefacts with their published renders and realization links, the client-surface map, the input-only posture, the lifecycle mapping, the BYO model and the privacy scan. <strong>CANNOT ASSESS</strong>: V10's design-pack CI half (no PR yet) and the published revision's raw <code>content_hash</code> row (inferred from the validation hash and the publish ordering). The design-pack half of V10 was subsequently measured green with the fetched pack and the refreshed registry (see the V10 row); the PR's design-pack CI remains the final gate.</p>
+<p>The owner's D6 implementation decision follows this verdict and remains the owner's; no session writes it.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M2/design-validation.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>08 — W2V gap register: the ten gaps and the six unowned units · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/08-W2V-GAP-REGISTER.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="08--w2v-gap-register-the-ten-gaps-and-the-six-unowned-units">08 — W2V gap register: the ten gaps and the six unowned units</h1>
+<p>This plan extends <code>05-W2V-ABSORPTION.md</code>; it does not replace it. Plan 05 holds the disposition of the legacy components and the production layer. This document holds the <strong>measured</strong> difference between the legacy media product's feature surface and what conveyor carries across main and the active lanes, and it specifies the six features that have no owner.</p>
+<p><strong>Purpose.</strong> Give every remaining legacy media feature exactly one disposition — owned by an issue, unowned unit <code>U#</code>, or deployment configuration — so no session re-derives the gap set inside a branch. The <code>U#</code> sections seed the issue drafts under <code>docs/plans/w2v-gap/issues/</code>.</p>
+<p><strong>Authority.</strong> Owner direction 2026-12-07: find every w2v feature still missing and specify the units. Measured 2026-12-07 against the legacy frontend and orchestrator surfaces, from conveyor <code>main@29229dce</code>, <code>issue/1725@b4243559</code>, <code>issue/1804@494338f2</code>, <code>lane/studio-tools@62dd11e2</code>, <code>issue/1749@13df7f74</code> and <code>issue/1802@9310cdb0</code>.</p>
+<h2 id="1-measured-coverage">1. Measured coverage</h2>
+<p>Condensed from the gap input. "State" is measured on the ref named; a row is not evidence of a merged <code>main</code> state unless it says <code>main</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>State</th>
+<th>Ref</th>
+<th>Measured evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Runs lifecycle: cancel/resume/nudge/retry, pause/checkpoints, regenerate, SSE events</td>
+<td>implemented</td>
+<td><code>main@29229dce</code></td>
+<td>run surface and worker lifecycle; SSE events</td>
+</tr>
+<tr>
+<td>Storyboard panels, scenes, versions, draft-from-brief</td>
+<td>implemented</td>
+<td><code>issue/1804@494338f2</code></td>
+<td>#1804 storyboard surface</td>
+</tr>
+<tr>
+<td>Voice preview, narration track, per-line VO</td>
+<td>implemented</td>
+<td><code>issue/1804@494338f2</code></td>
+<td>#1804 storyboard surface</td>
+</tr>
+<tr>
+<td>Public (unauthenticated) recording</td>
+<td>implemented</td>
+<td><code>main@29229dce</code></td>
+<td><code>apps/media/src/browser</code>, <code>media.record_browser</code></td>
+</tr>
+<tr>
+<td>Gherkin runner</td>
+<td>implemented</td>
+<td><code>main@29229dce</code></td>
+<td><code>apps/media/src/browser</code>, <code>media.run_gherkin</code></td>
+</tr>
+<tr>
+<td>HTML render</td>
+<td>implemented</td>
+<td><code>main@29229dce</code></td>
+<td><code>apps/media/src/browser</code>, <code>media.render_html</code></td>
+</tr>
+<tr>
+<td>Compile / concat / thumbnail / probe</td>
+<td>implemented</td>
+<td><code>main@29229dce</code></td>
+<td><code>apps/media/src/ffmpeg</code>; <code>media.compile_video</code>, <code>media.concat_audio</code>, <code>media.thumbnail</code>, <code>media.probe_video</code></td>
+</tr>
+<tr>
+<td>Video/audio measurement, OCR</td>
+<td>implemented</td>
+<td><code>main@29229dce</code></td>
+<td><code>crates/actions/src/media.rs</code>; <code>media.analyze_video</code>, <code>media.analyze_audio</code>, <code>media.ocr</code></td>
+</tr>
+<tr>
+<td>Deck rendering</td>
+<td>implemented</td>
+<td><code>main@29229dce</code></td>
+<td><code>crates/deck</code>; <code>decks.render</code> (plan 05 §7)</td>
+</tr>
+<tr>
+<td>Web design / redesign</td>
+<td>implemented</td>
+<td><code>issue/1725@b4243559</code></td>
+<td>#1725 produce/analyse surface</td>
+</tr>
+<tr>
+<td>Site/brand/content analysis, report, inspect, assess</td>
+<td>implemented</td>
+<td><code>issue/1725@b4243559</code></td>
+<td>#1725 <code>analyse.*</code></td>
+</tr>
+<tr>
+<td>Production family <code>produce.*</code></td>
+<td>implemented</td>
+<td><code>issue/1725@b4243559</code></td>
+<td>#1725 produce surface; not on <code>main</code></td>
+</tr>
+<tr>
+<td>Usage/metering, tenant admin, members/roles</td>
+<td>implemented</td>
+<td><code>main@29229dce</code></td>
+<td>tenancy and metering surfaces</td>
+</tr>
+<tr>
+<td>Provider slots / BYO provider keys</td>
+<td>implemented</td>
+<td><code>main@29229dce</code>, <code>issue/1725@b4243559</code></td>
+<td><code>services.rs</code>; #1725 provider surface</td>
+</tr>
+<tr>
+<td>YouTube publish / OAuth / channel</td>
+<td>implemented</td>
+<td><code>main@29229dce</code></td>
+<td>publish surface</td>
+</tr>
+<tr>
+<td>Studio UI shell</td>
+<td>implemented</td>
+<td><code>lane/studio-tools@62dd11e2</code></td>
+<td>#studio shell</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-the-ten-gaps">2. The ten gaps</h2>
+<p>Ordered product-critical first, as measured. A gap with no owner becomes one of the six units.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Gap</th>
+<th>Disposition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Multi-track timeline editor (trim/split/ripple/undo)</td>
+<td><strong>owned by #1749</strong> — design <code>docs/plans/merqi/M5V/video-editor-design.md</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Captions/subtitles (timing, burn-in/overlay, SRT/VTT)</td>
+<td><strong>delivered by #1823</strong> — the <code>/studio/captions</code> pane over #1819's <code>media.captions</code> pipeline (U1)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Authenticated browser recording</td>
+<td><strong>delivered by #1802</strong> — <code>produce.walkthrough</code> and the <code>apps/media</code> record executor (merged 2026-12-10, PR #1938)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Music library, audio bed/mix, ducking</td>
+<td><strong>delivered by #1820</strong> — the <code>music.*</code> library, the run's bed and the ducked compile; the <code>/studio/music</code> pane (U2)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Review inbox (needs-review queue, dismiss, 24 h reminder)</td>
+<td><strong>delivered by #1821</strong> — the needs-review queue, dismiss and the 24 h reminder (U3)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Timecoded annotations on run stages (CRUD, open→applied/dismissed)</td>
+<td><strong>delivered by #1822/#1823</strong> — <code>annotations.*</code>, <code>0159_run_annotation.sql</code>, the studio video pane's live panel (U4)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Storyboard branches and three-way merge (root/sibling)</td>
+<td><strong>delivered by #1953</strong> — <code>storyboards.fork/branches/diff/merge</code>; the client screen by <strong>#2064 P7</strong> (the storyboard review screen's branches panel, both clients)</td>
+</tr>
+<tr>
+<td>8</td>
+<td>App-review flow (mobile capture → assess → report)</td>
+<td><strong>owned by #1992</strong> — the capture/assessment/report chain, PR #2025 in the queue</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Course assembly executor</td>
+<td><strong>data delivered by #1725</strong> (the sixteen blueprints, <code>unresolved.json</code> <code>= []</code>); the catalogue by #2064 (<code>produce.blueprints</code>) and the <strong>executor by #2064</strong> (<code>produce.run</code>; owner decision 2026-12-10 builds the primitive over the S13 workflow engine). The parameterised M5A–M5C flows remain gated by M2 (D8/D10)</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Generated-video live leg</td>
+<td><strong>deployment config</strong> — video_gen endpoint; M5T S10; no code unit</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Studio content-family surfaces: the captions pane, the annotations panel and the completeness sweep</td>
+<td><strong>delivered by #1823</strong> — <code>apps/web/e2e/studio-families.json</code> assigns every §1/§2 family to a pane, an owning unit or a deployment disposition; <code>apps/web/e2e/studio.spec.ts</code> sweeps it</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-the-six-unowned-units">3. The six unowned units</h2>
+<p>Every unit below is a <strong>seed</strong>, not an issue: the issue body (DoR, Gherkin <code>@verify</code> per scenario, typed dependencies, per-scenario DoD) is drafted under <code>docs/plans/w2v-gap/issues/</code>. UML models are authored under <code>docs/plans/w2v-gap/</code>; a BPMN draft exists only where the feature is a human process. All artefact paths are <strong>to create</strong>.</p>
+<h3 id="u1--captionssubtitles-pipeline">U1 — Captions/subtitles pipeline</h3>
+<ul>
+<li><strong>Story seed.</strong> As a producer, I want timed captions exported as SRT/VTT and optionally burned into the video, so that a published video is accessible and reviewable without a second tool.</li>
+<li><strong>In:</strong> transcribe/storyboard text → a caption document with per-shot timing → SRT/VTT export → optional overlay/burn-in in <code>media.compile_video</code> (<code>apps/media/src/ffmpeg</code>).</li>
+<li><strong>Out:</strong> word-level timing, multi-language translation, caption editing UI beyond text/offset.</li>
+<li><strong>Nearest capability.</strong> Storyboard per-shot text on <code>issue/1804@494338f2</code>; the ffmpeg executor <code>apps/media/src/ffmpeg</code> (<code>media.compile_video</code>) on <code>main@29229dce</code>.</li>
+<li><strong>Depends.</strong> related: #1804 (the text source). acceptance-blocked-by: none — see risk R1.</li>
+<li><strong>Artefacts (to create).</strong> UML <code>docs/architecture/w2v-gap/models/w2v-gap.uml.json</code> — the captions sequence; BPMN — none (no human process beyond the caption review); issue draft <code>docs/plans/w2v-gap/issues/U1-captions.md</code>.</li>
+<li><strong>Note.</strong> The legacy <code>captions.srt</code> route is the parity target; the ASR host returns text only.</li>
+</ul>
+<h3 id="u2--tenant-music-library-audio-bed-and-ducking">U2 — Tenant music library, audio bed and ducking</h3>
+<ul>
+<li><strong>Story seed.</strong> As a tenant producer, I want a rights-attested music library and a ducked audio bed, so that a video carries licensed music under the narration without manual mixing.</li>
+<li><strong>In:</strong> tenant music CRUD with a rights attestation; attach a track to a run; ducking driven from the narration track in compile (<code>media.concat_audio</code> / <code>media.compile_video</code>).</li>
+<li><strong>Out:</strong> rights <em>verification</em> (the attestation is a recorded human claim, risk R2); stem separation; the timeline editor's audio UI (#1749 owns it).</li>
+<li><strong>Nearest capability.</strong> <code>apps/media/src/ffmpeg</code> audio/compile executors on <code>main@29229dce</code>; <code>produce.*</code> on <code>issue/1725@b4243559</code>.</li>
+<li><strong>Depends.</strong> related: #1749 (consumes the mixed track), #1725 (produce path), #1804 (the narration/VO track the ducking keys to).</li>
+<li><strong>Artefacts (to create).</strong> UML <code>docs/architecture/w2v-gap/models/w2v-gap.uml.json</code> — the music sequence; BPMN — none (no human process beyond the attestation); issue draft <code>docs/plans/w2v-gap/issues/U2-music-library.md</code>.</li>
+</ul>
+<h3 id="u3--review-inbox">U3 — Review inbox</h3>
+<ul>
+<li><strong>Story seed.</strong> As a reviewer, I want a needs-review queue with dismiss and a 24 h reminder, so that no deliverable waits unseen and stale items leave the queue.</li>
+<li><strong>In:</strong> queue read; dismiss; 24 h reminder through the existing schedule/notification seam; the reviewed artefact linked from the item.</li>
+<li><strong>Out:</strong> the review <em>content</em> (critique/findings are <code>analyse.*</code> on #1725); approval semantics (<code>approvals.decide</code> remains the decision surface).</li>
+<li><strong>Nearest capability.</strong> <code>crates/actions/src/control/approvals.rs</code> (<code>approvals.request/decide</code>) and the schedule seam declared at <code>docs/plans/00-INDEX.md</code> §S13 (<code>schedules.upsert</code>).</li>
+<li><strong>Depends.</strong> related: #1804 (reviewed artefacts), #1749.</li>
+<li><strong>Artefacts (to create).</strong> UML <code>docs/architecture/w2v-gap/models/w2v-gap.uml.json</code> — the inbox sequence; BPMN <code>docs/architecture/w2v-gap/review-and-annotation.bpmn</code> (the review/annotation process); issue draft <code>docs/plans/w2v-gap/issues/U3-review-inbox.md</code>.</li>
+</ul>
+<h3 id="u4--timecoded-annotations-on-run-stages">U4 — Timecoded annotations on run stages</h3>
+<ul>
+<li><strong>Story seed.</strong> As a producer, I want to annotate a run stage at a timestamp with an open→applied/dismissed lifecycle, so that feedback is actionable and its resolution is auditable.</li>
+<li><strong>In:</strong> CRUD on annotations bound to a run/stage and timestamp; lifecycle transitions; list by run/stage.</li>
+<li><strong>Out:</strong> the run viewer itself (runs lifecycle exists on <code>main@29229dce</code>); the storyboard annotation UI (U5/#1804 territory).</li>
+<li><strong>Nearest capability.</strong> The runs lifecycle and stage I/O surface on <code>main@29229dce</code>; there is no annotation table today.</li>
+<li><strong>Delivered (#1822).</strong> <code>annotations.create/list/update/apply/dismiss</code> over <code>run_annotation</code> (<code>0159_run_annotation.sql</code>, tenant RLS); a timecode validates against the run's own successful <code>media.probe_video</code> <code>duration_seconds</code>; the studio video pane's panel drives the family; its e2e is <code>annotation-8</code>.</li>
+<li><strong>Depends.</strong> related: #1749 (the M5V timeline consumes the pointer), #1802 (recorded video stages are a timecode source); #1804's board notes are out of scope.</li>
+<li><strong>Artefacts (to create).</strong> UML <code>docs/architecture/w2v-gap/models/w2v-gap.uml.json</code> — the annotations sequence; BPMN <code>docs/architecture/w2v-gap/review-and-annotation.bpmn</code> (the review/annotation process); issue draft <code>docs/plans/w2v-gap/issues/U4-timecoded-annotations.md</code>.</li>
+</ul>
+<h3 id="u5--storyboard-branches-and-three-way-merge">U5 — Storyboard branches and three-way merge</h3>
+<ul>
+<li><strong>Story seed.</strong> As a producer, I want to branch a storyboard, edit each branch and three-way merge a root and sibling branch, so that alternative cuts are explored without losing the base.</li>
+<li><strong>In:</strong> branch create/list, edit on a branch, three-way merge (root/sibling) with conflict reporting; extend #1804's panels/versions surface.</li>
+<li><strong>Out:</strong> the timeline editor (#1749); the storyboard panels/versions that #1804 already builds (this unit adds only branching and merge).</li>
+<li><strong>Nearest capability.</strong> #1804's storyboard surface on <code>issue/1804@494338f2</code> — the extension point; its action module is named there.</li>
+<li><strong>Depends.</strong> <strong>blocked-by: #1804</strong> (the surface must land first). related: #1749.</li>
+<li><strong>Artefacts (to create).</strong> UML <code>docs/architecture/w2v-gap/models/w2v-gap.uml.json</code> — the branches sequence; BPMN — none (algorithm, not a process); issue draft <code>docs/plans/w2v-gap/issues/U5-storyboard-branches-merge.md</code>.</li>
+</ul>
+<h3 id="u6--app-review-flow">U6 — App-review flow</h3>
+<ul>
+<li><strong>Story seed.</strong> As an app owner, I want a mobile-app capture, an assessment and a report, so that an app release can be reviewed with the same evidence pipeline as a site.</li>
+<li><strong>In:</strong> capture the app (public recording / supplied media), <code>analyse.*</code> assessment, <code>produce.*</code> report; one run with the review deliverable.</li>
+<li><strong>Out:</strong> the legacy app-inspection service — <strong>owner ruling 2026-11-15 (plan 04 §7.1, plan 05 §2) deferred it outright</strong>; this unit composes existing actions and must not resurrect it (risk R3).</li>
+<li><strong>Nearest capability.</strong> <code>analyse.*</code> and <code>produce.*</code> on <code>issue/1725@b4243559</code>; <code>apps/media/src/browser</code> recording on <code>main@29229dce</code>; #1802 is the authenticated-browser analogue.</li>
+<li><strong>Depends.</strong> related: #1725, #1802. acceptance-blocked-by: #1725 (the <code>produce.*</code> live leg).</li>
+<li><strong>Artefacts (to create).</strong> UML <code>docs/architecture/w2v-gap/models/w2v-gap.uml.json</code> — the app-review sequence; BPMN — none (capture→assess→report is an automatic flow); issue draft <code>docs/plans/w2v-gap/issues/U6-mobile-app-review.md</code>.</li>
+</ul>
+<h2 id="4-sequencing">4. Sequencing</h2>
+<p>Under the four-lane WIP cap (owner 2026-12-07, <code>03-DELIVERY.md</code> § CI budget), recommend: <strong>U1 → U3 → U4 → U2 → U5 → U6</strong>. U1 is product-critical and independent; U3/U4 are self-contained reads over surfaces already on <code>main</code>; U2 follows the compile path; U5 waits on #1804; U6 waits on #1725's <code>produce.*</code>. At most two of these lanes open alongside the four active lanes, and none is claimed before the cap admits it (<code>board.py --claim-check</code>).</p>
+<h2 id="5-risks">5. Risks</h2>
+<ul>
+<li><strong>R1 — ASR has no word timing.</strong> The transcription host returns text only, so captions are <strong>per-shot</strong>, not word-timed. A U1 scenario must accept shot-level timing; a word-timed acceptance would be unachievable without a different ASR.</li>
+<li><strong>R2 — Music rights attestation.</strong> The platform records a tenant's attestation; it cannot verify a licence. U2's acceptance is the recorded attestation and its refusal when absent, never a legal claim.</li>
+<li><strong>R3 — App-inspector absorptions.</strong> The app-inspection service is deferred by owner ruling (plan 05 §2). U6 composes <code>analyse.*</code>/<code>produce.*</code>; any device-level inspection is a new owner decision, not an implicit scope.</li>
+<li><strong>R4 — Unmeasured paths.</strong> The #1804 storyboard module and #1725 <code>produce.*</code> symbols are cited by branch, not yet by <code>path:symbol</code> on <code>main</code>; verify each at the issue baseline.</li>
+<li><strong>R5 — Public repository.</strong> No private repository name, host or address may enter this register or the issue drafts; <code>scripts/ci/no-private-refs.sh</code> is a merge gate (plan 05 convention).</li>
+</ul>
+<h2 id="6-deliberately-out-of-scope">6. Deliberately out of scope</h2>
+<ul>
+<li><strong>#1749 and #1802</strong> — the timeline editor and authenticated browser recording; owned, and U6 consumes recording, never duplicates it.</li>
+<li><strong>#1725 estate internals</strong> — the <code>produce.*</code>/<code>analyse.*</code> implementation and its provider slots; U6 consumes the family, it does not redesign it.</li>
+<li>Legacy tenancy/admin surfaces beyond the measured coverage table (offboarding, signups, service lab) — no measured conveyor gap is recorded for them here; they are not silently absorbed.</li>
+</ul>
+<h2 id="7-re-measure">7. Re-measure</h2>
+<p>The branch refs are the measurement. Correct a row in the same PR that moves its branch (plan 05 §6). A closed unit leaves a <code>delivered by #N</code> row in §2.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/08-W2V-GAP-REGISTER.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

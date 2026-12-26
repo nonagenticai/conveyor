@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Programme live read-back — T17 and T19F closure items · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/receipts/2237/programme-live-readback.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="programme-live-read-back--t17-and-t19f-closure-items">Programme live read-back — T17 and T19F closure items</h1>
+<p>Unit: conveyor#2237 · measured 2026-12-15T04:27Z against the deployed revision <code>fa3f6da2fb350f00c7049eccaa9f2069f14ff692</code> (pod <code>deploy/conveyor</code>, tenant <code>nonagentic</code>).</p>
+<p>The read is through the deployed action engine (<code>conveyor admin action invoke</code>), the same surface the programme record uses. Nothing was written by this read.</p>
+<h2 id="commands">Commands</h2>
+<pre class="sh"><code># programme id: conveyor buildout
+conveyor admin action invoke --tenant nonagentic --name tranches.list \
+  --input &lt;(printf &#39;{&quot;programme_id&quot;:&quot;01a1d039-0d24-7d16-ae52-4841e96ccfac&quot;}&#39;)
+conveyor admin action invoke --tenant nonagentic --name tranches.review_list \
+  --input &lt;(printf &#39;{&quot;programme_id&quot;:&quot;01a1d039-0d24-7d16-ae52-4841e96ccfac&quot;}&#39;)
+conveyor admin action invoke --tenant nonagentic --name projects.get \
+  --input &lt;(printf &#39;{&quot;id&quot;:&quot;01a1d039-0d38-7db1-b685-d76bd4cebf47&quot;}&#39;)   # T17
+conveyor admin action invoke --tenant nonagentic --name projects.get \
+  --input &lt;(printf &#39;{&quot;id&quot;:&quot;01a210ba-b6cb-76cc-82a3-a2b45cfb498f&quot;}&#39;)   # T19F
+conveyor admin action invoke --tenant nonagentic --name benefits.measurement_list \
+  --input &lt;(printf &#39;{&quot;benefit_id&quot;:&quot;01a20c80-c0c3-7788-9cc2-bb18a102a2f7&quot;}&#39;)</code></pre>
+<h2 id="t17--the-tranche-5-authorisation-is-recorded">T17 — the tranche-5 authorisation is recorded</h2>
+<p>The tranche-5 row carries <code>authorised_at</code> <code>2026-11-28T21:46:39.416824Z</code>, set by the tranche-4 <code>continue</code> review <code>01a2241f-e3dd-7079-b4c6-40cbed252f8b</code> (reviewed_at the same instant). The live rows:</p>
+<table>
+<thead>
+<tr>
+<th>Tranche</th>
+<th>Row id</th>
+<th><code>authorised_at</code></th>
+<th>Authorising review</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5</td>
+<td><code>01a1e9e0-fe45-77e0-993a-d571fecc5ec1</code></td>
+<td><code>2026-11-28T21:46:39.416824Z</code></td>
+<td><code>01a2241f-e3dd-7079-b4c6-40cbed252f8b</code> (tranche 4, <code>continue</code>)</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>01a1e9e1-07d3-75d3-8c99-4002d5bfe8f7</code></td>
+<td><code>2026-11-29T17:29:37.771008Z</code></td>
+<td><code>01a2285b-00fa-78f9-890a-168e7d74ff24</code> (tranche 5, <code>continue</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>T17 (<code>projects.get</code> <code>01a1d039-0d38-7db1-b685-d76bd4cebf47</code>) reads <code>status: closed</code>, tranche 5.</p>
+<h2 id="t19f--programme-closure-b7-realisation-and-the-tranche-24-chain">T19F — programme closure, B7 realisation and the tranche 2→4 chain</h2>
+<ul>
+<li>T19F (<code>projects.get</code> <code>01a210ba-b6cb-76cc-82a3-a2b45cfb498f</code>) reads <code>status: closed</code>, <code>meta.tranche: 6</code>, <code>meta.closure_deferred_to_tranche: 6</code>.</li>
+<li>B7 (<code>01a20c80-c0c3-7788-9cc2-bb18a102a2f7</code>) has the baseline <code>0.0</code> (id <code>01a22618-654f-7be4-a247-da5a9ddd3cb4</code>, <code>2026-11-24T23:59:59Z</code>) and the recorded post measurement <code>1.0</code> (id <code>01a2426b-4fcb-7bfc-ac2c-7378bf1e14c2</code>, <code>2026-12-04T18:57:30Z</code>, evidence: one closed meeting, one accepted seat, one recorded position, one decided agenda item) — the incremental realisation is recorded.</li>
+<li>The tranche 2→4 authorisation chain is recorded:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Tranche</th>
+<th>Row id</th>
+<th><code>authorised_at</code></th>
+<th>Authorising review</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2</td>
+<td><code>01a1e9e0-e2ac-786b-ac48-3b8bcdf12188</code></td>
+<td><code>2026-11-21T19:51:16.779077Z</code></td>
+<td><code>01a1ffa9-c06f-7921-9d6b-611d871ce6cc</code> (tranche 1, <code>continue</code>)</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>01a1e9e0-eb54-74d8-a2b5-44fb2b87eb52</code></td>
+<td><code>2026-11-22T07:28:08.375579Z</code></td>
+<td><code>01a20227-ca12-708d-b844-8ad4c08076bb</code> (tranche 2, <code>continue</code>)</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce</code></td>
+<td><code>2026-11-28T12:46:24.430740Z</code></td>
+<td><code>01a22231-474d-7ce9-bc57-8bb7c99c2dbb</code> (tranche 3, <code>continue</code>)</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/receipts/2237/programme-live-readback.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

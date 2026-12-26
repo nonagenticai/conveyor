@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>IRMSG.3.1 live Messages counter receipt — 2026-12-17 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/live/messages-counter-2026-12-17/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="irmsg31-live-messages-counter-receipt--2026-12-17">IRMSG.3.1 live Messages counter receipt — 2026-12-17</h1>
+<p>Unit: conveyor#2961 RUP-SHORTCUT.9 (owner decision D4). Scenario <code>IRMSG.3.1</code>: "after the image is deployed, one real turn moves <code>sum(increase(inference_router_tokens_total[10m]))</code>".</p>
+<ul>
+<li><strong>Deployed:</strong> <code>inference-router-rust</code> 2/2, image <code>ghcr.io/nonagenticai/conveyor-inference-router:main-008448@sha256:15ffd3fdf12cfc7bf6963cbc331e87fe5443932d1f82b1398d398fadd71af74b</code>, deployment revision 141, config-revision <code>2026-12-16-provider-capabilities</code>; traffic pod <code>inference-router-rust-6b8587678-66wf4</code> (compute node redacted).</li>
+<li><strong>Access:</strong> SSH port-forward to that pod <code>18150:8150</code> and <code>19150:9150</code> via the operator host; scraped <code>GET /metrics</code> before and after one real <code>POST /v1/messages</code> turn (<code>model=tier-medium</code>, <code>max_tokens=16</code>, one user message "Reply with the single word: ok").</li>
+<li><strong>Credential:</strong> 1-day <code>api</code> licence token minted via the documented licences API (<code>POST /licenses/01a1e15d-f642-7793-b794-4a22f67b20d4/tokens?token_type=api&amp;expires_days=1</code>, tenant <code>01a1cf6d-23af-7e0e-8b07-89c8f06bafb4</code> / app <code>inference-router</code>); raw token never stored in the tree. Redacted identity: token id <code>0854a88f-4390-443a-89ca-fa6533d597f9</code>, expires <code>2026-12-18T07:56:04Z</code>, sha256 prefix <code>c04e045433c0</code>.</li>
+<li><strong>Result (2026-12-17T07:56:45Z):</strong> HTTP 200 response <code>model=local-llm</code>, content <code>ok</code>, usage <code>{input_tokens:30, output_tokens:2}</code>. <code>inference_router_tokens_total</code> delta on the scraped pod: <code>{provider="gpu-1-local",kind="prompt"} +30</code>, <code>{provider="gpu-1-local",kind="completion"} +2</code>; other series unchanged; <strong>sum(increase) = 32 tokens</strong>, positive (<code>delta_positive: true</code>). Pre: prompt 30,568,388 / completion 69,444; post: prompt 30,568,418 / completion 69,446.</li>
+<li><strong>Receipt:</strong> <code>messages-counter-2026-12-17.json</code> (full pre/post series, deployed digest, response, timestamps, exact commands).</li>
+<li><strong>Re-run helper:</strong> <code>python3 scripts/ci/capture_messages_counter.py --mint-file &lt;0600 mint json&gt; --out &lt;receipt.json&gt; --tenant-id 01a1cf6d-23af-7e0e-8b07-89c8f06bafb4</code> (token read from file, never argv/stdout; script opens the ssh tunnel, scrapes pre/post, asserts delta &gt; 0).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/live/messages-counter-2026-12-17/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

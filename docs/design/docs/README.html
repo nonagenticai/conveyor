@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>conveyor · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="conveyor">conveyor</h1>
+<p><a href="https://github.com/nonagenticai/conveyor/actions/workflows/ci-public.yml"><img src="https://github.com/nonagenticai/conveyor/actions/workflows/ci-public.yml/badge.svg" alt="CI" /></a> <a href="https://github.com/nonagenticai/conveyor/releases"><img src="https://img.shields.io/github/v/release/nonagenticai/conveyor" alt="Release" /></a> <a href="https://github.com/nonagenticai/conveyor/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License: Apache-2.0" /></a></p>
+<p>The new conveyor: one Rust application (workspace in <code>crates/</code> and <code>apps/</code>), Postgres 19, Leptos web UI.</p>
+<ul>
+<li>Design and roadmap: <a href="https://conveyor.nonagentic.ai/design/">https://conveyor.nonagentic.ai/design/</a></li>
+<li>Studio (public progress record): <a href="https://conveyor.nonagentic.ai/design/studio.html">https://conveyor.nonagentic.ai/design/studio.html</a></li>
+<li>Programme progress (live-record dossier, 2026-12-16): <a href="plans/PROGRAMME-PROGRESS.html"><code>docs/plans/PROGRAMME-PROGRESS.md</code></a> — rendered as <code>/design/docs/plans/PROGRAMME-PROGRESS.html</code></li>
+<li>Programme definition: <a href="plans/P0-programme-definition.html"><code>docs/plans/P0-programme-definition.md</code></a> — rendered as <code>/design/docs/plans/P0-programme-definition.html</code></li>
+<li>Product spec: <code>docs/SPEC.md</code></li>
+<li>Plan index and slice statuses: <code>docs/plans/00-INDEX.md</code></li>
+<li>Delivery protocol: <code>docs/plans/03-DELIVERY.md</code></li>
+<li>Remaining-work audit: <code>docs/evidence/2026-11-10-plan-audit.md</code></li>
+<li>Decisions: <code>docs/decisions/</code></li>
+</ul>
+<p>New here? <a href="https://github.com/nonagenticai/conveyor/blob/main/CONTRIBUTING.md"><code>CONTRIBUTING.md</code></a> starts with five-minute paths that do not need Rust, and merged contributions are credited in <a href="https://github.com/nonagenticai/conveyor/blob/main/CONTRIBUTORS.md"><code>CONTRIBUTORS.md</code></a> unless the contributor opts out.</p>
+<p>Behaviour changes start from a maintainer-triaged GitHub unit issue. The queue is <code>gh issue list --label unit --state open</code>; one issue = one branch <code>issue/&lt;n&gt;-&lt;slug&gt;</code> = one PR. A change that does not alter behaviour — a typo, a broken link, a docs clarification — can go straight to a pull request; see <a href="https://github.com/nonagenticai/conveyor/blob/main/CONTRIBUTING.md"><code>CONTRIBUTING.md</code></a>.</p>
+<p>Contributing: <a href="https://github.com/nonagenticai/conveyor/blob/main/CONTRIBUTING.md"><code>CONTRIBUTING.md</code></a> · Security: <a href="https://github.com/nonagenticai/conveyor/blob/main/SECURITY.md"><code>SECURITY.md</code></a> · Conduct: <a href="https://github.com/nonagenticai/conveyor/blob/main/CODE_OF_CONDUCT.md"><code>CODE_OF_CONDUCT.md</code></a> · Licence: Apache-2.0 (<a href="https://github.com/nonagenticai/conveyor/blob/main/LICENSE"><code>LICENSE</code></a>).</p>
+<h2 id="security">Security</h2>
+<p>Report vulnerabilities privately through the repository's Security tab — see <a href="https://github.com/nonagenticai/conveyor/blob/main/SECURITY.md"><code>SECURITY.md</code></a>. Do not open a public issue for a security problem.</p>
+<h2 id="contributing">Contributing</h2>
+<p>Issues and pull requests are welcome. <a href="https://github.com/nonagenticai/conveyor/blob/main/CONTRIBUTING.md"><code>CONTRIBUTING.md</code></a> lists the five-minute first steps, the local gate, DCO sign-off, the small-fix path and how maintainers accept a contribution; <a href="https://github.com/nonagenticai/conveyor/blob/main/CONTRIBUTORS.md"><code>CONTRIBUTORS.md</code></a> records merged contributions.</p>
+<h2 id="operating-conveyor">Operating conveyor</h2>
+<h3 id="build-and-capability-discovery">Build and capability discovery</h3>
+<p><code>GET /health</code>, <code>GET /health/live</code>, <code>GET /health/ready</code> and <code>GET /version</code> require no token. <code>GET /version</code> answers from the process's own <code>Config</code> and compiled action registry, with no database read: it returns <code>git_sha</code>, <code>build_time</code> and every registered action's <code>name</code>, <code>version</code> and <code>kind</code> (in registry/name order).</p>
+<pre class="json"><code>{
+  &quot;git_sha&quot;: &quot;abc123def456&quot;,
+  &quot;build_time&quot;: &quot;2026-12-15T08:12:00Z&quot;,
+  &quot;actions&quot;: [
+    {&quot;name&quot;: &quot;produce.speech&quot;, &quot;version&quot;: 1, &quot;kind&quot;: &quot;external&quot;}
+  ]
+}</code></pre>
+<p><code>git_sha</code> and <code>build_time</code> are <code>null</code> when the image was not stamped with <code>CONVEYOR_GIT_SHA</code> / <code>CONVEYOR_BUILD_TIME</code>; no default is invented. <code>/version</code> reports identity and versions only — read an input schema from the action's OpenAPI operation or the authenticated manifest <code>GET /api/actions</code>.</p>
+<h3 id="tokens-app-licence-and-destination-credentials">Tokens, app licence and destination credentials</h3>
+<p>Every action invocation and the action manifest require <code>Authorization: Bearer &lt;token&gt;</code>.</p>
+<ul>
+<li><p><strong>Bearer token.</strong> A licence token (non-JWT) for the tenant, or with <code>CONVEYOR_DEV_AUTH=1</code> the development bearer <code>dev:&lt;login&gt;</code>. A bearer holding more than one tenant membership selects the active tenant with <code>X-Active-Tenant</code>.</p></li>
+<li><p><strong>App-level licence.</strong> The tenant must hold an active <code>app_licence</code> row for <code>APP_KEY</code> (default <code>conveyor</code>). The scheduled <code>licence.sync</code> job writes that row from <code>GET /licenses/active?tenant_id=&lt;id&gt;&amp;app_key=&lt;APP_KEY&gt;</code> when <code>LICENCES_BASE_URL</code> is set; request paths never call the licences service. Read the synced row with the <code>licences.get</code> action:</p>
+<pre class="sh"><code>curl -sS -X POST &quot;$BASE/api/actions/licences.get/invocations&quot; \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#39;{&quot;input&quot;: {}}&#39;</code></pre>
+<p>A request without the entitlement is <code>403 licence_required</code>; a stale or missing row is refreshed by <code>licence.sync</code>.</p></li>
+<li><p><strong>Destination credentials.</strong> <code>produce.speech</code> and <code>media.transcribe</code> call licence-gated media hosts that resolve the tenant from the tenant's sealed <code>licence.token</code>. Seal it (write-only; there is no reveal action) with <code>secrets.create</code> and rotate it with <code>secrets.rotate</code>:</p>
+<pre class="sh"><code>curl -sS -X POST &quot;$BASE/api/actions/secrets.create/invocations&quot; \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#39;{&quot;input&quot;:{&quot;name&quot;:&quot;licence.token&quot;,&quot;value&quot;:&quot;&lt;licence-token&gt;&quot;}}&#39;</code></pre>
+<p>The token must be minted for the destination's licence app: <code>speech</code> for <code>produce.speech</code> (service key <code>tts</code>) and <code>transcription</code> for <code>media.transcribe</code> (service key <code>asr</code>). A licence refusal is <code>403 action-licence-refused</code> and names the required app key (for example <code>needs licence app `speech` </code>); an unsealed tenant is <code>503 action-service-unconfigured</code> naming <code>licence.token</code>.</p></li>
+<li><p><strong>Media destinations.</strong> The host base URL is the tenant's <code>service_endpoint.set</code> row for <code>tts</code> / <code>asr</code>, else <code>CONVEYOR_EXTERNAL_TTS_URL</code> / <code>CONVEYOR_EXTERNAL_ASR_URL</code>. Neither has a default; an unconfigured destination is a typed <code>503</code>.</p></li>
+</ul>
+<h3 id="http-invocation-path">HTTP invocation path</h3>
+<p>Every registered action is <code>POST /api/actions/&lt;name&gt;/invocations</code> with the body <code>{"input": { ... }}</code> (plus <code>"approval_id"</code> when the action is gated). The request may carry <code>Idempotency-Key</code> for replay-safe writes. Success returns the action's status and the envelope <code>{"output": ..., "request_id": ..., "duration_ms": ...}</code>; a refusal is RFC 9457 <code>application/problem+json</code> with the action's typed code. Add <code>Prefer: respond-async</code> to receive <code>202</code> with <code>{"invocation_id": ...}</code> and a <code>Location</code> header for <code>GET /api/invocations/&lt;id&gt;</code>. An unknown action name answers <code>404 action-not-found</code>.</p>
+<p>A non-internal action, e.g. the read-only <code>media.capabilities</code>:</p>
+<pre class="sh"><code>curl -sS -X POST &quot;$BASE/api/actions/media.capabilities/invocations&quot; \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#39;{&quot;input&quot;: {}}&#39;</code></pre>
+<h3 id="composing-a-walkthrough-or-demo-film-through-a-workflow">Composing a walkthrough or demo film through a workflow</h3>
+<p><code>produce.walkthrough</code> and <code>produce.demo_film</code> are detached handlers reachable only with internal authority: a direct HTTP or MCP call is refused <code>403 internal_action</code>. The operator path is a published workflow whose <code>action</code> node dispatches the composer, triggered with <code>workflow_runs.start</code>.</p>
+<p>When <code>produce.walkthrough</code>'s <code>login</code> declares a one-time-code challenge, its <code>input_template</code> needs the <code>gate</code> parent the approval hangs on (as in the example below): pass exactly one of <code>gate.project_id</code> or <code>gate.card_id</code>. An OTP login without <code>gate</code> is refused (<code>gate</code>/<code>missing</code>), and a <code>gate</code> on a login with no OTP challenge is refused too. <code>produce.demo_film</code> has no <code>gate</code> or login member of its own; its input is closed over <code>chapters</code> (or a stored <code>timeline_document</code>), <code>deck</code> and <code>output</code>.</p>
+<p>Create the draft workflow, publish it, then start a run:</p>
+<pre class="sh"><code># 1. create the draft (returns its id and version ETag)
+curl -sS -X POST &quot;$BASE/api/actions/workflows.create/invocations&quot; \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#39;{
+    &quot;input&quot;: {
+      &quot;key&quot;: &quot;demo.walkthrough&quot;,
+      &quot;title&quot;: &quot;Demo walkthrough&quot;,
+      &quot;definition&quot;: {
+        &quot;schema&quot;: 1,
+        &quot;nodes&quot;: [{
+          &quot;id&quot;: &quot;walkthrough&quot;,
+          &quot;kind&quot;: &quot;action&quot;,
+          &quot;action&quot;: &quot;produce.walkthrough&quot;,
+          &quot;input_template&quot;: {
+            &quot;url&quot;: &quot;{{ run.inputs.url }}&quot;,
+            &quot;gate&quot;: {&quot;project_id&quot;: &quot;{{ run.inputs.project_id }}&quot;},
+            &quot;login&quot;: &quot;{{ run.inputs.login }}&quot;,
+            &quot;record&quot;: {&quot;duration_ms&quot;: 12000, &quot;width&quot;: 1920, &quot;height&quot;: 1080, &quot;fps&quot;: 30}
+          }
+        }],
+        &quot;edges&quot;: []
+      }
+    }
+  }&#39;
+
+# 2. publish that version with workflows.publish (pass If-Match with its version ETag)
+
+# 3. trigger the published workflow
+curl -sS -X POST &quot;$BASE/api/actions/workflow_runs.start/invocations&quot; \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#39;{
+    &quot;input&quot;: {
+      &quot;workflow_id&quot;: &quot;&lt;published-workflow-id&gt;&quot;,
+      &quot;project_id&quot;: &quot;&lt;project-uuid&gt;&quot;,
+      &quot;inputs&quot;: {
+        &quot;project_id&quot;: &quot;&lt;project-uuid&gt;&quot;,
+        &quot;url&quot;: &quot;https://example.test/page&quot;,
+        &quot;login&quot;: {
+          &quot;url&quot;: &quot;https://example.test/login&quot;,
+          &quot;username&quot;: &quot;operator&quot;,
+          &quot;password&quot;: &quot;&lt;password&gt;&quot;,
+          &quot;username_selector&quot;: &quot;#email&quot;,
+          &quot;password_selector&quot;: &quot;#password&quot;,
+          &quot;submit_selector&quot;: &quot;#submit&quot;,
+          &quot;otp&quot;: {
+            &quot;otp_selector&quot;: &quot;#code&quot;,
+            &quot;submit_selector&quot;: &quot;#verify&quot;,
+            &quot;wait_ms&quot;: 60000
+          }
+        }
+      }
+    }
+  }&#39;</code></pre>
+<p>For a composed film, use the same workflow shape with <code>"action": "produce.demo_film"</code> and an <code>input_template</code> carrying the <code>chapters</code>, <code>deck</code> and <code>output</code> document. <code>produce.demo_film</code>'s input is closed (<code>DemoFilmIn</code> accepts only <code>chapters</code>, <code>deck</code> and <code>output</code>); <code>gate</code> is the surrounding workflow / <code>produce.walkthrough</code> OTP path's member and is not accepted by this action:</p>
+<pre class="json"><code>{
+  &quot;id&quot;: &quot;film&quot;,
+  &quot;kind&quot;: &quot;action&quot;,
+  &quot;action&quot;: &quot;produce.demo_film&quot;,
+  &quot;input_template&quot;: {
+    &quot;chapters&quot;: [
+      {
+        &quot;kind&quot;: &quot;slide&quot;,
+        &quot;source&quot;: &quot;Intro&quot;,
+        &quot;seconds&quot;: 4,
+        &quot;narration&quot;: {&quot;text&quot;: &quot;Welcome&quot;, &quot;language&quot;: &quot;en-US&quot;}
+      },
+      {
+        &quot;kind&quot;: &quot;clip&quot;,
+        &quot;source&quot;: &quot;{{ run.inputs.clip_document }}&quot;,
+        &quot;seconds&quot;: 30
+      },
+      {
+        &quot;kind&quot;: &quot;slide&quot;,
+        &quot;source&quot;: &quot;Outro&quot;,
+        &quot;seconds&quot;: 5,
+        &quot;narration&quot;: {&quot;text&quot;: &quot;Thanks for watching&quot;, &quot;language&quot;: &quot;en-US&quot;}
+      }
+    ],
+    &quot;deck&quot;: {
+      &quot;title&quot;: &quot;Demo&quot;,
+      &quot;slides&quot;: [
+        {&quot;layout&quot;: &quot;title&quot;, &quot;title&quot;: &quot;Intro&quot;},
+        {&quot;layout&quot;: &quot;bullets&quot;, &quot;title&quot;: &quot;Outro&quot;, &quot;bullets&quot;: [&quot;Thanks for watching&quot;]}
+      ]
+    },
+    &quot;output&quot;: {&quot;width&quot;: 1920, &quot;height&quot;: 1080, &quot;fps&quot;: 30}
+  }
+}</code></pre>
+<p>A slide chapter's <code>source</code> names a slide in <code>deck.slides</code> by exact title or 0-based index, so a deck carrying at least one slide is required whenever a slide chapter is used (<code>image</code> slides are emitted in the standalone deck only and cannot be film chapters). A <code>clip</code> (or <code>still</code>) chapter's <code>source</code> is a stored document id; a clip document must be <code>video/mp4</code>, <code>video/quicktime</code> or <code>video/webm</code>. <code>output.codec</code> (<code>h264</code>) and <code>output.crf</code> (<code>18</code>) are fixed encoder-contract defaults and may be omitted. The exact chapter fields (<code>source</code>, <code>seconds</code>, <code>narration</code>, <code>captions</code>, <code>marks</code>, <code>trim</code>, <code>animation</code>, <code>transition</code>) are in the action's input schema (OpenAPI operation or authenticated manifest). The <code>project_id</code> at the top level of the <code>workflow_runs.start</code> input is the run's project parent and is separate from any <code>gate.project_id</code> an OTP-bearing <code>produce.walkthrough</code> node uses.</p>
+<h2 id="runtime-configuration">Runtime configuration</h2>
+<p>Every runtime variable the service reads is listed here with its purpose, default and whether it is required. <code>crates/api/src/config.rs</code> (with <code>conveyor_auth::AuthConfig</code>), the sealed-credential store and the worker bus are the source; the acceptance check <code>scripts/ci/tests/repository_scope.sh REPOSP3.1</code> fails when a code variable is missing here or a row is incomplete.</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Purpose</th>
+<th>Default</th>
+<th>Required</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>APP_ENV</code></td>
+<td>Runtime environment; development/dev/test/local enable dev auth</td>
+<td>development</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>APP_KEY</code></td>
+<td>Application key the licence entitlement is looked up for</td>
+<td>conveyor</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>BIND_ADDR</code></td>
+<td>Listen address of the HTTP server</td>
+<td>0.0.0.0:8930</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>BILLING_BASE_URL</code></td>
+<td>Billing service base URL for cost and usage reads</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>BUNDLE_MINTER_CLIENT_ID</code></td>
+<td>Secure-apps client id for the platform bundle minter</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>BUNDLE_MINTER_CLIENT_SECRET</code></td>
+<td>Secure-apps client secret for the platform bundle minter</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_ADMIN_DOOR_AZP</code></td>
+<td>Comma-separated client ids accepted at the portal-admin service door</td>
+<td>— (door closed 503)</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_ADMIN_DOOR_ISSUER</code></td>
+<td>Comma-separated issuer pin(s) for the portal-admin service token</td>
+<td>— (door closed 503)</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_ADMIN_DOOR_ROLE</code></td>
+<td>Realm role the portal-admin service token must hold</td>
+<td>— (door closed 503)</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_ADMIN_USER_ISSUER</code></td>
+<td>Comma-separated issuer pin(s) for the forwarded portal administrator JWT</td>
+<td>— (door closed 503)</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_ADMIN_USER_ROLES</code></td>
+<td>Comma-separated portal realm roles accepted for the forwarded human</td>
+<td>platform-admin, super_admin</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_APPROVER_OIDC_CLIENT_ID</code></td>
+<td>Optional machine approver client id accepted as azp</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_BUILD_TIME</code></td>
+<td>RFC 3339 image build time reported by /version</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_DEPLOYED_DIGEST</code></td>
+<td>Serving image digest injected by the deployment</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_DESIGN_PACK_ROOT</code></td>
+<td>Git-synced design-pack root the committed issue-registry fallback reads before the image site root</td>
+<td>— (image root)</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_DEV_AUTH</code></td>
+<td>Development bearer auth dev:<login>; refused outside development APP_ENV</td>
+<td>false</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_EXTERNAL_ASR_URL</code></td>
+<td>Transcription host base URL when the tenant has no service_endpoint row</td>
+<td>— (transcription refuses 503)</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_EXTERNAL_CODING_URL</code></td>
+<td>Coding service base URL for coding_jobs calls</td>
+<td>— (coding calls refuse 503)</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_EXTERNAL_TTS_URL</code></td>
+<td>Speech host base URL when the tenant has no service_endpoint row</td>
+<td>— (speech refuses 503)</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_GAME_HOSTS</code></td>
+<td>Comma-separated game host names served the walk tree only</td>
+<td>— (game host not configured)</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_GAME_OIDC_CLIENT_ID</code></td>
+<td>Second first-party azp for the Gemba Walk client</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_GAME_PUBLIC_URL</code></td>
+<td>Canonical game origin the /walk 308 redirect targets</td>
+<td>derived from CONVEYOR_GAME_HOSTS</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_GITHUB_API_BASE</code></td>
+<td>GitHub API base URL for repository issue and CI reads</td>
+<td><a href="https://api.github.com">https://api.github.com</a></td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_GIT_SHA</code></td>
+<td>Commit SHA the image was built from reported by /version</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_JOB_TOKEN_KEY</code></td>
+<td>32-byte HMAC key for runner job tokens; unset is fail-closed</td>
+<td>— (fail-closed)</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_OIDC_AUDIENCE</code></td>
+<td>Default OIDC audience and client id</td>
+<td>conveyor</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_OIDC_CLIENT_ID</code></td>
+<td>OIDC client id accepted as azp</td>
+<td>CONVEYOR_OIDC_AUDIENCE</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_OIDC_ISSUER</code></td>
+<td>OIDC issuer URL for identity verification</td>
+<td>—</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_OIDC_JWKS_URL</code></td>
+<td>OIDC JWKS endpoint overriding the issuer default</td>
+<td><issuer>/protocol/openid-connect/certs</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_PUBLIC_REPOSITORY</code></td>
+<td>Repository slug the public design site's live issue registry binds when the public tenant has several repositories</td>
+<td>— (ambiguous binding falls back stale)</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_PUBLIC_TENANT</code></td>
+<td>Tenant slug whose published rows the public design site serves</td>
+<td>— (live window closed)</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_RUNNER_BASE_URL</code></td>
+<td>In-cluster base URL a dispatched runner pod calls back on</td>
+<td>— (dispatch fail-closed)</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_RUNNER_IMAGES</code></td>
+<td>kind=image map for runner dispatch; absent kinds have no image</td>
+<td>— (empty)</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_SECRET_KEK</code></td>
+<td>Base64 32-byte KEK sealing tenant secrets and repository credentials</td>
+<td>—</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_SESSION_CLIENT_ID</code></td>
+<td>Secure-apps client id for the session channel</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_SESSION_CLIENT_SECRET</code></td>
+<td>Secure-apps client secret for the session channel</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_SIGNUP_APPROVER_IDS</code></td>
+<td>Telegram user ids allowed to decide early-access signup</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_SIGNUP_DECIDER_AZP</code></td>
+<td>azp expected at the Telegram signup decision door</td>
+<td>chat-bridge-signup-decider-fr</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_SIGNUP_DECIDER_ISSUER</code></td>
+<td>Issuer expected at the Telegram signup decision door</td>
+<td>derived from KEYCLOAK_ADMIN_URL</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_SIGNUP_DECIDER_ROLE</code></td>
+<td>Realm role required at the Telegram signup decision door</td>
+<td>fr-signup-decide</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_SIGNUP_ENABLED</code></td>
+<td>Master switch for the early-access signup routes</td>
+<td>false</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_SIGNUP_INTAKE_AZP</code></td>
+<td>azp expected at the signup intake door</td>
+<td>fr-signup-intake</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_SIGNUP_INTAKE_ISSUER</code></td>
+<td>Issuer expected at the signup intake door</td>
+<td>derived from KEYCLOAK_ADMIN_URL</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_SIGNUP_INTAKE_ROLE</code></td>
+<td>Realm role required at the signup intake door</td>
+<td>fr-signup-intake</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_SIGNUP_PUBLIC_URL</code></td>
+<td>Origin of the Open in conveyor signup deep link</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_SIGNUP_QUEUE_MAX_PENDING</code></td>
+<td>Pending signup rows past which intake refuses</td>
+<td>500</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_SIGNUP_TELEGRAM_API_URL</code></td>
+<td>Telegram Bot API base for signup notifications</td>
+<td><a href="https://api.telegram.org">https://api.telegram.org</a></td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_SIGNUP_TELEGRAM_BOT_TOKEN</code></td>
+<td>Telegram bot token for signup notifications</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_SIGNUP_TELEGRAM_CHAT_ID</code></td>
+<td>Telegram chat id for signup notifications</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_SIGNUP_TELEGRAM_THREAD_ID</code></td>
+<td>Telegram forum topic id for signup notifications</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_WEB_ROOT</code></td>
+<td>Site root the committed design pack is read from</td>
+<td>— (embedded pack)</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>DATABASE_LISTEN_URL</code></td>
+<td>Runtime direct Postgres URL for SSE LISTEN and doorbells</td>
+<td>postgres://conveyor_runtime:<a href="mailto:conveyor_runtime_dev@127.0.0.1">conveyor_runtime_dev@127.0.0.1</a>:5439/conveyor_dev</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>DATABASE_MIGRATE_URL</code></td>
+<td>Migration owner direct Postgres URL</td>
+<td>postgres://conveyor_migrate:<a href="mailto:conveyor_migrate_dev@127.0.0.1">conveyor_migrate_dev@127.0.0.1</a>:5439/conveyor_dev</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>DATABASE_URL</code></td>
+<td>Runtime Postgres URL through pgbouncer transaction pooling</td>
+<td>postgres://conveyor_runtime:<a href="mailto:conveyor_runtime_dev@127.0.0.1">conveyor_runtime_dev@127.0.0.1</a>:6439/conveyor_dev</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>GITHUB_READ_TOKEN</code></td>
+<td>Optional read-only GitHub token for non-tenant GitHub reads; not used for issue or CI tenant reads</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>JOB_LEASE_SECS</code></td>
+<td>Runner job lease seconds (minimum 1)</td>
+<td>60</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>KEYCLOAK_ADMIN_CLIENT_ID</code></td>
+<td>Keycloak admin client id for the conveyor realm</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>KEYCLOAK_ADMIN_CLIENT_SECRET</code></td>
+<td>Keycloak admin client secret for the conveyor realm</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>KEYCLOAK_ADMIN_REALM</code></td>
+<td>Keycloak realm for admin operations</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>KEYCLOAK_ADMIN_URL</code></td>
+<td>Public Keycloak base URL for the conveyor realm</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>LICENCES_BASE_URL</code></td>
+<td>Licences service base URL for licence.sync; unset disables sync</td>
+<td>— (sync disabled)</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>PROVISIONING_BASE_URL</code></td>
+<td>Platform provisioning service base URL</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>REDIS_URL</code></td>
+<td>Event bus Redis URL; unset runs Postgres-only with the job arm driving</td>
+<td>— (bus consumer off)</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>SERVICE_CLIENT_ID</code></td>
+<td>Secure-apps S2S client id for token minting</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>SERVICE_CLIENT_SECRET</code></td>
+<td>Secure-apps S2S client secret for token minting</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>SERVICE_TOKEN_URL</code></td>
+<td>Secure-apps S2S token endpoint</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>TELEGRAM_GEORGE_USER_ID</code></td>
+<td>Legacy alias for CONVEYOR_SIGNUP_APPROVER_IDS</td>
+<td>—</td>
+<td>no</td>
+</tr>
+</tbody>
+</table>
+<p>Repository issue reads (<code>GET /api/issues</code>) and <code>ops.git_ci_status</code> resolve the caller tenant's registered repository (<code>repository</code> row plus the sealed <code>secret</code> named by its <code>credential_secret_id</code>, the credential alias) — they never fall back to a platform repository or the retired <code>CONVEYOR_CI_TOKEN</code>. A tenant with no registered repository or no usable sealed credential gets the named <code>issue-registry-unconfigured</code> / <code>ci-unconfigured</code> refusal.</p>
+<h3 id="development-compose-stack">Development compose stack</h3>
+<p><code>compose.yaml</code> renders every variable <code>app</code> and <code>worker</code> read from the documented contract. Its dev-only values are not production secrets: <code>POSTGRES_PASSWORD</code>/<code>conveyor_*_dev</code> are the local roles from <code>scripts/db-roles.sql</code>, and <code>CONVEYOR_SECRET_KEK</code> is a base64 32-byte dev sealing key that exists only so repository and CI sealed credentials can be exercised locally.</p>
+<ul>
+<li><strong>GitHub endpoint (disabled in dev):</strong> <code>GITHUB_READ_TOKEN</code> is unset and no tenant repository credential is seeded; <code>/api/issues</code> refuses <code>issue-registry-unconfigured</code> and <code>ops.git_ci_status</code> refuses <code>ci-unconfigured</code>. Point <code>CONVEYOR_GITHUB_API_BASE</code> at a local stub when exercising the repository binding locally.</li>
+<li><strong>Coding endpoint (disabled in dev):</strong> <code>CONVEYOR_EXTERNAL_CODING_URL</code> is unset, so coding actions answer the typed 503 unconfigured refusal; a local stub URL can be supplied.</li>
+<li><strong>Licence endpoint (disabled in dev):</strong> <code>LICENCES_BASE_URL</code> is unset; <code>licence.sync</code> is unavailable and every other job runs unaffected.</li>
+<li><strong>Optional profile substitutions:</strong> <code>${STRATA_RAG_IMAGE:-...}</code> and <code>${MLX_API_KEY:-}</code> always resolve to their compose defaults; no live production credential is required.</li>
+</ul>
+<h2 id="licensing">Licensing</h2>
+<p>The code in this repository is Apache-2.0 and needs no licence key to build, test or run. <code>LICENCES_BASE_URL</code> is <strong>optional</strong>: unset, licence sync is unavailable and every other job runs unaffected. With it set, sync failures are retried and never written on a guess.</p>
+<p>The licensing stack is public too — <a href="https://github.com/nonagenticai/licenses"><code>licenses</code></a> (entitlements, plans and tokens) and <a href="https://github.com/nonagenticai/license-authz"><code>license-authz</code></a> (the Envoy <code>ext_authz</code> enforcement point). Neither is required to run this code.</p>
+<h2 id="license">License</h2>
+<p>Apache-2.0 — see <a href="https://github.com/nonagenticai/conveyor/blob/main/LICENSE"><code>LICENSE</code></a> and <a href="https://github.com/nonagenticai/conveyor/blob/main/NOTICE"><code>NOTICE</code></a>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>README.md</code> at build time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Agent-wiring re-audit — 2026-12-25 (conveyor#1921) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/agent-wiring-reaudit/2026-12-25/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="agent-wiring-re-audit--2026-12-25-conveyor1921">Agent-wiring re-audit — 2026-12-25 (conveyor#1921)</h1>
+<p>#1921 was reopened 2026-12-22 by the #3410 verify-key disposition: its 11 AGWIRE keys had no executed test/harness carrying the literal <code>@verify</code> tag. On current main all 11 keys are literal <code>@verify</code> tags in the repository sources, the three offline agent-wiring harnesses pass, and the Rust and web e2e tests executed PASS.</p>
+<h2 id="literal-tag-bindings-main-e1da7b1dc8">Literal tag bindings (main e1da7b1dc8)</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>File</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AGWIRE.1.1</td>
+<td><code>crates/actions/tests/keybind_gap_coding_toolkit.rs</code></td>
+</tr>
+<tr>
+<td>AGWIRE.1.2, AGWIRE.4.1</td>
+<td><code>scripts/ci/tests/agent_wiring_check.sh</code></td>
+</tr>
+<tr>
+<td>AGWIRE.2.1</td>
+<td><code>crates/store/tests/process_seed.rs</code></td>
+</tr>
+<tr>
+<td>AGWIRE.2.2</td>
+<td><code>crates/actions/tests/job_binding_gate.rs</code></td>
+</tr>
+<tr>
+<td>AGWIRE.3.1</td>
+<td><code>crates/actions/tests/agent_tool_grant.rs</code></td>
+</tr>
+<tr>
+<td>AGWIRE.3.2, AGWIRE.3.3, AGWIRE.4.2</td>
+<td><code>scripts/ci/tests/agent_wiring.sh</code> (and <code>scripts/ci/tests/test_apply_agent_wiring.py</code> for AGWIRE.3.3)</td>
+</tr>
+<tr>
+<td>AGWIRE.5.1</td>
+<td><code>apps/web/e2e/agents.spec.ts</code></td>
+</tr>
+<tr>
+<td>AGWIRE.5.2</td>
+<td><code>apps/web/e2e/jobs.spec.ts</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="executed-receipts--rust-merge_group-run-51706624323-at-b9b96f9849-2026-12-25">Executed receipts — Rust (merge_group run 51706624323 at b9b96f9849, 2026-12-25)</h2>
+<ul>
+<li>shard 7 job 159845304716, process 1784: <code>PASS [   3.725s] ( 265/1172) conveyor-actions::integration job_binding_gate::an_authority_bearing_binding_without_role_text_is_refused</code></li>
+<li>shard 7 job 159845304716, process 1790: <code>PASS [   0.018s] ( 271/1172) conveyor-actions::integration keybind_gap_coding_toolkit::agwire_1_1_state_document_reproduces_from_the_stated_queries</code></li>
+<li>shard 4 job 159845304620: <code>PASS [   5.102s] ( 266/1173) conveyor-actions::integration job_binding_gate::an_authority_bearing_binding_with_role_text_activates</code></li>
+<li>shard 1 job 159845304645: <code>PASS [   6.460s] (  87/1160) conveyor-actions::integration agent_tool_grant::the_shipped_sre_grant_projects_its_reads_and_not_its_writes</code></li>
+<li>shard 5 job 159845304671: <code>PASS [   9.300s] (1048/1172) conveyor-store::integration process_seed::applying_the_catalogue_twice_inserts_nothing_and_creates_no_version_two</code></li>
+</ul>
+<h2 id="executed-receipts--web-e2e-web-workflow-run-51700810928-pr-3449-head-4e9c811cbf-2026-12-25">Executed receipts — web e2e (web workflow run 51700810928, PR #3449 head 4e9c811cbf, 2026-12-25)</h2>
+<ul>
+<li>01:39:43Z: <code>✓   32 e2e/agents.spec.ts:18:1 › the agents screen reports each agent's use (1.1s)</code> (AGWIRE.5.1)</li>
+<li>01:45:36Z: <code>✓  238 e2e/jobs.spec.ts:72:1 › a stale binding refuses with the server code (1.8s)</code> (AGWIRE.5.2; the <code>@verify=AGWIRE.5.2</code> comment precedes this test in <code>jobs.spec.ts</code>)</li>
+</ul>
+<h2 id="offline-harnesses-executed-at-the-pr-head">Offline harnesses executed at the PR head</h2>
+<ul>
+<li><code>bash scripts/ci/tests/agent_wiring_check.sh</code> — exit 0 (check-agent-wiring self-test + tree check).</li>
+<li><code>bash scripts/ci/tests/agent_wiring.sh</code> — exit 0 (committed wiring receipts agree; 24 role texts, 38 process agents, 41 grants).</li>
+<li><code>python3 -I scripts/ci/tests/test_apply_agent_wiring.py</code> — 26 tests OK.</li>
+</ul>
+<pre><code>$ bash scripts/ci/tests/agent_wiring_reaudit_1921.sh
+ok: R1921.P1 all 11 AGWIRE keys are literal @verify tags in the repository sources
+ok: R1921.P2 the offline agent-wiring harnesses execute and pass
+ok: R1921.P3 the recorded Rust and web e2e executed receipts are present
+exit 0</code></pre>
+<h2 id="disposition">Disposition</h2>
+<p>Re-audited as new work per the owner decision 2026-12-25. All 11 keys are bound; the offline harnesses pass and the Rust/web e2e receipts are recorded. The unit closes through this PR (<code>Closes #1921</code>).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/agent-wiring-reaudit/2026-12-25/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

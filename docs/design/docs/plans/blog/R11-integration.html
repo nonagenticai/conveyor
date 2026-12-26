@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>R11 — The variable-N integration run · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/blog/R11-integration.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="r11--the-variable-n-integration-run">R11 — The variable-N integration run</h1>
+<p>Unit: #1979. Programme rollup: #1940. Baseline: <code>main@78f0eb1ff11d13edd3cb672ec0c59980b05c2e47</code>, measured 2026-12-09. Depends on R06, R07, R08, R09.</p>
+<h2 id="context">Context</h2>
+<p>R11 owns the end-to-end proof of the phase-3 graph and the artefacts that carry it: one deterministic variable-N run — five framings, eight research items and six unresolved sentences — executed twice with a byte-identical replay, the architecture model extended (ArchiMate logical data, UML class and sequence, BPMN research and review lanes), and the studio serving the new documents. It covers §15 (the workflow) and the programme register. It is the integration that proves R06–R10 compose, not a second copy of each fan-out action.</p>
+<h2 id="current-state">Current state</h2>
+<ul>
+<li>The new graph is absent: only <code>blog.divergent_authoring</code> is seeded (<code>seed/processes/workflows/catalogue.yaml:79</code>); there is no <code>blog.research</code> or <code>blog.review</code> row (issue #1979 P4).</li>
+<li>Framings are capped at three (<code>crates/workflow/src/blog.rs:32</code> <code>FRAMING_CAP = 3</code>); research batches at three (<code>crates/actions/src/blog_start.rs:61-63</code> <code>CLAIM_BATCH_CAP = 3</code>); review has one verifier node for all unresolved sentences (<code>crates/workflow/src/blog_review.rs</code>; issue #1979 P1–P3).</li>
+<li>The typed evidence rows do not exist; the document is the only ledger (R09 § Current state; issue #1979 P5).</li>
+<li>No <code>crates/actions/tests/blog_seam_variable.rs</code> and no <code>crates/actions/tests/blog_register.rs</code> exist (to create).</li>
+<li>Phase 2's <code>R05-integration.md</code> is the single-run precedent; R11 generalises it to variable N.</li>
+</ul>
+<h2 id="target-design">Target design</h2>
+<ul>
+<li><strong>Recorded fixture.</strong> One commission recorded with five framings, eight research items and six unresolved sentences, committed beside <code>crates/actions/tests/blog_seam_variable.rs</code> in the shape R05's recorded run uses. The fixture fixes every input so two runs read identical bytes.</li>
+<li><strong>One run, every step settles.</strong> The run executes the whole graph: framings fan out (R06), research runs one researcher per item (R07), review runs one verifier per sentence (R08), and the typed rows are written (R09). Every step reaches a terminal state.</li>
+<li><strong>Byte-identical replay.</strong> The same fixture twice yields the same article bytes, the same dossier bytes and the same assigned ids — the stable ids <code>blog.dossier_merge</code> assigns and the content-addressed document ids.</li>
+<li><strong>Plan accepted, no PR.</strong> The run's publish plan passes <code>check_plan</code> but no PR is opened; the integration asserts the plan verdict, not a transport.</li>
+<li><strong>Model and studio.</strong> The architecture model is extended with the ArchiMate logical data, the UML class and sequence diagrams and the BPMN research and review lanes; <code>model-artefacts --verify</code> passes. The published programme snapshot carries the new documents, and each fetched document returns 200 with its artefact key.</li>
+</ul>
+<h2 id="critical-assessment">Critical assessment</h2>
+<ul>
+<li><strong>Determinism is a property of the output, not the run.</strong> The fixture must fix every input and the stored bytes must exclude clock and run id (R01 determinism; R09 stable ids); a replay that differs only in <code>created_at</code> proves nothing unless the compared bytes exclude it.</li>
+<li><strong>N must exceed every old cap.</strong> Five framings, eight research items and six sentences exercise the three ceilings that were three; a fixture at N=3 would pass without lifting anything. The three numbers are chosen against the caps, not for convenience.</li>
+<li><strong>The run must not open a PR.</strong> The acceptance is <code>check_plan</code> accepting the plan, so the test asserts no PR exists; a live publish in the integration would make the test depend on the transport and the base branch.</li>
+<li><strong>Canonical order is the replay's precondition.</strong> The article bytes depend on R06's composer and the dossier bytes on the merge's canonical TOML; both must be pinned by the test's byte comparison, or the replay passes on normalized output and hides an order drift.</li>
+<li><strong>The model and studio are the programme's artefacts.</strong> They reference R06–R10 so a plan change is a deliberate model bump, not a silent re-render; a model that forks the plans is out of scope.</li>
+<li><strong>Rejected:</strong> a live publish, a fixture below the old caps, a subset-of-bytes comparison, and a second copy of the plan content inside the model.</li>
+</ul>
+<h2 id="tools-and-engine-changes">Tools and engine changes</h2>
+<table>
+<thead>
+<tr>
+<th>Artefact</th>
+<th>Kind</th>
+<th>Input → output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crates/actions/tests/blog_seam_variable.rs</code></td>
+<td>test (to create)</td>
+<td>fixture commission → two runs, replay compared</td>
+</tr>
+<tr>
+<td><code>crates/actions/tests/blog_register.rs</code></td>
+<td>test (to create)</td>
+<td>model and studio carry the new shape</td>
+</tr>
+<tr>
+<td><code>docs/architecture/blog-programme/</code></td>
+<td>model extension</td>
+<td>ArchiMate logical data, UML class and sequence, BPMN research and review lanes</td>
+</tr>
+<tr>
+<td><code>seed/processes/workflows/catalogue.yaml</code></td>
+<td>edit</td>
+<td>seed <code>blog.research</code> and <code>blog.review</code> alongside <code>blog.divergent_authoring</code></td>
+</tr>
+</tbody>
+</table>
+<p>No production action change beyond R06–R10; the integration asserts what they build.</p>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: The variable-N integration run
+
+  @verify=R11.1
+  Scenario: Variable N runs end to end
+    Given the recorded fixture commission with five framings, eight research items and six unresolved sentences
+    When the run executes twice
+    Then every step settles and the replay is byte-identical
+    And the publish plan passes check_plan without opening a PR
+    Verify: crates/actions/tests/blog_seam_variable.rs::variable_n_runs_end_to_end — asserts every step settles, the replay bytes match and check_plan accepts the plan with no PR.
+
+  @verify=R11.2
+  Scenario: The model and studio carry the new shape
+    Given the extended ArchiMate logical data, UML class and sequence, and the BPMN research and review lanes
+    When model-artefacts --verify runs
+    Then it passes
+    Verify: crates/actions/tests/blog_register.rs::model_and_studio_carry_the_fanout — asserts model-artefacts --verify passes over the extended model.
+
+  @verify=R11.3
+  Scenario: The variable-N replay is byte-identical
+    Given the same fixture commission
+    When the run executes twice
+    Then the article bytes, the dossier bytes and the assigned ids match
+    Verify: crates/actions/tests/blog_seam_variable.rs::variable_n_replay_is_byte_identical — asserts the article bytes, dossier bytes and assigned ids match across two runs.
+
+  @verify=R11.4
+  Scenario: The studio serves the new documents
+    Given the published programme snapshot
+    When each new document is fetched
+    Then each returns 200 and carries its artefact key
+    Verify: crates/actions/tests/blog_register.rs::studio_serves_the_new_documents — fetches each new document and asserts 200 and its artefact key.</code></pre>
+<p>Verify R11.1: <code>crates/actions/tests/blog_seam_variable.rs::variable_n_runs_end_to_end</code> (to create) Verify R11.2: <code>crates/actions/tests/blog_register.rs::model_and_studio_carry_the_fanout</code> (to create) Verify R11.3: <code>crates/actions/tests/blog_seam_variable.rs::variable_n_replay_is_byte_identical</code> (to create) Verify R11.4: <code>crates/actions/tests/blog_register.rs::studio_serves_the_new_documents</code> (to create)</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Edge</th>
+<th>Type</th>
+<th>What R11 needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R06</td>
+<td>hard</td>
+<td>five framings fan out and a bounded composer produces the cores</td>
+</tr>
+<tr>
+<td>R07</td>
+<td>hard</td>
+<td>eight research items run one researcher each and merge once</td>
+</tr>
+<tr>
+<td>R08</td>
+<td>hard</td>
+<td>six unresolved sentences run one verifier each and converge</td>
+</tr>
+<tr>
+<td>R09</td>
+<td>hard</td>
+<td>the typed rows the run writes and the stable ids it compares</td>
+</tr>
+<tr>
+<td>R10</td>
+<td>soft</td>
+<td><code>check_plan</code> accepts the publish plan with no PR</td>
+</tr>
+<tr>
+<td>R05</td>
+<td>soft</td>
+<td>the phase-2 single-run fixture shape this generalises</td>
+</tr>
+<tr>
+<td>#1979</td>
+<td>unit</td>
+<td>this plan is a slice of the phase-3 delivery unit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>The individual fan-out actions and their refusals (R06–R08).</li>
+<li>The typed tables and their differential (R09).</li>
+<li>The two disclosed defects (R10).</li>
+<li>The homepage publish transport and retrieval verification (B07).</li>
+<li>A live cluster deploy; the run is the recorded fixture, not an operational deployment.</li>
+</ul>
+<h2 id="open-questions">Open questions</h2>
+<ol type="1">
+<li><strong>Fixture location and pin.</strong> Is the recorded commission a committed fixture file beside the test, or an action fixture both runs read — and by what id is it pinned so a run cannot drift?</li>
+<li><strong>Register ref.</strong> Does <code>model-artefacts --verify</code> cover the new diagrams at the register's pinned ref, or does the register need a deliberate bump to name them?</li>
+<li><strong>Studio snapshot.</strong> Which published programme snapshot is "the published programme snapshot", and where does its index name the new documents so the fetch test can resolve their keys?</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/blog/R11-integration.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

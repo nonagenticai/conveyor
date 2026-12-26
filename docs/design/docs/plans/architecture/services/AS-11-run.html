@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-11 — Run · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-11-run.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-11--run">AS-11 — Run</h1>
+<p>Layer: application · Capability: <strong>C-04</strong> Work-package completion · Business service: <strong>BS-04</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>runs.create</code>, <code>runs.get</code>, <code>runs.list</code>, <code>runs.start</code></td>
+<td>create, read and start a run pinned to its executor binding</td>
+</tr>
+<tr>
+<td><code>runs.finish</code>, <code>runs.cancel</code>, <code>runs.pause</code>, <code>runs.resume</code>, <code>runs.abandon</code>, <code>runs.nudge</code>, <code>runs.regenerate</code></td>
+<td>the run lifecycle, stop and pause-inject-resume nudge</td>
+</tr>
+<tr>
+<td><code>runs.restart_plan</code>, <code>runs.ancestors</code></td>
+<td>the read-only restart preview and the lineage read</td>
+</tr>
+<tr>
+<td><code>runs.context_get</code>, <code>runs.checkpoints_get</code>, <code>runs.checkpoints_edit</code></td>
+<td>the run context and versioned checkpoints</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>bound job executor</strong>, I want <strong>a run created with its executor binding pinned, advanced through typed lifecycle actions and inspected through its checkpoints and job link</strong>, so that <strong>a run's history is one immutable record and a finished run accepts no steering</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Run
+  # source: capability-model.md §5 (AS-11); action family runs.*
+
+  @verify=svc-11.1
+  Scenario: a run records its executor and binding pin at creation
+    Given a card in an active lane and a seeded job binding
+    When runs.create is invoked with the job_binding_id and release_hash
+    Then the run carries executor_kind, job_binding_id and release_hash in runs.get and runs.list
+    And a later binding edit does not rewrite the stored pin
+
+  @verify=svc-11.2
+  Scenario: a finished run refuses a nudge and writes no nudge row
+    Given a run that has been started and finished as succeeded
+    When runs.nudge is invoked for that run
+    Then the call is refused with a 409 run_not_live naming the state
+    And no run_nudge row is written
+
+  @verify=svc-11.3
+  Scenario: runs.get names the driving job or returns null
+    Given a run whose run.execute job has been claimed
+    When runs.get is invoked for the run
+    Then the job field names the job id, kind, status, attempts and lease_until
+    And a run with no driving job returns null and still renders the run and steps
+
+  @verify=svc-11.4
+  Scenario: a checkpoint edit is versioned and a stale edit writes nothing
+    Given a run checkpoint at version 3
+    When runs.checkpoints_edit is invoked with If-Match 3 and then again with the stale version 3
+    Then the first edit lands at version 4
+    And the stale edit is refused with a 412 precondition-failed
+    And runs.restart_plan returns a preview without mutating the run</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-11.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration runs</code></td>
+</tr>
+<tr>
+<td><code>svc-11.2</code></td>
+<td><code>cargo test -p conveyor-actions --test integration runs_nudge</code></td>
+</tr>
+<tr>
+<td><code>svc-11.3</code></td>
+<td><code>cargo test -p conveyor-actions --test integration runs_job_link</code></td>
+</tr>
+<tr>
+<td><code>svc-11.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration runs</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>run, step, nudge and checkpoint rows are owned here; the run pins its job binding and release by id and joins the job row by pinned reference</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (one pinned run record with a typed lifecycle and versioned checkpoints) is fixed; the checkpoint editable-field whitelist settles at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-04's run half; AS-10 cards and AS-29 development execution start and observe runs</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>the <code>runs.*</code> family (16 actions) is in <code>actions.json</code>; <code>runs</code>, <code>runs_nudge</code>, <code>runs_job_link</code> and <code>run_capability</code> tests already exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing integration test modules</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-11.1</code></td>
+<td><code>executor_kind</code>, <code>job_binding_id</code> and <code>release_hash</code> equal in create, get and list; the kind is copied at creation</td>
+<td><code>cargo test -p conveyor-actions --test integration runs</code></td>
+</tr>
+<tr>
+<td><code>svc-11.2</code></td>
+<td>409 <code>run_not_live</code> naming <code>succeeded</code> and the run id; zero <code>run_nudge</code> rows</td>
+<td><code>cargo test -p conveyor-actions --test integration runs_nudge</code></td>
+</tr>
+<tr>
+<td><code>svc-11.3</code></td>
+<td>job names id, kind <code>run.execute</code>, status, attempts and <code>lease_until</code>; a missing job is null with run and steps rendered</td>
+<td><code>cargo test -p conveyor-actions --test integration runs_job_link</code></td>
+</tr>
+<tr>
+<td><code>svc-11.4</code></td>
+<td>first edit lands at version 4; stale edit 412 <code>precondition-failed</code>; <code>restart_plan</code> previews without mutating the row snapshot</td>
+<td><code>cargo test -p conveyor-actions --test integration runs</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-1</strong> (pinned reference, never copied), <strong>INV-SVC-2</strong> (typed actions only) and <strong>INV-SVC-3</strong> (tenant scope).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-11-run.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

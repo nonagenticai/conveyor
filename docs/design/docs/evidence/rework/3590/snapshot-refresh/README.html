@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Snapshot refresh evidence — 2026-12-24 (issue #3590 / #3350) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/3590/snapshot-refresh/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="snapshot-refresh-evidence--2026-12-24-issue-3590--3350">Snapshot refresh evidence — 2026-12-24 (issue #3590 / #3350)</h1>
+<p>The design-pack-data bundle <code>4a205e3633cd04ed4fc63a79fd34c974c79fcebe</code> was installed and the derived records regenerated on 2026-12-24 (2026-12-24T09:27:52.722495+00:00, manifest git_sha 266bb7ac392a68036c5d448cc03b604bf4a7c1c3, migration {'description': 'tool row timeout backfill rls', 'version': 271}). It carries 2,219 published outputs and supersedes the 2026-12-23 base.</p>
+<h2 id="follow-ups-applied-at-the-head">Follow-ups applied at the head</h2>
+<ul>
+<li><code>scripts/ci/tests/claims27.sh</code> pins 2,219 outputs; <code>scripts/ci/tests/programme_progress_docs.sh</code> names <code>study-snapshot-2026-12-24</code>; <code>scripts/ci/tests/test_audit_t13.py</code> and <code>docs/evidence/rework/T13/output-provenance.json</code> record the 45 T13 outputs (all with <code>provenance.commit</code> from the manifest git_sha).</li>
+<li><code>docs/evidence/rework/3570/snapshot-refresh-residual.md</code> records the resolution with this bundle.</li>
+<li><code>docs/evidence/conformance-baseline-blocker.json</code> <code>recorded_from</code>/reason updated to the fresh manifest (49 P0/P1 gaps measured, the same exact set as the blocker; the accepted baseline is untouched).</li>
+<li><code>docs/decisions/0042-c1-d1-improvement-baseline.md</code> (sha256 <code>77cc60d0915a552ae8dd9d8efdca82a69a084fb2c377b197dfd0e320e2dfe811</code>, matching the live adr-0042 <code>content_sha256</code>) carried from the architecture-buildout lane: the fresh snapshot carries the 121-row ADR register including adr-0042/spec-d100, and without the source the register checker raised <code>adr_orphan_row adr-0042</code> (P1). With the source present <code>check-registers</code> reports 0 findings and the evidence ratchet does not grow; the ADR register pins are 42 sources / 109 rows (42 adr + 67 spec).</li>
+<li><code>build.log</code> and <code>snapshot-build.log</code> are the <code>publish-data.sh --data-only</code> build output; <code>bundle-manifest.json</code>/<code>bundle-summary.json</code>/<code>bundle-README.md</code> preserve the bundle build record; <code>regen.log</code> is the regeneration run.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/3590/snapshot-refresh/README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

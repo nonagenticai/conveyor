@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>U6 — the benefit inventory and the instruments · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/benefits/u6-inventory.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="u6--the-benefit-inventory-and-the-instruments">U6 — the benefit inventory and the instruments</h1>
+<p>Measured 2026-11-27. This is slice 1 of #853: the per-profile inventory, the instruments for every gap, and the first-transition design. Slice 2 (2026-11-29) is the live write and its read-backs — see <a href="u6-transition.html"><code>u6-transition.md</code></a>. The profile table below is updated to the live state at 2026-11-29; the method and baseline references in it remain the slice-1 ones unless the row says otherwise.</p>
+<h2 id="method">Method</h2>
+<ul>
+<li>The live snapshot: <code>git_sha 54e1ffcaa</code>, generated 2026-11-27T14:00Z, tenant <code>nonagentic</code> (<code>manifest.json</code>, <code>msp.json</code>).</li>
+<li><code>seed/programme-definition.json</code> at main@746f5a90f (blob <code>0f3756ea</code>) — the 7 seeded benefits and 8 map links.</li>
+<li>The staged record on <code>issue/526-u5a</code>: 20 <code>benefits.update</code> journal entries, the baseline inputs for B1/B2/B4/B5/B6, and the profile updates. They land with #526; nothing below duplicates them.</li>
+<li><code>docs/evidence/walk-coverage.json</code> at main@746f5a90f (blob <code>3db1357a</code>) — B8's instrument record.</li>
+<li>The role standard (<code>.claude/skills/benefits-manager</code>): <strong>six mandatory groups</strong> — identification and purpose, performance (KPI, baseline, target, method), cost, conditions (capabilities, preconditions, operating-practice change), uncertainty and dependencies, responsibility and attribution (BCM owner, operational area) — plus the map path. The BCM owns measurement; the SRO sets the target and signs the realization.</li>
+<li>The audit's narrower rule (<code>scripts/audit-programme-conformance.py</code>, <code>benefits()</code>): <code>target</code>, <code>measurement_method</code>, <code>operational_area</code>, an owner job, a benefits-map edge; the baseline must be a record of <code>value</code>, <code>unit</code>, <code>measured_at</code> and <code>method</code>.</li>
+<li><strong>Zeros below are counted, never assumed.</strong> A measured zero carries the method and the date that prove the absence; where no instrument can observe a value, it is reported <code>unmeasured</code> and no transition or realization is recorded (the role's refusal). The audit has no <code>baseline_status</code> escape, so a counted zero is the honest representation of an observed absence.</li>
+</ul>
+<h2 id="the-profiles-live">The profiles (live)</h2>
+<table>
+<thead>
+<tr>
+<th>Ref</th>
+<th>Description</th>
+<th>Target</th>
+<th>Method</th>
+<th>Area</th>
+<th>Owner</th>
+<th>Map edge</th>
+<th>Six groups</th>
+<th>Baseline (live)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B1</td>
+<td>Auditable decisions</td>
+<td>present</td>
+<td>present</td>
+<td>present (landed with #852)</td>
+<td>present</td>
+<td>T2, T18</td>
+<td>complete (landed with #852)</td>
+<td>0.15861 decisions/run (105/662 at 2026-11-22)</td>
+</tr>
+<tr>
+<td>B2</td>
+<td>Less bespoke tooling</td>
+<td>present</td>
+<td>present</td>
+<td>present</td>
+<td>present</td>
+<td>T13</td>
+<td>complete (63 capabilities, 51 risks)</td>
+<td>18 tool_call rows (2026-11-22)</td>
+</tr>
+<tr>
+<td>B3</td>
+<td>Self-development</td>
+<td>present</td>
+<td>present</td>
+<td>present</td>
+<td>present</td>
+<td>T6</td>
+<td>complete</td>
+<td>record: 0 self-development runs (2026-11-22, T6 instrument)</td>
+</tr>
+<tr>
+<td>B4</td>
+<td>Public collaboration</td>
+<td>present</td>
+<td>present</td>
+<td>present</td>
+<td>present</td>
+<td>DESIGN-PUBLISH</td>
+<td>complete</td>
+<td>0 outside contributions (2026-11-22)</td>
+</tr>
+<tr>
+<td>B5</td>
+<td>One model</td>
+<td>present</td>
+<td>present</td>
+<td>present</td>
+<td>present</td>
+<td>T0</td>
+<td>complete</td>
+<td>1 model store (2026-11-22)</td>
+</tr>
+<tr>
+<td>B6</td>
+<td>Predictable delivery</td>
+<td>present</td>
+<td>present</td>
+<td>present</td>
+<td>present</td>
+<td>P0</td>
+<td>complete</td>
+<td>28 open register findings (2026-11-22)</td>
+</tr>
+<tr>
+<td>B7</td>
+<td>Deliberated cross-department decisions</td>
+<td>present</td>
+<td>present</td>
+<td>BCM</td>
+<td>present</td>
+<td>T19</td>
+<td>complete (2026-11-29)</td>
+<td>record: 0 qualifying meetings (2026-11-24; the T19 live-gate drill is excluded — see <code>u6-transition.md</code>)</td>
+</tr>
+<tr>
+<td>B8</td>
+<td>UI-independent action contract</td>
+<td>present (dict, value 52)</td>
+<td>present</td>
+<td>present (2026-11-29)</td>
+<td>present</td>
+<td>G0, the Gemba Walk deliverable (2026-11-29)</td>
+<td>complete (2026-11-29)</td>
+<td>record: 0 of 56 verified (2026-11-27; 54 registered, 2 absent)</td>
+</tr>
+</tbody>
+</table>
+<p><code>financial_value</code> is empty on every profile; the role standard says it is recorded "where expressible", so an empty value is not a gap.</p>
+<p><strong>2026-12-10 update:</strong> the live record carries a ninth profile, <strong>B-LOOP</strong> (T12's loop; v3, <code>draft</code>, baseline 10.0 h measured 2026-12-04), and every profile's six groups, owner job and operational area are non-empty in the live read-back (<a href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/benefits/u6-live-readback-2026-12-10.json"><code>u6-live-readback-2026-12-10.json</code></a>). The eight-row table above is the 2026-11-29 inventory; B-LOOP was added by T12 after it.</p>
+<h2 id="the-gaps-and-what-closed-each">The gaps, and what closed each</h2>
+<p>Closed on 2026-11-29 by the live writes in <a href="u6-transition.html"><code>u6-transition.md</code></a>:</p>
+<table>
+<thead>
+<tr>
+<th>Gap</th>
+<th>Closed by</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B1 six groups and <code>operational_area</code></td>
+<td>the #852 promotion</td>
+<td><code>benefits.get</code> B1 (live)</td>
+</tr>
+<tr>
+<td>B1/B2/B4/B5/B6 placeholder baselines</td>
+<td>the #852 promotion</td>
+<td><code>benefits.get</code> per profile (live)</td>
+</tr>
+<tr>
+<td>B3 baseline</td>
+<td>already a record (0 self-development runs, T6 instrument)</td>
+<td><code>benefits.get</code> B3 v2</td>
+</tr>
+<tr>
+<td>B7 six groups and observable outcome</td>
+<td><code>benefits.update</code> B7 v4</td>
+<td><code>u6-transition.md</code> write 4</td>
+</tr>
+<tr>
+<td>B7 status <code>draft</code></td>
+<td>activated at the transition</td>
+<td><code>benefits.update</code> B7 v7</td>
+</tr>
+<tr>
+<td>B7 baseline (token instrument)</td>
+<td>replaced with the meeting instrument, <code>benefits.measure</code> v6</td>
+<td><code>u6-transition.md</code> write 6</td>
+</tr>
+<tr>
+<td>B8 six groups</td>
+<td><code>benefits.update</code> B8 v2</td>
+<td><code>u6-transition.md</code> write 1</td>
+</tr>
+<tr>
+<td>B8 <code>operational_area</code></td>
+<td><code>the conveyor programme</code>, write 1</td>
+<td><code>benefits.get</code> B8</td>
+</tr>
+<tr>
+<td>B8 map edge</td>
+<td><code>benefits.link</code> to the Gemba Walk deliverable <code>01a21bf7-39d4-…</code></td>
+<td><code>u6-transition.md</code> write 3</td>
+</tr>
+<tr>
+<td>B8 baseline</td>
+<td><code>benefits.measure</code> <code>{0, destinations with a passing spec}</code></td>
+<td><code>u6-transition.md</code> write 2</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-instruments">The instruments</h2>
+<p>Each instrument reads rows or committed records; none writes.</p>
+<ul>
+<li><strong>B1 — decisions per run.</strong> <code>count(approval_decision) / count(run)</code> at one snapshot. Staged value: 105/662 = <strong>0.15861</strong> at 2026-11-22. Re-read the numerator and denominator after the promotion.</li>
+<li><strong>B2 — tool calls per toolkit.</strong> <code>select toolkit_id, count(*) from tool_call group by toolkit_id</code>; zero-use is a toolkit with 0 rows in the window (<code>tools.usage</code> already computes <code>zero_use</code>). Staged value: <strong>18 tool_call rows</strong> at 2026-11-22.</li>
+<li><strong>B3 — self-development runs reaching live verification.</strong> Count <code>run</code> rows of the development procedure that carry a live-verification receipt. Today the <code>dev.*</code> action family is unbuilt (<code>v1-p91-1</code>) and no deploy/live-verify gate exists (<code>v1-p93-2</code>), so the count is a <strong>measured 0</strong> at 2026-11-27; the method names both findings, which is what makes the zero observed rather than assumed. The instrument becomes the run row plus the deploy/live-verify evidence once the dev family lands.</li>
+<li><strong>B4 — outside contributions.</strong> Merged PR authors from the GitHub issue registry; outside = an author other than the owner or the automation. Staged value: <strong>0</strong> at 2026-11-22.</li>
+<li><strong>B5 — one model store.</strong> The T0 ownership-matrix check; a second home is a defect. Staged value: <strong>1</strong> model store at 2026-11-22.</li>
+<li><strong>B6 — open register findings.</strong> <code>check-registers.py</code> at one snapshot. Staged value: <strong>28</strong> at 2026-11-22.</li>
+<li><strong>B7 — meetings per cross-department decision.</strong> Read-time aggregates over <code>meeting</code>, <code>meeting_agenda_item</code>, <code>meeting_attendance</code>, <code>meeting_position</code>, <code>approval_decision</code> and <code>project_dependency</code>; a metric reads rows and writes nothing. Measured value: <strong>0 qualifying meetings</strong> at 2026-11-24; the only meeting on that date was the T19 live-gate drill <code>01a20c8a-33ac-…</code> (1 attendee, 0 positions), which the method excludes.</li>
+<li><strong>B8 — walk destinations with a passing spec.</strong> <code>scripts/build-walk-coverage.py --check</code> and the committed record's summary: at <code>10e6531</code> (the 2026-11-27 record), <code>routes_total 56</code>, <code>registered 54</code>, <code>verified 0</code>, <code>absent 2</code>. Measured value: <strong>0</strong> of a target 52 at 2026-11-27.</li>
+</ul>
+<h2 id="the-first-transition">The first transition</h2>
+<p>The programme owner's 2026-11-27 decision (recorded on #853, "decide rather than ask") picked <strong>B7 with T19</strong> as the first transition. It is enacted on the live record (2026-11-29):</p>
+<ul>
+<li>baseline <strong>0 qualifying meetings</strong> at <code>2026-11-24T23:59:59Z</code>, before the T19F forum bindings;</li>
+<li>enacted at the T19F live gate <code>2026-11-25T09:14:16Z</code> (the transition row records <code>enacted_at 2026-11-26T00:00:00Z</code>), <strong>12/12</strong> at <code>2329d06fa</code> (<code>docs/evidence/t19f/live-gate-check.txt</code>); the sitting <code>01a210c8-94ee-73ba-9147-88f2b4729ae0</code> carries the seated decision;</li>
+<li>post-measurement: <strong>taken 2026-12-04</strong> — meeting <code>01a24269-efc6-7a65-b3f4-99f093d53f90</code>, one counted position, post reading <strong>1.0 qualifying meeting</strong> (see <code>u6-transition.md</code>, § 2026-12-10).</li>
+</ul>
+<p>The transition row is <code>01a22618-9415-7b47-9945-fec119a57b23</code>; <code>post_measured_at</code> was null at 2026-11-29 by design and is <strong>2026-12-04T18:57:30Z</strong> in the 2026-12-10 read-back. <code>realized</code> is written only with the BCM/SRO approval, and the engine refuses it while either measurement is missing.</p>
+<p>The alternative, B2 with T13's tool retirement, remains as designed: baseline 18 tool_call rows (2026-11-22), enactment <code>tools.retire</code> unbinding a zero-use tool under an owner decision (<code>v1-p119-1</code>), post-measurement the tool_call count and the retired row.</p>
+<h2 id="what-lands-with-526-and-is-not-duplicated-here">What lands with #526 and is not duplicated here</h2>
+<p>The journal's 20 <code>benefits.update</code> entries carry: B1's six groups and <code>operational_area</code>, the B1/B2/B4/B5/B6 baseline records, their preconditions, and <code>status: active</code> for B1, B2, B4, B5 and B6. After #852, this unit re-reads every field and writes only what is missing.</p>
+<h2 id="acceptance-mapping">Acceptance mapping</h2>
+<p>Measured 2026-11-29 on the fresh live snapshot (<code>u6-transition.md</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>benefit_profile_incomplete</code> (audit)</td>
+<td><strong>0</strong></td>
+</tr>
+<tr>
+<td><code>benefit_baseline_placeholder</code> (audit)</td>
+<td><strong>0</strong></td>
+</tr>
+<tr>
+<td>Six groups (role standard)</td>
+<td>every profile's six groups non-empty by <code>benefits.get</code></td>
+</tr>
+<tr>
+<td><code>realized_without_transition</code></td>
+<td><strong>0</strong> (no profile is <code>realized</code>)</td>
+</tr>
+<tr>
+<td><code>transition_order</code></td>
+<td><strong>0</strong> (B7: baseline 2026-11-24 &lt; enacted 2026-11-25; post null)</td>
+</tr>
+<tr>
+<td>P4.1's end-to-end measurement</td>
+<td><strong>met 2026-12-10</strong> — B7's sitting 2026-12-04, post 1.0; baseline 2026-11-24 &lt; enacted 2026-11-26 &lt; post 2026-12-04T18:57:30Z</td>
+</tr>
+</tbody>
+</table>
+<p><strong>2026-12-10 re-check:</strong> the four benefit rules are 0 on the published pack (register <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/benefits/u6-audit-2026-12-10.json"><code>u6-audit-2026-12-10.json</code></a>); the live read-back is <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/benefits/u6-live-readback-2026-12-10.json"><code>u6-live-readback-2026-12-10.json</code></a>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/benefits/u6-inventory.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

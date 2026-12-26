@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Procedure — the 2026-12-25 programme record reset (U2) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/procedures/programme-record-reset.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="procedure--the-2026-12-25-programme-record-reset-u2">Procedure — the 2026-12-25 programme record reset (U2)</h1>
+<p>The owner-recorded 2026-12-25 remediation decision (<code>docs/plans/programme-remediation-2026-12-25.md</code>, R3–R6) resets the <code>conveyor buildout</code> record to what is proven. This procedure executes it through governed actions only, using <code>scripts/programme-record-reset.py</code>. Nothing here writes SQL and no step invents an owner approval: the decision document is the <code>decision_ref</code> every act carries, and the <code>tranche.reopen</code> / <code>change</code> gates are opened as requests and decided by a distinct approver.</p>
+<h2 id="state-measured-2026-12-26-before-the-run">State measured 2026-12-26 (before the run)</h2>
+<ul>
+<li>The deployed service does <strong>not</strong> register <code>tranches.reopen</code> (live <code>actions.describe</code> → 404 <code>no action "tranches.reopen" is registered</code>; <code>actions.list</code> 1,387 actions without it). The action is carried by PR <strong>#3780</strong> (branch <code>issue/3330-rework-pin-refresh</code>, issue #3728), which is open and blocked on pending CI. The 2026-12-25 decision record is on the same branch.</li>
+<li>Snapshot <code>/design/data/msp.json</code> (<code>generated_at</code> 2026-12-24T15:24:35Z) and <code>/design/data/programme.json</code> (<code>generated_at</code> 2026-12-26T08:06:21Z): 18 tranches (16 <code>closed</code>, 2 <code>authorised</code>), 10 closed projects, 71 accepted WBS nodes (11 weak-evidence), 9 orphan phase nodes, 2 membership disagreements (BLOG-PROGRAMME ↔︎ CODING-DRILL), 2 start-card probe rows.</li>
+<li>The dry-run plan is committed at <code>docs/evidence/programme-record-reset/2026-12-26-dry-run.json</code> and matches the measured counts: 18 tranches, 10 projects, 11 WBS nodes, 9 orphan phases, 2 membership fixes, 2 probe rows, 16 reconstructed reviews.</li>
+</ul>
+<h2 id="preconditions">Preconditions</h2>
+<ol type="1">
+<li><strong>PR #3780 is merged and deployed.</strong> Confirm the served surface carries the action:
+<pre class="bash"><code>python3 scripts/programme-record.py --check --action actions.list --input &#39;{}&#39; \
+  | python3 -c &#39;import json,sys; print(&quot;tranches.reopen&quot; in {a[&quot;name&quot;] for a in json.load(sys.stdin)[&quot;actions&quot;]})&#39;
+# must print True; the runner preflights the same list and refuses --apply when it is False</code></pre>
+<code>served-spec.lock.json</code> on the deployment SHA carries <code>POST /api/actions/tranches.reopen/invocations</code>.</li>
+<li><strong>A fresh snapshot directory</strong> built read-only from the live database (or the served snapshot):
+<pre class="bash"><code>export SNAPSHOT_DATABASE_URL=...        # read-only URL for the primary (never committed)
+export PROGRAMME_RECORD_BIN=...         # the deployed branch binary
+scripts/snapshot-live.sh /tmp/u2-snapshot   # writes data/ (msp.json, programme.json, ...)</code></pre>
+The runner reads <code>msp.json</code> (required) and <code>programme.json</code> (project rows) from <code>--snapshot DIR</code>.</li>
+<li><strong>The 2026-12-25 decision record is published as a <code>decision</code> document</strong> in the engine — this is the <code>decision_ref</code> every reset act carries and the recorded <strong>freeze</strong>: the record stays frozen from the reset until the Phase A re-baseline (A4) is accepted, and tranche 0 stays <code>planned</code> until then. Publish it through <code>documents.compose</code> (category <code>decision</code>, body = the decision record) and <code>documents.publish</code> (a <code>documents.publish</code> approval gate, approved by the approver), then read back the document id:
+<pre class="bash"><code>python3 scripts/programme-record.py --action documents.compose \
+  --input &#39;{&quot;title&quot;:&quot;Programme remediation decision — 2026-12-25&quot;,&quot;category&quot;:&quot;decision&quot;,&quot;body&quot;:&quot;&lt;the record&gt;&quot;}&#39; \
+  --evidence docs/plans/programme-remediation-2026-12-25.md --quiet
+python3 scripts/programme-record.py --action documents.publish \
+  --input &#39;{&quot;id&quot;:&quot;&lt;document id&gt;&quot;,&quot;publish&quot;:true}&#39; --if-match 1 \
+  --evidence docs/plans/programme-remediation-2026-12-25.md --quiet
+export DECISION_REF=&lt;document id&gt;       # a UUID: validated as an active published decision
+export EVIDENCE=/tmp/u2-reset-evidence.txt</code></pre>
+The runner refuses <code>--apply</code> when <code>--decision-ref</code> is not an active published <code>decision</code> document.</li>
+</ol>
+<h2 id="dry-run">Dry run</h2>
+<pre class="bash"><code>python3 scripts/programme-record-reset.py --snapshot /tmp/u2-snapshot --dry-run \
+  --json /tmp/u2-plan.json</code></pre>
+<p>The plan names every target row: 18 tranches → <code>planned</code> (tranche 0 stays <code>planned</code>, never authorised here), the 10 closed projects to reopen (T15 is excluded — it is active and clears the nine gates), the 11 accepted weak-evidence WBS nodes (4 PLATFORM narrative-evidence work packages, 6 <code>/tmp</code>-evidence deliverables, 1 P0 bare-UUID deliverable), the 9 orphan phase nodes to cancel, the 2 membership swaps (BLOG-PROGRAMME → tranche 15, CODING-DRILL → tranche 14), the 2 probe rows reporting blocked, and the 16 reconstructed tranche reviews kept as history. A dry run invokes no write; its <code>preflight.registry.tranches.reopen</code> names whether the surface is live.</p>
+<h2 id="request-the-gates-a-distinct-approver-decides">Request the gates (a distinct approver decides)</h2>
+<pre class="bash"><code>python3 scripts/programme-record-reset.py --snapshot /tmp/u2-snapshot --request-gates \
+  --decision-ref &quot;$DECISION_REF&quot; --evidence &quot;$EVIDENCE&quot; --json /tmp/u2-gates.json</code></pre>
+<p>This opens, and only opens, the pending gates the acts need:</p>
+<ul>
+<li>one <code>tranche.reopen</code> gate per closed/authorised tranche (target = the tranche id);</li>
+<li>one <code>changes.request</code> change gate per WBS project that holds an approved scope baseline (PLATFORM, T7, T16, P0) — the <code>wbs.update</code> change guard requires an approved <code>change</code> gate whose change row names that baseline.</li>
+</ul>
+<p>Each tranche gate is opened through the <code>approvals.request</code> contract with a <strong>literal</strong> target: <code>{gate: "tranche.reopen", kind: "gate", target: "&lt;tranche id&gt;", description}</code> — no <code>action</code> and no <code>input</code>. <code>tranches.reopen</code> declares no <code>approval_target</code>, so the engine refuses a gate opened for it (<code>422</code>: <code>action != gate</code>, and <code>resolve_request_target</code> refuses an action that declares no approval target); the gate is matched by <code>meta.target</code> = the tranche id. The harness stub mirrors that validation (RESET.7), so a payload carrying <code>action</code> fails offline.</p>
+<p>A distinct approver decides each gate (<code>approvals.decide</code> or the console). The reset never decides its own gate; <code>--request-gates</code> skips gates that are already approved or pending.</p>
+<h2 id="apply">Apply</h2>
+<pre class="bash"><code>python3 scripts/programme-record-reset.py --snapshot /tmp/u2-snapshot --apply \
+  --decision-ref &quot;$DECISION_REF&quot; --evidence &quot;$EVIDENCE&quot; --json /tmp/u2-apply.json</code></pre>
+<p>The runner preflights first and refuses with <strong>zero writes</strong> when <code>tranches.reopen</code> is not in the registry, when the decision reference is invalid, or when any required <code>tranche.reopen</code> / approved <code>change</code> gate is missing. Every act goes through <code>scripts/programme-record.py</code> with a read-back: <code>tranches.reopen</code> (state <code>planned</code>, authorisation fields cleared, <code>decision_ref</code> recorded), <code>projects.programme_meta</code> (<code>viability = rework</code> where absent, version-guarded) then <code>projects.reopen</code>, <code>wbs.update</code> (accepted → <code>open</code> with the project's <code>change_id</code>; orphan phases → <code>cancelled</code>), and <code>programmes.project_assign</code> (the tranche membership swap, keeping the stream). It is resumable: a second <code>--apply</code> skips every completed act and invokes no write.</p>
+<p>The two probe rows (<code>PROCESS-FLOW-PROBE-2026-12-24</code>, <code>OPENPLANNER-V2-DEMO-PACKAGE-ASSE</code>) are reported <strong>blocked</strong> and never forced: <code>projects.archive</code> accepts only <code>closed</code> projects, and an active non-programme row cannot pass the closure gate. That engine surface gap is routed to the A4 re-baseline disposition, not worked around.</p>
+<h2 id="regenerate-the-ledgers-after-the-reset">Regenerate the ledgers after the reset</h2>
+<p>From a fresh snapshot of the reset record (<code>scripts/snapshot-live.sh</code>):</p>
+<pre class="bash"><code>python3 scripts/build-programme-progress.py --snapshot &lt;dir/data&gt; --outputs-dir &lt;dir/docs&gt; \
+  --out docs/plans/PROGRAMME-PROGRESS.md
+python3 scripts/verify-claims.py --check          # claims ledger regenerated from live evidence
+python3 scripts/closure-open-items.py --check     # closure carrier ledger
+python3 scripts/verify-project.py --snapshot &lt;dir/data&gt;   # the nine-gate verdicts, reset record
+python3 scripts/audit-programme-conformance.py --snapshot &lt;dir/data&gt; --strict --fail-on P0,P1</code></pre>
+<p>Record the freeze: the reset result JSON (<code>/tmp/u2-apply.json</code>) and the regenerated ledgers are the reset receipt; tranche 0 is left <code>planned</code>. It is re-authorised only after the Phase A re-baseline (A4) is accepted, through <code>tranches.reopen</code> with <code>to_state: authorised</code> on the genesis tranche under its approved <code>tranche.reopen</code> gate (and the tranche-exit gate wired into <code>tranches.review</code>).</p>
+<h2 id="recorded-gaps-and-out-of-scope">Recorded gaps and out of scope</h2>
+<ul>
+<li><strong>Reconstructed reviews (R4).</strong> The 16 tranche reviews recorded 2026-12-21 for tranches 0–13 have no void/supersede action in the engine. They are kept as history, never deleted; the plan names them (<code>reviews_void</code>) and the decision document is their recorded supersession. Each tranche gets a real review when its remediation completes (<code>tranches.review</code>).</li>
+<li><strong>Probe rows.</strong> <code>projects.archive</code> accepts only <code>closed</code> projects; archiving the two active non-programme rows needs an engine route or an owner disposition (A4).</li>
+<li><strong>Membership stream.</strong> <code>programmes.project_assign</code> keeps each project's existing stream (BLOG); only the tranche membership is swapped to match the project row and ADR 0035.</li>
+<li><strong>Owner acts (U5)</strong> are not part of this reset: the conformance-baseline acceptance (#3731, in PR #3780), the 16 A1 §3 owner confirmations (<code>docs/plans/owner-direction-register-2026-12-26.md</code>), and ADR 0043's 5 open owner decisions (PR #3804).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/procedures/programme-record-reset.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

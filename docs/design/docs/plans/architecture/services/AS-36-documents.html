@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-36 — Documents · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-36-documents.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-36--documents">AS-36 — Documents</h1>
+<p>Layer: application · Capability: <strong>C-12</strong> Content production · Business service: <strong>BS-12</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5, §6.</p>
+<blockquote>
+<p><strong>Catalogue status.</strong> Delivered service id in <code>service-catalogue.md</code> §3.1 (44 delivered, 0 deferred in §3.2); its <code>documents.*</code> family (17 actions) is served in <code>docs/design/data/actions.json</code> (version 1), and the acceptance tests named below exist in <code>crates/actions/tests/</code>. Delivery projects: S09, T17.</p>
+</blockquote>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>documents.create</code>, <code>documents.compose</code>, <code>documents.update</code>, <code>documents.delete</code>, <code>documents.get</code>, <code>documents.list</code></td>
+<td>document lifecycle and composition</td>
+</tr>
+<tr>
+<td><code>documents.download</code>, <code>documents.preview</code>, <code>documents.ingest</code>, <code>documents.report</code></td>
+<td>bytes, preview and ingest</td>
+</tr>
+<tr>
+<td><code>documents.revision_get</code>, <code>documents.revision_list</code>, <code>documents.revision_restore</code></td>
+<td>document revision history</td>
+</tr>
+<tr>
+<td><code>documents.publish</code>, <code>documents.request_publish</code>, <code>documents.return</code></td>
+<td>the gated publish decision</td>
+</tr>
+<tr>
+<td><code>documents.store_artifact</code></td>
+<td>store a produced artefact as a document with its content hash</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>document author (S09/T17 accountable seat)</strong>, I want <strong>documents with revisions, compose and a gated publish</strong>, so that <strong>a published output names its deciding approval and its content, and a generated draft cannot attach without the gate</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Documents
+  # source: capability-model.md §5.3 (AS-36); action family documents.*
+
+  @verify=svc-36.1
+  Scenario: a publish records the approval that decided it
+    Given a composed document draft and an approval gate for document/&lt;id&gt; resolved approved
+    When documents.publish is invoked with publish true
+    Then the document enters the public window with the approval id recorded as meta.gate
+    And an unapproved gate is refused with a 409 approval_required writing no row
+
+  @verify=svc-36.2
+  Scenario: a document with no content cannot publish
+    Given a document with neither a text body nor stored bytes
+    When documents.publish is invoked with publish true
+    Then the call is refused with a 409 naming text_body_missing
+    And the row never enters the public window
+
+  @verify=svc-36.3
+  Scenario: a generated draft cannot attach to a card through compose
+    Given a documents.compose request attributed to model usage or declaring generated true
+    When compose is asked to attach the result to a card
+    Then the call is refused with a 409 draft_requires_gate and no document row is written
+    And a person-authored output still attaches
+
+  @verify=svc-36.4
+  Scenario: an HTML document round-trips and a binary body is refused
+    Given a UTF-8 text/html body under the size cap
+    When documents.create then documents.download are invoked
+    Then the same bytes return with content type text/html
+    And a binary body declared as text/html is refused</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-36.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration document_gate</code></td>
+</tr>
+<tr>
+<td><code>svc-36.2</code></td>
+<td><code>cargo test -p conveyor-actions --test integration documents_bodyless_publish</code></td>
+</tr>
+<tr>
+<td><code>svc-36.3</code></td>
+<td><code>cargo test -p conveyor-actions --test integration documents_compose_gate</code></td>
+</tr>
+<tr>
+<td><code>svc-36.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration documents_html</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>documents own their rows, revisions and publish gate; they join cards, approvals and storage by pinned id without changing them</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (a revisioned document whose publish names its gate) is fixed; category templates settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-12's document half (BS-12) and serves S09/T17 document and authoring flows</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>17 <code>documents.*</code> actions are in <code>docs/design/data/actions.json</code>; <code>crates/actions/tests/document_gate.rs</code>, <code>documents_bodyless_publish.rs</code>, <code>documents_compose_gate.rs</code> and <code>documents_html.rs</code> already exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family, one service document, one issue</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios, each with an existing integration module</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-36.1</code></td>
+<td><code>meta.gate</code> equals the approving gate id; unapproved 409 <code>approval_required</code>, row unchanged</td>
+<td><code>cargo test -p conveyor-actions --test integration document_gate</code></td>
+</tr>
+<tr>
+<td><code>svc-36.2</code></td>
+<td>409 naming <code>text_body_missing</code>; <code>published_at</code> stays null</td>
+<td><code>cargo test -p conveyor-actions --test integration documents_bodyless_publish</code></td>
+</tr>
+<tr>
+<td><code>svc-36.3</code></td>
+<td>409 <code>draft_requires_gate</code>, no row; person-authored output attaches</td>
+<td><code>cargo test -p conveyor-actions --test integration documents_compose_gate</code></td>
+</tr>
+<tr>
+<td><code>svc-36.4</code></td>
+<td>text/html bytes round-trip; binary declared text/html refused</td>
+<td><code>cargo test -p conveyor-actions --test integration documents_html</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-6</strong> (no publication without a deciding gate), <strong>INV-SVC-2</strong> (typed actions only) and <strong>INV-SVC-1</strong> (documents and revisions joined by pinned id).</p>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><a href="../capability-model.html"><code>capability-model.md</code></a> §5.3 (AS-36), §6</li>
+<li><a href="../service-catalogue.html"><code>service-catalogue.md</code></a> §3.1 (delivered service id AS-36; §3.2 defers 0)</li>
+<li><code>docs/design/data/actions.json</code> (17 <code>documents.*</code> actions)</li>
+<li><code>crates/actions/tests/document_gate.rs</code>, <code>documents_bodyless_publish.rs</code>, <code>documents_compose_gate.rs</code>, <code>documents_html.rs</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-36-documents.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

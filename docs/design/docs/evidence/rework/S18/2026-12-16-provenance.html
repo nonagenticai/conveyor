@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S18 — output provenance measurement (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S18/2026-12-16-provenance.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s18--output-provenance-measurement-2026-12-16">S18 — output provenance measurement (2026-12-16)</h1>
+<p>Unit #2883, P2. Measured against the live snapshot bundle installed from <code>refs/heads/design-pack-data</code> (<code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> <code>2026-12-16T14:38:59Z</code>) and the regenerated pack in <code>docs/design</code>.</p>
+<ul>
+<li>Index: <code>docs/design/docs/outputs.js</code> carries 33 outputs for S18 (<code>01a1d039-0d30-7f95-9d93-30eaabfec6da</code>), including 2 closure-review outputs.</li>
+<li>Every output carries a non-empty recorded <code>provenance.gate</code> (33 distinct gates) and owner <code>georgiedekker</code>.</li>
+<li>Every page and index entry carries <code>provenance.commit = null</code> / <code>data-provenance-commit="unrecorded"</code> (33 outputs). No page renders <code>Gate unrecorded</code>, no page body matches a TODO/TBD/FIXME/placeholder token, and no page body is under the 120-character thin threshold.</li>
+<li>12 of 33 output titles record retrospective authoring (<code>(retrospective, ...)</code>, and the two 2026-12-08 closure reviews); published rows are immutable and were not rewritten here.</li>
+<li><code>node docs/design/scripts/check-outputs.cjs</code> → <code>check-outputs: 2167 page(s) and the index agree</code>, exit 0.</li>
+<li>The commit-provenance gap is the shared pack/provenance mechanism (#2918 / batch branch), not S18-local files; this unit does not edit shared pack files, the data bundle, or <code>check-outputs.cjs</code>. <code>scripts/ci/tests/test_audit_s18.py</code> records that every remaining provenance problem on S18 is only that shared commit gap, and refuses missing gate, test-owner, placeholder or thin pages in fixtures.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/S18/2026-12-16-provenance.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

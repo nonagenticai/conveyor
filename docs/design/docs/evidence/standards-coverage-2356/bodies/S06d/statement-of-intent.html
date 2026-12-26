@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Statement Of Intent — Interaction connector standard — web, Telegram, MCP first · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-coverage-2356/bodies/S06d/statement-of-intent.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="statement-of-intent--interaction-connector-standard--web-telegram-mcp-first">Statement Of Intent — Interaction connector standard — web, Telegram, MCP first</h1>
+<h2 id="intended-use">Intended use</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:42:50.986804+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S06d defines web, Telegram and MCP as three instances of one interaction-connector class: one `ConnectorSpec` per kind (typed config, named secrets, default grants, authenticate/parse/send), one inbound route, one command grammar, one multicast dispatcher with a first-response close, and a tenant-admin grant matrix. Config and credentials are rows entered through the web UI, with no per-connector environment variables.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S06d-connector-standard.md` \u00a75 records a green gate at `99ed39f` plus the five-failure fix: clippy and fmt clean, the OpenAPI lock OK, and every affected binary re-run green (`conveyor-api --lib`, `externals_declared`, `kata_role`, `channel_inbound`, `channel_policy`, `conveyor-server --test prune`, `interaction_dispatch`, `conveyor-store --lib`); the full suite was not repeated end-to-end after the fixes, each affected binary was. The dispatcher is idempotent by primary key, the first-response loser is `expired` with the closure notice sent, and a channel cannot publish a procedure step it could not invoke.&quot;,
+        &quot;Ownership&quot;: &quot;S06d is the owning programme project and was built. The tenant-admin owns the grant matrix (`channels.policy_get/set/reset`); a binding&#39;s config and secret names are rows; the machine floor (`ActionSpec::machine_forbidden`) cannot be granted, and eval gates are human-only.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:42:46.872403+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f93-97db-76c6-bf6c-17e8165ac0c8&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S06d&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:42:50.986804+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="ownership">Ownership</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:42:50.986804+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S06d defines web, Telegram and MCP as three instances of one interaction-connector class: one `ConnectorSpec` per kind (typed config, named secrets, default grants, authenticate/parse/send), one inbound route, one command grammar, one multicast dispatcher with a first-response close, and a tenant-admin grant matrix. Config and credentials are rows entered through the web UI, with no per-connector environment variables.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S06d-connector-standard.md` \u00a75 records a green gate at `99ed39f` plus the five-failure fix: clippy and fmt clean, the OpenAPI lock OK, and every affected binary re-run green (`conveyor-api --lib`, `externals_declared`, `kata_role`, `channel_inbound`, `channel_policy`, `conveyor-server --test prune`, `interaction_dispatch`, `conveyor-store --lib`); the full suite was not repeated end-to-end after the fixes, each affected binary was. The dispatcher is idempotent by primary key, the first-response loser is `expired` with the closure notice sent, and a channel cannot publish a procedure step it could not invoke.&quot;,
+        &quot;Ownership&quot;: &quot;S06d is the owning programme project and was built. The tenant-admin owns the grant matrix (`channels.policy_get/set/reset`); a binding&#39;s config and secret names are rows; the machine floor (`ActionSpec::machine_forbidden`) cannot be granted, and eval gates are human-only.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:42:46.872403+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f93-97db-76c6-bf6c-17e8165ac0c8&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S06d&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:42:50.986804+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="measures-of-effectiveness">Measures of effectiveness</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:42:50.986804+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S06d defines web, Telegram and MCP as three instances of one interaction-connector class: one `ConnectorSpec` per kind (typed config, named secrets, default grants, authenticate/parse/send), one inbound route, one command grammar, one multicast dispatcher with a first-response close, and a tenant-admin grant matrix. Config and credentials are rows entered through the web UI, with no per-connector environment variables.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S06d-connector-standard.md` \u00a75 records a green gate at `99ed39f` plus the five-failure fix: clippy and fmt clean, the OpenAPI lock OK, and every affected binary re-run green (`conveyor-api --lib`, `externals_declared`, `kata_role`, `channel_inbound`, `channel_policy`, `conveyor-server --test prune`, `interaction_dispatch`, `conveyor-store --lib`); the full suite was not repeated end-to-end after the fixes, each affected binary was. The dispatcher is idempotent by primary key, the first-response loser is `expired` with the closure notice sent, and a channel cannot publish a procedure step it could not invoke.&quot;,
+        &quot;Ownership&quot;: &quot;S06d is the owning programme project and was built. The tenant-admin owns the grant matrix (`channels.policy_get/set/reset`); a binding&#39;s config and secret names are rows; the machine floor (`ActionSpec::machine_forbidden`) cannot be granted, and eval gates are human-only.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:42:46.872403+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f93-97db-76c6-bf6c-17e8165ac0c8&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S06d&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:42:50.986804+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-coverage-2356/bodies/S06d/statement-of-intent.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

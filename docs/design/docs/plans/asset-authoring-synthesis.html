@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The programme's model record — what was chosen, what was built, and the gaps between · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/asset-authoring-synthesis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-programmes-model-record--what-was-chosen-what-was-built-and-the-gaps-between">The programme's model record — what was chosen, what was built, and the gaps between</h1>
+<p>Programme-wide synthesis · unit conveyor#1327 · measured 2026-12-03 against the live record (tenant <code>nonagentic</code>) and the generated register <code>docs/plans/asset-authoring.md</code> (a build output since #1451; its published page is <code>/design/docs/plans/asset-authoring.html</code>).</p>
+<p>Every finding below cites a model or artefact id, a register row, or a design section. The per-project matrix is in the register; this document reads it against the live record.</p>
+<h2 id="current-state">Current state</h2>
+<p><strong>The diagram record is complete.</strong> The completion gate (<code>python3 -I scripts/model-artefacts.py --coverage --complete</code>) exits 0: <strong>128 approved diagram rows are model-backed, evidenced and verified live; 0 are outstanding; 0 legacy null-type rows remain; 51 determinations are recorded</strong> (0 missing; S06a, archived with no approved rows, is the one named exception, and 2 approved rows belong to no project). At this lane's start the same gate failed on 74 outstanding rows and 48 missing determinations.</p>
+<p><strong>The document-backed record is complete too.</strong> The new <code>--coverage --non-diagram --check</code> reads every approved catalogue, matrix and principles row and asserts its type against the adopted standard's <code>artifact_requirements</code> and its document's publication: <strong>300 approved document-backed rows (catalog=239, matrix=59, principles_catalog=2) across 51 projects, 0 anomalies</strong>. The adopted standard names their types as mandatory but owes a document, not a model; every one is a published, active document.</p>
+<p><strong>What was built where.</strong> 34 projects were authored and applied on this lane (S02–S04, S06b–S06d, S07–S13, S16, S20, SPEC-V2, T0, T1, T10–T16, T19, T2–T9), each with <code>--verify</code> OK for every key, a second apply <code>writes=0</code>, and its diagram renders published; P0 (#1321) and S00/S01 preceded it. Ten of them name a role-executed process of their own and carry a published <code>process_flow</code> artefact (S13, S20, T3, T5, T6, T10, T12, T15, T16 and SPEC-V2's three cited delivery processes).</p>
+<p><strong>The record half that is not a model.</strong> P0's retrospective unit authored six catalogue/matrix types the adopted profile does not name (<code>architecture_requirement</code>, <code>architecture_change_request</code>, <code>compliance_review</code>, <code>implementation_migration_plan</code>, <code>candidate_solutions</code>, <code>gap_analysis</code> — 24 rows). They are document-backed and published; the check records them in <code>docs/plans/asset-authoring-exceptions.json</code> rather than accepting them silently.</p>
+<h2 id="options-considered">Options considered</h2>
+<p><strong>One lane versus one unit per project.</strong> 34 projects × one issue/branch/PR each would have cost 34 CI runs and 34 merges for one programme-wide record repair. The owner chose one issue (#1327), one branch and one PR, with each project a verified slice (commit + evidence) on it. The trade-off is a large PR; the per-slice live verification is what makes it safe, and the per-project DoD rows in the issue carry each slice's proof.</p>
+<p><strong>Sources first, then applies.</strong> The owner chose to author every project's offline source first (30 projects in waves of parallel agents, each <code>--check</code>-green by the parent), then run the live applies serially. This front-loaded the reviewable design work and kept the ~5 s/act live transport busy without authoring stalls. The cost — 30 sources unverified by a live apply — was covered by the parent's own <code>--check</code> on every project and a fresh <code>validator-deep</code> audit before the first apply; that audit found one real defect (SPEC-V2's required <code>notation.bpmn</code> had no reason), now fixed, and one instrument gap (below).</p>
+<p><strong>The catalogue/matrix family.</strong> The owner added it to the lane's scope. The measurement showed it is programme-wide (300 rows, not the ~20 earlier notes counted) and document-backed; the options were to re-model them (not the standard's requirement), to record a determination (named), or to ignore them (not the owner's ask). The check + the exceptions file is the recorded middle.</p>
+<p><strong>How a process artefact publishes.</strong> Every source-backed <code>process_flow</code> stops at the human <code>procedures.publish</code> gate. The option of a standing waiver was rejected: each process was approved individually by the designated <code>conveyor-approver</code> under the owner's 2026-11-30 directive, with the approval id in its evidence.</p>
+<h2 id="risks">Risks</h2>
+<p>Each risk is a measured finding with the check that now holds it.</p>
+<ol type="1">
+<li><strong>The record drifts to prose when delivery outpaces authoring.</strong> Measured: 74 approved diagram rows with no model and 48 missing determinations at the lane's start. The check is <code>--coverage --complete</code> (exit 0 required) and <code>--coverage --check</code> (the register matches the record); <code>docs/plans/asset-authoring.md</code> rows 1–52 are the live matrix.</li>
+<li><strong>The published pack lags the live record.</strong> The register's <code>backed</code> column follows the committed pack (2026-12-03T07:25:41Z); the live record ran ahead of it throughout the lane. The check is <code>--verify --project &lt;K&gt;</code> per project and the live <code>--coverage --live</code> read; the pack refresh is the separate pack lane, named in every evidence README.</li>
+<li><strong>The byte-backed render was not publishable at all.</strong> Every model-backed document created before #1352 (2026-12-03T07:53Z) stayed unpublished because the engine published text-bodied outputs only. The fix is #1352's document heal; this lane's <code>--publish-documents</code> run then published the 22 stored documents of S00–S09, and every later apply publishes in-line. The evidence addenda in <code>docs/evidence/asset-authoring/</code> name the change.</li>
+<li><strong>A deployment rollout kills a running apply.</strong> Measured twice on S10 (transport exit 137); a kill mid-view leaves a view partially placed, which the harness refuses to rebuild silently. The check is <code>kubectl -n conveyor rollout status deploy/conveyor</code> and the pod age before a 10–20 minute apply; the remedy is the gated <code>model_views.delete</code> (approval <code>01a23b1a-7a40-7ea6-81c5-bc14b21982d9</code>, evidence-waived, then the re-apply).</li>
+<li><strong>The harness's own gates have gaps.</strong> A required <code>notation</code> block without a <code>reason</code> false-greened <code>--check</code> (found by the independent audit; <code>scripts/model-artefacts.py</code> enforces a reason only when <code>required</code> is false — recorded here, not patched mid-lane); and <code>docs/design/scripts/check-docs.cjs</code> died with <code>ENOBUFS</code> once the tree passed ~9.6k tracked files (fixed in this lane, commit <code>e76018b5a</code>, with the measurement in the code comment).</li>
+<li><strong>Out-of-profile types can enter the record.</strong> P0's six extra catalogue types are recorded in <code>docs/plans/asset-authoring-exceptions.json</code>; <code>--coverage --non-diagram --check</code> refuses any future out-of-profile type that is not recorded.</li>
+<li><strong>Named structural exceptions stay exceptions.</strong> S06a (archived, no approved rows), the 2 project-less rows, and the 24 out-of-profile P0 rows are named in the register, the exceptions file and this document — never silently dropped.</li>
+</ol>
+<h2 id="dependency-map">Dependency map</h2>
+<ul>
+<li><strong>The record depends on the operator transport.</strong> Every live act goes through <code>scripts/programme-record.py</code> (ssh → <code>kubectl exec deploy/conveyor -- conveyor admin action invoke</code>); a deployment rollout invalidates an in-flight batch, so a apply must start inside a stable rollout window (risk 4).</li>
+<li><strong>The register depends on the harness, and the harness on the standard.</strong> <code>--coverage</code> reads the deployed standard's profile (<code>architecture.profile_get</code>) and the pack; a standard change re-shapes the register, so the harness and the standard must be read together at any boundary.</li>
+<li><strong>The process artefacts depend on two human gates.</strong> <code>procedures.review_source</code> (the designated seat) and <code>procedures.publish</code> (the human publication gate) — 10 projects' process_flow artefacts each carry their approval id in evidence.</li>
+<li><strong>The published pack depends on the pack lane.</strong> The register's <code>backed</code> column, the served standards and the output pages follow the committed pack, not the live record; this lane's publications appear there only at the pack refresh.</li>
+<li><strong>The analysis page depends on this document and the register.</strong> It is generated from the coverage data (<code>--coverage --report --format html</code>) and links back here.</li>
+</ul>
+<h2 id="decisions">Decisions</h2>
+<ul>
+<li>The owner's 2026-12-03 decisions — one lane/one PR, sources first, the catalogue/matrix addition, the document + analysis page, findings filed after merge — are the frame this document reports against.</li>
+<li>Every process_flow publication is a recorded approval, never a waiver.</li>
+<li>No platform fix rides this lane except the two instrument gaps it measured (the check-docs buffer, and the non-diagram mode it needed); every other finding becomes an issue after merge.</li>
+</ul>
+<h2 id="artefacts">Artefacts</h2>
+<ul>
+<li>The register: <code>docs/plans/asset-authoring.md</code> (128 satisfied rows, 51 determinations).</li>
+<li>The exceptions: <code>docs/plans/asset-authoring-exceptions.json</code> (six P0 types, 24 rows).</li>
+<li>The evidence: <code>docs/evidence/asset-authoring/&lt;project&gt;/&lt;UTC&gt;/README.md</code> per project, and <code>docs/evidence/asset-authoring/catalogs-matrices/20261203T123539Z/</code> for the document-backed family.</li>
+<li>The analysis page: <code>python3 -I scripts/model-artefacts.py --coverage --report --format html</code>, run by <code>scripts/ci/build-design-pack.sh</code> at pack-build time (never committed, #1405) and served at <code>/design/output-retrofit-analysis.html</code>.</li>
+<li>The instrument: <code>scripts/model-artefacts.py</code> (<code>--coverage --complete</code>, <code>--coverage --live</code>, <code>--coverage --non-diagram</code>, <code>--publish-documents</code>).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/asset-authoring-synthesis.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

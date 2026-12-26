@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 — live record read-back (issue #3142, T20P2.1/T20P2.2) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t20/closure/live-record-readback.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20--live-record-read-back-issue-3142-t20p21t20p22">T20 — live record read-back (issue #3142, T20P2.1/T20P2.2)</h1>
+<p>Captured 2026-12-21 through the deployed conveyor engine (<code>conveyor admin action invoke --tenant nonagentic</code>) against the live primary. No snapshot is hand-edited; the design-pack snapshot index read is the published <code>origin/design-pack-data@7867867c1f</code> (<code>docs/design/docs/outputs.js</code>, generated <code>2026-12-20T12:31:54Z</code>).</p>
+<h2 id="project-row-projects-getjson-projects-get-beforejson">Project row (<code>projects-get.json</code>, <code>projects-get-before.json</code>)</h2>
+<ul>
+<li><code>development_projects</code> <code>01a249bc-6380-7de8-bf09-8367397aa880</code>, key <code>T20</code>, status <code>active</code>, version 3 after the <code>projects.update</code> act (<code>projects-update-input.json</code>, <code>projects-update.out</code>).</li>
+<li><code>meta.adm_phase</code> <code>G</code>, <code>meta.tranche</code> <code>10</code>, <code>meta.closure_outputs</code> <code>["closure-review"]</code>.</li>
+<li><code>meta.expected_outputs</code> (17, in record order): <code>project-brief</code>, <code>evidence</code>, <code>inception-analysis</code>, <code>architecture-analysis</code>, <code>architecture-design</code>, <code>architecture-artifact</code>, <code>statement-of-architecture-work</code>, <code>delivery-contract</code>, <code>compliance-review</code>, <code>project-wbs</code>, <code>project-baseline</code>, <code>project-registers</code>, <code>change-control</code>, <code>user-stories</code>, <code>acceptance-criteria</code>, <code>definition-of-ready</code>, <code>definition-of-done</code>.</li>
+<li>Meta recorded by this unit: <code>acceptance_audit_unit</code> <code>3142</code>, <code>closure_review_id</code> <code>01a29733-6fdb-7671-be32-ff6023267143</code>, <code>closure_review_published_at</code> <code>2026-12-21T06:05:24.591049Z</code>, <code>phase_g_compliance_review_id</code> <code>01a29732-2df8-740a-9f70-e2a3e495ee71</code>, <code>phase_g_compliance_review_level</code> <code>consistent</code>, <code>closure_recommendation</code>, <code>closure_evidence_ref</code> <code>docs/evidence/t20/closure/</code>, <code>closure_evidence_unit</code> <code>3142</code>.</li>
+</ul>
+<h2 id="published-documents-documents-list-beforejson-documents-listjson">Published documents (<code>documents-list-before.json</code>, <code>documents-list.json</code>)</h2>
+<ul>
+<li>Before this unit: 40 T20 document rows, 20 published (17 expected outputs + project-dossier <code>01a2759c-3a0e-7044-8018-080e202c14a1</code> + architecture-artifact-instance <code>01a275bc-b670-70fe-80c8-c8c3e91675ac</code> and <code>01a275bc-bec1-7317-a7ed-1dafa3fd6554</code>).</li>
+<li>After publishing the closure output: 41 rows, 21 published, including the closure-review document <code>01a29733-6fdb-7671-be32-ff6023267143</code> (published <code>2026-12-21T06:05:24.591049Z</code>, <code>meta.gate</code> <code>01a29734-2379-772b-a0f7-9d6adb15e223</code>).</li>
+<li>The 17 expected-output rows resolve to the published ids in <code>docs/plans/T20/closure-review.md</code> §Outputs; each agrees with <code>meta.expected_outputs</code>.</li>
+</ul>
+<h2 id="snapshot-provenance-outputs-snapshot-t20json">Snapshot provenance (<code>outputs-snapshot-t20.json</code>)</h2>
+<p>The published index holds 20 T20 output entries with <code>provenance.gate</code>, <code>provenance.commit</code> <code>e78c8420f0bb5b77ac24e4b775b0c00302233699</code> and <code>provenance.owner</code> <code>georgiedekker</code>; the 17 expected-output entries map one-to-one to the live <code>documents-list</code> ids. The closure-review output is composed in this unit and will enter the next design-pack refresh with its own provenance (commit recorded from the snapshot manifest at that publish).</p>
+<h2 id="phase-g-compliance-review-compliance-review-actreview-getjson">Phase-G compliance review (<code>compliance-review-act/review-get.json</code>)</h2>
+<ul>
+<li>Live <code>architecture_compliance_review</code> <code>01a29732-2df8-740a-9f70-e2a3e495ee71</code>, project <code>01a249bc-6380-7de8-bf09-8367397aa880</code>, contract <code>01a25037-799b-7738-b75e-5edf39723a09</code>, level <code>consistent</code>, reviewed_by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> (<code>conveyor-approver</code>, distinct from requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>), reviewed_at <code>2026-12-21T06:02:57.569354Z</code>, version 1; no review existed before this act (<code>architecture-reviews-before.json</code> empty).</li>
+</ul>
+<h2 id="supporting-documents">Supporting documents</h2>
+<p><code>supporting-document-determination.md</code> / <code>.json</code> records the determination against the output-standard class <code>v2-built</code> (standard version 7): neither <code>benefit-profile</code> nor <code>epic</code> is required by the class <code>now</code>/<code>closure</code> sets; <code>msp-profile.md</code> and <code>safe-epic.md</code> remain supporting documents.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t20/closure/live-record-readback.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

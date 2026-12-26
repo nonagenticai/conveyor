@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T14 — the v4 artefact set, rehearsed (slice of #854) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-4/T14-v4-readiness.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t14--the-v4-artefact-set-rehearsed-slice-of-854">T14 — the v4 artefact set, rehearsed (slice of #854)</h1>
+<h2 id="unit">Unit</h2>
+<p>T14 "Estate toolkits" (project <code>01a1d039-0d37-7896-adfb-fa7bd2279dfd</code>), tranche 4 (<code>01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce</code>), authorised in the live record by the tranche-3 review <code>01a22231-474d-7ce9-bc57-8bb7c99c2dbb</code> (2026-11-28T12:46Z). This slice prepares the whole mandatory v4 MSP/PMP, TOGAF, SAFe and BDD artefact set on the <code>issue/854-tranche-4</code> lane; the live acts are the next step on the same lane and are <strong>not</strong> performed here. Production is untouched.</p>
+<h2 id="measured-at-the-deployed-head">Measured at the deployed head</h2>
+<p>The live read is the pod snapshot at 2026-11-28T17:05:00Z (data <code>/tmp/t14-live/data</code>, manifest sha256 <code>5c825738c81f5aa6f6fd00ce552956de3d02a4665d3e497d78b4386b76e5e57e</code>):</p>
+<ul>
+<li>T14's row is <code>closed</code> at version 13; the only published T14 document was the closure review <code>01a21ca3-bfd4-739f-828d-4972d2b801ea</code> (2026-11-27).</li>
+<li>17 mandatory categories were missing (project-brief, evidence, inception-analysis, architecture-analysis, architecture-design, architecture-artifact, SoAW, delivery-contract, compliance-review, project-wbs, project-baseline, project-registers, change-control, the four delivery documents), and the live audit derived <strong>14 open packages</strong>: P0 <code>std-pmp-change-control-t14</code>, <code>std-pmp-project-baseline-t14</code>; P1 the four <code>std-delivery-*</code>, <code>unpublished_declared_output</code>, <code>std-pmp-project-wbs-t14</code>, <code>contract_missing</code>, <code>mandatory_artefacts</code>; P2 <code>std-pmp-project-registers-t14</code>, <code>std-togaf-architecture-artifact-t14</code>, <code>std-togaf-compliance-review-t14</code>, <code>std-togaf-phase-g-t14-g</code>.</li>
+<li>The live closure review records the outcome: four published toolkits (<code>coding</code>, <code>speech</code>, <code>transcription</code>, <code>image_gen</code>), five published tools, 28 <code>tool_call</code> rows; the <code>scientific_processor</code> clause is <strong>open item 1</strong>, recorded and not waived. The 2026-11-26 receipts' six-toolkit catalogue is the executed run, not the live catalogue; every document in the pack cites the live closure where it states an outcome.</li>
+</ul>
+<h2 id="artefact-set-delivered-all-in-rework-content-t14json-bodies-also-under-inputs">Artefact set delivered (all in <code>rework-content-T14.json</code>, bodies also under <code>inputs/</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Document id (rehearsal record)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>user-stories</td>
+<td><code>01a22323-0738-7793-9635-268251feb2e4</code></td>
+</tr>
+<tr>
+<td>acceptance-criteria</td>
+<td><code>01a22323-08ec-71fb-8d25-c549af46fe00</code></td>
+</tr>
+<tr>
+<td>definition-of-ready</td>
+<td><code>01a22323-0ace-715b-b0d7-3f3d9710a884</code></td>
+</tr>
+<tr>
+<td>definition-of-done</td>
+<td><code>01a22323-0dc3-7282-aacb-ffd70de16007</code></td>
+</tr>
+<tr>
+<td>inception-analysis</td>
+<td><code>01a1ee39-76f7-7594-9bb1-7eae815558ad</code> (a 2026-11-18 draft, updated and published)</td>
+</tr>
+<tr>
+<td>architecture-analysis</td>
+<td><code>01a22323-12aa-70a1-bf82-9c4ebeb12785</code></td>
+</tr>
+<tr>
+<td>architecture-design</td>
+<td><code>01a1ee39-807e-71ba-949d-51617afd49e6</code> (a 2026-11-18 draft, updated and published)</td>
+</tr>
+<tr>
+<td>statement-of-architecture-work</td>
+<td><code>01a22323-165c-73cd-a85b-a0016b09f078</code></td>
+</tr>
+<tr>
+<td>architecture-artifact + 7 instances</td>
+<td><code>01a22323-058a-7147-babe-64bde21453f1</code></td>
+</tr>
+<tr>
+<td>project-brief, evidence</td>
+<td><code>01a22323-35a9-7044-a47e-b51acd87efaf</code>, <code>01a22323-36fb-7096-9d93-2ecd31b145cf</code></td>
+</tr>
+<tr>
+<td>project-registers, project-wbs, project-baseline, change-control, delivery-contract</td>
+<td><code>01a22323-fea1…</code>, <code>01a22324-006a…</code>, <code>01a22323-fcc6…</code>, <code>01a22323-f8e3…</code>, <code>01a22323-fabd…</code></td>
+</tr>
+<tr>
+<td>closure-review (new retrospective)</td>
+<td><code>01a22323-33cb-72e7-8dac-07039613b4ba</code>; the 2026-11-27 review <code>01a21ca3…</code> remains published</td>
+</tr>
+</tbody>
+</table>
+<p>Record rows the rehearsal created: delivery contract <code>01a22322-e85b-705b-b10d-21d99843f3f8</code> with Board approval <code>01a22322-e903-744e-9091-3e7c4bcb4b69</code> (approver distinct from the requester), Phase-G review <code>01a22323-45b5-768a-ad1b-5b54a72f6c23</code> at level <code>consistent</code> (citing the delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code> and the closure's open item), scope baseline <code>01a22323-304e-75dc-8cf3-9da95fcb427b</code>, and the six-section register.</p>
+<p>The acceptance manifest <code>acceptance/programme/T14.toml</code> pins <code>T14-project</code> <code>closed</code>, matching the live row and the rehearsal's re-close.</p>
+<h2 id="rehearsal-restored-copy-only">Rehearsal (restored copy only)</h2>
+<ul>
+<li>The copy is <code>conveyor-restore</code> (<code>127.0.0.1:55458</code>), recreated from the production <code>pg_dump</code> taken 2026-11-28T18:04Z (15 MB), migration 110, 85 projects. T14's row, documents and cadences matched the live snapshot before any write.</li>
+<li>The binary is a copy of the shared arm64 build (v4 stamp, <code>grep -ac user-stories</code> = 87); it reports 107 embedded migrations and ran against the 110-schema copy. The <strong>live</strong> execution must use the deployed pod binary (build 2026-11-28T16:25Z, migration 110).</li>
+<li>Factory run 1: 139 acts, every act landed; the close refused <code>409 … mandatory artefacts (missing: project-registers, project-wbs)</code> — the two publisher-composed documents.</li>
+<li>Publisher: 5 applied (change-control, delivery-contract, project-baseline, project-registers, project-wbs); 3 refused <code>EMPTY_POINTER</code> — <code>compliance-review</code> on the empty <code>Waivers</code> heading, <code>statement-of-intent</code> with no contract, <code>waiver</code> with no waiver row. None is a T14 standard finding (<code>generate-standards</code> reports 0 T14 findings), and <strong>no waiver was invented</strong>: the closure records the scientific clause as open, not waived.</li>
+<li>Factory run 2: 11 acts; T14 closed. Receipt: <strong>green, 16/16 checks, 0 failures</strong> at snapshot <code>8b7672242e31a0202724920c2d427306aa38ac70</code> (generated 2026-11-28T17:11:31Z).</li>
+<li>Final audit with the regenerated findings: 613 packages programme-wide, <strong>0 for T14</strong> (from 14). The 14 packages are cleared; no T14 row remains at any severity.</li>
+<li>The acts are <code>docs/evidence/rework/T14/acts.md</code> and <code>transcript.jsonl</code> (431 acts); the composed bodies are under <code>docs/evidence/rework/batch/tranche-4/T14-bodies/T14/</code>. The checkers: <code>rework-content-check.py --project T14 --snapshot /tmp/snap-t14-final/data --wsjf 10,9,10,8 --closes true</code> exits 0.</li>
+</ul>
+<h2 id="live-execution-done-2026-11-28">Live execution (done 2026-11-28)</h2>
+<p>Executed against the deployed record (<code>CONVEYOR_GIT_SHA 9ef678e0f</code>) with the pod binary shim: factory → body publisher → factory. T14 re-closed live at version 15, the receipt is green 16/16 at the live snapshot, and the audit derives 0 T14 packages. The live ids, commands and results are in <code>T14-live-execution.md</code>; the restore ids above are the rehearsal's and are not the live rows.</p>
+<h2 id="findings-and-limits">Findings and limits</h2>
+<ul>
+<li><code>compliance-review</code> cannot compose while the project has no waiver row because the v4 template's <code>Waivers</code> section requires a row; the project has no waiver by decision. The standards generator still reports no T14 finding (the artefact is row-evidenced), but the document absence is recorded here rather than worked around with a false waiver.</li>
+<li><code>statement-of-intent</code> and <code>waiver</code> are not class-bound for <code>v2-built</code>; they are absent by design, not by omission.</li>
+<li>The rehearsal's record ids are restore-side, not production; the live run will mint its own and the receipt must cite them.</li>
+<li>The replay/live divergence (six-toolkit receipts versus four published live) is carried in the evidence and closure documents, not hidden.</li>
+<li><strong>Audit runs must pass <code>--out</code>.</strong> <code>audit-programme-conformance.py --report</code> without <code>--out</code> rewrites <code>docs/evidence/conformance-gap-register.json</code>/<code>.md</code> in the working tree from the snapshot it audited; measured 2026-11-28, that made <code>build-docs --check</code> red on an otherwise clean committed HEAD (the index was generated from the committed register). Use <code>--out /tmp/...</code> for every rehearsal audit so the committed register is never replaced by a restore-side measurement.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/tranche-4/T14-v4-readiness.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

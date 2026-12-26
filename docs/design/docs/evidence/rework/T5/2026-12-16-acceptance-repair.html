@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T5 acceptance repair — issue #2905 (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T5/2026-12-16-acceptance-repair.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t5-acceptance-repair--issue-2905-2026-12-16">T5 acceptance repair — issue #2905 (2026-12-16)</h1>
+<p>All live writes used <code>scripts/programme-record.py</code> with an existing <code>--evidence</code> file and a verified read-back, against the live tenant <code>nonagentic</code>. The evidence inputs, writes and read-backs are in this directory; the refreshed acceptance receipt is <code>docs/evidence/rework/T5.json</code>.</p>
+<h2 id="p1--executable-capability-acceptance">P1 — executable capability acceptance</h2>
+<p><code>scripts/check-t5-kata-gate.py</code> binds every clause of T5's declared gate to named tests:</p>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>Named tests</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a procedure change is measured on a held-out instrument</td>
+<td><code>crates/actions/tests/kata_measure.rs::a_procedure_change_is_measured_on_the_held_out_split</code></td>
+</tr>
+<tr>
+<td>a regression is reverted</td>
+<td><code>crates/actions/tests/kata_revert.rs::a_measured_regression_reverts_the_candidate</code>, <code>a_flat_or_incomparable_result_adopts_nothing</code></td>
+</tr>
+<tr>
+<td>self-approval is refused</td>
+<td><code>crates/actions/tests/kata_adopt.rs::the_kata_cannot_approve_its_own_adoption</code>, <code>a_non_human_approving_decision_cannot_adopt</code>, <code>a_machine_principal_cannot_adopt</code></td>
+</tr>
+<tr>
+<td>an unmeasurable kata is not opened</td>
+<td><code>crates/actions/tests/kata_open.rs::a_kata_without_an_instrument_is_not_opened</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>T5-kata-gate</code> (<code>kind = "command"</code>) is bound into <code>acceptance/programme/T5.toml</code>'s <code>gate_checks</code> and runs <code>python3 -I scripts/check-t5-kata-gate.py --self-test</code> (4 clauses and 7 tests mapped and bound, exit 0).</p>
+<h3 id="p1--t5-review">P1 — T5-review</h3>
+<p>The same-contract <code>architecture.reviews_record</code> was refused <code>409 the compliance review: this delivery contract already records its one level</code> (<code>2026-12-16-review-delegation.md</code>). The governed contract-reissue path was executed:</p>
+<table>
+<thead>
+<tr>
+<th>Act</th>
+<th>Action</th>
+<th>Actor</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Re-issue contract</td>
+<td><code>architecture.contracts_request</code> superseding <code>01a23ac2-b7c2-7183-9fdf-6094fe74eb93</code>, body preserved + <code>delegation_ref</code> <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> + <code>enacting_actions</code> + <code>revision_note</code></td>
+<td>requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code></td>
+<td>contract <code>01a27ff9-7e29-77f9-9e30-f96788009d72</code> draft v1, read back</td>
+</tr>
+<tr>
+<td>Board decision</td>
+<td><code>architecture.board_decide</code>, body <code>01a1f2c0-b22a-7e27-a6cc-1a8e48db327e</code>, subject contract <code>01a27ff9-7e29-77f9-9e30-f96788009d72</code>, delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code></td>
+<td><code>conveyor-approver</code> <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code></td>
+<td>approval <code>01a27ff9-cd0e-70bf-be12-d2580547d5dc</code> (write succeeded; the automatic <code>architecture.board_get</code> read-back lacked <code>id</code>, so the board was read back explicitly — <code>2026-12-16-contract-reissue-board-readback.json</code>)</td>
+</tr>
+<tr>
+<td>Approve contract</td>
+<td><code>architecture.contracts_approve</code> If-Match 1, approval <code>01a27ff9-cd0e-70bf-be12-d2580547d5dc</code></td>
+<td><code>conveyor-approver</code> (distinct from requester)</td>
+<td>contract <code>01a27ff9-7e29-77f9-9e30-f96788009d72</code> live v2, supersedes <code>01a23ac2-b7c2-7183-9fdf-6094fe74eb93</code> (now <code>superseded</code>)</td>
+</tr>
+<tr>
+<td>Phase-G review</td>
+<td><code>architecture.reviews_record</code> on live contract <code>01a27ff9-7e29-77f9-9e30-f96788009d72</code>, level <code>compliant</code>, same findings/outcome/evidence, <code>delegation_ref</code> <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>, <code>repoint</code> note</td>
+<td><code>conveyor-approver</code></td>
+<td>review <code>01a27ffa-86d4-7336-97a9-884797e03afc</code>, read back</td>
+</tr>
+</tbody>
+</table>
+<h2 id="p2--output-provenance">P2 — output provenance</h2>
+<p><code>docs/evidence/rework/T5/output-provenance.json</code> records the 36 published T5 outputs:</p>
+<ul>
+<li>every output has a recorded gate and owner <code>georgiedekker</code>;</li>
+<li>every page exists, none renders <code>Gate unrecorded</code>, no placeholder marker and no thin body;</li>
+<li><code>provenance.commit</code> is <code>null</code> on all 36 entries pending the shared output-provenance mechanism (#2918 / batch branch); this is the remaining P2 gap.</li>
+<li><code>node docs/design/scripts/check-outputs.cjs</code> → exit 0, <code>check-outputs: 2167 page(s) and the index agree</code>.</li>
+</ul>
+<h2 id="p3--live-status">P3 — live status</h2>
+<p><code>projects.reopen</code> moved the live row from <code>closed</code> (v15) to <code>active</code> (v16), with reason, cost, scope and decision reference recorded on <code>meta</code>; see <code>2026-12-16-status-reopen.md</code> and the read-back <code>2026-12-16-projects-get.json</code>. <code>seed/programme.json</code>'s T5 row was reconciled from <code>closed</code> to <code>active</code> (same one-line precedent as T16) so the seed does not claim a closure the live row no longer has.</p>
+<h2 id="verification-commands">Verification commands</h2>
+<ul>
+<li><code>python3 -I scripts/check-t5-kata-gate.py --self-test</code> → <code>t5-kata-gate: 4 clauses and 7 tests are mapped and bound</code>, exit 0</li>
+<li><code>CONVEYOR_SSH_KEY=... CONVEYOR_HOST=... python3 scripts/verify-project.py --project T5 --snapshot /private/tmp/t5-fresh-snap2/data --evidence-dir docs/evidence/rework</code> → <code>T5: green — 19 checks, 0 failures, 0 warnings</code>, exit 0</li>
+<li><code>python3 -I scripts/check-t5-kata-gate.py --check</code> → <code>t5-kata-gate: the receipt records T5-kata-gate passing over all 7 tests</code>, exit 0</li>
+<li><code>node docs/design/scripts/check-outputs.cjs</code> → exit 0</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T5/2026-12-16-acceptance-repair.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

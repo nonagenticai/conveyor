@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-39 — Web design and scrape · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-39-web-design-and-scrape.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-39--web-design-and-scrape">AS-39 — Web design and scrape</h1>
+<p>Layer: application · Capability: <strong>C-14</strong> Website review and redesign · Business service: <strong>BS-14</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5, §6.</p>
+<blockquote>
+<p><strong>Catalogue status.</strong> Delivered service id in <code>service-catalogue.md</code> §3.1 (44 delivered, 0 deferred in §3.2); its <code>webdesign.*</code> (2 actions) and <code>webscraper.*</code> (2 actions) families are served in <code>docs/design/data/actions.json</code> (version 1), and the acceptance tests named below exist in <code>crates/actions/tests/</code>. Delivery projects: M5C, W1.</p>
+</blockquote>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>webdesign.redesign</code>, <code>webdesign.refine</code></td>
+<td>produce a new HTML redesign or refinement document from a stored page</td>
+</tr>
+<tr>
+<td><code>webscraper.scrape_url</code>, <code>webscraper.scrape_bulk</code></td>
+<td>fetch one URL or a list through the declared scraper endpoints</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>website reviewer (M5C/W1 accountable seat)</strong>, I want <strong>a stored page to produce a redesign or refinement HTML document and the scraper to fetch pages through declared endpoints</strong>, so that <strong>website review produces a new governed document while the runtime stays external</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Web design and scrape
+  # source: capability-model.md §5.3 (AS-39); action families webdesign.*, webscraper.*
+
+  @verify=svc-39.1
+  Scenario: a redesign stores a new HTML document
+    Given a stored text/html source page
+    When webdesign.redesign is invoked with a brief
+    Then a new text/html document is stored with the model&#39;s HTML and a positive byte count
+    And the new document is readable through documents.get and documents.download
+
+  @verify=svc-39.2
+  Scenario: an unusable redesign answer is refused
+    Given a stored source page
+    When webdesign.redesign receives an answer with no html, carrying script or malformed JSON
+    Then each answer is refused with a 422 naming html-invalid
+
+  @verify=svc-39.3
+  Scenario: scraper actions reach their declared paths and refuse unknown fields
+    Given the configured webscraper destination
+    When webscraper.scrape_url and webscraper.scrape_bulk are invoked
+    Then the calls reach /api/scrape/url and /api/scrape/bulk once each
+    And an unknown field is refused with a 422 before any backend call
+
+  @verify=svc-39.4
+  Scenario: an unset scraper destination is a typed refusal
+    Given no webscraper destination is configured
+    When webscraper.scrape_url is invoked
+    Then the call fails with a 503 action-service-unconfigured
+    And no HTTP call leaves the process</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-39.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration webdesign</code></td>
+</tr>
+<tr>
+<td><code>svc-39.2</code></td>
+<td><code>cargo test -p conveyor-actions --test integration webdesign</code></td>
+</tr>
+<tr>
+<td><code>svc-39.3</code></td>
+<td><code>cargo test -p conveyor-actions --test integration research_tools</code></td>
+</tr>
+<tr>
+<td><code>svc-39.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration research_tools</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>web design produces a new document and the scraper calls an external destination; the runtime stays external (R-E02) and no source page is edited</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (a new redesign document and declared scrape paths) is fixed; brief and feedback fields settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-14 and BS-14's redesign-produced and runtime-external boundary</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>4 actions are in <code>docs/design/data/actions.json</code>; <code>crates/actions/tests/webdesign.rs</code> and <code>research_tools.rs</code> already exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>two small families, one service document, one issue</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios, all with existing integration modules</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-39.1</code></td>
+<td>new text/html document with title and bytes; readable by get and download</td>
+<td><code>cargo test -p conveyor-actions --test integration webdesign</code></td>
+</tr>
+<tr>
+<td><code>svc-39.2</code></td>
+<td>422 <code>html-invalid</code> for each unusable answer</td>
+<td><code>cargo test -p conveyor-actions --test integration webdesign</code></td>
+</tr>
+<tr>
+<td><code>svc-39.3</code></td>
+<td>declared paths hit once each; unknown field 422 with zero backend hits</td>
+<td><code>cargo test -p conveyor-actions --test integration research_tools</code></td>
+</tr>
+<tr>
+<td><code>svc-39.4</code></td>
+<td>503 <code>action-service-unconfigured</code>; zero backend hits</td>
+<td><code>cargo test -p conveyor-actions --test integration research_tools</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-4</strong> (fail closed on unset configuration), <strong>INV-SVC-2</strong> (typed actions only) and <strong>INV-SVC-1</strong> (the redesign is a new document joined by id; source untouched).</p>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><a href="../capability-model.html"><code>capability-model.md</code></a> §5.3 (AS-39), §6</li>
+<li><a href="../service-catalogue.html"><code>service-catalogue.md</code></a> §3.1 (delivered service id AS-39; §3.2 defers 0)</li>
+<li><code>docs/design/data/actions.json</code> (2 <code>webdesign.*</code>, 2 <code>webscraper.*</code> actions)</li>
+<li><code>crates/actions/tests/webdesign.rs</code>, <code>research_tools.rs</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-39-web-design-and-scrape.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

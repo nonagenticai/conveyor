@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ArchiMate 3.2 standard viewpoint catalogue — registry snapshot and report (2026-12-22) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/archimate-viewpoints-2026-12-22/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="archimate-32-standard-viewpoint-catalogue--registry-snapshot-and-report-2026-12-22">ArchiMate 3.2 standard viewpoint catalogue — registry snapshot and report (2026-12-22)</h1>
+<p>Status: <strong>PASS — 25 standard viewpoints snapshotted and catalogued</strong> (ruleset <code>archimate-3.2/archi-5.10.0</code>; all 25 registry viewpoints carry <code>allowed_relationships: []</code>; 0 edges invented for standard viewpoints; 25 allowed-concept lists checked against the 61-kind profile). Offline-replayable evidence package for the owner decision 2026-12-22 completing the ArchiMate 3.2 standard viewpoint catalogue for the modelling skills. This package does not edit peer-owned files; the main thread owns the package rebuild after <code>05-model/VIEWPOINTS.md</code> changed.</p>
+<h2 id="addendum--2026-12-23-25-mapped-0-gap-spec-grounded-edge-rows">Addendum — 2026-12-23: 25 mapped, 0 GAP, spec-grounded edge rows</h2>
+<p>Status: <strong>PASS (addendum) — all 25 standard viewpoints mapped to seeded conveyor diagram keys, 0 GAP.</strong> The 13 standard viewpoints recorded as explicit GAP in the 2026-12-22 report are now mapped to their newly seeded diagram keys, seeded as <code>artifact_type</code> diagram rows by migration 0286 (<code>migrations/0286_architecture_standard_diagram_types.sql</code>) and <code>seed_standard_tx</code> in <code>crates/store/src/architecture.rs</code>: <code>organization</code>, <code>business_process_cooperation</code>, <code>product</code>, <code>application_cooperation</code>, <code>application_structure</code>, <code>application_usage</code>, <code>service_realization</code>, <code>physical</code>, <code>requirements_realization</code>, <code>strategy</code>, <code>outcome_realization</code>, <code>resource</code>, <code>layered</code>. The 12 earlier mappings are unchanged; 25 of 25 standard viewpoints now name a seeded key and 0 remain GAP.</p>
+<p><strong>Edge rows authored (owner decision 2026-12-23: "Also author spec edge rows").</strong> The registry snapshot limitation is unchanged: all 25 registry viewpoints carry <code>allowed_relationships: []</code>, so <code>registry-viewpoints.json</code> still records no per-viewpoint edge list. The 13 newly mapped rows now carry authored edge cells in <code>.claude/skills/archimate-modeller/SKILL.md</code> grounded in the <strong>ArchiMate 3.2 specification</strong> viewpoint descriptions (Appendix C C.1.1–C.1.12, C.2.3, C.3.1, C.3.4, C.3.5) and the specification relationship definitions (§5.1 assignment/realization, §5.2 serving/influence, §5.3 triggering/flow, §7.4–§7.6 strategy examples, §8.2–§8.5 business layer, §9.2–§9.4 application layer, §10.6–§10.8 physical layer, §11 cross-layer alignment). The rows are a spec-grounded subset, not a claim to an exhaustive per-viewpoint relationship table; every authored edge is legal under the 61 × 11 × 61 profile matrix (<code>relationship_allowed</code>). The 12 earlier mapped rows keep <code>allowed_relationships: [] — edge kinds governed by the profile matrix</code> and reuse their mapped keys' authored edge rows (or the profile-matrix rule when they carry no edge row).</p>
+<table>
+<thead>
+<tr>
+<th>Standard viewpoint id</th>
+<th>Seeded diagram key</th>
+<th>Spec grounding (ArchiMate 3.2)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>organization</code></td>
+<td><code>organization</code></td>
+<td>Appendix C.1.1 (Table 23); §8.2.1–8.2.4</td>
+</tr>
+<tr>
+<td><code>business_process_cooperation</code></td>
+<td><code>business_process_cooperation</code></td>
+<td>Appendix C.1.10 (Table 32); §8.3.1–8.3.5; §11.1</td>
+</tr>
+<tr>
+<td><code>product</code></td>
+<td><code>product</code></td>
+<td>Appendix C.1.7 (Table 29); §8.5.1 (Figure 68); §11.1</td>
+</tr>
+<tr>
+<td><code>application_cooperation</code></td>
+<td><code>application_cooperation</code></td>
+<td>Appendix C.1.11 (Table 33); §9.2–§9.4</td>
+</tr>
+<tr>
+<td><code>application_structure</code></td>
+<td><code>application_structure</code></td>
+<td>Appendix C.1.2 (Table 24); §9.2, §9.4</td>
+</tr>
+<tr>
+<td><code>application_usage</code></td>
+<td><code>application_usage</code></td>
+<td>Appendix C.1.8 (Table 30); §8.3, §9.3, §11.1</td>
+</tr>
+<tr>
+<td><code>service_realization</code></td>
+<td><code>service_realization</code></td>
+<td>Appendix C.1.12 (Table 34); §8.3.5, §11.1</td>
+</tr>
+<tr>
+<td><code>physical</code></td>
+<td><code>physical</code></td>
+<td>Appendix C.1.6 (Table 28); §10.6–§10.8</td>
+</tr>
+<tr>
+<td><code>requirements_realization</code></td>
+<td><code>requirements_realization</code></td>
+<td>Appendix C.2.3 (Table 38); §5.1.4; §7.6</td>
+</tr>
+<tr>
+<td><code>strategy</code></td>
+<td><code>strategy</code></td>
+<td>Appendix C.3.1 (Table 40); §7.4–§7.6</td>
+</tr>
+<tr>
+<td><code>outcome_realization</code></td>
+<td><code>outcome_realization</code></td>
+<td>Appendix C.3.4 (Table 43); §7.4, §7.6</td>
+</tr>
+<tr>
+<td><code>resource</code></td>
+<td><code>resource</code></td>
+<td>Appendix C.3.5 (Table 44); §7.4</td>
+</tr>
+<tr>
+<td><code>layered</code></td>
+<td><code>layered</code></td>
+<td>Appendix C.1.5 (Table 27) — all core elements and relationships permitted</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Verification (2026-12-23).</strong> <code>scripts/ci/tests/archimate_viewpoints.sh</code> now asserts 25 mapped / 0 GAP, requires all 13 new keys to be seeded diagram rows in <code>seed_standard_tx</code>, replays every authored edge cell against the profile matrix, and rejects a tampered illegal standard-catalogue edge (<code>business_role -[assignment]-&gt; business_actor</code>) fail-closed. <code>crates/domain/tests/profile_viewpoints.rs</code> asserts the exact key mapping for all 25 rows, requires authored <code>-[...]-&gt;</code> edges for the 13 rows, and adds <code>a_tampered_standard_viewpoint_edge_is_caught</code>. The original 2026-12-22 sections below are kept as the historical record; their <code>13 GAP</code>/no-edge statements are superseded by this addendum.</p>
+<h2 id="1-purpose">1. Purpose</h2>
+<p>The local read-only ArchiMate 3.2 registry source <code>requirements_management/src/data/archimate/3.2/registry.json</code> defines 25 standard viewpoints (<code>viewpoints</code>, each with <code>id</code>, <code>name</code>, <code>allowed_concepts</code> and <code>allowed_relationships</code>). This package snapshots those 25 viewpoints verbatim (plus the registry provenance) into the repository and reports how the authored <code>archimate-modeller</code> skill catalogue uses them under the 61-kind profile matrix in <code>crates/domain/src/profile/archimate.rs</code> (<code>relationship_allowed</code>).</p>
+<h2 id="2-sources-and-provenance">2. Sources and provenance</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Registry source (read-only, outside worktree)</td>
+<td><code>requirements_management/src/data/archimate/3.2/registry.json</code> (sibling repository checkout on the build host; not part of this repository)</td>
+</tr>
+<tr>
+<td>Registry source sha256</td>
+<td><code>8f4494b06d92ce480442bff506d8e08ecbe2a71bc62325cef350c12f758f0499</code></td>
+</tr>
+<tr>
+<td>Registry source size</td>
+<td>329,799 bytes</td>
+</tr>
+<tr>
+<td><code>ruleset_id</code></td>
+<td><code>archimate-3.2/archi-5.10.0</code></td>
+</tr>
+<tr>
+<td><code>language</code> / <code>language_version</code></td>
+<td><code>archimate</code> / <code>3.2</code></td>
+</tr>
+<tr>
+<td>Upstream reference</td>
+<td>tool <code>Archi</code>, version <code>5.10.0</code>, tag <code>release_5.10.0</code>, commit <code>f757b06d5f75b5565786bb0679c75450cc3a577f</code></td>
+</tr>
+<tr>
+<td>Fetch date</td>
+<td><code>2026-12-22</code> (local file read; no network fetch attempted or required)</td>
+</tr>
+<tr>
+<td>Snapshot file</td>
+<td><code>docs/evidence/architecture-buildout/archimate-viewpoints-2026-12-22/registry-viewpoints.json</code></td>
+</tr>
+<tr>
+<td>Snapshot sha256</td>
+<td><code>4009347a328b4f43234ff70727780ce9fe68e6042ae3a2234da3ac204dc0e415</code></td>
+</tr>
+<tr>
+<td>Snapshot size</td>
+<td>16,108 bytes</td>
+</tr>
+<tr>
+<td>Snapshot encoding</td>
+<td>UTF-8, <code>json.dumps(..., indent=2)</code> plus trailing newline; top-level keys in fixed order <code>ruleset_id</code>, <code>language</code>, <code>language_version</code>, <code>license_notice</code>, <code>reference</code>, <code>source</code>, <code>source_sha256</code>, <code>source_size</code>, <code>fetch_date</code>, <code>counts</code>, <code>viewpoints</code>. Each of the 25 <code>viewpoints</code> entries is copied verbatim from the registry (<code>id</code>, <code>name</code>, <code>allowed_concepts</code>, <code>allowed_relationships</code>, original key order).</td>
+</tr>
+</tbody>
+</table>
+<p><code>license_notice</code> travels verbatim in the snapshot and matches the registry matrix snapshot (<code>archimate-matrix-crosscheck-2026-12-22/registry-matrix.json</code>):</p>
+<pre><code>Copyright (c) 2013-2026 Phillip Beauvoir, Jean-Baptiste Sarrodie, The Open Group
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the &quot;Software&quot;), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.</code></pre>
+<h2 id="3-method">3. Method</h2>
+<ol type="1">
+<li>Hashed the local <code>registry.json</code> with <code>shasum -a 256</code> (exit 0) and read it with Python's <code>json</code> module. Confirmed 61 concepts, 11 relationship types and 25 viewpoints; every viewpoint has <code>allowed_relationships: []</code>; the union of all <code>allowed_concepts</code> is exactly the 61 registry concept types.</li>
+<li>Copied the 25 registry viewpoint objects verbatim into <code>registry-viewpoints.json</code> with <code>ruleset_id</code>, <code>language</code>, <code>language_version</code>, <code>license_notice</code>, <code>reference</code>, <code>source</code>, <code>source_sha256</code>, <code>source_size</code>, <code>fetch_date</code>, <code>counts</code>.</li>
+<li>Authored the standard viewpoint catalogue in <code>.claude/skills/archimate-modeller/SKILL.md</code> (<code>### Viewpoints — standard catalogue (25 ArchiMate 3.2 registry viewpoints)</code>): one row per standard viewpoint id/name with the registry's <code>allowed_concepts</code> and a mapping to an existing seeded conveyor diagram key or an explicit <code>GAP</code>. Because every registry viewpoint's <code>allowed_relationships</code> is <code>[]</code>, no edge kind was invented for a standard viewpoint; each edge cell states the evidenced rule (<code>allowed_relationships: [] — edge kinds governed by the profile matrix</code>). Existing authored diagram-key edge rows remain concrete and matrix-checked (37 <code>source -[kind]-&gt; target</code> edge segments across 10 authored edge rows; the <code>project_context_diagram</code> row stays prose guidance).</li>
+<li>Extended <code>crates/domain/tests/profile_viewpoints.rs</code> with <code>standard_viewpoint_catalogue_is_complete_and_matrix_legal</code>, which parses the skill table, requires all 25 registry ids/names, checks every allowed concept is one of the 61 <code>ELEMENT_KINDS</code>, and checks any authored edge cell through the existing <code>endpoint_problems</code> / <code>relationship_allowed</code> helper (or requires the profile-matrix rule when no edge is present).</li>
+<li>Added the offline harness <code>scripts/ci/tests/archimate_viewpoints.sh</code> (<code>ARCHVP.1</code>, <code>ARCHVP.2</code>, <code>ARCHVP.3</code>). <code>ARCHVP.2</code> parses <code>crates/domain/src/profile/archimate.rs</code> (<code>ELEMENT_KINDS</code>, <code>RELATIONSHIP_KINDS</code>, <code>MATRIX_TARGETS</code>, <code>RELATIONSHIP_MATRIX</code>) and replays every <code>-[kind]-&gt;</code> edge cell in every <code>### Viewpoints</code> table of the modelling skills against the matrix; it fails closed on three temp-file tampered copies (unknown edge kind, illegal matrix edge, unknown allowed concept).</li>
+<li>Recorded the catalogue counts, source snapshot and link to the skill section in <code>docs/conveyor-strategy-architecture-2026-12-19/05-model/VIEWPOINTS.md</code> §(i), with the <code>@verify=ARCHVP.1..3</code> Gherkin tag home.</li>
+</ol>
+<h2 id="4-counts-and-mismatch-table">4. Counts and mismatch table</h2>
+<table>
+<thead>
+<tr>
+<th>Measure</th>
+<th style="text-align: right;">Registry source</th>
+<th style="text-align: right;">Snapshot</th>
+<th style="text-align: right;">Skill catalogue</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Standard viewpoints</td>
+<td style="text-align: right;">25</td>
+<td style="text-align: right;">25</td>
+<td style="text-align: right;">25 rows</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Viewpoints with non-empty <code>allowed_relationships</code></td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0 (rule stated)</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Union of allowed concepts</td>
+<td style="text-align: right;">61</td>
+<td style="text-align: right;">61</td>
+<td style="text-align: right;">61 distinct profile kinds</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Allowed concepts not in the 61-kind profile</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Invented standard-viewpoint edge kinds</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Authored viewpoint-table edge rows / edge segments</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">11 rows (10 edge rows, 37 segments; 1 prose row)</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Illegal edge segments under the 61 × 11 × 61 matrix</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Standard viewpoints mapped to seeded diagram keys</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">10</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Standard viewpoints mapped to seeded non-diagram keys (matrix/catalog; annotated in the skill)</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">2</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Standard viewpoints recorded as explicit GAP</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">13</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Negative fixtures rejected (unknown kind / illegal edge / unknown concept)</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">3 of 3</td>
+<td>PASS</td>
+</tr>
+</tbody>
+</table>
+<h3 id="standard-viewpoint-mapping-summary">Standard viewpoint mapping summary</h3>
+<ul>
+<li><strong>Mapped (12):</strong> <code>implementation_deployment</code> → <code>environments_locations</code>; <code>technology</code> → <code>platform_decomposition</code>, <code>software_distribution</code>; <code>technology_usage</code> → <code>processing</code>; <code>information_structure</code> → <code>conceptual_data</code>, <code>logical_data</code>, <code>data_dissemination</code>; <code>stakeholder</code> → <code>stakeholder_map</code> (seeded matrix at a/psa, not a diagram); <code>goal_realization</code> → <code>driver_goal_objective</code> (seeded catalog at a/psa, not a diagram); <code>motivation</code> → <code>principle_derivation</code>, <code>principle_realization</code>; <code>capability</code> → <code>business_capability_map</code>; <code>value_stream</code> → <code>value_stream_stages</code>, <code>value_stream_map</code> (not seeded — no <code>artifact_type</code> row); <code>project</code> → <code>project_context_diagram</code>; <code>migration</code> → <code>application_migration</code>; <code>implementation_migration</code> → <code>application_migration</code>, <code>process_application_realization</code>.</li>
+<li><strong>Explicit GAP (13):</strong> <code>organization</code>, <code>business_process_cooperation</code>, <code>product</code>, <code>application_cooperation</code>, <code>application_structure</code>, <code>application_usage</code>, <code>service_realization</code>, <code>physical</code>, <code>requirements_realization</code>, <code>strategy</code>, <code>outcome_realization</code>, <code>resource</code>, <code>layered</code>. Where a nearest seeded key exists it is named in the skill row without claiming an exact standard mapping (e.g. <code>application_cooperation</code>'s existing <code>application_communication</code> key maps to "Application Communication", not a registry id; <code>outcome_realization</code>'s nearest key <code>benefits_diagram</code> maps to "Benefits").</li>
+<li>Existing authored viewpoint rows (<code>business_capability_map</code>, <code>benefits_diagram</code>, <code>principle_derivation</code>, <code>principle_realization</code>, <code>project_context_diagram</code>, <code>platform_decomposition</code>, <code>processing</code>, <code>environments_locations</code> — seeded diagram keys — plus <code>stakeholder_map</code> [seeded matrix, not a diagram], <code>driver_goal_objective</code> [seeded catalog, not a diagram] and the unseeded <code>value_stream_map</code>) remain documented with their pinned edge tables, with an explicit annotation line under the strategy-architect table for the three non-diagram keys. The <code>principle_realization</code> cell keeps <code>requirement -[realization]-&gt; principle</code> and the direct realizing-element note moved to the sentence below the table so the cell parses cleanly.</li>
+</ul>
+<h3 id="limitations-and-gaps">Limitations and GAPs</h3>
+<ul>
+<li><strong>No per-viewpoint edge semantics from the registry.</strong> All 25 viewpoints in the local registry have <code>allowed_relationships: []</code>. Per the owner decision, edge kinds were not invented; the catalogue lists only the registry's <code>allowed_concepts</code> and states that edge kinds are governed by the profile matrix (<code>relationship_allowed</code>). Any concrete standard-viewpoint edge set is therefore <strong>not</strong> claimed and stays GAP.</li>
+<li><strong>No exact seeded key for 13 standard viewpoints.</strong> These rows record <code>GAP</code> instead of inventing a diagram key or edge set.</li>
+<li><strong>No network check.</strong> The snapshot was taken from the local read-only <code>requirements_management/src/data/archimate/3.2/registry.json</code>; no network request was made or attempted, and the local copy was not compared with the live Open Group / Archi upstream. The upstream file hashes in <code>reference.files</code> were not re-verified offline. A difference between the local copy and live upstream would not be detected here.</li>
+<li><strong>No Rust compile/run locally.</strong> <code>ARCHVP.2</code> replays the profile matrix in Python; the Rust test <code>standard_viewpoint_catalogue_is_complete_and_matrix_legal</code> is checked by source shape and rustfmt in this workspace, while GitHub-hosted preflight owns the compile/test verdict.</li>
+<li><strong>Package rebuild and peer-owned drift.</strong> <code>05-model/VIEWPOINTS.md</code> changed (section (i)), so <code>MANIFEST.sha256</code> needs <code>build_package.py</code> from the main thread; <code>05-model/STRATEGY-ARTEFACTS.md</code> (another agent) and <code>docs/design/architecture/data-entities.json</code> (another agent) also drift in the shared tree and are not touched here. No generated package files were edited.</li>
+</ul>
+<h2 id="5-commands-run-and-results-2026-12-22-worktree-lanearchitecture-buildout">5. Commands run and results (2026-12-22, worktree <code>lane/architecture-buildout</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th style="text-align: right;">Exit code</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bash scripts/ci/tests/archimate_viewpoints.sh ARCHVP.1</code></td>
+<td style="text-align: right;">0</td>
+<td><code>ok: ARCHVP.1 archimate viewpoints scenario passed</code></td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/archimate_viewpoints.sh ARCHVP.2</code></td>
+<td style="text-align: right;">0</td>
+<td><code>ok: ARCHVP.2 archimate viewpoints scenario passed</code> (37 authored edge segments + 3 tampered fixtures rejected)</td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/archimate_viewpoints.sh ARCHVP.3</code></td>
+<td style="text-align: right;">0</td>
+<td><code>ok: ARCHVP.3 archimate viewpoints scenario passed</code></td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/archimate_profile_full.sh ARCHPROF.1</code>–<code>4</code></td>
+<td style="text-align: right;">0</td>
+<td>all four scenarios passed</td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/archimate_matrix_crosscheck.sh ARCHMTX.1</code>–<code>2</code></td>
+<td style="text-align: right;">0</td>
+<td>both scenarios passed</td>
+</tr>
+<tr>
+<td><code>python3 -I scripts/ci/check-modelling-skills.py --all</code></td>
+<td style="text-align: right;">0</td>
+<td>skills, actions, integration and 24-key seed coverage passed</td>
+</tr>
+<tr>
+<td><code>python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py</code></td>
+<td style="text-align: right;">0</td>
+<td>model checks passed</td>
+</tr>
+<tr>
+<td><code>python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py</code></td>
+<td style="text-align: right;">1</td>
+<td>links/anchors and mermaid checks passed (no link errors); manifest is stale for edited <code>05-model/VIEWPOINTS.md</code> and peer-owned <code>05-model/STRATEGY-ARTEFACTS.md</code>, and peer-owned <code>ADM-PHASE-ARTEFACTS.json</code> sees <code>docs/design/architecture/data-entities.json</code> drift (26 errors) — main thread owns <code>build_package.py</code></td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/early-gate.sh</code></td>
+<td style="text-align: right;">0</td>
+<td>shell/python syntax and offline fixtures OK</td>
+</tr>
+<tr>
+<td><code>git diff --check</code></td>
+<td style="text-align: right;">0</td>
+<td>clean</td>
+</tr>
+<tr>
+<td><code>rustfmt --edition 2024 --check crates/domain/tests/profile_viewpoints.rs</code></td>
+<td style="text-align: right;">0</td>
+<td>formatted</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-files-in-this-package">6. Files in this package</h2>
+<ul>
+<li><code>docs/evidence/architecture-buildout/archimate-viewpoints-2026-12-22/README.md</code> — this report.</li>
+<li><code>docs/evidence/architecture-buildout/archimate-viewpoints-2026-12-22/registry-viewpoints.json</code> — 25 viewpoints verbatim with registry provenance (<code>ruleset_id</code>, <code>license_notice</code>, source sha256, fetch date); sha256 <code>4009347a…</code>.</li>
+<li><code>.claude/skills/archimate-modeller/SKILL.md</code> — <code>### Viewpoints</code> and <code>### Viewpoints — standard catalogue</code> (25 viewpoints).</li>
+<li><code>.claude/skills/strategy-architect/SKILL.md</code> — aligned viewpoint authority row.</li>
+<li><code>crates/domain/tests/profile_viewpoints.rs</code> — <code>standard_viewpoint_catalogue_is_complete_and_matrix_legal</code>.</li>
+<li><code>scripts/ci/tests/archimate_viewpoints.sh</code> — harness scenarios <code>ARCHVP.1</code>–<code>ARCHVP.3</code>.</li>
+<li><code>docs/conveyor-strategy-architecture-2026-12-19/05-model/VIEWPOINTS.md</code> — §(i) standard viewpoint catalogue and <code>@verify=ARCHVP.1..3</code> Gherkin block.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-buildout/archimate-viewpoints-2026-12-22/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

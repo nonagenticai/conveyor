@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Tranche-11 readiness gate — measured 2026-11-28 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-11/readiness-gate.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="tranche-11-readiness-gate--measured-2026-11-28">Tranche-11 readiness gate — measured 2026-11-28</h1>
+<p>snapshot: <code>/tmp/snap-11</code> — 17 data files, 987 published outputs, taken from <code>issue/963-tranche-11</code> at <code>0f72a3deda00a74bbe1eaccda826e42ceff78a54</code>. The manifest's <code>generated_at</code> is <code>2026-11-28T16:09:13.158006Z</code> and its sha256 is <code>804baf81e4d582063062e69ecc6b8b23e1d6e5708f323cac0252c56d0807cce0</code>. <code>generated_at</code> is <strong>not</strong> the run clock — the product derives it from the newest <code>updated_at</code> among the <code>documents</code> artefacts (<code>crates/pack/src/snapshot.rs::snapshot_generated_at</code>), so it pins the artefact set, not the instant. The run was made after the readiness rows and the three packs were committed.</p>
+<h2 id="content-packs">Content packs</h2>
+<pre><code>rework-content-check: S14 content is consistent with the facts
+exit=0
+rework-content-check: T6 content is consistent with the facts
+exit=0
+rework-content-check: T8 content is consistent with the facts
+exit=0</code></pre>
+<p>Commands (all at the pinned snapshot):</p>
+<ul>
+<li><code>python3 scripts/rework-content-check.py --project S14 --content docs/evidence/rework/tranche-11/rework-content-S14.json --snapshot /tmp/snap-11/data --wsjf 8,7,9,8 --closes false</code></li>
+<li><code>python3 scripts/rework-content-check.py --project T6 --content docs/evidence/rework/tranche-11/rework-content-T6.json --snapshot /tmp/snap-11/data --wsjf 9,6,8,8 --closes true</code></li>
+<li><code>python3 scripts/rework-content-check.py --project T8 --content docs/evidence/rework/tranche-11/rework-content-T8.json --snapshot /tmp/snap-11/data --wsjf 8,5,7,5 --closes true</code></li>
+</ul>
+<p>Each pack carries the seven A–D artefacts in the standard's order, the five registers, the charter, the Statement of Architecture Work, the delivery contract, the Phase-G review, both declared output bodies, and the case's document set: S14 (active) carries the architecture-artifact index and the four BDD delivery documents plus the analysis/design/SoAW documents; T6 and T8 (closed) carry the same nine and add <code>closure</code> and <code>closure_review</code>.</p>
+<h2 id="t6-and-t8--the-acceptance-standard-change">T6 and T8 — the acceptance-standard change</h2>
+<p>Both record rows are <code>closed</code> and their only linked issues (#80, #79) are closed, while <code>acceptance/programme/{T6,T8}.toml</code> pinned <code>&lt;KEY&gt;-project</code> <code>active</code>. That pin failed <code>verify-project.py::check_project</code> as P0 and made <code>rework-batch.py::closes_project</code> return false, so an active pack could not carry the closure review each close requires.</p>
+<p>Both pins now state <code>closed</code>, the record's measured status (the S20 precedent). Verified two ways:</p>
+<ul>
+<li>the regex read-back in <code>pins.json</code> → <code>T6-project pin: closed</code>, <code>T8-project pin: closed</code>;</li>
+<li><code>importlib</code>-loaded <code>rework-batch.py</code> → <code>manifest_status('T6')='closed'</code>, <code>manifest_status('T8')='closed'</code>, <code>manifest_status('S14')='active'</code>; <code>closes_project</code> true for T6/T8 and false for S14.</li>
+</ul>
+<p>A <code>closed</code> pin returns true unconditionally, so <code>--closes true</code> proves the pin, not the content. The factory still refuses a close without <code>content["closure"]</code> and <code>content["closure_review"]</code>, which is why both packs author them. S14 stays <code>active</code> because #29 is open; the factory takes the <code>--keep-active</code> route for it.</p>
+<h2 id="record-readiness-replay-record-schema-110">Record readiness (replay record, schema 110)</h2>
+<ul>
+<li>Four <code>programme_cadence</code> rows at <code>period='tranche-11'</code>: <code>pi</code> <code>01a222e7-0eb9-7386-8e46-4b8f39fb8302</code> (version 2), <code>refinement</code> <code>01a222e7-1b99-7069-90d9-c34763ac508b</code> (version 2), <code>demo</code> <code>01a222e7-1c46-7ffe-94d3-983ede8ad40e</code>, <code>retro</code> <code>01a222e7-1cff-79d4-92b4-9f979eb4dd4b</code>.</li>
+<li>The <code>pi</code> row carries <code>meta.pi_plan</code> (scope S14/T6/T8, capacity, WIP limits, four objectives, nine dependency edges) and <code>meta.documents</code>: <code>pi-plan</code> <code>01a222e7-31e3-738a-a4a6-854970f4bff2</code>, <code>pi-objectives</code> <code>01a222e7-42de-739b-9381-6f5743287704</code> — both published, <strong>P0-scoped</strong> (<code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code>) and <code>unit</code> <code>tranche-11</code>, read back from <code>outputs.js</code>.</li>
+<li>The <code>refinement</code> row carries <code>meta.refinement.wsjf_inputs</code> — S14 8/7/9/8, T6 9/6/8/8, T8 8/5/7/5 — matching the three packs' WBS integers and the <code>--wsjf</code> each checker ran with.</li>
+<li>The PI-plan gate is <code>approved</code> (approval <code>01a222e7-9198-7400-8633-d3542cb68347</code>) as a <code>rule</code> decision under the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>; the <code>pi</code> row's own state stays <code>awaiting_approval</code>, as tranches 8 and 9 do.</li>
+<li>The tranche lesson <code>01a222e7-9249-743b-96cb-d2bd520092a2</code> is linked to the retro cadence with <code>independent_count=2</code>. <strong>Correction (2026-11-28 evening):</strong> that row was written by a foreign branch binary that accepted path-shaped evidence; <code>lessons.propose</code> on this tree requires <code>{kind: card|run, id}</code> refs to live rows (schema checked at <code>LessonEvidenceIn</code>, unchanged since the lane base). The committed lesson input now names two tranche-11 register cards by <code>rework_key</code> — <code>mandatory_artefacts:tranche-11</code> and <code>wbs_absent:tranche-11</code> — and <code>scripts/rework-readiness.py</code> resolves them to the target record's card ids from a fresh snapshot before proposing.</li>
+<li>Ten readiness acts are journaled (<code>docs/evidence/record/journal.jsonl</code>, 524 entries, <code>promote-record.py --check</code> green), with their inputs under <code>docs/evidence/record/inputs/tr11/</code>.</li>
+<li>The PI objectives document was revised once after its first publication to carry the MSP benefit mapping; the record holds version 2, and the input files committed here are the version-2 bodies.</li>
+</ul>
+<p>The snapshot assertion in the issue's P1.1 passes:</p>
+<pre><code>python3 -c &#39;… msp.json + outputs.js readiness assertion …&#39;
+tranche-11 readiness: ok</code></pre>
+<h2 id="record-durability--re-measured-2026-11-28-1707z">Record durability — re-measured 2026-11-28 17:07Z</h2>
+<p>The replay copy is a <strong>shared sandbox</strong>, and the rows above did not survive on it. The evidence is a before/after pair of snapshots of the same record:</p>
+<ul>
+<li><code>/tmp/snap-11-base</code> (before, 16:02 UTC) — cadence periods <code>tranche-0</code>…<code>tranche-10</code> and <code>tranche-12</code>; <strong>no <code>tranche-11</code> row</strong>.</li>
+<li><code>/tmp/snap-11</code> (after, 16:10 UTC) — all four <code>tranche-11</code> cadences, both PI documents and the lesson. This is the write proof for every id on this page.</li>
+</ul>
+<p>Re-measured at 17:07 UTC on the same container (<code>conveyor-restore</code>, <code>Created</code> 2026-11-26, <code>RestartCount=0</code> — it was not restarted), the <code>conveyor</code> database holds a different programme state: tranches 0–3 <code>closed</code>, 4 <code>authorised</code>, 5–13 <code>planned</code>; cadence periods <code>tranche-0</code>…<code>5</code> plus <code>tranche-13</code> (written 17:06 UTC by another lane). A peer lane measured the database recreated in place at 17:04:57 UTC and now holding the <strong>promoted production state</strong>; none of the ids recorded here resolves. The database inside the container was replaced after the snapshot.</p>
+<p>The journal's <code>readback: copy:55458</code> lines describe the state at 16:05–16:07 UTC and are anchored by the 16:10 UTC snapshot; the journal is append-only history and is <strong>never rewritten</strong>. The execution session must therefore:</p>
+<ol type="1">
+<li>take the authorisation record it is given and verify its state (the tranche-11 row and S14/T6/T8's rows);</li>
+<li><strong>re-apply the ten inputs</strong> in <code>docs/evidence/record/inputs/tr11/</code> with <code>python3 scripts/rework-readiness.py --tranche 11 --inputs docs/evidence/record/inputs/tr11 --out docs/evidence/rework/tranche-11/cadences-exec.json --snapshot &lt;fresh snapshot&gt;</code> — the actions mint <strong>new ids</strong>; the driver writes them to <code>cadences-exec.json</code> and never reuses the ids on this page. It adopts rows a prior attempt already created (resumable), passes If-Match on every update, and resolves the lesson's two card refs from the snapshot;</li>
+<li>re-run the P1.1 assertion against the fresh snapshot, then the dry run and the factory.</li>
+</ol>
+<p>The receipts at <code>docs/evidence/rework/{S14,T6,T8}.json</code> are the stale 2026-11-25 red run (<code>37f99108</code>). The packs' <code>review.evidence.receipt</code> names the path <code>verify-project.py</code> rewrites at execution — the delivered S06c convention, not a claim that the on-disk file is green.</p>
+<h2 id="execution-preflight--merge-order">Execution preflight — merge order</h2>
+<p><code>origin/main</code> has moved since the lane base and already differs on files this lane touches: <code>docs/evidence/record/journal.jsonl</code> (append-only; main has one more entry) and the generated <code>docs/design/docs/documents.{js,json}</code>. Before the fresh snapshot:</p>
+<ol type="1">
+<li><code>git fetch origin &amp;&amp; git rebase origin/main</code>.</li>
+<li>Resolve <code>docs/evidence/record/journal.jsonl</code> by <strong>union</strong>: the header line first, then main's entries, then this lane's ten; never reorder or rewrite an entry. Re-run <code>python3 scripts/promote-record.py --check</code>.</li>
+<li>Do <strong>not</strong> hand-merge <code>documents.{js,json}</code>; regenerate them with <code>python3 docs/design/scripts/build-docs.py</code>.</li>
+<li>Re-run the three content checkers and the docs gates, take the fresh snapshot, and run the dry run — it must exit 0 with the three members <code>PREFLIGHTED</code> once #755 authorises tranche 11.</li>
+</ol>
+<p><strong>Merge state — 2026-11-28 evening.</strong> The lane is already merged up to <code>origin/main@491be125e</code> (merge commit <code>70ed25522</code>): the journal union is 526 lines (525 entries, <code>promote-record --check</code> green), <code>documents.{js,json}</code> were regenerated by <code>build-docs.py</code> (never hand-merged), and the docs gates were re-run green on the merged tree. Execution must still repeat steps 1–4 against whatever <code>origin/main</code> is then — the union rule and the regenerate rule stand.</p>
+<h2 id="the-tranches-gaps-at-the-pinned-snapshot">The tranche's gaps at the pinned snapshot</h2>
+<p>The live audit (<code>python3 scripts/audit-programme-conformance.py --snapshot /tmp/snap-11/data --report --out /tmp/audit11</code>) reports 63 gaps programme-wide, <strong>ten</strong> of which name a tranche-11 subject. This corrects the earlier "exactly three": the control run on <code>origin/main@491be125e</code>, on the pre-merge lane <code>40001f35c</code> and on the merged tree returns the same 63 gaps and the same ten rows, so the count is neither a merge artefact nor lane drift. Split by what clears them:</p>
+<table>
+<thead>
+<tr>
+<th>rule</th>
+<th>subject</th>
+<th>severity</th>
+<th>cleared by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>project_in_unauthorised_tranche</code></td>
+<td>T6 (closed in a <code>planned</code> tranche)</td>
+<td>P0</td>
+<td>#755's tranche-10 review, then tranche 11's authorisation</td>
+</tr>
+<tr>
+<td><code>project_in_unauthorised_tranche</code></td>
+<td>T8 (closed in a <code>planned</code> tranche)</td>
+<td>P0</td>
+<td>the same</td>
+</tr>
+<tr>
+<td><code>project_in_unauthorised_tranche</code></td>
+<td>S14 (active in a <code>planned</code> tranche)</td>
+<td>P1</td>
+<td>the same</td>
+</tr>
+<tr>
+<td><code>contract_missing</code></td>
+<td>T6, T8</td>
+<td>P1</td>
+<td>the pack's delivery contract, published by the factory</td>
+</tr>
+<tr>
+<td><code>mandatory_artefacts</code></td>
+<td>S14, T6, T8</td>
+<td>P1</td>
+<td>the packs' authored artefacts (the seven named categories), published by the factory</td>
+</tr>
+<tr>
+<td><code>unpublished_declared_output</code></td>
+<td>S14 (<code>project-brief</code>)</td>
+<td>P1</td>
+<td>the pack's declared output body, published by the factory</td>
+</tr>
+<tr>
+<td><code>wbs_absent</code></td>
+<td>S14</td>
+<td>P2</td>
+<td>the pack's WBS document, published by the factory</td>
+</tr>
+</tbody>
+</table>
+<p>Only the three <code>project_in_unauthorised_tranche</code> rows are outside the packs' reach; the other seven are the work the packs author and the factory publishes at execution. Neither <code>pi_cadence_missing:tranche-11</code> nor <code>backlog_refinement_missing:tranche-11</code> appears (both fire only for tranche 13): the four cadence rows cleared them, which is the readiness half of this gate.</p>
+<p>The committed register at the lane base (<code>docs/evidence/rework-register.json</code>, <code>main@ea03b188a</code>) carries 629 open packages, of which the tranche-11 subset was exactly those two cadence packages (both <code>scope: tranche-11</code>, <code>owner_project: T10</code>). Per member the package count is zero, but the standard's <code>scope.through_tranche: 8</code> marks the artefact packages <code>scheduled</code>; the register's <code>kinds</code> rows at the snapshot carry the real work the packs author:</p>
+<table>
+<thead>
+<tr>
+<th>member</th>
+<th>declared <code>now</code> categories</th>
+<th>missing at the snapshot</th>
+<th>the pack's route</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S14</td>
+<td>17 (+ closure)</td>
+<td>16 (+ closure-review, not claimed while active)</td>
+<td>published documents, baseline, registers, WBS, contract and Phase-G review</td>
+</tr>
+<tr>
+<td>T6</td>
+<td>17 (+ closure)</td>
+<td>13</td>
+<td>the same, plus the retrospective closure review</td>
+</tr>
+<tr>
+<td>T8</td>
+<td>17 (+ closure)</td>
+<td>15</td>
+<td>the same, plus the retrospective closure review</td>
+</tr>
+</tbody>
+</table>
+<p>This gap is the lesson recorded at <code>lesson:tranche-11:k1</code>: the package count is scope-filtered, so a tranche preparation reads each project's missing list rather than the package list.</p>
+<h2 id="batch-gate--the-expected-authorisation-precondition">Batch gate — the expected authorisation precondition</h2>
+<pre><code>$ python3 scripts/rework-batch.py --tranche 11 --snapshot /tmp/snap-11/data \
+    --content-dir docs/evidence/rework --journal docs/evidence/rework/batch/tranche-11.jsonl --dry-run
+tranche 11 is &#39;planned&#39;; only authorised/closed/in_review may be reworked
+exit=1</code></pre>
+<p>This is the <strong>only</strong> refusal: <code>rework-batch.py::ensure_authorised</code> refuses a <code>planned</code> tranche before it reads the roster or the packs. #964 prepares tranche 10; #755 records its review and authorises tranche 11; on a fresh snapshot after that, the same command must exit 0 with all three members <code>PREFLIGHTED</code>. Exit 0 is not claimed here — the refusal is construction's boundary, not a readiness proof.</p>
+<h2 id="delivery-gates">Delivery gates</h2>
+<pre><code>python3 docs/design/scripts/build-docs.py                -&gt; build-docs: 598 documents -&gt; docs/design/docs
+python3 docs/design/scripts/build-docs.py --check        -&gt; check-docs: 598 sources, 0 failure(s)
+node docs/design/scripts/check-docs.cjs                  -&gt; check-docs: 12 checks passed
+node docs/design/scripts/check-data.cjs                  -&gt; check-data: 465 checks passed
+node docs/design/scripts/check-standards.cjs             -&gt; check-standards: 1300 artefacts, 490 evidenced, 240 partial, 570 absent (exit 0)
+python3 scripts/promote-record.py --check                -&gt; 525 entries; journal is well formed
+git diff --check                                         -&gt; clean (working tree)</code></pre>
+<p>Measured on the merged tree (<code>70ed25522</code>, <code>origin/main</code> = <code>491be125e</code>) on 2026-11-28; the lane-base counts (567 sources, 12/48/1300, 524 entries) are superseded by main's drift. <code>git diff --cached --check</code> flags three main-carried <code>docs/evidence/rework/batch/tranche-7/*.log</code> files for a trailing blank line — theirs, not this lane's.</p>
+<h2 id="merge-readiness--re-measured-2026-11-28-evening">Merge-readiness — re-measured 2026-11-28 evening</h2>
+<ul>
+<li><strong>Main merged.</strong> <code>origin/main@491be125e</code> (9 commits since the lane base <code>ea03b188a</code>) merged into the lane as <code>70ed25522</code>. The only collisions were <code>docs/evidence/record/journal.jsonl</code> and the generated <code>docs/design/docs/documents.{js,json}</code>. The journal union is main's 516 lines plus this lane's ten (526 lines, 525 entries); <code>promote-record.py --check</code> is green and no existing line was rewritten. <code>documents.{js,json}</code> were regenerated, never hand-merged.</li>
+<li><strong>Gates at the merged tree.</strong> build-docs --check 598/0; check-docs 12; check-data 465; check-standards 1300 (exit 0); the three content checkers exit 0; the dry run still refuses with exactly <code>tranche 11 is 'planned'; only authorised/closed/in_review may be reworked</code> (exit 1, no journal written); the audit reports 63 gaps, ten of them tranche-11 (see the corrected table).</li>
+<li><strong>Authorisation re-measured.</strong> #755 records only the tranche-3 review; its last substantive comment (2026-11-28 15:47Z) names the live chain #854 → #958 → #959 → #755 and records that tranche 7 is not authorised. #963's last comment (17:41Z) records the factory refusal. Nothing authorises tranche 11; no session may write the sponsoring group's decision.</li>
+<li><strong>Record re-measured</strong> on <code>conveyor-restore</code> (DB <code>conveyor</code>, <code>127.0.0.1:55458</code>): tranches 0–3 <code>closed</code>, 4 <code>authorised</code>, 10–13 <code>planned</code> (T11 <code>authorised_at=null</code>); the four tranche-11 cadence rows are absent. Other lanes wrote at 17:06–17:08Z. The re-apply step with new ids (<code>cadences-exec.json</code>) stands for execution.</li>
+<li><strong>The trigger is unchanged:</strong> #755 records the tranche-10 review and authorises tranche 11; then execution verifies the authorisation record, re-applies the ten inputs, takes a fresh snapshot, runs the dry run to exit 0 with three <code>PREFLIGHTED</code>, and runs the factory with <code>--publish</code>.</li>
+</ul>
+<h2 id="readiness-re-apply--rehearsed-2026-11-28-evening">Readiness re-apply — rehearsed 2026-11-28 evening</h2>
+<p><code>scripts/rework-readiness.py</code> now carries execution step 0 as code: it lists what the record already carries (cadence rows by kind, the PI documents by title/category/unit), adopts it so a run interrupted by the known pool-timeout trap resumes instead of duplicating, creates the missing cadences, composes the missing documents, rewrites the ids embedded in the pi-meta, refinement-meta, approval and lesson payloads, passes If-Match on every update, resolves the lesson's two card refs from a fresh snapshot, and reads the four cadences back.</p>
+<p>Rehearsed on the current generation of the shared sandbox copy (<code>conveyor-restore</code>, DB <code>conveyor</code>, <code>127.0.0.1:55458</code>), the record the durability section says no longer carries this preparation:</p>
+<ul>
+<li>Ten acts green; the rows minted for the sandbox are <code>pi</code> <code>01a223c2-6d18-74f3-9552-143e7112f535</code>, <code>refinement</code> <code>01a223c2-6d58-714b-af7f-f736be1d9bd8</code>, <code>demo</code> <code>01a223c2-6d98-7827-bd6c-248281018981</code>, <code>retro</code> <code>01a223c2-6dd3-75ea-aa66-a236bdaa4489</code>, documents <code>01a223c2-6e18-76af-83c8-8135dec3d7a2</code> / <code>01a223c2-6e70-735c-8db9-8b7132d367aa</code>, lesson <code>01a223c5-6940-7728-bd32-e1605ff9e299</code>.</li>
+<li>A fresh snapshot of that copy (<code>/tmp/snap-11-exec</code>, manifest sha256 <code>598cc678…</code>, 465 data files plus <code>docs/outputs.js</code>) passes the issue's own P1.1 assertion: <code>tranche-11 readiness: ok</code>.</li>
+<li>These ids are the <strong>sandbox's</strong>, not execution's. Execution runs the same command against its authorisation record and records its own ids in <code>cadences-exec.json</code>.</li>
+</ul>
+<p>The authorisation half was rehearsed separately: a <code>/tmp</code> copy of the preparation snapshot with <strong>only</strong> the tranche-11 state flipped to <code>authorised</code> (<code>/tmp/snap-11-auth</code>, marked <code>fixture_authorisation: true</code>) makes <code>rework-batch.py --tranche 11 … --dry-run</code> exit 0 and schedule all three members. The unmodified snapshot still exits 1 with exactly the planned-tranche refusal, so the refusal is the only difference between the prepared lane and execution. The fixture is a rehearsal, not a programme decision, and no review row was written anywhere.</p>
+<p><strong>The publish half is transport-bound.</strong> <code>rework-project.py</code> reads through the deployed engine (the SSH transport, <code>CONVEYOR_SSH_KEY</code>/<code>CONVEYOR_HOST</code>); only branch-only actions take <code>PROGRAMME_RECORD_BIN</code>. A copy-based <code>--publish</code> rehearsal therefore cannot be faithful. Attempted at the fresh snapshot anyway: the driver passed its own pre-write content gate for all three packs, then blocked every member on <code>architecture.board_list</code> with exactly <code>CONVEYOR_SSH_KEY is required for the real transport</code> — an instrument gap, no write and no receipt. Execution runs the factory from the deployed transport, exactly as #854's live runs do.</p>
+<h2 id="merge-readiness--re-measured-2026-11-29">Merge-readiness — re-measured 2026-11-29</h2>
+<ul>
+<li><strong>Main merged.</strong> <code>origin/main@19042b246</code> (7 commits since <code>491be125e</code>: four registry refreshes, the eval-instrument-digest migration <code>0111</code>, the chooser queue, the 4-lane cap) merged into the lane as <code>05105bdde</code> from tip <code>ddb938f75</code>. <code>git merge-tree</code> predicted and the merge confirmed exactly two files changed on both sides: the generated <code>docs/design/docs/documents.{js,json}</code>. They were <strong>regenerated</strong> with <code>build-docs.py</code> and never hand-merged; the regeneration produced no delta beyond the automatic union, and <code>build-docs.py --check</code> is green afterwards, which is the proof that the committed projection is the sources' fixed point.</li>
+<li><strong>The journal union was vacuous, not skipped.</strong> Main did not touch <code>docs/evidence/record/journal.jsonl</code> since the merge-base <code>491be125e</code>; the union rule (header, main's entries, then this lane's ten) still stands for any later merge that does. <code>promote-record.py --check</code> is green at <strong>525 entries</strong>, no line rewritten.</li>
+<li><strong>Merge, not rebase — a recorded deviation from the preflight above.</strong> The lane already carries merge commit <code>70ed25522</code>; a rebase would rewrite the history the two 2026-11-28 snapshots cite. Execution must still repeat preflight steps 1–4 against whatever <code>origin/main</code> is then.</li>
+<li><strong>Gates at the merged tree (<code>05105bdde</code>), measured this run:</strong> <code>build-docs.py --check</code> 598 sources / 0 failures; <code>check-docs.cjs</code> 12; <code>check-data.cjs</code> 465; <code>check-standards.cjs</code> 1300 artefacts (490 evidenced, 240 partial, 570 absent), exit 0; the three content checkers exit 0 at <code>/tmp/snap-11</code>; <code>git diff --check</code> clean. The page rebuild this section itself requires is re-checked before each commit that carries it: <code>build-docs.py --check</code> 598/0, <code>check-docs.cjs</code> 12, <code>check-standards.cjs</code> 1300, all exit 0.</li>
+<li><strong>Pinned snapshot, deliberately.</strong> The content checkers and the audit run at <code>/tmp/snap-11</code>, the 2026-11-28 snapshot the preparation was validated on. The record's <em>current</em> state is measured directly (below); a fresh snapshot is execution's re-pin, because the shared copy no longer carries the tranche-11 cadences until step 0 re-applies them — a fresh snapshot today would red the P1.1 assertion for a reason that is already known and scheduled, not a regression.</li>
+<li><strong>The dry run is still the pre-authorisation refusal</strong>, not the execution gate:
+<pre><code>$ python3 scripts/rework-batch.py --tranche 11 --snapshot /tmp/snap-11/data \
+    --content-dir docs/evidence/rework --journal docs/evidence/rework/batch/tranche-11.jsonl --dry-run
+tranche 11 is &#39;planned&#39;; only authorised/closed/in_review may be reworked
+exit=1</code></pre>
+No journal was written. Exit 0 with three <code>PREFLIGHTED</code> remains the post-authorisation gate.</li>
+<li><strong>Audit unchanged.</strong> <code>--report --out /tmp/audit11</code> (never into the repo) reports <strong>63 gaps</strong>, the same ten naming a tranche-11 subject (the table above: three <code>project_in_unauthorised_tranche</code> — T6 P0, T8 P0, S14 P1 — and the seven pack-dischargeable rows for T6/T8/S14). The committed <code>docs/evidence/conformance-gap-register.{json,md}</code> were byte-identical after the run (<code>git hash-object</code> <code>a05f0af9…</code> / <code>40f100f1…</code>); the <code>--out</code> trap did not fire.</li>
+<li><strong>Authorisation re-measured 2026-11-29 06:2xZ — unchanged.</strong> The record (<code>conveyor-restore</code>, DB <code>conveyor</code>, <code>127.0.0.1:55458</code>) holds tranches 10–13 <code>planned</code> with <code>authorised_at=null</code> (tranche 4 is the newest authorised, 2026-11-28T12:46:24Z). #755 is open and carries only the tranche-3 review (last substantive comment 2026-11-28T15:47Z). The chain has not advanced: #854's PR #986 is open (last updated 2026-11-28T22:00Z), and no <code>issue/958-*</code> or <code>issue/959-*</code> branch exists. Nothing authorises tranche 11; no session may write the sponsoring group's decision.</li>
+<li><strong>Execution preconditions, named exactly</strong> (from the estate machine table and <code>scripts/programme-record.py</code>): <code>CONVEYOR_SSH_KEY=&lt;deploy-key&gt;</code>, <code>CONVEYOR_HOST=admin@&lt;strato-host&gt;</code>, <code>TENANT=nonagentic</code> for the deployed transport the factory's publish half needs. The branch binary (<code>PROGRAMME_RECORD_BIN</code>) covers the branch-only actions (readiness re-apply, snapshots).</li>
+<li><strong>Two main-side conventions the execution PR must satisfy</strong> (new since the packs were authored): the <code>.github/pull_request_template.md</code> <strong>Ratchet delta</strong> row — a <code>docs/design/data/standards.js</code> change must state its due-absent count before → after — and the 4-lane cap / 12-24-48 h idle ladder in <code>docs/plans/03-DELIVERY.md</code>. The packs themselves are unaffected; the gates above are the same ones the PR runs.</li>
+<li><strong>The trigger is unchanged:</strong> #755 records the tranche-10 review and authorises tranche 11; then execution verifies the authorisation record, re-applies the ten inputs (<code>scripts/rework-readiness.py</code>), takes a fresh snapshot, runs the dry run to exit 0 with three <code>PREFLIGHTED</code>, and runs the factory with <code>--publish</code> from the deployed transport.</li>
+</ul>
+<h2 id="merge-readiness--re-measured-2026-11-29-second">Merge-readiness — re-measured 2026-11-29 (second)</h2>
+<ul>
+<li><strong>Main merged again.</strong> <code>origin/main@9be99bc9c</code> (10 commits since <code>19042b246</code>: #854's tranche-4 exit <code>7f3a0e416</code> — PR #986, tranche 5 authorised; the lane-cap withdrawal <code>d0e3e8727</code> (#994); the work-package spec (#960/#999, migration 0112); the kata tenant (#988, migration 0113); the readiness summary (#979)) merged into the lane as <strong><code>bf056b893</code></strong>. The overlap probe named exactly three files changed on both sides: <code>docs/evidence/record/journal.jsonl</code> and the generated <code>docs/design/docs/documents.{js,json}</code>.</li>
+<li><strong>The journal union was not vacuous this time.</strong> Main appended one entry since the last merge — <code>tranches.review</code>, natural key <code>tranche-review:4</code> — so the union is main's 517 lines plus this lane's ten (<strong>527 lines, 526 entries</strong>; no natural key duplicated). <code>promote-record.py --check</code> is green and no existing line was rewritten.</li>
+<li><strong>Documents regenerated.</strong> <code>documents.{js,json}</code> were regenerated with <code>build-docs.py</code> (<strong>688 documents</strong>, up from 598); <code>build-docs.py --check</code> is green afterwards (688 sources, 0 failures) — the committed projection is the sources' fixed point.</li>
+<li><strong>Gates at the merged tree, measured this run.</strong> <code>check-docs.cjs</code> 12; <code>check-data.cjs</code> <strong>49</strong> (main rewrote the script, +79 lines, so the count is not comparable with the earlier 465); <code>check-standards.cjs</code> <strong>1370 artefacts</strong> (707 evidenced, 232 partial, 431 absent), exit 0; the three content checkers exit 0 at <code>/tmp/snap-11</code>; <code>promote-record.py --check</code> 526 entries; <code>git diff --check</code> clean.</li>
+<li><strong>Dry runs.</strong> Unmodified snapshot: exit 1, exactly <code>tranche 11 is 'planned'; only authorised/closed/in_review may be reworked</code>, no journal written. Fixture-authorised <code>/tmp/snap-11-auth</code> (its <code>msp.json</code> tranche-11 row carries <code>meta.fixture_authorisation: true</code> — a rehearsal, not a decision): exit 0, three members <code>DRY</code> (S14, T6, T8), summary <code>{"blocked": 0, "green": 0, "red": 0}</code>, tree clean. (<code>PREFLIGHTED</code> is the journal state of a real run; a dry run writes nothing.)</li>
+<li><strong>Audit.</strong> <code>--report --out /tmp/audit11</code> reports <strong>64 gaps</strong> (P0 8 / P1 50 / P2 6), the same <strong>ten</strong> naming a tranche-11 subject (the table above, unchanged). The +1 over the earlier 63 is main-side data: re-running the audit against the pre-merge <code>output-standard.json</code> returns the identical 64-gap set, so the standard change is not the cause and no tranche-11 row moved. The committed <code>conformance-gap-register.{json,md}</code> were byte-identical after the run (<code>72a5e7b2…</code> / <code>4fe07597…</code>); the <code>--out</code> trap did not fire.</li>
+<li><strong>Issue contract at the new checker.</strong> <code>board.py --repo nonagenticai/conveyor --contract 963</code> and <code>--dor 963</code> both exit 0 (the new <code>issue_contract.py</code> derives <code>readiness_summary</code> and counts DoD evidence cells; the body passes unchanged).</li>
+<li><strong>Instrument deltas and what execution inherits.</strong>
+<ul>
+<li><code>verify-project.py::check_contract</code> now selects a live contract <strong>with <code>kind='delivery_contract'</code></strong>, so the SoAW can no longer pass as the delivery contract. <code>rework-project.py</code> requests the contract with that kind (<code>rework-project.py:934</code>) and the three packs' <code>delivery_contract</code> bodies carry <code>commitments</code>/<code>compliance</code>/<code>approval</code>; the receipt check therefore reads the row the factory writes. No pack edit.</li>
+<li><code>rework-project.py</code> now clears a stale <code>closure_outputs</code> declaration on a project that stays active (the S14 <code>--keep-active</code> route) and handles the dry-run supersede placeholder (<code>DryValue</code>) that previously crashed a preflight.</li>
+<li><code>publish-artefact-bodies.py</code> skips authored rows in its dry run instead of crashing on the missing <code>_summary</code>.</li>
+<li><code>rework-batch.py</code> falls back to the lane head when a snapshot's <code>git_sha</code> is <code>unknown</code>; <code>snapshot-live.sh</code> already passes <code>--git-sha</code>, so execution's receipts cite its head.</li>
+<li>Migrations <strong>0112/0113</strong> put main at schema <strong>113</strong>; the replay copies are at 110. Execution migrates its record forward (the branch binary's runtime migrator) before the readiness re-apply.</li>
+</ul></li>
+<li><strong>Lane cap — correcting the previous section.</strong> <code>docs/plans/03-DELIVERY.md</code> (main <code>d0e3e8727</code>, #994) <strong>withdrew the four-lane cap</strong>; the 12/24/48 h idle ladder remains as a report, not a refusal. The bullet above that names a "4-lane cap" is superseded.</li>
+<li><strong>Chain re-measured 2026-11-29 12:2xZ.</strong> #854 merged (<code>7f3a0e416</code>, PR #986) — tranche 5 <code>authorised</code>; #958 is claimed by its own session with branch <code>issue/958-tranche-5</code> @ <code>6d6a96c1b</code>; #959 is open, <code>status:blocked</code>, with no branch. Tranche 11 remains the last link (#958 → #959 → #755 slice 1 (tranche 7) → #952 (tranche 8) → #954 (tranche 9) → tranche 10 authorised → #964 → <strong>#963</strong>). Nothing authorises tranche 11; no session may write the sponsoring group's decision.</li>
+<li><strong>The trigger is unchanged:</strong> #755 records the tranche-10 review and authorises tranche 11; execution then verifies the authorisation record, re-applies the ten inputs with <code>scripts/rework-readiness.py</code> (new ids, <code>cadences-exec.json</code>), takes a fresh snapshot, runs the dry run, and runs the factory with <code>--publish</code> from the deployed transport (<code>CONVEYOR_SSH_KEY=&lt;deploy-key&gt;</code>, <code>CONVEYOR_HOST=admin@&lt;strato-host&gt;</code>, <code>TENANT=nonagentic</code>).</li>
+</ul>
+<h2 id="merge-readiness--re-measured-2026-11-29-third-tranche-8-is-authorised">Merge-readiness — re-measured 2026-11-29 (third): tranche 8 is authorised</h2>
+<ul>
+<li><strong>Main merged.</strong> <code>origin/main@5183c30ed</code> (24 commits since the lane's last merge at <code>9be99bc9c</code>) merged as <code>42a5cc68b</code>; conflict-free, tree clean.</li>
+<li><strong>Journal.</strong> main's <code>docs/evidence/record/journal.jsonl</code> is the superset; taking its side loses nothing. <code>scripts/promote-record.py --check</code> is green at <strong>526 entries</strong>, and the ten tranche-11 readiness rows are present verbatim — the four cadences (<code>cadence:tranche-11/pi|refinement|demo|retro</code>), their two <code>meta</code> updates, the two PI documents, <code>pi-plan:tranche-11</code> and <code>lesson:tranche-11:k1</code>. The lane's own journal file predates their promotion to main. The journal's <code>tranches.review</code> rows are <code>:3</code> and <code>:4</code> only because the tranche-5 and tranche-6 reviews were <strong>live acts</strong>, not replay entries.</li>
+<li><strong>Documents.</strong> <code>docs/design/scripts/build-docs.py</code> regenerated <code>docs/design/docs/documents.{js,json}</code> byte-for-byte unchanged; <code>--check</code> green.</li>
+<li><strong>Gates at <code>42a5cc68b</code>, all measured this run:</strong> <code>build-docs.py --check</code> 726 sources / 0 failures; <code>check-docs.cjs</code> 12 checks; <code>check-data.cjs</code> 49; <code>check-standards.cjs</code> 1370 artefacts (749 evidenced, 223 partial, 398 absent); the three content checkers exit 0 at <code>/tmp/snap-11</code> (S14 <code>8,7,9,8 --closes false</code>; T6 <code>9,6,8,8</code>; T8 <code>8,5,7,5</code>); <code>git diff --check</code> clean.</li>
+<li><strong>Chain measured 2026-11-29T21:15Z.</strong> Live record: tranches 0–7 <code>closed</code>, <strong>8 <code>authorised</code></strong>, 9–13 <code>planned</code>. #958 (PR #1036) and #959 (PR #1040) merged; #952 (tranche 8) is the live link, held by its session. Tranche 11 stays <code>planned</code>; execution is blocked on #755 recording the tranche-10 review and authorising tranche 11 — no session may write that decision.</li>
+<li><strong>The trigger is unchanged:</strong> the paragraph above.</li>
+</ul>
+<h2 id="execution--2026-11-30-tranche-11-authorised-0910z">Execution — 2026-11-30 (tranche 11 authorised 09:10Z)</h2>
+<ul>
+<li><strong>Authorisation verified.</strong> Live <code>programme_tranche</code> 11 <code>authorised</code> at 2026-11-30T09:10:51+01 by review <code>01a22b81-b988-7e56-9e59-663baf15b359</code>; tranche 10 <code>closed</code>, 12 <code>planned</code>.</li>
+<li><strong>Readiness re-applied to the live record.</strong> <code>scripts/rework-readiness.py --tranche 11</code> minted four cadences (<code>01a22b97-0a26|1085|16da|1d37</code>), composed both PI documents (<code>01a22b97-2855|35b5</code>), applied both <code>meta</code> updates and the lesson (<code>01a22b97-74c7</code>); the plan approval row was adopted <code>awaiting_approval</code>. The id map is <code>cadences-exec.json</code>. The P1.1 assertion on the post-readiness snapshot <code>/tmp/963-snap-exec</code> prints <strong><code>tranche-11 readiness: ok</code></strong>.</li>
+<li><strong>Factory <code>--publish</code>.</strong> Dry run: three <code>DRY</code>. Publish: S14 green; T6 and T8 <strong>closed</strong> with every closure check green, receipts red on four P1 audit packages — <code>v1-p91-1</code>, <code>v1-p93-2</code>, <code>v1-u5-merge-gate-quorum</code> (T6) and <code>v1-w3c-4</code> (T8).</li>
+<li><strong>The four findings discharged.</strong> <code>v1-u5-merge-gate-quorum</code> was real: <code>request_gate</code> now reads the gate's <code>approval_policy</code> row for its quorum (commit <code>7bfe5b9e1</code>, test <code>the_merge_gate_quorum_comes_from_the_tenant_policy_row</code>). The other three are stale against code already on main: the development cycle is the <code>development_projects.*</code> family (#80, <code>000941941</code>) with the two required refusals tested, and T8's memory gate is <code>lesson.rs</code> (#79, <code>57d8ef8fe</code>) with its four acceptance tests. Measured binaries: <code>development_project</code> <strong>18 passed</strong>, <code>lessons</code> <strong>12 passed</strong>; receipts re-rendered green at a fresh post-factory record.</li>
+<li><strong>Exit.</strong> <code>check-tranche-exit.py --tranche 11 --snapshot /tmp/963-snap-exit/data --json-out docs/evidence/rework/tranche-11/tranche-exit.json</code> → <strong>exit 0, <code>ready: true</code></strong>; S14/T6/T8 each 16 checks green at the snapshot's <code>git_sha</code> <code>4115873f4</code>.</li>
+<li><strong>The review is not this lane's act.</strong> Tranche 11's review — continue/pause/stop and the authorisation of tranche 12 — is the sponsoring group's decision, recorded on the live record; this lane prepares the exit evidence and stops at it.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/tranche-11/readiness-gate.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

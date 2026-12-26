@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T16 delivery contract re-issue — request (2026-12-16, issue #2896) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T16/2026-12-16-contract-reissue.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t16-delivery-contract-re-issue--request-2026-12-16-issue-2896">T16 delivery contract re-issue — request (2026-12-16, issue #2896)</h1>
+<p><code>T16-review</code> fails because the live delivery contract <code>01a23ac6-8abf-7f32-a30c-f43bbeed3f99</code> carries one Phase-G compliance review <code>01a23ac6-9dfe-7ba6-a0d1-0869ebe513c3</code> (level <code>consistent</code>) whose <code>evidence.delegation_ref</code> is <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>, a standing-delegation document that is no longer published after the 2026-12 re-authoring. The published replacement is decision document <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> ("Standing delegation extension — the U5 programme rework (2026-11-21)", active, publishable, published, owned by P0).</p>
+<p>A same-contract <code>architecture.reviews_record</code> was refused <code>409 the compliance review: this delivery contract already records its one level</code> (see <code>2026-12-16-review-delegation.md</code>); the store holds one review per <code>(tenant, project, contract)</code> and exposes no review-update action.</p>
+<p>The governed repair is the contract-revision pattern used by T2/T4/S01/T19F: re-issue the delivery contract preserving its body and scope, with <code>delegation_ref</code> set to the published replacement, the declared <code>enacting_actions</code>, and a <code>revision_note</code>; approve the new revision by a board decision under the published delegation; and record the unchanged Phase-G verdict on the new live contract.</p>
+<p>This act (<code>architecture.contracts_request</code>, input <code>2026-12-16-contract-reissue-request-input.json</code>) supersedes <code>01a23ac6-8abf-7f32-a30c-f43bbeed3f99</code>, requested by the existing requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T16/2026-12-16-contract-reissue.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

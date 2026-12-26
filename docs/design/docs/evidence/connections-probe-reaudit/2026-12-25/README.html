@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>connections-probe re-audit — 2026-12-25 (conveyor#2030) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/connections-probe-reaudit/2026-12-25/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="connections-probe-re-audit--2026-12-25-conveyor2030">connections-probe re-audit — 2026-12-25 (conveyor#2030)</h1>
+<p>#2030 was reopened 2026-12-22 by the #3410 verify-key disposition: its 4 CONNECTIONS-PROBE keys CONN.10–CONN.9 had no executed test carrying the literal <code>@verify</code> tag. Gap unit #3414 delivered dedicated tests in <code>crates/actions/tests/keybind_gap_connections.rs</code> with the literal tags; on current main all 4 keys are literal <code>@verify</code> tags there and executed PASS in merge_group run 51706624323 at merge head b9b96f9849.</p>
+<h2 id="executed-receipts-run-51706624323-b9b96f9849-2026-12-25">Executed receipts (run 51706624323, b9b96f9849, 2026-12-25)</h2>
+<ul>
+<li><code>CONN.10</code> <code>2026-12-25T02:21:41.3359470Z</code>: <code>PASS [   2.361s] ( 278/1172) conveyor-actions::integration keybind_gap_connections::conn_10_produce_speech_stores_the_audio_document_and_never_returns_the_credential</code></li>
+<li><code>CONN.7</code> <code>2026-12-25T02:22:07.4762409Z</code>: <code>PASS [   0.231s] ( 273/1173) conveyor-actions::integration keybind_gap_connections::conn_7_only_the_allowlisted_transport_calls_an_http_client</code></li>
+<li><code>CONN.8</code> <code>2026-12-25T02:22:04.3729934Z</code>: <code>PASS [   3.664s] ( 271/1160) conveyor-actions::integration keybind_gap_connections::conn_8_services_screen_tests_saves_a_voice_setting_and_clears_the_credential</code></li>
+<li><code>CONN.9</code> <code>2026-12-23T06:32:40.3165191Z</code>: <code>PASS [   2.851s] ( 251/1075) conveyor-actions::integration keybind_gap_connections::conn_9_tts_asr_and_image_gen_are_probed_and_the_live_receipt_records_reachable</code></li>
+</ul>
+<h2 id="local-harness-run-at-the-pr-head">Local harness run at the PR head</h2>
+<pre><code>$ bash scripts/ci/tests/connections-probe_reaudit_2030.sh
+ok: R2030.P1 the 4 CONNECTIONS-PROBE keys are literal @verify tags on the keybind_gap_connections tests
+ok: R2030.P2 the executed PASS receipts for all 4 CONNECTIONS-PROBE keys are recorded with run 51706624323 at b9b96f9849
+exit 0</code></pre>
+<h2 id="disposition">Disposition</h2>
+<p>Re-audited as new work per the owner decision 2026-12-25. All 4 keys are literal tags on executed passing tests; the unit closes through this PR (<code>Closes #2030</code>).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/connections-probe-reaudit/2026-12-25/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

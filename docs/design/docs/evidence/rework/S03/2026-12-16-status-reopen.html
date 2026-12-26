@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S03 — status reconciled to the measured acceptance (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S03/2026-12-16-status-reopen.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s03--status-reconciled-to-the-measured-acceptance-2026-12-16">S03 — status reconciled to the measured acceptance (2026-12-16)</h1>
+<p>Unit #2865, P3. The issue's rule: the live row is <code>closed</code> only when P1 (the executable acceptance manifest green on fresh evidence) and P2 (every published output's gate, commit, owner and body) pass; otherwise the row is reopened or held open with the remaining gaps recorded.</p>
+<h2 id="measured-state-before-the-action">Measured state before the action</h2>
+<ul>
+<li>Fresh snapshot installed from <code>refs/heads/design-pack-data</code> (bundle commit <code>e399b0e908221b11c44ce4db6040e431d34720c8</code>; snapshot <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T14:38:59Z).</li>
+<li>P1: <code>python3 scripts/verify-project.py --project S03</code> refreshed <code>docs/evidence/rework/S03.json</code>. The new executable capability check <code>S03-domain-gate</code> (<code>python3 -I scripts/check-s03-domain-gate.py --self-test</code> → 5 clauses and 20 tests mapped and bound, exit 0) passes. The fresh snapshot leaves three reds: <code>S03-review</code> (the live contract's review cites the unpublished delegation <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>), <code>S03-artefact-standard</code> (5 open TOGAF architecture-artifact-instance P2 packages for S03) and their aggregate <code>gate</code>.</li>
+<li>P2: every S03 published output records its gate and owner (<code>georgiedekker</code>), with no placeholder, thin or test-identity body, but <strong>all 32 of 32 outputs carry <code>commit: null</code> and render <code>data-provenance-commit="unrecorded"</code></strong>. The commit backfill is the shared output-provenance mechanism (#2918 / #2857), absent from this branch; it is not edited here. The measurement is recorded at <code>docs/evidence/rework/S03/2026-12-16-outputs-provenance.json</code>.</li>
+<li>The live row was <code>closed</code> at version 15 (<code>meta.viability = "rework"</code>).</li>
+</ul>
+<h2 id="governed-action">Governed action</h2>
+<p><code>projects.reopen</code> via <code>scripts/programme-record.py</code>, with the reason, decision reference (<code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>, the published re-standing delegation extension for the U5 programme rework), cost and scope recorded on the row's <code>meta</code>.</p>
+<h2 id="result--reopened-read-back-verified">Result — reopened (read-back verified)</h2>
+<p><code>projects.reopen</code> exited 0 and <code>programme-record.py</code> read the row back with <code>projects.get</code>. The row now reads:</p>
+<ul>
+<li><code>status</code>: <code>active</code> (version 16, previously <code>closed</code> at version 15)</li>
+<li><code>meta.reopen_reason</code>: P2 output provenance is not proved (32 of 32 S03 outputs carry a recorded gate and owner but <code>provenance.commit</code> is null; the shared commit backfill has not landed on this branch); P1 capability acceptance (<code>S03-domain-gate</code>) is green.</li>
+<li><code>meta.reopen_decision_ref</code>: <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code></li>
+<li><code>meta.reopen_cost</code>: <code>one acceptance repair unit (#2865); no scope or delivery change</code></li>
+<li><code>meta.reopen_scope</code>: the standing <code>S03-domain-gate</code> capability check and its receipt; the shared output-provenance commit backfill remains to be delivered and the snapshot re-published with the recorded commit.</li>
+<li><code>meta.reopened_at</code>: <code>2026-12-16T16:41:38.185207+00:00</code></li>
+</ul>
+<p>The read-back is stored at <code>docs/evidence/rework/S03/2026-12-16-projects-get.json</code>.</p>
+<h2 id="remaining-gaps-recorded">Remaining gaps recorded</h2>
+<p>The refreshed receipt <code>docs/evidence/rework/S03.json</code> (snapshot <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T14:38:59Z) is red on three checks:</p>
+<ul>
+<li><code>S03-review</code> (P0) — the live delivery contract <code>01a23cf7-5fa4-7649-8306-211723d37c98</code> carries review <code>01a2420e-111a-75e6-8b3e-6ae8d90bb92b</code> whose <code>evidence.delegation_ref</code> <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code> is not a published output after the 2026-12 re-authoring (the published replacement is <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>).</li>
+<li><code>S03-artefact-standard</code> (P1) — 5 mandatory standard artefact package(s) open: <code>std-togaf-architecture-artifact-instance-01a27b05-*:S03</code>.</li>
+<li><code>gate</code> (P0) — aggregates those two red gate checks.</li>
+</ul>
+<p>Passing: every other check including the new executable capability check <code>S03-domain-gate</code> (<code>python3 -I scripts/check-s03-domain-gate.py --self-test</code> → 5 clauses and 20 tests mapped and bound, exit 0). Output provenance measurement: 32 outputs, 32 with gate, 0 with commit, 0 placeholder, 0 test-identity owner, 0 thin body, 12 retrospective titles; <code>node docs/design/scripts/check-outputs.cjs</code> reports 2167 page(s) and the index agree.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/S03/2026-12-16-status-reopen.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

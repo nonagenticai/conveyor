@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>01a2024b-6fec-76e7-9b7d-4c8f89fcead8 · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-15/authoring/successors/01a2024b-6fec-76e7-9b7d-4c8f89fcead8.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h2 id="metadata">Metadata</h2>
+<ul>
+<li>Artefact: Principle realization — principles to the code and gates that enforce them</li>
+<li>Phase: preliminary</li>
+<li>Kind: diagram</li>
+<li>Purpose: Show, per principle, the code or gate that enforces it; a principle with no realization is a slogan.</li>
+<li>Scope: The PF-1 v5 principles AP-01…AP-33 against the merged code at HEAD (snapshot <code>docs/architecture/principles/catalogue.v5.json</code>, artefact <code>01a29265-dc42-7a32-9421-fda93f18518e</code>).</li>
+</ul>
+<h2 id="entries">Entries</h2>
+<ul>
+<li><strong>AP-01 / implementation</strong> - {"evidence": "docs/SPEC_V2.md — §7 decision ladder and D30; crates/actions/src/eval — generation and evaluation instruments behind the decision ladder", "relation": "realization"}</li>
+<li><strong>AP-02 / implementation</strong> - {"evidence": "crates/actions/src/programme.rs — programme gates and card/run/approval primitives; crates/actions/tests/authoring_standard.rs — completion evidence refused without proof", "relation": "realization"}</li>
+<li><strong>AP-03 / implementation</strong> - {"evidence": "crates/actions/tests/approval_policies.rs — allowed self-approval cannot be stored; docs/SPEC_V2.md — §5.4 gates and D77 sole-holder waiver", "relation": "realization"}</li>
+<li><strong>AP-04 / implementation</strong> - {"evidence": "crates/actions/src/eval — eval and benchmark instruments; docs/SPEC_V2.md — §7 and D85–D86 configuration evaluation", "relation": "realization"}</li>
+<li><strong>AP-05 / implementation</strong> - {"evidence": "seed/organisation.json — seeded jobs and roles; crates/store/src/seed_organisation.rs — seeded organisation catalogue", "relation": "realization"}</li>
+<li><strong>AP-06 / implementation</strong> - {"evidence": "docs/SPEC_V2.md — D34 self-development and merge/deploy gates; scripts/ci/early-gate.sh — the repository's own offline gate", "relation": "realization"}</li>
+<li><strong>AP-07 / implementation</strong> - {"evidence": "crates/actions/src/invoke.rs — action boundary and refusal envelope; docs/SPEC_V2.md — 409_not_ready refusal vocabulary", "relation": "realization"}</li>
+<li><strong>AP-08 / implementation</strong> - {"evidence": "migrations/0024_s16_inference_audit.sql — inference_call ledger table; docs/SPEC_V2.md — §7.5 inference ledger and budgets", "relation": "realization"}</li>
+<li><strong>AP-09 / implementation</strong> - {"evidence": "crates/actions/src/toolkits/usage.rs — zero-use usage report; docs/SPEC_V2.md — D40 lean governance", "relation": "realization"}</li>
+<li><strong>AP-10 / implementation</strong> - {"evidence": "crates/actions/tests/approval_policies.rs — tenant-scoped approval policy rows; docs/SPEC_V2.md — D50 tenant configuration over code", "relation": "realization"}</li>
+<li><strong>AP-11 / implementation</strong> - {"evidence": "crates/actions/src/lib.rs — one action registry; migrations/0001_platform.sql — one record database schema", "relation": "realization"}</li>
+<li><strong>AP-12 / implementation</strong> - {"evidence": "crates/actions/src/invoke.rs — action dispatch, precondition and RFC 9457 errors; crates/actions/tests/registry.rs — committed action registry equality", "relation": "realization"}</li>
+<li><strong>AP-13 / implementation</strong> - {"evidence": "crates/store/src/scope.rs — scoped transaction and tenant GUC; scripts/check-data-architecture.py — RLS and tenancy allowlist check", "relation": "realization"}</li>
+<li><strong>AP-14 / implementation</strong> - {"evidence": "crates/actions/src/documents/revisions.rs — documents.publish is the only publish mover; crates/render/src/markdown.rs — renderer neutralises raw HTML", "relation": "realization"}</li>
+<li><strong>AP-15 / implementation</strong> - {"evidence": "migrations/0042_document_workflow.sql — document workflow and revision schema; crates/store/src/document.rs — versioned document store", "relation": "realization"}</li>
+<li><strong>AP-16 / implementation</strong> - {"evidence": "scripts/build-coverage.py — computed coverage truth with --check; crates/store/src/seed_programme.rs — programme seed store; scripts/audit-programme-conformance.py — programme conformance check", "relation": "realization"}</li>
+<li><strong>AP-17 / implementation</strong> - {"evidence": "crates/actions/tests/authoring_standard.rs — authoring standard refusal tests; crates/actions/src/programme.rs — programme gates refusing with blocked_by", "relation": "realization"}</li>
+<li><strong>AP-18 / implementation</strong> - {"evidence": "migrations/0044_plan_spine.sql — typed project dependency and gate schema; crates/actions/tests/plan_spine.rs — plan spine dependency tests", "relation": "realization"}</li>
+<li><strong>AP-19 / implementation</strong> - {"evidence": "crates/actions/src/documents/secrets.rs — write-only secret store; scripts/ci/no-private-refs.sh — public repository private-reference scan", "relation": "realization"}</li>
+<li><strong>AP-20 / implementation</strong> - {"evidence": "docs/decisions/0005-absorption-sequence-and-repo-scope.md — absorption sequence and repo scope; crates/actions/src/ops — absorbed operations modules behind actions", "relation": "realization"}</li>
+<li><strong>AP-21 / implementation</strong> - {"evidence": "scripts/check-data-architecture.py — catalogue and external-store boundary check; docs/design/architecture/data-architecture.md — Phase C data architecture §2", "relation": "realization"}</li>
+<li><strong>AP-22 / implementation</strong> - {"evidence": "crates/store/src/scope.rs — transaction-local tenant scope; scripts/check-data-architecture.py — RLS and tenancy allowlist check", "relation": "realization"}</li>
+<li><strong>AP-23 / implementation</strong> - {"evidence": "scripts/check-data-architecture.py — derived key and column check; docs/design/architecture/data-entities.json — catalogue of primary keys and version columns", "relation": "realization"}</li>
+<li><strong>AP-24 / implementation</strong> - {"evidence": "crates/store/src/outbox.rs — transactional outbox writer; migrations/0001_platform.sql — event outbox table", "relation": "realization"}</li>
+<li><strong>AP-25 / implementation</strong> - {"evidence": "scripts/check-data-architecture.py — lifecycle class verification; docs/design/architecture/data-entities.json — declared lifecycle classes", "relation": "realization"}</li>
+<li><strong>AP-26 / implementation</strong> - {"evidence": "scripts/check-data-architecture.py — generated catalogue write/check; scripts/ci/build-design-pack.sh — design-pack generator", "relation": "realization"}</li>
+<li><strong>AP-27 / implementation</strong> - {"evidence": "scripts/check-data-architecture.py — column dictionary and glossary check; docs/design/architecture/data-entities.json — data-entities/v2 column catalogue", "relation": "realization"}</li>
+<li><strong>AP-28 / implementation</strong> - {"evidence": "crates/store/src/trace_link.rs — typed trace links over recorded rows; docs/design/architecture/data-lineage-gaps.json — measured lineage gaps", "relation": "realization"}</li>
+<li><strong>AP-29 / implementation</strong> - {"evidence": "scripts/check-data-governance.py — data-governance row check; docs/design/architecture/data-governance.json — governance catalogue rows", "relation": "realization"}</li>
+<li><strong>AP-30 / implementation</strong> - {"evidence": "docs/design/architecture/master-data.json — master entity register and identity crosswalk; docs/design/architecture/data-architecture.md — §3.2 domain map and ownership registry", "relation": "realization"}</li>
+<li><strong>AP-31 / implementation</strong> - {"evidence": "scripts/check-data-architecture.py — lifecycle and retention declaration check; docs/design/architecture/data-entities.json — declared lifecycle and retention classes", "relation": "realization"}</li>
+<li><strong>AP-32 / implementation</strong> - {"evidence": "scripts/ci/build-design-pack.sh — served design-pack publisher with provenance; docs/design/architecture/data-entities.json — served record and page tables", "relation": "realization"}</li>
+<li><strong>AP-33 / implementation</strong> - {"evidence": "scripts/check-data-architecture.py — external-store inventory check; docs/plans/architecture/data-architecture-review.md — §2 measured full-scope store inventory", "relation": "realization"}</li>
+</ul>
+<h2 id="links">Links</h2>
+<p>The realization maps each of the 33 PF-1 v5 principles AP-01…AP-33 to the code or gate in this repository that enforces it, as the entries above name. It realizes the approved PF-1 v5 <code>principles_catalog</code> artefact <code>01a29265-dc42-7a32-9421-fda93f18518e</code> (catalogue version 5, phase preliminary, plateau psa, project PLATFORM, project id <code>01a1d039-0d39-79ce-84b6-1173b94bc67f</code>) and its live document <code>01a2757c-9199-7578-9358-31365340f499</code>, superseding v4 <code>01a26a20-e88e-71d6-87b4-8aaacace8015</code>. Each evidence path is the <code>realization</code> evidence recorded by the v5 snapshot and exists at HEAD. For AP-16 the evidence is the real generators <code>crates/store/src/seed_programme.rs</code>, <code>scripts/build-coverage.py --check</code> and <code>scripts/audit-programme-conformance.py</code>; the retired programme seed generator is not cited.</p>
+<h2 id="document">Document</h2>
+<p>This document is the Preliminary-phase principle-realization record for the PLATFORM principles in the PF-1 v5 catalogue. It states where each PF-1 v5 principle shows in the merged code and gates, with one realization row per principle AP-01…AP-33 and at least one evidence path for each. The governing PF-1 artefact is <code>01a29265-dc42-7a32-9421-fda93f18518e</code> and its published document is <code>01a2757c-9199-7578-9358-31365340f499</code>; a principle with no code or gate path that exists at HEAD is not claimed as realized by this diagram.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-15/authoring/successors/01a2024b-6fec-76e7-9b7d-4c8f89fcead8.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>BDD Playwright service — attempted use, entitlement gap · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/architecture/studio/bdd-service-attempt.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="bdd-playwright-service--attempted-use-entitlement-gap">BDD Playwright service — attempted use, entitlement gap</h1>
+<p>Status: measured 2026-12-07, from this session. The service is live; it authorizes this caller and then refuses on <strong>entitlement</strong>, not on credentials. No token appears in this file.</p>
+<h2 id="what-was-tried">What was tried</h2>
+<ol type="1">
+<li><p><strong>Auth probe (no token):</strong> <code>POST http://bdd-playwright-service:6313/api/bdd/qa-suite</code> with <code>{}</code> → <code>401</code> (<code>BearerAuth</code>; transport <code>X-Tenant-Id: Bearer &lt;licence&gt;</code>).</p></li>
+<li><p><strong>Token:</strong> minted a 1-day opaque licence bearer through the repository's own CLI, in the deployed pod — <code>conveyor auth token --tenant nonagentic --expires-days 1 --out /dev/shm/…</code> (the token was never printed, committed or copied into this repository; it expired 2026-12-08T19:18Z).</p></li>
+<li><p><strong>Authorized probe:</strong> <code>GET /api/bdd/00000000-…</code> and <code>POST /api/bdd/qa-suite {}</code> with that bearer → <strong>402</strong>, body:</p>
+<pre class="json"><code>{&quot;error&quot;:{&quot;code&quot;:&quot;HTTP_402&quot;,&quot;message&quot;:&quot;{&#39;error&#39;: &#39;license_none&#39;, &#39;message&#39;: &#39;This tenant has no active Studio license.&#39;}&quot;, ...}}</code></pre></li>
+</ol>
+<h2 id="why">Why</h2>
+<p>The bearer is a valid licence for the <strong>conveyor</strong> app; the BDD Playwright service checks for a <strong>Studio</strong> (w2v estate) licence held by the tenant, and this tenant has none active. The refusal is the service's entitlement gate, not a missing credential and not a defect in this unit.</p>
+<h2 id="consequence-for-this-unit">Consequence for this unit</h2>
+<p>The BDD proof of the Studio surface is authored and run <strong>locally</strong> (<code>apps/web/e2e/studio.spec.ts</code>, the repository's Playwright suite). The service's QA-suite generation is recorded here as blocked with its exact refusal. If a Studio-app licence is granted to the tenant, the ready-to-run call is:</p>
+<pre class="sh"><code># from a pod that can reach the service; the bearer is the tenant&#39;s licence token
+curl -X POST http://bdd-playwright-service:6313/api/bdd/qa-suite \
+  -H &quot;X-Tenant-Id: Bearer $LICENCE_TOKEN&quot; -H &#39;content-type: application/json&#39; \
+  -d &#39;{&quot;feature_files&quot;: [&quot;…&quot;], &quot;html_snapshot_path&quot;: &quot;…&quot;}&#39;   # then GET /api/bdd/{job_id}</code></pre>
+<p>No entitlement was created by this session; granting one is the owner's act.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/architecture/studio/bdd-service-attempt.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

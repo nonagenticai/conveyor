@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Prepared re-author payloads — index (prepared, live-pending) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-preliminary/p-series-refactor/re-authors/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="prepared-re-author-payloads--index-prepared-live-pending">Prepared re-author payloads — index (prepared, live-pending)</h1>
+<p><strong>Status: prepared-live-pending.</strong> These are the prepared offline re-author drafts for the 18 compliance reviews whose reviewed records cite retired SPEC §3 principle ids <code>P1–P11</code> (conveyor#3299–#3316, parent conveyor#3120, owner decision R-03). Each payload is derived from the committed local snapshot only; <strong>no live database was read or written; live DB verification is pending</strong>. The live re-author is a governed live act through the <code>documents.*</code> / <code>architecture.*</code> action path and has <strong>not</strong> been performed — it stays <strong>live-pending</strong>.</p>
+<ul>
+<li><strong>Immutable-record rule:</strong> approved compliance-review rows and their reviewed records are immutable approved history and are never edited in place. The refactor records a <strong>new document/version</strong> through the governed action path.</li>
+<li><strong>No review level change</strong> — every project's recorded level is carried unchanged.</li>
+<li><strong>No waiver is granted</strong> (owner decision R-03, <code>docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md</code> §1/§1a).</li>
+<li><strong>Mapping:</strong> <code>docs/architecture/principles/catalogue.v5.json</code> <code>crosswalk.spec_v2_s3</code> and <code>docs/SPEC_V2.md</code> §15.1 D100 (PF-1 v5 <code>AP-01…AP-33</code>, adopted 2026-12-19): <code>P1→AP-11, P2→AP-01, P3→AP-02, P4→AP-03, P5→AP-04, P6→AP-05, P7→AP-06, P8→AP-07, P9→AP-08, P10→AP-09, P11→AP-10</code>.</li>
+<li><strong>Only textual change:</strong> each payload's rewritten record draft is verbatim from the committed source except each retired SPEC §3 principle citation rewritten through <code>crosswalk.spec_v2_s3</code>; sentence structure is preserved and the crosswalk entry is cited. A parenthetical citation such as <code>SPEC_V2 §3 P1–P11</code> is rewritten to its target namespace (<code>PF-1 v5 AP-01–AP-11</code>) — the retired <code>§3 P</code> prefix is replaced by the PF-1 v5 name, not retained. Non-principle P-number uses (priority labels <code>P0</code>/<code>P1</code>, project dependency <code>P0</code>, T12's <code>§12 P11/P12</code> delivery-slice part citation) are unchanged and are not retired principle citations.</li>
+<li><strong>GAPs:</strong> S06c and S16 have no <code>docs/evidence/record-w4/replay.jsonl</code> entry (the replay snapshot omits them); their committed rework-batch Statement of Architecture Work text is rewritten and the missing replay section is marked <strong>GAP — source text not committed</strong>. No replay body text is invented. Every other cited source text is committed.</li>
+<li><strong>Machine-readable index:</strong> <code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/re-authors.json</code>.</li>
+</ul>
+<h2 id="the-18-payloads">The 18 payloads</h2>
+<table>
+<thead>
+<tr>
+<th>Project</th>
+<th>Review id</th>
+<th>Contract id</th>
+<th>Level</th>
+<th>Issue</th>
+<th>Stale ids → AP ids</th>
+<th>Payload</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S06</td>
+<td><code>01a27fff-8de5-7280-99d4-598c4ac39d60</code></td>
+<td><code>01a27fff-5935-77c5-ac50-779ca0448e31</code></td>
+<td>compliant</td>
+<td>#3299</td>
+<td>P1→AP-11, P2→AP-01, P3→AP-02, P4→AP-03, P5→AP-04, P6→AP-05, P7→AP-06, P8→AP-07, P9→AP-08, P10→AP-09, P11→AP-10</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s06.md</code></td>
+<td>prepared — rewritten; none</td>
+</tr>
+<tr>
+<td>S06b</td>
+<td><code>01a27fff-e454-72c7-8e3c-1177dc7e4860</code></td>
+<td><code>01a27fff-a804-75dc-a08b-e865a69b578c</code></td>
+<td>compliant</td>
+<td>#3300</td>
+<td>P1→AP-11, P2→AP-01, P3→AP-02, P4→AP-03, P5→AP-04, P6→AP-05, P7→AP-06, P8→AP-07, P9→AP-08, P10→AP-09, P11→AP-10</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s06b.md</code></td>
+<td>prepared — rewritten; none</td>
+</tr>
+<tr>
+<td>S06c</td>
+<td><code>01a27ffe-a561-74a5-a1aa-c6ee9882661c</code></td>
+<td><code>01a27ffe-021f-78eb-8481-de1a7ad21f07</code></td>
+<td>compliant</td>
+<td>#3301</td>
+<td>P1→AP-11, P2→AP-01, P3→AP-02, P4→AP-03, P5→AP-04, P6→AP-05, P7→AP-06, P8→AP-07, P9→AP-08, P10→AP-09, P11→AP-10</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s06c.md</code></td>
+<td>prepared — GAP: record-w4 replay snapshot absent; GAP: no <code>record-w4</code> replay snapshot entry (batch SoAW committed and rewritten); no replay text invented</td>
+</tr>
+<tr>
+<td>S06d</td>
+<td><code>01a27fff-1046-725c-a97d-add625de8fdd</code></td>
+<td><code>01a27ffe-df70-7e65-af39-58ebaedd8ccb</code></td>
+<td>compliant</td>
+<td>#3302</td>
+<td>P1→AP-11, P2→AP-01, P3→AP-02, P4→AP-03, P5→AP-04, P6→AP-05, P7→AP-06, P8→AP-07, P9→AP-08, P10→AP-09, P11→AP-10</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s06d.md</code></td>
+<td>prepared — rewritten; none</td>
+</tr>
+<tr>
+<td>S08</td>
+<td><code>01a27fff-96f0-75f1-bc50-cb6de547745e</code></td>
+<td><code>01a27fff-5bf2-7ce6-b28e-536645aac19a</code></td>
+<td>compliant</td>
+<td>#3303</td>
+<td>P1→AP-11, P2→AP-01, P3→AP-02, P4→AP-03, P5→AP-04, P6→AP-05, P7→AP-06, P8→AP-07, P9→AP-08, P10→AP-09, P11→AP-10</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s08.md</code></td>
+<td>prepared — rewritten; none</td>
+</tr>
+<tr>
+<td>S10</td>
+<td><code>01a28000-2863-7e89-8956-a4e08338f387</code></td>
+<td><code>01a27fff-f904-7069-b43f-6b0ca1a6eec6</code></td>
+<td>compliant</td>
+<td>#3304</td>
+<td>P1→AP-11, P2→AP-01, P3→AP-02, P4→AP-03, P5→AP-04, P6→AP-05, P7→AP-06, P8→AP-07, P9→AP-08, P10→AP-09, P11→AP-10</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s10.md</code></td>
+<td>prepared — rewritten; none</td>
+</tr>
+<tr>
+<td>S11</td>
+<td><code>01a28000-7dbd-7699-b8cf-6001bea1e0df</code></td>
+<td><code>01a28000-3786-7f8d-bde7-bda03ad80c90</code></td>
+<td>compliant</td>
+<td>#3305</td>
+<td>P1→AP-11, P2→AP-01, P3→AP-02, P4→AP-03, P5→AP-04, P6→AP-05, P7→AP-06, P8→AP-07, P9→AP-08, P10→AP-09, P11→AP-10</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s11.md</code></td>
+<td>prepared — rewritten; none</td>
+</tr>
+<tr>
+<td>S13</td>
+<td><code>01a28010-de4f-7b72-b805-cf93cbca2e43</code></td>
+<td><code>01a28010-a2e0-7d39-8106-d5ec20d5ca7e</code></td>
+<td>compliant</td>
+<td>#3306</td>
+<td>P1→AP-11, P2→AP-01, P3→AP-02, P4→AP-03, P5→AP-04, P6→AP-05, P7→AP-06, P8→AP-07, P9→AP-08, P10→AP-09, P11→AP-10</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s13.md</code></td>
+<td>prepared — rewritten; none</td>
+</tr>
+<tr>
+<td>S15</td>
+<td><code>01a28011-738c-7acf-a5e1-29e4c3342c8f</code></td>
+<td><code>01a28011-388b-7aa9-9b60-7d4f67c94e35</code></td>
+<td>consistent</td>
+<td>#3307</td>
+<td>P1→AP-11, P2→AP-01, P3→AP-02, P4→AP-03, P5→AP-04, P6→AP-05, P7→AP-06, P8→AP-07, P9→AP-08, P10→AP-09, P11→AP-10</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s15.md</code></td>
+<td>prepared — rewritten; none</td>
+</tr>
+<tr>
+<td>S16</td>
+<td><code>01a28011-bb3c-7dd5-8065-00aa0ea47dc9</code></td>
+<td><code>01a28011-8331-7778-a686-494f3a1a965d</code></td>
+<td>compliant</td>
+<td>#3308</td>
+<td>P1→AP-11, P2→AP-01, P3→AP-02, P4→AP-03, P5→AP-04, P6→AP-05, P7→AP-06, P8→AP-07, P9→AP-08, P10→AP-09, P11→AP-10</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s16.md</code></td>
+<td>prepared — GAP: record-w4 replay snapshot absent; GAP: no <code>record-w4</code> replay snapshot entry (batch SoAW committed and rewritten); no replay text invented</td>
+</tr>
+<tr>
+<td>S17</td>
+<td><code>01a28012-05b2-7dc5-91ac-5349167d176a</code></td>
+<td><code>01a28011-cbd3-7aa8-8e12-2e71253f8654</code></td>
+<td>compliant</td>
+<td>#3309</td>
+<td>P1→AP-11, P2→AP-01, P3→AP-02, P4→AP-03, P5→AP-04, P6→AP-05, P7→AP-06, P8→AP-07, P9→AP-08, P10→AP-09, P11→AP-10</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s17.md</code></td>
+<td>prepared — rewritten; none</td>
+</tr>
+<tr>
+<td>S19</td>
+<td><code>01a28011-55c9-71a6-8c01-ad254058f119</code></td>
+<td><code>01a28011-24d4-76cd-a4cc-8065b0339435</code></td>
+<td>compliant</td>
+<td>#3310</td>
+<td>P1→AP-11, P2→AP-01, P3→AP-02, P4→AP-03, P5→AP-04, P6→AP-05, P7→AP-06, P8→AP-07, P9→AP-08, P10→AP-09, P11→AP-10</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/s19.md</code></td>
+<td>prepared — rewritten; none</td>
+</tr>
+<tr>
+<td>T0</td>
+<td><code>01a28012-6ec9-7b35-afcf-2e0b177a0ae8</code></td>
+<td><code>01a28012-3ef3-7d95-a663-588323e082ce</code></td>
+<td>compliant</td>
+<td>#3312</td>
+<td>P1→AP-11, P2→AP-01, P3→AP-02, P4→AP-03, P5→AP-04, P6→AP-05, P7→AP-06, P8→AP-07, P9→AP-08, P10→AP-09, P11→AP-10</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/t0.md</code></td>
+<td>prepared — rewritten; none</td>
+</tr>
+<tr>
+<td>T12</td>
+<td><code>01a27ffa-71b2-7d90-9a99-d340e596b89c</code></td>
+<td><code>01a27ff9-e2d4-77bd-bdff-ff1443a34b77</code></td>
+<td>consistent</td>
+<td>#3313</td>
+<td>P1→AP-11</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/t12.md</code></td>
+<td>prepared — rewritten; none</td>
+</tr>
+<tr>
+<td>T17</td>
+<td><code>01a2800f-5d59-7270-a3e5-9e7d2a7f4767</code></td>
+<td><code>01a2800f-00d3-7cf2-b60a-b1ee91e261b7</code></td>
+<td>compliant</td>
+<td>#3314</td>
+<td>P1→AP-11, P2→AP-01, P3→AP-02, P4→AP-03, P5→AP-04, P6→AP-05, P7→AP-06, P8→AP-07, P9→AP-08, P10→AP-09, P11→AP-10</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/t17.md</code></td>
+<td>prepared — rewritten; none</td>
+</tr>
+<tr>
+<td>T19</td>
+<td><code>01a27ff0-0626-75c1-8f65-ff0e4f7f2e81</code></td>
+<td><code>01a27fee-20e7-7e0c-b567-7051c1256e7f</code></td>
+<td>consistent</td>
+<td>#3315</td>
+<td>P4→AP-03</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/t19.md</code></td>
+<td>prepared — rewritten; none</td>
+</tr>
+<tr>
+<td>SPEC-V2</td>
+<td><code>01a2800e-a419-704e-9ba9-1425db10df30</code></td>
+<td><code>01a2800e-332c-75a1-8e14-aa98d1f89e8c</code></td>
+<td>compliant</td>
+<td>#3311</td>
+<td>P1→AP-11, P2→AP-01, P3→AP-02, P4→AP-03, P5→AP-04, P6→AP-05, P7→AP-06, P8→AP-07, P9→AP-08, P10→AP-09, P11→AP-10</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/spec-v2.md</code></td>
+<td>prepared — rewritten; none</td>
+</tr>
+<tr>
+<td>T19F</td>
+<td><code>01a27f9a-1dc3-731e-92c6-80d66cab5992</code></td>
+<td><code>01a27f99-5245-701d-ab8b-667b14cb8608</code></td>
+<td>compliant</td>
+<td>#3316</td>
+<td>P1→AP-11, P2→AP-01, P3→AP-02, P4→AP-03, P5→AP-04, P6→AP-05, P7→AP-06, P8→AP-07, P9→AP-08, P10→AP-09, P11→AP-10</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/t19f.md</code></td>
+<td>prepared — rewritten; none</td>
+</tr>
+</tbody>
+</table>
+<h2 id="live-pending-notes">Live-pending notes</h2>
+<ul>
+<li>The live re-author is a governed live act and remains <strong>live-pending</strong>; no live database row was read or changed, and live DB verification of the review/record set is pending.</li>
+<li>The review findings themselves carry no retired principle id; the retired citations are in the reviewed record (Statement of Architecture Work, contract or artefact), which the refactor re-versions through the governed action path.</li>
+<li>The related GitHub issues #3299–#3316 are the opened per-review refactor issues prepared in <code>docs/evidence/architecture-preliminary/prepared-issues/refactor-*.md</code>; the payloads here prepare the live act they will perform.</li>
+<li>No waiver is granted.</li>
+</ul>
+<h2 id="verify">Verify</h2>
+<p><code>bash scripts/ci/tests/p_series_refactor_reports.sh REF.3</code></p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
