@@ -4187,7 +4187,97 @@
             }
           ],
           "row_route": "/portfolio/:programme_id"
-        }
+        },
+      {
+        "action": "portfolio.in_flight",
+        "input": {
+          "limit": 50
+        },
+        "title": "In-flight work",
+        "columns": [
+          {
+            "label": "Key",
+            "key": "key"
+          },
+          {
+            "label": "Name",
+            "key": "name"
+          },
+          {
+            "label": "Status",
+            "key": "status"
+          },
+          {
+            "label": "Programme",
+            "key": "programme_id"
+          },
+          {
+            "label": "Version",
+            "key": "version"
+          }
+        ]
+      },
+      {
+        "action": "value_stream_budgets.list",
+        "input": {},
+        "title": "Value-stream budgets",
+        "columns": [
+          {
+            "label": "Label",
+            "key": "label"
+          },
+          {
+            "label": "Amount cents",
+            "key": "amount_cents"
+          },
+          {
+            "label": "Value stream",
+            "key": "value_stream_id"
+          }
+        ]
+      },
+      {
+        "action": "stakeholders.list",
+        "input": {
+          "limit": 50
+        },
+        "title": "Stakeholders",
+        "columns": [
+          {
+            "label": "Name",
+            "key": "name"
+          },
+          {
+            "label": "Role",
+            "key": "role"
+          },
+          {
+            "label": "Project",
+            "key": "project_id"
+          },
+          {
+            "label": "Email",
+            "key": "email"
+          }
+        ]
+      },
+      {
+        "action": "metrics.flow",
+        "input": {},
+        "title": "Flow metrics"
+      },
+      {
+        "action": "positions.chart",
+        "input": {
+          "scope_kind": "tenant"
+        },
+        "title": "Organisation chart"
+      },
+      {
+        "action": "raci.matrix",
+        "input": {},
+        "title": "RACI matrix"
+      }
       ],
       "write": {
         "action": "programmes.create",
@@ -4227,7 +4317,152 @@
               "key": "updated_at"
             }
           ]
-        }
+        },
+      {
+        "action": "benefits.list",
+        "input": {
+          "programme_id": "$programme_id"
+        },
+        "title": "Benefits",
+        "columns": [
+          {
+            "label": "Reference",
+            "key": "reference"
+          },
+          {
+            "label": "Description",
+            "key": "description"
+          },
+          {
+            "label": "Category",
+            "key": "category"
+          },
+          {
+            "label": "Status",
+            "key": "status"
+          }
+        ]
+      },
+      {
+        "action": "tranches.list",
+        "input": {
+          "programme_id": "$programme_id"
+        },
+        "title": "Tranches",
+        "columns": [
+          {
+            "label": "Number",
+            "key": "number"
+          },
+          {
+            "label": "Name",
+            "key": "name"
+          },
+          {
+            "label": "State",
+            "key": "state"
+          },
+          {
+            "label": "Review",
+            "key": "review_at"
+          }
+        ]
+      },
+      {
+        "action": "metrics.programme",
+        "input": {
+          "programme_id": "$programme_id"
+        },
+        "title": "Programme metrics",
+        "columns": [
+          {
+            "label": "Realised",
+            "key": "realised"
+          },
+          {
+            "label": "Planned",
+            "key": "planned"
+          },
+          {
+            "label": "Ratio",
+            "key": "benefit_ratio"
+          },
+          {
+            "label": "Risks overdue",
+            "key": "risks_overdue"
+          },
+          {
+            "label": "Runs",
+            "key": "runs"
+          },
+          {
+            "label": "Tokens",
+            "key": "tokens"
+          }
+        ]
+      },
+      {
+        "action": "programmes.stream_list",
+        "input": {
+          "programme_id": "$programme_id"
+        },
+        "title": "Streams",
+        "columns": [
+          {
+            "label": "Code",
+            "key": "code"
+          },
+          {
+            "label": "Title",
+            "key": "title"
+          },
+          {
+            "label": "Programme",
+            "key": "programme_id"
+          }
+        ]
+      },
+      {
+        "action": "stakeholders.list",
+        "input": {
+          "limit": 50
+        },
+        "title": "Stakeholders",
+        "columns": [
+          {
+            "label": "Name",
+            "key": "name"
+          },
+          {
+            "label": "Role",
+            "key": "role"
+          },
+          {
+            "label": "Project",
+            "key": "project_id"
+          },
+          {
+            "label": "Email",
+            "key": "email"
+          }
+        ]
+      },
+      {
+        "action": "positions.chart",
+        "input": {
+          "scope_kind": "programme",
+          "scope_id": "$programme_id"
+        },
+        "title": "Programme organisation chart"
+      },
+      {
+        "action": "raci.matrix",
+        "input": {
+          "subject_kind": "programme",
+          "subject_id": "$programme_id"
+        },
+        "title": "Programme RACI matrix"
+      }
       ],
       "write": {
         "action": "programmes.update",

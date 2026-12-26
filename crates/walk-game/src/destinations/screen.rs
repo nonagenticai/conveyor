@@ -712,6 +712,14 @@ fn spawn(
         for (index, read) in spec.reads.iter().enumerate() {
             spawn_read(commands, root, tokens, index, read);
         }
+        // The portfolio and programme dashboards (#3672 BGG.20-21): the investment queue,
+        // budget and capacity, timeline, benefits, metrics, stakeholders and organisation
+        // grouped from the screen's settled reads.
+        if spec.path == "/portfolio" {
+            super::programme::spawn_portfolio(commands, root, tokens);
+        } else if spec.path == "/portfolio/:programme_id" {
+            super::programme::spawn_programme(commands, root, tokens);
+        }
     } else {
         // The v2 path: the sections own the reads; the write (when present) follows them.
         let mut index = 0;

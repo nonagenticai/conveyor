@@ -29,6 +29,8 @@ pub mod improve;
 #[cfg(target_arch = "wasm32")]
 pub mod plugin;
 #[cfg(target_arch = "wasm32")]
+pub mod programme;
+#[cfg(target_arch = "wasm32")]
 pub mod screen;
 #[cfg(target_arch = "wasm32")]
 pub mod search;

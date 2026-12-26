@@ -22,6 +22,7 @@ pub mod navigation;
 pub mod observations;
 pub mod picking;
 pub mod prefs;
+pub mod programme_dashboard;
 pub mod role;
 pub mod round;
 pub mod routine;

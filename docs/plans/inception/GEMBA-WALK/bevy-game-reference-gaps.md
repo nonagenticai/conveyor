@@ -84,6 +84,41 @@ stays on the existing lane `lists.update` action (out of scope for this read-onl
 `metrics.predictability` and `metrics.threshold_get` exist but the acceptance scenario asks for
 the throughput and blocked summaries from `metrics.flow`, so they are not read here.
 
+## Portfolio and programme dashboard · 2026-12-25
+
+The Portfolio (`/portfolio`) and Programme (`/portfolio/:programme_id`) screens now carry one
+dashboard each: the portfolio dashboard combines the investment queue, budget and capacity,
+stakeholders and scoped organisation/RACI, and the programme dashboard combines the delivery
+timeline, benefits, programme metrics and streams, stakeholders and scoped RACI.
+
+- [The dashboard model](../../../../crates/walk-game/src/model/programme_dashboard.rs) parses the
+  settled `portfolio.in_flight`, `value_stream_budgets.list`, `stakeholders.list`,
+  `metrics.flow`, `positions.chart`, `raci.matrix`, `benefits.list`, `tranches.list`,
+  `metrics.programme` and `programmes.stream_list` outputs into labelled rows and never invents
+  a missing record or figure.
+- [The dashboard panels](../../../../crates/walk-game/src/destinations/programme.rs) group them
+  into the sections and draw loading, denied, empty and the server's refusal verbatim;
+  [the screen catalogue](../../../../crates/walk-game/data/screens.json) adds the reads to both
+  screens and [the screen dispatch](../../../../crates/walk-game/src/destinations/screen.rs)
+  draws the dashboards beside the existing catalogue tables and actions.
+- The fixture checks in
+  [programme.world.spec.ts](../../../../crates/walk-game/e2e/programme.world.spec.ts) drive both
+  dashboards, a verbatim refused read, a refused tranche read on reopen and the denied-read
+  state without fabricated rows.
+- **Read-scope limits**: the portfolio dashboard's `portfolio.in_flight` read names no portfolio
+  (`{"limit": 50}`), so it reads the tenant's default portfolio and offers no portfolio
+  selector. The programme dashboard's `stakeholders.list` read is tenant-wide (`{"limit": 50}`):
+  the action accepts only `limit`, `cursor` and `project_id`, so the Stakeholders section lists
+  the tenant's stakeholders and does not claim they belong to the programme. The other
+  programme reads (`benefits.list`, `tranches.list`, `metrics.programme`,
+  `programmes.stream_list`, the scoped `positions.chart` and the scoped `raci.matrix`) carry the
+  programme id. The console `PortfolioScreen` has no budget, flow, streams or stakeholder panel,
+  so those five reads are recorded exempt with reasons in `scripts/ci/tests/walk_read_parity.sh`
+  and `scripts/build-ui-parity.py`.
+
+**Still open** Live tenant portfolio and programme data and physical devices remain unverified
+while the local API returns 502.
+
 ## Principal presence contract · 2026-12-25
 
 The proposed design record
@@ -712,7 +747,7 @@ The mock's wall selector has ten entries with tabs and scope selection. Bevy has
 | --- | --- |
 | Cross-wall navigation | Bevy's Walls switcher (HUD, destination header and palette) lists the ten operating walls with a scope picker built from granted reads (projects, programmes, meetings and work-package runs); a wall with a scoped destination opens its canonical route and every other wall carries the scope in the fragment, so a reload restores the same scoped screen. |
 | Architecture | Bevy's Architecture wall at `/design/adm` (Architecture Board station) and `/architecture` (EA desk station) groups the adopted profile's phase overview, the artefact repository and search, contracts and waivers, reviews, organisation context and related board records from the existing `architecture.*`, `positions.chart` and `departments.list` reads; denied or refused reads are shown honestly and the station sheets name the wall. |
-| Portfolio and programme | Bevy exposes portfolio, programme, benefits, tranche and planning data and actions. The mock combines the investment queue, budget/capacity summary, delivery timeline, stakeholders and scoped organisation/RACI in a dashboard. Bevy does not have the same integrated timeline and role-context view. |
+| Portfolio and programme | The Portfolio (`/portfolio`) and Programme (`/portfolio/:programme_id`) screens now carry one dashboard each: the investment queue from `portfolio.in_flight`, budget and capacity from `value_stream_budgets.list` and `metrics.flow`, delivery timeline from `tranches.list`, benefits from `benefits.list`, programme metrics from `metrics.programme`, streams from `programmes.stream_list`, stakeholders from `stakeholders.list` and scoped organisation/RACI from `positions.chart` and `raci.matrix`, with denied or refused reads shown honestly. | Verify live tenant portfolio and programme data; the local API returns 502. |
 | Kanban and coaching | The Board screen at `/board/:board_id` carries a Board flow panel beside its lanes and cards: each lane's server `wip_limit` against its `card_count` (a lane without a limit says so), the flow summary from `metrics.flow` and the blocked cards (blocked checklist tasks), the board's coach queue items with an **Open in Improve** button, and the board's collaboration threads; a denied or refused read stays honest and the board stays usable. Changing a lane limit remains on `lists.update`; live tenant boards, metrics and coach queues are unverified (local API 502). |
 | Project workspace | Bevy has project WBS, baseline, register and change actions. The mock's project wall brings these together with a Gantt-style timeline, scenario/evidence rollup, done-without-proof state, closure and scoped organisation. Bevy does not expose that combined delivery/evidence view. |
 | Work-package room and intake | The seeded O1 work-package stations open their package's gallery: the screen shows the user story, acceptance scenarios, INVEST readiness, per-scenario evidence and live record links from the existing reads, and a station without a resolvable package degrades to the projects catalogue. Intake-to-review writes (artifacts, delegation and closure) remain with the card and board screens. | Verify live tenant work-package specs and record links; the local API returns 502. |

@@ -1,0 +1,22 @@
+{
+  "output": {
+    "items": [
+      {
+        "id": "vb1",
+        "value_stream_id": "33333333-3333-4333-8333-333333333333",
+        "label": "Platform budget",
+        "amount_cents": 125000,
+        "meta": {},
+        "version": 1
+      },
+      {
+        "id": "vb2",
+        "value_stream_id": "55555555-5555-4555-8555-555555555555",
+        "label": "Service excellence budget",
+        "amount_cents": 80000,
+        "meta": {},
+        "version": 1
+      }
+    ]
+  }
+}
