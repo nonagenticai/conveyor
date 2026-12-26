@@ -281,6 +281,28 @@ struct ProjectFixture {
     evidence: PathBuf,
 }
 
+fn file_sha256_digest(path: &Path) -> String {
+    let output = Command::new("python3")
+        .arg("-I")
+        .arg("-c")
+        .arg(
+            "import hashlib, pathlib, sys; \
+             print('sha256:' + hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())",
+        )
+        .arg(path)
+        .output()
+        .expect("python3 must compute the fixture digest");
+    assert!(
+        output.status.success(),
+        "sha256 helper failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout)
+        .expect("utf8 digest")
+        .trim()
+        .to_string()
+}
+
 fn project_fixture(command: &str) -> ProjectFixture {
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path().to_path_buf();
@@ -312,11 +334,6 @@ fn project_fixture(command: &str) -> ProjectFixture {
         "docs/outputs.js",
         "window.CONVEYOR_OUTPUTS = {\"outputs\": []};\n",
     );
-    write_file(
-        &root,
-        "docs/evidence/rework/FIXTURE/scenario-runs.json",
-        r#"{"schema":"scenario-runs/v1","project":"FIXTURE","snapshot":{"git_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"source_sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","scenario_files":{"scripts/ci/tests/fixture.sh":"sha256:28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320"},"runs":[{"id":"run-1","status":"passed","exit":0,"scenario_keys":["FIXTURE.1"]}]}"#,
-    );
     let manifest = root.join("FIXTURE.toml");
     std::fs::write(
         &manifest,
@@ -325,6 +342,14 @@ fn project_fixture(command: &str) -> ProjectFixture {
         ),
     )
     .expect("write the fixture manifest");
+    let manifest_digest = file_sha256_digest(&manifest);
+    write_file(
+        &root,
+        "docs/evidence/rework/FIXTURE/scenario-runs.json",
+        &format!(
+            r#"{{"schema":"scenario-runs/v1","project":"FIXTURE","snapshot":{{"git_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},"source_sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","scenario_files":{{"scripts/ci/tests/fixture.sh":"sha256:28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320","FIXTURE.toml":{manifest_digest:?}}},"runs":[{{"id":"run-1","command":"bash scripts/ci/tests/fixture.sh","status":"passed","exit":0,"scenario_keys":["FIXTURE.1"]}}]}}"#
+        ),
+    );
     ProjectFixture {
         data: root.join("data"),
         manifest,
