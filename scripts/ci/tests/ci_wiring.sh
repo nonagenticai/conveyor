@@ -54,6 +54,9 @@ bash scripts/ci/tests/preflight_affected_tests.sh || fail=1
 # #3261: the static currency check for the preflight reusable-workflow SHA pin.
 bash scripts/ci/tests/preflight_pin_currency.sh || fail=1
 bash scripts/ci/tests/walk_game_touch_grep.sh || fail=1
+# #3832: the work-package PR CI budget (wp/** preflight, per-PR supersession, body-edit dedupe,
+# web head-freshness) offline harness; it runs here so checks-fast executes it at every head.
+bash scripts/ci/tests/work_package_ci_budget.sh || fail=1
 grep -q 'python3 -I scripts/check-skills.py --check' .github/workflows/ci-public.yml \
   || { echo "FAIL: ci-public.yml does not run check-skills in a CI step"; fail=1; }
 grep -q 'python3 -I .claude/hooks/tests/test-guards.py' .github/workflows/ci-public.yml \

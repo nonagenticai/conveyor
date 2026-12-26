@@ -56,12 +56,21 @@ PR shards restore it from the shared `checks` key.
 
 ## The CI budget
 
-**2 full pipeline runs per issue** — the PR run and the merge run — plus **at most one fix run**
-after a red. A `preflight` dispatch is the compile loop and is **not counted**. Never push to
-probe.
+**Work-package PR budget (ADR 0043): 1 `ci-public` `pull_request` run + 1 `merge_group`
+validation per work-package PR, plus at most one fix run after a red.** The work-package branch
+convention is `wp/<project-key>-<wp8>-<slug>`; task commits go to that branch before the PR opens
+and run only the free `preflight.yml` compile/lint loop (`wp/**`, alongside `issue/**`, `lane/**`,
+`slice/**`). A newer push to the same PR/branch supersedes the in-progress `pull_request` run via
+the per-PR-ref concurrency group (`cancel-in-progress: true`); `push` to `main` and `merge_group`
+keep per-run groups with `cancel-in-progress: false` and are never cancelled. A `pull_request`
+`edited` body-edit run keeps its own per-run group (never cancels the code suite) and skips its
+`pr-contract` steps when an in-flight code run for the same head has not started `pr-contract`
+(that run reads the live body). A superseded `web` pull_request run skips the Playwright suite via
+the head-freshness guard. A `preflight` dispatch is the compile loop and is **not counted**. Never
+push to probe. The merge-queue ruleset change (HEADGREEN/build 1) remains an owner/ops decision.
 
 **No local Rust compilation.** The compile/lint verdict is `preflight.yml`: it runs
-automatically on a push to `issue/**`, `lane/**`, `slice/**` (the free GitHub-hosted compile
+automatically on a push to `issue/**`, `lane/**`, `slice/**`, `wp/**` (the free GitHub-hosted compile
 loop; it writes no required status and runs fmt + clippy only, no tests and no service images
 — docs/scripts-only diffs exit 0 without compiling; #3332), or `gh workflow run preflight.yml
 --ref <branch>`. Read one
