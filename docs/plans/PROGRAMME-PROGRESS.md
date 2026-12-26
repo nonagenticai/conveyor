@@ -38,7 +38,7 @@ from an older baseline.
 | Claims ledger | **3,944 rows**: 992 PROVEN · 2,949 UNPROVEN · 2 HONEST-EMPTY · 1 MISSING · 0 FALSE | `docs/evidence/claims.json` |
 | Project status (snapshot) | active 68 · closed 10 · paused 2 · draft 2 · archived 1 | `programme.json` |
 | Work record | 626 runs · 1,810 approvals · 1,056 approval decisions · 695 cards · 781 comments | `work.json` |
-| Governed assets | 316 (122 ADR-kind rows) | `artefacts.json` |
+| Governed assets | 317 (122 ADR-kind rows) | `artefacts.json` |
 | Provenance | **2,227 of 2,227 outputs** carry `provenance.commit` (0 unrecorded) | `outputs.js` |
 
 The seed `seed/programme.json` carries 75 project rows; the 2026-12-25 live snapshot publishes all 75 shared rows plus 8 snapshot-only row(s) (83 rows in all), and the live work record records 721 register items, 141 project baselines, 177 WBS nodes, 67 cadences and 78 lessons.
