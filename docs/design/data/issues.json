@@ -3,18 +3,18 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-26T12:21:37Z"
+    "generated_at": "2026-12-26T13:35:53Z"
   },
   "issues": [
     {
-      "number": 3802,
-      "title": "fix: refresh the design-pack records for the 2026-12-25 bundle (claims, closure ledger, study, pins)",
+      "number": 3807,
+      "title": "programme: A3 re-derived plan, dependency order and WBS skeleton (2026-12-25 remediation A3)",
       "state": "OPEN",
       "state_reason": null,
       "stateReason": null,
-      "url": "https://github.com/nonagenticai/conveyor/issues/3802",
-      "createdAt": "2026-12-26T12:20:34Z",
-      "updatedAt": "2026-12-26T12:20:57Z",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3807",
+      "createdAt": "2026-12-26T13:35:16Z",
+      "updatedAt": "2026-12-26T13:35:16Z",
       "labels": [
         {
           "name": "unit",
@@ -27,6 +27,10 @@
         {
           "name": "T0",
           "color": "6E7781"
+        },
+        {
+          "name": "P0",
+          "color": "1D76DB"
         }
       ],
       "merged": false,
@@ -34,11 +38,287 @@
       "prs": [],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
+        "story": "As the programme owner re-deriving the programme's plan from one true architecture baseline, I want every project re-baselined, every capability and component mapped to one canonical delivering project, all 203 dependency edges typed `needs` with the tranche sequence as their topological order and a traced WBS skeleton for every project, so that the programme executes in dependency order with zero inversions and no duplicate owner, and the re-baseline accepted in A4 stands on a machine-checked plan instead of a stale tranche table.",
+        "scenarios": [
+          {
+            "key": "REPLAN.1",
+            "name": "all 80 traced projects carry a complete re-baseline and the untranched rows are dispositioned",
+            "part": "P1",
+            "given": [
+              "the committed A2 trace matrix and the A3 remediation-plan artefact"
+            ],
+            "when": [
+              "the remediation-plan checker runs REPLAN.1"
+            ],
+            "then": [
+              "all 80 traced projects carry outcome, boundary, canonical components, canonical interfaces, declared outputs, architecture contract with ADM phase, plateau, mandatory artefacts and compliance gate, requirement ids and benefit ids",
+              "the 3 untranched snapshot rows are dispositioned",
+              "a fixture dropping one project's architecture contract fails the check naming the project"
+            ]
+          },
+          {
+            "key": "REPLAN.2",
+            "name": "one canonical owner per subject with candidate solutions, gaps and duplicate dispositions",
+            "part": "P2",
+            "given": [
+              "the A3 solution blocks and the A2 owner map"
+            ],
+            "when": [
+              "the remediation-plan checker runs REPLAN.2"
+            ],
+            "then": [
+              "all 22 capabilities and all 138 owner subjects have exactly one canonical owner project resolving in the traced set",
+              "each block records candidate solutions and gaps",
+              "the A2 duplicates are resolved to one owner or a recorded retire/merge disposition",
+              "a fixture adding a second canonical owner fails naming the subject"
+            ]
+          },
+          {
+            "key": "REPLAN.3",
+            "name": "all 203 edges are typed needs and every prerequisite sits in an earlier tranche",
+            "part": "P3",
+            "given": [
+              "the A3 migration plan and the seed dependency declarations"
+            ],
+            "when": [
+              "the remediation-plan checker runs REPLAN.3"
+            ],
+            "then": [
+              "all 203 dependency edges carry kind needs and resolve to traced projects",
+              "every needs prerequisite is in a strictly earlier tranche and the graph is acyclic",
+              "the before state (28 untyped edges, 6 same-tranche edges, 3 claimed-status violation clusters) is replaced by zero",
+              "every tranche carries entry and exit criteria naming the capabilities delivered and proven and its benefit transitions",
+              "a fixture reversing one edge's tranche order fails naming the inversion, and an untyped edge or a cycle fails"
+            ]
+          },
+          {
+            "key": "REPLAN.4",
+            "name": "every project has phases, work packages and deliverables traced to requirements, outputs and scenarios",
+            "part": "P4",
+            "given": [
+              "the A3 WBS skeleton and the A2 trace matrix"
+            ],
+            "when": [
+              "the remediation-plan checker runs REPLAN.4"
+            ],
+            "then": [
+              "each of the 80 traced projects has at least one phase, one work_package and one deliverable",
+              "every work_package names requirement ids, declared outputs and scenario ids",
+              "the 6 benefit projects have WBS deliverables",
+              "the 9 orphan phases are dispositioned and no phase in the skeleton is orphan",
+              "the sequencing table loads the artefact with work_package nodes and typed needs edges",
+              "a fixture removing a project's work packages fails naming the project and an orphan phase fails"
+            ]
+          },
+          {
+            "key": "REPLAN.5",
+            "name": "each mutated artefact fails the checker naming its defect",
+            "part": "P5",
+            "given": [
+              "mutated copies of the A3 remediation-plan artefact"
+            ],
+            "when": [
+              "the remediation-plan checker runs --check on each copy"
+            ],
+            "then": [
+              "an inversion, an untyped edge, a cycle, an orphan phase, a project without work packages and a missing requirement, output or benefit trace each exit 1 and name the defect",
+              "the unmutated artefact exits 0"
+            ]
+          },
+          {
+            "key": "REPLAN.6",
+            "name": "the pending owner decisions name the tranches and skeleton parts they block",
+            "part": "P6",
+            "given": [
+              "the A3 owner-decision register"
+            ],
+            "when": [
+              "the remediation-plan checker runs REPLAN.6"
+            ],
+            "then": [
+              "the 16 A1 owner-confirmation rows, the M2, M6, M3-deferral, M7, W1, ASSET, orphan-WBS-project and probe decisions and ADR 0043's 5 decisions are present and pending-owner",
+              "each decision names the tranches or skeleton parts it blocks",
+              "no decision is marked decided"
+            ]
+          },
+          {
+            "key": "REPLAN.7",
+            "name": "the plan document states the measured before and after counts and the existing trace checks pass",
+            "part": "P7",
+            "given": [
+              "the A3 plan document and the existing architecture trace checks"
+            ],
+            "when": [
+              "the remediation-plan harness runs REPLAN.7"
+            ],
+            "then": [
+              "scripts/check-architecture-trace.py --check exits 0 and architecture_trace_matrix.sh all prints ok",
+              "the plan document records the before and after counts (untyped edges 28 to 0, same-tranche edges 6 to 0, claimed-status clusters 3 to 0, projects with work packages 12 to 80, orphan phases 9 to 0)"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "adds `docs/plans/architecture/a3-rebaseline-2026-12-26.md`, `docs/plans/architecture/a3-remediation-plan.json`, `docs/evidence/architecture/a3-snapshot-input-2026-12-25.json`, `scripts/check-remediation-plan.py`, `scripts/ci/tests/remediation_plan.sh`, `scripts/ci/tests/test_remediation_plan.py` only; no `blocked-by`; file-disjoint from R2 (#3788) and ADR 0043 (#3804); no live record write.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the A2 trace matrix, the 203 seed dependency edges and the 2026-12-25 snapshot are fixed inputs; the plan schema, checker CLI and fixture layout are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the named gap that 28 of 203 edges are untyped, 6 edges are same-tranche, 3 claimed-status violation clusters break dependency order, 71 of 83 projects have no work package and nothing machine-checks the sequence or WBS trace.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `origin/main@53525e9683` names `a2-trace-matrix.json` (80 projects, 22 capabilities, 22 requirements, 138 owners, 14 benefit records), `seed/programme.json` (203 edges) and the 2026-12-25 snapshot; every file and the harness command are named.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; one plan artefact, one evidence extract, one checker, one harness.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "scenarios `REPLAN.1`\u2013`REPLAN.7` each carry a `Verify:` naming `bash scripts/ci/tests/remediation_plan.sh <id>`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "REPLAN.1",
+            "evidence": "`bash scripts/ci/tests/remediation_plan.sh REPLAN.1` -> exit 0, `ok: REPLAN.1` at PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/remediation_plan.sh REPLAN.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "REPLAN.2",
+            "evidence": "`bash scripts/ci/tests/remediation_plan.sh REPLAN.2` -> exit 0, `ok: REPLAN.2` at PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/remediation_plan.sh REPLAN.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "REPLAN.3",
+            "evidence": "`bash scripts/ci/tests/remediation_plan.sh REPLAN.3` -> exit 0, `ok: REPLAN.3` at PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/remediation_plan.sh REPLAN.3",
+            "verify_column": true
+          },
+          {
+            "scenario": "REPLAN.4",
+            "evidence": "`bash scripts/ci/tests/remediation_plan.sh REPLAN.4` -> exit 0, `ok: REPLAN.4` at PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/remediation_plan.sh REPLAN.4",
+            "verify_column": true
+          },
+          {
+            "scenario": "REPLAN.5",
+            "evidence": "`bash scripts/ci/tests/remediation_plan.sh REPLAN.5` -> exit 0, `ok: REPLAN.5` at PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/remediation_plan.sh REPLAN.5",
+            "verify_column": true
+          },
+          {
+            "scenario": "REPLAN.6",
+            "evidence": "`bash scripts/ci/tests/remediation_plan.sh REPLAN.6` -> exit 0, `ok: REPLAN.6` at PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/remediation_plan.sh REPLAN.6",
+            "verify_column": true
+          },
+          {
+            "scenario": "REPLAN.7",
+            "evidence": "`bash scripts/ci/tests/remediation_plan.sh REPLAN.7` -> exit 0, `ok: REPLAN.7` at PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/remediation_plan.sh REPLAN.7",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "REPLAN.1",
+            "route": "harness"
+          },
+          {
+            "id": "REPLAN.2",
+            "route": "harness"
+          },
+          {
+            "id": "REPLAN.3",
+            "route": "harness"
+          },
+          {
+            "id": "REPLAN.4",
+            "route": "harness"
+          },
+          {
+            "id": "REPLAN.5",
+            "route": "harness"
+          },
+          {
+            "id": "REPLAN.6",
+            "route": "harness"
+          },
+          {
+            "id": "REPLAN.7",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
+      "number": 3802,
+      "title": "fix: refresh the design-pack records for the 2026-12-25 bundle (claims, closure ledger, study, pins)",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/3802",
+      "createdAt": "2026-12-26T12:20:34Z",
+      "updatedAt": "2026-12-26T12:48:46Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [
+        {
+          "number": 3805,
+          "url": "https://github.com/nonagenticai/conveyor/pull/3805",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-26T12:46:16Z",
+          "updatedAt": "2026-12-26T13:07:42Z"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
         "story": "As a conveyor maintainer, I want the committed design-pack records and their pins reconciled with the published 2026-12-25 bundle `d0281e071a0f`, so that main's `design-pack-publish` record checks pass again and the publisher can publish and tag the live pack.",
         "scenarios": [
           {
-            "key": "CLAIMS27.1",
-            "name": "the ledger has one output row per published output and passes the tagged ledger test",
+            "key": "CLM.SYNC",
+            "name": "the claims ledger covers the 2,227 published outputs and passes the tagged ledger test",
             "part": "P1",
             "given": [
               "the installed design-pack-data bundle d0281e071a0f with outputs.js carrying 2,227 outputs"
@@ -48,12 +328,13 @@
             ],
             "then": [
               "the ledger carries 2,227 output rows and each category has its output-category row",
-              "the tagged test test_every_published_output_has_a_ledger_row passes"
+              "the tagged test test_every_published_output_has_a_ledger_row passes",
+              "the ledger covers the 2,227 published outputs"
             ]
           },
           {
-            "key": "CLM.SYNC",
-            "name": "the ledger, the published index and the shortcut register agree",
+            "key": "CLM.REGISTER",
+            "name": "the committed shortcut register matches the ledger's 2,227 outputs",
             "part": "P1",
             "given": [
               "the refreshed ledger and the committed shortcut register"
@@ -63,37 +344,36 @@
             ],
             "then": [
               "the register documents count equals the ledger output rows (2,227)",
-              "verify-claims --check exits 0 against the installed index"
+              "the shortcut register matches the live rebuild"
             ]
           },
           {
-            "key": "CLOSURE.DEBT.1",
-            "name": "the carrier ledger carries no stale open item for a review that now reads None",
+            "key": "RECON.14",
+            "name": "the closure carrier ledger and refreshed records are consistent",
             "part": "P2",
             "given": [
-              "the bundle's output-01a29733-6fdb-7671-be32-ff6023267143 page reads Open items None."
+              "the updated carrier ledger with the T20 closure review row cleared to match the published None. review"
             ],
             "when": [
-              "bash scripts/ci/tests/closure_reviews.sh runs at the pull-request head"
+              "bash scripts/ci/tests/closure_record_reconciliation.sh RECON.14 runs at the pull-request head"
             ],
             "then": [
-              "closure-open-items.py --check reports zero failures across the seeded reviews",
-              "CLOSURE.DEBT.1 passes"
+              "closure-open-items.py --check exits 0 and verify-claims --check exits 0",
+              "the claims, study figures, shortcut register, receipts and residual note agree"
             ]
           },
           {
-            "key": "CLOSURE.DEBT.2",
-            "name": "the closure review gate and the removed-carrier negative arm pass",
+            "key": "RECON.15",
+            "name": "the refreshed snapshot, claims, review rows and receipts agree",
             "part": "P2",
             "given": [
-              "the updated carrier ledger"
+              "the regenerated receipts and refreshed claims ledger"
             ],
             "when": [
-              "bash scripts/ci/tests/closure_reviews.sh runs"
+              "bash scripts/ci/tests/closure_record_reconciliation.sh RECON.15 runs"
             ],
             "then": [
-              "every new closure review carries no open item and every open item has a carrier",
-              "the removed-carrier refusal names its review and CLO.4 passes"
+              "the refreshed ledger predicates pass and project:T16 is PROVEN on a green receipt"
             ]
           },
           {
@@ -139,17 +419,17 @@
             ]
           },
           {
-            "key": "REC.2",
-            "name": "the committed shortcut register matches the live snapshot rebuild",
+            "key": "RECON.16",
+            "name": "the study snapshot, page figures, dossier, shortcut register and count/date pins agree",
             "part": "P3",
             "given": [
-              "the regenerated docs/evidence/choice-analysis/shortcut-register.json and .md"
+              "the study snapshot, page \u00a75, PROGRAMME-PROGRESS, shortcut register and claims27.sh"
             ],
             "when": [
-              "bash scripts/ci/tests/record_hygiene.sh REC.2 runs"
+              "bash scripts/ci/tests/closure_record_reconciliation.sh RECON.16 runs"
             ],
             "then": [
-              "the rebuilt register equals the committed files and REC.2 passes"
+              "the documents count, contracts figure, dossier count and count/date pins agree with the study figures"
             ]
           },
           {
@@ -217,71 +497,71 @@
         ],
         "dod": [
           {
-            "scenario": "CLAIMS27.1",
-            "evidence": "`bash scripts/ci/tests/claims27.sh` \u2192 `ok: CLAIMS27.1`, exit 0 at the PR head",
-            "evidenced": true,
-            "verify": "bash scripts/ci/tests/claims27.sh",
-            "verify_column": true
-          },
-          {
             "scenario": "CLM.SYNC",
-            "evidence": "`bash scripts/ci/tests/claims27.sh` \u2192 `ok: CLM.SYNC` (2,227 outputs), exit 0",
+            "evidence": "`ok: CLM.SYNC` (2,227 outputs), exit 0",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/claims27.sh",
             "verify_column": true
           },
           {
-            "scenario": "CLOSURE.DEBT.1",
-            "evidence": "`bash scripts/ci/tests/closure_reviews.sh` \u2192 `ok: CLOSURE.DEBT.1`, exit 0",
+            "scenario": "CLM.REGISTER",
+            "evidence": "`ok: CLM.REGISTER` (matches the 2,227-output snapshot), exit 0",
             "evidenced": true,
-            "verify": "bash scripts/ci/tests/closure_reviews.sh",
+            "verify": "bash scripts/ci/tests/claims27.sh",
             "verify_column": true
           },
           {
-            "scenario": "CLOSURE.DEBT.2",
-            "evidence": "`bash scripts/ci/tests/closure_reviews.sh` \u2192 `ok: CLOSURE.DEBT.2`, exit 0",
+            "scenario": "RECON.14",
+            "evidence": "`ok: RECON.14`, exit 0; also `bash scripts/ci/tests/closure_reviews.sh` \u2192 `ok: CLOSURE.DEBT.1/2`, exit 0",
             "evidenced": true,
-            "verify": "bash scripts/ci/tests/closure_reviews.sh",
+            "verify": "bash scripts/ci/tests/closure_record_reconciliation.sh RECON.14",
+            "verify_column": true
+          },
+          {
+            "scenario": "RECON.15",
+            "evidence": "`ok: RECON.15`, exit 0",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/closure_record_reconciliation.sh RECON.15",
             "verify_column": true
           },
           {
             "scenario": "R1750.P1",
-            "evidence": "`bash scripts/ci/tests/study_snapshot_2026_12_26.sh R1750.P1` \u2192 `ok: R1750.P1`, exit 0",
+            "evidence": "`ok: R1750.P1`, exit 0",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/study_snapshot_2026_12_26.sh",
             "verify_column": true
           },
           {
             "scenario": "R1750.P2",
-            "evidence": "`bash scripts/ci/tests/study_snapshot_2026_12_26.sh R1750.P2` \u2192 `ok: R1750.P2`, exit 0",
+            "evidence": "`ok: R1750.P2`, exit 0",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/study_snapshot_2026_12_26.sh",
             "verify_column": true
           },
           {
             "scenario": "PROGDOC.1",
-            "evidence": "`bash scripts/ci/tests/programme_progress_docs.sh all` \u2192 `ok: PROGDOC.1`, exit 0",
+            "evidence": "`ok: PROGDOC.1` (all PROGDOC/T0-REC), exit 0",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/programme_progress_docs.sh all",
             "verify_column": true
           },
           {
-            "scenario": "REC.2",
-            "evidence": "`bash scripts/ci/tests/record_hygiene.sh REC.2` \u2192 `ok: REC.2`, exit 0",
+            "scenario": "RECON.16",
+            "evidence": "`ok: RECON.16`, exit 0; `bash scripts/ci/tests/record_hygiene.sh REC.2` \u2192 `ok: REC.2`, exit 0",
             "evidenced": true,
-            "verify": "bash scripts/ci/tests/record_hygiene.sh REC.2",
+            "verify": "bash scripts/ci/tests/closure_record_reconciliation.sh RECON.16",
             "verify_column": true
           },
           {
             "scenario": "RECON.19",
-            "evidence": "`bash scripts/ci/tests/closure_record_reconciliation.sh RECON.19` \u2192 `ok: RECON.19`, exit 0",
+            "evidence": "`ok: RECON.19`, exit 0",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/closure_record_reconciliation.sh RECON.19",
             "verify_column": true
           },
           {
             "scenario": "RECON.20",
-            "evidence": "`bash scripts/ci/tests/closure_record_reconciliation.sh RECON.20` \u2192 `ok: RECON.20`, exit 0",
+            "evidence": "`ok: RECON.20`, exit 0",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/closure_record_reconciliation.sh RECON.20",
             "verify_column": true
@@ -289,19 +569,19 @@
         ],
         "routes": [
           {
-            "id": "CLAIMS27.1",
-            "route": "harness"
-          },
-          {
             "id": "CLM.SYNC",
             "route": "harness"
           },
           {
-            "id": "CLOSURE.DEBT.1",
+            "id": "CLM.REGISTER",
             "route": "harness"
           },
           {
-            "id": "CLOSURE.DEBT.2",
+            "id": "RECON.14",
+            "route": "harness"
+          },
+          {
+            "id": "RECON.15",
             "route": "harness"
           },
           {
@@ -317,7 +597,7 @@
             "route": "harness"
           },
           {
-            "id": "REC.2",
+            "id": "RECON.16",
             "route": "harness"
           },
           {
@@ -343,7 +623,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3800",
       "createdAt": "2026-12-26T10:59:15Z",
-      "updatedAt": "2026-12-26T11:20:28Z",
+      "updatedAt": "2026-12-26T13:01:26Z",
       "labels": [
         {
           "name": "unit",
@@ -360,7 +640,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": [],
+      "prs": [
+        {
+          "number": 3804,
+          "url": "https://github.com/nonagenticai/conveyor/pull/3804",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-26T12:29:54Z",
+          "updatedAt": "2026-12-26T13:01:27Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
         "story": "As a programme owner and delivery session, I want a work package to be delivered as one PR on one branch with its tasks as issues or commits and its project to be an observable GitHub Project, so that the programme \u2192 tranche \u2192 project \u2192 work-package \u2192 task lineage stays observable and CI runner time is spent once per work package instead of once per issue or slice.",
@@ -497,7 +787,7 @@
           },
           {
             "criterion": "Valuable",
-            "evidence": "closes the lineage and CI-waste gap measured 2026-12-26: 62,073 workflow-minutes for 182 merged PRs in 5 days, 49.2% of PR branches with more than one `ci-public` pull_request run, 539 of 1,756 unit issues with no project label, 45 of 54 WBS work packages with no linked issue.",
+            "evidence": "closes the lineage and CI-waste gap measured 2026-12-26: 62,073 workflow-minutes for 182 merged PRs in 5 days, 49.2% of PR branches with more than one `ci-public` pull_request run, 544 of 1,797 unit issues with no project label, 45 of 54 WBS work packages with no linked issue.",
             "met": true
           },
           {
@@ -617,12 +907,12 @@
     {
       "number": 3797,
       "title": "fix: A2 deliverables follow-up \u2014 F-01 counts, fail-closed owner-direction cross-check, benefit baselines and dead-code check",
-      "state": "OPEN",
-      "state_reason": null,
-      "stateReason": null,
+      "state": "CLOSED",
+      "state_reason": "completed",
+      "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3797",
       "createdAt": "2026-12-26T10:45:46Z",
-      "updatedAt": "2026-12-26T11:15:05Z",
+      "updatedAt": "2026-12-26T12:26:55Z",
       "labels": [
         {
           "name": "unit",
@@ -637,17 +927,17 @@
           "color": "6E7781"
         }
       ],
-      "merged": false,
-      "mergedAt": null,
+      "merged": true,
+      "mergedAt": "2026-12-26T12:26:54Z",
       "prs": [
         {
           "number": 3799,
           "url": "https://github.com/nonagenticai/conveyor/pull/3799",
-          "state": "OPEN",
-          "merged": false,
-          "mergedAt": null,
+          "state": "MERGED",
+          "merged": true,
+          "mergedAt": "2026-12-26T12:26:54Z",
           "createdAt": "2026-12-26T10:55:30Z",
-          "updatedAt": "2026-12-26T12:05:38Z"
+          "updatedAt": "2026-12-26T12:26:56Z"
         }
       ],
       "readiness": {
@@ -813,7 +1103,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3788",
       "createdAt": "2026-12-26T09:32:33Z",
-      "updatedAt": "2026-12-26T11:15:01Z",
+      "updatedAt": "2026-12-26T12:49:09Z",
       "labels": [
         {
           "name": "unit",
@@ -838,7 +1128,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T10:54:04Z",
-          "updatedAt": "2026-12-26T11:41:46Z"
+          "updatedAt": "2026-12-26T12:49:07Z"
         }
       ],
       "readiness": {
@@ -997,56 +1287,56 @@
         "dod": [
           {
             "scenario": "SEQ.1",
-            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.1` \u2014 pass at a2fddac5bd",
+            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.1` \u2014 pass at 78b740e2bd",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/sequencing_enforcement.sh SEQ.1",
             "verify_column": true
           },
           {
             "scenario": "SEQ.2",
-            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.2` \u2014 pass at a2fddac5bd",
+            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.2` \u2014 pass at 78b740e2bd",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/sequencing_enforcement.sh SEQ.2",
             "verify_column": true
           },
           {
             "scenario": "SEQ.3",
-            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.3` \u2014 pass at a2fddac5bd",
+            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.3` \u2014 pass at 78b740e2bd",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/sequencing_enforcement.sh SEQ.3",
             "verify_column": true
           },
           {
             "scenario": "SEQ.4",
-            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.4` \u2014 pass at a2fddac5bd",
+            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.4` \u2014 pass at 78b740e2bd",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/sequencing_enforcement.sh SEQ.4",
             "verify_column": true
           },
           {
             "scenario": "SEQ.5",
-            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.5` \u2014 pass at a2fddac5bd",
+            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.5` \u2014 pass at 78b740e2bd",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/sequencing_enforcement.sh SEQ.5",
             "verify_column": true
           },
           {
             "scenario": "SEQ.6",
-            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.6` \u2014 pass at a2fddac5bd",
+            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.6` \u2014 pass at 78b740e2bd",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/sequencing_enforcement.sh SEQ.6",
             "verify_column": true
           },
           {
             "scenario": "SEQ.7",
-            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.7` \u2014 pass at a2fddac5bd",
+            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.7` \u2014 pass at 78b740e2bd",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/sequencing_enforcement.sh SEQ.7",
             "verify_column": true
           },
           {
             "scenario": "SEQ.8",
-            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.8` \u2014 pass at a2fddac5bd",
+            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.8` \u2014 pass at 78b740e2bd",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/sequencing_enforcement.sh SEQ.8",
             "verify_column": true
@@ -4839,7 +5129,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3765",
       "createdAt": "2026-12-26T06:10:27Z",
-      "updatedAt": "2026-12-26T07:04:18Z",
+      "updatedAt": "2026-12-26T12:52:29Z",
       "labels": [
         {
           "name": "unit",
@@ -4856,7 +5146,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": [],
+      "prs": [
+        {
+          "number": 3806,
+          "url": "https://github.com/nonagenticai/conveyor/pull/3806",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-26T12:52:27Z",
+          "updatedAt": "2026-12-26T12:55:04Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
         "story": "As a copilot caller whose message POST is retried after a network timeout, I want a retried request carrying the same client turn key to return the turn already accepted instead of creating another turn and charging another turn unit, so that a flaky connection never duplicates my message or double-counts my quota.",
@@ -5344,7 +5644,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -6160,7 +6460,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -6748,7 +7048,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -7040,7 +7340,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -7302,7 +7602,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -7534,7 +7834,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -7904,7 +8204,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -8184,7 +8484,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -8335,7 +8635,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -8486,7 +8786,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -8641,7 +8941,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -8878,7 +9178,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -9009,12 +9309,12 @@
     {
       "number": 3714,
       "title": "research: ship the research capability end to end (store kernel, actions, screens, seed, proof)",
-      "state": "OPEN",
-      "state_reason": null,
-      "stateReason": null,
+      "state": "CLOSED",
+      "state_reason": "completed",
+      "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3714",
       "createdAt": "2026-12-25T13:22:10Z",
-      "updatedAt": "2026-12-25T18:01:41Z",
+      "updatedAt": "2026-12-26T13:34:47Z",
       "labels": [
         {
           "name": "unit",
@@ -9025,17 +9325,17 @@
           "color": "B60205"
         }
       ],
-      "merged": false,
-      "mergedAt": null,
+      "merged": true,
+      "mergedAt": "2026-12-26T13:34:46Z",
       "prs": [
         {
           "number": 3720,
           "url": "https://github.com/nonagenticai/conveyor/pull/3720",
-          "state": "OPEN",
-          "merged": false,
-          "mergedAt": null,
+          "state": "MERGED",
+          "merged": true,
+          "mergedAt": "2026-12-26T13:34:46Z",
           "createdAt": "2026-12-25T15:36:51Z",
-          "updatedAt": "2026-12-26T11:44:04Z"
+          "updatedAt": "2026-12-26T13:34:47Z"
         }
       ],
       "readiness": {
@@ -11626,7 +11926,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -12003,7 +12303,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -12233,7 +12533,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -13178,7 +13478,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -41888,7 +42188,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -42024,7 +42324,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -89040,7 +89340,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -155991,7 +156291,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -164783,7 +165083,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -165275,7 +165575,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -165417,7 +165717,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -166281,7 +166581,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -167011,7 +167311,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -167669,7 +167969,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -168067,7 +168367,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T11:45:28Z"
+          "updatedAt": "2026-12-26T12:53:26Z"
         }
       ],
       "readiness": {
@@ -366719,7 +367019,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T10:54:04Z",
-          "updatedAt": "2026-12-26T11:41:46Z"
+          "updatedAt": "2026-12-26T12:49:07Z"
         }
       ],
       "readiness": {
