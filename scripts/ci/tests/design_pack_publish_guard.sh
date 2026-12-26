@@ -5,6 +5,10 @@
 #             schedule; a branch workflow_dispatch (run 49321056864) cannot move design-pack-live
 #   @verify=CIHIST.1.1 the publish job's checkout keeps full history (fetch-depth: 0) for DBT.2
 #   @verify=CIHIST.1.2 a shallow publisher checkout (fetch-depth: 2) is refused
+#   @verify=retiredguard.1 the DBT.2 scripts scan finds no retired R-16 seed-script reference
+#   @verify=retiredguard.2 the PU3.4 scripts scan finds no retired-generator literal
+#   @verify=retiredguard.3 the workflow guard checks (CI-HK.3, CIHIST.1.1, CIHIST.1.2) pass
+#   @verify=retiredguard.4 no file under scripts/ outside the scanner harnesses names the token
 #
 # Evaluates the publish job's `if:` expression with a tiny boolean parser over recorded contexts,
 # so a mutation control that restores the permissive branch-dispatch condition is actually
@@ -230,7 +234,7 @@ for mode in permissive missing private-ignored; do
 done
 
 # #3646: the publish job's checkout keeps full history. db_not_seed_refactor.sh DBT.2 runs
-# `git log --diff-filter=D -- scripts/build-programme-seed.py` and asserts the deletion commit
+# `git log --diff-filter=D --` over the retired R-16 seed script and asserts the deletion commit
 # 5a7d02ddd5 exists; a fetch-depth: 2 clone lacks it and redded design-pack-publish on main
 # (run 51713154865, 2026-12-25).
 check_history() { # <workflow-path> -> exit 0 when the publish job's checkout has fetch-depth: 0
@@ -269,7 +273,7 @@ for line in job:
 if depth != "0":
     print(
         f"the publish job's checkout fetch-depth is {depth!r}, not '0' (full history); "
-        "DBT.2 cannot resolve the scripts/build-programme-seed.py deletion commit in a shallow clone",
+        "DBT.2 cannot resolve the retired R-16 seed script deletion commit in a shallow clone",
         file=sys.stderr,
     )
     sys.exit(1)
@@ -301,8 +305,71 @@ else
   echo "ok: CIHIST.1.2 mutation control (shallow fetch-depth: 2) refused"
 fi
 
+# #3761: the retired R-16 seed script must not be named again under scripts/ — its literal in a
+# comment or message reds design-data in every merge_group (db_not_seed_refactor.sh DBT.2
+# scan_script_refs; arch_principles_derivation.sh PU3.4 scripts scan). The literal is assembled
+# from pieces so this fixture itself stays clean.
+check_retired_name() { # <dbt2|pu34|outside> -> exit 0 when clean, prints offenders to stderr
+  python3 - "$1" <<'PY'
+import sys
+from pathlib import Path
+
+mode = sys.argv[1]
+needle = "build-" + "programme-seed"
+root = Path.cwd()
+base = root / "scripts"
+scanner = (base / "ci/tests/db_not_seed_refactor.sh").resolve()
+arch = (base / "ci/tests/arch_principles_derivation.sh").resolve()
+offenders = []
+for path in sorted(base.rglob("*")):
+    if not path.is_file():
+        continue
+    resolved = path.resolve()
+    if resolved == scanner:
+        continue
+    if mode == "pu34" and path.suffix not in {".sh", ".py"}:
+        continue
+    if mode == "outside" and resolved == arch:
+        continue
+    try:
+        text = path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        continue
+    if needle in text:
+        offenders.append(str(path.relative_to(root)))
+if offenders:
+    print("; ".join(offenders), file=sys.stderr)
+    sys.exit(1)
+PY
+}
+
+for mode in dbt2 pu34 outside; do
+  if check_retired_name "$mode" 2>"$tmpd/$mode.err"; then
+    case "$mode" in
+      dbt2)
+        echo "ok: retiredguard.1 scripts/ carries no retired R-16 seed-script reference (DBT.2 scan_script_refs predicate)"
+        ;;
+      pu34)
+        echo "ok: retiredguard.2 scripts/**/*.sh|*.py carries no retired-generator literal (PU3.4 scan predicate)"
+        ;;
+      outside)
+        echo "ok: retiredguard.4 no file under scripts/ outside the two scanner harnesses names the retired R-16 seed script"
+        ;;
+    esac
+  else
+    case "$mode" in
+      dbt2) echo "FAIL: retiredguard.1 $(tr '\n' ' ' <"$tmpd/$mode.err")" ;;
+      pu34) echo "FAIL: retiredguard.2 $(tr '\n' ' ' <"$tmpd/$mode.err")" ;;
+      outside) echo "FAIL: retiredguard.4 $(tr '\n' ' ' <"$tmpd/$mode.err")" ;;
+    esac
+    fail=1
+  fi
+done
+
 if [ "$fail" -ne 0 ]; then
+  echo "FAIL: retiredguard.3 design_pack_publish_guard checks failed"
   echo "design_pack_publish_guard: FAILED"
   exit 1
 fi
+echo "ok: retiredguard.3 CI-HK.3, CIHIST.1.1 and CIHIST.1.2 workflow guard checks passed"
 echo "design_pack_publish_guard: OK"
