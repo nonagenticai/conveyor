@@ -130,6 +130,7 @@ def write_fixture(base: Path, mutate_pin=None, mutate_tree=None, pin_calls: int 
                 "schema": "scenario-runs/v1",
                 "project": KEY,
                 "snapshot": {"git_sha": HEAD_SHA},
+                "source_sha": HEAD_SHA,
                 "runs": [
                     {"id": "run-1", "status": "passed", "exit": 0, "scenario_keys": ["FIXTURE.1"]}
                 ],

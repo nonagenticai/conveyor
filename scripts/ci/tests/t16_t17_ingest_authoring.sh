@@ -24,6 +24,10 @@
 #
 # The Rust proofs run in the PR's ci-public suite; this offline verifier asserts each scenario's
 # named proving targets and gate bindings exist in the tree so a deleted target cannot pass silently.
+# Limitation: the T16 scenarios below are offline anchor checks plus the content-bound gate receipt
+# checked by scripts/check-t16-sop-gate.py --check. They do NOT execute the Rust proof tests
+# themselves — a green scenario here proves the named test targets and gate bindings exist, not
+# that cargo passed. The compile/test verdict stays with ci-public/preflight.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 

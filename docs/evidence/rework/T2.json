@@ -260,7 +260,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 5 @verify scenario(s); 5 passing keyed scenario run(s) at 3d38a377cf71c0afb8c06846e83e67f083e7143f",
+      "detail": "1 baseline item(s) map to 5 @verify scenario(s); 5 passing keyed scenario run(s) at source 32eb5da36b0cdf40f00ffe32d1b4c324dc18b3b1 for data snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f for CLOWN.T2.1, CLOWN.T2.2, RULESP4.1, RULESP4.2, RULESP4.3",
       "id": "T2-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -278,7 +278,7 @@
   ],
   "failures": [],
   "gate": "a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card",
-  "generated_at": "2026-12-26T17:46:45.450524+00:00",
+  "generated_at": "2026-12-26T17:58:48.016935+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T2.toml",
   "name": "Decision ladder",

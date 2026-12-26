@@ -4,7 +4,7 @@
 #
 # @verify=VPB.1 a paperwork-only manifest is refused while a document-only deliverable is explicit
 # @verify=VPB.2 scope coverage fails an unmapped baseline item or an unpassed scenario
-# @verify=VPB.3 a scenario run is keyed by the spec's @verify id and fresh at the snapshot git_sha
+# @verify=VPB.3 a scenario run is keyed by the spec's @verify id, pinned to the data snapshot, and names the source tree sha it actually ran at
 # @verify=VPB.4 a live surface requires a fresh proven live-probe receipt
 # @verify=VPB.5 CI evidence is pinned to the snapshot merge SHA and a true proof stays green
 #
@@ -37,6 +37,7 @@ ROOT = pathlib.Path.cwd()
 ONLY = sys.argv[1] if len(sys.argv) > 1 else ""
 SNAPSHOT_SHA = "a" * 40
 OTHER_SHA = "b" * 40
+SOURCE_SHA = "c" * 40
 KEY = "FIXTURE"
 
 
@@ -52,11 +53,14 @@ def load_verify_project():
 VP = load_verify_project()
 
 
-def scenario_runs_receipt(keys, *, sha=SNAPSHOT_SHA, status="passed", project=KEY):
+def scenario_runs_receipt(
+    keys, *, sha=SNAPSHOT_SHA, source_sha=SOURCE_SHA, status="passed", project=KEY
+):
     return {
         "schema": "scenario-runs/v1",
         "project": project,
         "snapshot": {"git_sha": sha},
+        "source_sha": source_sha,
         "runs": [
             {
                 "id": "run-1",
@@ -469,8 +473,12 @@ def scenario_vpb3() -> None:
         if not rows or rows[0]["result"] != "pass" or "passing keyed scenario run(s)" not in rows[0]["detail"]:
             fail(f"VPB.3 scenario_runs did not report the keyed runs: {rows}")
 
+    no_source_sha = scenario_runs_receipt(["FIX.1", "FIX.2", "FIX.L1"])
+    no_source_sha.pop("source_sha")
     cases = [
         ("stale receipt", scenario_runs_receipt(["FIX.1", "FIX.2", "FIX.L1"], sha=OTHER_SHA), ["stale", OTHER_SHA, SNAPSHOT_SHA]),
+        ("missing source_sha", no_source_sha, ["source_sha", "data pin"]),
+        ("bad source_sha", scenario_runs_receipt(["FIX.1", "FIX.2", "FIX.L1"], source_sha="not-a-sha"), ["40-hex"]),
         ("unknown key", scenario_runs_receipt(["FIX.1", "FIX.2", "FIX.L1", "FIX.99"]), ["FIX.99", "not declared"]),
         ("failed run", scenario_runs_receipt(["FIX.1", "FIX.2", "FIX.L1"], status="failed"), ["failed or did not pass", "FIX.1"]),
         ("missing key", scenario_runs_receipt(["FIX.1", "FIX.L1"]), ["FIX.2", "no passing scenario_keys run"]),
@@ -486,7 +494,11 @@ def scenario_vpb3() -> None:
             for needle in needles:
                 if needle not in text:
                     fail(f"VPB.3 {name} failure does not name {needle!r}: {text}")
-    ok("VPB.3", "keyed scenario runs pass; stale, unknown, failed and missing keys fail")
+    if (ROOT / ".git").exists():
+        problems = VP._source_sha_problems({"source_sha": "f" * 40}, ROOT)
+        if not any("not a commit" in problem for problem in problems):
+            fail(f"VPB.3 an unknown source_sha commit was not refused: {problems}")
+    ok("VPB.3", "keyed scenario runs pass; stale, missing source_sha, bad commit, unknown, failed and missing keys fail")
 
 
 # ── VPB.4 — live surface needs a fresh proven live-probe receipt ────────────────────────

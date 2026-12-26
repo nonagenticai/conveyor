@@ -78,5 +78,7 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-26T17:41:41Z"
+  "recorded_at": "2026-12-26T17:58:24Z",
+  "source_sha": "32eb5da36b0cdf40f00ffe32d1b4c324dc18b3b1",
+  "limitations": "The T16 scenario commands are offline anchor checks plus the content-bound gate receipt (scripts/check-t16-sop-gate.py --check); they do not execute the Rust proof tests themselves. The compile/test verdict belongs to ci-public/preflight."
 }
