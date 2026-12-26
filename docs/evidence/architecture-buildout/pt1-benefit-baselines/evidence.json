@@ -274,7 +274,7 @@
   "actions": [
    {
     "action": "benefits.create",
-    "exists_in": "crates/actions/src/spine/mod.rs:4208",
+    "exists_in": "crates/actions/src/spine/mod.rs:4212",
     "purpose": "Create a benefit profile only after a baseline is measured; a missing baseline, target, method or owner is refused. Never create a profile from an unmeasured/unavailable baseline and never invent a target.",
     "profile_notes": [
      "The live B8 profile (01a21af9-cfcd-73ab-8eff-39cab33f7525) is the Gemba Walk benefit, not the M3/M4 marketing B8; the M3/M4 B8 has no live profile (docs/plans/benefits/README.md \u00a7The B8 collision). Do not overwrite the Gemba Walk profile.",
@@ -283,54 +283,54 @@
    },
    {
     "action": "benefits.baseline",
-    "exists_in": "crates/actions/src/spine/mod.rs:4936",
+    "exists_in": "crates/actions/src/spine/mod.rs:4940",
     "purpose": "Record the measured baseline reading: benefit_id, measured_at, actual_value, unit, method, evidence; the baseline leg of benefits.measure over record_measured_baseline_tx. Refuses a baseline without evidence (benefit_measurement_evidence_missing)."
    },
    {
     "action": "benefits.measure",
-    "exists_in": "crates/actions/src/spine/mod.rs:4358",
+    "exists_in": "crates/actions/src/spine/mod.rs:4362",
     "purpose": "Record one benefit measurement with kind baseline | interim | post; baseline requires non-empty evidence. Used for interim and post readings after the baseline."
    },
    {
     "action": "benefits.transition_upsert",
-    "exists_in": "crates/actions/src/spine/mod.rs:4844",
+    "exists_in": "crates/actions/src/spine/mod.rs:4848",
     "purpose": "Create or correct the benefit's realization record (baseline_measured_at, readiness, enacted_at, post_measured_at, retired_at, evidence) with If-Match when the record exists; a post-transition measurement without a measured baseline is refused."
    },
    {
     "action": "benefits.update",
-    "exists_in": "crates/actions/src/spine/mod.rs:4552",
+    "exists_in": "crates/actions/src/spine/mod.rs:4556",
     "purpose": "Edit a profile / set status with If-Match; status='realized' is refused while the baseline or post-transition measurement is missing (benefit_baseline_missing / benefit_post_measurement_missing, crates/store/src/spine.rs:3429-3463); a non-draft or approved profile's measurement fields change only through an approved change request (crates/store/src/spine.rs:3464-3473); the store enforces no separate BCM/SRO approval guard on realization."
    },
    {
     "action": "benefits.close",
-    "exists_in": "crates/actions/src/spine/mod.rs:5004",
+    "exists_in": "crates/actions/src/spine/mod.rs:5008",
     "purpose": "Terminal close; store guard refuses a retired or stale profile or an open transition (crates/store/src/spine.rs:3701-3736) \u2014 it checks no open transition/retired only, not that realization is proved (that guard sits on benefits.update status='realized')."
    }
   ],
   "live_read_back": [
    {
     "action": "benefits.get",
-    "exists_in": "crates/actions/src/spine/mod.rs:4266",
+    "exists_in": "crates/actions/src/spine/mod.rs:4270",
     "purpose": "Read back a benefit profile and its recorded baseline/status."
    },
    {
     "action": "benefits.measurement_list",
-    "exists_in": "crates/actions/src/spine/mod.rs:4421",
+    "exists_in": "crates/actions/src/spine/mod.rs:4425",
     "purpose": "Read back the benefit's measurements (baseline/interim/post) and their evidence."
    },
    {
     "action": "benefits.list",
-    "exists_in": "crates/actions/src/spine/mod.rs:4466",
+    "exists_in": "crates/actions/src/spine/mod.rs:4470",
     "purpose": "List benefit profiles to confirm no duplicate/invented profile exists."
    },
    {
     "action": "benefits.transition_list",
-    "exists_in": "crates/actions/src/spine/mod.rs:4818",
+    "exists_in": "crates/actions/src/spine/mod.rs:4822",
     "purpose": "Read back the realization transition record and history."
    },
    {
     "action": "benefits.report",
-    "exists_in": "crates/actions/src/spine/mod.rs:5413",
+    "exists_in": "crates/actions/src/spine/mod.rs:5417",
     "purpose": "Read the programme benefit realization report; an unmeasured benefit is never reported as realized."
    }
   ],

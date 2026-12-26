@@ -192,24 +192,24 @@ Actions (writes, only when a real measured baseline exists and the owner/BCM app
 
 | Action | Exists at | Use |
 |---|---|---|
-| `benefits.create` | `crates/actions/src/spine/mod.rs:4208` | create a benefit profile only after a baseline is measured; a missing baseline, target, method or owner is refused; never create from an unmeasured/unavailable baseline and never invent a target |
-| `benefits.baseline` | `crates/actions/src/spine/mod.rs:4936` | baseline leg of `benefits.measure` over `record_measured_baseline_tx`; requires `measured_at`, `actual_value`, `unit`, `method`, `evidence`; refuses a baseline without evidence (`benefit_measurement_evidence_missing`) |
-| `benefits.measure` | `crates/actions/src/spine/mod.rs:4358` | record one measurement with `kind` = `baseline` / `interim` / `post`; baseline requires non-empty evidence |
-| `benefits.transition_upsert` | `crates/actions/src/spine/mod.rs:4844` | realization record: `baseline_measured_at`, readiness, `enacted_at`, `post_measured_at`, `retired_at`, evidence; If-Match when it exists; post without measured baseline is refused |
-| `benefits.update` | `crates/actions/src/spine/mod.rs:4552` | profile edit / status with If-Match; `status='realized'` refused while baseline or post measurement is missing (`benefit_baseline_missing` / `benefit_post_measurement_missing`, `crates/store/src/spine.rs:3429-3463`); a non-draft or approved profile's measurement fields change only through an approved change request (`crates/store/src/spine.rs:3464-3473`); the store enforces no separate BCM/SRO approval guard on realization |
-| `benefits.close` | `crates/actions/src/spine/mod.rs:5004` | terminal close; store guard refuses a retired or stale profile or an open transition (`crates/store/src/spine.rs:3701-3736`) — it checks no open transition/retired only, not that realization is proved (that guard sits on `benefits.update status='realized'`) |
+| `benefits.create` | `crates/actions/src/spine/mod.rs:4212` | create a benefit profile only after a baseline is measured; a missing baseline, target, method or owner is refused; never create from an unmeasured/unavailable baseline and never invent a target |
+| `benefits.baseline` | `crates/actions/src/spine/mod.rs:4940` | baseline leg of `benefits.measure` over `record_measured_baseline_tx`; requires `measured_at`, `actual_value`, `unit`, `method`, `evidence`; refuses a baseline without evidence (`benefit_measurement_evidence_missing`) |
+| `benefits.measure` | `crates/actions/src/spine/mod.rs:4362` | record one measurement with `kind` = `baseline` / `interim` / `post`; baseline requires non-empty evidence |
+| `benefits.transition_upsert` | `crates/actions/src/spine/mod.rs:4848` | realization record: `baseline_measured_at`, readiness, `enacted_at`, `post_measured_at`, `retired_at`, evidence; If-Match when it exists; post without measured baseline is refused |
+| `benefits.update` | `crates/actions/src/spine/mod.rs:4556` | profile edit / status with If-Match; `status='realized'` refused while baseline or post measurement is missing (`benefit_baseline_missing` / `benefit_post_measurement_missing`, `crates/store/src/spine.rs:3429-3463`); a non-draft or approved profile's measurement fields change only through an approved change request (`crates/store/src/spine.rs:3464-3473`); the store enforces no separate BCM/SRO approval guard on realization |
+| `benefits.close` | `crates/actions/src/spine/mod.rs:5008` | terminal close; store guard refuses a retired or stale profile or an open transition (`crates/store/src/spine.rs:3701-3736`) — it checks no open transition/retired only, not that realization is proved (that guard sits on `benefits.update status='realized'`) |
 
 Live read-back steps (all `effect = "read"`):
 
-- `benefits.get` (`crates/actions/src/spine/mod.rs:4266`) — read back the profile and its recorded
+- `benefits.get` (`crates/actions/src/spine/mod.rs:4270`) — read back the profile and its recorded
   baseline/status.
-- `benefits.measurement_list` (`crates/actions/src/spine/mod.rs:4421`) — read back baseline /
+- `benefits.measurement_list` (`crates/actions/src/spine/mod.rs:4425`) — read back baseline /
   interim / post measurements and their evidence.
-- `benefits.list` (`crates/actions/src/spine/mod.rs:4466`) — confirm no duplicate or invented
+- `benefits.list` (`crates/actions/src/spine/mod.rs:4470`) — confirm no duplicate or invented
   profile exists.
-- `benefits.transition_list` (`crates/actions/src/spine/mod.rs:4818`) — read back the transition
+- `benefits.transition_list` (`crates/actions/src/spine/mod.rs:4822`) — read back the transition
   record.
-- `benefits.report` (`crates/actions/src/spine/mod.rs:5413`) — read the realization report; an
+- `benefits.report` (`crates/actions/src/spine/mod.rs:5417`) — read the realization report; an
   unmeasured benefit is never reported as realized.
 
 Refusal rule (must hold for every baseline):
