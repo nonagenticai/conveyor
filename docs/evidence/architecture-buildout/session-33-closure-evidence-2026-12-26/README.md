@@ -1,11 +1,11 @@
 # Session 33 closure evidence — architecture units and acceptance truth (2026-12-26)
 
-Measured at source head `9f0d0d0605` (after the wave-2 acceptance-truth merge, the live record
-refresh merge and the design-pack red fixes). The machine-readable half is `evidence.json`
+Measured at source head `1cfd54e48e` (after the wave-2 acceptance-truth merge, the live record
+refresh merge, the design-pack red fixes and the proof-rule correction that keeps T1/T2 UNPROVEN). The machine-readable half is `evidence.json`
 (36 commands, 36 passed, 0 failed). Commands are static/offline except `test_verify_claims.py`
 (unit tests) and the claims CLI; no live write was made in this session.
 
-## Harness matrix at `9f0d0d0605`
+## Harness matrix at `1cfd54e48e`
 
 | Issue | Scenarios | Verify command | Result |
 |---|---|---|---|
@@ -20,13 +20,15 @@ refresh merge and the design-pack red fixes). The machine-readable half is `evid
 
 ## Acceptance-truth and record checks (all pass)
 
-`verify_claims_proof.sh` (CLAIMPROOF.1–4; T1/T2/T10 PROVEN, 2258 outputs),
+`verify_claims_proof.sh` (CLAIMPROOF.1–4; T10 alone PROVEN on its T10-live-governance harness,
+2258 outputs; T1/T2 and the reconciled projects honestly UNPROVEN because the declared-rules
+harness is a static source grep, not a behavioural run),
 `verify_project_behavioural_checks.sh` (VPB.1–5), `wave2_acceptance_truth.sh` (W2CLOSE),
 `safet_tranches_15_17.sh` (T10SAFE.1–5), `tranche_exit_gate.sh` (TEXIT.1–6),
 `study_snapshot_2026_12_26.sh` (R1750.P1–P4),
 `closure_record_reconciliation.sh` (RECON.1–20), `choice_analysis.sh` (15 findings, 3
 non-conformant superseded), `studio_roadmap.sh REM.2` (8 passed), `conformance_baseline_acceptance.sh`
-(BASELINE.ACCEPT.1–3), `verify-claims.py --check` (3975 observations, every verdict evidenced),
+(BASELINE.ACCEPT.1–3), `verify-claims.py --check` (3975 observations; 992 PROVEN rows carry evidence),
 `test_verify_claims.py` (84 tests OK), `architecture_capability_practice.sh` (ARCHPRAC.1–3).
 
 ## Closure recommendation for the ship-time PR

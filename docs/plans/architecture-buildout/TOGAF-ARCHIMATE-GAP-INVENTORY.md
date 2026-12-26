@@ -468,7 +468,9 @@ and the pins moved. Counts below were re-measured on 2026-12-25 at HEAD `7485a54
   (`ADM-H-GAP-02`), typed plateau rows (`ADM-F-GAP-03`), waiver/SoI live proof and G-07 coverage
   remain live-pending.
 - **Acceptance truth carry-over:** merged PR #3824 (wave-2 acceptance truth) and PR #3822
-  (live record refresh) into the branch; T1/T2/T10 are PROVEN on behavioural receipts at the
-  fresh snapshot and the other open projects stay honestly UNPROVEN; 12 P-series refactors
+  (live record refresh) into the branch; T10 alone is PROVEN on its behavioural harness at the
+  fresh snapshot (992 PROVEN rows carry evidence), while T1/T2 and the other open projects stay
+  honestly UNPROVEN — the T1/T2 declared-rules harness is a static source grep, which
+  `scripts/ci/claim_truth.py` now excludes from behavioural proof; 12 P-series refactors
   completed and SPEC-V2 completed; live-pending refactors #3301/#3308/#3312/#3313/#3315 and
   the needs-human #3186 benefit baseline remain open.

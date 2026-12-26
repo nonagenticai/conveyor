@@ -1,7 +1,7 @@
 {
   "schema": "session-33-closure-evidence/v1",
-  "generated_at": "2026-12-26T22:44:36Z",
-  "source_head": "9f0d0d06050acf66c0cb33037cdeaed01b9fd2e8",
+  "generated_at": "2026-12-26T23:03:00Z",
+  "source_head": "1cfd54e48e9557f90a0d9b620687f30f97ffc50a",
   "commands": [
     {
       "issue": "#3182",
@@ -9,7 +9,7 @@
       "command": "bash scripts/ci/tests/principles_page_successor.sh PF5PAGE.1",
       "exit": 0,
       "result": "pass",
-      "last_line": "ok: PF5PAGE.1 the prepared principles page successor carries all 33 AP-01…AP-33 v5 entries, the v4 page body/id are untouched, and publish is live-pending"
+      "last_line": "ok: PF5PAGE.1 the prepared principles page successor carries all 33 AP-01\u2026AP-33 v5 entries, the v4 page body/id are untouched, and publish is live-pending"
     },
     {
       "issue": "#3182",
@@ -41,7 +41,7 @@
       "command": "bash scripts/ci/tests/d100_live_register.sh D100REG.2",
       "exit": 0,
       "result": "pass",
-      "last_line": "ok: D100REG.2 executed pack measured 122 adr rows (adr-0041 approved v3 6f46321b…, adr-0042 approved v3 77cc60d0…, spec-d100 approved v3 880035c3…, last spec key spec-d100), check-registers --check exit 0 / 0 findings, seed test exit 0; prepared-baseline evidence claims and all 21 other-shape negati"
+      "last_line": "ok: D100REG.2 executed pack measured 122 adr rows (adr-0041 approved v3 6f46321b\u2026, adr-0042 approved v3 77cc60d0\u2026, spec-d100 approved v3 880035c3\u2026, last spec key spec-d100), check-registers --check exit 0 / 0 findings, seed test exit 0; prepared-baseline evidence claims and all 21 other-shape negative fixtures refused"
     },
     {
       "issue": "#3185",
@@ -49,7 +49,7 @@
       "command": "bash scripts/ci/tests/phase_g_compliance_coverage.sh PT2GOV.1",
       "exit": 0,
       "result": "pass",
-      "last_line": "ok: PT2GOV.1 P1 re-measurement: live contracts/reviews/projects counts are backed by recorded read-only queries and results, named uncovered contracts (100) and projects without a live contract (73) match the counts, and 2026-12-16 stays historical; negative fixtures (invented counts, stale claimed "
+      "last_line": "ok: PT2GOV.1 P1 re-measurement: live contracts/reviews/projects counts are backed by recorded read-only queries and results, named uncovered contracts (100) and projects without a live contract (73) match the counts, and 2026-12-16 stays historical; negative fixtures (invented counts, stale claimed current, missing named rows) fail"
     },
     {
       "issue": "#3185",
@@ -57,7 +57,7 @@
       "command": "bash scripts/ci/tests/phase_g_compliance_coverage.sh PT2GOV.2",
       "exit": 0,
       "result": "pass",
-      "last_line": "ok: PT2GOV.2 prepared review/disposition plan names the real architecture.reviews_record action, enforces the distinct-actor rule (requester cannot self-review), names waiver (owner + review date) and closed/superseded-with-reason dispositions, covers all 100 uncovered live contracts and claims no l"
+      "last_line": "ok: PT2GOV.2 prepared review/disposition plan names the real architecture.reviews_record action, enforces the distinct-actor rule (requester cannot self-review), names waiver (owner + review date) and closed/superseded-with-reason dispositions, covers all 100 uncovered live contracts and claims no live write; negative fixtures fail; live acts remain live-pending"
     },
     {
       "issue": "#3185",
@@ -73,7 +73,7 @@
       "command": "bash scripts/ci/tests/arch_capability_catalogue.sh CU1.8",
       "exit": 0,
       "result": "pass",
-      "last_line": "ok: CU1.8 — arch_capability_catalogue"
+      "last_line": "ok: CU1.8 \u2014 arch_capability_catalogue"
     },
     {
       "issue": "#3298",
@@ -81,7 +81,7 @@
       "command": "bash scripts/ci/tests/arch_capability_reconcile.sh CU0.1",
       "exit": 0,
       "result": "pass",
-      "last_line": "ok: CU0.1 SPEC §8.2 and D79 state one capability definition with two usages; the legacy business_capability table is named only as awaiting its DU4 #3165 drop"
+      "last_line": "ok: CU0.1 SPEC \u00a78.2 and D79 state one capability definition with two usages; the legacy business_capability table is named only as awaiting its DU4 #3165 drop"
     },
     {
       "issue": "#3298",
@@ -89,7 +89,7 @@
       "command": "bash scripts/ci/tests/arch_capability_catalogue.sh CU1.8",
       "exit": 0,
       "result": "pass",
-      "last_line": "ok: CU1.8 — arch_capability_catalogue"
+      "last_line": "ok: CU1.8 \u2014 arch_capability_catalogue"
     },
     {
       "issue": "#3298",
@@ -97,7 +97,7 @@
       "command": "bash scripts/ci/tests/arch_capability_reconcile.sh CU0.3",
       "exit": 0,
       "result": "pass",
-      "last_line": "ok: CU0.3 guard over the unchanged decision record: it carries C-01…C-22, the two re-scopes, the five new capabilities, seven tenant-editable default domains and the corrected 9→7 mapping"
+      "last_line": "ok: CU0.3 guard over the unchanged decision record: it carries C-01\u2026C-22, the two re-scopes, the five new capabilities, seven tenant-editable default domains and the corrected 9\u21927 mapping"
     },
     {
       "issue": "#3338",
@@ -185,7 +185,7 @@
       "command": "bash scripts/ci/tests/p_series_refactor_reports.sh REF.3",
       "exit": 0,
       "result": "pass",
-      "last_line": "ok: REF.3 18 prepared offline re-author payloads + index map each review to its opened issue (#3299–#3316) and crosswalk.spec_v2_s3; rewritten drafts carry no retired SPEC §3 P-id citation, use only AP-## entries, stay prepared-live-pending (immutable new version, no level change, no waiver); tamper"
+      "last_line": "ok: REF.3 18 prepared offline re-author payloads + index map each review to its opened issue (#3299\u2013#3316) and crosswalk.spec_v2_s3; rewritten drafts carry no retired SPEC \u00a73 P-id citation, use only AP-## entries, stay prepared-live-pending (immutable new version, no level change, no waiver); tampered payloads fail closed"
     },
     {
       "issue": "#3723/#3654",
@@ -225,7 +225,7 @@
       "command": "bash scripts/ci/tests/tranche_exit_gate.sh",
       "exit": 0,
       "result": "pass",
-      "last_line": "tranche_exit_gate: OK — 6 scenarios"
+      "last_line": "tranche_exit_gate: OK \u2014 6 scenarios"
     },
     {
       "issue": "#3817",

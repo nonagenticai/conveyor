@@ -8,35 +8,45 @@ long-lived shared local worktree. The remaining buildout is done locally on a sh
 the path is the **preliminary follow-ups (#3152–#3157)** before the **C-U9 / C-U4 model chain**. The TOGAF
 architecture capability is the most important part of the conveyor, followed by MSP and SAFe.
 
-> **State 2026-12-26 (session 32, measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
-> PR #3780 (`issue/3330-rework-pin-refresh`) MERGED 2026-12-26T20:54:12Z as
-> `2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb` (head `bfbe2c5b`, tree `7c65491f` = merge tree) and
-> deployed: image `sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34`, build_time
-> `2026-12-26T21:00:01Z`, `CONVEYOR_GIT_SHA=2cea1ac7…` in all four workloads, **326 migrations**
-> (highest `migrations/0331_tranche_reopen.sql`), 4/4 pods ready, `/health` and `/health/ready` 200,
-> `/api/actions` **1,536** role-filtered incl. the six new content/ERP actions, `/content` 200.
-> Release receipt `docs/evidence/RELEASE-2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb.md` +
-> `docs/evidence/v4-release-receipt-2cea1ac7.json` (validator OK 8/8 probes; rollback 165s drill).
-> **Live acts executed:** 5 architecture capability agents active; 8 content prompt recipes active;
-> contracts F-04 `01a2b151-c138-75b7-8c96-fa0fee57ac8e` and G-05
-> `01a2b151-f44d-7651-89b1-40d4f87680e6` live v2; 14 PR-ARCH procedures published v1; 31 documents
-> published (ARCH-PRELIM 20 / ARCH-BIZ 5 / ARCH-DATA 4 / ARCH-PRINCIPLES 2); profile v4
-> `01a2b171-d8af-7965-a4a1-f84aa26de4c2` adopted v3 (old v3 unchanged); P-series SPEC-V2 completed
-> (T12/T19/T0 and S06c/S16 live-pending); CONVEYOR-STRATEGY model `01a2ab48-538a-7352-9853-81191838d917`
-> published revision `01a2b446-d9ff-7bfc-9eeb-dd134c967eab` seq 1, content_hash
-> `02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5` (exact; brief typo `…088c5`),
-> board approval `01a2b447-0191-79e9-a20d-cc15197420d1`; `models.update` v2→v3 removed DRAFT/Not
-> published (published revision/hash/graph unchanged); content page `01a2b447-36b6-719d-80e8-f4c188460474`
-> + render plan `b0b8c3f7-72f8-5e77-87f8-a60f6b30f85d`; 7/7 content probes PASS; 8 content capability
-> agents active; morning independent verification (08:20:59Z) and final independent verification
-> (21:49:17Z) both PASS with 0 discrepancies. **Design-pack-publish run 52007246998 failed** at
-> `2cea1ac` (T10 stale acceptance receipt, `choice_analysis`, `studio_roadmap` REM.2): `design-pack-live`
-> remains `71a6b629…` (from `c84e2d7b`), served snapshot 317 assets / 122 ADRs / 2258 documents / 84
-> projects / 326 contracts, study freshness DRIFT. Evidence:
-> `docs/evidence/architecture-buildout/session-32-live-acts-2026-12-26/`. Local worktree session-32 evidence commit is
-> `25ab0d5c5c`; next-session branch base `origin/main` `4b68fda4a1` (session 33 alignment).
+> **State 2026-12-27 (session 33, measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
+> local-only worktree session (no push, no PR edit, no GitHub/live write). Old lane tip
+> `25ab0d5c5c` preserved at `backup/lane-architecture-buildout-25ab0d5c5c`; fresh branch
+> `issue/3182-pf1-v5-page-successor` from `origin/main` `4b68fda4a1`; session-32 evidence
+> cherry-picked `4dca2c4338`; PR #3824 `fdb80cfaba` and PR #3822 `ae2c00acd8` merged locally.
+> Design-pack-publish reds fixed locally (`f9ad84ff53`): T1/T2/T10 manifests and receipts
+> re-probed at installed bundle `0637672469` (snapshot `9657884d…`, 2258 outputs); claims rebuilt
+> (3975 rows; 992 PROVEN rows carry evidence; T10 alone PROVEN, T1/T2 UNPROVEN after
+> `1cfd54e48e` excluded the source-grep declared-rules harness from behavioural proof); 7 new
+> action rows restored to honest evidence with remediation #2997; conformance baseline refreshed
+> (52 P0/P1 gaps unchanged: 0 new, 0 gone) with acceptance ordering assertion; closure/proof/
+> wave-2 pins aligned. Source-deck gap check + 10 grounded draft artefacts A1–A10
+> (`9f0d0d0605`): `docs/evidence/architecture-buildout/source-decks-2026-12-26/` and
+> `docs/plans/architecture/preliminary/architecture-capability-practice.md` (status draft,
+> Board review pending); ARCHPRAC.1–3 wired into design-pack DATA. Closure evidence pack
+> `docs/evidence/architecture-buildout/session-33-closure-evidence-2026-12-26/` re-run 36/36
+> pass at `1cfd54e48e`. Ship-time only: design-pack publish, `check-study-freshness.py --live`,
+> PR #3822/#3824 supersede, issue closures. Evidence:
+> `docs/evidence/architecture-buildout/session-33-closure-evidence-2026-12-26/`.
 
-## Session 32 next steps (2026-12-26)
+## Session 33 next steps (ship time, 2026-12-27)
+
+1. **Ship the local branch as one PR** from `issue/3182-pf1-v5-page-successor` (issue `#3817`
+   adoption per the local PR body prepared at `/tmp/s33-pr-body-ready.md`; #3822/#3824 closed
+   as superseded at ship time; local branch is the carrier, not pushed this session).
+2. **Run the merge-time gates** the local session could not: preflight compile/lint (Rust
+   `campaign_join` in #3340), full `design-pack-publish`, then verify
+   `check-study-freshness.py --live` at the deployed SHA.
+3. **Close the units proven complete** in the session-33 evidence pack (#3338, #3339, #3340,
+   #3298, #3817); keep #3182/#3183/#3185/#3186 and live-pending refactors open with the reasons
+   in the pack and session-33 handoff.
+4. **Board review** for the draft `architecture-capability-practice.md` (status draft; owner
+   programme-architect; reviewer Board; review_date 2027-01-15); ADM-H-GAP-02 Design Board and
+   ADM-F-GAP-03 plateau remain live-pending.
+
+## Session 32 next steps (2026-12-26) — superseded locally by session 33
+
+The three next steps below were executed locally in session 33 (design-pack reds fixed in the
+worktree; publish and study-freshness live run remain ship-time after merge).
 
 1. **Resolve the design-pack-publish red at `2cea1ac7` and re-run the publish.**
    - Run 52007246998 failed step "one atomic ref update, never a pull request" (163/166 checks
