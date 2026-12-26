@@ -27,6 +27,8 @@ mod meetings {
     pub(super) fn submit(_forms: &mut Forms) {}
 }
 
+use crate::destinations::council;
+use crate::destinations::population;
 use crate::destinations::screen;
 use crate::destinations::screens;
 use crate::destinations::search;
@@ -91,7 +93,9 @@ impl Plugin for DestinationsPlugin {
                 Update,
                 (
                     route_sync,
+                    population::sync,
                     meetings::sync,
+                    council::sync,
                     search::track,
                     search::poll,
                     screen::sync,
@@ -152,6 +156,7 @@ fn route_sync(
         let route = Route {
             level: Some(level),
             room: None,
+            scope: runtime::route_now().scope.clone(),
             dest: Some(path),
         };
         // A player action creates a history entry. Pending then keeps the
@@ -179,6 +184,7 @@ fn route_sync(
                 runtime::write_route(Route {
                     level: route.level,
                     room: route.room,
+                    scope: route.scope,
                     dest: None,
                 });
             }
@@ -236,6 +242,7 @@ fn submit(mut forms: ResMut<Forms>) {
         state::board_submit(object);
     }
     meetings::submit(&mut forms);
+    council::submit(&mut forms);
 }
 
 /// A live frame on the board's topic refetches the board (the issue's live-update scenario).
@@ -255,6 +262,7 @@ fn escape(keys: Res<ButtonInput<KeyCode>>, capture: Res<KeyboardCapture>, stack:
     runtime::write_route(Route {
         level: route.level,
         room: route.room,
+        scope: route.scope,
         dest: None,
     });
 }

@@ -456,7 +456,7 @@ fn is_repo_relative_path(path: &str) -> bool {
 /// The research allow-list: the documented public `docs/` subtree (which includes the named blog
 /// registers) as a safely relative path. Private-repository access remains scoped by the tenant's
 /// own sealed GitHub token ([`GITHUB_TOKEN_SECRET`]); there is no platform fallback.
-fn allowed_path(path: &str) -> bool {
+pub fn allowed_path(path: &str) -> bool {
     is_repo_relative_path(path)
         && (path.starts_with(RESEARCH_PREFIX) || RESEARCH_PATHS.contains(&path))
 }

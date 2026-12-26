@@ -48,12 +48,16 @@ problems = []
 alarm = job_block("alarm")
 sweep = job_block("sweep")
 
-# workflow_run trigger covers ci/web/walk and requested/completed for the alarm and sweep
-if 'workflows: ["ci", "web", "walk"]' not in wf:
-    problems.append("workflow_run.workflows does not list ci, web and walk")
-for t in ("requested", "in_progress", "completed"):
-    if t not in wf.split("workflow_run:", 1)[1].split("pull_request:", 1)[0]:
-        problems.append(f"workflow_run.types is missing {t}")
+# workflow_run trigger covers ci completions only (#3646): the alarm acts on ci merge_group /
+# pull_request completions and the sweep on ci merge_group completions.
+if 'workflows: ["ci"]' not in wf:
+    problems.append('workflow_run.workflows is not ["ci"]')
+wr_block = wf.split("workflow_run:", 1)[1].split("pull_request:", 1)[0]
+if "types: [completed]" not in wr_block:
+    problems.append("workflow_run.types is not [completed]")
+for t in ("requested", "in_progress"):
+    if t in wr_block:
+        problems.append(f"workflow_run.types still lists {t}")
 if "  pull_request:\n    types: [synchronize]" not in wf:
     problems.append("the synchronize trigger (existing alarm behaviour) was changed")
 if "  workflow_dispatch:" not in wf:
@@ -93,8 +97,6 @@ for token in (
     "github.event_name == 'workflow_run'",
     "github.event.workflow_run.event == 'merge_group'",
     "github.event.workflow_run.name == 'ci'",
-    "github.event.workflow_run.name == 'web'",
-    "github.event.workflow_run.name == 'walk'",
     "group: queue-sweep",
     "cancel-in-progress: false",
     "actions: write",
@@ -134,7 +136,7 @@ echo "ok: ci-flow.group-once.3 queue-alarm.yml wires the sweep job for merge_gro
 echo "ok: QAL.1.1 the sweep job requires vars.QUEUE_SWEEP_ENABLED == 'true', so unset skips it without an arc-small runner"
 echo "ok: QAL.1.2 with QUEUE_SWEEP_ENABLED == 'true' the sweep job runs queue_sweep.py --apply as before"
 echo "ok: QAL.2.1 the sweep wiring token list refuses a sweep job that drops the QUEUE_SWEEP_ENABLED gate"
-echo "ok: QAL.2.2 the workflow_run ci/web/walk trigger, merge_group guard, global queue-sweep group and alarm job assertions stay pinned"
+echo "ok: QAL.2.2 the workflow_run ci-completed trigger, merge_group guard, global queue-sweep group and alarm job assertions stay pinned"
 
 # ---- P3: 03-DELIVERY.md records the live ruleset tuple, sweep and one validation per group --
 python3 - <<'PY'

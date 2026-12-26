@@ -56,6 +56,9 @@ struct Snapshot<'a> {
     name: &'a str,
     rooms_on_floor: usize,
     stations: Vec<Row<'a>>,
+    /// Dynamic tenant station room ids on this floor with no free slot (#3684): reported,
+    /// never silently dropped from the count.
+    unplaced: Vec<String>,
     counts: BTreeMap<&'static str, usize>,
     fixtures: BTreeMap<&'static str, bool>,
     /// The figures the renderer spawned on this floor (one per station).
@@ -156,6 +159,9 @@ pub(crate) fn publish(
         name: &floor.name,
         rooms_on_floor: building.0.rooms_on(active.level).len(),
         stations: rows,
+        unplaced: super::plan_floor(&building.0, active.level)
+            .map(|plan| plan.overflow)
+            .unwrap_or_default(),
         counts,
         fixtures: present,
         figures: people.len(),

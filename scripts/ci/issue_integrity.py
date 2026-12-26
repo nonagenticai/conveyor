@@ -940,6 +940,19 @@ def _project_has_work_packages(record: dict, project_id: str) -> int:
     )
 
 
+def _record_has_projects(record: Any) -> bool:
+    """Whether a normalised or module-shaped programme record names at least one project."""
+    if not isinstance(record, dict):
+        return False
+    for key in ("project_by_key", "projects", "projects_by_id"):
+        value = record.get(key)
+        if isinstance(value, dict) and value:
+            return True
+        if isinstance(value, list) and value:
+            return True
+    return False
+
+
 def hierarchy_gaps(
     issue: dict,
     record: Any,
@@ -975,6 +988,11 @@ def hierarchy_gaps(
         else:
             loaded = load_record(record, config)
             module_record = _to_module_record(loaded, module)
+        if not _record_has_projects(module_record):
+            raise InstrumentFailure(
+                "issue_integrity: the programme record carries no projects; "
+                "cannot evaluate hierarchy binding"
+            )
         ph_config = module.LinkConfig(
             require_work_package=bool(config.get("require_work_package", True)),
             require_milestone=bool(config.get("require_milestone", True)),
@@ -1042,6 +1060,11 @@ def hierarchy_gaps(
     )
     if not isinstance(normalised, dict) or "projects" not in normalised:
         normalised = _normalise_record(normalised)
+    if not _record_has_projects(normalised):
+        raise InstrumentFailure(
+            "issue_integrity: the programme record carries no projects; "
+            "cannot evaluate hierarchy binding"
+        )
     projects = normalised["projects"]
     wbs_nodes = normalised["wbs_nodes"]
 

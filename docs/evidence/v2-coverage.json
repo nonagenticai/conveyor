@@ -382,8 +382,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE architecture_skill_assessment",
-        "migrations: V2 shape present (13 columns, primary key, tenant_id)",
-        "migrations: ALTER TABLE architecture_skill_assessment ADD COLUMN owner_role"
+        "migrations: V2 shape present (14 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE architecture_skill_assessment ADD COLUMN owner_role, industry_id"
       ]
     },
     {

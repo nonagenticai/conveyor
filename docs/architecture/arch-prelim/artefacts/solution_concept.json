@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "ARCH-PRELIM",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "arch-prelim-solution_concept-v1",
+  "model": "models/preliminary_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "Conveyor — Solution Concept Diagram (Phase A, PSA)",
+  "purpose": "Phase A Solution Concept Diagram: the conveyor solution concept — one record, three surfaces, the Strategy-to-work-package chain, the capability catalogue, governance, benefits, the 14 delivery units and the governed tool estate — prepared package content, not a live architecture_artifact (02 §4B Phase A).",
+  "scope": "Phase A (Architecture Vision), plateau PSA; eight concept entries derived from the package; the Phase E solution_concept use is this same seeded type (00-decisions/02 §4B names solution_concept for Phases A and E)",
+  "stakeholders": [
+    "Architecture Board",
+    "Programme governance seats",
+    "Delivery teams and agent sessions"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

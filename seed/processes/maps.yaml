@@ -57,3 +57,28 @@ maps:
         - {from: plan, to: port}
         - {from: port, to: parity}
         - {from: parity, to: cutover}
+
+  - key: research
+    title: Research
+    project_type: research
+    definition:
+      schema: "1"
+      nodes:
+        - {id: protocol, kind: phase, ref: protocol, label: Protocol}
+        - {id: corpus, kind: phase, ref: corpus, label: Corpus}
+        - {id: screening, kind: phase, ref: screening, label: Screening}
+        - {id: extraction, kind: phase, ref: extraction, label: Extraction}
+        - {id: appraisal, kind: phase, ref: appraisal, label: Appraisal}
+        - {id: synthesis, kind: phase, ref: synthesis, label: Synthesis}
+        - {id: analysis, kind: phase, ref: analysis, label: Analysis}
+        - {id: publication, kind: phase, ref: publication, label: Publication}
+        - {id: close, kind: phase, ref: close, label: Close}
+      edges:
+        - {from: protocol, to: corpus}
+        - {from: corpus, to: screening}
+        - {from: screening, to: extraction}
+        - {from: extraction, to: appraisal}
+        - {from: appraisal, to: synthesis}
+        - {from: synthesis, to: analysis}
+        - {from: analysis, to: publication}
+        - {from: publication, to: close}

@@ -691,6 +691,7 @@ fn navigate(dest: String) {
     runtime::write_route(Route {
         level: route.level,
         room: None,
+        scope: route.scope,
         dest: Some(dest),
     });
 }

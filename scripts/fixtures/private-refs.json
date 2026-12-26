@@ -58,5 +58,15 @@
     "input": "hp10 and worker30 are not hp1 or worker3",
     "python": "hp10 and worker30 are not compute-1 or registry-1",
     "rust": "hp10 and worker30 are not compute-1 or registry-1"
+  },
+  {
+    "input": "destinations evil.<router>.internal, <router>.internal.evil.example and a wrong path",
+    "python": "destinations evil.<router>.example.com, <router>.example.com.evil.example and a wrong path",
+    "rust": "destinations evil.<router>.example.com, <router>.example.com.evil.example and a wrong path"
+  },
+  {
+    "input": "foo.internalish and foo.internal_bar stay readable",
+    "python": "foo.internalish and foo.internal_bar stay readable",
+    "rust": "foo.internalish and foo.internal_bar stay readable"
   }
 ]

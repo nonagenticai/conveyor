@@ -37,6 +37,31 @@ expect run issues 1000000 ""
 expect run workflow_dispatch 1000000 1000000
 # The daily schedule is throttled like any other non-dispatch trigger.
 expect skip schedule 1000000 999000
+# @verify=ciflow.refresh.1
+# Hard-age override (#3674): an old open refresh PR runs even while updatedAt is inside the window.
+expect run issues 1000000 1000000 1800 990000 7200
+expect skip issues 1000000 1000000 1800 999000 7200
+expect run issues 1000000 1000000 1800 992800 7200
+# Without the created/max_age pair the existing window rule is unchanged.
+expect skip issues 1000000 1000000 1800 "" 7200
+expect skip issues 1000000 1000000 1800 990000 ""
+
+# @verify=regage.4
+# Red-aware override (#3775): a failing open refresh PR runs regardless of the 1800 s window.
+expect run issues 1000000 999000 1800 "" "" 1
+expect run issues 1000000 999000 1800 999900 7200 1
+expect run schedule 1000000 999000 1800 "" "" 1
+expect skip issues 1000000 999000 1800 "" "" 0
+expect skip issues 1000000 999000 1800 "" ""
+
+# @verify=regage.2
+# Push age gate (#3775): a young committed registry skips push: main; an old one proceeds.
+expect skip push 1000000 "" 1800 "" "" "" 3600 21600
+expect skip push 1000000 "" 1800 "" "" "" 21599 21600
+expect run push 1000000 "" 1800 "" "" "" 21600 21600
+expect run push 1000000 "" 1800 "" "" "" 30000 21600
+# Non-push events ignore the registry age and push threshold.
+expect run issues 1000000 "" 1800 "" "" "" 3600 21600
 
 # A five-event burst against one refreshed PR yields exactly one push: the first event finds the
 # PR stale and runs; the four that follow find it younger than the window and skip.
@@ -68,9 +93,37 @@ if bash "$script" issues 1000000 nope >/dev/null 2>&1; then
   echo "FAIL: a non-numeric updated was accepted"
   failures=$((failures + 1))
 fi
+checks=$((checks + 1))
+if bash "$script" issues 1000000 1000000 1800 nope 7200 >/dev/null 2>&1; then
+  echo "FAIL: a non-numeric created was accepted"
+  failures=$((failures + 1))
+fi
+checks=$((checks + 1))
+if bash "$script" issues 1000000 1000000 1800 990000 nope >/dev/null 2>&1; then
+  echo "FAIL: a non-numeric max_age was accepted"
+  failures=$((failures + 1))
+fi
+checks=$((checks + 1))
+if bash "$script" issues 1000000 1000000 1800 "" "" maybe >/dev/null 2>&1; then
+  echo "FAIL: a non-binary checks_failing was accepted"
+  failures=$((failures + 1))
+fi
+checks=$((checks + 1))
+if bash "$script" push 1000000 "" 1800 "" "" "" nope 21600 >/dev/null 2>&1; then
+  echo "FAIL: a non-numeric registry_age was accepted"
+  failures=$((failures + 1))
+fi
+checks=$((checks + 1))
+if bash "$script" push 1000000 "" 1800 "" "" "" 3600 nope >/dev/null 2>&1; then
+  echo "FAIL: a non-numeric push_threshold was accepted"
+  failures=$((failures + 1))
+fi
 
 if [ "$failures" -ne 0 ]; then
   echo "registry-throttle self-test: $failures failure(s) of $checks"
   exit 1
 fi
+echo "ok: ciflow.refresh.1 registry-throttle hard-age override and burst window contracts pass ($checks checks)"
+echo "ok: regage.2 registry-throttle push age gate skips a young registry and runs an old one ($checks checks)"
+echo "ok: regage.4 registry-throttle red-aware override runs a failing open refresh PR inside the window ($checks checks)"
 echo "registry-throttle self-test: $checks passed"

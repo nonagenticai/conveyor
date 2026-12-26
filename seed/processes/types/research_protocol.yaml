@@ -1,0 +1,158 @@
+# research_protocol — Research protocol (protocol phase of the research project type; R12 of the
+# research capability, conveyor#3423; schema: seed/processes/README.md).
+#
+# the protocol card drafts a versioned protocol and requests its human lock gate. A machine draft is a proposal;
+# acceptance is an approval row (the kernel's human-only gates), and the card requests
+# the gate — it never writes the approval itself.
+card_type: research_protocol
+capability: research
+outputs:
+  - draft_artifact_id
+  - reviewed_artifact_id
+  - published_artifact_id
+
+agent:
+  key: research_protocol
+  role: process_agent
+  prompt: agent
+  model: local-llm
+  max_iterations: 12
+  timeout_secs: 300
+  allowed_actions: [research.protocol_create, research.protocol_version, research.protocol_lock, research.protocol_get, research.protocol_list, research.profile_get, research.profile_create, research.profile_version, research.profile_activate, research.profile_pin, research.pack_install, research.pack_get, research.pack_list, documents.compose, documents.get, documents.list, cards.get, cards.comment]
+
+sops:
+  - key: research_protocol.ready
+    title: "Research protocol — definition of ready"
+    definition_of_ready: {checks: []}
+    definition_of_done: {checks: [protocol_question_stated]}
+    acceptance_criteria:
+      - {name: protocol_question_stated, text: "The protocol card states the field-neutral research question the project runs: the population or topic, the intervention, exposure or object, the comparator, the outcomes, the setting and the timeframe when the profile asks for them, and the research profile version the tenant pinned. A question left as a topic word is refused: no later phase can screen or extract against it."}
+    inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
+    outputs: []
+
+  - key: research_protocol.doing
+    title: "Research protocol — definition of doing"
+    definition_of_ready: {checks: [protocol_question_stated]}
+    definition_of_done: {checks: [protocol_version_recorded, protocol_lock_requested]}
+    acceptance_criteria:
+      - {name: protocol_version_recorded, text: "The protocol draft is recorded as a versioned research protocol (research.protocol_create and research.protocol_version) holding the eligibility criteria, outcomes, methods and the automation policy (default: human). A version is written once: a change is a new version, never an edit."}
+      - {name: protocol_lock_requested, text: "Locking is requested through the kernel gate research.protocol_lock, which opens the human-only research.protocol.lock approval on the seated RACI accountable of the project and never on the requester. The card does not claim the lock: the version is locked only when the approval decision locks it."}
+    inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
+    outputs: [draft_artifact_id]
+
+  - key: research_protocol.qa
+    title: "Research protocol — definition of QA"
+    definition_of_ready: {checks: [protocol_version_recorded, protocol_lock_requested]}
+    definition_of_done: {checks: [protocol_matches_profile, capability_acceptance_met]}
+    acceptance_criteria:
+      - {name: protocol_matches_profile, text: "The protocol's fields and vocabularies are drawn from the research profile version pinned to the project; a field the profile does not define is marked free-text in meta rather than invented. The automation policy names no automatic exclusion, appraisal, interpretation or publication unless the profile permits it."}
+      - {name: capability_acceptance_met, text: "The card meets every acceptance statement the research_protocol card type declares for READY, DOING and QA."}
+    inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
+    outputs: [reviewed_artifact_id]
+
+  - key: research_protocol.done
+    title: "Research protocol — definition of done"
+    definition_of_ready: {checks: [capability_acceptance_met]}
+    definition_of_done: {checks: [artifact_is_qa_version]}
+    acceptance_criteria:
+      - {name: artifact_is_qa_version, text: "The output published to the card is the exact revision QA reviewed; no claim, evidence row, protocol field or recommendation was added, cut or reworded after the review."}
+    inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
+    outputs: [published_artifact_id]
+
+  - key: research_protocol.system
+    title: "Research protocol — a computed move has no quality question"
+    definition_of_ready: {checks: []}
+    definition_of_done: {checks: []}
+    acceptance_criteria: []
+    inspection: {kind: checker, rule: always}
+    outputs: []
+
+processes:
+  - key: research_protocol.READY
+    list: ready
+    title: "Research protocol — ready"
+    outputs: []
+    steps:
+      - position: 1
+        kind: agent
+        actor: process_agent
+        action: agent.run
+        process_agent: research_protocol
+        sop: research_protocol.ready
+        on_result: fail
+        max_attempts: 1
+        input_template: {stage: ready, phase: readying}
+      - position: 2
+        kind: computed
+        actor: system
+        action: cards.move
+        sop: research_protocol.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          id: "{{card.id}}"
+          list_id: "{{board.lists.active}}"
+          _version: "{{card.version}}"
+
+  - key: research_protocol.DOING
+    list: doing
+    title: "Research protocol — doing"
+    outputs: [draft_artifact_id]
+    steps:
+      - {position: 1, kind: agent, actor: process_agent, action: agent.run, process_agent: research_protocol, sop: research_protocol.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: readying}}
+      - {position: 2, kind: agent, actor: process_agent, action: agent.run, process_agent: research_protocol, sop: research_protocol.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: doing}}
+      - {position: 3, kind: agent, actor: process_agent, action: agent.run, process_agent: research_protocol, sop: research_protocol.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: inspecting}}
+      - {position: 4, kind: agent, actor: process_agent, action: agent.run, process_agent: research_protocol, sop: research_protocol.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: releasing}}
+      - position: 5
+        kind: computed
+        actor: system
+        action: cards.move
+        sop: research_protocol.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          id: "{{card.id}}"
+          list_id: "{{board.lists.waiting}}"
+          _version: "{{card.version}}"
+
+  - key: research_protocol.QA
+    list: qa
+    title: "Research protocol — qa"
+    outputs: [reviewed_artifact_id]
+    steps:
+      - {position: 1, kind: agent, actor: process_agent, action: agent.run, process_agent: research_protocol, sop: research_protocol.qa, on_result: fail, max_attempts: 1, input_template: {stage: qa, phase: readying}}
+      - {position: 2, kind: agent, actor: process_agent, action: agent.run, process_agent: research_protocol, sop: research_protocol.qa, on_result: fail, max_attempts: 1, input_template: {stage: qa, phase: doing}}
+      - {position: 3, kind: agent, actor: process_agent, action: agent.run, process_agent: research_protocol, sop: research_protocol.qa, on_result: fail, max_attempts: 1, input_template: {stage: qa, phase: inspecting}}
+      - {position: 4, kind: agent, actor: process_agent, action: agent.run, process_agent: research_protocol, sop: research_protocol.qa, on_result: fail, max_attempts: 1, input_template: {stage: qa, phase: releasing}}
+      - position: 5
+        kind: computed
+        actor: system
+        action: cards.move
+        sop: research_protocol.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          id: "{{card.id}}"
+          list_id: "{{board.lists.done}}"
+          _version: "{{card.version}}"
+
+  - key: research_protocol.DONE
+    list: done
+    title: "Research protocol — done"
+    outputs: [published_artifact_id]
+    steps:
+      - {position: 1, kind: agent, actor: process_agent, action: agent.run, process_agent: research_protocol, sop: research_protocol.done, on_result: fail, max_attempts: 1, input_template: {stage: done, phase: readying}}
+      - {position: 2, kind: agent, actor: process_agent, action: agent.run, process_agent: research_protocol, sop: research_protocol.done, on_result: fail, max_attempts: 1, input_template: {stage: done, phase: doing}}
+      - {position: 3, kind: agent, actor: process_agent, action: agent.run, process_agent: research_protocol, sop: research_protocol.done, on_result: fail, max_attempts: 1, input_template: {stage: done, phase: inspecting}}
+      - {position: 4, kind: agent, actor: process_agent, action: agent.run, process_agent: research_protocol, sop: research_protocol.done, on_result: fail, max_attempts: 1, input_template: {stage: done, phase: releasing}}
+      - position: 5
+        kind: computed
+        actor: system
+        action: cards.move
+        sop: research_protocol.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          id: "{{card.id}}"
+          list_id: "{{board.lists.archive}}"
+          _version: "{{card.version}}"

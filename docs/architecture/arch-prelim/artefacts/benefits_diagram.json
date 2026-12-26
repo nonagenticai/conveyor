@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "ARCH-PRELIM",
+  "artifact_type_key": "benefits_diagram",
+  "authoring_key": "arch-prelim-benefits_diagram-v1",
+  "model": "models/e_hld.archimate.json",
+  "view": "view-benefits",
+  "title": "Conveyor — Benefits Diagram (Phase E, HLD)",
+  "purpose": "Phase E Benefits Diagram: the four defined outcomes (OUT-04, OUT-05, OUT-07, OUT-10) realizing their goals, the benefit labels B1–B6, B8, B11 and B12 that the goal names carry, and the benefits.trace measurement path (docs/SPEC_V2.md §8.1 Phase E; ARCHITECTURE-VISION.md §10); prepared package content, not a live architecture_artifact; every unmeasured baseline stays GAP (G-06).",
+  "scope": "Phase E (Opportunities & Solutions), plateau HLD; the benefit labels and outcomes the package defines; B7, B9, B10 and the benefit baselines BL-01…BL-05 stay explicit GAP; no target or measurement invented",
+  "stakeholders": [
+    "Architecture Board",
+    "Programme governance seats",
+    "Delivery teams and agent sessions"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Benefits",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

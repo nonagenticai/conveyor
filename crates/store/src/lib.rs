@@ -252,7 +252,69 @@ pub mod prune;
 pub mod quality;
 pub mod rbac;
 pub mod repository;
+// R1 of the research capability (conveyor#3423): the tenant research profile, its immutable
+// versioned definitions and the project pin.
+pub mod research_profile;
+// R2 of the research capability (conveyor#3423): the bibliographic source record, the
+// versioned lockable protocol and the versioned sealable corpus.
+pub mod research_corpus;
+pub mod research_protocol;
+pub mod research_source;
+// R3 of the research capability (conveyor#3423): the evidence spine — the hash-pinned evidence
+// location, the typed observation, the typed claim with its evidence links and the
+// interpretation ceiling (migrations/0249_research_evidence.sql).
+pub mod research_claim;
+pub mod research_evidence;
+pub mod research_observation;
+// R4 of the research capability (conveyor#3423): the PRISMA screening kernel — assignments,
+// blinded decisions, conflicts and adjudication, computed flow, the auto-exclusion policy and
+// score stream, the completion snapshot and the duplicate-cluster port
+// (migrations/0250_research_screening.sql).
+pub mod research_dedupe;
+pub mod research_screening;
+// R5 of the research capability (conveyor#3423): the content-addressed analysis specification,
+// the append-only analysis run and its manifest (migrations/0251_research_analysis.sql).
+pub mod research_analysis;
+// R6 of the research capability (conveyor#3423): the prepared output snapshot, the compiled
+// hash-pinned documents and the publication gate (migrations/0252_research_output.sql).
+pub mod research_output;
+
+// R7 of the research capability (conveyor#3423): the regulatory-model denylist and the
+// terminology mapping of a mapping claim (migrations/0253_research_terminology_mapping.sql).
+pub mod research_bitemporal;
+pub mod research_denylist;
+pub mod research_object;
+pub mod research_terminology_mapping;
+// R8 of the research capability (conveyor#3423): the proposal-only stores of the research tools
+// — the search strategy, the extraction proposal and the appraisal draft
+// (migrations/0254_research_tools.sql).
+pub mod research_tooling;
+
+// R9-A of the research capability (#3423): the strategy_claim consumer link to accepted
+// research claims and evidence (migrations/0255_research_consumers.sql).
 pub mod retire;
+// R9-B of the research capability (#3423): the apps/scientific evidence-review compatibility
+// primitives — reviewer queue projection, bulk import + quarantine and the sealed export bundle
+// (migrations/0256_research_compat.sql).
+pub mod research_compat;
+// R13-A of the research capability (#3423): the capability-pack primitive — the built-in pack
+// catalogue and the append-only installed-pack rows (migrations/0258_research_packs.sql).
+pub mod research_pack;
+// R13-B of the research capability (#3423): the search execution record — one append-only run
+// per executed search strategy (migrations/0259_research_search_run.sql).
+pub mod research_search;
+// R15-A of the research capability (#3423): content-rights predicates over the rights
+// snapshots recorded on research_source and research_evidence (checked at retrieval, display
+// and export).
+pub mod research_rights;
+// R15-D of the research capability (#3423): the ordinary (non-canonical) legal guideline
+// registry (migrations/0262_research_brand_guideline.sql).
+pub mod research_guideline;
+// R20-L of the research capability (#3423): inter-rater reliability (Cohen's/Fleiss' kappa,
+// ICC(1,1), agreement rate) over blinded screening decisions and appraisal drafts.
+pub mod research_hash_profile;
+pub mod research_reliability;
+pub mod strategy_research;
 // conveyor#1821 (W2V gap U3): the needs-review queue — a run queued by an explicit request, read
 // and dismissed with a recorded reason, and reminded once after 24 hours.
 pub mod review;

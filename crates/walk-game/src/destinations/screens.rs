@@ -641,12 +641,25 @@ mod tests {
         assert!(live.wants("card.updated"));
         assert!(live.wants("list.updated"));
         assert!(!live.wants("governed_asset.updated"));
-        // The section's two reads are the screen's reads, in order.
-        assert_eq!(board.read_specs().len(), 2);
+        // The section's two reads come first, then the Board flow reads (#3676) as legacy
+        // reads: boards.get, metrics.flow, coach.list and messages.list.
+        let reads = board.read_specs();
+        assert_eq!(reads.len(), 6);
         assert_eq!(board.board_read_indices(), Some((0, 1)));
-        assert!(board.read_specs()[0].get.as_deref() == Some("/api/boards/$board_id"));
-        assert!(
-            board.read_specs()[1].get.as_deref() == Some("/api/boards/$board_id/cards?limit=200")
+        assert_eq!(reads[0].get.as_deref(), Some("/api/boards/$board_id"));
+        assert_eq!(
+            reads[1].get.as_deref(),
+            Some("/api/boards/$board_id/cards?limit=200")
+        );
+        let flow_actions: Vec<&str> = reads[2..].iter().map(|read| read.action.as_str()).collect();
+        assert_eq!(
+            flow_actions,
+            ["boards.get", "metrics.flow", "coach.list", "messages.list"]
+        );
+        assert_eq!(reads[2].input, json!({"id": "$board_id"}));
+        assert_eq!(
+            reads[3].input,
+            json!({"project_id": "@0:/board/project_id"})
         );
     }
 

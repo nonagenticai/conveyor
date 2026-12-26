@@ -471,3 +471,176 @@ async fn short_clip_windows_pad_to_segment_duration_and_exact_plan_duration() {
     );
     let _ = std::fs::remove_dir_all(config.work_dir.parent().unwrap_or(&config.work_dir));
 }
+
+/// Video presentation timestamps in seconds, sorted.
+async fn video_packet_pts(path: &Path) -> Vec<f64> {
+    let args = strings(&[
+        "-v",
+        "error",
+        "-select_streams",
+        "v:0",
+        "-show_entries",
+        "packet=pts_time",
+        "-of",
+        "csv=p=0",
+        &path.display().to_string(),
+    ]);
+    let finished = process::run("ffprobe", &args).await.expect("ffprobe runs");
+    assert!(finished.ok(), "ffprobe: {}", finished.tail());
+    let mut pts: Vec<f64> = String::from_utf8_lossy(&finished.stdout)
+        .lines()
+        .filter_map(|line| line.split(',').next())
+        .filter_map(|value| value.trim().parse::<f64>().ok())
+        .collect();
+    pts.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    pts
+}
+
+/// #3659 — fractional segment ticks must not accumulate container-duration drift over a
+/// multi-segment 30 fps film.
+// @verify=render-frame-align.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn fractional_segment_durations_keep_the_master_within_one_frame() {
+    if !(process::available("ffmpeg") && process::available("ffprobe")) {
+        eprintln!("ffmpeg/ffprobe not installed; skipping the fractional-segment case");
+        return;
+    }
+    let config = scratch("fractional-segments");
+    let inputs = config.work_dir.join("inputs");
+    make_clip(&inputs.join("a.mp4"), "0x1e6fd9", 1.0).await;
+    make_clip(&inputs.join("b.mp4"), "0xd94a1e", 1.0).await;
+    make_clip(&inputs.join("c.mp4"), "0x2e7d32", 2.0).await;
+
+    let settings = Settings {
+        width: 1920,
+        height: 1080,
+        fps: 30,
+        sample_rate: 48_000,
+        name: Some("fractional.mp4".to_owned()),
+        caption_mode: CaptionMode::Cue,
+        master_lufs: -14.0,
+        true_peak_db: -1.0,
+    };
+    let durations = [55_260_u64, 63_702_u64, 128_520_u64];
+    let names = ["inputs/a.mp4", "inputs/b.mp4", "inputs/c.mp4"];
+    let mut sources = Vec::new();
+    let mut segments = Vec::new();
+    let mut start = 0_u64;
+    for (index, (duration, name)) in durations.iter().zip(names.iter()).enumerate() {
+        sources.push(SourceRef {
+            name: (*name).to_owned(),
+            document_id: None,
+            sha256: None,
+        });
+        let edl = Edl {
+            tracks: vec![Track {
+                kind: TrackKind::Video,
+                muted: false,
+                hidden: false,
+                clips: vec![clip(name, *duration)],
+            }],
+            captions: vec![],
+        };
+        let key = Plan::segment_key(&settings, &edl).expect("segment key");
+        segments.push(Segment {
+            index: index as u32,
+            start_ticks: start,
+            end_ticks: start + duration,
+            key,
+            cached_input: None,
+            transition_in: None,
+            edl,
+        });
+        start += duration;
+    }
+    let plan = Plan {
+        schema: Some("studio.render-plan/1".to_owned()),
+        settings: settings.clone(),
+        sources,
+        segments,
+    };
+    let plan_bytes = serde_json::to_vec(&plan).expect("plan serialises");
+    let plan_sha = {
+        use sha2::{Digest, Sha256};
+        let digest = Sha256::digest(&plan_bytes);
+        digest
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>()
+    };
+    std::fs::write(inputs.join("plan"), &plan_bytes).expect("write plan input");
+    let params = json!({
+        "plan": {"document_id": "00000000-0000-4000-8000-0000000003659", "sha256": plan_sha},
+        "settings": {"name": "fractional.mp4"},
+        "quality": "final",
+    });
+    timeline::render_timeline(&params, &config)
+        .await
+        .expect("the fractional-segment film renders");
+
+    let expected: f64 =
+        durations.iter().map(|ticks| *ticks as f64).sum::<f64>() / TICKS_PER_SECOND as f64;
+    let output = config.out_dir.join("fractional.mp4");
+    let probed = probe(&output).await;
+    let streams = probed["streams"].as_array().expect("ffprobe streams");
+    let video = streams
+        .iter()
+        .find(|stream| stream["codec_type"] == json!("video"))
+        .unwrap_or_else(|| panic!("a video stream: {probed}"));
+    let rate = video["avg_frame_rate"]
+        .as_str()
+        .unwrap_or_default()
+        .split('/')
+        .filter_map(|part| part.parse::<f64>().ok())
+        .collect::<Vec<_>>();
+    let fps = if rate.len() == 2 && rate[1] > 0.0 {
+        rate[0] / rate[1]
+    } else {
+        0.0
+    };
+    assert!(
+        (fps - 30.0).abs() <= 0.01,
+        "the film is constant 30 fps, found {fps}: {probed}"
+    );
+    let duration: f64 = probed["format"]["duration"]
+        .as_str()
+        .expect("the container duration")
+        .parse()
+        .expect("a numeric duration");
+    assert!(
+        (duration - expected).abs() <= 1.0 / 30.0 + 1e-6,
+        "the film lasts {duration} s, expected {expected} s ±1 frame: {probed}"
+    );
+    if let Some(audio) = streams
+        .iter()
+        .find(|stream| stream["codec_type"] == json!("audio"))
+        && let Some(audio_duration) = audio["duration"]
+            .as_str()
+            .and_then(|value| value.parse::<f64>().ok())
+    {
+        assert!(
+            (audio_duration - expected).abs() <= 1.0 / 30.0 + 1e-6,
+            "the audio lasts {audio_duration} s, expected {expected} s ±1 frame: {probed}"
+        );
+    }
+    let frames = video_packet_pts(&output).await;
+    let expected_frames = (expected * 30.0).round() as usize;
+    assert!(
+        frames.len().abs_diff(expected_frames) <= 1,
+        "the film carries {} frames, expected about {expected_frames}: {probed}",
+        frames.len()
+    );
+    let max_gap = frames
+        .windows(2)
+        .map(|pair| pair[1] - pair[0])
+        .fold(0.0_f64, f64::max);
+    assert!(
+        max_gap <= 1.0 / 30.0 + 0.002,
+        "a frame timestamp gap of {max_gap:.4} s exceeds one 30 fps frame: {frames:?}"
+    );
+    assert!(
+        frame_decodes(&output, 2.6).await,
+        "the final segment still decodes near the end of the film"
+    );
+    let _ = std::fs::remove_dir_all(config.work_dir.parent().unwrap_or(&config.work_dir));
+}

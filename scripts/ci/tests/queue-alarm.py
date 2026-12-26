@@ -101,25 +101,34 @@ class ClassifyTest(unittest.TestCase):
 
 
 class EnqueueGuardTest(unittest.TestCase):
+    # Measured lane: PR #3706 carries issue/2178-adr-sources-reaudit (PR number != issue number).
     def base(self, **overrides):
-        state = {"state": "OPEN", "isCrossRepository": False, "headRefName": "issue/2101-fix"}
+        state = {"state": "OPEN", "isCrossRepository": False,
+                 "headRefName": "issue/2178-adr-sources-reaudit"}
         state.update(overrides)
         return state
 
-    def test_clean_open_same_repo_issue_head_is_allowed(self):
-        self.assertEqual(qa.enqueue_guards(self.base(), 2101, "abc1234", "abc1234"), [])
+    def test_clean_open_same_repo_lane_numbered_by_its_issue_is_allowed(self):
+        self.assertEqual(qa.enqueue_guards(self.base(), 3706, "abc1234", "abc1234"), [])
+
+    def test_a_lane_whose_issue_and_pr_numbers_match_is_still_allowed(self):
+        self.assertEqual(
+            qa.enqueue_guards(self.base(headRefName="issue/2101-fix"), 2101, "a", "a"), [])
 
     def test_closed_pr_is_refused(self):
-        self.assertTrue(qa.enqueue_guards(self.base(state="CLOSED"), 2101, "a", "a"))
+        self.assertTrue(qa.enqueue_guards(self.base(state="CLOSED"), 3706, "a", "a"))
 
     def test_fork_is_refused(self):
-        self.assertTrue(qa.enqueue_guards(self.base(isCrossRepository=True), 2101, "a", "a"))
+        self.assertTrue(qa.enqueue_guards(self.base(isCrossRepository=True), 3706, "a", "a"))
 
     def test_non_issue_head_is_refused(self):
-        self.assertTrue(qa.enqueue_guards(self.base(headRefName="feature/x"), 2101, "a", "a"))
+        for ref in ("feature/x", "main", "issue/x-fix", "issue/2178"):
+            with self.subTest(ref=ref):
+                self.assertTrue(
+                    qa.enqueue_guards(self.base(headRefName=ref), 3706, "a", "a"))
 
     def test_a_moved_head_is_refused(self):
-        self.assertTrue(qa.enqueue_guards(self.base(), 2101, "old1234", "new5678"))
+        self.assertTrue(qa.enqueue_guards(self.base(), 3706, "old1234", "new5678"))
 
 
 if __name__ == "__main__":

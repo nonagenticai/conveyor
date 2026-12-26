@@ -399,8 +399,8 @@ if tag == "ARCHROLE.1":
     for row in roles.values():
         key = row.get("disposition") if isinstance(row, dict) else None
         counts[key] = counts.get(key, 0) + 1
-    if counts != {"bound": 21, "governance-only": 5, "standby": 12}:
-        error(f"disposition census is {counts}, expected bound 21 / governance-only 5 / standby 12")
+    if counts != {"bound": 21, "governance-only": 6, "standby": 30}:
+        error(f"disposition census is {counts}, expected bound 21 / governance-only 6 / standby 30")
     for role in (
         "strategic_architect",
         "enterprise_architect",

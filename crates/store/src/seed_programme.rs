@@ -696,7 +696,8 @@ async fn seed_definition_jobs(
             "INSERT INTO job_catalogue (tenant_id, job_key, industry_id, family, title, status)
              SELECT $1, $2, $3, $4, $5, 'active'
               WHERE NOT EXISTS (
-                  SELECT 1 FROM job_catalogue WHERE tenant_id = $1 AND job_key = $2)
+                  SELECT 1 FROM job_catalogue
+                   WHERE tenant_id = $1 AND industry_id = $3 AND job_key = $2)
              RETURNING id",
         )
         .bind(tenant_id)
@@ -710,10 +711,12 @@ async fn seed_definition_jobs(
             Some(id) => id,
             None => {
                 sqlx::query_scalar::<_, Uuid>(
-                    "SELECT id FROM job_catalogue WHERE tenant_id = $1 AND job_key = $2",
+                    "SELECT id FROM job_catalogue
+                      WHERE tenant_id = $1 AND industry_id = $3 AND job_key = $2",
                 )
                 .bind(tenant_id)
                 .bind(&job.key)
+                .bind(industry_id)
                 .fetch_one(&mut *conn)
                 .await?
             }

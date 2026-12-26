@@ -969,7 +969,7 @@
     {
       "document_id": "01a27593-d7cf-720b-be57-a24fcf569394",
       "path": "programme/p0/architecture-artifact-instance/business-capability-map-p0-retrospective-2026-11-26-01a27593.md",
-      "sha256": "2fe20529e2959ece012700b9b131c657aadd967f57d19918ffa192279f5cdbf1",
+      "sha256": "65355afd16512fa66ca5613f66359f15482c5adf9451c5e8f96875cd56ef3e2b",
       "version": 1
     },
     {
@@ -1017,7 +1017,7 @@
     {
       "document_id": "01a27593-d74b-71e6-a6bd-a161db0fadd7",
       "path": "programme/p0/architecture-artifact-instance/requirements-catalog-p0-retrospective-2026-11-26-01a27593.md",
-      "sha256": "6c698233bd17d114e10676599af99421c41704944371998dc02868ab3ff82d55",
+      "sha256": "b13de75fb06bd917b354c2069f38857065959c165ec71512321a595953e4aa6a",
       "version": 1
     },
     {
@@ -1119,7 +1119,7 @@
     {
       "document_id": "01a27588-35e7-7200-ad8b-bf7c786a6df5",
       "path": "programme/p0/benefits-registry/benefits-registry-conveyor-buildout-retrospective-2026-11-22-01a27588.md",
-      "sha256": "6e55eb82f5516a6352ddd60f08d1839112d710d1baea41050070081ec0d3deb7",
+      "sha256": "36d161584f76117643981afa148f88aa7e7c44cfe8fb18393d7dd8db70941740",
       "version": 1
     },
     {
@@ -1131,13 +1131,13 @@
     {
       "document_id": "01a2757b-ee70-7069-af90-357a87022bb0",
       "path": "programme/p0/blueprint/blueprint-the-target-architecture-and-operating-model-01a2757b.md",
-      "sha256": "6d6c059faea3ed7aabf7a7033892e8388550fa7dce8d90a913ca87002a67c792",
+      "sha256": "235ebf19c4652f0399f5210ebf85cf418cc0ad63f006a759a2fc214044f7f141",
       "version": 1
     },
     {
       "document_id": "01a2757f-5688-74cb-aecf-af6718ec95cb",
       "path": "programme/p0/blueprint/programme-blueprint-conveyor-buildout-retrospective-2026-11-22-01a2757f.md",
-      "sha256": "afabe06e7b02f58d6169ef316bd6176d0e4e04fb1b07bbe027d2f3fd54c9c527",
+      "sha256": "bdc2f78056bd159704787ce9f9348b6ac2133446a96cea0ddb08f0acac6883ca",
       "version": 1
     },
     {
@@ -1269,13 +1269,13 @@
     {
       "document_id": "01a26647-ed52-7442-8dc3-9ba0b1b6610a",
       "path": "programme/p0/decision/out-of-sequence-closures-19-retrospective-exceptions-01a26647.md",
-      "sha256": "51f6fc3acc5c676e49235a23a202fafc4999055c58f75fd4b6cac0f111e2b2b4",
+      "sha256": "2c45c43d8af40f3856c7fd95150dcbea24a450178e9e504a65668270b45a611d",
       "version": 1
     },
     {
       "document_id": "01a2757d-bef2-71e3-907f-c096f16d538f",
       "path": "programme/p0/decision/out-of-sequence-closures-19-retrospective-exceptions-01a2757d.md",
-      "sha256": "7887091f8be7c9a516d191bc8c72ad3761ff9b0fe1ddc6a5c8a342617d079071",
+      "sha256": "6fbf98f3c01546a639bc6dd955dd6c7d3be96ddcb0219235956744173f9005d4",
       "version": 1
     },
     {
@@ -1305,13 +1305,13 @@
     {
       "document_id": "01a26647-6810-75dc-963c-7da7ff1be6d0",
       "path": "programme/p0/decision/standing-delegation-retrospective-msp-togaf-rework-01a26647.md",
-      "sha256": "d96809698337980a053a86023bcc6e4867ea40e95594a604baf088875b278c68",
+      "sha256": "9d3c8efa5e2424e286d1ed4f49989063a2547d00ca3b617739e187b3cbdee015",
       "version": 1
     },
     {
       "document_id": "01a2757d-b30b-7256-990c-b6bed029befa",
       "path": "programme/p0/decision/standing-delegation-retrospective-msp-togaf-rework-01a2757d.md",
-      "sha256": "01c94e2e7ce7eec762eb8f8dd509a9d8e58a0feab28f58e4017f629d281893a7",
+      "sha256": "9babb4cd30b8b126aba2fa5facc9c9282938e62050ffd720f569e228dc4f6102",
       "version": 1
     },
     {
@@ -1425,7 +1425,7 @@
     {
       "document_id": "01a27588-0587-72ab-9da2-0540104620f2",
       "path": "programme/p0/mandate/programme-mandate-conveyor-buildout-retrospective-2026-11-22-01a27588.md",
-      "sha256": "151809f784323c429e545cb9b23dccf19f685610603fec7bfd8f6fb105dd1ca7",
+      "sha256": "a192d2631e7da6ea28ca7b21b2799fc733557a6eca60610d23ebc68dcecb49b1",
       "version": 1
     },
     {
@@ -1623,19 +1623,19 @@
     {
       "document_id": "01a2757f-5593-730b-85f9-aba44b735659",
       "path": "programme/p0/programme-baselines/programme-baselines-management-governance-and-boundary-retrospec-01a2757f.md",
-      "sha256": "47672bd6f46a3b16eadc1d57b7530212ebf1e7791802d011aaff6414a5883cee",
+      "sha256": "3e1891109385e861b87aa0c1dcfe4d99fca665e977223bf76f762ec17fc29d9b",
       "version": 1
     },
     {
       "document_id": "01a2757f-4ba1-7327-8fb8-698ef909b3ba",
       "path": "programme/p0/programme-brief/programme-brief-conveyor-buildout-retrospective-2026-11-22-01a2757f.md",
-      "sha256": "cdd10d0796df36c7bbf4495a0549e3b0bb5e2e34f639598b588770ff6e8329be",
+      "sha256": "c5843a58b818360f4beda4abdb4b767dff3a02cf6efdee19ada46e0afb7211f1",
       "version": 1
     },
     {
       "document_id": "01a2757b-ebc8-75d4-92db-6ad301db06e9",
       "path": "programme/p0/programme-plan/programme-plan-tranches-projects-and-sequencing-01a2757b.md",
-      "sha256": "5349bd9f0902f5589e4c9ff231e4dc30926c7d9d64c3b71abc13cb91cc2c92ac",
+      "sha256": "3921948af22f68bfb9d53405c820f7ea2a83f2c6a5376e6b9a470932bcc57598",
       "version": 1
     },
     {
@@ -1647,7 +1647,7 @@
     {
       "document_id": "01a2757f-5371-7636-b281-c5e0b64d5590",
       "path": "programme/p0/programme-strategies/programme-strategies-conveyor-buildout-retrospective-2026-11-22-01a2757f.md",
-      "sha256": "57e1779f8e43ddc6c2c82eeeb1a5182ede0518133c062d9185c839ef6b5900cb",
+      "sha256": "60d82c8c177663cb96da7bb4a277277d2cc35378f448aff6b1d34e9ffead8ba5",
       "version": 1
     },
     {
@@ -1671,7 +1671,7 @@
     {
       "document_id": "01a2759b-7d3b-7135-b2d3-c0edfc00f49d",
       "path": "programme/p0/project-dossier/project-dossier-p0-programme-definition-vision-blueprint-plan-an-01a2759b.md",
-      "sha256": "add4e29e44d67bff69f0399bc80a26b296e8446a37986d0c497f9e77a8465f3f",
+      "sha256": "de3bfbbcee98d4f6f08f66e0590d5e71222cf9a3afc16251098984fde40b6d35",
       "version": 1
     },
     {
@@ -1695,7 +1695,7 @@
     {
       "document_id": "01a2757c-c3ce-7685-88ac-0bae5e2fae97",
       "path": "programme/p0/projects-dossier/projects-dossier-the-48-projects-their-tranches-and-dependencies-01a2757c.md",
-      "sha256": "19c069262b5d9410679e7e3d51d8133cbd99b07fc85301e019caec5ca5e8eef6",
+      "sha256": "45ba3fbba233cdb0511f6a8122d13edd6e81481312966bdd3f9c9955647d6c73",
       "version": 1
     },
     {
@@ -1719,7 +1719,7 @@
     {
       "document_id": "01a2757f-5a1e-76cc-9968-3d079062bbcd",
       "path": "programme/p0/requirements-catalog/requirements-catalog-conveyor-buildout-retrospective-2026-11-22-01a2757f.md",
-      "sha256": "c216c17de891aade5fce44e6488e364351ea2f182d79f9132a8ac5732b9ec4c6",
+      "sha256": "11e7f3431862daaf5ec9b2d0f0496519855abe2a23fbc3f014b33b4b72f90b0a",
       "version": 1
     },
     {
@@ -1743,7 +1743,7 @@
     {
       "document_id": "01a2757f-6561-71a4-a002-7244bd6a29ba",
       "path": "programme/p0/safe-portfolio/safe-portfolio-conveyor-buildout-retrospective-2026-11-22-01a2757f.md",
-      "sha256": "c0eefb7c71afb11b6f1e9f64cf9fce6abcc6c8d31b8b5f9d65df351993c804b7",
+      "sha256": "13a503fd6140653956964039c865f30657ad1b9e122b76939a76f7101486dee5",
       "version": 1
     },
     {
@@ -1803,7 +1803,7 @@
     {
       "document_id": "01a2757c-c9a9-71e9-98c2-499288963244",
       "path": "programme/p0/tranche-plan/tranche-plan-the-14-tranches-their-criteria-and-sequencing-01a2757c.md",
-      "sha256": "5e39d974dcf45dd330484757fd4bf49e622a27076bfdd048938b333e750ad9c6",
+      "sha256": "ff24be1422db071faaa0d292405a3525120a15936dbf7dc75e9c8da61e248c60",
       "version": 1
     },
     {

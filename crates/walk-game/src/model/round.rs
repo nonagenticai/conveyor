@@ -180,7 +180,7 @@ mod tests {
         for r in &building.rooms {
             plan.toggle(&r.id);
         }
-        assert_eq!(plan.pending.len(), 72);
+        assert_eq!(plan.pending.len(), 73);
         plan.toggle(&building.rooms[1].id);
         assert_eq!(plan.pending[1], building.rooms[2].id);
     }

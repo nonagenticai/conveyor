@@ -161,7 +161,42 @@ BEGIN
         'campaign_performance_report', 'discovery_record',
         -- Session 28 (GTM G3, migration 0289): direct produce.qc invocation results are
         -- append-only by trigger; the runtime role may insert but never rewrite.
-        'produce_qc_result'
+        'produce_qc_result',
+        -- R2 of the research capability (0248): a registered bibliographic source record is a
+        -- fact; a correction is a new record, never an edit.
+        'research_source',
+        -- R3 of the research capability (0249): an evidence location and a claim->evidence link
+        -- are facts pinned by a content hash; a correction is a new row, never an edit.
+        'research_evidence', 'research_claim_evidence',
+        -- R7 of the research capability (0253): a terminology mapping is immutable; a changed
+        -- mapping is a new mapping claim.
+        'research_terminology_mapping',
+        -- R8 of the research capability (0254): a search strategy, an extraction proposal and
+        -- an appraisal draft are append-only proposal records; a change is a new row.
+        'research_search_strategy', 'research_extraction_proposal', 'research_appraisal_draft',
+        -- R9-A of the research capability (0255): a strategy claim's citation of an accepted
+        -- research claim or evidence row is a fact; a change is a new citation.
+        'strategy_claim_research',
+        -- R20-A of the research capability (0279): a rights grant is an append-only override
+        -- row; a changed grant is a new row and the latest one wins.
+        'research_rights_grant',
+        -- R20-C of the research capability (0280): a diagnostic decision is an append-only
+        -- verdict on one analysis run; the latest row wins.
+        'research_diagnostic_decision',
+        -- R20-P of the research capability (0282): the extraction acceptance and appraisal
+        -- judgement outcomes of the two human-only phase gates are append-only facts.
+        'research_extraction_acceptance', 'research_appraisal_judgement',
+        -- R20-Q of the research capability (0283): a verification pass over a hash-pinned
+        -- evidence set is an append-only fact.
+        'research_verification_run',
+        -- R20-M of the research capability (0286): a field-provenance row is an append-only
+        -- fact; a corrected provenance is a new row.
+        'research_field_provenance',
+        -- R20-G of the research capability (0288): a study grouping and its members are
+        -- append-only facts.
+        'research_object', 'research_object_member',
+        -- R20-K of the research capability (0289): a surveillance check is an append-only fact.
+        'research_surveillance_check'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(
@@ -170,4 +205,212 @@ BEGIN
             );
         END IF;
     END LOOP;
+END $$;
+
+-- R1 of the research capability (0247): a research profile version is an immutable definition.
+-- The only in-place transition is the lifecycle columns (`status`, the activation stamps, the
+-- optimistic `version` and `updated_at`), so the runtime role keeps UPDATE on those columns only
+-- and no DELETE — an application bug cannot rewrite a definition a project pinned. Guarded by
+-- to_regclass because this file is re-applied after every migration, including partial
+-- migrations that stop before 0247.
+DO $$
+BEGIN
+    IF to_regclass('public.research_profile_version') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_profile_version FROM conveyor_runtime;
+        GRANT UPDATE (status, activated_by, activated_at, version, updated_at)
+            ON TABLE public.research_profile_version TO conveyor_runtime;
+    END IF;
+END $$;
+
+-- R2 of the research capability (0248): a protocol version is an immutable statement (the
+-- runtime keeps UPDATE on the lock lifecycle columns only); a corpus version's content is the
+-- seal (`status`, `member_hashes`, `content_hash`, the seal stamps), frozen by the
+-- `research_corpus_version_sealed_immutable` trigger once sealed; a corpus member cannot be
+-- deleted. Guarded by to_regclass for partial migrations.
+DO $$
+BEGIN
+    IF to_regclass('public.research_protocol_version') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_protocol_version FROM conveyor_runtime;
+        GRANT UPDATE (status, locked_by, locked_at, approval_id, version, updated_at)
+            ON TABLE public.research_protocol_version TO conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_corpus_version') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_corpus_version FROM conveyor_runtime;
+        GRANT UPDATE (status, member_hashes, content_hash, sealed_by, sealed_at, version, updated_at)
+            ON TABLE public.research_corpus_version TO conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_corpus_member') IS NOT NULL THEN
+        REVOKE DELETE ON TABLE public.research_corpus_member FROM conveyor_runtime;
+    END IF;
+END $$;
+
+-- R-hardening (0270): the identity parent rows cascade `ON DELETE CASCADE` to the immutable
+-- version rows (`research_profile_version`, `research_protocol_version`,
+-- `research_corpus_version`). The runtime role holds no DELETE on the three parent identities,
+-- so an application bug cannot erase pinned version history through a parent cascade; the 0270
+-- BEFORE DELETE triggers refuse the cascade at the database too. Guarded by to_regclass for
+-- partial migrations.
+DO $$
+BEGIN
+    IF to_regclass('public.research_profile') IS NOT NULL THEN
+        REVOKE DELETE ON TABLE public.research_profile FROM conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_protocol') IS NOT NULL THEN
+        REVOKE DELETE ON TABLE public.research_protocol FROM conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_corpus') IS NOT NULL THEN
+        REVOKE DELETE ON TABLE public.research_corpus FROM conveyor_runtime;
+    END IF;
+END $$;
+
+-- R3 of the research capability (0249): an observation and a claim have immutable content; the
+-- runtime keeps UPDATE on the lifecycle columns only (state, the acceptance/rejection/supersede
+-- stamps, the optimistic `version` and `updated_at`) and no DELETE — an application bug cannot
+-- rewrite an accepted row, and a correction is a superseding row. The `research_*_immutable`
+-- triggers refuse a content rewrite or an illegal transition at the database too. Guarded by
+-- to_regclass for partial migrations.
+DO $$
+BEGIN
+    IF to_regclass('public.research_observation') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_observation FROM conveyor_runtime;
+        GRANT UPDATE (state, accepted_by, accepted_at, approval_id, rejected_by, rejected_at,
+                      rejection_reason, superseded_by, superseded_at, supersede_approval_id,
+                      version, updated_at)
+            ON TABLE public.research_observation TO conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_claim') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_claim FROM conveyor_runtime;
+        GRANT UPDATE (state, accepted_by, accepted_at, approval_id, rejected_by, rejected_at,
+                      rejection_reason, superseded_by, superseded_at, supersede_approval_id,
+                      version, updated_at)
+            ON TABLE public.research_claim TO conveyor_runtime;
+    END IF;
+END $$;
+
+-- R4 of the research capability (0250): screening decisions, adjudications, scores, the
+-- completion result and the dedupe members/resolutions are append-only facts; the assignment,
+-- conflict and policy rows move only through their lifecycle columns (the migration's rewrite
+-- triggers refuse the rest), and neither they nor the dedupe clusters are deleted. The dedupe
+-- cluster keeps UPDATE: resolving a cluster locks its row with `SELECT ... FOR UPDATE` (which
+-- PostgreSQL's privilege check requires UPDATE) while the 0264 rewrite trigger refuses every
+-- actual write; DELETE stays revoked. Guarded by to_regclass for partial migrations.
+DO $$
+DECLARE
+    append_only_table text;
+BEGIN
+    FOREACH append_only_table IN ARRAY ARRAY[
+        'research_screening_decision', 'research_screening_adjudication',
+        'research_screening_score', 'research_screening_result',
+        'research_dedupe_member', 'research_dedupe_resolution'
+    ] LOOP
+        IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
+            EXECUTE format(
+                'REVOKE UPDATE, DELETE ON TABLE public.%I FROM conveyor_runtime',
+                append_only_table
+            );
+        END IF;
+    END LOOP;
+    IF to_regclass('public.research_screening_assignment') IS NOT NULL THEN
+        REVOKE DELETE ON TABLE public.research_screening_assignment FROM conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_screening_conflict') IS NOT NULL THEN
+        REVOKE DELETE ON TABLE public.research_screening_conflict FROM conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_screening_policy') IS NOT NULL THEN
+        REVOKE DELETE ON TABLE public.research_screening_policy FROM conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_dedupe_cluster') IS NOT NULL THEN
+        REVOKE DELETE ON TABLE public.research_dedupe_cluster FROM conveyor_runtime;
+    END IF;
+END $$;
+
+-- R5 of the research capability (0251): an analysis specification is a content-addressed
+-- immutable definition and an analysis run is an append-only execution record with its
+-- manifest; neither is edited, so the runtime role holds no UPDATE and no DELETE on either.
+-- Guarded by to_regclass for partial migrations.
+DO $$
+BEGIN
+    IF to_regclass('public.research_analysis_spec') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_analysis_spec FROM conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_analysis_run') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_analysis_run FROM conveyor_runtime;
+    END IF;
+END $$;
+
+-- R6 of the research capability (0252): a research output freezes its snapshot and template at
+-- insert; the runtime keeps UPDATE on the lifecycle columns only (the compile and publish
+-- stamps) and no DELETE, and the `research_output_guard` trigger refuses the rest. Guarded by
+-- to_regclass for partial migrations.
+DO $$
+BEGIN
+    IF to_regclass('public.research_output') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_output FROM conveyor_runtime;
+        GRANT UPDATE (status, documents, artifact_hash, manifest, manifest_hash,
+                      governed_asset_id, publication_approval_id, published_by, published_at,
+                      supersedes_id, withdrawn_by, withdrawn_at, withdraw_reason, updated_at)
+            ON TABLE public.research_output TO conveyor_runtime;
+    END IF;
+END $$;
+
+-- R9-B of the research capability (0256): an import batch, its records and an export bundle are
+-- append-only; the runtime role holds no UPDATE and no DELETE on any of the three. Guarded by
+-- to_regclass for partial migrations.
+DO $$
+BEGIN
+    IF to_regclass('public.research_import_batch') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_import_batch FROM conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_import_record') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_import_record FROM conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_export') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_export FROM conveyor_runtime;
+    END IF;
+END $$;
+
+-- R12 of the research capability (0257): an evidence snapshot and a dedupe run are append-only;
+-- the runtime role holds no UPDATE and no DELETE on either. Guarded by to_regclass for partial
+-- migrations.
+DO $$
+BEGIN
+    IF to_regclass('public.research_evidence_snapshot') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_evidence_snapshot FROM conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_dedupe_run') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_dedupe_run FROM conveyor_runtime;
+    END IF;
+END $$;
+
+-- R13-A of the research capability (0258): an installed capability pack is append-only; the
+-- runtime role holds no UPDATE and no DELETE on the row. Guarded by to_regclass for partial
+-- migrations.
+DO $$
+BEGIN
+    IF to_regclass('public.research_pack') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_pack FROM conveyor_runtime;
+    END IF;
+END $$;
+
+-- R13-B of the research capability (0259): an executed search-strategy run is append-only; the
+-- runtime role holds no UPDATE and no DELETE on the row. Guarded by to_regclass for partial
+-- migrations.
+DO $$
+BEGIN
+    IF to_regclass('public.research_search_run') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_search_run FROM conveyor_runtime;
+    END IF;
+END $$;
+
+-- R15-D of the research capability (0262): the brand-fact research citation link and the
+-- ordinary guideline registry are append-only; the runtime role holds no UPDATE and no DELETE
+-- on either row. Guarded by to_regclass for partial migrations.
+DO $$
+BEGIN
+    IF to_regclass('public.strategy_brand_fact_research') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.strategy_brand_fact_research FROM conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_guideline') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_guideline FROM conveyor_runtime;
+    END IF;
 END $$;

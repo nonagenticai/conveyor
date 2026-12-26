@@ -6,6 +6,7 @@ import portfolioOrganisation from "./routes/portfolio-organisation.js";
 import developmentSurfaces from "./routes/development-surfaces.js";
 import proceduresGovernance from "./routes/procedures-governance.js";
 import measureOperationsUtilities from "./routes/measure-operations-utilities.js";
+import research from "./routes/research.js";
 import v1 from "./routes/v1.js";
 
 export const routes = [
@@ -14,6 +15,7 @@ export const routes = [
   ...developmentSurfaces,
   ...proceduresGovernance,
   ...measureOperationsUtilities,
+  ...research,
   ...v1,
 ];
 

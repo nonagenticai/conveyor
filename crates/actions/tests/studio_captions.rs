@@ -74,6 +74,14 @@ struct Recorder {
     auth: Mutex<Option<String>>,
     tenant: Mutex<Option<String>>,
     body: Mutex<Vec<u8>>,
+    /// Every route the stub saw, in order (`POST /api/transcribe`, `POST /v1/jobs`, …).
+    paths: Mutex<Vec<String>>,
+    /// The JSON body of the last job submission.
+    job_input: Mutex<Value>,
+    /// The auth header on the job legs.
+    job_auth: Mutex<Option<String>>,
+    /// The `X-Tenant-Id` header on the job legs.
+    job_tenant: Mutex<Option<String>>,
 }
 
 impl Recorder {
@@ -83,9 +91,46 @@ impl Recorder {
             .unwrap_or_else(|poison| poison.into_inner())
             .clone()
     }
+
+    fn lock_job_auth(&self) -> Option<String> {
+        self.job_auth
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .clone()
+    }
+
+    fn lock_job_tenant(&self) -> Option<String> {
+        self.job_tenant
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .clone()
+    }
+
+    fn lock_job_input(&self) -> Value {
+        self.job_input
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .clone()
+    }
+
+    fn paths(&self) -> Vec<String> {
+        self.paths
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .clone()
+    }
 }
 
-/// The ASR host's `/api/transcribe` route (its word-timing contract) behind one local stub.
+/// Which surface the ASR stub mounts: the word-timing sync route alone (a BYO vendor / no job
+/// surface), the async job surface beside it, or the job surface answering its unconfigured
+/// refusal (`503 jobs_not_configured`).
+enum Surface {
+    SyncOnly,
+    Jobs,
+    JobsDisabled,
+}
+
+/// The ASR host's `/api/transcribe` route and optional `/v1/jobs` surface behind one local stub.
 struct Asr {
     base: String,
     recorder: Arc<Recorder>,
@@ -94,10 +139,28 @@ struct Asr {
 
 impl Asr {
     async fn start() -> Asr {
+        Self::start_with(Surface::SyncOnly).await
+    }
+
+    async fn start_with_jobs() -> Asr {
+        Self::start_with(Surface::Jobs).await
+    }
+
+    async fn start_jobs_disabled() -> Asr {
+        Self::start_with(Surface::JobsDisabled).await
+    }
+
+    async fn start_with(surface: Surface) -> Asr {
         let recorder = Arc::new(Recorder::default());
-        let app = axum::Router::new()
-            .route("/api/transcribe", axum::routing::post(transcribe))
-            .with_state(recorder.clone());
+        let app = axum::Router::new().route("/api/transcribe", axum::routing::post(transcribe));
+        let app = match surface {
+            Surface::SyncOnly => app,
+            Surface::Jobs => app
+                .route("/v1/jobs", axum::routing::post(job_create))
+                .route("/v1/jobs/{id}", axum::routing::get(job_get)),
+            Surface::JobsDisabled => app.route("/v1/jobs", axum::routing::post(job_disabled)),
+        }
+        .with_state(recorder.clone());
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("bind the ASR stub");
@@ -123,26 +186,10 @@ impl Drop for Asr {
     }
 }
 
-/// `POST /api/transcribe` — the estate host's `TranscriptionResponse`, segments and words.
-async fn transcribe(
-    State(recorder): State<Arc<Recorder>>,
-    headers: HeaderMap,
-    bytes: Bytes,
-) -> axum::Json<Value> {
-    recorder.hits.fetch_add(1, Ordering::SeqCst);
-    *recorder
-        .auth
-        .lock()
-        .unwrap_or_else(|poison| poison.into_inner()) = bearer(&headers);
-    *recorder
-        .tenant
-        .lock()
-        .unwrap_or_else(|poison| poison.into_inner()) = tenant_header(&headers);
-    *recorder
-        .body
-        .lock()
-        .unwrap_or_else(|poison| poison.into_inner()) = bytes.to_vec();
-    axum::Json(json!({
+/// The estate host's `TranscriptionResponse`, segments and words, as the sync route answers and
+/// as an async transcription job stores it.
+fn rich_transcript() -> Value {
+    json!({
         "backend": "whisper-rs",
         "model": "large-v3",
         "language": "en",
@@ -158,7 +205,116 @@ async fn transcribe(
                 {"start": 0.4, "end": 1.5, "word": " world.", "probability": 0.9},
             ],
         }],
+    })
+}
+
+/// `POST /api/transcribe` — the estate host's `TranscriptionResponse`, segments and words.
+async fn transcribe(
+    State(recorder): State<Arc<Recorder>>,
+    headers: HeaderMap,
+    bytes: Bytes,
+) -> axum::Json<Value> {
+    recorder
+        .paths
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+        .push("POST /api/transcribe".to_owned());
+    recorder.hits.fetch_add(1, Ordering::SeqCst);
+    *recorder
+        .auth
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner()) = bearer(&headers);
+    *recorder
+        .tenant
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner()) = tenant_header(&headers);
+    *recorder
+        .body
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner()) = bytes.to_vec();
+    axum::Json(rich_transcript())
+}
+
+/// `POST /v1/jobs` — the host queues a transcription job and answers `202 {id, kind, status}`.
+async fn job_create(
+    State(recorder): State<Arc<Recorder>>,
+    headers: HeaderMap,
+    axum::Json(body): axum::Json<Value>,
+) -> impl axum::response::IntoResponse {
+    recorder
+        .paths
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+        .push("POST /v1/jobs".to_owned());
+    *recorder
+        .job_input
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner()) = body;
+    *recorder
+        .job_auth
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner()) = bearer(&headers);
+    *recorder
+        .job_tenant
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner()) = tenant_header(&headers);
+    (
+        axum::http::StatusCode::ACCEPTED,
+        axum::Json(json!({
+            "id": "job-caption-1",
+            "kind": "transcription",
+            "status": "queued",
+        })),
+    )
+}
+
+/// `GET /v1/jobs/{id}` — a terminal row whose stored answer is the rich `TranscriptionResponse`.
+async fn job_get(
+    State(recorder): State<Arc<Recorder>>,
+    axum::extract::Path(id): axum::extract::Path<String>,
+) -> axum::Json<Value> {
+    recorder
+        .paths
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+        .push(format!("GET /v1/jobs/{id}"));
+    let stored = json!({
+        "status": 200,
+        "content_type": "application/json",
+        "body_base64": base64(rich_transcript().to_string().as_bytes()),
+    });
+    axum::Json(json!({
+        "id": id,
+        "kind": "transcription",
+        "status": "succeeded",
+        "result": stored,
     }))
+}
+
+/// `POST /v1/jobs` on a host with the job surface disabled (`JOBS_DATABASE_URL` unset).
+async fn job_disabled(
+    State(recorder): State<Arc<Recorder>>,
+    headers: HeaderMap,
+) -> impl axum::response::IntoResponse {
+    recorder
+        .paths
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+        .push("POST /v1/jobs".to_owned());
+    *recorder
+        .job_auth
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner()) = bearer(&headers);
+    *recorder
+        .job_tenant
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner()) = tenant_header(&headers);
+    (
+        axum::http::StatusCode::SERVICE_UNAVAILABLE,
+        axum::Json(json!({
+            "error": {"code": "jobs_not_configured", "message": "async jobs are disabled"},
+        })),
+    )
 }
 
 struct Fixture {
@@ -171,6 +327,10 @@ struct Fixture {
 }
 
 async fn fixture() -> Fixture {
+    fixture_with(Asr::start().await).await
+}
+
+async fn fixture_with(asr: Asr) -> Fixture {
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let bob = support::seed(&pg, "dev-b", "bob", "Bob").await;
@@ -205,7 +365,7 @@ async fn fixture() -> Fixture {
         bob,
         board_id,
         list_id,
-        asr: Asr::start().await,
+        asr,
     }
 }
 
@@ -356,6 +516,7 @@ fn cue(id: &str, start: u64, end: u64) -> Value {
 /// transcription dials the tenant's registered
 /// `asr` destination with the sealed `asr.token`, stores the cues as a caption document, and
 /// leaves the credential in no response, event or recorded response.
+// @verify=CAPTION-ASYNC.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn transcription_uses_the_tenants_asr_destination_and_stores_the_cues() {
     // The tenant row is the only destination: the environment fallback must not win.
@@ -397,6 +558,11 @@ async fn transcription_uses_the_tenants_asr_destination_and_stores_the_cues() {
         .expect("studio.caption_transcribe succeeds");
     assert_eq!(transcribed.status, 201, "{:?}", transcribed.body);
     assert_eq!(fx.asr.hits(), 1, "exactly one transcription");
+    assert_eq!(
+        fx.asr.recorder.paths(),
+        vec!["POST /api/transcribe".to_owned()],
+        "a destination with no /v1/jobs route (404) falls back to the word-timing sync route"
+    );
 
     // The tenant's sealed credential, in both headers the licence gate reads.
     assert_eq!(
@@ -514,6 +680,254 @@ async fn transcription_uses_the_tenants_asr_destination_and_stores_the_cues() {
         !recorded.contains(ASR_TOKEN),
         "a credential reached an event or a recorded response"
     );
+}
+
+/// The async job dialect: a host that mounts `POST/GET /v1/jobs` is driven through the job
+/// surface — kind `transcription`, the upload as `audio_base64`, the word-timing flags — and the
+/// stored rich `/api/transcribe` `TranscriptionResponse` (segments + words) becomes the same
+/// cues the sync path mints. The synchronous `/api/transcribe` route is never called.
+// @verify=CAPTION-ASYNC.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn caption_transcription_runs_as_an_async_job_when_the_host_offers_one() {
+    support::unset_env("CONVEYOR_EXTERNAL_ASR_URL");
+    let fx = fixture_with(Asr::start_with_jobs().await).await;
+    fx.register_asr().await;
+    fx.seal_asr_token().await;
+
+    let source = fx
+        .invoke(
+            &fx.alice,
+            "documents.create",
+            json!({
+                "title": "Narration take two",
+                "content_type": "audio/wav",
+                "content_base64": base64(&wav()),
+            }),
+        )
+        .await
+        .expect("documents.create succeeds");
+    assert_eq!(source.status, 201, "{:?}", source.body);
+    let media_id = source.body["output"]["id"]
+        .as_str()
+        .expect("the media document id")
+        .parse::<Uuid>()
+        .expect("a uuid");
+
+    let transcribed = fx
+        .invoke(
+            &fx.alice,
+            "studio.caption_transcribe",
+            json!({
+                "media_document_id": media_id,
+                "language": "en",
+                "word_timing": true,
+            }),
+        )
+        .await
+        .expect("studio.caption_transcribe succeeds");
+    assert_eq!(transcribed.status, 201, "{:?}", transcribed.body);
+    assert_eq!(
+        fx.asr.hits(),
+        0,
+        "the sync /api/transcribe route is never called when the job surface answers"
+    );
+    assert_eq!(
+        fx.asr.recorder.paths(),
+        vec![
+            "POST /v1/jobs".to_owned(),
+            "GET /v1/jobs/job-caption-1".to_owned(),
+        ],
+        "the job surface drives submit and poll"
+    );
+
+    // The job submission: kind transcription, the audio bytes as base64 and the closed input.
+    let sent = fx.asr.recorder.lock_job_input();
+    assert_eq!(sent["kind"], "transcription", "{sent}");
+    assert_eq!(sent["input"]["filename"], "upload.wav", "{sent}");
+    assert_eq!(sent["input"]["language"], "en", "{sent}");
+    assert_eq!(sent["input"]["word_timestamps"], true, "{sent}");
+    assert_eq!(sent["input"]["return_srt"], false, "{sent}");
+    use base64::Engine as _;
+    let encoded = sent["input"]["audio_base64"]
+        .as_str()
+        .expect("audio_base64 is sent");
+    let decoded = base64::engine::general_purpose::STANDARD
+        .decode(encoded)
+        .expect("audio_base64 decodes");
+    assert!(
+        decoded.windows(4).any(|window| window == b"RIFF"),
+        "the job input carries the uploaded WAV bytes"
+    );
+
+    // Both headers the licence gate reads travel on the job legs.
+    assert_eq!(
+        fx.asr.recorder.lock_job_auth(),
+        Some(format!("Bearer {ASR_TOKEN}")),
+        "the job carries the tenant's sealed asr.token"
+    );
+    assert_eq!(
+        fx.asr.recorder.lock_job_tenant(),
+        Some(format!("Bearer {ASR_TOKEN}")),
+        "the licence gate reads X-Tenant-Id first"
+    );
+
+    // The stored rich response's segments and words become the same cues as the sync path's.
+    let cues = transcribed.body["output"]["cues"]
+        .as_array()
+        .expect("the cue array");
+    assert_eq!(cues.len(), 1, "{:?}", transcribed.body);
+    assert_eq!(cues[0]["start_ticks"], json!(0));
+    assert_eq!(cues[0]["end_ticks"], json!(135_000));
+    assert_eq!(cues[0]["text"], json!("Hello world."));
+    assert_eq!(cues[0]["words"][0]["text"], json!("Hello"));
+    assert_eq!(cues[0]["words"][0]["start_ticks"], json!(0));
+    assert_eq!(cues[0]["words"][0]["end_ticks"], json!(36_000));
+    assert_eq!(cues[0]["words"][1]["text"], json!("world."));
+    assert_eq!(cues[0]["words"][1]["end_ticks"], json!(135_000));
+
+    // The cues are stored as one caption document, exactly as the sync path stores them.
+    let document_id = transcribed.body["output"]["document_id"]
+        .as_str()
+        .expect("the caption document id")
+        .parse::<Uuid>()
+        .expect("a uuid");
+    let mut tx = begin_scoped(&fx.pg.owner, fx.alice.tenant)
+        .await
+        .expect("scope the caption row");
+    let (category, body_text, hash): (String, String, String) = sqlx::query_as(
+        "SELECT category, body, content_hash FROM document WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fx.alice.tenant_id)
+    .bind(document_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("read the caption document");
+    tx.commit().await.expect("commit the caption row read");
+    assert_eq!(category, "caption");
+    let body: Value = serde_json::from_str(&body_text).expect("the stored body parses");
+    assert_eq!(body["schema"], json!("studio.caption-transcript/1"));
+    assert_eq!(body["word_timing"], json!(true));
+    assert_eq!(body["cues"], transcribed.body["output"]["cues"]);
+    assert_eq!(body_text, conveyor_domain::compare::canonical_json(&body));
+    assert_eq!(hash, conveyor_domain::compare::content_hash(&body));
+
+    // No credential in the response, an event or a recorded response.
+    assert!(
+        !transcribed.body.to_string().contains(ASR_TOKEN),
+        "a credential reached the response"
+    );
+    let recorded = recorded_text(&fx.pg, fx.alice.tenant).await;
+    assert!(
+        !recorded.contains(ASR_TOKEN),
+        "a credential reached an event or a recorded response"
+    );
+}
+
+/// A host whose job surface answers `503 jobs_not_configured` (the ASR host's refusal when
+/// `JOBS_DATABASE_URL` is unset) falls back to the word-timing sync route `/api/transcribe` with
+/// `word_timestamps` — the existing provider contract keeps working.
+// @verify=CAPTION-ASYNC.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn caption_transcription_falls_back_to_the_sync_route_when_jobs_are_disabled() {
+    support::unset_env("CONVEYOR_EXTERNAL_ASR_URL");
+    let fx = fixture_with(Asr::start_jobs_disabled().await).await;
+    fx.register_asr().await;
+    fx.seal_asr_token().await;
+
+    let source = fx
+        .invoke(
+            &fx.alice,
+            "documents.create",
+            json!({
+                "title": "Narration take three",
+                "content_type": "audio/wav",
+                "content_base64": base64(&wav()),
+            }),
+        )
+        .await
+        .expect("documents.create succeeds");
+    assert_eq!(source.status, 201, "{:?}", source.body);
+    let media_id = source.body["output"]["id"]
+        .as_str()
+        .expect("the media document id")
+        .parse::<Uuid>()
+        .expect("a uuid");
+
+    let transcribed = fx
+        .invoke(
+            &fx.alice,
+            "studio.caption_transcribe",
+            json!({
+                "media_document_id": media_id,
+                "language": "en",
+                "word_timing": true,
+            }),
+        )
+        .await
+        .expect("studio.caption_transcribe succeeds");
+    assert_eq!(transcribed.status, 201, "{:?}", transcribed.body);
+    assert_eq!(
+        fx.asr.hits(),
+        1,
+        "the sync word-timing route serves the transcription"
+    );
+    assert_eq!(
+        fx.asr.recorder.paths(),
+        vec![
+            "POST /v1/jobs".to_owned(),
+            "POST /api/transcribe".to_owned(),
+        ],
+        "a 503 jobs_not_configured answer falls back to the sync route"
+    );
+    assert_eq!(
+        fx.asr.recorder.lock_auth(),
+        Some(format!("Bearer {ASR_TOKEN}")),
+        "the sync fallback carries the tenant's sealed asr.token"
+    );
+    assert_eq!(
+        fx.asr
+            .recorder
+            .tenant
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .clone(),
+        Some(format!("Bearer {ASR_TOKEN}")),
+        "the licence gate reads X-Tenant-Id first"
+    );
+    let sent = fx
+        .asr
+        .recorder
+        .body
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+        .clone();
+    for expected in [
+        b"name=\"file\"".as_slice(),
+        b"RIFF".as_slice(),
+        b"name=\"language\"".as_slice(),
+        b"name=\"word_timestamps\"".as_slice(),
+        b"true".as_slice(),
+    ] {
+        assert!(
+            sent.windows(expected.len())
+                .any(|window| window == expected),
+            "the multipart body lacks {:?}: {}",
+            String::from_utf8_lossy(expected),
+            String::from_utf8_lossy(&sent)
+        );
+    }
+
+    let cues = transcribed.body["output"]["cues"]
+        .as_array()
+        .expect("the cue array");
+    assert_eq!(cues.len(), 1, "{:?}", transcribed.body);
+    assert_eq!(cues[0]["start_ticks"], json!(0));
+    assert_eq!(cues[0]["end_ticks"], json!(135_000));
+    assert_eq!(cues[0]["text"], json!("Hello world."));
+    assert_eq!(cues[0]["words"][0]["text"], json!("Hello"));
+    assert_eq!(cues[0]["words"][0]["end_ticks"], json!(36_000));
+    assert_eq!(cues[0]["words"][1]["text"], json!("world."));
+    assert_eq!(cues[0]["words"][1]["end_ticks"], json!(135_000));
 }
 
 /// An unknown media document is the typed 404 before anything leaves the process.

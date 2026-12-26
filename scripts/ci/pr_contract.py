@@ -45,6 +45,7 @@ never forks the story, scenario or INVEST definitions.
 
 CLI (offline; the workflow fetches the bodies and passes the checked-out tree):
     pr_contract.py --pr-body PATH --issue-body PATH --issue-created YYYY-MM-DD [--issue-number N]
+                   [--issue-labels PATH] [--sequencing-table PATH]
                    [--tree PATH] [--changed-files PATH] [--head-sha SHA] [--repo OWNER/NAME]
                    [--runs PATH]
 Exit 0 pass or not applicable, 1 contract gaps (each named), 2 unreadable input.
@@ -69,6 +70,7 @@ from typing import Any, Callable, Iterable
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import issue_contract as contract
+import sequencing as sequencing_rules
 
 # Owner direction 2026-12-02 (#1233): the PR carries the issue's four artefacts. Forward-only —
 # an issue created before this date is checked by nothing retroactively.
@@ -79,6 +81,32 @@ CONTRACT_SINCE = dt.date(2026, 12, 2)
 # tranche alike. `--tranche-table` overrides it for fixtures.
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_TRANCHE_SOURCE = "docs/design/data/msp.json"
+DEFAULT_SEQUENCING_SOURCE = sequencing_rules.DEFAULT_SOURCE
+
+# The sequencing half of the PR contract (2026-12-25 remediation R2, Phase C): a PR whose
+# linked issue's work package is outside the authorised active tranche's accepted scope baseline
+# is refused. Forward-only from the day after the rule's merge, so no lane already in flight is
+# reddened retroactively (the same convention as DOR_GATE_SINCE).
+SEQUENCING_SINCE = dt.date(2026, 12, 27)
+
+
+def load_issue_labels(path: Path) -> list[str]:
+    """Read the linked issue's labels from a JSON array or a one-per-line file.
+
+    Accepts GitHub's `[{"name": ...}]`, a JSON array of strings, or plain lines. Raises
+    `ValueError` on an unreadable or malformed file.
+    """
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except OSError as error:
+        raise ValueError(error.strerror or str(error)) from error
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError:
+        parsed = raw.splitlines()
+    if not isinstance(parsed, list):
+        raise ValueError("labels file must be a JSON array or one label per line")
+    return contract.normalize_labels(parsed)
 
 
 def load_tranche_table(path: Path) -> tuple[dict | None, str | None]:
@@ -864,6 +892,17 @@ def main(argv: list[str] | None = None) -> int:
         help="rendered programme snapshot for the Programme Tranche check "
         f"(default {DEFAULT_TRANCHE_SOURCE})",
     )
+    parser.add_argument(
+        "--issue-labels",
+        metavar="PATH",
+        help="the linked issue's labels (JSON array or one per line) for the sequencing check",
+    )
+    parser.add_argument(
+        "--sequencing-table",
+        metavar="PATH",
+        help="sequencing record (snapshot dir or combined JSON) for the active-tranche check "
+        f"(default {DEFAULT_SEQUENCING_SOURCE})",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -930,6 +969,33 @@ def main(argv: list[str] | None = None) -> int:
             f"({since.isoformat()}); skipped"
         )
         return 0
+    issue_labels: list[str] = []
+    if args.issue_labels:
+        try:
+            issue_labels = load_issue_labels(Path(args.issue_labels))
+        except ValueError as error:
+            print(f"pr-contract: --issue-labels: {error}", file=sys.stderr)
+            return 2
+    sequencing_gaps: list[str] = []
+    if created >= SEQUENCING_SINCE:
+        sequencing_source = args.sequencing_table or DEFAULT_SEQUENCING_SOURCE
+        sequencing_path = Path(sequencing_source)
+        if not sequencing_path.is_absolute() and not args.sequencing_table:
+            sequencing_path = ROOT / DEFAULT_SEQUENCING_SOURCE
+        sequencing_table, sequencing_error = sequencing_rules.load_sequencing_table(
+            sequencing_path
+        )
+        sequencing_gaps = [
+            f"`unit_unsequenced`: {gap}"
+            for gap in contract.sequencing_gaps(
+                issue_body,
+                issue_labels,
+                sequencing_table,
+                issue_number=number,
+                sequencing_source=None if sequencing_table is not None else sequencing_source,
+                sequencing_error=sequencing_error if sequencing_table is None else None,
+            )
+        ]
     # The Definition of Ready is read at the PR, not only at the claim (#2472): a unit edited into
     # shape for the PR is ready; one claimed while unready cannot land. Forward-only on its own
     # date, so a lane in flight when the rule lands is never reddened by it.
@@ -959,7 +1025,7 @@ def main(argv: list[str] | None = None) -> int:
                 tranche_error=tranche_error,
             )
         ]
-    gaps = dor_gaps + contract_gaps(
+    gaps = dor_gaps + sequencing_gaps + contract_gaps(
         pr_body,
         issue_body,
         tree=Path(args.tree),

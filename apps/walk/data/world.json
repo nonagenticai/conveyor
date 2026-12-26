@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-25",
-    "git_sha": "6d50b11f178fc2e4461115a6b54c540d6724f2cb",
+    "git_sha": "e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -41,6 +41,10 @@
     {
       "id": "utilities",
       "label": "Utilities"
+    },
+    {
+      "id": "research",
+      "label": "Research"
     }
   ],
   "walls": [
@@ -505,6 +509,55 @@
       "room": "portfolio",
       "view": "RepositoriesScreen",
       "owner": "T18"
+    },
+    {
+      "route": "/research/analysis",
+      "walk": "/research/analysis",
+      "room": "research",
+      "view": "ResearchAnalysisScreen",
+      "owner": "R10"
+    },
+    {
+      "route": "/research/business",
+      "walk": "/research/business",
+      "room": "research",
+      "view": "BusinessResearchScreen",
+      "owner": "R16"
+    },
+    {
+      "route": "/research/corpus",
+      "walk": "/research/corpus",
+      "room": "research",
+      "view": "ResearchCorpusScreen",
+      "owner": "R10"
+    },
+    {
+      "route": "/research/evidence",
+      "walk": "/research/evidence",
+      "room": "research",
+      "view": "ResearchEvidenceScreen",
+      "owner": "R10"
+    },
+    {
+      "route": "/research/outputs",
+      "walk": "/research/outputs",
+      "room": "research",
+      "view": "ResearchOutputsScreen",
+      "owner": "R10"
+    },
+    {
+      "route": "/research/protocols",
+      "walk": "/research/protocols",
+      "room": "research",
+      "view": "ResearchProtocolsScreen",
+      "owner": "R10"
+    },
+    {
+      "route": "/research/screening",
+      "walk": "/research/screening",
+      "room": "research",
+      "view": "ResearchScreeningScreen",
+      "owner": "R10"
     },
     {
       "route": "/review",

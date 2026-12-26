@@ -130,7 +130,11 @@ pub(crate) fn setup(
 
     // The player: the rigged glTF character on its own root so it moves between floors; the
     // walk clip and its player are attached once the asset has loaded (`character` module).
-    let avatar_start = Vec3::new(-3.0, floor_base(active.level), 4.2);
+    let avatar_start = Vec3::new(
+        crate::model::layout::SPAWN_POINT.0,
+        floor_base(active.level),
+        crate::model::layout::SPAWN_POINT.1,
+    );
     commands.spawn((
         Avatar,
         Transform::from_translation(avatar_start)
@@ -240,6 +244,57 @@ pub fn spawn_floor(
     root
 }
 
+/// Rebuilds a stale active floor in place and invalidates cached roots on every floor whose
+/// reconciled tenant station set changed (#3684 BGG.28).
+///
+/// `FloorStale` names each floor whose dynamic station set moved — by room id or by any
+/// rendered field. On every listed floor the cached `FloorRoot` (active, preview or otherwise)
+/// is despawned, so entering that floor never reuses an old root or its collision boxes; when
+/// the active floor is listed a fresh root is furnished from the same building, so a new
+/// station is drawn once and a vanished record's station is gone while the authored rooms are
+/// redrawn unchanged. A preview root on a non-active stale floor is re-spawned by
+/// `apply_floor_change`'s preview logic from the updated building. A floor change requested
+/// for this frame wins: the listed floors stay queued for the next frame so the floor is
+/// never doubled.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn rebuild_stale_floor(
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+    art: Res<Art>,
+    building: Res<BuildingData>,
+    active: Res<ActiveFloor>,
+    pending: Res<PendingFloor>,
+    arrival: Res<super::PhysicalArrival>,
+    mut stale: ResMut<super::FloorStale>,
+    mut colliders: ResMut<CollisionMap>,
+    mut look: ResMut<LookStats>,
+    roots: Query<(Entity, &FloorRoot)>,
+) {
+    if stale.0.is_empty() || pending.0.is_some() || arrival.target.is_some() {
+        return;
+    }
+    let levels: Vec<u32> = std::mem::take(&mut stale.0);
+    let active_stale = levels.contains(&active.level);
+    for (root, floor) in &roots {
+        if levels.contains(&floor.level) {
+            commands.entity(root).despawn();
+        }
+    }
+    if active_stale {
+        spawn_floor(
+            &mut commands,
+            &mut meshes,
+            &mut materials,
+            &art,
+            &building.0,
+            active.level,
+            colliders.as_mut(),
+        );
+        look.colliders = colliders.len();
+    }
+}
+
 /// Applies a requested floor change: free the old floor, move the avatar and camera, draw the
 /// new one and rebuild the collision map.
 // A Bevy system's parameters are its dependencies; a 10-parameter system is normal here and
@@ -322,8 +377,8 @@ pub(super) fn apply_floor_change(
                         .iter()
                         .any(|solid| solid.expand(0.33).contains(position.x, position.z));
                 if unsafe_landing {
-                    avatar.translation.x = -3.0;
-                    avatar.translation.z = 4.2;
+                    avatar.translation.x = crate::model::layout::SPAWN_POINT.0;
+                    avatar.translation.z = crate::model::layout::SPAWN_POINT.1;
                 }
             }
         }

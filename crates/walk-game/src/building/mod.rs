@@ -101,7 +101,8 @@ pub struct Fixtures {
     pub cord: bool,
 }
 
-/// One floor's content plan: its identity, its stations in layout order and its fixtures.
+/// One floor's content plan: its identity, its stations in layout order, its fixtures and any
+/// dynamic tenant stations beyond the free-slot capacity (reported, never drawn).
 #[derive(Clone, Debug, PartialEq)]
 pub struct FloorPlan {
     pub level: u32,
@@ -110,6 +111,7 @@ pub struct FloorPlan {
     pub name: String,
     pub stations: Vec<Station>,
     pub fixtures: Fixtures,
+    pub overflow: Vec<String>,
 }
 
 /// One andon cord per floor below the top; the top floor has no Change Management side.
@@ -155,6 +157,7 @@ pub fn plan_floor(building: &Building, level: u32) -> Option<FloorPlan> {
             stairs: true,
             cord: has_andon(level),
         },
+        overflow: layout.overflow,
     })
 }
 
@@ -296,7 +299,7 @@ mod tests {
             [1, 2, 2, 0],  // 0 S2
             [0, 1, 2, 0],  // 1 S1
             [11, 1, 3, 0], // 2 T2
-            [5, 3, 2, 0],  // 3 T1
+            [5, 4, 2, 0],  // 3 T1 (plus the research office board)
             [7, 3, 0, 0],  // 4 O2
             [14, 3, 0, 0], // 5 O1 (13 + the customer home room)
             [0, 2, 0, 2],  // 6 B1
@@ -311,8 +314,8 @@ mod tests {
                 *total += count;
             }
         }
-        // 72 rooms: 38 desks, 17 boards, 9 councils, 8 racks.
-        assert_eq!(totals, [38, 17, 9, 8]);
+        // 73 rooms: 38 desks, 18 boards, 9 councils, 8 racks.
+        assert_eq!(totals, [38, 18, 9, 8]);
     }
 
     #[test]
@@ -339,5 +342,12 @@ mod tests {
             assert_eq!(StationKind::from_code(kind.code()), Some(kind));
         }
         assert_eq!(StationKind::from_code("cabinet"), None);
+    }
+
+    #[test]
+    fn the_dynamic_slot_footprint_matches_the_desk_and_chair_geometry() {
+        use crate::model::layout::{DYNAMIC_CHAIR_WIDTH, DYNAMIC_DESK_FOOTPRINT};
+        assert_eq!(DYNAMIC_DESK_FOOTPRINT, StationKind::Desk.footprint());
+        assert_eq!(DYNAMIC_CHAIR_WIDTH, CHAIR_WIDTH);
     }
 }

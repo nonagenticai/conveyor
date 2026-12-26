@@ -221,10 +221,42 @@ processes:
   - {key: requirement_development.DONE, file: types/requirement_development.yaml, list: done}
   - {key: requirement_development.QA, file: types/requirement_development.yaml, list: qa}
   - {key: requirement_development.READY, file: types/requirement_development.yaml, list: ready}
+  - {key: research_analysis_run.DOING, file: types/research_analysis_run.yaml, list: doing}
+  - {key: research_analysis_run.DONE, file: types/research_analysis_run.yaml, list: done}
+  - {key: research_analysis_run.QA, file: types/research_analysis_run.yaml, list: qa}
+  - {key: research_analysis_run.READY, file: types/research_analysis_run.yaml, list: ready}
+  - {key: research_appraisal.DOING, file: types/research_appraisal.yaml, list: doing}
+  - {key: research_appraisal.DONE, file: types/research_appraisal.yaml, list: done}
+  - {key: research_appraisal.QA, file: types/research_appraisal.yaml, list: qa}
+  - {key: research_appraisal.READY, file: types/research_appraisal.yaml, list: ready}
+  - {key: research_corpus_curation.DOING, file: types/research_corpus_curation.yaml, list: doing}
+  - {key: research_corpus_curation.DONE, file: types/research_corpus_curation.yaml, list: done}
+  - {key: research_corpus_curation.QA, file: types/research_corpus_curation.yaml, list: qa}
+  - {key: research_corpus_curation.READY, file: types/research_corpus_curation.yaml, list: ready}
+  - {key: research_extraction.DOING, file: types/research_extraction.yaml, list: doing}
+  - {key: research_extraction.DONE, file: types/research_extraction.yaml, list: done}
+  - {key: research_extraction.QA, file: types/research_extraction.yaml, list: qa}
+  - {key: research_extraction.READY, file: types/research_extraction.yaml, list: ready}
+  - {key: research_protocol.DOING, file: types/research_protocol.yaml, list: doing}
+  - {key: research_protocol.DONE, file: types/research_protocol.yaml, list: done}
+  - {key: research_protocol.QA, file: types/research_protocol.yaml, list: qa}
+  - {key: research_protocol.READY, file: types/research_protocol.yaml, list: ready}
+  - {key: research_publication.DOING, file: types/research_publication.yaml, list: doing}
+  - {key: research_publication.DONE, file: types/research_publication.yaml, list: done}
+  - {key: research_publication.QA, file: types/research_publication.yaml, list: qa}
+  - {key: research_publication.READY, file: types/research_publication.yaml, list: ready}
+  - {key: research_screening.DOING, file: types/research_screening.yaml, list: doing}
+  - {key: research_screening.DONE, file: types/research_screening.yaml, list: done}
+  - {key: research_screening.QA, file: types/research_screening.yaml, list: qa}
+  - {key: research_screening.READY, file: types/research_screening.yaml, list: ready}
   - {key: research_spike.DOING, file: types/research_spike.yaml, list: doing}
   - {key: research_spike.DONE, file: types/research_spike.yaml, list: done}
   - {key: research_spike.QA, file: types/research_spike.yaml, list: qa}
   - {key: research_spike.READY, file: types/research_spike.yaml, list: ready}
+  - {key: research_synthesis.DOING, file: types/research_synthesis.yaml, list: doing}
+  - {key: research_synthesis.DONE, file: types/research_synthesis.yaml, list: done}
+  - {key: research_synthesis.QA, file: types/research_synthesis.yaml, list: qa}
+  - {key: research_synthesis.READY, file: types/research_synthesis.yaml, list: ready}
   - {key: rewrite_cutover_readiness.DOING, file: types/rewrite_cutover_readiness.yaml, list: doing}
   - {key: rewrite_cutover_readiness.DONE, file: types/rewrite_cutover_readiness.yaml, list: done}
   - {key: rewrite_cutover_readiness.QA, file: types/rewrite_cutover_readiness.yaml, list: qa}

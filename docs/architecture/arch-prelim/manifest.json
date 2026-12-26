@@ -1,0 +1,50 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "ARCH-PRELIM",
+  "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+  "order": 61,
+  "sources": [
+    "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10",
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.5",
+    "docs/architecture/conveyor-technology/manifest.json",
+    "docs/SPEC_V2.md §8.1"
+  ],
+  "models": [
+    {
+      "path": "models/preliminary_psa.archimate.json"
+    },
+    {
+      "path": "models/e_hld.archimate.json"
+    },
+    {
+      "path": "models/technology_hld.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/benefits_diagram.json",
+    "artefacts/project_context_diagram.json",
+    "artefacts/environments_locations.json",
+    "artefacts/platform_decomposition.json",
+    "artefacts/processing.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The six approved ARCH-PRELIM diagram rows are ArchiMate views (solution concept, benefits, project context and the three technology views); no UML subject is bound.",
+      "sources": [
+        "docs/SPEC_V2.md §8.1 — the diagram types the standard binds"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The six approved ARCH-PRELIM diagram rows name no process_flow.",
+      "sources": [
+        "docs/SPEC_V2.md §8.1 — the diagram types the standard binds"
+      ]
+    }
+  }
+}

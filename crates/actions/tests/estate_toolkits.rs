@@ -302,9 +302,9 @@ async fn a_publish_is_idempotent_and_a_change_bumps_the_version() {
     // media-discovery draft. #1746 adds the SVG host's `unlimited_svg`; #1743 adds the
     // scholarly discovery draft; #2679 adds the draft github gateway toolkit; #2935 adds the
     // draft internal `media_production` toolkit; #3059 adds the draft internal `youtube` toolkit;
-    // #3200 adds the draft `jeveration` toolkit and #3355 the internal `erp` toolkit, published
-    // by #3461 (17 embedded manifests in all).
-    assert_eq!(rows.len(), 17, "one row per embedded manifest: {first}");
+    // #3200 adds the draft `jeveration` toolkit, #3355 the internal `erp` toolkit (published by
+    // #3461) and #3423 the draft internal `research` toolkit (18 embedded manifests in all).
+    assert_eq!(rows.len(), 18, "one row per embedded manifest: {first}");
     for (key, outcome, version) in &rows {
         assert_eq!(outcome, "created", "{key} on the first publish");
         assert_eq!(*version, 1, "{key} starts at version 1");

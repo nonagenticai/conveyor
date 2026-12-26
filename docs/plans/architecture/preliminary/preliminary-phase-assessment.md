@@ -146,3 +146,14 @@ migration `0287_skill_assessment_links.sql` links the skills assessment to `job_
 names `architect` the runtime owner; and the `principles-author`, `architecture-board-operation`,
 `architecture-maturity`, `strategy-architect` and line-management role playbooks are installed
 in `.claude/skills` (harness-only, no live adoption claimed).
+
+## A2 truth-pass verification (2026-12-26)
+
+Verified at `origin/main@2546fb7273`: PF-1 v5 is 33 entries AP-01…AP-33
+(`docs/architecture/principles/catalogue.v5.json` entries), the tailored profile
+`conveyor-software-delivery` v3 carries phase set Preliminary…H and contract kinds a/f/g/h, the
+artefact standard carries 64 seeded `artifact_type` rows, the Architecture Board row is live with
+the Design Board charter prepared and live-pending, and the maturity/skills baseline is the
+2026-11-19 reading (9 dimensions, 7 categories; duplicate maturity group ART.16 measured
+present). The stale AP-01…AP-20 namespace in the dated 2026-12-19 package is recorded as A2-F-11
+in `docs/plans/architecture/a2-findings-register.md`.

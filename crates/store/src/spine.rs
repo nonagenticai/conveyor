@@ -1982,6 +1982,29 @@ pub async fn review_tranche_tx(
             .await?;
         match row {
             None => return Err(PlanStoreError::Illegal(PlanError::NextTrancheMissing)),
+            // Out-of-order recovery (#3398 D1): the successor was already reviewed and closed
+            // through its own governed `continue` review (tranche 16 was closed on 2026-12-21
+            // before tranche 15 was reviewed). This review still closes the reviewed tranche,
+            // but the successor's authorisation already happened, so no second authorisation
+            // write is owed here.
+            Some(row) if row.state == "closed" => {
+                let successor_reviewed: bool = sqlx::query_scalar(
+                    "SELECT EXISTS (
+                        SELECT 1 FROM programme_tranche_review
+                         WHERE tenant_id = $1 AND tranche_id = $2 AND decision = 'continue'
+                    )",
+                )
+                .bind(tenant.as_uuid())
+                .bind(row.id)
+                .fetch_one(&mut *conn)
+                .await?;
+                if !successor_reviewed {
+                    return Err(PlanStoreError::Illegal(PlanError::NextTrancheNotPlanned {
+                        state: row.state,
+                    }));
+                }
+                None
+            }
             Some(row) if row.state != "planned" => {
                 return Err(PlanStoreError::Illegal(PlanError::NextTrancheNotPlanned {
                     state: row.state,

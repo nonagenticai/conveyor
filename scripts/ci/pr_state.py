@@ -32,6 +32,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
 import os
 import re
@@ -84,6 +85,10 @@ def waits_out(report: dict) -> bool:
     if (report.get("code_scanning") or {}).get("state") == "failed":
         return False
     if (report.get("classic_protection") or {}).get("read_failed"):
+        return False
+    if (report.get("reviews") or {}).get("code_owner_required") and not (
+        report.get("reviews") or {}
+    ).get("satisfied"):
         return False
     return all(r["state"] in ("PASS", "PENDING", "ABSENT") for r in report["required_contexts"])
 
@@ -201,8 +206,8 @@ def dedupe(items: list[str]) -> list[str]:
     return out
 
 
-def classic_protection_contexts(repo: str, branch: str) -> tuple[list[str], str | None]:
-    """Classic branch protection's required contexts for `branch`.
+def classic_protection(repo: str, branch: str) -> tuple[list[str], bool, str | None]:
+    """Classic branch protection's required contexts and code-owner review flag for `branch`.
 
     The live `main` protection is classic (ruleset `main` carries only the merge queue), so the
     ruleset alone reports zero required contexts. A branch without classic protection (404) is
@@ -211,10 +216,12 @@ def classic_protection_contexts(repo: str, branch: str) -> tuple[list[str], str 
     try:
         data = gh_json(["api", f"repos/{repo}/branches/{branch}/protection"])
     except GhError as exc:
-        return [], str(exc)
+        return [], False, str(exc)
+    reviews = data.get("required_pull_request_reviews") if isinstance(data, dict) else None
+    code_owner = bool(isinstance(reviews, dict) and reviews.get("require_code_owner_reviews"))
     req = data.get("required_status_checks") if isinstance(data, dict) else None
     if not isinstance(req, dict):
-        return [], None
+        return [], code_owner, None
     contexts: list[str] = []
     for c in req.get("contexts") or []:
         if isinstance(c, str):
@@ -223,7 +230,50 @@ def classic_protection_contexts(repo: str, branch: str) -> tuple[list[str], str 
     for c in req.get("checks") or []:
         if isinstance(c, dict) and c.get("context"):
             contexts.append(c["context"])
-    return dedupe(contexts), None
+    return dedupe(contexts), code_owner, None
+
+
+def load_codeowners(root: str = ".") -> list[tuple[str, list[str]]]:
+    """The repository's `.github/CODEOWNERS` rules as (pattern, owners); empty when absent."""
+    try:
+        with open(os.path.join(root, ".github", "CODEOWNERS"), encoding="utf-8") as handle:
+            text = handle.read()
+    except OSError:
+        return []
+    rules: list[tuple[str, list[str]]] = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split()
+        if len(parts) < 2:
+            continue
+        owners = [p for p in parts[1:] if p.startswith("@")]
+        if owners:
+            rules.append((parts[0], owners))
+    return rules
+
+
+def _codeowner_match(pattern: str, path: str) -> bool:
+    path = path.lstrip("/")
+    if pattern.startswith("/"):
+        return fnmatch.fnmatchcase("/" + path, pattern)
+    if "/" in pattern:
+        return fnmatch.fnmatchcase(path, pattern)
+    return fnmatch.fnmatchcase(path.rsplit("/", 1)[-1], pattern)
+
+
+def code_owner_owners(paths: list[str], root: str = ".") -> list[str]:
+    """The CODEOWNERS owners of `paths` (last matching rule per path, unioned across paths)."""
+    rules = load_codeowners(root)
+    owners: list[str] = []
+    for path in paths:
+        matched: list[str] = []
+        for pattern, rule_owners in rules:
+            if _codeowner_match(pattern, path):
+                matched = rule_owners
+        owners.extend(matched)
+    return dedupe(owners)
 
 
 def scanning_state(tools: list[str], latest: dict[str, dict]) -> tuple[str, list[str]]:
@@ -248,7 +298,8 @@ def collect(pr: int, repo: str, ruleset_name: str) -> dict:
     owner, name = repo.split("/", 1)
     view = gh_json([
         "pr", "view", str(pr), "--repo", repo,
-        "--json", "state,mergeStateStatus,mergeable,headRefOid,headRefName,baseRefName,url,title,autoMergeRequest",
+        "--json", "state,mergeStateStatus,mergeable,headRefOid,headRefName,baseRefName,url,title,"
+        "autoMergeRequest,files,reviews,author",
     ])
     head_sha = view.get("headRefOid", "")
     base_ref = view.get("baseRefName") or "main"
@@ -266,7 +317,7 @@ def collect(pr: int, repo: str, ruleset_name: str) -> dict:
         raise GhError(f"no ruleset named {ruleset_name!r} on {repo}")
     detail = gh_json(["api", f"repos/{repo}/rulesets/{chosen['id']}"])
     ruleset_required, scan_tools, has_merge_queue = ruleset_facts(detail)
-    classic_required, classic_error = classic_protection_contexts(repo, base_ref)
+    classic_required, code_owner_required, classic_error = classic_protection(repo, base_ref)
     # A 404 means the branch has no classic protection (empty set). Any other read failure
     # dropped the required contexts without saying so; that must block instead of reading ready.
     classic_read_failed = bool(classic_error and not NOT_FOUND_RE.search(classic_error))
@@ -297,6 +348,24 @@ def collect(pr: int, repo: str, ruleset_name: str) -> dict:
             "behind_by": None,
             "error": compare_error,
         }
+
+    # #3674: classic protection requires a code-owner review on the paths .github/CODEOWNERS owns
+    # (.github/workflows/**, scripts/ci/**). GitHub refuses the queue with HTTP 422 "Waiting on code
+    # owner review from <team>" while every visible check is green; report it as a blocker.
+    changed = [
+        item.get("path") for item in (view.get("files") or [])
+        if isinstance(item, dict) and isinstance(item.get("path"), str)
+    ]
+    author_login = str(((view.get("author") or {}).get("login") or "")).lower()
+    approvals = [
+        item for item in (view.get("reviews") or [])
+        if isinstance(item, dict)
+        and str(item.get("state") or "").upper() == "APPROVED"
+        and str(((item.get("author") or {}).get("login") or "")).lower() != author_login
+    ]
+    owners = code_owner_owners(changed) if (code_owner_required and changed) else []
+    sensitive = [path for path in changed if code_owner_owners([path])] if code_owner_required else []
+    review_satisfied = (not code_owner_required) or (not owners) or bool(approvals)
 
     auto = view.get("autoMergeRequest")
     report = {
@@ -339,6 +408,12 @@ def collect(pr: int, repo: str, ruleset_name: str) -> dict:
         },
         "required_contexts": [],
         "code_scanning": {},
+        "reviews": {
+            "code_owner_required": code_owner_required,
+            "sensitive_paths": sensitive,
+            "teams": [owner.lstrip("@") for owner in owners],
+            "satisfied": review_satisfied,
+        },
         "divergence": divergence,
         "blockers": [],
         "verdict": "",
@@ -385,6 +460,13 @@ def collect(pr: int, repo: str, ruleset_name: str) -> dict:
         blockers.append(
             f"code scanning ({', '.join(scan_tools)}) is "
             f"{report['code_scanning']['state']} on the head"
+        )
+    if code_owner_required and owners and not approvals:
+        teams = ", ".join(owner.lstrip("@") for owner in owners)
+        shown = ", ".join(sensitive[:3])
+        blockers.append(
+            f"waiting on code owner review from {teams} (CODEOWNERS covers {shown}); "
+            "the merge queue refuses the enqueue until a maintainer approves"
         )
     if report["mergeable"] == "CONFLICTING":
         blockers.append("the branch does not merge cleanly into its base (mergeable=CONFLICTING)")
@@ -459,6 +541,15 @@ def render(report: dict) -> str:
     if scan:
         detail = f" ({', '.join(scan.get('checks', []))})" if scan.get("checks") else ""
         lines.append(f"  code scanning: {', '.join(scan.get('tools', []))} — {scan.get('state')}{detail}")
+    rev = report.get("reviews") or {}
+    if rev.get("code_owner_required"):
+        if rev.get("satisfied"):
+            lines.append("  code owner review: satisfied")
+        else:
+            lines.append(
+                "  code owner review: WAITING on "
+                + (", ".join(rev.get("teams", [])) or "a code owner")
+            )
     lines.append(f"  verdict: {report['verdict']}")
     if report["blockers"]:
         lines.append("  blockers:")

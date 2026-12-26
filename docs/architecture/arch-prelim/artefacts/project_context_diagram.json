@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "ARCH-PRELIM",
+  "artifact_type_key": "project_context_diagram",
+  "authoring_key": "arch-prelim-project_context_diagram-v1",
+  "model": "models/e_hld.archimate.json",
+  "view": "view-project-context",
+  "title": "Conveyor — Project Context Diagram (Phase E, HLD)",
+  "purpose": "Phase E Project Context Diagram: each of the 14 canonical delivery units (work package) against the organisation, functions, services, applications, data and technology it touches (docs/SPEC_V2.md §8.1 Phase E; UNITS.md §1); prepared package content, not a live architecture_artifact.",
+  "scope": "Phase E (Opportunities & Solutions), plateau HLD; the 14 canonical delivery units of the architecture buildout; no work-package element or edge is added to the DRAFT model; prepared package content, live-pending",
+  "stakeholders": [
+    "Architecture Board",
+    "Programme governance seats",
+    "Delivery teams and agent sessions"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Implementation & Migration / Project",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

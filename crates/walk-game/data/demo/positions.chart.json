@@ -1,0 +1,28 @@
+{
+  "output": {
+    "scope_kind": "tenant",
+    "nodes": [
+      {
+        "id": "s1",
+        "chain": "line",
+        "scope_kind": "tenant",
+        "title": "Chief architect",
+        "status": "active",
+        "holder_user_id": "holder-0001",
+        "meta": {},
+        "version": 1
+      },
+      {
+        "id": "s2",
+        "chain": "line",
+        "scope_kind": "tenant",
+        "title": "Delivery lead",
+        "status": "open",
+        "meta": {},
+        "version": 1
+      }
+    ],
+    "edges": [],
+    "overlay": {}
+  }
+}

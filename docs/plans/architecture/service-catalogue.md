@@ -288,6 +288,165 @@ record:
   and publishes; it owns none of them (`docs/SPEC_V2.md` §0.4, §0.6, D81, D82).
 
 
+## 9. Canonical owner map (A2, 2026-12-26)
+
+The delivering sets in §7.1 name supporting and historical projects; the single canonical owner
+project of every application service, business service, component, technology node, data object,
+data context, interface and technology standard is recorded in
+`a2-trace-matrix.json` `owners` (138 entries; checked by `scripts/check-architecture-trace.py`).
+Where §7.1 names more than one delivering project, the first column below is the one canonical
+owner; the rest are supporting.
+
+| Application service | Canonical owner project | Supporting projects |
+|---|---|---|
+| AS-01 | T1 | T10 |
+| AS-02 | T10 | T1 |
+| AS-03 | T1 | — |
+| AS-04 | T10 | T1 |
+| AS-05 | T1 | — |
+| AS-06 | T9 | — |
+| AS-07 | T9 | — |
+| AS-08 | T3 | T6 |
+| AS-09 | T6 | — |
+| AS-10 | T0 | T1 |
+| AS-11 | T0 | — |
+| AS-12 | T0 | — |
+| AS-13 | T1 | — |
+| AS-14 | T19 | T19F |
+| AS-15 | T9 | T19F |
+| AS-16 | T20 | — |
+| AS-17 | T20 | — |
+| AS-18 | T20 | — |
+| AS-19 | T20 | — |
+| AS-20 | T11 | — |
+| AS-21 | S17 | S19, S20, T11 |
+| AS-22 | T4 | — |
+| AS-23 | T5 | — |
+| AS-24 | T8 | — |
+| AS-25 | T13 | — |
+| AS-26 | T15 | — |
+| AS-27 | T13 | T15 |
+| AS-28 | T17 | T16 |
+| AS-29 | T6 | T13, T16 |
+| AS-30 | T7 | — |
+| AS-31 | M4 | M1, M0 |
+| AS-32 | BLOG-PROGRAMME | — |
+| AS-33 | M3 | M6 |
+| AS-34 | M5A | M5T |
+| AS-35 | M5V | ASSET |
+| AS-36 | S09 | T17 |
+| AS-37 | M5T | M5A |
+| AS-38 | M5B | — |
+| AS-39 | M5C | W1 |
+| AS-40 | W1 | — |
+| AS-41 | T8 | T16 |
+| AS-42 | T8 | — |
+| AS-43 | A1 | — |
+| AS-44 | A1 | S06d, T19 |
+
+| Business service | Canonical owner project | | |
+|---|---|---|---|
+| BS-01 | T10 | | |
+| BS-02 | T9 | | |
+| BS-03 | T3 | | |
+| BS-04 | T0 | | |
+| BS-05 | T19 | | |
+| BS-06 | T20 | | |
+| BS-07 | T5 | | |
+| BS-08 | T13 | | |
+| BS-09 | T6 | | |
+| BS-10 | M4 | | |
+| BS-11 | M3 | | |
+| BS-12 | M5A | | |
+| BS-13 | M5B | | |
+| BS-14 | M5C | | |
+| BS-15 | W1 | | |
+| BS-16 | T8 | | |
+| BS-17 | A1 | | |
+
+| Resource | Kind | Canonical owner project |
+|---|---|---|
+| R-A01 | application-component | T0 |
+| R-A02 | application-component | T18 |
+| R-A03 | application-component | GEMBA-WALK |
+| R-A04 | application-component | M5V |
+| R-A05 | application-component | T0 |
+| R-A06 | application-component | T0 |
+| R-T01 | technology-node-service | PLATFORM |
+| R-T02 | technology-node-service | T0 |
+| R-T03 | technology-node-service | PLATFORM |
+| R-T04 | technology-node-service | T13 |
+| R-T05 | technology-node-service | T2 |
+| R-T06 | technology-node-service | T8 |
+| R-T07 | technology-node-service | PLATFORM |
+| R-T08 | technology-node-service | PLATFORM |
+| R-T09 | technology-node-service | T11 |
+| R-D01 | data-object | T0 |
+| R-D02 | data-object | T0 |
+| R-D03 | data-object | T0 |
+| R-D04 | data-object | T1 |
+| R-D05 | data-object | T10 |
+| R-D06 | data-object | T9 |
+| R-D07 | data-object | T20 |
+| R-D08 | data-object | T2 |
+| R-D09 | data-object | T1 |
+| R-D10 | data-object | S09 |
+| R-D11 | data-object | T13 |
+| R-D12 | data-object | T8 |
+| R-E01 | external-system | A1 |
+| R-E02 | external-system | W1 |
+| R-E03 | external-system | T13 |
+| R-E04 | external-system | none (reference only) |
+| R-E05 | external-system | M0 |
+
+| Subject | Kind | Canonical owner project |
+|---|---|---|
+| context:architecture | data-context | T9 |
+| context:benchmark | data-context | S17 |
+| context:benefits | data-context | T10 |
+| context:delivery | data-context | T1 |
+| context:eval | data-context | S19 |
+| context:inference | data-context | T13 |
+| context:kata | data-context | T5 |
+| context:knowledge | data-context | T8 |
+| context:licensing | data-context | T11 |
+| context:operations | data-context | T7 |
+| context:organisation | data-context | T0 |
+| context:spine | data-context | T0 |
+| context:work | data-context | T0 |
+| TECH-STD-01 | technology-standard | T9 |
+| TECH-STD-02 | technology-standard | T9 |
+| TECH-STD-03 | technology-standard | T9 |
+| TECH-STD-04 | technology-standard | T9 |
+| TECH-STD-05 | technology-standard | T9 |
+| TECH-STD-06 | technology-standard | T9 |
+| TECH-STD-07 | technology-standard | T9 |
+| TECH-STD-08 | technology-standard | T9 |
+| TECH-STD-09 | technology-standard | T9 |
+| TECH-STD-10 | technology-standard | T9 |
+| TECH-STD-11 | technology-standard | T9 |
+| TECH-STD-12 | technology-standard | T9 |
+| TECH-STD-13 | technology-standard | T9 |
+| TECH-STD-14 | technology-standard | T9 |
+| TECH-STD-15 | technology-standard | T9 |
+| TECH-STD-16 | technology-standard | T9 |
+| TECH-STD-17 | technology-standard | T9 |
+| TECH-STD-18 | technology-standard | T9 |
+| TECH-STD-19 | technology-standard | T9 |
+| TECH-STD-20 | technology-standard | PLATFORM |
+| IF-web-ui | interface | T18 |
+| IF-walk | interface | GEMBA-WALK |
+| IF-mcp | interface | A1 |
+| IF-publish | interface | W1 |
+| IF-inference | interface | T13 |
+| IF-laya | interface | T2 |
+| IF-strata | interface | T8 |
+| IF-identity | interface | PLATFORM |
+| IF-licensing | interface | T11 |
+| IF-storage | interface | T0 |
+| IF-event-bus | interface | T0 |
+| IF-k8s-ops | interface | PLATFORM |
+
 ## Surfaces
 
 The catalogue is consumed through the three interaction surfaces only (SPEC_V2 §0.3, D83): the

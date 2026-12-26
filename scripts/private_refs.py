@@ -30,9 +30,12 @@ from typing import Any
 
 __all__ = ["PATTERNS", "redact", "redact_text"]
 
-# Order matters: the host suffix first, then the names that can sit inside a host label.
+# Order matters: the host suffix first, then the private repo and estate node names.
+# The host-suffix rule matches the same floor as scripts/ci/no-private-refs.sh: the
+# suffix followed by a non-identifier terminator or end of text, whatever the label
+# shape — a concrete hostname or a `<placeholder>`.
 PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(r"\b([A-Za-z0-9][A-Za-z0-9_-]*)\.internal\b"), r"\1.example.com"),
+    (re.compile(r"\.internal([^A-Za-z0-9_-]|$)"), r".example.com\1"),
     (re.compile(r"nonagenticai/gitops-production"), "gitops-production"),
     (re.compile(r"strato-vps"), "deploy-key"),
     (re.compile(r"strato-server"), "deploy-host"),

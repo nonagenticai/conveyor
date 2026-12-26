@@ -41,7 +41,7 @@ out="$(EARLY_GATE_ALL=1 bash scripts/ci/early-gate.sh 2>&1)" && rc=0 || rc=$?
 all_named=1
 for needle in merge_proven commit_msg_signoff board lane_truth install_hooks hook_lib_link \
               install_hooks_libs push_check gate_remediation_wiring gate_affected_fixes \
-              unfinished_push_range foreign_claim; do
+              unfinished_push_range foreign_claim architecture_trace sequencing_enforcement; do
   case "$out" in
     *"ok: fixture $needle"$'\n'*|*"ok: fixture $needle") ;;
     *) all_named=0 ;;
@@ -104,7 +104,7 @@ SH
   cat >"$dir/scripts/ci/ok.py" <<'PY'
 print("ok")
 PY
-  for fx in merge_proven commit_msg_signoff board lane_truth install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring gate_affected_fixes; do
+  for fx in merge_proven commit_msg_signoff board lane_truth install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring gate_affected_fixes architecture_trace_matrix sequencing_enforcement; do
     cat >"$dir/scripts/ci/tests/$fx.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail

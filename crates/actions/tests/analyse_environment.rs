@@ -1323,3 +1323,222 @@ async fn environment_documents_emit_clean_of_secrets() {
         "the environment probe issues only reads: {requests:?}"
     );
 }
+
+fn mailpit_input(base_url: &str, recipient: &str, run_address: &str) -> Value {
+    json!({
+        "allow_private_network": true,
+        "mailpit": {
+            "base_url": base_url,
+            "recipient": recipient,
+            "run_address": run_address,
+            "deployed_sha": "deadbeef"
+        }
+    })
+}
+
+fn field_refusal<'a>(body: &'a Value, field: &str, code: &str) -> &'a Value {
+    body["errors"]
+        .as_array()
+        .and_then(|errors| {
+            errors
+                .iter()
+                .find(|error| error["field"] == field && error["code"] == code)
+        })
+        .unwrap_or_else(|| panic!("expected {field}/{code} in {body}"))
+}
+
+/// @verify=PROBE-EMAIL.1.1 — a reserved run address is accepted.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn reserved_probe_address_is_accepted() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let server = FixtureServer::start(vec![], vec![]).await;
+    let (status, body) = invoke(
+        &running,
+        mailpit_input(&server.base, "run@probe.test", "run@probe.test"),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    assert!(
+        !server.requests().is_empty(),
+        "an accepted reserved probe reaches the Mailpit API"
+    );
+}
+
+/// @verify=PROBE-EMAIL.1.2 — a real-mailbox run address is refused with probe_email_not_reserved.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn non_reserved_run_address_is_refused() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let server = FixtureServer::start(vec![], vec![]).await;
+    let (status, body) = invoke(
+        &running,
+        mailpit_input(&server.base, "*", "adele@a-real-company.com"),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    let refusal = field_refusal(&body, "mailpit.run_address", "probe_email_not_reserved");
+    let detail = refusal["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains("example.com"),
+        "detail names the reserved domains: {refusal}"
+    );
+    assert!(
+        !body.to_string().contains("adele@a-real-company.com"),
+        "the refusal never echoes the raw address: {body}"
+    );
+    assert_eq!(
+        document_count(&pg).await,
+        0,
+        "a refused probe emits no document"
+    );
+}
+
+/// @verify=PROBE-EMAIL.2.1 — a concrete non-reserved recipient is refused; a wildcard with a reserved run address passes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn concrete_recipient_address_must_be_reserved() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let server = FixtureServer::start(vec![], vec![]).await;
+    let (status, body) = invoke(
+        &running,
+        mailpit_input(&server.base, "adele@a-real-company.com", "run@probe.test"),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    let refusal = field_refusal(&body, "mailpit.recipient", "probe_email_not_reserved");
+    assert!(
+        refusal["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("example.org")),
+        "the recipient refusal names the accepted reserved domains: {refusal}"
+    );
+    let (status, body) = invoke(&running, mailpit_input(&server.base, "*", "run@probe.test")).await;
+    assert_eq!(
+        status, 200,
+        "a wildcard recipient with a reserved run address passes: {body}"
+    );
+}
+
+/// @verify=PROBE-EMAIL.3.1 — a refused probe makes no network call.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn refused_probe_makes_no_network_call() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let server = FixtureServer::start(vec![], vec![]).await;
+    let (status, body) = invoke(
+        &running,
+        mailpit_input(&server.base, "*", "adele@a-real-company.com"),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    field_refusal(&body, "mailpit.run_address", "probe_email_not_reserved");
+    assert!(
+        server.requests().is_empty(),
+        "the refused probe sends zero requests"
+    );
+    assert_eq!(
+        document_count(&pg).await,
+        0,
+        "no report document is written"
+    );
+}
+
+/// @verify=PROBE-EMAIL.4.1 — domains normalise; non-ASCII, double-dot and real domains are refused.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn probe_domain_normalisation_and_non_ascii_refusal() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let server = FixtureServer::start(vec![], vec![]).await;
+    for address in ["Run@Example.ORG", "run@probe.test."] {
+        let (status, body) = invoke(&running, mailpit_input(&server.base, address, address)).await;
+        assert_eq!(status, 200, "{address} should be accepted: {body}");
+    }
+    for address in ["run@ü.example.org", "run@example.com.."] {
+        let (status, body) = invoke(&running, mailpit_input(&server.base, "*", address)).await;
+        assert_eq!(status, 422, "{address} should be refused: {body}");
+        field_refusal(&body, "mailpit.run_address", "probe_email_not_reserved");
+    }
+}
+
+/// @verify=PROBE-EMAIL.4.2 — every address field the input carries is validated with its field name.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn every_address_field_is_validated() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let server = FixtureServer::start(vec![], vec![]).await;
+    let (status, body) = invoke(
+        &running,
+        mailpit_input(&server.base, "adele@a-real-company.com", "run@probe.test"),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    field_refusal(&body, "mailpit.recipient", "probe_email_not_reserved");
+    let (status, body) = invoke(
+        &running,
+        mailpit_input(&server.base, "*", "adele@a-real-company.com"),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    let refusal = field_refusal(&body, "mailpit.run_address", "probe_email_not_reserved");
+    let detail = refusal["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains("example.com") && detail.contains("example.org"),
+        "{refusal}"
+    );
+}
+
+/// @verify=PROBE-EMAIL.5.1 — the refusal reads no secret, echoes no address and writes no document.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn refusal_reads_no_secret_and_audits_without_address() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let server = FixtureServer::start(vec![], vec![]).await;
+    create_secret(&running, "mailpit-token", "super-secret-mailpit-token").await;
+    let mut input = mailpit_input(&server.base, "*", "adele@a-real-company.com");
+    input["mailpit"]["credential_secret"] = json!("mailpit-token");
+    let (status, body) = invoke(&running, input).await;
+    assert_eq!(status, 422, "{body}");
+    field_refusal(&body, "mailpit.run_address", "probe_email_not_reserved");
+    let text = body.to_string();
+    assert!(
+        !text.contains("adele@a-real-company.com"),
+        "no raw address: {text}"
+    );
+    assert!(
+        !text.contains("super-secret-mailpit-token"),
+        "no secret: {text}"
+    );
+    assert!(server.requests().is_empty(), "zero requests reach the stub");
+    assert_eq!(
+        document_count(&pg).await,
+        0,
+        "no report document is written"
+    );
+}
+
+/// @verify=PROBE-EMAIL.5.2 — the reserved-domain refusal precedes any credential lookup.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn refusal_precedes_credential_lookup() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let server = FixtureServer::start(vec![], vec![]).await;
+    let mut input = mailpit_input(&server.base, "*", "adele@a-real-company.com");
+    input["mailpit"]["credential_secret"] = json!("missing-mailpit-token");
+    let (status, body) = invoke(&running, input).await;
+    assert_eq!(status, 422, "{body}");
+    field_refusal(&body, "mailpit.run_address", "probe_email_not_reserved");
+    let errors = body["errors"].as_array().expect("field errors");
+    assert!(
+        errors.iter().all(|error| error["code"] != "unconfigured"),
+        "the refusal is the reserved-domain guard, not a credential error: {body}"
+    );
+}

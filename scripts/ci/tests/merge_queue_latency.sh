@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Offline fixture matrix for the merge-queue latency unit (conveyor#3374).
 #
-# Usage: bash scripts/ci/tests/merge_queue_latency.sh [MQLAT.1|MQLAT.2|MQLAT.3|
+# Usage: bash scripts/ci/tests/merge_queue_latency.sh [MQLAT.1|MQLAT.2|MQLAT.3|MQLAT.4|
 #        MQLAT.5|MQLAT.6|MQLAT.7|MQLAT.8|all]
 #
 # Scenarios:
 #   @verify=MQLAT.1 the latency report computes checks-build, shard and wall spans from a fixture
 #   @verify=MQLAT.2 the budget check fails over-budget checks-build / shard tail and passes within
 #   @verify=MQLAT.3 checks-build restores main's checks cache on merge_group; main push seeds it
+#   @verify=MQLAT.4 the budget check passes a within-baseline merge_group run and refuses checks-build over 786 s
 #   @verify=MQLAT.5 runtime weights balance eight shards within 180 s of the median, non-empty
 #   @verify=MQLAT.6 the workflow consumes the balanced shard plan, never count:N/8 alone
 #   @verify=MQLAT.7 PR churn prints each removal's failing run/check, re-entries and total wait
@@ -19,7 +20,7 @@ cd "$(git rev-parse --show-toplevel)"
 
 only="${1:-all}"
 case "$only" in
-  all|MQLAT.1|MQLAT.2|MQLAT.3|MQLAT.5|MQLAT.6|MQLAT.7|MQLAT.8) ;;
+  all|MQLAT.1|MQLAT.2|MQLAT.3|MQLAT.4|MQLAT.5|MQLAT.6|MQLAT.7|MQLAT.8) ;;
   *) echo "merge_queue_latency.sh: unknown scenario $only" >&2; exit 2 ;;
 esac
 wants() { [ "$only" = "all" ] || [ "$only" = "$1" ]; }
@@ -310,6 +311,53 @@ PY
     echo "ok: MQLAT.3 checks-build restores main's checks cache on merge_group (restore-only) and push main seeds the same key; mutations refused"
   else
     echo "FAIL: MQLAT.3 checks-build merge_group cache configuration is incomplete"
+    fail=1
+  fi
+fi
+
+# ── MQLAT.4 ─────────────────────────────────────────────────────────────────────────────────
+if wants MQLAT.4; then
+  write_merge_run() { # <file> <checks-build-seconds>
+    python3 -I - "$1" "$2" <<'PY'
+import json, sys
+from datetime import datetime, timedelta, timezone
+out, cb = sys.argv[1], int(sys.argv[2])
+base = datetime(2026, 12, 25, 10, 0, 0, tzinfo=timezone.utc)
+def ts(seconds):
+    return (base + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
+jobs = [{"name": "checks-build", "started_at": ts(0), "completed_at": ts(cb)}]
+for shard in range(1, 9):
+    jobs.append({"name": f"checks-shard ({shard})", "started_at": ts(cb),
+                 "completed_at": ts(cb + 300)})
+json.dump({"id": f"fixture-mqlat4-{cb}", "event": "merge_group", "created_at": ts(0),
+           "updated_at": ts(cb + 300), "jobs": jobs}, open(out, "w"))
+PY
+  }
+  write_merge_run "$tmp/mqlat4-within.json" 724
+  write_merge_run "$tmp/mqlat4-over.json" 900
+  within="$(python3 -I "$QL" --fixture "$tmp/mqlat4-within.json" --budget-check \
+    --budget-checks-build 786 --budget-shard-tail 180 --budget-total 1500 2>&1)" && rc1=0 || rc1=$?
+  over="$(python3 -I "$QL" --fixture "$tmp/mqlat4-over.json" --budget-check \
+    --budget-checks-build 786 --budget-shard-tail 180 --budget-total 1500 2>&1)" && rc2=0 || rc2=$?
+  gaps=""
+  if [ "$rc1" -ne 0 ]; then gaps+="within-baseline run exited $rc1: $within; "; fi
+  case "$within" in
+    *"ok: budget: checks-build below 786s"*) ;;
+    *) gaps+="within-baseline output missing ok: budget: $within; " ;;
+  esac
+  case "$within" in
+    *"checks_build_s=724"*) ;;
+    *) gaps+="within-baseline report missing checks_build_s=724: $within; " ;;
+  esac
+  if [ "$rc2" -eq 0 ]; then gaps+="over-baseline run exited 0; "; fi
+  case "$over" in
+    *checks-build*) ;;
+    *) gaps+="over-baseline output does not name checks-build: $over; " ;;
+  esac
+  if [ -z "$gaps" ]; then
+    echo "ok: MQLAT.4 the budget check passes a merge_group run with checks-build 724s below the 786s baseline and refuses 900s naming checks-build"
+  else
+    echo "FAIL: MQLAT.4 $gaps"
     fail=1
   fi
 fi

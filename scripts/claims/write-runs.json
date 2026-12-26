@@ -1073,6 +1073,13 @@
    "log_file": "logs/48587426050.log"
   },
   {
+   "test": "apply_moves_accepted_to_applied_and_creates_a_draft_version",
+   "revision": "13ba3657bafe230b98045d63ccf20f5fe0297cab",
+   "run_id": "51638999680",
+   "status": "passed",
+   "runner": "github-actions ci #51638999680 (PR #3471 head 13ba3657ba, checks-shard 1-8 success)"
+  },
+  {
    "test": "approval_gates_execution_and_a_second_decision_changes_nothing",
    "revision": "4dfed152b053d44f000551686e435ca8434d7806",
    "run_id": "48587426050",
@@ -1430,6 +1437,13 @@
    "status": "passed",
    "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
    "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "discard_removes_only_a_draft_and_refuses_active_or_retired",
+   "revision": "13ba3657bafe230b98045d63ccf20f5fe0297cab",
+   "run_id": "51638999680",
+   "status": "passed",
+   "runner": "github-actions ci #51638999680 (PR #3471 head 13ba3657ba, checks-shard 1-8 success)"
   },
   {
    "test": "disconnect_is_idempotent",
@@ -2348,6 +2362,13 @@
    "log_file": "logs/48587426050.log"
   },
   {
+   "test": "update_creates_the_next_draft_from_an_active_source_and_copies_absent_fields",
+   "revision": "13ba3657bafe230b98045d63ccf20f5fe0297cab",
+   "run_id": "51638999680",
+   "status": "passed",
+   "runner": "github-actions ci #51638999680 (PR #3471 head 13ba3657ba, checks-shard 1-8 success)"
+  },
+  {
    "test": "update_requires_if_match_then_moves_the_version",
    "revision": "4dfed152b053d44f000551686e435ca8434d7806",
    "run_id": "48587426050",
@@ -2392,6 +2413,692 @@
    "run_id": "51213572169",
    "status": "passed",
    "runner": "github-actions ci #51213572169 (PR #3429 head, checks-shard 1-8 success)"
+  },
+  {
+   "test": "semantic_tokens_map_to_the_theme_profile",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "environment_probe_reports_health_login_and_missing_user",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "an_escalation_opens_a_linked_approval_and_leaves_the_source_pending",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "waiver_owner_who_requested_the_contract_can_close_it",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "waiver_renew_and_close_lifecycle_with_evidence",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "direction_and_cast_pin_round_trip",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "the_authoring_pipeline_is_a_seeded_procedure_that_generates_payloads",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "the_realization_plan_names_baseline_and_post_per_transition",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "beat_slices_partition_one_slice_per_beat",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "verify_requires_a_merge_sha",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "a_brief_writes_one_campaign_and_one_typed_lead",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "assessment_records_control_tests_with_an_honest_result_vocabulary",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "compliance_dashboard_reports_coverage_findings_capa_and_exceptions",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "capa_verification_requires_evidence_and_distinct_verifier",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "exception_requires_accepting_owner_expiry_and_approval",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "finding_closes_only_with_independent_verified_evidence_and_capa",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "obligations_and_controls_are_registered_and_mapped",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "ledger_ingest_pinned_and_absent",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "ledger_trace_and_supersedes",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "leaderboard_snapshot_official_rank_false",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "issue_preview_and_qa",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "approval_gated_send_no_transport",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "status_approval_merge_cleanup",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "commit_adopts_plan_bounded_retry",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "build_verify_one_pr_no_merge",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "manifest_body_assets_handoff",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "chart_from_ledger_records_plan",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "pack_handoff_without_render",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "import_orders_turns_by_seq",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "upsert_creates_one_conversation_and_replays_idempotently",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "governance_rows_roundtrip_and_coverage_names_an_ungoverned_table",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "data_gov_4_systemic_breach_closes_linking_kata_and_adds_no_metric_table",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "data_gov_3_rule_measured_read_time_and_breach_names_recorded_incident",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "slide_preview_accepts_themes_and_stores_document_mode",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "the_repository_gate_set_round_trips_and_absent_is_explicit",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "a_production_deploy_and_live_verify_record_the_digest_and_migration_generation",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "ghchp1_1_sync_records_issue_branch_pr_check_and_merge_facts",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "governance_body_update_respects_board_commissioning",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "governance_policies_list_and_set_review",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "the_role_resolver_returns_the_active_binding_and_ignores_retired_ones",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "handover_writes_one_record_and_card_evidence",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "a_lead_without_consent_or_owner_is_refused",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "qualification_scores_weighted_criteria",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "oversized_and_empty_capture_are_refused",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "a_two_slide_deck_is_stored_as_a_pptx_document",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "inspect_app_enqueues_a_browser_job",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "media_mux_declares_its_inputs_and_output",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "crop_produces_the_requested_region",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "mermaid_and_html_render_extensions",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "render_static_insert_enqueues_render_html_png",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "verify_recording_passes_clean_film_and_refuses_each_finding",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "one_selector_form_is_enforced_before_the_browser_runs",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "digest_rebuild_dry_run_then_confirmed_write_and_no_op",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "memory_record_lifecycle_keeps_history_and_exclusion_reason",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "record_expire_hides_the_record_with_expired_status",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "delete_retires_track_keeps_attach",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "update_attested_change",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "upload_attested_track",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "phrase_rows_round_trip",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "proposal_is_inert_until_accepted",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "pm_baseline_shares_the_charter_gated_path_and_refuses_without_change",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "slides_and_clips_compose_one_film",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "duplicate_and_zero_second_scenes_refused_before_model_call",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "marks_resolve_into_stored_chapter_timeline",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "clean_package_passes_the_scan_with_zero_findings",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "a_blueprint_starts_a_run_whose_steps_follow_the_blueprint",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "readiness_matrix_and_counts_derive_from_scenes_and_selectors",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "one_wav_per_scene_key_is_synthesised",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "composes_recording_to_video",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "clarify_action_opens_the_question_approval_and_its_answer_updates_the_request",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "definition_meeting_flows_from_request_to_promoted_project",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "definition_approval_gates_approve_promote_and_decided_synthesis",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "clone_copies_configuration_without_runs",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "deliverable_crud_round_trip",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "audio_only_deliverable_starts",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "draft_is_inert_until_activated",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "from_intent_derives_a_draft",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "children_reorder_persists",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "child_cycle_is_refused",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "checkpoint_edit_is_versioned_and_refuses_stale",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "a_qualified_lead_advances_to_an_order",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "a_job_cannot_approve_its_own_sale",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "one_pr_no_merge",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "asset_crud_round_trip",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "draft_from_brief_creates_draft_board",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "fork_is_hidden_and_independent",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "merge_root_and_sibling",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "panel_image_is_generated_and_attached",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "panel_rewrite_is_lock_versioned",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "snapshot_restore_and_delete",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "brand_identity_grounded_and_approved",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "claim_requires_cited_source",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "strategy_set_carries_elements",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "regenerate_replaces_only_the_named_clip",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "renarrate_rebinds_only_the_named_clip_with_probed_seconds",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "voiceover_attach_records_probed_audio_seconds",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "youtube_media_actions_and_error_reason",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
+  },
+  {
+   "test": "an_imported_grant_is_proven_sealed_and_never_echoed",
+   "revision": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+   "run_id": "51771646340",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #51771646340 (merge_group, conclusion success)"
   }
  ]
 }

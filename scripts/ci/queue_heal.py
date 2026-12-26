@@ -55,6 +55,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import queue_alarm  # noqa: E402  (same directory: the classifier is shared, not copied)
 
 ROOT = Path(__file__).resolve().parents[2]
+# The canonical lane shape lives in queue_alarm: `issue/<issue#>-<slug>`, independent of the PR
+# number (canonical source: scripts/ci/served-spec-lock.py `ISSUE_BRANCH`).
+ISSUE_BRANCH = queue_alarm.ISSUE_BRANCH
 HEAL_MARKER = "<!-- queue-heal:{sha} -->"
 # conveyor requires a Developer Certificate of Origin sign-off on every branch commit, so the
 # heal commit carries one from the Actions bot — the identity that actually pushed it.
@@ -194,8 +197,8 @@ def head_guard(state: dict, pr: int) -> str | None:
     ref = state.get("headRefName") or ""
     if ref in ("main", "master"):
         return f"the head branch {ref!r} is the default branch"
-    if not ref.startswith(f"issue/{pr}-"):
-        return f"the head branch {ref!r} is not issue/{pr}-*"
+    if not ISSUE_BRANCH.match(ref):
+        return f"the head branch {ref!r} is not an issue/<n>-* branch"
     return None
 
 
@@ -426,7 +429,7 @@ def refuse(args, state: dict, reason: str, step: str, *, add_label: bool = True)
 
 def commit_and_push(args, state: dict, entry: HealClass, step: str) -> int:
     ref = state.get("headRefName") or ""
-    if ref in ("main", "master") or not ref.startswith(f"issue/{args.pr}-"):
+    if ref in ("main", "master") or not ISSUE_BRANCH.match(ref):
         return refuse(args, state, f"refusing to push to {ref!r}", step)
     root = args.root
     cp = sh(["git", "-C", root, "add", "-A"])

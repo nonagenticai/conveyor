@@ -21,6 +21,7 @@ pub mod palette;
 mod radar;
 pub(crate) mod role;
 mod settings;
+pub(crate) mod walls;
 
 use bevy::input::ButtonState;
 use bevy::input::keyboard::KeyboardInput;
@@ -69,6 +70,7 @@ impl Plugin for ShellPlugin {
             .init_resource::<inbox::InboxPanel>()
             .init_resource::<journal::JournalPanelState>()
             .init_resource::<messages::MessagesPanelState>()
+            .init_resource::<walls::WallsPanelState>()
             .init_resource::<role::RolePanelState>()
             .init_resource::<ViewpointReady>()
             .init_resource::<andon::AndonPanelState>()
@@ -105,6 +107,7 @@ impl Plugin for ShellPlugin {
                     andon::sync,
                     journal::sync,
                     messages::sync,
+                    walls::sync,
                     role::sync,
                 ),
             );
@@ -227,6 +230,12 @@ fn shortcuts(
 pub fn command_entries() -> Vec<crate::ui::palette::PaletteEntry> {
     use crate::ui::palette::{PaletteEntry, PaletteKind};
     vec![
+        PaletteEntry::new(
+            "command:walls",
+            PaletteKind::Command,
+            "Open the wall switcher",
+            "Carry a project, programme, meeting or work package across the walls",
+        ),
         PaletteEntry::new(
             "command:directory",
             PaletteKind::Command,

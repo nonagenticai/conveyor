@@ -8,6 +8,9 @@ category: "programme-baselines"
 published_at: "2026-12-14T17:05:56.648259+00:00"
 ---
 
+> **A2 reconciliation (2026-12-26).** Current record (reconciled 2026-12-26): 83 projects, 18 tranches, 13 benefit profiles. The figures below describe the 2026-11-22 retrospective snapshot (48 projects, 14 tranches, 7 benefit profiles) — the superseded historical baseline, not current; the definition seed carries 75 projects, 17 tranches and 12 benefit profiles.
+
+
 # Programme Baselines — conveyor buildout
 
 Programme Baselines for the conveyor buildout programme (standard MSP, §8.3). The record holds three baseline records, one per baseline kind, taken on 2026-11-21 by conveyor-e2e and approved by conveyor-approver. All three records capture the same programme snapshot: programme 01a1d039-0d24-7d16-ae52-4841e96ccfac ('conveyor buildout') with 48 projects and 14 tranches.

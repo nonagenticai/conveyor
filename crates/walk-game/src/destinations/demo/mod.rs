@@ -169,6 +169,50 @@ fn build_store() -> BTreeMap<String, Value> {
         include_str!("../../../data/demo/programmes.list.json"),
     );
     insert(
+        "portfolio.in_flight",
+        include_str!("../../../data/demo/portfolio.in_flight.json"),
+    );
+    insert(
+        "value_stream_budgets.list",
+        include_str!("../../../data/demo/value_stream_budgets.list.json"),
+    );
+    insert(
+        "stakeholders.list",
+        include_str!("../../../data/demo/stakeholders.list.json"),
+    );
+    insert(
+        "metrics.flow",
+        include_str!("../../../data/demo/metrics.flow.json"),
+    );
+    insert(
+        "positions.chart",
+        include_str!("../../../data/demo/positions.chart.json"),
+    );
+    insert(
+        "raci.matrix",
+        include_str!("../../../data/demo/raci.matrix.json"),
+    );
+    insert(
+        "programmes.get",
+        include_str!("../../../data/demo/programmes.get.json"),
+    );
+    insert(
+        "benefits.list",
+        include_str!("../../../data/demo/benefits.list.json"),
+    );
+    insert(
+        "tranches.list",
+        include_str!("../../../data/demo/tranches.list.json"),
+    );
+    insert(
+        "metrics.programme",
+        include_str!("../../../data/demo/metrics.programme.json"),
+    );
+    insert(
+        "programmes.stream_list",
+        include_str!("../../../data/demo/programmes.stream_list.json"),
+    );
+    insert(
         "catalogues.list",
         include_str!("../../../data/demo/catalogues.list.json"),
     );
@@ -297,6 +341,11 @@ mod tests {
         let actions = [
             "portfolios.list",
             "programmes.list",
+            "value_stream_budgets.list",
+            "stakeholders.list",
+            "benefits.list",
+            "tranches.list",
+            "programmes.stream_list",
             "catalogues.list",
             "job_catalogue.list",
             "job_releases.list",

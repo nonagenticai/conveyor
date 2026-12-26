@@ -20,7 +20,9 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import functools
 import io
+import json
 import re
 import sys
 import tempfile
@@ -37,6 +39,40 @@ DESIGN_FILES = (
     ".github/workflows/ci-public.yml",
     "scripts/ci/classify_paths.py",
 )
+# #3565: the paths the design-data gate evidence hashes are design inputs. A change to any
+# `test_files` / `source_files` entry of a rework gate evidence JSON must run design-data in
+# PR CI, or the PR passes PR CI and is ejected from the merge queue by the design-data gate.
+EVIDENCE_DIR = Path(__file__).resolve().parents[2] / "docs" / "evidence" / "rework"
+EVIDENCE_FILES = (
+    "T16-sop-gate.json",
+    "T2-gate.json",
+    "T4-coach-gate.json",
+    "GEMBA-WALK-gate.json",
+)
+
+
+@functools.lru_cache(maxsize=1)
+def _evidence_design_paths() -> frozenset[str]:
+    """Every repo-relative path bound by the committed design-data gate evidence.
+
+    A missing or unreadable evidence file contributes nothing (the existing prefix and file
+    rules still apply); the bound set is read at run time so an evidence refresh never drifts.
+    """
+    bound: set[str] = set()
+    for name in EVIDENCE_FILES:
+        try:
+            data = json.loads((EVIDENCE_DIR / name).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        for key in ("test_files", "source_files"):
+            files = data.get(key)
+            if isinstance(files, dict):
+                bound.update(path for path in files if isinstance(path, str))
+            elif isinstance(files, list):
+                bound.update(path for path in files if isinstance(path, str))
+    return frozenset(bound)
 # The rendered-surface half: docs/design docs, scripts, assets and root surface sources; the
 # data directory alone does not trigger a browser surface re-render. The gate's own definition is
 # included so editing the surfaces job re-runs it.
@@ -119,8 +155,9 @@ def needed(kind: str, paths: list[str]) -> bool:
         # Fail-safe: no readable diff means the gate has not seen the paths are untouched.
         return True
     if kind == "design":
+        bound = _evidence_design_paths()
         for path in paths:
-            if path.startswith(DESIGN_PREFIXES) or path in DESIGN_FILES:
+            if path.startswith(DESIGN_PREFIXES) or path in DESIGN_FILES or path in bound:
                 return True
             if path.startswith("scripts/ci/") and "design-pack" in path and path.endswith((".sh", ".py")):
                 return True
@@ -455,6 +492,17 @@ def self_test() -> int:
         got = needed(kind, paths)
         if got != want:
             failures.append(f"{kind} {paths!r}: got {got}, want {want}")
+    # #3565: every path the design-data gate evidence binds is a design input; an unrelated
+    # Rust file stays out of the classifier even though no prefix rule covers it.
+    bound = _evidence_design_paths()
+    if bound:
+        for path in sorted(bound):
+            if not needed("design", [path]):
+                failures.append(
+                    f"design evidence-bound path {path!r}: not classified as design input"
+                )
+        if needed("design", ["crates/media/src/lib.rs"]):
+            failures.append("design crates/media/src/lib.rs: classified as design input")
     for text, want in _parse_cases():
         try:
             got = parse_changed_paths(text)

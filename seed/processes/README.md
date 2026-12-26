@@ -221,7 +221,7 @@ catalogue.
 Tests and CI do not depend on embedded install counts. They assert invariants over database rows:
 every published process has steps, every agent step resolves an active agent, a published SOP and
 a capability, every agent names a served model alias, and reported counts match database rows.
-The manifest structure tests still assert the generated index shape (292 type entries, four per
+The manifest structure tests still assert the generated index shape (324 type entries, four per
 type file) and compare it against the registered test tenant's rows.
 
 The test tenant is **DB-registered**: `fixtures/conveyor-test.json` is a runtime fixture document

@@ -81,7 +81,7 @@ pub async fn seed_job(pg: &support::Pg, tenant_id: Uuid, job_key: &str, title: &
         "INSERT INTO job_catalogue
              (tenant_id, job_key, industry_id, family, title, status, definition)
          VALUES ($1, $2, $3, 'architecture', $4, 'active', '{}'::jsonb)
-         ON CONFLICT (tenant_id, job_key) DO UPDATE SET title = excluded.title
+         ON CONFLICT (tenant_id, industry_id, job_key) DO UPDATE SET title = excluded.title
          RETURNING id",
     )
     .bind(tenant_id)

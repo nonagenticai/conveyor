@@ -58,6 +58,11 @@ REF_RE = re.compile(
     r"gh-readonly-queue/(?P<base>[^/]+)/pr-(?P<n>[0-9]+)-(?P<sha>[0-9a-f]{7,40})"
 )
 
+# A delivery lane is `issue/<issue#>-<slug>`; its issue number is the unit's issue, NOT the PR
+# number (they differ whenever an issue has a re-audit or follow-up PR, e.g. PR #3706 on
+# issue/2178-adr-sources-reaudit). Canonical shape, same as scripts/ci/served-spec-lock.py.
+ISSUE_BRANCH = re.compile(r"^issue/(\d+)-")
+
 
 @dataclass(frozen=True)
 class GroupEntry:
@@ -661,8 +666,8 @@ def enqueue_guards(state: dict, pr: int, enqueued: str, current: str) -> list[st
     if state.get("isCrossRepository"):
         reasons.append("the PR head is a fork")
     ref = state.get("headRefName") or ""
-    if not ref.startswith(f"issue/{pr}-"):
-        reasons.append(f"the head {ref!r} is not issue/{pr}-*")
+    if not ISSUE_BRANCH.match(ref):
+        reasons.append(f"the head {ref!r} is not an issue/<n>-* branch")
     if enqueued and current and enqueued.lower() != current.lower():
         reasons.append(f"the head moved ({enqueued} -> {current})")
     return reasons

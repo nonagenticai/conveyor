@@ -963,6 +963,7 @@ run_case() {
 BASE=(
   EARLY_RESULT=success
   FAST_RESULT=success
+  VERIFY_KEY_RESULT=skipped
   BUILD_RESULT=success
   BUILD_CACHE_RESULT=skipped
   SHARD_RESULT=skipped
@@ -985,6 +986,8 @@ BASE=(
   SHARD_OF=8
 )
 
+run_case 1 "a failed verify-key gap job reds checks and names itself" "verify-key" "${BASE[@]}" VERIFY_KEY_RESULT=failure
+run_case 0 "a skipped verify-key gap job is legitimate on a docs-only PR" "" "${BASE[@]}" DOCS_ONLY=true VERIFY_KEY_RESULT=skipped
 run_case 1 "a PR whose shards were skipped is red" "checks-shard" "${BASE[@]}"
 # The shard now waits on the fast gates (#B3), so a skip must name the upstream cause.
 # @verify=ci-throughput.3

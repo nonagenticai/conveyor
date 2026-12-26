@@ -38,7 +38,23 @@ fn the_wave7_portfolio_and_plan_surfaces_parse_in_order() {
 
     // `/` and `/portfolio` share the same programme table: two create actions, and a
     // programmes.list read whose row action edits the programme by its own id and version.
-    for path in ["/", "/portfolio"] {
+    // `/portfolio` follows that table with the portfolio dashboard reads (#3672 BGG.20).
+    for (path, expected_reads) in [
+        ("/", vec!["portfolios.list", "programmes.list"]),
+        (
+            "/portfolio",
+            vec![
+                "portfolios.list",
+                "programmes.list",
+                "portfolio.in_flight",
+                "value_stream_budgets.list",
+                "stakeholders.list",
+                "metrics.flow",
+                "positions.chart",
+                "raci.matrix",
+            ],
+        ),
+    ] {
         let surface = screen(&catalog, path);
         assert_eq!(
             action_order(surface),
@@ -46,10 +62,11 @@ fn the_wave7_portfolio_and_plan_surfaces_parse_in_order() {
             "{path}: the parity client's order"
         );
         let reads = surface.read_specs();
+        let actions: Vec<&str> = reads.iter().map(|read| read.action.as_str()).collect();
+        assert_eq!(actions, expected_reads, "{path}: the reads in order");
         assert_eq!(
-            reads.len(),
-            2,
-            "{path}: two reads (portfolios then programmes)"
+            reads[0].action, "portfolios.list",
+            "{path}: the first read is the portfolios list"
         );
         assert_eq!(
             reads[1].action, "programmes.list",
@@ -92,6 +109,58 @@ fn the_wave7_portfolio_and_plan_surfaces_parse_in_order() {
             "{path}: a programme row opens the portfolio"
         );
     }
+
+    // /portfolio/:programme_id: programmes.get then the programme dashboard reads (#3672
+    // BGG.21), the page reads scoped to the path's programme id.
+    let programme = screen(&catalog, "/portfolio/:programme_id");
+    let reads = programme.read_specs();
+    let actions: Vec<&str> = reads.iter().map(|read| read.action.as_str()).collect();
+    assert_eq!(
+        actions,
+        [
+            "programmes.get",
+            "benefits.list",
+            "tranches.list",
+            "metrics.programme",
+            "programmes.stream_list",
+            "stakeholders.list",
+            "positions.chart",
+            "raci.matrix",
+        ],
+        "/portfolio/:programme_id: the reads in order"
+    );
+    assert_eq!(
+        reads[0].input,
+        serde_json::json!({"id": "$programme_id"}),
+        "/portfolio/:programme_id: programmes.get carries the path programme id"
+    );
+    for (index, action) in [
+        (1, "benefits.list"),
+        (2, "tranches.list"),
+        (3, "metrics.programme"),
+        (4, "programmes.stream_list"),
+    ] {
+        assert_eq!(reads[index].action, action);
+        assert_eq!(
+            reads[index].input,
+            serde_json::json!({"programme_id": "$programme_id"}),
+            "/portfolio/:programme_id: {action} carries the path programme id"
+        );
+    }
+    assert_eq!(
+        reads[6].input,
+        serde_json::json!({"scope_kind": "programme", "scope_id": "$programme_id"}),
+        "/portfolio/:programme_id: positions.chart is scoped to the programme"
+    );
+    assert_eq!(
+        reads[7].input,
+        serde_json::json!({"subject_kind": "programme", "subject_id": "$programme_id"}),
+        "/portfolio/:programme_id: raci.matrix is scoped to the programme"
+    );
+    assert_eq!(
+        reads[5].action, "stakeholders.list",
+        "/portfolio/:programme_id: the stakeholders read"
+    );
 
     // /boards: one create action.
     let boards = screen(&catalog, "/boards");

@@ -81,24 +81,24 @@ measured).
 | **C-02** | Enterprise architecture design (ADM) | Runs the tailored TOGAF ADM (Preliminary, A–H) over the profile-legal `models.*` graph and `architecture_artifact` repository, producing model-backed artefacts, plateaus and architecture contracts. | programme architect; Architecture Board (§0.1, §8.1) | T9, T19F, T20 | 4 — managed |
 | **C-03** | Project delivery | Charters, plans, baselines, gates and closes a project of any project type. | project manager; PM job (§0.1, §6.1) | T3, T6, T10 | 4 — managed |
 | **C-04** | Work-package completion | Carries a work package as a §5.8 story, Gherkin acceptance, INVEST readiness and acceptance DoD through card, run, approval and evidence. | the bound job; implementer seat (§0.1, §5.8) | T0, T1, T18 | 5 — measured |
-| **C-05** | Decision forums | Convenes a typed meeting that resolves agenda items into approvals, with quorum, decision rule and minutes. | meeting chair; `governance_body` (§6.8) | T19, T19F | 4 — managed |
+| **C-05** | Decision forums | Convenes a typed meeting that resolves agenda items into approvals, with quorum, decision rule and minutes. | meeting chair — accountable seat (R-H12); `governance_body` convener (§6.8) | T19, T19F | 4 — managed |
 | **C-06** | Accountability assignment (RACI) | Names one accountable and at least one responsible seat per subject, with the solver and delegation that resolve who may decide. | accountable seat (RACI `A`); position holder (§4.7, D70–D77) | T20 | 4 — managed |
 | **C-07** | Measurement and improvement | Baselines process performance, analyses measured deviation, versions a configuration change and records the adoption decision (the CMMI-5 loop). | quality manager; kata owner (§0.1, §6.3, §9) | T5, T11, S17–S21, C1, C2 | 5 — measured |
-| **C-08** | Tool governance | Owns the tool estate — toolkit versions, bindings, credential profiles, effect classes and the `tool_call` ledger — through one broker. | toolkit owner per service (§11.2, §11.3) | T13, T14, T15 | 4 — managed |
-| **C-09** | Software delivery | Runs a development project through lane → PR → CI → review → merge → deploy → live verify, with rollback; operates incidents, runbooks and postmortems. | development job; release gate (§6.4, §5.2) | T6, T13, T16 | 4 — managed |
-| **C-10** | Marketing | Turns a tenant brief into pull-based campaign and content work whose leads are typed cards. | M4/M6 accountable seat (§0.2) | M4, M6, BLOG-PROGRAMME | 3 — defined |
-| **C-11** | Sales — **DEFERRED** (defined; not active until M3 opens) | Turns a qualified lead into a governed typed sales card and runs the sales procedure. | M3/M6 accountable seat (§0.2) | M3, M6 | 3 — defined |
-| **C-12** | Content production | Produces text, documents, stills, audio and website content, and the asset and editing studio around them. | M5A/M5T/M5V/ASSET accountable seat (§0.2) | M5A, M5T, M5V, ASSET, BLOG-PROGRAMME | 4 — managed |
-| **C-13** | Content analysis | Analyses the content it was asked to look at — QC, performance and research — as evidence for a gate. | M5B accountable seat (§0.2; §10.4.1) | M5B | 4 — managed |
-| **C-14** | Website review and redesign | Reviews an existing site or application and produces a redesign, without owning the runtime. | M5C accountable seat (§0.2, D82) | M5C, W1 | 3 — defined |
-| **C-15** | Web presence | Authors a page spec, reviews it and publishes versioned content into the shared website harness. | W1 accountable seat (§0.4, D82) | W1 | 3 — defined |
-| **C-16** | Knowledge and memory | Pins knowledge packs, queries domain knowledge and promotes lessons into reviewed organisational memory. | knowledge owner; T8 job (§7.6, §9.1) | T8, T16, S15 | 4 — managed |
-| **C-17** | Agent integration | Serves the agent platform as an MCP consumer and binds agent capabilities through channels, without absorbing its runtime. | A1 accountable seat; channel owner (§0.3, §10.2, D81) | A1, S06b, S06c, S06d | 4 — managed |
+| **C-08** | Tool governance | Owns the tool estate — toolkit versions, bindings, credential profiles, effect classes and the `tool_call` ledger — through one broker. | toolkit owner per service — accountable seat (R-H12) (§11.2, §11.3) | T13, T14, T15, M5T | 4 — managed |
+| **C-09** | Software delivery | Runs a development project through lane → PR → CI → review → merge → deploy → live verify, with rollback; operates incidents, runbooks and postmortems. | development job; release manager seat (R-H12); release gate (§6.4, §5.2) | T6, T13, T16 | 4 — managed |
+| **C-10** | Marketing | Turns a tenant brief into pull-based campaign and content work whose leads are typed cards. | accountable seat (R-H12); marketing role (§0.2) | M4, BLOG-PROGRAMME | 3 — defined |
+| **C-11** | Sales — **DEFERRED** (defined; not active until M3 opens) | Turns a qualified lead into a governed typed sales card and runs the sales procedure. | accountable seat (R-H12); sales role (§0.2) | M3 | 3 — defined |
+| **C-12** | Content production | Produces text, documents, stills and audio, and the asset and editing studio around them (website content belongs to C-15). | accountable seat (R-H12); content production role (§0.2) | M5A, M5V, BLOG-PROGRAMME | 4 — managed |
+| **C-13** | Content analysis | Analyses the content it was asked to look at — QC, performance and research — as evidence for a gate. | accountable seat (R-H12); content analysis role (§0.2; §10.4.1) | M5B | 4 — managed |
+| **C-14** | Website review and redesign | Reviews an existing site or application and produces a redesign, without owning the runtime. | accountable seat (R-H12); website review role (§0.2, D82) | M5C | 3 — defined |
+| **C-15** | Web presence | Authors a page spec, reviews it and publishes versioned content into the shared website harness. | accountable seat (R-H12); web presence role (§0.4, D82) | W1 | 3 — defined |
+| **C-16** | Knowledge and memory | Pins knowledge packs, queries domain knowledge and promotes lessons into reviewed organisational memory. | knowledge owner — accountable seat (R-H12); knowledge job (§7.6, §9.1) | T8, T16, S15 | 4 — managed |
+| **C-17** | Agent integration | Serves the agent platform as an MCP consumer and binds agent capabilities through channels, without absorbing its runtime. | accountable seat (R-H12); channel owner (§0.3, §10.2, D81) | A1, S06b, S06c, S06d | 4 — managed |
 | **C-18** | Strategy and motivation modelling *(NEW)* | Authors, validates and publishes the Motivation and Strategy layers in one profile-legal `models.*` graph, and traces each element to the operational record it governs. | programme architect; `strategy-architect` | T9, M8; C-U1, C-U4, C-U6, C-U7, C-U9 | 4 — managed |
 | **C-19** | Architecture governance and compliance *(NEW)* | Decides and enforces architecture: Board sittings, phase gates, Phase-G compliance reviews, waivers and principle conformance. | Architecture Board; programme architect; independent approver | T9, T19F, T20 | 4 — managed |
 | **C-20** | Capability-based planning *(NEW)* | Holds the capability catalogue, value streams and courses of action as the planning unit and traces COA → architecture contract → work package → delivery unit → evidence → benefit. | programme manager; programme architect; SRO/BCM; Board | T1, T9, T10; C-U1, C-U6, C-U9 | 4 — managed |
 | **C-21** | Benefits realisation management *(NEW)* | Defines benefit profiles and the benefits map, measures baselines and targets, plans transitions and records whether operational improvement was realised. | BCM; SRO accepts realisation | T10, T11, M1; C-U5 | 4 — managed |
-| **C-22** | Data architecture and ownership *(NEW)* | Holds the canonical data entity catalogue, ownership, classification, retention, lineage, master-data identity and quality rules as one governed Phase-C model. | data owner/steward; C2 owner; programme architect | C2, T9, T11 | 4 — managed |
+| **C-22** | Data architecture and ownership *(NEW)* | Holds the canonical data entity catalogue, ownership, classification, retention, lineage, master-data identity and quality rules as one governed Phase-C model. | data owner/steward (R-H12); programme architect (R-H04) | C2, T9, T11 | 4 — managed |
 
 **L1 default capability domains (seeded per-tenant platform defaults, tenant-editable).**
 `strategy_architecture` (C-18, C-02, C-19, C-20); `programme_benefits` (C-01, C-21);
@@ -210,6 +210,14 @@ capability: every capability is tenant-authenticated by Keycloak, reads or write
 PostgreSQL and runs on the cluster, with durable effects carried by the outbox/Redis nudge. They
 are not repeated in every row of the matrix; the edges above are the capability-specific ones.
 
+Two further services are capability-specific rather than cross-cutting and are recorded here as
+serving statements (not matrix rows, because the draft model pins its assignment edges to the
+table): **R-T05 laya** (TS-05) serves the decision-ladder capabilities **C-02, C-04, C-06 and
+C-17**; **R-T09 licenses / billing_service** (TS-09) serves **C-08, C-11 and C-12** for
+entitlement and metering (`resource-gap-analysis.md` P1-02, P1-03). **R-A04 `apps/media`** is an
+application component (not a technology service) hosted on TS-08; the service rows below name it
+as the provider beside their technology services.
+
 ## 5. Layered service map
 
 Business service → application service → technology service. **Every application service names the
@@ -261,15 +269,15 @@ no action family would be marked **`ABSENT — gap`**; at HEAD every listed serv
 
 | Business service | Application service | Action family | Technology services |
 |---|---|---|---|
-| **BS-10** Marketing (C-10) | AS-31 Marketing campaign and lead intake | `campaign.*` (3), `lead.*` (7) | TS-01 |
+| **BS-10** Marketing (C-10) | AS-31 Marketing campaign and lead intake | `campaign.*` (27), `lead.*` (7) | TS-01 |
 | | AS-32 Blog | `blog.*` | TS-01, TS-02, TS-04 |
 | **BS-11** Sales (C-11, DEFERRED) | AS-33 Sales lead-to-order | `sales.*` (2: `sales.advance`, `sales.approve`) | TS-01 |
-| **BS-12** Content production (C-12) | AS-34 Production — R-A04 (`apps/media`) | `produce.*` | TS-04, TS-08 |
-| | AS-35 Media and studio — R-A04 (`apps/media`) | `media.*`, `studio.*` | TS-02, TS-08 |
+| **BS-12** Content production (C-12) | AS-34 Production — provider R-A04 (`apps/media`) | `produce.*` | TS-04, TS-08 |
+| | AS-35 Media and studio — provider R-A04 (`apps/media`) | `media.*`, `studio.*` | TS-02, TS-08 |
 | | AS-36 Documents | `documents.*` | TS-01, TS-02 |
 | | AS-37 Decks, sheets, music and speech | `decks.*`, `sheets.*`, `music.*`, `speech.*` | TS-01, TS-02 |
-| **BS-13** Content analysis (C-13) | AS-38 Analysis — R-A04 (`apps/media`) | `analyse.*` | TS-04, TS-06, TS-08 |
-| **BS-14** Website review and redesign (C-14) | AS-39 Web design and scrape — R-A04 (`apps/media`) | `webdesign.*`, `webscraper.*` | TS-04, TS-08 |
+| **BS-13** Content analysis (C-13) | AS-38 Analysis — provider R-A04 (`apps/media`) | `analyse.*` | TS-04, TS-06, TS-08 |
+| **BS-14** Website review and redesign (C-14) | AS-39 Web design and scrape — provider R-A04 (`apps/media`) | `webdesign.*`, `webscraper.*` | TS-04, TS-08 |
 | **BS-15** Web presence (C-15) | AS-40 Publication seam | `publish.start`, `publish.status` | TS-01, TS-02, R-E02 |
 
 ### 5.4 Knowledge, memory and agent integration
@@ -377,3 +385,16 @@ The five services formerly listed as needing a BDD first all carry their BDD:
   publishes content and serves MCP; it owns none of those runtimes (§0.4, §0.6, D81, D82).
 - **Not a maturity claim.** The column is a 0–5 target on the §8.1 scale, not a measured score; the
   measurement is `architecture.maturity_assess` and the coverage record.
+
+## 8. A2 truth pass (2026-12-26)
+
+The A2 architecture truth pass verified this model against the measured record and applied the
+stale corrections recorded in `a2-findings-register.md` and `a2-truth-pass-2026-12-26.md`:
+C-10/C-11 no longer list the paused M6, C-12 no longer claims website content or lists M5T and
+ASSET, C-14 no longer lists W1, C-08 lists M5T, and the owner-seat cells name a human seat
+(R-H12 where the specific seat is named in the project plan). Every application service, business
+service, component, node, data object, data context, interface and technology standard has ONE
+canonical owner project in `a2-trace-matrix.json` (`owners`). The section's R-T05 laya and R-T09
+entitlement serving statements above close resource-gap findings P1-02 and P1-03. The trace
+matrix links every capability C-01…C-22 to its requirements, projects, real outputs and
+benefit/objectives with zero orphan requirement, output, benefit or project.

@@ -52,10 +52,13 @@ step_block() {
 }
 
 has() { # description, block, fixed string
-  if printf '%s\n' "$2" | grep -qF -- "$3"; then ok "$1"; else bad "$1 (missing: $3)"; fi
+  # A here-string, not `printf | grep -q`: under `set -o pipefail`, grep -q exits on the first
+  # match and printf dies of SIGPIPE (141), which the large workflow file can hit and turn a
+  # matching line into a false failure (measured in bevy run 51714923821).
+  if grep -qF -- "$3" <<< "$2"; then ok "$1"; else bad "$1 (missing: $3)"; fi
 }
 has_not() { # description, block, extended regex
-  if printf '%s\n' "$2" | grep -Eq -- "$3"; then bad "$1 (found: $3)"; else ok "$1"; fi
+  if grep -Eq -- "$3" <<< "$2"; then bad "$1 (found: $3)"; else ok "$1"; fi
 }
 
 job="$(job_block e2e)"

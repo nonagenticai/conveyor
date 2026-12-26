@@ -308,6 +308,8 @@ def documentedScopeClass : Scope → DocumentedScopeClass
   | Scope.StudioWrite => .studioWrite
   | Scope.StudioPropose => .studioPropose
   | Scope.LessonsReview => .lessonsReview
+  | Scope.ResearchRead => .openRead
+  | Scope.ResearchWrite => .workWrite
   | Scope.ErpWrite => .workWrite
 
 def documentedRoleAllows (cls : DocumentedScopeClass) (role : Role) : Bool :=

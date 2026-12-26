@@ -134,6 +134,10 @@ CONTEXT_RULES: list[tuple[str, str]] = [
     # pronunciation proposal queue are authored content for a produced script, the same bounded
     # context as the document, storyboard and music families (conveyor#2416).
     (r"^narration_", "knowledge"),
+    # R1/R2 of the research capability (conveyor#3423): the research profile, protocol, corpus
+    # and bibliographic source records are the research kernel's knowledge records, the same
+    # bounded context as the document family and the blog evidence ledger.
+    (r"^research_", "knowledge"),
     # #2377 U3/U2: the book campaign's campaign records (editions, tokens, requests, coaching),
     # the lead-capture ledger and the site publish ledger are work records; the M365 sender,
     # suppression list and send ledger are delivery facts alongside `message`/`delivery`.
@@ -751,6 +755,12 @@ def _add_constraint(ent: dict, constraint: dict, name_to_id: dict) -> None:
         ent["synthetic"] += 1
         constraint.pop("name", None)
         constraint["synthetic_name"] = name
+        # PostgreSQL auto-names an unnamed single-column CHECK `<table>_<column>_check`; record
+        # it so a later `ALTER TABLE ... DROP CONSTRAINT <that name>` (an expand-only CHECK
+        # widener such as 0260) removes the exact constraint the database would drop.
+        columns = constraint.get("columns") or []
+        if constraint.get("kind") == "check" and len(columns) == 1:
+            constraint["auto_name"] = f"{ent['name']}_{columns[0]}_check"
     if constraint.get("kind") == "foreign_key":
         target = constraint.pop("ref_target", None)
         if target is not None:
@@ -958,7 +968,12 @@ def replay_migrations(files: list[Path]) -> dict[str, dict]:
                         r"^DROP\s+CONSTRAINT\s+(?:IF\s+EXISTS\s+)?([a-z_][a-z0-9_]*)", action, re.I
                     )
                     if drop_constraint:
-                        ent["constraints"].pop(drop_constraint.group(1).lower(), None)
+                        dropped = drop_constraint.group(1).lower()
+                        ent["constraints"].pop(dropped, None)
+                        for key, constraint in list(ent["constraints"].items()):
+                            if constraint.get("auto_name") == dropped:
+                                del ent["constraints"][key]
+                                break
                         continue
                     rename_constraint = re.match(
                         r"^RENAME\s+CONSTRAINT\s+([a-z_][a-z0-9_]*)\s+TO\s+([a-z_][a-z0-9_]*)",

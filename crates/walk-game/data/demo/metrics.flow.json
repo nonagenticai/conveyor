@@ -1,0 +1,22 @@
+{
+  "output": {
+    "wip": 3,
+    "throughput": 5,
+    "lead_time_seconds": 3600.0,
+    "cycle_time_seconds": 2400.0,
+    "queue_time_seconds": 900.0,
+    "block_time_seconds": 300.0,
+    "flow_efficiency": null,
+    "rework_count": 1,
+    "total_count": 10,
+    "rework_rate": 0.1,
+    "knowledge_pack_hit_rate": null,
+    "knowledge_lesson_promotion_rate": null,
+    "unavailable": [
+      {
+        "metric": "flow_efficiency",
+        "reason": "no stage ledger yet"
+      }
+    ]
+  }
+}

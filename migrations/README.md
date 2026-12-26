@@ -79,8 +79,9 @@ reserved for the lane's whole life; unused numbers are released only when the la
 | `issue/3392-prompt-parts-preparation` | `0274`–`0277` | `0274_project_tranche_membership_backfill.sql`, `0275_prompt_prepare_policy.sql`, `0276_prompt_compaction_call_role.sql`, `0277_tenant_removal.sql` |
 | `issue/3563-timeout-budget-1500` | `0278`–`0279` | `0278_tool_row_timeout_backfill_general.sql`, `0279_capability_agent_timeout_bound_1500.sql` |
 | `lane/architecture-buildout` | `0280`–`0289` | `0280_waiver_review_calendar.sql`, `0281_strategy_architecture_join.sql`, `0282_phase_b_business_artifact_types.sql`, `0283_waiver_review_calendar_tenant_fk.sql`, `0284_drop_business_capability.sql`, `0285_phase_d_technology_artifact_types.sql`, `0286_architecture_standard_diagram_types.sql`, `0287_skill_assessment_links.sql`, `0288_capability_domain_vocabulary.sql`, `0289_produce_qc_result.sql` (the lane's block moved from `0278`–`0287` to `0280`–`0289` at the 2026-12-24 sixth merge over main's `0274`–`0279`; `0289` adds the direct `produce.qc` result read model) |
+| `lane/research-capability` | `0290`–`0328` | `0290_research_profile.sql`, `0291_research_protocol_corpus.sql`, `0292_research_evidence.sql`, `0293_research_screening.sql`, `0294_research_analysis.sql`, `0295_research_output.sql`, `0296_research_terminology_mapping.sql`, `0297_research_tools.sql`, `0298_research_consumers.sql`, `0299_research_compat.sql`, `0300_research_compat_gaps.sql`, `0301_research_packs.sql`, `0302_research_search_run.sql`, `0303_research_analysis_methods.sql`, `0304_research_analysis_methods_2.sql`, `0305_research_brand_guideline.sql`, `0306_department_industry_name.sql`, `0307_dedupe_cluster_append_only.sql`, `0308_research_vocabularies.sql`, `0309_research_analysis_psa_appraisal.sql`, `0310_research_terminology_mapping_metadata.sql`, `0311_job_industry_key.sql`, `0312_research_screening_conflict_reopen.sql`, `0313_research_immutable_parent_delete.sql`, `0314_research_r19_guards.sql`, `0315_research_r20_gate_guards.sql`, `0316_research_rights_grant.sql`, `0317_research_diagnostic_decision.sql`, `0318_research_output_withdraw.sql`, `0319_research_acceptance_gates.sql`, `0320_research_verification_run.sql`, `0321_research_terminology_release_pin.sql`, `0322_research_proposal_bundle.sql`, `0323_research_field_provenance.sql`, `0324_research_bitemporal.sql`, `0325_research_object.sql`, `0326_research_source_surveillance.sql`, `0327_research_synthesis_survival_methods.sql`, `0328_research_output_guard_publication_fix.sql` (renumbered from the lane's `0247`–`0266` and `0280`–`0298` at the 2026-12-25 merge over main's `0247`–`0266` and `0280`–`0289`) |
 
-The next free number after the reserved blocks is `0290`.
+The next free number after the reserved blocks is `0329`.
 ### Observed unmerged migrations pending renumber
 
 The table below records collisions observed on 2026-12-22 on other active lane branches. These
@@ -91,8 +92,7 @@ Only the **Reserved blocks** table above claims numbers.
 | Lane branch | Observed unmerged range | State |
 |---|---|---|
 | `lane/prompt-management-followup` | `0240`–`0242` | pending renumber |
-| `lane/research-capability` | `0243`–`0245` | pending renumber |
 | `issue/3353-agent-platform-adoption` | `0244`–`0246` | pending renumber |
 
-The latest migration is `0289_produce_qc_result.sql`; the next free number is
-`0290`.
+The latest migration is `0328_research_output_guard_publication_fix.sql`; the next free number is
+`0329`.

@@ -272,6 +272,11 @@ async fn approvals_decide(
         // person, the judged version and the timestamp on the row it names.
         crate::strategy::apply_strategy_gate_effect_tx(&mut *tx, ctx.tenant, &record, ctx.actor_id)
             .await?;
+        // R2 of the research capability (conveyor#3423): an approved `research.protocol.lock`
+        // gate freezes the protocol version it names (superseding the protocol's prior locked
+        // version in the same transaction).
+        crate::research::apply_research_gate_effect_tx(&mut *tx, ctx.tenant, &record, ctx.actor_id)
+            .await?;
     }
 
     // Only a gate that actually resolved announces it: a first approve under a two-person
@@ -610,6 +615,21 @@ async fn approvals_request(
     let kind = input.kind.trim();
     if kind.is_empty() {
         return Err(invalid("kind", "missing", "a gate kind is required"));
+    }
+    // Research capability gates (`research.*`) are opened only by their owning research action
+    // (`crates/actions/src/research.rs`), which evaluates the gate's preconditions and inserts
+    // the approval row through the store directly. Letting the generic request path open one
+    // would let an `approvals:write` member forge the gate and its target (and its quorum)
+    // and bypass the publication, sign-off and supersede preconditions.
+    if gate.starts_with("research.") {
+        return Err(ActionError::new(
+            422,
+            "research_gate_internal",
+            format!(
+                "approvals.request: the research gate {gate:?} is opened only by its owning \
+                 research action"
+            ),
+        ));
     }
     let card_id = input.card_id;
     // The tenant's policy row is the quorum FLOOR (SPEC_V2 §5.4, §6.7). `pm::open_gate` applies

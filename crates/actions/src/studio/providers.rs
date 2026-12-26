@@ -22,12 +22,16 @@
 //! credential is ever formatted into a response, an event or a log; a provider's error body is
 //! redacted of the bearer before it is logged.
 //!
-//! **The caption transcription leg** dials the tenant's ASR destination's word-timing route,
-//! `POST {base}/api/transcribe` with `word_timestamps`. The estate host's OpenAI-compatible
-//! `/v1/audio/transcriptions` deliberately carries no word timings (`asr_backend`'s `models.rs`:
-//! "Word timings are the w2v contract (`/api/transcribe`), not this one"), so §5.2 row 16's
-//! `word_timing` input would be a silent no-op on that route. The service key (`asr`), the
-//! destination order and the credential order are the same ones `media.transcribe` declares.
+//! **The caption transcription leg** drives the tenant's ASR destination's async job surface
+//! (`POST /v1/jobs`, kind `transcription`), polling inside the 600 s action budget and reading
+//! the stored `/api/transcribe` `TranscriptionResponse`'s word-timed segments. A destination
+//! with no job surface (a BYO vendor, or a host answering `503 jobs_not_configured`) falls back
+//! to the word-timing sync route `POST {base}/api/transcribe` with `word_timestamps`. The estate
+//! host's OpenAI-compatible `/v1/audio/transcriptions` deliberately carries no word timings
+//! (`asr_backend`'s `models.rs`: "Word timings are the w2v contract (`/api/transcribe`), not
+//! this one"), so §5.2 row 16's `word_timing` input would be a silent no-op on that route. The
+//! service key (`asr`), the destination order and the credential order are the same ones
+//! `media.transcribe` declares.
 //!
 //! **URL ingest** fetches one caller-supplied URL for `studio.media_import`. It is a bounded GET
 //! (20 s, the document upload cap) that never follows a redirect and refuses the addresses an
@@ -76,9 +80,8 @@ const SPEECH_PATH: &str = "/api/tts/synthesize";
 /// OpenAI shape, `/v1/audio/transcriptions`, never carries word timings on this host).
 const TRANSCRIBE_PATH: &str = "/api/transcribe";
 
-/// The caption transcription leg's budget: the same 600 s `media.transcribe` declares, because a
-/// long narration is linear in audio length and the host's queue is shared with the estate's
-/// speech and image work.
+/// The caption transcription leg's budget: the same 600 s `media.transcribe` declares, and the
+/// overall deadline for polling the host's async transcription job (its own ceiling is 480 s).
 pub(crate) const TRANSCRIBE_TIMEOUT_MS: u32 = 600_000;
 
 /// URL ingest is a bounded fetch, not a media job; the document upload cap is its ceiling.
@@ -588,9 +591,10 @@ pub(crate) async fn generate_speech(
 ///
 /// The destination and the credential are resolved by [`endpoint_tx`] and [`bearer_tx`] — the
 /// same BYO order `studio.media_generate` uses, under the same `asr` service key
-/// `media.transcribe` declares; there is no second resolution path. The route is the host's
-/// word-timing contract ([`TRANSCRIBE_PATH`]); `word_timing` maps to `word_timestamps`, which the
-/// host honours by skipping the token-timing decode it does not need.
+/// `media.transcribe` declares; there is no second resolution path. The leg runs as an async
+/// `transcription` job ([`jobs::run`]) whose stored rich `TranscriptionResponse` is read for its
+/// word-timed segments; a destination with no job surface falls back to the sync word-timing
+/// route ([`TRANSCRIBE_PATH`]) with `word_timestamps`.
 pub(crate) async fn transcribe(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,

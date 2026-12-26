@@ -5,13 +5,19 @@
   "unit": "conveyor#3187",
   "verify": "crates/actions/tests/estate_toolkit_drafts.rs::the_draft_record_matches_the_seed_manifests",
   "recorded_at": "2026-12-23",
-  "decided_by": "nonagenticai/conveyor#3187 P1 (reconciles #2092 P4.2; draft set measured from seed/toolkits; github published by #3178; media_production published by #3286; erp published by #3461; jeveration published by #3439)",
+  "decided_by": "nonagenticai/conveyor#3187 P1 (reconciles #2092 P4.2; draft set measured from seed/toolkits; github published by #3178; media_production published by #3286; erp published by #3461; jeveration published by #3439; research declared draft by #3423)",
   "drafts": [
     {
       "toolkit": "youtube",
       "decision": "draft_by_design",
       "reason": "Internal YouTube channel surface declared draft by #3059 P4 until deployment records a dated live serve-route receipt.",
       "source": "seed/toolkits/youtube.json; nonagenticai/conveyor#3059"
+    },
+    {
+      "toolkit": "research",
+      "decision": "draft_by_design",
+      "reason": "The research capability toolkit (conveyor#3423 R8) is internal and declared draft until deployment records a dated live probe and one recorded live call; its tools are the research.* engine actions dispatched in-process.",
+      "source": "seed/toolkits/research.json; nonagenticai/conveyor#3423"
     }
   ]
 }

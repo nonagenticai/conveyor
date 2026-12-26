@@ -38,7 +38,13 @@ const ACTION_SET_GET: &str = "strategy.set_get";
 const ACTION_SET_LIST: &str = "strategy.set_list";
 const ACTION_CLAIM_ADD: &str = "strategy.claim_add";
 const ACTION_CLAIM_USE: &str = "strategy.claim_use";
+const ACTION_CLAIM_RESEARCH: &str = "strategy.claim_research";
+const ACTION_CLAIM_BY_RESEARCH: &str = "strategy.claim_by_research";
+const ACTION_CLAIM_CITE_RESEARCH: &str = "strategy.claim_cite_research";
 const ACTION_BRAND_IDENTITY_SET: &str = "strategy.brand_identity_set";
+const ACTION_BRAND_FACT_RESEARCH: &str = "strategy.brand_fact_research";
+const ACTION_BRAND_FACT_BY_RESEARCH: &str = "strategy.brand_fact_by_research";
+const ACTION_BRAND_FACT_CITE_RESEARCH: &str = "strategy.brand_fact_cite_research";
 
 /// The approval gate for one claim.
 pub(crate) const GATE_CLAIM_APPROVE: &str = "strategy.claim.approve";
@@ -144,6 +150,224 @@ pub struct ClaimOut {
     pub created_at: DateTime<Utc>,
     /// Last write instant.
     pub updated_at: DateTime<Utc>,
+    /// The accepted research claims (and evidence rows) this claim cites.
+    pub research: Vec<ResearchCiteOut>,
+}
+
+/// One accepted research claim a strategy claim cites (`R9.3`).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ResearchCiteIn {
+    /// The accepted research claim id.
+    pub claim_id: Uuid,
+    /// An optional evidence row of that research claim to cite specifically.
+    #[serde(default)]
+    pub evidence_id: Option<Uuid>,
+    /// `supports | refutes | context`; omitted means `supports`.
+    #[serde(default)]
+    pub relation: Option<String>,
+}
+
+/// One cited research claim as reads return it, joined to its current state.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ResearchCiteOut {
+    /// The citing strategy claim.
+    pub strategy_claim_id: Uuid,
+    /// The cited research claim.
+    pub research_claim_id: Uuid,
+    /// The cited research claim's kind.
+    pub kind: String,
+    /// The cited research claim's statement.
+    pub statement: String,
+    /// The cited research claim's current state (`accepted | superseded | ...`).
+    pub state: String,
+    /// The cited evidence row, when one was named.
+    pub evidence_id: Option<Uuid>,
+    /// `supports | refutes | context`.
+    pub relation: String,
+    /// When the citation was recorded.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `strategy.claim_by_research` input (`R14-A`): the research claim (and optional evidence row)
+/// whose citing strategy claims to list.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ClaimByResearchIn {
+    /// The research claim id.
+    pub claim_id: Uuid,
+    /// Optional evidence-row filter within that research claim.
+    #[serde(default)]
+    pub evidence_id: Option<Uuid>,
+}
+
+/// One strategy claim citing a research claim.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StrategyClaimByResearchOut {
+    /// The strategy claim id.
+    pub id: Uuid,
+    /// The owning strategy set.
+    pub strategy_set_id: Uuid,
+    /// The strategy set's subject.
+    pub subject: String,
+    /// The strategy set's title.
+    pub set_title: String,
+    /// The strategy claim's text.
+    pub text: String,
+    /// `draft | approved`.
+    pub status: String,
+    /// The approval that approved the claim, when approved.
+    pub approval_id: Option<Uuid>,
+    /// The approving human, when approved.
+    pub approved_by: Option<Uuid>,
+    /// The approved claim version, when approved.
+    pub approved_version: Option<i64>,
+    /// When the claim was approved, when approved.
+    pub approved_at: Option<DateTime<Utc>>,
+    /// The cited research claim.
+    pub research_claim_id: Uuid,
+    /// The research claim's current state.
+    pub research_claim_state: String,
+    /// The cited evidence row, when one was named.
+    pub evidence_id: Option<Uuid>,
+    /// `supports | refutes | context`.
+    pub relation: String,
+    /// When the citation was recorded.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `strategy.claim_by_research` output: every strategy claim citing the research claim.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ClaimByResearchOut {
+    /// The citing strategy claims, newest citation first.
+    pub claims: Vec<StrategyClaimByResearchOut>,
+}
+
+/// `strategy.claim_research` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ClaimResearchIn {
+    /// The strategy claim whose research citations to list.
+    pub claim_id: Uuid,
+}
+
+/// `strategy.claim_cite_research` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ClaimCiteResearchIn {
+    /// The draft strategy claim to cite research from.
+    pub claim_id: Uuid,
+    /// The accepted research claims (and optional evidence rows) to cite.
+    pub research_claims: Vec<ResearchCiteIn>,
+}
+
+/// `strategy.brand_fact_research` input (`R15-D`): the recorded brand-fact row whose research
+/// citations to list.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BrandFactResearchIn {
+    /// The recorded brand-fact row id.
+    pub brand_fact_id: Uuid,
+}
+
+/// One research citation of a recorded brand fact, joined to the research claim's current
+/// state.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BrandFactResearchCiteOut {
+    /// The citing brand-fact row.
+    pub strategy_brand_fact_id: Uuid,
+    /// The cited research claim.
+    pub research_claim_id: Uuid,
+    /// The cited research claim's kind.
+    pub kind: String,
+    /// The cited research claim's statement.
+    pub statement: String,
+    /// The cited research claim's current state (`accepted | superseded | ...`).
+    pub state: String,
+    /// The cited evidence row, when one was named.
+    pub evidence_id: Option<Uuid>,
+    /// `supports | refutes | context`.
+    pub relation: String,
+    /// When the citation was recorded.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `strategy.brand_fact_research` output: every research citation the brand fact holds.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BrandFactResearchOut {
+    /// The citations, oldest first.
+    pub cites: Vec<BrandFactResearchCiteOut>,
+}
+
+/// `strategy.brand_fact_by_research` input (`R16-B`): the research claim (and optional evidence
+/// row) whose citing brand facts to list — the reverse read of `strategy.brand_fact_research`
+/// and the mirror of `strategy.claim_by_research`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BrandFactByResearchIn {
+    /// The research claim id.
+    pub claim_id: Uuid,
+    /// Optional evidence-row filter within that research claim.
+    #[serde(default)]
+    pub evidence_id: Option<Uuid>,
+}
+
+/// One brand fact citing a research claim, with its set/provenance columns and the owning
+/// brand identity's approval context.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StrategyBrandFactByResearchOut {
+    /// The citation row.
+    pub citation_id: Uuid,
+    /// The citing brand-fact row.
+    pub id: Uuid,
+    /// The owning strategy set.
+    pub strategy_set_id: Uuid,
+    /// The strategy set's subject.
+    pub subject: String,
+    /// The strategy set's title.
+    pub set_title: String,
+    /// The recorded brand facts document.
+    pub brand_facts: Value,
+    /// The recorded provenance document.
+    pub provenance: Value,
+    /// The person who recorded the brand facts.
+    pub recorded_by: Option<Uuid>,
+    /// When the brand facts were recorded.
+    pub recorded_at: DateTime<Utc>,
+    /// The owning brand identity, when one exists.
+    pub identity_id: Option<Uuid>,
+    /// The owning brand identity's status (`draft | approved`), when one exists.
+    pub status: Option<String>,
+    /// The approval that approved the brand identity, when approved.
+    pub approval_id: Option<Uuid>,
+    /// The approving human, when the brand identity was approved.
+    pub approved_by: Option<Uuid>,
+    /// The approved identity version, when approved.
+    pub approved_version: Option<i64>,
+    /// When the brand identity was approved, when approved.
+    pub approved_at: Option<DateTime<Utc>>,
+    /// The cited research claim.
+    pub research_claim_id: Uuid,
+    /// The research claim's current state.
+    pub research_claim_state: String,
+    /// The cited evidence row, when one was named.
+    pub evidence_id: Option<Uuid>,
+    /// `supports | refutes | context`.
+    pub relation: String,
+    /// When the citation was recorded.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `strategy.brand_fact_by_research` output: every brand fact citing the research claim.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BrandFactByResearchOut {
+    /// The citing brand facts, newest citation first.
+    pub brand_facts: Vec<StrategyBrandFactByResearchOut>,
+}
+
+/// `strategy.brand_fact_cite_research` input (`R15-D`): cite accepted research claims (and
+/// optional evidence rows) from one recorded brand-fact row.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BrandFactCiteResearchIn {
+    /// The recorded brand-fact row to cite research from.
+    pub brand_fact_id: Uuid,
+    /// The accepted research claims (and optional evidence rows) to cite.
+    pub research_claims: Vec<ResearchCiteIn>,
 }
 
 /// Where a brand identity's facts came from.
@@ -255,6 +479,9 @@ pub struct ClaimAddIn {
     /// Optional source locator (page, section).
     #[serde(default)]
     pub source_ref: Option<String>,
+    /// Accepted research claims (and optional evidence rows) this claim cites (R9-A).
+    #[serde(default)]
+    pub research_claims: Vec<ResearchCiteIn>,
 }
 
 /// `strategy.claim_use` input.
@@ -719,6 +946,75 @@ async fn approved_source_tx(
     .map_err(|error| store_error(error, action))
 }
 
+/// Map a research-citation store error to the action's typed refusal (`R9.3`).
+fn research_cite_error(
+    error: store::strategy_research::StrategyResearchStoreError,
+    action: &str,
+) -> ActionError {
+    use store::strategy_research::StrategyResearchStoreError as CiteError;
+    match error {
+        CiteError::Database(error) => store_error(error, action),
+        CiteError::NotFound(what) => ActionError::resource_not_found(what),
+        CiteError::ClaimNotAccepted { claim_id, state } => ActionError::new(
+            409,
+            "research_claim_not_accepted",
+            format!(
+                "research claim {claim_id} is {state}; only an accepted research claim can be cited"
+            ),
+        ),
+        CiteError::EvidenceNotLinked {
+            claim_id,
+            evidence_id,
+        } => invalid(
+            "research_claims",
+            "evidence_not_linked",
+            format!("evidence {evidence_id} is not linked to research claim {claim_id}"),
+        ),
+        CiteError::Invalid(message) => invalid("research_claims", "invalid_value", message),
+    }
+}
+
+fn research_cite_out(row: store::strategy_research::StrategyResearchCiteRow) -> ResearchCiteOut {
+    ResearchCiteOut {
+        strategy_claim_id: row.strategy_claim_id,
+        research_claim_id: row.research_claim_id,
+        kind: row.research_claim_kind,
+        statement: row.research_claim_statement,
+        state: row.research_claim_state,
+        evidence_id: row.research_evidence_id,
+        relation: row.relation,
+        created_at: row.created_at,
+    }
+}
+
+/// The research citations one strategy claim holds, as reads return them.
+async fn research_cites_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    strategy_claim_id: Uuid,
+    action: &str,
+) -> Result<Vec<ResearchCiteOut>, ActionError> {
+    let rows =
+        store::strategy_research::list_by_strategy_claim_tx(&mut *conn, tenant, strategy_claim_id)
+            .await
+            .map_err(|error| research_cite_error(error, action))?;
+    Ok(rows.into_iter().map(research_cite_out).collect())
+}
+
+/// Convert the action input's research citations to the store's input shape.
+fn new_research_cites(
+    cites: &[ResearchCiteIn],
+) -> Vec<store::strategy_research::NewStrategyResearchCite> {
+    cites
+        .iter()
+        .map(|cite| store::strategy_research::NewStrategyResearchCite {
+            research_claim_id: cite.claim_id,
+            research_evidence_id: cite.evidence_id,
+            relation: cite.relation.clone(),
+        })
+        .collect()
+}
+
 async fn claim_out_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -743,6 +1039,7 @@ async fn claim_out_tx(
         );
         return Err(ActionError::internal());
     };
+    let research = research_cites_tx(&mut *conn, tenant, row.id, action).await?;
     Ok(ClaimOut {
         id: row.id,
         strategy_set_id: row.strategy_set_id,
@@ -762,6 +1059,7 @@ async fn claim_out_tx(
         version: row.version,
         created_at: row.created_at,
         updated_at: row.updated_at,
+        research,
     })
 }
 
@@ -1115,7 +1413,7 @@ async fn strategy_set_list(
     name = "strategy.claim_add",
     version = 1,
     kind = "internal",
-    scopes = ["documents:write"],
+    scopes = ["documents:write", "research:read", "research:write"],
     idempotent = false,
     timeout_ms = 30000,
     effect = "write",
@@ -1159,6 +1457,13 @@ async fn strategy_claim_add(
         let trimmed = value.trim();
         (!trimmed.is_empty()).then(|| trimmed.to_owned())
     });
+    // Validate every research citation BEFORE the claim row is written: an unaccepted
+    // research claim refuses the whole call (`R9.3`) and no strategy claim row is inserted.
+    let cites = new_research_cites(&input.research_claims);
+    let validated_cites =
+        store::strategy_research::validate_research_cites_tx(&mut *tx, ctx.tenant, &cites)
+            .await
+            .map_err(|error| research_cite_error(error, action))?;
     let row: ClaimRow = sqlx::query_as(
         "INSERT INTO strategy_claim
              (tenant_id, strategy_set_id, text, source_document_id, source_ref, created_by)
@@ -1176,6 +1481,18 @@ async fn strategy_claim_add(
     .fetch_one(&mut *tx)
     .await
     .map_err(|error| store_error(error, action))?;
+    if !validated_cites.is_empty() {
+        store::strategy_research::insert_research_cites_tx(
+            &mut *tx,
+            ctx.tenant,
+            row.id,
+            recorded_actor(ctx.actor_id),
+            &validated_cites,
+        )
+        .await
+        .map_err(|error| research_cite_error(error, action))?;
+    }
+    let research = research_cites_tx(&mut *tx, ctx.tenant, row.id, action).await?;
     let out = ClaimOut {
         id: row.id,
         strategy_set_id: row.strategy_set_id,
@@ -1195,6 +1512,7 @@ async fn strategy_claim_add(
         version: row.version,
         created_at: row.created_at,
         updated_at: row.updated_at,
+        research,
     };
     Ok(HandlerOutput::created(out))
 }
@@ -1229,8 +1547,313 @@ async fn strategy_claim_use(
             format!("claim {} is not approved for use", row.id),
         ));
     }
+    // A claim whose cited research basis was later superseded or rejected cannot be used.
+    store::strategy_research::ensure_accepted_tx(&mut *tx, ctx.tenant, row.id)
+        .await
+        .map_err(|error| research_cite_error(error, action))?;
     let out = claim_out_tx(&mut *tx, ctx.tenant, &row, action).await?;
     Ok(HandlerOutput::ok(out))
+}
+
+// ── strategy.claim_research / strategy.claim_cite_research (R9-A) ────────────────────────
+
+/// List the accepted research claims (and evidence rows) one strategy claim cites.
+#[crate::action(
+    name = "strategy.claim_research",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read", "research:read"],
+    idempotent = true,
+    timeout_ms = 15000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn strategy_claim_research(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ClaimResearchIn,
+) -> Result<HandlerOutput<ClaimOut>, ActionError> {
+    let action = ACTION_CLAIM_RESEARCH;
+    let row = load_claim_tx(&mut *tx, ctx.tenant, input.claim_id, action)
+        .await?
+        .ok_or_else(|| ActionError::resource_not_found("such strategy claim"))?;
+    let out = claim_out_tx(&mut *tx, ctx.tenant, &row, action).await?;
+    Ok(HandlerOutput::ok(out))
+}
+
+/// List the strategy claims citing one research claim, with their approval state (`R14-A`).
+#[crate::action(
+    name = "strategy.claim_by_research",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read", "research:read"],
+    idempotent = true,
+    timeout_ms = 15000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn strategy_claim_by_research(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ClaimByResearchIn,
+) -> Result<HandlerOutput<ClaimByResearchOut>, ActionError> {
+    let action = ACTION_CLAIM_BY_RESEARCH;
+    let rows = store::strategy_research::list_strategy_claims_by_research_claim_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.claim_id,
+        input.evidence_id,
+    )
+    .await
+    .map_err(|error| research_cite_error(error, action))?;
+    Ok(HandlerOutput::ok(ClaimByResearchOut {
+        claims: rows
+            .into_iter()
+            .map(|row| StrategyClaimByResearchOut {
+                id: row.strategy_claim_id,
+                strategy_set_id: row.strategy_set_id,
+                subject: row.subject,
+                set_title: row.set_title,
+                text: row.text,
+                status: row.status,
+                approval_id: row.approval_id,
+                approved_by: row.approved_by,
+                approved_version: row.approved_version,
+                approved_at: row.approved_at,
+                research_claim_id: row.research_claim_id,
+                research_claim_state: row.research_claim_state,
+                evidence_id: row.research_evidence_id,
+                relation: row.relation,
+                created_at: row.cited_at,
+            })
+            .collect(),
+    }))
+}
+
+/// Cite accepted research claims (and optional evidence rows) from a draft strategy claim.
+///
+/// Only an accepted research claim may be cited; an unaccepted one is refused with
+/// `409 research_claim_not_accepted` (`R9.3`) and nothing is written.
+#[crate::action(
+    name = "strategy.claim_cite_research",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:write", "research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn strategy_claim_cite_research(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ClaimCiteResearchIn,
+) -> Result<HandlerOutput<ClaimOut>, ActionError> {
+    let action = ACTION_CLAIM_CITE_RESEARCH;
+    if input.research_claims.is_empty() {
+        return Err(invalid(
+            "research_claims",
+            "required",
+            "at least one research claim is required",
+        ));
+    }
+    let row = load_claim_tx(&mut *tx, ctx.tenant, input.claim_id, action)
+        .await?
+        .ok_or_else(|| ActionError::resource_not_found("such strategy claim"))?;
+    if row.status != "draft" {
+        return Err(ActionError::new(
+            409,
+            "claim_not_draft",
+            format!(
+                "strategy claim {} is {}; research citations are added while it is a draft",
+                row.id, row.status
+            ),
+        ));
+    }
+    let cites = new_research_cites(&input.research_claims);
+    store::strategy_research::cite_research_tx(
+        &mut *tx,
+        ctx.tenant,
+        row.id,
+        recorded_actor(ctx.actor_id),
+        &cites,
+    )
+    .await
+    .map_err(|error| research_cite_error(error, action))?;
+    let out = claim_out_tx(&mut *tx, ctx.tenant, &row, action).await?;
+    Ok(HandlerOutput::created(out))
+}
+
+// ── strategy.brand_fact_research / strategy.brand_fact_cite_research (R15-D) ─────────────
+
+fn brand_fact_research_cite_out(
+    row: store::strategy_research::BrandFactResearchCiteRow,
+) -> BrandFactResearchCiteOut {
+    BrandFactResearchCiteOut {
+        strategy_brand_fact_id: row.strategy_brand_fact_id,
+        research_claim_id: row.research_claim_id,
+        kind: row.research_claim_kind,
+        statement: row.research_claim_statement,
+        state: row.research_claim_state,
+        evidence_id: row.research_evidence_id,
+        relation: row.relation,
+        created_at: row.created_at,
+    }
+}
+
+async fn brand_fact_exists_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    brand_fact_id: Uuid,
+) -> Result<bool, ActionError> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM strategy_brand_fact WHERE tenant_id = $1 AND id = $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(brand_fact_id)
+    .fetch_one(&mut *conn)
+    .await
+    .map_err(|error| store_error(error, "strategy.brand_fact_research"))
+}
+
+/// List the accepted research claims (and evidence rows) one recorded brand fact cites.
+#[crate::action(
+    name = "strategy.brand_fact_research",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read", "research:read"],
+    idempotent = true,
+    timeout_ms = 15000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn strategy_brand_fact_research(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BrandFactResearchIn,
+) -> Result<HandlerOutput<BrandFactResearchOut>, ActionError> {
+    let action = ACTION_BRAND_FACT_RESEARCH;
+    if !brand_fact_exists_tx(&mut *tx, ctx.tenant, input.brand_fact_id).await? {
+        return Err(ActionError::resource_not_found("such strategy brand fact"));
+    }
+    let rows =
+        store::strategy_research::list_by_brand_fact_tx(&mut *tx, ctx.tenant, input.brand_fact_id)
+            .await
+            .map_err(|error| research_cite_error(error, action))?;
+    Ok(HandlerOutput::ok(BrandFactResearchOut {
+        cites: rows.into_iter().map(brand_fact_research_cite_out).collect(),
+    }))
+}
+
+/// List the brand facts citing one research claim, with their set/provenance columns and the
+/// owning brand identity's approval context (`R16-B`, the reverse read of
+/// `strategy.brand_fact_research`).
+#[crate::action(
+    name = "strategy.brand_fact_by_research",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read", "research:read"],
+    idempotent = true,
+    timeout_ms = 15000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn strategy_brand_fact_by_research(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BrandFactByResearchIn,
+) -> Result<HandlerOutput<BrandFactByResearchOut>, ActionError> {
+    let action = ACTION_BRAND_FACT_BY_RESEARCH;
+    let rows = store::strategy_research::list_brand_facts_by_research_claim_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.claim_id,
+        input.evidence_id,
+    )
+    .await
+    .map_err(|error| research_cite_error(error, action))?;
+    Ok(HandlerOutput::ok(BrandFactByResearchOut {
+        brand_facts: rows
+            .into_iter()
+            .map(|row| StrategyBrandFactByResearchOut {
+                citation_id: row.citation_id,
+                id: row.strategy_brand_fact_id,
+                strategy_set_id: row.strategy_set_id,
+                subject: row.subject,
+                set_title: row.set_title,
+                brand_facts: row.brand_facts,
+                provenance: row.provenance,
+                recorded_by: row.recorded_by,
+                recorded_at: row.brand_fact_recorded_at,
+                identity_id: row.identity_id,
+                status: row.identity_status,
+                approval_id: row.identity_approval_id,
+                approved_by: row.identity_approved_by,
+                approved_version: row.identity_approved_version,
+                approved_at: row.identity_approved_at,
+                research_claim_id: row.research_claim_id,
+                research_claim_state: row.research_claim_state,
+                evidence_id: row.research_evidence_id,
+                relation: row.relation,
+                created_at: row.cited_at,
+            })
+            .collect(),
+    }))
+}
+
+/// Cite accepted research claims (and optional evidence rows) from one recorded brand fact.
+///
+/// Only an accepted research claim may be cited; an unaccepted one is refused with
+/// `409 research_claim_not_accepted` and nothing is written.
+#[crate::action(
+    name = "strategy.brand_fact_cite_research",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:write", "research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn strategy_brand_fact_cite_research(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BrandFactCiteResearchIn,
+) -> Result<HandlerOutput<BrandFactResearchOut>, ActionError> {
+    let action = ACTION_BRAND_FACT_CITE_RESEARCH;
+    if input.research_claims.is_empty() {
+        return Err(invalid(
+            "research_claims",
+            "required",
+            "at least one research claim is required",
+        ));
+    }
+    if !brand_fact_exists_tx(&mut *tx, ctx.tenant, input.brand_fact_id).await? {
+        return Err(ActionError::resource_not_found("such strategy brand fact"));
+    }
+    let cites = new_research_cites(&input.research_claims);
+    store::strategy_research::cite_brand_fact_research_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.brand_fact_id,
+        recorded_actor(ctx.actor_id),
+        &cites,
+    )
+    .await
+    .map_err(|error| research_cite_error(error, action))?;
+    let rows =
+        store::strategy_research::list_by_brand_fact_tx(&mut *tx, ctx.tenant, input.brand_fact_id)
+            .await
+            .map_err(|error| research_cite_error(error, action))?;
+    Ok(HandlerOutput::created(BrandFactResearchOut {
+        cites: rows.into_iter().map(brand_fact_research_cite_out).collect(),
+    }))
 }
 
 // ── strategy.brand_identity_set ──────────────────────────────────────────────────────────

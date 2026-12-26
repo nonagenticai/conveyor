@@ -1,0 +1,5173 @@
+{
+ "benefit_links": [
+  {
+   "benefit_id": "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+   "capability_ref": "every choice is traceable to a policy and a person",
+   "id": "01a1e9df-6063-783c-a130-075067d33a17",
+   "output_ref": "T2 decision ladder"
+  },
+  {
+   "benefit_id": "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+   "capability_ref": "services with no calls are retired",
+   "id": "01a1e9df-6a8a-7e0c-bf4b-022848d53774",
+   "output_ref": "T13 tool platform"
+  },
+  {
+   "benefit_id": "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+   "capability_ref": "the conveyor changes itself with rollback",
+   "id": "01a1e9df-732b-78a5-9b34-779be11092c5",
+   "output_ref": "T6 development project"
+  },
+  {
+   "benefit_id": "01a1e9df-1592-79a5-839e-037d8fe4251b",
+   "capability_ref": "an outside review changes a published output",
+   "id": "01a1e9df-7f1f-769c-bd17-8f71322cc505",
+   "output_ref": "DESIGN-PUBLISH public site"
+  },
+  {
+   "benefit_id": "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+   "capability_ref": "a concept has one table",
+   "id": "01a1e9df-87b8-7761-ae0d-f5bb03c66628",
+   "output_ref": "T0 model and contracts"
+  },
+  {
+   "benefit_id": "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+   "capability_ref": "the plan and the measurement agree",
+   "id": "01a1e9df-9066-70a9-8050-e86503fb1b7e",
+   "output_ref": "P0 + T1 plan spine"
+  },
+  {
+   "benefit_id": "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+   "capability_ref": "every programme record is readable and actionable in the app",
+   "id": "01a20c80-c262-76be-9b38-184cec184a25",
+   "output_ref": "T18 real V2 UI"
+  },
+  {
+   "benefit_id": "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+   "capability_ref": "multi-party decisions carry their deliberation",
+   "id": "01a20c80-c297-738d-bbfa-c19412e7be69",
+   "output_ref": "T19 decision forums"
+  },
+  {
+   "benefit_id": "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+   "capability_ref": "a forum's policy is versioned and its decisions are seated",
+   "id": "01a210ba-c02c-7c91-8ab1-6c51070af1f4",
+   "output_ref": "T19F forum governance"
+  },
+  {
+   "benefit_id": "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+   "capability_ref": "the inference ledger",
+   "id": "01a2220e-ad2b-7e7e-9560-9fd4edf377d0",
+   "output_ref": "01a20277-8d10-702f-a975-4dd6469e7b1d"
+  },
+  {
+   "benefit_id": "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+   "capability_ref": "the same action contract serves a second, independent client",
+   "id": "01a22618-017a-7cb8-8860-3453c5239353",
+   "output_ref": "01a21bf7-39d4-7ba7-b937-a160b74c1308"
+  },
+  {
+   "benefit_id": "01a24254-95b3-7965-a84b-7db46e35d455",
+   "capability_ref": "a failed deploy is resolved through one governed loop and its lesson is promoted",
+   "id": "01a249d3-2132-7954-9238-073856d0d684",
+   "output_ref": "01a22d2b-11b6-70d3-81ed-0582ec03a182"
+  },
+  {
+   "benefit_id": "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+   "capability_ref": "a lead is sold through conveyor without leaving the record",
+   "id": "01a27f47-4b46-7a22-9720-fc2bb842d5af",
+   "output_ref": "M3 sales capability"
+  },
+  {
+   "benefit_id": "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+   "capability_ref": "pull-based marketing produces qualified, evidenced leads",
+   "id": "01a27f47-4b7d-7aba-8cd8-60050ad9e879",
+   "output_ref": "M4 marketing capability"
+  },
+  {
+   "benefit_id": "01a27f47-4863-7268-b892-d3468bebd96b",
+   "capability_ref": "website content is authored, reviewed and published through one seam",
+   "id": "01a27f47-4bb2-7946-bce0-50c6cd7bc276",
+   "output_ref": "W1 web presence"
+  },
+  {
+   "benefit_id": "01a27f47-4899-7328-aeee-80f416ff1699",
+   "capability_ref": "text, still and audio production are registered, metered actions",
+   "id": "01a27f47-4be6-7018-bdd9-0b04455f3220",
+   "output_ref": "M5A content creation"
+  },
+  {
+   "benefit_id": "01a27f47-48cc-7737-a4fd-3c90e580de5d",
+   "capability_ref": "a configuration change is measured before adoption",
+   "id": "01a27f47-4c1a-7c7b-9b23-58b6bd6b98d8",
+   "output_ref": "C1 measurement and improvement"
+  },
+  {
+   "benefit_id": "01a27f47-48ff-7731-8531-75c4fb1eac5c",
+   "capability_ref": "the agent platform integrates through one MCP boundary",
+   "id": "01a27f47-4c4b-7ef1-be71-5576560cb263",
+   "output_ref": "A1 agent layer capability record"
+  },
+  {
+   "benefit_id": "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+   "capability_ref": "an accountable seat resolves per benefit through the RACI A or the change chain's approve class",
+   "id": "01a297a1-0b10-7bd8-8fc6-832ec75682c4",
+   "output_ref": "01a26f28-ed8e-7c0e-a1d3-5f958eeecd58"
+  }
+ ],
+ "benefit_profiles": [
+  {
+   "category": "programme benefit",
+   "id": "01a24254-95b3-7965-a84b-7db46e35d455",
+   "project_id": null,
+   "reference": "B-LOOP",
+   "status": "realized"
+  },
+  {
+   "category": "governance",
+   "id": "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+   "project_id": null,
+   "reference": "B1",
+   "status": "realized"
+  },
+  {
+   "category": "programme benefit",
+   "id": "01a27f47-4899-7328-aeee-80f416ff1699",
+   "project_id": "01a27f47-2d6d-7559-8c0e-9a1de884cc11",
+   "reference": "B10",
+   "status": "draft"
+  },
+  {
+   "category": "programme benefit",
+   "id": "01a27f47-48cc-7737-a4fd-3c90e580de5d",
+   "project_id": "01a27f47-3da5-794e-afe2-10fe9d88ae9e",
+   "reference": "B11",
+   "status": "draft"
+  },
+  {
+   "category": "programme benefit",
+   "id": "01a27f47-48ff-7731-8531-75c4fb1eac5c",
+   "project_id": "01a27f47-3fd4-78c2-bd0c-0ed18c679408",
+   "reference": "B12",
+   "status": "draft"
+  },
+  {
+   "category": "platform",
+   "id": "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+   "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+   "reference": "B2",
+   "status": "active"
+  },
+  {
+   "category": "programme benefit",
+   "id": "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+   "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+   "reference": "B3",
+   "status": "realized"
+  },
+  {
+   "category": "collaboration",
+   "id": "01a1e9df-1592-79a5-839e-037d8fe4251b",
+   "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+   "reference": "B4",
+   "status": "active"
+  },
+  {
+   "category": "architecture",
+   "id": "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+   "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+   "reference": "B5",
+   "status": "realized"
+  },
+  {
+   "category": "delivery",
+   "id": "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+   "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+   "reference": "B6",
+   "status": "active"
+  },
+  {
+   "category": "programme benefit",
+   "id": "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+   "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+   "reference": "B7",
+   "status": "active"
+  },
+  {
+   "category": "programme benefit",
+   "id": "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+   "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+   "reference": "B8",
+   "status": "realized"
+  },
+  {
+   "category": "programme benefit",
+   "id": "01a27f47-4863-7268-b892-d3468bebd96b",
+   "project_id": "01a27f47-3b78-7a46-9da9-814f1e15f66a",
+   "reference": "B9",
+   "status": "draft"
+  }
+ ],
+ "benefit_transitions": [
+  {
+   "baseline_value": 0,
+   "benefit_id": "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+   "enacted_at": "2026-11-26T00:00:00+00:00",
+   "post_value": 1
+  },
+  {
+   "baseline_value": 0.15861,
+   "benefit_id": "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+   "enacted_at": "2026-11-26T00:00:00+00:00",
+   "post_value": 1.33834586466165
+  },
+  {
+   "baseline_value": 18,
+   "benefit_id": "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+   "enacted_at": "2026-11-26T00:00:00+00:00",
+   "post_value": 0
+  },
+  {
+   "baseline_value": 0,
+   "benefit_id": "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+   "enacted_at": "2026-12-06T05:03:49+00:00",
+   "post_value": 1
+  },
+  {
+   "baseline_value": 0,
+   "benefit_id": "01a1e9df-1592-79a5-839e-037d8fe4251b",
+   "enacted_at": null,
+   "post_value": null
+  },
+  {
+   "baseline_value": 1,
+   "benefit_id": "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+   "enacted_at": "2026-11-26T00:00:00+00:00",
+   "post_value": 1
+  },
+  {
+   "baseline_value": 28,
+   "benefit_id": "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+   "enacted_at": "2026-12-04T06:00:00+00:00",
+   "post_value": 1
+  },
+  {
+   "baseline_value": 0,
+   "benefit_id": "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+   "enacted_at": "2026-11-29T00:00:00+00:00",
+   "post_value": 59
+  },
+  {
+   "baseline_value": 10,
+   "benefit_id": "01a24254-95b3-7965-a84b-7db46e35d455",
+   "enacted_at": "2026-12-04T18:33:40+00:00",
+   "post_value": 34.51
+  },
+  {
+   "baseline_value": 0,
+   "benefit_id": "01a27f47-4863-7268-b892-d3468bebd96b",
+   "enacted_at": null,
+   "post_value": null
+  },
+  {
+   "baseline_value": 0,
+   "benefit_id": "01a27f47-4899-7328-aeee-80f416ff1699",
+   "enacted_at": null,
+   "post_value": null
+  },
+  {
+   "baseline_value": 0,
+   "benefit_id": "01a27f47-48cc-7737-a4fd-3c90e580de5d",
+   "enacted_at": null,
+   "post_value": null
+  },
+  {
+   "baseline_value": 0,
+   "benefit_id": "01a27f47-48ff-7731-8531-75c4fb1eac5c",
+   "enacted_at": null,
+   "post_value": null
+  }
+ ],
+ "counts": {
+  "benefit_links": 19,
+  "benefit_profiles": 13,
+  "benefit_transitions": 13,
+  "dependencies": 203,
+  "project_baselines": 141,
+  "projects": 83,
+  "tranche_reviews": 18,
+  "tranches": 18,
+  "untyped_dependencies": 28,
+  "wbs_kinds": {
+   "deliverable": 71,
+   "milestone": 34,
+   "phase": 18,
+   "work_package": 54
+  },
+  "wbs_nodes": 177
+ },
+ "dependencies": [
+  {
+   "from": "A1",
+   "kind": null,
+   "to": "T13",
+   "typed": false
+  },
+  {
+   "from": "ASSET",
+   "kind": null,
+   "to": "T17",
+   "typed": false
+  },
+  {
+   "from": "C1",
+   "kind": null,
+   "to": "T11",
+   "typed": false
+  },
+  {
+   "from": "C2",
+   "kind": null,
+   "to": "T11",
+   "typed": false
+  },
+  {
+   "from": "C2",
+   "kind": null,
+   "to": "T9",
+   "typed": false
+  },
+  {
+   "from": "M1",
+   "kind": null,
+   "to": "M0",
+   "typed": false
+  },
+  {
+   "from": "M2",
+   "kind": null,
+   "to": "M0",
+   "typed": false
+  },
+  {
+   "from": "M3",
+   "kind": null,
+   "to": "M2",
+   "typed": false
+  },
+  {
+   "from": "M4",
+   "kind": null,
+   "to": "M2",
+   "typed": false
+  },
+  {
+   "from": "M5A",
+   "kind": null,
+   "to": "M1",
+   "typed": false
+  },
+  {
+   "from": "M5A",
+   "kind": null,
+   "to": "M2",
+   "typed": false
+  },
+  {
+   "from": "M5B",
+   "kind": null,
+   "to": "M1",
+   "typed": false
+  },
+  {
+   "from": "M5B",
+   "kind": null,
+   "to": "M2",
+   "typed": false
+  },
+  {
+   "from": "M5C",
+   "kind": null,
+   "to": "M1",
+   "typed": false
+  },
+  {
+   "from": "M5C",
+   "kind": null,
+   "to": "M2",
+   "typed": false
+  },
+  {
+   "from": "M5T",
+   "kind": null,
+   "to": "M0",
+   "typed": false
+  },
+  {
+   "from": "M5V",
+   "kind": null,
+   "to": "M0",
+   "typed": false
+  },
+  {
+   "from": "M6",
+   "kind": null,
+   "to": "M3",
+   "typed": false
+  },
+  {
+   "from": "M6",
+   "kind": null,
+   "to": "M4",
+   "typed": false
+  },
+  {
+   "from": "M7",
+   "kind": null,
+   "to": "M3",
+   "typed": false
+  },
+  {
+   "from": "M7",
+   "kind": null,
+   "to": "M4",
+   "typed": false
+  },
+  {
+   "from": "M7",
+   "kind": null,
+   "to": "M5A",
+   "typed": false
+  },
+  {
+   "from": "M7",
+   "kind": null,
+   "to": "M5B",
+   "typed": false
+  },
+  {
+   "from": "M7",
+   "kind": null,
+   "to": "M5C",
+   "typed": false
+  },
+  {
+   "from": "M8",
+   "kind": null,
+   "to": "M2",
+   "typed": false
+  },
+  {
+   "from": "M8",
+   "kind": null,
+   "to": "M4",
+   "typed": false
+  },
+  {
+   "from": "S02",
+   "kind": "needs",
+   "to": "S00",
+   "typed": true
+  },
+  {
+   "from": "S03",
+   "kind": "needs",
+   "to": "S02",
+   "typed": true
+  },
+  {
+   "from": "S04",
+   "kind": "needs",
+   "to": "S02",
+   "typed": true
+  },
+  {
+   "from": "S04",
+   "kind": "needs",
+   "to": "S03",
+   "typed": true
+  },
+  {
+   "from": "S05",
+   "kind": "needs",
+   "to": "S03",
+   "typed": true
+  },
+  {
+   "from": "S05",
+   "kind": "needs",
+   "to": "S04",
+   "typed": true
+  },
+  {
+   "from": "S06",
+   "kind": "needs",
+   "to": "S03",
+   "typed": true
+  },
+  {
+   "from": "S06",
+   "kind": "needs",
+   "to": "S04",
+   "typed": true
+  },
+  {
+   "from": "S06",
+   "kind": "needs",
+   "to": "S05",
+   "typed": true
+  },
+  {
+   "from": "S06a",
+   "kind": "needs",
+   "to": "S04",
+   "typed": true
+  },
+  {
+   "from": "S06a",
+   "kind": "needs",
+   "to": "S05",
+   "typed": true
+  },
+  {
+   "from": "S06a",
+   "kind": "needs",
+   "to": "S06",
+   "typed": true
+  },
+  {
+   "from": "S06b",
+   "kind": "needs",
+   "to": "S04",
+   "typed": true
+  },
+  {
+   "from": "S06b",
+   "kind": "needs",
+   "to": "S05",
+   "typed": true
+  },
+  {
+   "from": "S06b",
+   "kind": "needs",
+   "to": "S06",
+   "typed": true
+  },
+  {
+   "from": "S06c",
+   "kind": "needs",
+   "to": "S04",
+   "typed": true
+  },
+  {
+   "from": "S06c",
+   "kind": "needs",
+   "to": "S05",
+   "typed": true
+  },
+  {
+   "from": "S06c",
+   "kind": "needs",
+   "to": "S06",
+   "typed": true
+  },
+  {
+   "from": "S06c",
+   "kind": "needs",
+   "to": "S06b",
+   "typed": true
+  },
+  {
+   "from": "S06d",
+   "kind": "needs",
+   "to": "S02",
+   "typed": true
+  },
+  {
+   "from": "S06d",
+   "kind": "needs",
+   "to": "S04",
+   "typed": true
+  },
+  {
+   "from": "S06d",
+   "kind": "needs",
+   "to": "S05",
+   "typed": true
+  },
+  {
+   "from": "S06d",
+   "kind": "needs",
+   "to": "S06",
+   "typed": true
+  },
+  {
+   "from": "S06d",
+   "kind": "needs",
+   "to": "S06b",
+   "typed": true
+  },
+  {
+   "from": "S06d",
+   "kind": "needs",
+   "to": "S06c",
+   "typed": true
+  },
+  {
+   "from": "S07",
+   "kind": "needs",
+   "to": "S03",
+   "typed": true
+  },
+  {
+   "from": "S07",
+   "kind": "needs",
+   "to": "S04",
+   "typed": true
+  },
+  {
+   "from": "S08",
+   "kind": "needs",
+   "to": "S03",
+   "typed": true
+  },
+  {
+   "from": "S08",
+   "kind": "needs",
+   "to": "S04",
+   "typed": true
+  },
+  {
+   "from": "S08",
+   "kind": "needs",
+   "to": "S07",
+   "typed": true
+  },
+  {
+   "from": "S09",
+   "kind": "needs",
+   "to": "S03",
+   "typed": true
+  },
+  {
+   "from": "S09",
+   "kind": "needs",
+   "to": "S04",
+   "typed": true
+  },
+  {
+   "from": "S10",
+   "kind": "needs",
+   "to": "S02",
+   "typed": true
+  },
+  {
+   "from": "S10",
+   "kind": "needs",
+   "to": "S03",
+   "typed": true
+  },
+  {
+   "from": "S10",
+   "kind": "needs",
+   "to": "S04",
+   "typed": true
+  },
+  {
+   "from": "S10",
+   "kind": "needs",
+   "to": "S06",
+   "typed": true
+  },
+  {
+   "from": "S11",
+   "kind": "needs",
+   "to": "S03",
+   "typed": true
+  },
+  {
+   "from": "S11",
+   "kind": "needs",
+   "to": "S04",
+   "typed": true
+  },
+  {
+   "from": "S11",
+   "kind": "needs",
+   "to": "S06",
+   "typed": true
+  },
+  {
+   "from": "S11",
+   "kind": "needs",
+   "to": "S07",
+   "typed": true
+  },
+  {
+   "from": "S12",
+   "kind": "needs",
+   "to": "S01",
+   "typed": true
+  },
+  {
+   "from": "S12",
+   "kind": "needs",
+   "to": "S02",
+   "typed": true
+  },
+  {
+   "from": "S12",
+   "kind": "needs",
+   "to": "S04",
+   "typed": true
+  },
+  {
+   "from": "S12",
+   "kind": "needs",
+   "to": "S05",
+   "typed": true
+  },
+  {
+   "from": "S12",
+   "kind": "needs",
+   "to": "S06",
+   "typed": true
+  },
+  {
+   "from": "S12",
+   "kind": "needs",
+   "to": "S07",
+   "typed": true
+  },
+  {
+   "from": "S12",
+   "kind": "needs",
+   "to": "S08",
+   "typed": true
+  },
+  {
+   "from": "S12",
+   "kind": "needs",
+   "to": "S09",
+   "typed": true
+  },
+  {
+   "from": "S12",
+   "kind": "needs",
+   "to": "S10",
+   "typed": true
+  },
+  {
+   "from": "S12",
+   "kind": "needs",
+   "to": "S11",
+   "typed": true
+  },
+  {
+   "from": "S12",
+   "kind": "needs",
+   "to": "S17",
+   "typed": true
+  },
+  {
+   "from": "S12",
+   "kind": "needs",
+   "to": "S18",
+   "typed": true
+  },
+  {
+   "from": "S13",
+   "kind": "needs",
+   "to": "S03",
+   "typed": true
+  },
+  {
+   "from": "S13",
+   "kind": "needs",
+   "to": "S04",
+   "typed": true
+  },
+  {
+   "from": "S13",
+   "kind": "needs",
+   "to": "S11",
+   "typed": true
+  },
+  {
+   "from": "S13",
+   "kind": "needs",
+   "to": "S15",
+   "typed": true
+  },
+  {
+   "from": "S14",
+   "kind": "needs",
+   "to": "S00",
+   "typed": true
+  },
+  {
+   "from": "S14",
+   "kind": "needs",
+   "to": "S06b",
+   "typed": true
+  },
+  {
+   "from": "S14",
+   "kind": "needs",
+   "to": "S12",
+   "typed": true
+  },
+  {
+   "from": "S14",
+   "kind": "needs",
+   "to": "S13",
+   "typed": true
+  },
+  {
+   "from": "S15",
+   "kind": "needs",
+   "to": "S03",
+   "typed": true
+  },
+  {
+   "from": "S15",
+   "kind": "needs",
+   "to": "S04",
+   "typed": true
+  },
+  {
+   "from": "S15",
+   "kind": "needs",
+   "to": "S06",
+   "typed": true
+  },
+  {
+   "from": "S15",
+   "kind": "needs",
+   "to": "S11",
+   "typed": true
+  },
+  {
+   "from": "S16",
+   "kind": "needs",
+   "to": "S02",
+   "typed": true
+  },
+  {
+   "from": "S16",
+   "kind": "needs",
+   "to": "S03",
+   "typed": true
+  },
+  {
+   "from": "S16",
+   "kind": "needs",
+   "to": "S04",
+   "typed": true
+  },
+  {
+   "from": "S16",
+   "kind": "needs",
+   "to": "S10",
+   "typed": true
+  },
+  {
+   "from": "S16",
+   "kind": "needs",
+   "to": "S11",
+   "typed": true
+  },
+  {
+   "from": "S17",
+   "kind": "needs",
+   "to": "S02",
+   "typed": true
+  },
+  {
+   "from": "S17",
+   "kind": "needs",
+   "to": "S03",
+   "typed": true
+  },
+  {
+   "from": "S17",
+   "kind": "needs",
+   "to": "S04",
+   "typed": true
+  },
+  {
+   "from": "S17",
+   "kind": "needs",
+   "to": "S09",
+   "typed": true
+  },
+  {
+   "from": "S18",
+   "kind": "needs",
+   "to": "S13",
+   "typed": true
+  },
+  {
+   "from": "S18",
+   "kind": "needs",
+   "to": "S15",
+   "typed": true
+  },
+  {
+   "from": "S18",
+   "kind": "needs",
+   "to": "S17",
+   "typed": true
+  },
+  {
+   "from": "S19",
+   "kind": "needs",
+   "to": "S02",
+   "typed": true
+  },
+  {
+   "from": "S19",
+   "kind": "needs",
+   "to": "S03",
+   "typed": true
+  },
+  {
+   "from": "S19",
+   "kind": "needs",
+   "to": "S04",
+   "typed": true
+  },
+  {
+   "from": "S19",
+   "kind": "needs",
+   "to": "S06",
+   "typed": true
+  },
+  {
+   "from": "S19",
+   "kind": "needs",
+   "to": "S09",
+   "typed": true
+  },
+  {
+   "from": "S19",
+   "kind": "needs",
+   "to": "S10",
+   "typed": true
+  },
+  {
+   "from": "S19",
+   "kind": "needs",
+   "to": "S11",
+   "typed": true
+  },
+  {
+   "from": "S19",
+   "kind": "needs",
+   "to": "S16",
+   "typed": true
+  },
+  {
+   "from": "S20",
+   "kind": "needs",
+   "to": "S19",
+   "typed": true
+  },
+  {
+   "from": "S21",
+   "kind": "needs",
+   "to": "S09",
+   "typed": true
+  },
+  {
+   "from": "S21",
+   "kind": "needs",
+   "to": "S11",
+   "typed": true
+  },
+  {
+   "from": "S21",
+   "kind": "needs",
+   "to": "S13",
+   "typed": true
+  },
+  {
+   "from": "S21",
+   "kind": "needs",
+   "to": "S15",
+   "typed": true
+  },
+  {
+   "from": "S21",
+   "kind": "needs",
+   "to": "S16",
+   "typed": true
+  },
+  {
+   "from": "S21",
+   "kind": "needs",
+   "to": "T13",
+   "typed": true
+  },
+  {
+   "from": "S21",
+   "kind": "needs",
+   "to": "T2",
+   "typed": true
+  },
+  {
+   "from": "T1",
+   "kind": "needs",
+   "to": "P0",
+   "typed": true
+  },
+  {
+   "from": "T1",
+   "kind": "needs",
+   "to": "T0",
+   "typed": true
+  },
+  {
+   "from": "T10",
+   "kind": "needs",
+   "to": "P0",
+   "typed": true
+  },
+  {
+   "from": "T10",
+   "kind": "needs",
+   "to": "T1",
+   "typed": true
+  },
+  {
+   "from": "T10",
+   "kind": "needs",
+   "to": "T3",
+   "typed": true
+  },
+  {
+   "from": "T11",
+   "kind": "needs",
+   "to": "P0",
+   "typed": true
+  },
+  {
+   "from": "T12",
+   "kind": "needs",
+   "to": "P0",
+   "typed": true
+  },
+  {
+   "from": "T12",
+   "kind": "needs",
+   "to": "T0",
+   "typed": true
+  },
+  {
+   "from": "T12",
+   "kind": "needs",
+   "to": "T1",
+   "typed": true
+  },
+  {
+   "from": "T12",
+   "kind": "needs",
+   "to": "T10",
+   "typed": true
+  },
+  {
+   "from": "T12",
+   "kind": "needs",
+   "to": "T11",
+   "typed": true
+  },
+  {
+   "from": "T12",
+   "kind": "needs",
+   "to": "T13",
+   "typed": true
+  },
+  {
+   "from": "T12",
+   "kind": "needs",
+   "to": "T14",
+   "typed": true
+  },
+  {
+   "from": "T12",
+   "kind": "needs",
+   "to": "T15",
+   "typed": true
+  },
+  {
+   "from": "T12",
+   "kind": "needs",
+   "to": "T16",
+   "typed": true
+  },
+  {
+   "from": "T12",
+   "kind": "needs",
+   "to": "T17",
+   "typed": true
+  },
+  {
+   "from": "T12",
+   "kind": "needs",
+   "to": "T2",
+   "typed": true
+  },
+  {
+   "from": "T12",
+   "kind": "needs",
+   "to": "T3",
+   "typed": true
+  },
+  {
+   "from": "T12",
+   "kind": "needs",
+   "to": "T4",
+   "typed": true
+  },
+  {
+   "from": "T12",
+   "kind": "needs",
+   "to": "T5",
+   "typed": true
+  },
+  {
+   "from": "T12",
+   "kind": "needs",
+   "to": "T6",
+   "typed": true
+  },
+  {
+   "from": "T12",
+   "kind": "needs",
+   "to": "T7",
+   "typed": true
+  },
+  {
+   "from": "T12",
+   "kind": "needs",
+   "to": "T8",
+   "typed": true
+  },
+  {
+   "from": "T12",
+   "kind": "needs",
+   "to": "T9",
+   "typed": true
+  },
+  {
+   "from": "T13",
+   "kind": "needs",
+   "to": "P0",
+   "typed": true
+  },
+  {
+   "from": "T13",
+   "kind": "needs",
+   "to": "T2",
+   "typed": true
+  },
+  {
+   "from": "T14",
+   "kind": "needs",
+   "to": "P0",
+   "typed": true
+  },
+  {
+   "from": "T14",
+   "kind": "needs",
+   "to": "T13",
+   "typed": true
+  },
+  {
+   "from": "T15",
+   "kind": "needs",
+   "to": "P0",
+   "typed": true
+  },
+  {
+   "from": "T15",
+   "kind": "needs",
+   "to": "T13",
+   "typed": true
+  },
+  {
+   "from": "T15",
+   "kind": "needs",
+   "to": "T6",
+   "typed": true
+  },
+  {
+   "from": "T16",
+   "kind": "needs",
+   "to": "P0",
+   "typed": true
+  },
+  {
+   "from": "T16",
+   "kind": "needs",
+   "to": "T13",
+   "typed": true
+  },
+  {
+   "from": "T16",
+   "kind": "needs",
+   "to": "T2",
+   "typed": true
+  },
+  {
+   "from": "T17",
+   "kind": "needs",
+   "to": "P0",
+   "typed": true
+  },
+  {
+   "from": "T17",
+   "kind": "needs",
+   "to": "T16",
+   "typed": true
+  },
+  {
+   "from": "T17",
+   "kind": "needs",
+   "to": "T3",
+   "typed": true
+  },
+  {
+   "from": "T18",
+   "kind": "needs",
+   "to": "P0",
+   "typed": true
+  },
+  {
+   "from": "T18",
+   "kind": "needs",
+   "to": "T0",
+   "typed": true
+  },
+  {
+   "from": "T18",
+   "kind": "needs",
+   "to": "T1",
+   "typed": true
+  },
+  {
+   "from": "T18",
+   "kind": "needs",
+   "to": "T2",
+   "typed": true
+  },
+  {
+   "from": "T18",
+   "kind": "needs",
+   "to": "T3",
+   "typed": true
+  },
+  {
+   "from": "T19",
+   "kind": "needs",
+   "to": "P0",
+   "typed": true
+  },
+  {
+   "from": "T19",
+   "kind": "needs",
+   "to": "T1",
+   "typed": true
+  },
+  {
+   "from": "T19",
+   "kind": "needs",
+   "to": "T2",
+   "typed": true
+  },
+  {
+   "from": "T19",
+   "kind": "needs",
+   "to": "T3",
+   "typed": true
+  },
+  {
+   "from": "T19F",
+   "kind": "needs",
+   "to": "P0",
+   "typed": true
+  },
+  {
+   "from": "T19F",
+   "kind": "needs",
+   "to": "T10",
+   "typed": true
+  },
+  {
+   "from": "T19F",
+   "kind": "needs",
+   "to": "T17",
+   "typed": true
+  },
+  {
+   "from": "T19F",
+   "kind": "needs",
+   "to": "T19",
+   "typed": true
+  },
+  {
+   "from": "T19F",
+   "kind": "needs",
+   "to": "T9",
+   "typed": true
+  },
+  {
+   "from": "T2",
+   "kind": "needs",
+   "to": "P0",
+   "typed": true
+  },
+  {
+   "from": "T2",
+   "kind": "needs",
+   "to": "T1",
+   "typed": true
+  },
+  {
+   "from": "T20",
+   "kind": "needs",
+   "to": "P0",
+   "typed": true
+  },
+  {
+   "from": "T20",
+   "kind": "needs",
+   "to": "T0",
+   "typed": true
+  },
+  {
+   "from": "T20",
+   "kind": "needs",
+   "to": "T1",
+   "typed": true
+  },
+  {
+   "from": "T20",
+   "kind": "needs",
+   "to": "T10",
+   "typed": true
+  },
+  {
+   "from": "T20",
+   "kind": "needs",
+   "to": "T19",
+   "typed": true
+  },
+  {
+   "from": "T20",
+   "kind": "needs",
+   "to": "T2",
+   "typed": true
+  },
+  {
+   "from": "T20",
+   "kind": "needs",
+   "to": "T9",
+   "typed": true
+  },
+  {
+   "from": "T3",
+   "kind": "needs",
+   "to": "P0",
+   "typed": true
+  },
+  {
+   "from": "T3",
+   "kind": "needs",
+   "to": "T2",
+   "typed": true
+  },
+  {
+   "from": "T4",
+   "kind": "needs",
+   "to": "P0",
+   "typed": true
+  },
+  {
+   "from": "T4",
+   "kind": "needs",
+   "to": "T3",
+   "typed": true
+  },
+  {
+   "from": "T5",
+   "kind": "needs",
+   "to": "P0",
+   "typed": true
+  },
+  {
+   "from": "T5",
+   "kind": "needs",
+   "to": "S16",
+   "typed": true
+  },
+  {
+   "from": "T5",
+   "kind": "needs",
+   "to": "S17",
+   "typed": true
+  },
+  {
+   "from": "T5",
+   "kind": "needs",
+   "to": "S18",
+   "typed": true
+  },
+  {
+   "from": "T5",
+   "kind": "needs",
+   "to": "S19",
+   "typed": true
+  },
+  {
+   "from": "T5",
+   "kind": "needs",
+   "to": "S20",
+   "typed": true
+  },
+  {
+   "from": "T5",
+   "kind": "needs",
+   "to": "T2",
+   "typed": true
+  },
+  {
+   "from": "T6",
+   "kind": "needs",
+   "to": "P0",
+   "typed": true
+  },
+  {
+   "from": "T6",
+   "kind": "needs",
+   "to": "T13",
+   "typed": true
+  },
+  {
+   "from": "T6",
+   "kind": "needs",
+   "to": "T5",
+   "typed": true
+  },
+  {
+   "from": "T7",
+   "kind": "needs",
+   "to": "P0",
+   "typed": true
+  },
+  {
+   "from": "T7",
+   "kind": "needs",
+   "to": "T13",
+   "typed": true
+  },
+  {
+   "from": "T7",
+   "kind": "needs",
+   "to": "T2",
+   "typed": true
+  },
+  {
+   "from": "T7",
+   "kind": "needs",
+   "to": "T4",
+   "typed": true
+  },
+  {
+   "from": "T8",
+   "kind": "needs",
+   "to": "P0",
+   "typed": true
+  },
+  {
+   "from": "T8",
+   "kind": "needs",
+   "to": "T5",
+   "typed": true
+  },
+  {
+   "from": "T9",
+   "kind": "needs",
+   "to": "P0",
+   "typed": true
+  },
+  {
+   "from": "T9",
+   "kind": "needs",
+   "to": "T1",
+   "typed": true
+  },
+  {
+   "from": "T9",
+   "kind": "needs",
+   "to": "T3",
+   "typed": true
+  },
+  {
+   "from": "W1",
+   "kind": null,
+   "to": "M2",
+   "typed": false
+  },
+  {
+   "from": "W1",
+   "kind": null,
+   "to": "T17",
+   "typed": false
+  }
+ ],
+ "generated_at": "2026-12-25T10:10:40.957342+00:00",
+ "project_baselines": [
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d36-70c1-a5e8-f50956c5e3f9"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d33-7e7e-890e-b437b0c78db9"
+  },
+  {
+   "approved_by": null,
+   "kind": "scope",
+   "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d33-7915-8833-75f4dc31cc07"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d33-7915-8833-75f4dc31cc07"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d33-7915-8833-75f4dc31cc07"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d2c-7322-b2f9-4dd041153894"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d2c-7322-b2f9-4dd041153894"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d2c-7322-b2f9-4dd041153894"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d36-70c1-a5e8-f50956c5e3f9"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d36-70c1-a5e8-f50956c5e3f9"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a20c80-b734-748a-b299-879ea19be681"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a20c80-b734-748a-b299-879ea19be681"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a20c80-b734-748a-b299-879ea19be681"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d33-7e7e-890e-b437b0c78db9"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d33-7e7e-890e-b437b0c78db9"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d38-7db1-b685-d76bd4cebf47"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d38-7db1-b685-d76bd4cebf47"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d38-7db1-b685-d76bd4cebf47"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d2a-7ea9-b809-929452f221fd"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d2a-7ea9-b809-929452f221fd"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d2a-7ea9-b809-929452f221fd"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d2d-787e-853e-fef542ec8815"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d2d-787e-853e-fef542ec8815"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d2d-787e-853e-fef542ec8815"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d30-72a1-9bba-29fadf6170cf"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d30-72a1-9bba-29fadf6170cf"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d30-72a1-9bba-29fadf6170cf"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d2b-7b80-93fe-c1daf60c5c1f"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d2b-7b80-93fe-c1daf60c5c1f"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d2b-7b80-93fe-c1daf60c5c1f"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d31-77b6-80e2-1c7205d63f99"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d31-77b6-80e2-1c7205d63f99"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d31-77b6-80e2-1c7205d63f99"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d32-71f6-bad4-81493c102060"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d32-71f6-bad4-81493c102060"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d32-71f6-bad4-81493c102060"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d2e-7585-8cb4-ab197d2e6dab"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d2e-7585-8cb4-ab197d2e6dab"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d2e-7585-8cb4-ab197d2e6dab"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d34-73db-975e-5d178d729cef"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d34-73db-975e-5d178d729cef"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d34-73db-975e-5d178d729cef"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d2f-75f2-a1fb-aa95893aa206"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d2f-75f2-a1fb-aa95893aa206"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d2f-75f2-a1fb-aa95893aa206"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d34-7973-8989-0b83246fc888"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d34-7973-8989-0b83246fc888"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d34-7973-8989-0b83246fc888"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d35-76bb-a22e-be49e3e95d16"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d35-76bb-a22e-be49e3e95d16"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d35-76bb-a22e-be49e3e95d16"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d37-7f20-9959-979c31daeb5e"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d37-7f20-9959-979c31daeb5e"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d37-7f20-9959-979c31daeb5e"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "scope",
+   "project_id": "01a1d039-0d36-7de8-891c-4d3dcf110cf5"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "schedule",
+   "project_id": "01a1d039-0d36-7de8-891c-4d3dcf110cf5"
+  },
+  {
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "kind": "cost",
+   "project_id": "01a1d039-0d36-7de8-891c-4d3dcf110cf5"
+  }
+ ],
+ "projects": [
+  {
+   "adm_phase": "G",
+   "id": "01a27f47-3fd4-78c2-bd0c-0ed18c679408",
+   "key": "A1",
+   "measured_status": "built",
+   "name": "Agent layer capability record",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "closed",
+   "tranche": 13
+  },
+  {
+   "adm_phase": "B",
+   "id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+   "key": "ARCH-BIZ",
+   "measured_status": "proposed",
+   "name": "ARCH-BIZ \u2014 Phase B business layer, strategy artefacts & live ADM gate",
+   "output_class": null,
+   "programme_stage": null,
+   "status": "active",
+   "tranche": 17
+  },
+  {
+   "adm_phase": "C",
+   "id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+   "key": "ARCH-DATA",
+   "measured_status": "proposed",
+   "name": "ARCH-DATA \u2014 Capability catalogue, data truth & portfolio",
+   "output_class": null,
+   "programme_stage": null,
+   "status": "active",
+   "tranche": 17
+  },
+  {
+   "adm_phase": "A",
+   "id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+   "key": "ARCH-MODEL",
+   "measured_status": "proposed",
+   "name": "ARCH-MODEL \u2014 Motivation & Strategy model core and trace",
+   "output_class": null,
+   "programme_stage": null,
+   "status": "active",
+   "tranche": 17
+  },
+  {
+   "adm_phase": "Preliminary",
+   "id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+   "key": "ARCH-PRELIM",
+   "measured_status": "proposed",
+   "name": "ARCH-PRELIM \u2014 Preliminary foundations, governance & harness",
+   "output_class": null,
+   "programme_stage": null,
+   "status": "active",
+   "tranche": 17
+  },
+  {
+   "adm_phase": "Preliminary",
+   "id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+   "key": "ARCH-PRINCIPLES",
+   "measured_status": "proposed",
+   "name": "ARCH-PRINCIPLES \u2014 PF-1 v5 principles & citation truth",
+   "output_class": null,
+   "programme_stage": null,
+   "status": "active",
+   "tranche": 17
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a27f47-42d7-70aa-8036-1f97a5933ebe",
+   "key": "ASSET",
+   "measured_status": "proposed",
+   "name": "Asset-authoring register",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 15
+  },
+  {
+   "adm_phase": null,
+   "id": "01a289fa-bfcd-7993-b813-6b3737433ae9",
+   "key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+   "measured_status": null,
+   "name": "Blog article \u2014 visual-management-visible-without-asking",
+   "output_class": null,
+   "programme_stage": null,
+   "status": "active",
+   "tranche": null
+  },
+  {
+   "adm_phase": null,
+   "id": "01a24d28-ff17-713e-9270-5e00b83ee86a",
+   "key": "BLOG-PROGRAMME",
+   "measured_status": "proposed",
+   "name": "Blog programme",
+   "output_class": "none",
+   "programme_stage": "delivery",
+   "status": "draft",
+   "tranche": 15
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a27f47-3da5-794e-afe2-10fe9d88ae9e",
+   "key": "C1",
+   "measured_status": "proposed",
+   "name": "Measurement and improvement (the CMMI-5 loop)",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "active",
+   "tranche": 15
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a289d0-adb4-79d1-b732-27a2ff7476d1",
+   "key": "C2",
+   "measured_status": "proposed",
+   "name": "Data governance and management (the data maturity roadmap)",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "active",
+   "tranche": 15
+  },
+  {
+   "adm_phase": null,
+   "id": "01a266e5-f94a-7efa-ac45-bea03042b9b0",
+   "key": "CODING-DRILL",
+   "measured_status": "built",
+   "name": "coding-drill \u2014 the live ladder proof",
+   "output_class": "none",
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 14
+  },
+  {
+   "adm_phase": "A",
+   "id": "01a289d0-b16c-77b5-adc0-faad7e8b5ead",
+   "key": "CONTENT",
+   "measured_status": "proposed",
+   "name": "Content production",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 15
+  },
+  {
+   "adm_phase": "Preliminary",
+   "id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+   "key": "DESIGN-PUBLISH",
+   "measured_status": "built",
+   "name": "Publish the SPEC_V2 studio design pack, live",
+   "output_class": null,
+   "programme_stage": "definition",
+   "status": "active",
+   "tranche": 0
+  },
+  {
+   "adm_phase": "Preliminary",
+   "id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+   "key": "GEMBA-WALK",
+   "measured_status": "planned",
+   "name": "The Gemba Walk \u2014 a separate game-style client",
+   "output_class": null,
+   "programme_stage": "definition",
+   "status": "closed",
+   "tranche": 0
+  },
+  {
+   "adm_phase": "Preliminary",
+   "id": "01a249bc-6ac5-7a1d-afc3-1dca46207ebf",
+   "key": "M0",
+   "measured_status": "built",
+   "name": "Programme registration \u2014 merqi consolidation increment",
+   "output_class": null,
+   "programme_stage": "definition",
+   "status": "active",
+   "tranche": 14
+  },
+  {
+   "adm_phase": "A",
+   "id": "01a27f47-2602-7981-b486-7645cf21b7e0",
+   "key": "M1",
+   "measured_status": "built",
+   "name": "As-is audit of the merqi applications",
+   "output_class": null,
+   "programme_stage": "definition",
+   "status": "closed",
+   "tranche": 14
+  },
+  {
+   "adm_phase": "A",
+   "id": "01a260f9-567f-7bf9-a803-d62df315f434",
+   "key": "M2",
+   "measured_status": "built",
+   "name": "Full capability design \u2014 content workspace and fabric orchestration",
+   "output_class": null,
+   "programme_stage": "definition",
+   "status": "paused",
+   "tranche": 14
+  },
+  {
+   "adm_phase": "A",
+   "id": "01a27f47-2843-770b-80e2-0e4821115c34",
+   "key": "M3",
+   "measured_status": "proposed",
+   "name": "Sales capability",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 15
+  },
+  {
+   "adm_phase": "A",
+   "id": "01a27f47-2a50-7a33-bd8a-6cf5b3e444a8",
+   "key": "M4",
+   "measured_status": "proposed",
+   "name": "Marketing capability",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 15
+  },
+  {
+   "adm_phase": "A",
+   "id": "01a27f47-2d6d-7559-8c0e-9a1de884cc11",
+   "key": "M5A",
+   "measured_status": "proposed",
+   "name": "Content creation",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 15
+  },
+  {
+   "adm_phase": "A",
+   "id": "01a27f47-3096-7487-bb12-46dc25901bdf",
+   "key": "M5B",
+   "measured_status": "proposed",
+   "name": "Content analysis",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 15
+  },
+  {
+   "adm_phase": "A",
+   "id": "01a27f47-32c3-7d99-ae9c-6cadb535e3b6",
+   "key": "M5C",
+   "measured_status": "proposed",
+   "name": "Website review and redesign",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 15
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a27f47-2054-7c29-984c-b0de3731a89c",
+   "key": "M5T",
+   "measured_status": "proposed",
+   "name": "Content tool estate \u2014 content analysis and creation",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 15
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a27f47-22d3-7b9d-a733-ef2cc91a9149",
+   "key": "M5V",
+   "measured_status": "proposed",
+   "name": "Video editing studio \u2014 the multi-track NLE",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 15
+  },
+  {
+   "adm_phase": "A",
+   "id": "01a27f47-34e3-7784-8844-d093820ed121",
+   "key": "M6",
+   "measured_status": "proposed",
+   "name": "Growth and Twenty",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "paused",
+   "tranche": 15
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a27f47-3740-7b2d-84ea-b5c6a7b1fe2f",
+   "key": "M7",
+   "measured_status": "proposed",
+   "name": "w2v cutover and decommission",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "draft",
+   "tranche": 16
+  },
+  {
+   "adm_phase": "A",
+   "id": "01a27f47-395f-77ae-96d6-4c2acfed80ca",
+   "key": "M8",
+   "measured_status": "built",
+   "name": "Strategy capability \u2014 the strategy and brand set",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 15
+  },
+  {
+   "adm_phase": null,
+   "id": "01a2aca0-6dd2-71de-acf8-02d8d2a4f528",
+   "key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+   "measured_status": null,
+   "name": "OpenPlanner v2 demo package assembly 2026-12-24",
+   "output_class": null,
+   "programme_stage": null,
+   "status": "active",
+   "tranche": null
+  },
+  {
+   "adm_phase": "Preliminary",
+   "id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+   "key": "P0",
+   "measured_status": "built",
+   "name": "Programme definition \u2014 vision, blueprint, plan and project briefs",
+   "output_class": null,
+   "programme_stage": "definition",
+   "status": "active",
+   "tranche": 0
+  },
+  {
+   "adm_phase": "Preliminary",
+   "id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+   "key": "PLATFORM",
+   "measured_status": "standing",
+   "name": "CI, runners and platform",
+   "output_class": null,
+   "programme_stage": "definition",
+   "status": "active",
+   "tranche": 0
+  },
+  {
+   "adm_phase": null,
+   "id": "01a2a547-a99a-763f-a2d9-bb6c7374b275",
+   "key": "PROCESS-FLOW-PROBE-2026-12-24",
+   "measured_status": null,
+   "name": "Process flow probe 2026-12-24",
+   "output_class": null,
+   "programme_stage": null,
+   "status": "active",
+   "tranche": null
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+   "key": "S00",
+   "measured_status": "built",
+   "name": "Usage inventory \u2192 parity/parity.yaml",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "closed",
+   "tranche": 0
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+   "key": "S01",
+   "measured_status": "built",
+   "name": "UI spike \u2014 Leptos CSR vs Leptos SSR",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "closed",
+   "tranche": 0
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+   "key": "S02",
+   "measured_status": "built",
+   "name": "Skeleton \u2014 workspace, tenancy, auth, jobs, SSE",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 1
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+   "key": "S03",
+   "measured_status": "built",
+   "name": "Domain and schema \u2014 aggregates, state machines, baseline domain migration",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 2
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+   "key": "S04",
+   "measured_status": "built",
+   "name": "Action registry \u2014 derive, manifest, OpenAPI, MCP, invocation, external ingest",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 3
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+   "key": "S05",
+   "measured_status": "built",
+   "name": "Board \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 4
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54",
+   "key": "S06",
+   "measured_status": "built",
+   "name": "Control plane \u2014 claims, runs, approvals, andon, comms and notifications",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 5
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d2a-779c-8d89-3bc79003b513",
+   "key": "S06a",
+   "measured_status": "archived",
+   "name": "mcp_server signed channel \u2014 both directions",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "archived",
+   "tranche": 6
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
+   "key": "S06b",
+   "measured_status": "built",
+   "name": "Agent direct interface \u2014 the conveyor's own MCP surface",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 6
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+   "key": "S06c",
+   "measured_status": "built",
+   "name": "MCP tasks \u2014 a long-running project asks for input",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 7
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d2b-7b80-93fe-c1daf60c5c1f",
+   "key": "S06d",
+   "measured_status": "built",
+   "name": "Interaction connector standard \u2014 web, Telegram, MCP first",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 8
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d2c-7322-b2f9-4dd041153894",
+   "key": "S07",
+   "measured_status": "built",
+   "name": "Requirements, catalogues, revisions, quality scoring, search",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 4
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2",
+   "key": "S08",
+   "measured_status": "built",
+   "name": "Governance, modelling, render and export",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 5
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+   "key": "S09",
+   "measured_status": "built",
+   "name": "Documents, repositories, secrets, workers UI, reports/metrics, billing display",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 4
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d2d-787e-853e-fef542ec8815",
+   "key": "S10",
+   "measured_status": "built",
+   "name": "Copilot / AG-UI \u2014 one action surface, proposals, conversations",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 6
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
+   "key": "S11",
+   "measured_status": "built",
+   "name": "Processes, steps and SOPs \u2014 executable documentation",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 6
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d2e-7585-8cb4-ab197d2e6dab",
+   "key": "S12",
+   "measured_status": "built",
+   "name": "UI build-out",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 10
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e",
+   "key": "S13",
+   "measured_status": "built",
+   "name": "Process engine, judge, map and care-bus \u2014 the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 8
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d2f-75f2-a1fb-aa95893aa206",
+   "key": "S14",
+   "measured_status": "partial",
+   "name": "Cutover \u2014 deploy, seed, rehearse, decommission fr / RM / Planka",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 11
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+   "key": "S15",
+   "measured_status": "built",
+   "name": "Capability, knowledge and memory",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 7
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d30-72a1-9bba-29fadf6170cf",
+   "key": "S16",
+   "measured_status": "built",
+   "name": "Inference ledger and prompt audit",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 7
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+   "key": "S17",
+   "measured_status": "built",
+   "name": "Native benchmark harness",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 5
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+   "key": "S18",
+   "measured_status": "built",
+   "name": "Kata continuous improvement",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 9
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
+   "key": "S19",
+   "measured_status": "built",
+   "name": "Eval builder",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 8
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+   "key": "S20",
+   "measured_status": "built",
+   "name": "Eval hillclimb",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 9
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d32-71f6-bad4-81493c102060",
+   "key": "S21",
+   "measured_status": "built",
+   "name": "Message construction (the compiled prompt)",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 9
+  },
+  {
+   "adm_phase": "Preliminary",
+   "id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+   "key": "SPEC-V2",
+   "measured_status": "built",
+   "name": "SPEC V2 \u2014 the organisational operating model",
+   "output_class": null,
+   "programme_stage": "definition",
+   "status": "active",
+   "tranche": 0
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+   "key": "T0",
+   "measured_status": "built",
+   "name": "Model and contracts",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "active",
+   "tranche": 0
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+   "key": "T1",
+   "measured_status": "built",
+   "name": "Plan spine",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "active",
+   "tranche": 1
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d36-70c1-a5e8-f50956c5e3f9",
+   "key": "T10",
+   "measured_status": "built",
+   "name": "SAFe cadence and MSP tranches",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "active",
+   "tranche": 4
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+   "key": "T11",
+   "measured_status": "built",
+   "name": "Metrics, metering and maturity",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "active",
+   "tranche": 1
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d36-7de8-891c-4d3dcf110cf5",
+   "key": "T12",
+   "measured_status": "built",
+   "name": "One organisation loop",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "active",
+   "tranche": 13
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+   "key": "T13",
+   "measured_status": "built",
+   "name": "Tool platform",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "active",
+   "tranche": 3
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+   "key": "T14",
+   "measured_status": "built",
+   "name": "Estate toolkits",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "active",
+   "tranche": 4
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d37-7f20-9959-979c31daeb5e",
+   "key": "T15",
+   "measured_status": "built",
+   "name": "Tool authoring and BYO",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "active",
+   "tranche": 12
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+   "key": "T16",
+   "measured_status": "built",
+   "name": "SOP, RDF/OWL and process-document ingestion",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "active",
+   "tranche": 4
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d38-7db1-b685-d76bd4cebf47",
+   "key": "T17",
+   "measured_status": "built",
+   "name": "Tenant asset authoring",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "active",
+   "tranche": 5
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a20c80-b734-748a-b299-879ea19be681",
+   "key": "T18",
+   "measured_status": "proposed",
+   "name": "The real V2 UI",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "active",
+   "tranche": 4
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+   "key": "T19",
+   "measured_status": "built",
+   "name": "Decision forums (meetings)",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "active",
+   "tranche": 4
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f",
+   "key": "T19F",
+   "measured_status": "built",
+   "name": "Decision-forum governance (follow-on)",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "closed",
+   "tranche": 6
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+   "key": "T2",
+   "measured_status": "built",
+   "name": "Decision ladder",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "closed",
+   "tranche": 2
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a249bc-6380-7de8-bf09-8367397aa880",
+   "key": "T20",
+   "measured_status": null,
+   "name": "Org charts, the chain of command and RACI",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "active",
+   "tranche": 10
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d33-7915-8833-75f4dc31cc07",
+   "key": "T3",
+   "measured_status": "built",
+   "name": "PM job",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "active",
+   "tranche": 3
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d33-7e7e-890e-b437b0c78db9",
+   "key": "T4",
+   "measured_status": "built",
+   "name": "Kanban coach",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "closed",
+   "tranche": 4
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d34-73db-975e-5d178d729cef",
+   "key": "T5",
+   "measured_status": "built",
+   "name": "Kata",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "active",
+   "tranche": 10
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d34-7973-8989-0b83246fc888",
+   "key": "T6",
+   "measured_status": "built",
+   "name": "Development project",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "closed",
+   "tranche": 11
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
+   "key": "T7",
+   "measured_status": "built",
+   "name": "Operations",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "active",
+   "tranche": 5
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d35-76bb-a22e-be49e3e95d16",
+   "key": "T8",
+   "measured_status": "built",
+   "name": "Organisational memory",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "closed",
+   "tranche": 11
+  },
+  {
+   "adm_phase": "G",
+   "id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
+   "key": "T9",
+   "measured_status": "built",
+   "name": "TOGAF ADM capability",
+   "output_class": null,
+   "programme_stage": "capability",
+   "status": "active",
+   "tranche": 4
+  },
+  {
+   "adm_phase": "A",
+   "id": "01a27f47-3b78-7a46-9da9-814f1e15f66a",
+   "key": "W1",
+   "measured_status": "proposed",
+   "name": "Web presence",
+   "output_class": null,
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 14
+  },
+  {
+   "adm_phase": null,
+   "id": "01a260ea-fd7a-7009-ae83-c715ac36d787",
+   "key": "WEBSITE-PROSPECTS",
+   "measured_status": "built",
+   "name": "Website prospects",
+   "output_class": "none",
+   "programme_stage": "delivery",
+   "status": "active",
+   "tranche": 14
+  }
+ ],
+ "schema": "conveyor-a3-snapshot-input/v1",
+ "source": "docs/design/data/msp.json + docs/design/data/programme.json (2026-12-25 design-pack snapshot, local build output, recorded here as data)",
+ "tranche_reconciliation": [
+  {
+   "authorised": true,
+   "declared_state": "closed",
+   "flags": [],
+   "number": 0,
+   "review": "continue"
+  },
+  {
+   "authorised": true,
+   "declared_state": "closed",
+   "flags": [],
+   "number": 1,
+   "review": "continue"
+  },
+  {
+   "authorised": true,
+   "declared_state": "closed",
+   "flags": [],
+   "number": 2,
+   "review": "continue"
+  },
+  {
+   "authorised": true,
+   "declared_state": "closed",
+   "flags": [],
+   "number": 3,
+   "review": "continue"
+  },
+  {
+   "authorised": true,
+   "declared_state": "closed",
+   "flags": [],
+   "number": 4,
+   "review": "continue"
+  },
+  {
+   "authorised": true,
+   "declared_state": "closed",
+   "flags": [],
+   "number": 5,
+   "review": "continue"
+  },
+  {
+   "authorised": true,
+   "declared_state": "closed",
+   "flags": [],
+   "number": 6,
+   "review": "continue"
+  },
+  {
+   "authorised": true,
+   "declared_state": "closed",
+   "flags": [],
+   "number": 7,
+   "review": "continue"
+  },
+  {
+   "authorised": true,
+   "declared_state": "closed",
+   "flags": [],
+   "number": 8,
+   "review": "continue"
+  },
+  {
+   "authorised": true,
+   "declared_state": "closed",
+   "flags": [],
+   "number": 9,
+   "review": "continue"
+  },
+  {
+   "authorised": true,
+   "declared_state": "closed",
+   "flags": [],
+   "number": 10,
+   "review": "continue"
+  },
+  {
+   "authorised": true,
+   "declared_state": "closed",
+   "flags": [],
+   "number": 11,
+   "review": "continue"
+  },
+  {
+   "authorised": true,
+   "declared_state": "closed",
+   "flags": [],
+   "number": 12,
+   "review": "continue"
+  },
+  {
+   "authorised": true,
+   "declared_state": "closed",
+   "flags": [],
+   "number": 13,
+   "review": "close"
+  },
+  {
+   "authorised": true,
+   "declared_state": "closed",
+   "flags": [],
+   "number": 14,
+   "review": "continue"
+  },
+  {
+   "authorised": true,
+   "declared_state": "authorised",
+   "flags": [
+    "review_missing"
+   ],
+   "number": 15,
+   "review": null
+  },
+  {
+   "authorised": true,
+   "declared_state": "closed",
+   "flags": [],
+   "number": 16,
+   "review": "continue"
+  },
+  {
+   "authorised": true,
+   "declared_state": "authorised",
+   "flags": [
+    "review_missing"
+   ],
+   "number": 17,
+   "review": null
+  }
+ ],
+ "tranche_reviews": [
+  {
+   "decision": "continue",
+   "id": "01a27956-49c7-70ef-96a9-f24b3e79e6a3",
+   "reviewed_at": "2026-12-15T10:53:46.08644+00:00",
+   "tranche_id": "01a249bc-72b2-7dbc-9d64-14e3fb7f962e"
+  },
+  {
+   "decision": "continue",
+   "id": "01a1ed84-e111-7082-9fa8-7fe77ccc9024",
+   "reviewed_at": "2026-12-21T07:56:54.049258+00:00",
+   "tranche_id": "01a1e9e0-ced2-7769-b12f-f6fba0997914"
+  },
+  {
+   "decision": "continue",
+   "id": "01a1ffa9-c06f-7921-9d6b-611d871ce6cc",
+   "reviewed_at": "2026-12-21T07:57:05.108063+00:00",
+   "tranche_id": "01a1e9e0-d787-7f5c-b5ed-15b05f3dc531"
+  },
+  {
+   "decision": "pause",
+   "id": "01a2006c-8f71-733d-a562-103c144882ce",
+   "reviewed_at": "2026-12-21T07:57:16.949519+00:00",
+   "tranche_id": "01a1e9e0-e2ac-786b-ac48-3b8bcdf12188"
+  },
+  {
+   "decision": "continue",
+   "id": "01a20227-ca12-708d-b844-8ad4c08076bb",
+   "reviewed_at": "2026-12-21T07:57:25.422669+00:00",
+   "tranche_id": "01a1e9e0-e2ac-786b-ac48-3b8bcdf12188"
+  },
+  {
+   "decision": "continue",
+   "id": "01a22231-474d-7ce9-bc57-8bb7c99c2dbb",
+   "reviewed_at": "2026-12-21T07:57:34.227487+00:00",
+   "tranche_id": "01a1e9e0-eb54-74d8-a2b5-44fb2b87eb52"
+  },
+  {
+   "decision": "continue",
+   "id": "01a2241f-e3dd-7079-b4c6-40cbed252f8b",
+   "reviewed_at": "2026-12-21T07:57:54.761681+00:00",
+   "tranche_id": "01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce"
+  },
+  {
+   "decision": "continue",
+   "id": "01a2285b-00fa-78f9-890a-168e7d74ff24",
+   "reviewed_at": "2026-12-21T07:58:05.508373+00:00",
+   "tranche_id": "01a1e9e0-fe45-77e0-993a-d571fecc5ec1"
+  },
+  {
+   "decision": "continue",
+   "id": "01a2289f-1f61-7221-b9ab-b7d239ce3a39",
+   "reviewed_at": "2026-12-21T07:58:16.86135+00:00",
+   "tranche_id": "01a1e9e1-07d3-75d3-8c99-4002d5bfe8f7"
+  },
+  {
+   "decision": "continue",
+   "id": "01a22929-7e9d-79ec-b65f-dd69b6c681d5",
+   "reviewed_at": "2026-12-21T07:58:27.632105+00:00",
+   "tranche_id": "01a1e9e1-0fab-7068-99f2-a233045b1276"
+  },
+  {
+   "decision": "continue",
+   "id": "01a22b15-203b-76d3-b396-cfbe9e57aca2",
+   "reviewed_at": "2026-12-21T07:58:38.256367+00:00",
+   "tranche_id": "01a1e9e1-183f-7433-bdf8-e264ca2320d4"
+  },
+  {
+   "decision": "continue",
+   "id": "01a22b4a-01d3-7976-b598-371487f880e3",
+   "reviewed_at": "2026-12-21T07:58:49.724623+00:00",
+   "tranche_id": "01a1e9e1-20dd-7cda-bd8b-e4fabe1d5db9"
+  },
+  {
+   "decision": "continue",
+   "id": "01a22b81-b988-7e56-9e59-663baf15b359",
+   "reviewed_at": "2026-12-21T07:58:59.45366+00:00",
+   "tranche_id": "01a1e9e1-28de-7da4-a03d-3147cb34a775"
+  },
+  {
+   "decision": "continue",
+   "id": "01a22c66-d056-70af-80e9-68a039fa983b",
+   "reviewed_at": "2026-12-21T07:59:09.113483+00:00",
+   "tranche_id": "01a1e9e1-33f4-70a7-8af4-658f1c583e99"
+  },
+  {
+   "decision": "continue",
+   "id": "01a22c80-bdbd-7975-b309-e251f199f31d",
+   "reviewed_at": "2026-12-21T07:59:20.088062+00:00",
+   "tranche_id": "01a1e9e1-3c15-7bd6-9249-1327c195635d"
+  },
+  {
+   "decision": "stop",
+   "id": "01a2352f-b32a-717a-994c-8778789ef5ca",
+   "reviewed_at": "2026-12-21T07:59:30.974882+00:00",
+   "tranche_id": "01a1e9e1-4449-7360-b3fa-0a1345d1c6ae"
+  },
+  {
+   "decision": "close",
+   "id": "01a23bfb-3aff-705d-9a29-cf93f04d48dc",
+   "reviewed_at": "2026-12-21T07:59:41.392959+00:00",
+   "tranche_id": "01a1e9e1-4449-7360-b3fa-0a1345d1c6ae"
+  },
+  {
+   "decision": "continue",
+   "id": "01a29a57-6339-7860-bf80-284235ea0fd9",
+   "reviewed_at": "2026-12-21T20:42:25.957917+00:00",
+   "tranche_id": "01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6"
+  }
+ ],
+ "tranches": [
+  {
+   "authorisation_review_id": null,
+   "authorised_at": null,
+   "entry_criteria": "the programme is mandated and P0 exists",
+   "exit_criteria": "every project in tranche 0 (DESIGN-PUBLISH, P0, PLATFORM, S00, S01, SPEC-V2, T0) meets its acceptance with published evidence, and the review records continue, pause or stop",
+   "id": "01a1e9e0-ced2-7769-b12f-f6fba0997914",
+   "name": "Tranche 0",
+   "number": 0,
+   "state": "closed"
+  },
+  {
+   "authorisation_review_id": "01a1ed84-e111-7082-9fa8-7fe77ccc9024",
+   "authorised_at": "2026-11-21T01:11:46.972175+00:00",
+   "entry_criteria": "the tranche 0 review decides continue; its exit criteria are met",
+   "exit_criteria": "every project in tranche 1 (S02, T1, T11) meets its acceptance with published evidence, and the review records continue, pause or stop",
+   "id": "01a1e9e0-d787-7f5c-b5ed-15b05f3dc531",
+   "name": "Tranche 1",
+   "number": 1,
+   "state": "closed"
+  },
+  {
+   "authorisation_review_id": "01a1ffa9-c06f-7921-9d6b-611d871ce6cc",
+   "authorised_at": "2026-11-21T19:51:16.779077+00:00",
+   "entry_criteria": "the tranche 1 review decides continue; its exit criteria are met",
+   "exit_criteria": "every project in tranche 2 (S03, T2) meets its acceptance with published evidence, and the review records continue, pause or stop",
+   "id": "01a1e9e0-e2ac-786b-ac48-3b8bcdf12188",
+   "name": "Tranche 2",
+   "number": 2,
+   "state": "closed"
+  },
+  {
+   "authorisation_review_id": "01a20227-ca12-708d-b844-8ad4c08076bb",
+   "authorised_at": "2026-11-22T07:28:08.375579+00:00",
+   "entry_criteria": "the tranche 2 review decides continue; its exit criteria are met",
+   "exit_criteria": "every project in tranche 3 (S04, T13, T3) meets its acceptance with published evidence, and the review records continue, pause or stop",
+   "id": "01a1e9e0-eb54-74d8-a2b5-44fb2b87eb52",
+   "name": "Tranche 3",
+   "number": 3,
+   "state": "closed"
+  },
+  {
+   "authorisation_review_id": "01a22231-474d-7ce9-bc57-8bb7c99c2dbb",
+   "authorised_at": "2026-11-28T12:46:24.43074+00:00",
+   "entry_criteria": "the tranche 3 review decides continue; its exit criteria are met",
+   "exit_criteria": "every project in tranche 4 (S05, S07, S09, T10, T14, T16, T4, T9) meets its acceptance with published evidence, and the review records continue, pause or stop",
+   "id": "01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce",
+   "name": "Tranche 4",
+   "number": 4,
+   "state": "closed"
+  },
+  {
+   "authorisation_review_id": "01a2241f-e3dd-7079-b4c6-40cbed252f8b",
+   "authorised_at": "2026-11-28T21:46:39.416824+00:00",
+   "entry_criteria": "the tranche 4 review decides continue; its exit criteria are met",
+   "exit_criteria": "every project in tranche 5 (S06, S08, S17, T17, T7) meets its acceptance with published evidence, and the review records continue, pause or stop",
+   "id": "01a1e9e0-fe45-77e0-993a-d571fecc5ec1",
+   "name": "Tranche 5",
+   "number": 5,
+   "state": "closed"
+  },
+  {
+   "authorisation_review_id": "01a2285b-00fa-78f9-890a-168e7d74ff24",
+   "authorised_at": "2026-11-29T17:29:37.771008+00:00",
+   "entry_criteria": "the tranche 5 review decides continue; its exit criteria are met",
+   "exit_criteria": "every project in tranche 6 (S06a, S06b, S10, S11) meets its acceptance with published evidence, and the review records continue, pause or stop",
+   "id": "01a1e9e1-07d3-75d3-8c99-4002d5bfe8f7",
+   "name": "Tranche 6",
+   "number": 6,
+   "state": "closed"
+  },
+  {
+   "authorisation_review_id": "01a2289f-1f61-7221-b9ab-b7d239ce3a39",
+   "authorised_at": "2026-11-29T18:44:06.526209+00:00",
+   "entry_criteria": "the tranche 6 review decides continue; its exit criteria are met",
+   "exit_criteria": "every project in tranche 7 (S06c, S15, S16) meets its acceptance with published evidence, and the review records continue, pause or stop",
+   "id": "01a1e9e1-0fab-7068-99f2-a233045b1276",
+   "name": "Tranche 7",
+   "number": 7,
+   "state": "closed"
+  },
+  {
+   "authorisation_review_id": "01a22929-7e9d-79ec-b65f-dd69b6c681d5",
+   "authorised_at": "2026-11-29T21:15:14.909798+00:00",
+   "entry_criteria": "the tranche 7 review decides continue; its exit criteria are met",
+   "exit_criteria": "every project in tranche 8 (S06d, S13, S19) meets its acceptance with published evidence, and the review records continue, pause or stop",
+   "id": "01a1e9e1-183f-7433-bdf8-e264ca2320d4",
+   "name": "Tranche 8",
+   "number": 8,
+   "state": "closed"
+  },
+  {
+   "authorisation_review_id": "01a22b15-203b-76d3-b396-cfbe9e57aca2",
+   "authorised_at": "2026-11-30T06:12:12.932912+00:00",
+   "entry_criteria": "the tranche 8 review decides continue; its exit criteria are met",
+   "exit_criteria": "every project in tranche 9 (S18, S20, S21) meets its acceptance with published evidence, and the review records continue, pause or stop",
+   "id": "01a1e9e1-20dd-7cda-bd8b-e4fabe1d5db9",
+   "name": "Tranche 9",
+   "number": 9,
+   "state": "closed"
+  },
+  {
+   "authorisation_review_id": "01a22b4a-01d3-7976-b598-371487f880e3",
+   "authorised_at": "2026-11-30T07:09:58.513344+00:00",
+   "entry_criteria": "the tranche 9 review decides continue; its exit criteria are met",
+   "exit_criteria": "every project in tranche 10 (S12, T5) meets its acceptance with published evidence, and the review records continue, pause or stop",
+   "id": "01a1e9e1-28de-7da4-a03d-3147cb34a775",
+   "name": "Tranche 10",
+   "number": 10,
+   "state": "closed"
+  },
+  {
+   "authorisation_review_id": "01a22b81-b988-7e56-9e59-663baf15b359",
+   "authorised_at": "2026-11-30T08:10:51.635984+00:00",
+   "entry_criteria": "the tranche 10 review decides continue; its exit criteria are met",
+   "exit_criteria": "every project in tranche 11 (S14, T6, T8) meets its acceptance with published evidence, and the review records continue, pause or stop",
+   "id": "01a1e9e1-33f4-70a7-8af4-658f1c583e99",
+   "name": "Tranche 11",
+   "number": 11,
+   "state": "closed"
+  },
+  {
+   "authorisation_review_id": "01a22c66-d056-70af-80e9-68a039fa983b",
+   "authorised_at": "2026-11-30T12:21:03.758752+00:00",
+   "entry_criteria": "the tranche 11 review decides continue; its exit criteria are met",
+   "exit_criteria": "every project in tranche 12 (T15) meets its acceptance with published evidence, and the review records continue, pause or stop",
+   "id": "01a1e9e1-3c15-7bd6-9249-1327c195635d",
+   "name": "Tranche 12",
+   "number": 12,
+   "state": "closed"
+  },
+  {
+   "authorisation_review_id": "01a22c80-bdbd-7975-b309-e251f199f31d",
+   "authorised_at": "2026-11-30T12:49:24.212083+00:00",
+   "entry_criteria": "the tranche 12 review decides continue; its exit criteria are met",
+   "exit_criteria": "every project in tranche 13 (T12) meets its acceptance with published evidence, and the review records continue, pause or stop",
+   "id": "01a1e9e1-4449-7360-b3fa-0a1345d1c6ae",
+   "name": "Tranche 13",
+   "number": 13,
+   "state": "closed"
+  },
+  {
+   "authorisation_review_id": null,
+   "authorised_at": null,
+   "entry_criteria": "the owner authorises the merqi increment; M0 is registered",
+   "exit_criteria": "M0's definition set is accepted; M1 and M2 publish their inception outputs; the review records continue, pause or stop",
+   "id": "01a249bc-72b2-7dbc-9d64-14e3fb7f962e",
+   "name": "Tranche 14",
+   "number": 14,
+   "state": "closed"
+  },
+  {
+   "authorisation_review_id": "01a27956-49c7-70ef-96a9-f24b3e79e6a3",
+   "authorised_at": "2026-12-15T10:53:46.08644+00:00",
+   "entry_criteria": "the tranche-14 review decides continue",
+   "exit_criteria": "M3, M4, M5 and M6 meet their BDD acceptance with published evidence; the review records continue, pause or stop",
+   "id": "01a249bc-72cf-700f-b323-eea5181a52b1",
+   "name": "Tranche 15",
+   "number": 15,
+   "state": "authorised"
+  },
+  {
+   "authorisation_review_id": null,
+   "authorised_at": null,
+   "entry_criteria": "the tranche-15 review decides continue",
+   "exit_criteria": "M7 retires the old applications and the remaining w2v services, the drop register is signed, and live probes pass",
+   "id": "01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6",
+   "name": "Tranche 16",
+   "number": 16,
+   "state": "closed"
+  },
+  {
+   "authorisation_review_id": "01a29a57-6339-7860-bf80-284235ea0fd9",
+   "authorised_at": "2026-12-21T20:42:25.957917+00:00",
+   "entry_criteria": "the owner-authorised architecture buildout follows the 2026-12-19 architecture decisions (#3100) and the TOGAF architecture capability precedence; the 29 architecture units are opened and wave 1 (#3146\u2013#3149) is in flight",
+   "exit_criteria": "every project milestone is met with published evidence: Preliminary foundations complete, PF-1 v5 and citation truth published, capability catalogue and data truth live, Motivation/Strategy model core bound and traced, Phase B business layer and strategy artefacts authored, and the live ADM gate enforced; the review records continue, pause or stop",
+   "id": "01a29281-cf55-7e8a-82bb-903f1b6a28e5",
+   "name": "Tranche 17 \u2014 Architecture buildout",
+   "number": 17,
+   "state": "authorised"
+  }
+ ],
+ "wbs_nodes": [
+  {
+   "id": "01a1ff39-8c90-73f2-b53c-6f51d8a8ebbb",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+   "status": "accepted",
+   "title": "The usage inventory and its evidence record"
+  },
+  {
+   "id": "01a1ff31-7218-73b4-ae18-fa34f76167c0",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+   "status": "accepted",
+   "title": "The UI-stack decision record"
+  },
+  {
+   "id": "01a1ff85-f9d6-75b3-93cf-65b5df192376",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+   "status": "accepted",
+   "title": "S02 \u2014 Skeleton: tenancy, auth, jobs and SSE on Postgres 18"
+  },
+  {
+   "id": "01a20063-7a23-7454-b5b6-0fedd41baf93",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+   "status": "accepted",
+   "title": "The domain and schema \u2014 aggregates, state machines, leases and the baseline domain migration"
+  },
+  {
+   "id": "01a20255-94ae-76d9-9cbf-a9fe7eef56cb",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 0,
+   "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+   "status": "accepted",
+   "title": "ActionSpec derive crate"
+  },
+  {
+   "id": "01a20255-a3e5-7454-9f11-2ca19de99a6a",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+   "status": "accepted",
+   "title": "Registry and spec vocabularies"
+  },
+  {
+   "id": "01a20255-b2e2-70b9-89e9-e0ad09906d65",
+   "kind": "work_package",
+   "parent_id": null,
+   "position": 2,
+   "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+   "status": "open",
+   "title": "The 16 internal actions"
+  },
+  {
+   "id": "01a20255-c415-7518-a1d6-60954194e06f",
+   "kind": "work_package",
+   "parent_id": null,
+   "position": 3,
+   "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+   "status": "open",
+   "title": "Invocation path with idempotency and audit"
+  },
+  {
+   "id": "01a20255-d447-7dbe-be52-d911f68c4f72",
+   "kind": "work_package",
+   "parent_id": null,
+   "position": 4,
+   "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+   "status": "open",
+   "title": "Store transaction helpers"
+  },
+  {
+   "id": "01a20255-e361-73f9-9671-f7378860f15f",
+   "kind": "work_package",
+   "parent_id": null,
+   "position": 5,
+   "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+   "status": "open",
+   "title": "Migration 0003 action registry"
+  },
+  {
+   "id": "01a20255-f291-77c1-977c-6d0f211a48d1",
+   "kind": "work_package",
+   "parent_id": null,
+   "position": 6,
+   "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+   "status": "open",
+   "title": "Manifest endpoint"
+  },
+  {
+   "id": "01a20256-0308-79d7-94e9-1aaccf4311a3",
+   "kind": "work_package",
+   "parent_id": null,
+   "position": 7,
+   "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+   "status": "open",
+   "title": "MCP endpoint"
+  },
+  {
+   "id": "01a20256-122d-71bc-a0b0-517791be4f50",
+   "kind": "work_package",
+   "parent_id": null,
+   "position": 8,
+   "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+   "status": "open",
+   "title": "OpenAPI fold and ingest"
+  },
+  {
+   "id": "01a20256-20c9-7430-bdff-63db10f7704a",
+   "kind": "work_package",
+   "parent_id": null,
+   "position": 9,
+   "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+   "status": "open",
+   "title": "Boot assertion and wiring"
+  },
+  {
+   "id": "01a20256-2ff6-7697-95cc-6fa50021a1a0",
+   "kind": "work_package",
+   "parent_id": null,
+   "position": 10,
+   "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+   "status": "open",
+   "title": "The gate proofs a-f"
+  },
+  {
+   "id": "01a223e8-99e0-73dc-8e5c-196b876e2c5e",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+   "status": "accepted",
+   "title": "The board slice \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks and SSE"
+  },
+  {
+   "id": "01a2282d-77ad-7071-83f8-c5015a5f0c60",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54",
+   "status": "accepted",
+   "title": "The control plane \u2014 claims, runs, approvals, andon, comms and notifications"
+  },
+  {
+   "id": "01a22864-4ea7-7acc-af32-b4e520470682",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
+   "status": "accepted",
+   "title": "The conveyor's own /mcp as the agent interface \u2014 one wire, one principal, attributable decisions"
+  },
+  {
+   "id": "01a2290d-4578-7a89-8922-10c0a0cacdbd",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+   "status": "accepted",
+   "title": "A durable agent task \u2014 one task-capable action whose id is the run id, a project-scoped inputRequests listing and a terminal result with isError on failure"
+  },
+  {
+   "id": "01a2292f-c019-735e-a8c0-709b2193be0a",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d2b-7b80-93fe-c1daf60c5c1f",
+   "status": "accepted",
+   "title": "The interaction connector standard \u2014 one ConnectorSpec per kind behind one inbound route, one command grammar, one multicast dispatcher and a tenant-admin grant matrix"
+  },
+  {
+   "id": "01a223ec-df3b-7697-aed0-ee0dd963747f",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d2c-7322-b2f9-4dd041153894",
+   "status": "accepted",
+   "title": "The requirements and search slice \u2014 one governed_asset lifecycle, one revision per mutation, the advisory quality rubric, FTS plus trigram search and its eval set, the catalogue seed and the project-request intake"
+  },
+  {
+   "id": "01a22836-d22e-7ffb-b162-d0271366e5d9",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2",
+   "status": "accepted",
+   "title": "S08 governance, modelling, render and export \u2014 the retrospective close"
+  },
+  {
+   "id": "01a223f2-df56-7fb3-aea2-c12e7bb68835",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+   "status": "accepted",
+   "title": "The S09 boundary \u2014 documents, repositories, secrets, declared externals and read-only displays"
+  },
+  {
+   "id": "01a22869-0a4b-7b87-acdd-e320b07b02c5",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d2d-787e-853e-fef542ec8815",
+   "status": "accepted",
+   "title": "The copilot as one action surface \u2014 proposals, durable conversations and replay"
+  },
+  {
+   "id": "01a2286d-ec76-7a48-8d93-036454d9df3c",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
+   "status": "accepted",
+   "title": "Executable documentation \u2014 a published process of steps, a versioned SOP per step, and an immutable run trace"
+  },
+  {
+   "id": "01a22b5b-751a-7aac-93cb-3687396cbb08",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d2e-7585-8cb4-ab197d2e6dab",
+   "status": "accepted",
+   "title": "The web app \u2014 22 declared screens over the served actions, one action client, SSE subscriptions and a Playwright suite on the real binary"
+  },
+  {
+   "id": "01a22939-075b-7bb2-8b22-730b744bc4eb",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e",
+   "status": "accepted",
+   "title": "The process executor, judge, run tree and care-bus \u2014 the process is the executor and the workflow engine stays the tool-sequence engine"
+  },
+  {
+   "id": "01a22b9c-a2eb-70a7-b4f4-db4b26e1b54a",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d2f-75f2-a1fb-aa95893aa206",
+   "status": "accepted",
+   "title": "The cutover record is accepted on its surviving instruments \u2014 the native harness, the parity map and the object-absence decommission \u2014 with the rollback runbook rehearsed"
+  },
+  {
+   "id": "01a22912-5d78-79aa-8d9a-c5b2534a8544",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+   "status": "accepted",
+   "title": "A resolved capability \u2014 one aggregate with an executor spec and a versioned knowledge binding, readiness checked before the run, with grounded retrieval and memory that consolidates and recalls by source_id"
+  },
+  {
+   "id": "01a22919-6874-7475-a125-0459d491f6ea",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d30-72a1-9bba-29fadf6170cf",
+   "status": "accepted",
+   "title": "A queryable cost record \u2014 one ledger row per model call carrying the prompt's identity, the token counts and both cache classes, with a blocking prompt audit"
+  },
+  {
+   "id": "01a22841-faaf-715e-ad41-95d7530f342d",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+   "status": "accepted",
+   "title": "S17 native benchmark harness \u2014 the retrospective active record"
+  },
+  {
+   "id": "01a22b25-9cdd-76c8-897b-4c7ea4bb209e",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+   "status": "accepted",
+   "title": "The kata improvement loop \u2014 a conveyor-arm producer that measures one pinned subject version per suite run, an exact McNemar comparison against a promoted baseline, a trend query with regression flags, and a durable improvement job that records keep, revert or inconclusive through the public action surface"
+  },
+  {
+   "id": "01a22942-0301-7741-8577-7f9d31e64a75",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
+   "status": "accepted",
+   "title": "The eval builder \u2014 a versioned eval instrument with signed inputs and grading, pilot and baseline runs, per-case transcripts, a recomputable report with a confidence interval and an audit, the answer key unreachable and cost derived from the inference ledger"
+  },
+  {
+   "id": "01a22b2f-de76-7f9e-965c-393fa91636df",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+   "status": "accepted",
+   "title": "The eval hillclimb \u2014 rounds over one eval that keep or revert on the held-out number, with stall triage, a cost goal and a final report"
+  },
+  {
+   "id": "01a22b3c-fc6a-7753-b0cd-b880259bbcbf",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+   "status": "accepted",
+   "title": "The compiled prompt \u2014 one compiler over procedure, capability/role, knowledge, memory, request and card sources in trust order, with recipes authored and immutable per version, an internal_agent executor under a closed tool grant, drafts applying only through an accepted or human decision, the run's attempt and handoff note as memory, and a release that compiles its knowledge layers or refuses"
+  },
+  {
+   "id": "01a1ff47-4f70-70cd-add0-59feb9b25955",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+   "status": "accepted",
+   "title": "The model and contracts \u2014 organisation spine, decision-ladder types and the Executor seam"
+  },
+  {
+   "id": "01a1ff8a-b41e-739d-9398-1a910931746e",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+   "status": "accepted",
+   "title": "The plan spine \u2014 baseline, change control, WSJF, portfolio, dependency graph and MSP rows, with the ten-scenario gate"
+  },
+  {
+   "id": "01a2005c-5973-782b-b582-e8934bde20b8",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+   "status": "accepted",
+   "title": "The decision ladder \u2014 four rungs, the laya contract and the draft gate"
+  },
+  {
+   "id": "01a2220d-cf3f-7a2e-9fbd-3a3752769b18",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d33-7915-8833-75f4dc31cc07",
+   "status": "accepted",
+   "title": "The PM request-to-plan path: pm.plan writes the WBS and the scope baseline"
+  },
+  {
+   "id": "01a2220d-cf46-72b5-832e-73b0366dc122",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 2,
+   "project_id": "01a1d039-0d33-7915-8833-75f4dc31cc07",
+   "status": "accepted",
+   "title": "Dual control on every PM gate: charter, baseline and change are approved by a distinct approver"
+  },
+  {
+   "id": "01a2220d-cf4b-77d4-99b7-099d9ae40253",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 3,
+   "project_id": "01a1d039-0d33-7915-8833-75f4dc31cc07",
+   "status": "accepted",
+   "title": "A baseline change travels as a change request with its impact and its own gate"
+  },
+  {
+   "id": "01a2220d-cf50-7770-afb3-0f22270f9732",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 4,
+   "project_id": "01a1d039-0d33-7915-8833-75f4dc31cc07",
+   "status": "accepted",
+   "title": "Closure against the frozen baseline: close_request, a distinct decision and projects.close"
+  },
+  {
+   "id": "01a2220d-cf55-7640-95be-66d2e7494b77",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 5,
+   "project_id": "01a1d039-0d33-7915-8833-75f4dc31cc07",
+   "status": "accepted",
+   "title": "The T3 acceptance record: the manifest's checks execute against the live rows"
+  },
+  {
+   "id": "01a2028d-dec8-7b26-9bde-e4cd578eaa62",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d33-7e7e-890e-b437b0c78db9",
+   "status": "accepted",
+   "title": "The coach loop \u2014 one card, one triage, one remedy, per-signature escalation and the depth cap"
+  },
+  {
+   "id": "01a22b68-0b5b-7d73-8183-71b72beb3161",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d34-73db-975e-5d178d729cef",
+   "status": "accepted",
+   "title": "The kata loop \u2014 a procedure change measured on a held-out instrument, adopted only on a win, reverted on a regression, with the adoption decided by a distinct human"
+  },
+  {
+   "id": "01a22ba6-172b-734b-847a-669bf28f86ba",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+   "status": "accepted",
+   "title": "The governed development chain is delivered and re-closed through its gate \u2014 one row records every step, the refusals are tests, and the rollback is exercised"
+  },
+  {
+   "id": "01a22214-5780-780f-9424-3dd00c0aaf79",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
+   "status": "accepted",
+   "title": "Incidents are opened and triaged on the board from the operations queue"
+  },
+  {
+   "id": "01a22214-5783-7d9a-858d-df7627e81f50",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 2,
+   "project_id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
+   "status": "accepted",
+   "title": "Runbooks and postmortems are governed documents linked to the incident"
+  },
+  {
+   "id": "01a22214-5786-7e64-8923-b8ac9eb99008",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 3,
+   "project_id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
+   "status": "accepted",
+   "title": "The four write verbs are callable and read back; an undeclared verb is refused"
+  },
+  {
+   "id": "01a22214-578a-7060-be05-258dc32b6f18",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 4,
+   "project_id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
+   "status": "accepted",
+   "title": "A destructive call without the tenant's configured approvals is refused"
+  },
+  {
+   "id": "01a22214-578d-7a38-85bb-af59ed8216aa",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 5,
+   "project_id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
+   "status": "accepted",
+   "title": "An approved mitigation sets mitigated_at with a read-back"
+  },
+  {
+   "id": "01a22214-5790-7b32-9da0-513a3cbf2af3",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 6,
+   "project_id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
+   "status": "accepted",
+   "title": "Hosts are registered before use and a systemic finding opens exactly one kata"
+  },
+  {
+   "id": "01a22bb1-f0a7-7844-b62f-33a44a447fa7",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d35-76bb-a22e-be49e3e95d16",
+   "status": "accepted",
+   "title": "The organisational memory is delivered and re-closed through its gate \u2014 a lesson needs two independent references and a person's review before it can become doctrine"
+  },
+  {
+   "id": "01a20280-6f4b-77f0-87af-4e4a98414be5",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
+   "status": "accepted",
+   "title": "The TOGAF ADM capability \u2014 eleven tables, 26 actions, phase gates, contracts and compliance (BV 13 / TC 8 / RR 13 / size 13: the capability every delivery design gate and T10/T12 depend on; risk reduction is the highest input because the gates and waivers are the programme's control surface; size is large at eleven tables and 26 actions)"
+  },
+  {
+   "id": "01a20289-78c8-70b5-98ce-784f39be9408",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d36-70c1-a5e8-f50956c5e3f9",
+   "status": "accepted",
+   "title": "SAFe cadence and MSP tranches \u2014 WSJF materialisation, demo evidence, retro lessons, tranche review and benefit realisation"
+  },
+  {
+   "id": "01a1ff8f-46f3-7d8c-bac2-ee1ec2d1ac20",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+   "status": "accepted",
+   "title": "The T11 read models \u2014 eight metrics actions, eight metering levels, C0\u2013C5 threshold configuration and the billing reconciliation"
+  },
+  {
+   "id": "01a22d2b-11b6-70d3-81ed-0582ec03a182",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d36-7de8-891c-4d3dcf110cf5",
+   "status": "accepted",
+   "title": "V2's acceptance \u2014 one tenant drives the whole organisation loop through the registered actions, audited and within budget, with one benefit baselined and measured"
+  },
+  {
+   "id": "01a20277-8d10-702f-a975-4dd6469e7b1d",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+   "status": "accepted",
+   "title": "The tool platform \u2014 one governed call path, the call ledger, the schema and effect gates, and tenant-prefixed storage"
+  },
+  {
+   "id": "01a20279-82b3-77d7-abf4-19c99e62330b",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 2,
+   "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+   "status": "open",
+   "title": "The tool platform \u2014 one governed call path, the call ledger, the schema and effect gates, and tenant-prefixed storage"
+  },
+  {
+   "id": "01a223a0-5762-74b2-954c-348dd6a88cd4",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+   "status": "accepted",
+   "title": "The estate-toolkit import wave \u2014 live services as governed toolkits, with probe, live-call, scale, zero-use and outage receipts"
+  },
+  {
+   "id": "01a22c70-2ca4-79cb-81c4-30c10c3962ba",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d37-7f20-9959-979c31daeb5e",
+   "status": "accepted",
+   "title": "Tool authoring and BYO \u2014 the spec\u2192publish\u2192call route, the tenant publication gate, the BYO MCP binding and the effect ceiling"
+  },
+  {
+   "id": "01a22212-4c04-7064-89df-263fb6a27bc9",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+   "status": "accepted",
+   "title": "SOP intake as a governed asset: procedures.ingest_sop produces capability and job drafts"
+  },
+  {
+   "id": "01a22212-4c07-7b17-955c-fb1ceb703e4b",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 2,
+   "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+   "status": "accepted",
+   "title": "RDF/OWL/Turtle imported as a strata knowledge pack bound by knowledge_pack_ref"
+  },
+  {
+   "id": "01a22212-4c0a-7dc2-9127-96aefa36d6d2",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 3,
+   "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+   "status": "accepted",
+   "title": "BPMN, Visio and draw.io converted into PDDL procedure drafts"
+  },
+  {
+   "id": "01a22212-4c0e-7a1f-af13-c756cffb6e9b",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 4,
+   "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+   "status": "accepted",
+   "title": "Source review and human publication gates: the drafting job cannot publish its own procedure"
+  },
+  {
+   "id": "01a22212-4c19-7843-b599-4862cc4caa9f",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 5,
+   "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+   "status": "accepted",
+   "title": "Re-ingest versioning keeps the published row's source and pack"
+  },
+  {
+   "id": "01a22212-4c1d-7ddb-8a2c-dc71d41556dc",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 6,
+   "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+   "status": "accepted",
+   "title": "A bound job runs the PDDL steps; an unreviewed source never binds"
+  },
+  {
+   "id": "01a2284a-1614-71be-aa06-7397a4c3393d",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d38-7db1-b685-d76bd4cebf47",
+   "status": "accepted",
+   "title": "T17 tenant asset authoring \u2014 the retrospective active record"
+  },
+  {
+   "id": "01a1ff3e-50d7-74e4-bf2c-5e866b75cc86",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+   "status": "accepted",
+   "title": "Publish the studio design pack and its retrospective closure record"
+  },
+  {
+   "id": "01a1ff24-a6c6-7504-a811-0fecfbc460f6",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 5,
+   "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+   "status": "accepted",
+   "title": "The standing platform record \u2014 charter, baseline and the estate verification"
+  },
+  {
+   "id": "01a1fdd8-cdf3-7108-aac5-0cec790e988d",
+   "kind": "work_package",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+   "status": "accepted",
+   "title": "CI and runners available"
+  },
+  {
+   "id": "01a1fdd8-ce5c-70c8-87be-2dd12bf61cb0",
+   "kind": "work_package",
+   "parent_id": null,
+   "position": 2,
+   "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+   "status": "accepted",
+   "title": "Registry and ingress available"
+  },
+  {
+   "id": "01a1fdd8-cedd-74c2-bad5-a22aa9918c87",
+   "kind": "work_package",
+   "parent_id": null,
+   "position": 3,
+   "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+   "status": "accepted",
+   "title": "Postgres primary, backups and restore"
+  },
+  {
+   "id": "01a1fdd8-cf24-737d-a364-b0bdc88eac00",
+   "kind": "work_package",
+   "parent_id": null,
+   "position": 4,
+   "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+   "status": "accepted",
+   "title": "Shared workflows and archetypes"
+  },
+  {
+   "id": "01a1ff42-b98c-754c-9931-882afc2043c3",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+   "status": "accepted",
+   "title": "SPEC V2 \u2014 the organisational operating model published and adopted (docs/SPEC_V2.md, D28\u2013D63)"
+  },
+  {
+   "id": "01a1fbb1-af67-7ef9-b1a4-4ea7cf35f8f7",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+   "status": "accepted",
+   "title": "Programme definition and architecture capability"
+  },
+  {
+   "id": "01a22405-291a-72f4-9829-d62d4702c217",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a20c80-b734-748a-b299-879ea19be681",
+   "status": "accepted",
+   "title": "T18 The real V2 UI \u2014 the route-and-spec delivery of every V2 destination"
+  },
+  {
+   "id": "01a22409-6da8-70d9-abd5-9d4681a008a4",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+   "status": "accepted",
+   "title": "The decision-forums slice \u2014 meetings as the decision forum over cards, approvals, positions and governed minutes"
+  },
+  {
+   "id": "01a22872-790a-7458-bb0c-cdcfa4cfff33",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f",
+   "status": "accepted",
+   "title": "Decision-forum governance \u2014 versioned policy, bound board sittings and cadence materialisation"
+  },
+  {
+   "id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+   "status": "open",
+   "title": "G0 \u2014 the game client at game.nonagentic.ai"
+  },
+  {
+   "id": "01a21bf7-8fdb-7240-aa6d-38057e030a41",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 11,
+   "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+   "status": "open",
+   "title": "S1 \u2014 Portfolio & plan + Organisation"
+  },
+  {
+   "id": "01a21bf7-973b-710c-a6d1-9118ad8137eb",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 12,
+   "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+   "status": "open",
+   "title": "S2 \u2014 Procedures & authoring + Govern & design"
+  },
+  {
+   "id": "01a21bf7-9e42-7215-87f6-4ca01c681c84",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 13,
+   "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+   "status": "open",
+   "title": "S3 \u2014 Knowledge, Measure, Operations & Utilities"
+  },
+  {
+   "id": "01a21bf7-a565-7651-9e56-a7e97f517338",
+   "kind": "deliverable",
+   "parent_id": null,
+   "position": 14,
+   "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+   "status": "accepted",
+   "title": "S4 \u2014 retained V1, slice-gate audit, P6 parity gate"
+  },
+  {
+   "id": "01a21bf7-4fd0-7a63-93cf-1e51974faa95",
+   "kind": "work_package",
+   "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+   "position": 2,
+   "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+   "status": "open",
+   "title": "W0 \u2014 census and the serverless parity instrument"
+  },
+  {
+   "id": "01a21bf7-56b1-70f2-9a07-882790325225",
+   "kind": "work_package",
+   "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+   "position": 3,
+   "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+   "status": "open",
+   "title": "W1 \u2014 renderer and contract spike; ADR 0023"
+  },
+  {
+   "id": "01a21bf7-5de0-7f01-a6b4-20c3321851cc",
+   "kind": "work_package",
+   "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+   "position": 4,
+   "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+   "status": "open",
+   "title": "W1a \u2014 the walk-world ECS core"
+  },
+  {
+   "id": "01a21bf7-64ef-78aa-b20a-a74ba8636f9f",
+   "kind": "work_package",
+   "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+   "position": 5,
+   "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+   "status": "open",
+   "title": "W1b \u2014 the command path and the wasm boundary"
+  },
+  {
+   "id": "01a21bf7-6be7-7d54-bb8b-65d43cfeb117",
+   "kind": "work_package",
+   "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+   "position": 6,
+   "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+   "status": "open",
+   "title": "W1c \u2014 replay and determinism"
+  },
+  {
+   "id": "01a21bf7-7314-7160-883f-0d234d0749f2",
+   "kind": "work_package",
+   "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+   "position": 7,
+   "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+   "status": "open",
+   "title": "W1d \u2014 the FrameView adapter and canvas-2D"
+  },
+  {
+   "id": "01a21bf7-7a28-72a7-a42e-8d63e1d6c1bb",
+   "kind": "work_package",
+   "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+   "position": 8,
+   "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+   "status": "open",
+   "title": "W2a \u2014 serving and identity: the host dispatch, the router gate, the azp allowlist and conveyor-game"
+  },
+  {
+   "id": "01a21bf7-8178-7a3b-9c39-2fe7b43b2de6",
+   "kind": "work_package",
+   "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+   "position": 9,
+   "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+   "status": "open",
+   "title": "W2b \u2014 the client: auth, API, forms, router, shell, world, Portfolio"
+  },
+  {
+   "id": "01a21bf7-88ea-73b4-884c-b5990740879f",
+   "kind": "work_package",
+   "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+   "position": 10,
+   "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+   "status": "open",
+   "title": "W2c \u2014 tests and CI: the walk workflow, the deployed OIDC spec, the Dockerfile/wasm"
+  },
+  {
+   "id": "01a26f28-ed8e-7c0e-a1d3-5f958eeecd58",
+   "kind": "work_package",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a249bc-6380-7de8-bf09-8367397aa880",
+   "status": "open",
+   "title": "Deliver T20's org charts, chain of command and RACI"
+  },
+  {
+   "id": "01a26f28-ba7b-73a3-86ab-d510cd46c441",
+   "kind": "work_package",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a249bc-6ac5-7a1d-afc3-1dca46207ebf",
+   "status": "open",
+   "title": "Register the merqi consolidation increment's definition set and decision register"
+  },
+  {
+   "id": "01a27f48-3792-70b7-8c98-6ec35955ff0b",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 9,
+   "project_id": "01a24d28-ff17-713e-9270-5e00b83ee86a",
+   "status": "open",
+   "title": "Wave B \u2014 Content & web publishing"
+  },
+  {
+   "id": "01a27f48-7cf9-7cf5-8532-f964b35ee831",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 10,
+   "project_id": "01a24d28-ff17-713e-9270-5e00b83ee86a",
+   "status": "open",
+   "title": "Wave D \u2014 Pull demand generation"
+  },
+  {
+   "id": "01a24d28-ff82-7395-84dc-77a7c3ecb91b",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 0,
+   "project_id": "01a24d28-ff17-713e-9270-5e00b83ee86a",
+   "status": "open",
+   "title": "Phase preliminary"
+  },
+  {
+   "id": "01a24d28-ffb5-7f41-b558-931cb3615267",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a24d28-ff17-713e-9270-5e00b83ee86a",
+   "status": "open",
+   "title": "Phase a"
+  },
+  {
+   "id": "01a24d28-ffe9-7284-9e8f-a36dd2a11782",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 2,
+   "project_id": "01a24d28-ff17-713e-9270-5e00b83ee86a",
+   "status": "open",
+   "title": "Phase b"
+  },
+  {
+   "id": "01a24d29-001f-798b-a559-237b13ff5a88",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 3,
+   "project_id": "01a24d28-ff17-713e-9270-5e00b83ee86a",
+   "status": "open",
+   "title": "Phase c"
+  },
+  {
+   "id": "01a24d29-0059-73a5-88a8-4018f5fdedb5",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 4,
+   "project_id": "01a24d28-ff17-713e-9270-5e00b83ee86a",
+   "status": "open",
+   "title": "Phase d"
+  },
+  {
+   "id": "01a24d29-008d-7050-a138-95a7bc744e7b",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 5,
+   "project_id": "01a24d28-ff17-713e-9270-5e00b83ee86a",
+   "status": "open",
+   "title": "Phase e"
+  },
+  {
+   "id": "01a24d29-00c1-7c8b-a7bb-e585e587ff13",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 6,
+   "project_id": "01a24d28-ff17-713e-9270-5e00b83ee86a",
+   "status": "open",
+   "title": "Phase f"
+  },
+  {
+   "id": "01a24d29-00f5-789f-b662-9457d40948c2",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 7,
+   "project_id": "01a24d28-ff17-713e-9270-5e00b83ee86a",
+   "status": "open",
+   "title": "Phase g"
+  },
+  {
+   "id": "01a24d29-0128-77fc-b07f-8c2b170a1e64",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 8,
+   "project_id": "01a24d28-ff17-713e-9270-5e00b83ee86a",
+   "status": "open",
+   "title": "Phase h"
+  },
+  {
+   "id": "01a26f29-1abb-77ad-a014-ea26e2530068",
+   "kind": "work_package",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a260ea-fd7a-7009-ae83-c715ac36d787",
+   "status": "open",
+   "title": "Qualify inbound website prospects and record them in the CRM"
+  },
+  {
+   "id": "01a261bc-c5d3-7416-b065-02cbe8563f59",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 0,
+   "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
+   "status": "accepted",
+   "title": "Phase preliminary"
+  },
+  {
+   "id": "01a261bc-c5dc-79b7-8c20-af988a05abe3",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
+   "status": "open",
+   "title": "Phase a"
+  },
+  {
+   "id": "01a261bc-c5e3-747b-9b8c-65bd7388fa7d",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 2,
+   "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
+   "status": "open",
+   "title": "Phase b"
+  },
+  {
+   "id": "01a261bc-c5e8-7ae0-aa71-23e0123cd834",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 3,
+   "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
+   "status": "open",
+   "title": "Phase c"
+  },
+  {
+   "id": "01a261bc-c5ed-7ca2-aa7a-eba2de57019e",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 4,
+   "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
+   "status": "open",
+   "title": "Phase d"
+  },
+  {
+   "id": "01a261bc-c5f3-7648-8e29-b675efeeb621",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 5,
+   "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
+   "status": "open",
+   "title": "Phase e"
+  },
+  {
+   "id": "01a261bc-c5f8-71d8-ac12-bf804a77354f",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 6,
+   "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
+   "status": "open",
+   "title": "Phase f"
+  },
+  {
+   "id": "01a261bc-c5fc-7892-93a5-9d7b92e58392",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 7,
+   "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
+   "status": "open",
+   "title": "Phase g"
+  },
+  {
+   "id": "01a261bc-c600-7c54-9c61-79b78f34a1f7",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 8,
+   "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
+   "status": "open",
+   "title": "Phase h"
+  },
+  {
+   "id": "01a26f28-82b1-7982-81f0-d1e438e83f94",
+   "kind": "work_package",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a266e5-f94a-7efa-ac45-bea03042b9b0",
+   "status": "open",
+   "title": "Ladder proof: an agent provisions a repo in the coding tool"
+  },
+  {
+   "id": "01a27f48-5843-7095-a86f-81a6f535340a",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a27f47-2054-7c29-984c-b0de3731a89c",
+   "status": "open",
+   "title": "Wave B \u2014 Content & web publishing"
+  },
+  {
+   "id": "01a27f48-8c25-7538-80d8-cfdbc87e8a57",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 2,
+   "project_id": "01a27f47-2054-7c29-984c-b0de3731a89c",
+   "status": "open",
+   "title": "Wave D \u2014 Pull demand generation"
+  },
+  {
+   "id": "01a27f48-5fa0-784c-9440-3a3e474027fc",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a27f47-22d3-7b9d-a733-ef2cc91a9149",
+   "status": "open",
+   "title": "Wave B \u2014 Content & web publishing"
+  },
+  {
+   "id": "01a27f48-939a-7e00-b127-7ca78c3a04a4",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 2,
+   "project_id": "01a27f47-22d3-7b9d-a733-ef2cc91a9149",
+   "status": "open",
+   "title": "Wave D \u2014 Pull demand generation"
+  },
+  {
+   "id": "01a27f48-a9fc-707d-801f-ba1a4296f1bf",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a27f47-2843-770b-80e2-0e4821115c34",
+   "status": "open",
+   "title": "Wave E \u2014 Deferred (later)"
+  },
+  {
+   "id": "01a27f48-181b-74fe-9094-5afc9f943610",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a27f47-2a50-7a33-bd8a-6cf5b3e444a8",
+   "status": "open",
+   "title": "Wave A \u2014 Foundation (landing)"
+  },
+  {
+   "id": "01a27f48-6e55-7c5a-89c3-175720da7dbc",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 2,
+   "project_id": "01a27f47-2a50-7a33-bd8a-6cf5b3e444a8",
+   "status": "open",
+   "title": "Wave D \u2014 Pull demand generation"
+  },
+  {
+   "id": "01a27f48-3f2a-7e21-a1e8-dff48d8f2aa8",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a27f47-2d6d-7559-8c0e-9a1de884cc11",
+   "status": "open",
+   "title": "Wave B \u2014 Content & web publishing"
+  },
+  {
+   "id": "01a27f48-84d3-71be-834d-b5e919f04b58",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 2,
+   "project_id": "01a27f47-2d6d-7559-8c0e-9a1de884cc11",
+   "status": "open",
+   "title": "Wave D \u2014 Pull demand generation"
+  },
+  {
+   "id": "01a27f48-286e-79aa-9540-d41408104228",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a27f47-3096-7487-bb12-46dc25901bdf",
+   "status": "open",
+   "title": "Wave M8 \u2014 Strategy capability + studio roadmap"
+  },
+  {
+   "id": "01a27f48-485c-731e-8171-5709464c24a4",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 2,
+   "project_id": "01a27f47-3096-7487-bb12-46dc25901bdf",
+   "status": "open",
+   "title": "Wave B \u2014 Content & web publishing"
+  },
+  {
+   "id": "01a27f48-a2a6-7298-ae2a-962cadb9cca1",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 3,
+   "project_id": "01a27f47-3096-7487-bb12-46dc25901bdf",
+   "status": "open",
+   "title": "Wave D \u2014 Pull demand generation"
+  },
+  {
+   "id": "01a27f48-50cf-7ca3-ab78-50bad66ceec5",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a27f47-32c3-7d99-ae9c-6cadb535e3b6",
+   "status": "open",
+   "title": "Wave B \u2014 Content & web publishing"
+  },
+  {
+   "id": "01a27f48-088e-7836-902a-2e47ce628b5e",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a27f47-34e3-7784-8844-d093820ed121",
+   "status": "open",
+   "title": "Wave A \u2014 Foundation (landing)"
+  },
+  {
+   "id": "01a27f48-b18e-7e18-a79a-85cd23088ef4",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a27f47-3740-7b2d-84ea-b5c6a7b1fe2f",
+   "status": "open",
+   "title": "Wave E \u2014 Deferred (later)"
+  },
+  {
+   "id": "01a27f48-1fe0-7f72-ada6-4fbbc2057600",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a27f47-395f-77ae-96d6-4c2acfed80ca",
+   "status": "open",
+   "title": "Wave M8 \u2014 Strategy capability + studio roadmap"
+  },
+  {
+   "id": "01a27f48-670e-7591-997c-a53b8ae85c30",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 2,
+   "project_id": "01a27f47-395f-77ae-96d6-4c2acfed80ca",
+   "status": "open",
+   "title": "Wave D \u2014 Pull demand generation"
+  },
+  {
+   "id": "01a27f48-1017-740c-b5ef-695f9b15d0fd",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a27f47-3b78-7a46-9da9-814f1e15f66a",
+   "status": "open",
+   "title": "Wave A \u2014 Foundation (landing)"
+  },
+  {
+   "id": "01a27f48-300d-7b19-8c83-cd5a18647499",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 2,
+   "project_id": "01a27f47-3b78-7a46-9da9-814f1e15f66a",
+   "status": "open",
+   "title": "Wave B \u2014 Content & web publishing"
+  },
+  {
+   "id": "01a27f48-7583-7aad-bfd3-b32ce1c05385",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 3,
+   "project_id": "01a27f47-3b78-7a46-9da9-814f1e15f66a",
+   "status": "open",
+   "title": "Wave D \u2014 Pull demand generation"
+  },
+  {
+   "id": "01a27f48-9afb-7f9d-a5f3-bf908a874be4",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a27f47-3da5-794e-afe2-10fe9d88ae9e",
+   "status": "open",
+   "title": "Wave D \u2014 Pull demand generation"
+  },
+  {
+   "id": "01a29283-ca0b-77f4-bee7-ef687407ebb1",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+   "status": "open",
+   "title": "M1 \u2014 Preliminary governance and capability baseline complete"
+  },
+  {
+   "id": "01a29284-08ce-772c-b69a-9d024a4f4f1b",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 2,
+   "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+   "status": "open",
+   "title": "M2 \u2014 Artefact metadata and ADM phase coverage enforced"
+  },
+  {
+   "id": "01a29285-63db-7537-923e-1a3f220f19c7",
+   "kind": "work_package",
+   "parent_id": "01a29283-ca0b-77f4-bee7-ef687407ebb1",
+   "position": 1,
+   "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+   "status": "open",
+   "title": "P1.M1.1 \u2014 complete the architecture governance baseline \u2014 Design Board, procedures, contract chain and waiver PDCA (#3153)"
+  },
+  {
+   "id": "01a29285-8f6b-718a-ba93-fc8d3fb874a7",
+   "kind": "work_package",
+   "parent_id": "01a29284-08ce-772c-b69a-9d024a4f4f1b",
+   "position": 1,
+   "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+   "status": "open",
+   "title": "P1.M2.1 \u2014 enforce the mandatory artefact metadata in the C-02/C-U3 artefact unit (#3152)"
+  },
+  {
+   "id": "01a29285-7014-71e5-989b-67a38bea59b3",
+   "kind": "work_package",
+   "parent_id": "01a29283-ca0b-77f4-bee7-ef687407ebb1",
+   "position": 2,
+   "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+   "status": "open",
+   "title": "P1.M1.2 \u2014 harden the maturity and skills assessment surface \u2014 duplicate group, maturity plan, job linkage and owner (#3154)"
+  },
+  {
+   "id": "01a29285-990e-7914-82a4-ec9b28887f7d",
+   "kind": "work_package",
+   "parent_id": "01a29284-08ce-772c-b69a-9d024a4f4f1b",
+   "position": 2,
+   "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+   "status": "open",
+   "title": "P1.M2.2 \u2014 close the ADM phase coverage gaps \u2014 Phase D, Phase E, Phase H and Phase A content (#3157)"
+  },
+  {
+   "id": "01a29285-7ba5-7230-9190-10280b0161d1",
+   "kind": "work_package",
+   "parent_id": "01a29283-ca0b-77f4-bee7-ef687407ebb1",
+   "position": 3,
+   "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+   "status": "open",
+   "title": "P1.M1.3 \u2014 publish the RCDA procedure drafts and exercise the architecture runway backlog (#3155)"
+  },
+  {
+   "id": "01a29285-859b-7762-948c-750832b070b1",
+   "kind": "work_package",
+   "parent_id": "01a29283-ca0b-77f4-bee7-ef687407ebb1",
+   "position": 4,
+   "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+   "status": "open",
+   "title": "P1.M1.4 \u2014 give the Preliminary foundations their Claude Code harness skills and runtime agent-layer wiring (#3156)"
+  },
+  {
+   "id": "01a29284-23ea-73f0-97d5-99ac2b445fc8",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+   "status": "open",
+   "title": "M1 \u2014 PF-1 v5 published and citations re-keyed"
+  },
+  {
+   "id": "01a29284-3f91-7ee5-8902-30498a255185",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 2,
+   "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+   "status": "open",
+   "title": "M2 \u2014 Derivation, realization and evidence truth"
+  },
+  {
+   "id": "01a29285-a3a2-75b5-9ef4-319f28a55b44",
+   "kind": "work_package",
+   "parent_id": "01a29284-23ea-73f0-97d5-99ac2b445fc8",
+   "position": 1,
+   "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+   "status": "open",
+   "title": "P2.M1.1 \u2014 P-U1 re-author PF-1 v5 principles catalogue (AP-01\u2026AP-33) with repo re-key (#3146, absorbs #3158)"
+  },
+  {
+   "id": "01a29285-ba79-71f6-bf67-2b16f1f39799",
+   "kind": "work_package",
+   "parent_id": "01a29284-3f91-7ee5-8902-30498a255185",
+   "position": 1,
+   "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+   "status": "open",
+   "title": "P2.M2.1 \u2014 P-U3 derivation/realization refresh, phase-gate refusal and evidence truth (#3161)"
+  },
+  {
+   "id": "01a29285-aed5-7357-bf53-3bd7321e4864",
+   "kind": "work_package",
+   "parent_id": "01a29284-23ea-73f0-97d5-99ac2b445fc8",
+   "position": 2,
+   "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+   "status": "open",
+   "title": "P2.M1.2 \u2014 refactor compliance reviews that cite old P# IDs from written reports into GitHub issues (R-03) (#3120)"
+  },
+  {
+   "id": "01a29284-5131-7813-a75e-aaac584b8498",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+   "status": "open",
+   "title": "M1 \u2014 Capability catalogue and data truth live"
+  },
+  {
+   "id": "01a29284-78d2-73d6-b727-2a622a92045f",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 2,
+   "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+   "status": "open",
+   "title": "M2 \u2014 Strategy anchors and legacy contract convergence"
+  },
+  {
+   "id": "01a29285-c3d5-7bb4-bd5c-80ade6d877a4",
+   "kind": "work_package",
+   "parent_id": "01a29284-5131-7813-a75e-aaac584b8498",
+   "position": 1,
+   "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+   "status": "open",
+   "title": "P3.M1.1 \u2014 C-U1 domain vocabulary 9\u21927 and DB-truth 21-capability catalogue (0232) (#3147)"
+  },
+  {
+   "id": "01a29285-e0cc-769d-b293-afe50696f170",
+   "kind": "work_package",
+   "parent_id": "01a29284-78d2-73d6-b727-2a622a92045f",
+   "position": 1,
+   "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+   "status": "open",
+   "title": "P3.M2.1 \u2014 C-U4 0226 join anchors, strict campaign.create and campaign.get|list (#3159)"
+  },
+  {
+   "id": "01a29285-cd84-7454-a61c-e1862ba04dd7",
+   "kind": "work_package",
+   "parent_id": "01a29284-5131-7813-a75e-aaac584b8498",
+   "position": 2,
+   "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+   "status": "open",
+   "title": "P3.M1.2 \u2014 database-is-the-truth refactor \u2014 drop the capability seed import, add the trace meta column, drop business_capability, archive the retired seed script and fold DP-1\u2026DP-13 (R-02/R-04/R-12/R-14/R-15/R-16/R-17) (#3117)"
+  },
+  {
+   "id": "01a29285-ea4c-785b-9895-03addbc3d138",
+   "kind": "work_package",
+   "parent_id": "01a29284-78d2-73d6-b727-2a622a92045f",
+   "position": 2,
+   "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+   "status": "open",
+   "title": "P3.M2.2 \u2014 DU4 contract migration 0228 drop business_capability (#3165)"
+  },
+  {
+   "id": "01a29285-d715-7adf-8335-b14811d6fd6d",
+   "kind": "work_package",
+   "parent_id": "01a29284-5131-7813-a75e-aaac584b8498",
+   "position": 3,
+   "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+   "status": "open",
+   "title": "P3.M1.3 \u2014 C-U0 capability definition reconciliation docs, SPEC \u00a78.2/D79 and framework map re-point (#3150)"
+  },
+  {
+   "id": "01a29284-93c6-735c-b5cb-c2459e1dd554",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+   "status": "open",
+   "title": "M1 \u2014 Model-backed ADM artefacts and trace bridge"
+  },
+  {
+   "id": "01a29284-aefa-78ec-bf45-0937b4422a88",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 2,
+   "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+   "status": "open",
+   "title": "M2 \u2014 Programme Motivation/Strategy model core and benefit trace"
+  },
+  {
+   "id": "01a29284-cac9-70b7-a2ee-aef6ec089127",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 3,
+   "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+   "status": "open",
+   "title": "M3 \u2014 Strategy skill, console and model binding"
+  },
+  {
+   "id": "01a29285-f697-74db-8ee7-ab502082c3df",
+   "kind": "work_package",
+   "parent_id": "01a29284-93c6-735c-b5cb-c2459e1dd554",
+   "position": 1,
+   "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+   "status": "open",
+   "title": "P4.M1.1 \u2014 C-U2 trace_link END_TYPES 10\u219218 and trace meta column (0233) (#3148)"
+  },
+  {
+   "id": "01a29286-0896-7bee-9824-e7213c6365d2",
+   "kind": "work_package",
+   "parent_id": "01a29284-aefa-78ec-bf45-0937b4422a88",
+   "position": 1,
+   "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+   "status": "open",
+   "title": "P4.M2.1 \u2014 C-U9 publish the programme Motivation/Strategy model core (COA/VS/ST/21 capabilities/AP-01\u2026AP-20) (#3151)"
+  },
+  {
+   "id": "01a29286-19b2-78a6-a668-8caa5d7ac047",
+   "kind": "work_package",
+   "parent_id": "01a29284-cac9-70b7-a2ee-aef6ec089127",
+   "position": 1,
+   "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+   "status": "open",
+   "title": "P4.M3.1 \u2014 C-U7 strategy-architect skill, viewpoints and allowlist tests (#3162)"
+  },
+  {
+   "id": "01a29285-ffca-78c9-b9b5-2f20145c8c58",
+   "kind": "work_package",
+   "parent_id": "01a29284-93c6-735c-b5cb-c2459e1dd554",
+   "position": 2,
+   "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+   "status": "open",
+   "title": "P4.M1.2 \u2014 C-U3 model-backed ADM artefacts, phase-gate staleness and Board subject_kind=model (#3149)"
+  },
+  {
+   "id": "01a29286-111d-79d1-ac9c-b85a11a7746c",
+   "kind": "work_package",
+   "parent_id": "01a29284-aefa-78ec-bf45-0937b4422a88",
+   "position": 2,
+   "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+   "status": "open",
+   "title": "P4.M2.2 \u2014 C-U5 benefits.trace read and benefit_link text-ref resolution (#3160)"
+  },
+  {
+   "id": "01a29286-225f-7b5a-8844-acd37b120b75",
+   "kind": "work_package",
+   "parent_id": "01a29284-cac9-70b7-a2ee-aef6ec089127",
+   "position": 2,
+   "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+   "status": "open",
+   "title": "P4.M3.2 \u2014 C-U8 console Motivation & Strategy tab, benefit rail and Playwright (#3163)"
+  },
+  {
+   "id": "01a29286-2ad6-7b9b-9a90-900a405105ac",
+   "kind": "work_package",
+   "parent_id": "01a29284-cac9-70b7-a2ee-aef6ec089127",
+   "position": 3,
+   "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+   "status": "open",
+   "title": "P4.M3.3 \u2014 C-U6 bind published model to campaigns, benefits and strategy sets with live authoring, mirror and binding check (#3164)"
+  },
+  {
+   "id": "01a29284-ef14-7fa9-a725-6e905f091ab5",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+   "status": "open",
+   "title": "M1 \u2014 Phase B business layer and strategy artefacts authored"
+  },
+  {
+   "id": "01a29285-2880-72a0-a252-d6ef135d87a8",
+   "kind": "milestone",
+   "parent_id": null,
+   "position": 2,
+   "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+   "status": "open",
+   "title": "M2 \u2014 Live ADM gate enforced and T9 closure findings delivered"
+  },
+  {
+   "id": "01a29286-336b-7d6a-871e-dc2119aa6e84",
+   "kind": "work_package",
+   "parent_id": "01a29284-ef14-7fa9-a725-6e905f091ab5",
+   "position": 1,
+   "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+   "status": "open",
+   "title": "P5.M1.1 \u2014 adopt the Phase B Business layer in C-U9/C-U6 with new roles, RACI and bound views (P-BA-01/02/03/04/08) (#3111)"
+  },
+  {
+   "id": "01a29286-604c-7f58-9cf3-b108d442465a",
+   "kind": "work_package",
+   "parent_id": "01a29285-2880-72a0-a252-d6ef135d87a8",
+   "position": 1,
+   "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+   "status": "open",
+   "title": "P5.M2.1 \u2014 apply the ADM phase gate and Preliminary approval on the programme's architecture-governed projects (#3137)"
+  },
+  {
+   "id": "01a29286-3c13-7663-ad8c-d8e7940a02df",
+   "kind": "work_package",
+   "parent_id": "01a29284-ef14-7fa9-a725-6e905f091ab5",
+   "position": 2,
+   "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+   "status": "open",
+   "title": "P5.M1.2 \u2014 extend the profile with the plateau kind and transition/Implementation & Migration elements (Table B #7) (#3115)"
+  },
+  {
+   "id": "01a29286-690d-7b02-a1cf-599eed95b1bd",
+   "kind": "work_package",
+   "parent_id": "01a29285-2880-72a0-a252-d6ef135d87a8",
+   "position": 2,
+   "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+   "status": "open",
+   "title": "P5.M2.2 \u2014 T9 board and contracts owns the four P1 findings v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4 (#3067)"
+  },
+  {
+   "id": "01a29286-451c-77cd-b3bb-10eb831f1d1d",
+   "kind": "work_package",
+   "parent_id": "01a29284-ef14-7fa9-a725-6e905f091ab5",
+   "position": 3,
+   "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+   "status": "open",
+   "title": "P5.M1.3 \u2014 author the adopted Table C strategy artefacts \u2014 BMC, three-horizon, SWOT/Balanced Scorecard, workshop sequence, Enterprise Continuum and industry templates (#3116)"
+  },
+  {
+   "id": "01a29286-4e4f-78a0-ba00-63b54840e628",
+   "kind": "work_package",
+   "parent_id": "01a29284-ef14-7fa9-a725-6e905f091ab5",
+   "position": 4,
+   "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+   "status": "open",
+   "title": "P5.M1.4 \u2014 author the OUT catalogue, keep both OUT-04 goal edges and run the source-grounded edge pass (GAP-06/GAP-08) (#3119)"
+  },
+  {
+   "id": "01a29286-57bf-7520-8eb0-175910c847dc",
+   "kind": "work_package",
+   "parent_id": "01a29284-ef14-7fa9-a725-6e905f091ab5",
+   "position": 5,
+   "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+   "status": "open",
+   "title": "P5.M1.5 \u2014 author the architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (P-BA-05) (#3121)"
+  }
+ ]
+}

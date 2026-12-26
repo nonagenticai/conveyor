@@ -156,6 +156,9 @@ READ_ONLY_ACTIONS = {
     "programmes.list",
     "programmes.get",
     "programmes.baselines_list",
+    # The stream matrix is a read (effect read); the reset runner reads it to prove the
+    # BLOG-PROGRAMME/CODING-DRILL membership fix and to skip an already-fixed swap.
+    "programmes.stream_matrix",
     "projects.get",
     "architecture.board_get",
     # The plural reads do not end in `list`/`get`, so the suffix rule below misses them.
