@@ -138,6 +138,23 @@ fn spawn_sheet(
             .entity(note)
             .insert(UiKey::new("world.council.note"));
     }
+    if matches!(
+        room.id.as_str(),
+        "run" | "svc" | "queue" | "ns" | "pod" | "node" | "host" | "os"
+    ) {
+        // The B1–B3 runtime stations name the read-only rack chain (#3683 BGG.26): the
+        // Operations and Platform screens render it from directly callable reads.
+        let chain = style::spawn_line(
+            commands,
+            panel,
+            tokens,
+            TextRole::Hint,
+            "Runtime rack chain - run, service queue, app, dependencies, pod section and host reads",
+        );
+        commands
+            .entity(chain)
+            .insert(UiKey::new("world.rack_chain"));
+    }
     if let Some(package) = work_package::station_package(&room.id) {
         // An O1 work-package station opens its own package's gallery (#3586 BGG.9); the
         // entry read resolves the project and degrades to the catalogue when it cannot.
@@ -176,6 +193,25 @@ fn spawn_sheet(
         commands.entity(open).insert(AutoFocus).observe(
             move |_: On<Activate>, mut pending: ResMut<PendingStationDestination>| {
                 pending.0 = Some(path.to_owned());
+            },
+        );
+    }
+    if matches!(room.id.as_str(), "run" | "queue") {
+        // The run and queue stations' own screens (/execution, /runs) keep the frozen wave-8
+        // reads; this button opens /operations, where the full rack chain reads live.
+        let chain = button::spawn_button(
+            commands,
+            panel,
+            &theme.tokens,
+            &ButtonSpec {
+                key: "world.rack_chain.open".to_owned(),
+                label: "Open runtime rack chain".to_owned(),
+                kind: ButtonKind::Default,
+            },
+        );
+        commands.entity(chain).observe(
+            move |_: On<Activate>, mut pending: ResMut<PendingStationDestination>| {
+                pending.0 = Some("/operations".to_owned());
             },
         );
     }

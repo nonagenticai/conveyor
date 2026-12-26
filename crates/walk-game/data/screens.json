@@ -3636,42 +3636,142 @@
     {
       "path": "/operations",
       "title": "Operations",
-      "lede": "Incidents, the cluster and host reads, and the gated acts. Every write is an engine action; a destructive one opens its approval gate and changes nothing until that gate is approved.",
+      "lede": "Incidents, the runtime rack chain and host reads, and the gated acts. Every write is an engine action; a destructive one opens its approval gate and changes nothing until that gate is approved.",
       "level": 4,
       "reads": [
         {
-          "action": "ops.k8s_pods",
+          "action": "runs.list",
           "input": {
-            "namespace": "conveyor",
-            "limit": 50
+            "limit": 10
           },
-          "title": "Pods",
+          "title": "Runs",
           "columns": [
             {
-              "label": "Name",
-              "key": "metadata.name"
+              "label": "Run",
+              "key": "id"
             },
             {
-              "label": "Phase",
-              "key": "status.phase"
+              "label": "Card",
+              "key": "card_id"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Executor",
+              "key": "executor_kind"
             }
           ]
         },
         {
-          "action": "ops.k8s_events",
+          "action": "runs.get",
           "input": {
-            "namespace": "conveyor",
-            "limit": 50
+            "id": "@0:/items/0/id"
           },
-          "title": "Events",
+          "title": "Selected run",
           "columns": [
             {
-              "label": "Reason",
-              "key": "reason"
+              "label": "Run",
+              "key": "run.id"
             },
             {
-              "label": "Message",
-              "key": "message"
+              "label": "Status",
+              "key": "run.status"
+            },
+            {
+              "label": "Attempt",
+              "key": "run.attempt"
+            },
+            {
+              "label": "Executor",
+              "key": "run.executor_kind"
+            }
+          ]
+        },
+        {
+          "action": "jobs.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Service queue",
+          "columns": [
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Attempts",
+              "key": "attempts"
+            },
+            {
+              "label": "Dedupe",
+              "key": "dedupe_key"
+            }
+          ]
+        },
+        {
+          "action": "workers.list",
+          "input": {},
+          "title": "Workers",
+          "columns": [
+            {
+              "label": "Hosts",
+              "key": "hosts"
+            },
+            {
+              "label": "Queue",
+              "key": "queue"
+            }
+          ]
+        },
+        {
+          "action": "ops.stack",
+          "input": {},
+          "title": "Stack",
+          "columns": [
+            {
+              "label": "Tier",
+              "key": "tier"
+            },
+            {
+              "label": "App",
+              "key": "app.name"
+            },
+            {
+              "label": "App status",
+              "key": "app.status"
+            },
+            {
+              "label": "Pods",
+              "key": "pods.state"
+            },
+            {
+              "label": "Checked",
+              "key": "checked_at"
+            }
+          ]
+        },
+        {
+          "action": "ops.dependency_health",
+          "input": {},
+          "title": "Dependencies",
+          "columns": [
+            {
+              "label": "Tier",
+              "key": "tier"
+            },
+            {
+              "label": "Checked",
+              "key": "checked_at"
+            },
+            {
+              "label": "Summary",
+              "key": "summary"
             }
           ]
         },
@@ -4096,25 +4196,142 @@
     {
       "path": "/platform",
       "title": "Platform",
-      "lede": "The estate's own reads: Flux reconciliation, recent CI runs and the conveyor namespace's deployments \u2014 and the action console, where every manifest action is describable and invocable.",
+      "lede": "The runtime rack chain, the estate's directly callable reads and the conveyor's recent CI runs \u2014 and the action console, where every manifest action is describable and invocable.",
       "level": 6,
       "reads": [
         {
-          "action": "ops.k8s_flux_status",
-          "input": {},
-          "title": "Flux reconciliation",
+          "action": "runs.list",
+          "input": {
+            "limit": 10
+          },
+          "title": "Runs",
           "columns": [
             {
-              "label": "Name",
-              "key": "name"
+              "label": "Run",
+              "key": "id"
             },
+            {
+              "label": "Card",
+              "key": "card_id"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Executor",
+              "key": "executor_kind"
+            }
+          ]
+        },
+        {
+          "action": "runs.get",
+          "input": {
+            "id": "@0:/items/0/id"
+          },
+          "title": "Selected run",
+          "columns": [
+            {
+              "label": "Run",
+              "key": "run.id"
+            },
+            {
+              "label": "Status",
+              "key": "run.status"
+            },
+            {
+              "label": "Attempt",
+              "key": "run.attempt"
+            },
+            {
+              "label": "Executor",
+              "key": "run.executor_kind"
+            }
+          ]
+        },
+        {
+          "action": "jobs.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Service queue",
+          "columns": [
             {
               "label": "Kind",
               "key": "kind"
             },
             {
-              "label": "State",
+              "label": "Status",
               "key": "status"
+            },
+            {
+              "label": "Attempts",
+              "key": "attempts"
+            },
+            {
+              "label": "Dedupe",
+              "key": "dedupe_key"
+            }
+          ]
+        },
+        {
+          "action": "workers.list",
+          "input": {},
+          "title": "Workers",
+          "columns": [
+            {
+              "label": "Hosts",
+              "key": "hosts"
+            },
+            {
+              "label": "Queue",
+              "key": "queue"
+            }
+          ]
+        },
+        {
+          "action": "ops.stack",
+          "input": {},
+          "title": "Stack",
+          "columns": [
+            {
+              "label": "Tier",
+              "key": "tier"
+            },
+            {
+              "label": "App",
+              "key": "app.name"
+            },
+            {
+              "label": "App status",
+              "key": "app.status"
+            },
+            {
+              "label": "Pods",
+              "key": "pods.state"
+            },
+            {
+              "label": "Checked",
+              "key": "checked_at"
+            }
+          ]
+        },
+        {
+          "action": "ops.dependency_health",
+          "input": {},
+          "title": "Dependencies",
+          "columns": [
+            {
+              "label": "Tier",
+              "key": "tier"
+            },
+            {
+              "label": "Checked",
+              "key": "checked_at"
+            },
+            {
+              "label": "Summary",
+              "key": "summary"
             }
           ]
         },
@@ -4130,28 +4347,6 @@
             {
               "label": "Branch",
               "key": "head_branch"
-            },
-            {
-              "label": "State",
-              "key": "status"
-            }
-          ]
-        },
-        {
-          "action": "ops.k8s_deployments",
-          "input": {
-            "namespace": "conveyor",
-            "limit": 20
-          },
-          "title": "Deployments",
-          "columns": [
-            {
-              "label": "Name",
-              "key": "name"
-            },
-            {
-              "label": "Namespace",
-              "key": "namespace"
             },
             {
               "label": "State",

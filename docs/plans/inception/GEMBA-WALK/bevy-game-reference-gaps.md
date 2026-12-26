@@ -273,6 +273,40 @@ done-without-proof state, the closure state and the project-scoped organisation 
 remain unverified. Each WBS card takes one `cards.spec_get`; the live tenant's per-card read
 count is unmeasured.
 
+## Runtime rack chain · 2026-12-25
+
+The Operations (`/operations`) and Platform (`/platform`) screens now show one read-only runtime
+rack chain from the selected run through the service queue, the app and dependency health, the
+pod section state and the named host reads, and the B1–B3 runtime stations name and open it.
+
+- [The chain model](../../../../crates/walk-game/src/model/rack_chain.rs) parses the settled
+  `runs.list`, `runs.get`, `jobs.list`, `workers.list`, `ops.stack`, `ops.dependency_health`,
+  `ops.host_status`, `ops.host_logs` and `ops.host_metrics` outputs into labelled rows, renders
+  the pod section state (`ok`, `withheld`, `unavailable`) verbatim with namespace and items only
+  when `ok`, validates the host and unit name against the server's own rule before any request,
+  and never invents a record.
+- [The chain panel](../../../../crates/walk-game/src/destinations/rack_chain.rs) draws the
+  sections with loading, denied, empty and the server's refusal verbatim and requests the three
+  host reads itself after the host and unit from `workers.list` pass `valid_name` (the server's
+  own `name_of` rule), so a hostile or missing host or unit is refused before any `ops.host_*`
+  request is sent and no `ops.host_*` call is made in that case;
+  [the screen catalogue](../../../../crates/walk-game/data/screens.json) replaces the
+  cluster-only `ops.k8s_*` reads on both screens with the directly callable chain reads
+  (`runs.list`, `runs.get`, `jobs.list`, `workers.list`, `ops.stack`, `ops.dependency_health`)
+  and [the station sheet](../../../../crates/walk-game/src/world/sheet.rs) names the chain at the
+  `run`, `svc`, `queue`, `ns`, `pod`, `node`, `host` and `os` stations, with an
+  `Open runtime rack chain` button at the `run` and `queue` stations.
+- The fixture checks in
+  [rack_chain.world.spec.ts](../../../../crates/walk-game/e2e/rack_chain.world.spec.ts) drive
+  the withheld and ok pod states, the refused and denied reads, the host reads, the hostile
+  host and unit refusals before any request and the stations.
+
+**Still open** The cluster-only `ops.k8s_pods`, `ops.k8s_events`, `ops.k8s_flux_status` and
+`ops.k8s_deployments` reads are refused `403 internal_action` to a direct caller, so the pod
+section comes from `ops.stack`'s own `withheld`/`unavailable`/`ok` state and the node and OS
+stations state that gap honestly; live tenant host agents and physical devices remain
+unverified while the local API returns 502.
+
 ## Shared player conversation · 2026-12-24
 
 The HUD now offers a **Messages** button when the tenant grants `messages.list`. It opens a
@@ -825,7 +859,7 @@ The mock's wall selector has ten entries with tabs and scope selection. Bevy has
 | HR staffing | The mock walks an HR request through research, candidate review and acquisition, then adds a staffed position in the building. Bevy has organisation, role, position, job and agent screens; no staffing-case lifecycle is linked to a new in-world desk. [The staffing contract decision record](../../../design/GEMBA-WALK-STAFFING-CONTRACT.md) states the measured partial state over the existing position, job, binding, member, invite and research actions, the three options with their reads and writes, and the authority boundary (role assumption never grants hiring authority); the owner decision is pending with the honest-gate default — the HR desk stays an honest gate until the owner decides. | Verify the owner decision; the local API returns 502. |
 | Coach, Kata and Andon | The Improve screen follows one Andon case from the cord history through the coach inspection and remedy to the linked Kata's Gets, measurement, adoption and release, stops at a missing or foreign link, and browses the Kata ledger by title and status. | Verify live tenant coach, Kata and cord histories; the local API returns 502. |
 | Council | The Executive council and Architecture Board stations open the Council view: the Meetings screen shows the current council and the decision records, ladder decisions and minutes reads, and the meeting room adds the scoped Council panel (agenda, seats, positions, decisions, minutes, card and decision links, chair controls only for the recorded chair seat and a granted action) with loading, denied, empty and verbatim refusal states. | Verify live tenant seats, chair grants and published minutes; the local API returns 502. |
-| Runtime floors | Bevy has a run detail, dispatch/execution, platform and operations reads. The B1–B3 racks route to broad screens. The mock provides a rack-specific chain from work package/run and service queue to pod/namespace/node and physical host/OS/storage, with a manual and probes. A faithful version needs verified resource IDs, safe read-only probes and clear handling for metrics the server cannot provide. |
+| Runtime floors | Bevy's runtime rack chain on `/operations` and `/platform` shows the selected run (`runs.list`, `runs.get`), the service queue (`jobs.list`, `workers.list`), the app and dependency health (`ops.stack`, `ops.dependency_health`), the pod section state verbatim (`ok`, `withheld`, `unavailable`) and the named host reads (`ops.host_status`, `ops.host_logs`, `ops.host_metrics`); the `run` and `queue` station sheets open it and no cluster-only `ops.k8s_*` read is offered. | Verify live tenant host agents, pod sections and physical devices; the local API returns 502. |
 | Strategy | The mock has separate Business Model Canvas, Operating Model and Go-to-market tabs. Its strategy sheets also show planning placeholders. The server already serves the strategic artefact contract (`strategy.artefact_*` over the seven categories seeded 2026-12-22, `strategy.set_list/get`, 18 `gtm.*` actions); Bevy's `/strategy/*` screens read only `models.list` and `campaign.list` and the S2 stations link to generic models, process maps and plans. The [Strategy contract record](../../../design/GEMBA-WALK-STRATEGY-CONTRACT.md) lays out the options and holds the owner decision pending; until it is recorded the rooms stay honest gates with no fabricated cells. |
 | Approvals and delegation | Bevy has real approval and inbox surfaces, and the work-package gallery now carries the review handoff: its approval gates with every recorded decision and rationale note, the project-scoped seats, and each seat's delegations with holder-only create and revoke controls through `positions.delegate` and `positions.revoke_delegation`; a non-holder sees no write controls and refusals show verbatim. | Verify live tenant approvals and delegation writes and physical devices; the local API returns 502. |
 

@@ -35,6 +35,8 @@ pub mod programme;
 #[cfg(target_arch = "wasm32")]
 pub mod project_wall;
 #[cfg(target_arch = "wasm32")]
+pub mod rack_chain;
+#[cfg(target_arch = "wasm32")]
 pub mod screen;
 #[cfg(target_arch = "wasm32")]
 pub mod search;

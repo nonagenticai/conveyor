@@ -25,6 +25,7 @@ pub mod picking;
 pub mod prefs;
 pub mod programme_dashboard;
 pub mod project_wall;
+pub mod rack_chain;
 pub mod role;
 pub mod round;
 pub mod routine;
