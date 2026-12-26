@@ -1,0 +1,48 @@
+{
+  "output": {
+    "sole_holder": false,
+    "positions": [
+      {
+        "position_id": "pos1",
+        "title": "Sponsor",
+        "holder_user_id": "holder-0001"
+      },
+      {
+        "position_id": "pos2",
+        "title": "Delivery lead"
+      }
+    ],
+    "rows": [
+      {
+        "subject_kind": "programme",
+        "subject_id": "22222222-2222-4222-8222-222222222222",
+        "cells": [
+          {
+            "position_id": "pos1",
+            "letter": "A"
+          },
+          {
+            "position_id": "pos2",
+            "letter": "R"
+          }
+        ],
+        "complete": true
+      },
+      {
+        "subject_kind": "project",
+        "subject_id": "11111111-1111-4111-8111-111111111111",
+        "cells": [
+          {
+            "position_id": "pos1",
+            "letter": "A"
+          },
+          {
+            "position_id": "pos2",
+            "letter": "R"
+          }
+        ],
+        "complete": true
+      }
+    ]
+  }
+}

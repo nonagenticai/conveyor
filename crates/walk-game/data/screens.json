@@ -308,6 +308,193 @@
             }
           ],
           "row_route": "/design/models/:model_id"
+        },
+        {
+          "action": "architecture.profile_get",
+          "input": {},
+          "title": "The adopted profile",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Adopted",
+              "key": "adopted_at"
+            }
+          ]
+        },
+        {
+          "action": "architecture.board_list",
+          "input": {"limit": 20},
+          "title": "Board decisions",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "architecture.contracts_list",
+          "input": {"limit": 50},
+          "title": "Delivery contracts",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Phase",
+              "key": "phase_code"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Approved by",
+              "key": "approved_by"
+            }
+          ]
+        },
+        {
+          "action": "architecture.artifacts_list",
+          "input": {},
+          "title": "Artefacts",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Kind",
+              "key": "artifact_kind"
+            },
+            {
+              "label": "Phase",
+              "key": "phase_code"
+            },
+            {
+              "label": "Plateau",
+              "key": "plateau"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "architecture.repository_search",
+          "input": {},
+          "title": "Artefact repository search",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Kind",
+              "key": "artifact_kind"
+            },
+            {
+              "label": "Phase",
+              "key": "phase_code"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "architecture.waivers_list",
+          "input": {},
+          "title": "Waivers",
+          "columns": [
+            {
+              "label": "Reason",
+              "key": "reason"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Reassess",
+              "key": "reassessment_at"
+            }
+          ]
+        },
+        {
+          "action": "architecture.reviews_list",
+          "input": {},
+          "title": "Reviews",
+          "columns": [
+            {
+              "label": "Project",
+              "key": "project_id"
+            },
+            {
+              "label": "Contract",
+              "key": "contract_id"
+            },
+            {
+              "label": "Level",
+              "key": "level"
+            },
+            {
+              "label": "Reviewed",
+              "key": "reviewed_at"
+            }
+          ]
+        },
+        {
+          "action": "positions.chart",
+          "input": {"scope_kind": "tenant"},
+          "title": "Organisation seats",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Scope",
+              "key": "scope_kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "departments.list",
+          "input": {},
+          "title": "Departments",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            }
+          ]
         }
       ]
     },
@@ -506,6 +693,104 @@
               "list."
             ]
           }
+        }
+      ],
+      "reads": [
+        {
+          "action": "boards.get",
+          "input": {
+            "id": "$board_id"
+          },
+          "title": "Board lanes",
+          "columns": [
+            {
+              "label": "Lane",
+              "key": "list.name"
+            },
+            {
+              "label": "Cards",
+              "key": "card_count"
+            },
+            {
+              "label": "WIP limit",
+              "key": "list.wip_limit"
+            }
+          ]
+        },
+        {
+          "action": "metrics.flow",
+          "input": {
+            "project_id": "@0:/board/project_id"
+          },
+          "title": "Flow summary",
+          "columns": [
+            {
+              "label": "WIP",
+              "key": "wip"
+            },
+            {
+              "label": "Throughput",
+              "key": "throughput"
+            },
+            {
+              "label": "Blocked seconds",
+              "key": "block_time_seconds"
+            },
+            {
+              "label": "Lead seconds",
+              "key": "lead_time_seconds"
+            },
+            {
+              "label": "Flow efficiency",
+              "key": "flow_efficiency"
+            }
+          ]
+        },
+        {
+          "action": "coach.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Coach queue",
+          "columns": [
+            {
+              "label": "State",
+              "key": "state"
+            },
+            {
+              "label": "Signature",
+              "key": "signature"
+            },
+            {
+              "label": "Triaged",
+              "key": "triage_class"
+            },
+            {
+              "label": "Remedy",
+              "key": "remedy.remedy_class"
+            }
+          ]
+        },
+        {
+          "action": "messages.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Collaboration threads",
+          "columns": [
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Subject kind",
+              "key": "subject_kind"
+            },
+            {
+              "label": "Subject",
+              "key": "subject_id"
+            }
+          ]
         }
       ],
       "write": {
@@ -1101,6 +1386,128 @@
             {
               "label": "Approved by",
               "key": "approved_by"
+            }
+          ]
+        },
+        {
+          "action": "architecture.artifacts_list",
+          "input": {},
+          "title": "Artefacts",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Kind",
+              "key": "artifact_kind"
+            },
+            {
+              "label": "Phase",
+              "key": "phase_code"
+            },
+            {
+              "label": "Plateau",
+              "key": "plateau"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "architecture.repository_search",
+          "input": {},
+          "title": "Artefact repository search",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Kind",
+              "key": "artifact_kind"
+            },
+            {
+              "label": "Phase",
+              "key": "phase_code"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "architecture.waivers_list",
+          "input": {},
+          "title": "Waivers",
+          "columns": [
+            {
+              "label": "Reason",
+              "key": "reason"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Reassess",
+              "key": "reassessment_at"
+            }
+          ]
+        },
+        {
+          "action": "architecture.reviews_list",
+          "input": {},
+          "title": "Reviews",
+          "columns": [
+            {
+              "label": "Project",
+              "key": "project_id"
+            },
+            {
+              "label": "Contract",
+              "key": "contract_id"
+            },
+            {
+              "label": "Level",
+              "key": "level"
+            },
+            {
+              "label": "Reviewed",
+              "key": "reviewed_at"
+            }
+          ]
+        },
+        {
+          "action": "positions.chart",
+          "input": {"scope_kind": "tenant"},
+          "title": "Organisation seats",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Scope",
+              "key": "scope_kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "departments.list",
+          "input": {},
+          "title": "Departments",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
             }
           ]
         }
@@ -3038,6 +3445,66 @@
               "key": "status"
             }
           ]
+        },
+        {
+          "action": "decisions.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Decision records",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "ladder.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Ladder decisions",
+          "columns": [
+            {
+              "label": "Question",
+              "key": "question"
+            },
+            {
+              "label": "Rung",
+              "key": "rung"
+            },
+            {
+              "label": "Outcome",
+              "key": "outcome"
+            }
+          ]
+        },
+        {
+          "action": "governed_assets.list",
+          "input": {
+            "kind": "minutes",
+            "limit": 50
+          },
+          "title": "Minutes",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
         }
       ]
     },
@@ -3169,42 +3636,142 @@
     {
       "path": "/operations",
       "title": "Operations",
-      "lede": "Incidents, the cluster and host reads, and the gated acts. Every write is an engine action; a destructive one opens its approval gate and changes nothing until that gate is approved.",
+      "lede": "Incidents, the runtime rack chain and host reads, and the gated acts. Every write is an engine action; a destructive one opens its approval gate and changes nothing until that gate is approved.",
       "level": 4,
       "reads": [
         {
-          "action": "ops.k8s_pods",
+          "action": "runs.list",
           "input": {
-            "namespace": "conveyor",
-            "limit": 50
+            "limit": 10
           },
-          "title": "Pods",
+          "title": "Runs",
           "columns": [
             {
-              "label": "Name",
-              "key": "metadata.name"
+              "label": "Run",
+              "key": "id"
             },
             {
-              "label": "Phase",
-              "key": "status.phase"
+              "label": "Card",
+              "key": "card_id"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Executor",
+              "key": "executor_kind"
             }
           ]
         },
         {
-          "action": "ops.k8s_events",
+          "action": "runs.get",
           "input": {
-            "namespace": "conveyor",
-            "limit": 50
+            "id": "@0:/items/0/id"
           },
-          "title": "Events",
+          "title": "Selected run",
           "columns": [
             {
-              "label": "Reason",
-              "key": "reason"
+              "label": "Run",
+              "key": "run.id"
             },
             {
-              "label": "Message",
-              "key": "message"
+              "label": "Status",
+              "key": "run.status"
+            },
+            {
+              "label": "Attempt",
+              "key": "run.attempt"
+            },
+            {
+              "label": "Executor",
+              "key": "run.executor_kind"
+            }
+          ]
+        },
+        {
+          "action": "jobs.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Service queue",
+          "columns": [
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Attempts",
+              "key": "attempts"
+            },
+            {
+              "label": "Dedupe",
+              "key": "dedupe_key"
+            }
+          ]
+        },
+        {
+          "action": "workers.list",
+          "input": {},
+          "title": "Workers",
+          "columns": [
+            {
+              "label": "Hosts",
+              "key": "hosts"
+            },
+            {
+              "label": "Queue",
+              "key": "queue"
+            }
+          ]
+        },
+        {
+          "action": "ops.stack",
+          "input": {},
+          "title": "Stack",
+          "columns": [
+            {
+              "label": "Tier",
+              "key": "tier"
+            },
+            {
+              "label": "App",
+              "key": "app.name"
+            },
+            {
+              "label": "App status",
+              "key": "app.status"
+            },
+            {
+              "label": "Pods",
+              "key": "pods.state"
+            },
+            {
+              "label": "Checked",
+              "key": "checked_at"
+            }
+          ]
+        },
+        {
+          "action": "ops.dependency_health",
+          "input": {},
+          "title": "Dependencies",
+          "columns": [
+            {
+              "label": "Tier",
+              "key": "tier"
+            },
+            {
+              "label": "Checked",
+              "key": "checked_at"
+            },
+            {
+              "label": "Summary",
+              "key": "summary"
             }
           ]
         },
@@ -3629,25 +4196,142 @@
     {
       "path": "/platform",
       "title": "Platform",
-      "lede": "The estate's own reads: Flux reconciliation, recent CI runs and the conveyor namespace's deployments \u2014 and the action console, where every manifest action is describable and invocable.",
+      "lede": "The runtime rack chain, the estate's directly callable reads and the conveyor's recent CI runs \u2014 and the action console, where every manifest action is describable and invocable.",
       "level": 6,
       "reads": [
         {
-          "action": "ops.k8s_flux_status",
-          "input": {},
-          "title": "Flux reconciliation",
+          "action": "runs.list",
+          "input": {
+            "limit": 10
+          },
+          "title": "Runs",
           "columns": [
             {
-              "label": "Name",
-              "key": "name"
+              "label": "Run",
+              "key": "id"
             },
+            {
+              "label": "Card",
+              "key": "card_id"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Executor",
+              "key": "executor_kind"
+            }
+          ]
+        },
+        {
+          "action": "runs.get",
+          "input": {
+            "id": "@0:/items/0/id"
+          },
+          "title": "Selected run",
+          "columns": [
+            {
+              "label": "Run",
+              "key": "run.id"
+            },
+            {
+              "label": "Status",
+              "key": "run.status"
+            },
+            {
+              "label": "Attempt",
+              "key": "run.attempt"
+            },
+            {
+              "label": "Executor",
+              "key": "run.executor_kind"
+            }
+          ]
+        },
+        {
+          "action": "jobs.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Service queue",
+          "columns": [
             {
               "label": "Kind",
               "key": "kind"
             },
             {
-              "label": "State",
+              "label": "Status",
               "key": "status"
+            },
+            {
+              "label": "Attempts",
+              "key": "attempts"
+            },
+            {
+              "label": "Dedupe",
+              "key": "dedupe_key"
+            }
+          ]
+        },
+        {
+          "action": "workers.list",
+          "input": {},
+          "title": "Workers",
+          "columns": [
+            {
+              "label": "Hosts",
+              "key": "hosts"
+            },
+            {
+              "label": "Queue",
+              "key": "queue"
+            }
+          ]
+        },
+        {
+          "action": "ops.stack",
+          "input": {},
+          "title": "Stack",
+          "columns": [
+            {
+              "label": "Tier",
+              "key": "tier"
+            },
+            {
+              "label": "App",
+              "key": "app.name"
+            },
+            {
+              "label": "App status",
+              "key": "app.status"
+            },
+            {
+              "label": "Pods",
+              "key": "pods.state"
+            },
+            {
+              "label": "Checked",
+              "key": "checked_at"
+            }
+          ]
+        },
+        {
+          "action": "ops.dependency_health",
+          "input": {},
+          "title": "Dependencies",
+          "columns": [
+            {
+              "label": "Tier",
+              "key": "tier"
+            },
+            {
+              "label": "Checked",
+              "key": "checked_at"
+            },
+            {
+              "label": "Summary",
+              "key": "summary"
             }
           ]
         },
@@ -3663,28 +4347,6 @@
             {
               "label": "Branch",
               "key": "head_branch"
-            },
-            {
-              "label": "State",
-              "key": "status"
-            }
-          ]
-        },
-        {
-          "action": "ops.k8s_deployments",
-          "input": {
-            "namespace": "conveyor",
-            "limit": 20
-          },
-          "title": "Deployments",
-          "columns": [
-            {
-              "label": "Name",
-              "key": "name"
-            },
-            {
-              "label": "Namespace",
-              "key": "namespace"
             },
             {
               "label": "State",
@@ -3780,7 +4442,97 @@
             }
           ],
           "row_route": "/portfolio/:programme_id"
-        }
+        },
+      {
+        "action": "portfolio.in_flight",
+        "input": {
+          "limit": 50
+        },
+        "title": "In-flight work",
+        "columns": [
+          {
+            "label": "Key",
+            "key": "key"
+          },
+          {
+            "label": "Name",
+            "key": "name"
+          },
+          {
+            "label": "Status",
+            "key": "status"
+          },
+          {
+            "label": "Programme",
+            "key": "programme_id"
+          },
+          {
+            "label": "Version",
+            "key": "version"
+          }
+        ]
+      },
+      {
+        "action": "value_stream_budgets.list",
+        "input": {},
+        "title": "Value-stream budgets",
+        "columns": [
+          {
+            "label": "Label",
+            "key": "label"
+          },
+          {
+            "label": "Amount cents",
+            "key": "amount_cents"
+          },
+          {
+            "label": "Value stream",
+            "key": "value_stream_id"
+          }
+        ]
+      },
+      {
+        "action": "stakeholders.list",
+        "input": {
+          "limit": 50
+        },
+        "title": "Stakeholders",
+        "columns": [
+          {
+            "label": "Name",
+            "key": "name"
+          },
+          {
+            "label": "Role",
+            "key": "role"
+          },
+          {
+            "label": "Project",
+            "key": "project_id"
+          },
+          {
+            "label": "Email",
+            "key": "email"
+          }
+        ]
+      },
+      {
+        "action": "metrics.flow",
+        "input": {},
+        "title": "Flow metrics"
+      },
+      {
+        "action": "positions.chart",
+        "input": {
+          "scope_kind": "tenant"
+        },
+        "title": "Organisation chart"
+      },
+      {
+        "action": "raci.matrix",
+        "input": {},
+        "title": "RACI matrix"
+      }
       ],
       "write": {
         "action": "programmes.create",
@@ -3820,7 +4572,152 @@
               "key": "updated_at"
             }
           ]
-        }
+        },
+      {
+        "action": "benefits.list",
+        "input": {
+          "programme_id": "$programme_id"
+        },
+        "title": "Benefits",
+        "columns": [
+          {
+            "label": "Reference",
+            "key": "reference"
+          },
+          {
+            "label": "Description",
+            "key": "description"
+          },
+          {
+            "label": "Category",
+            "key": "category"
+          },
+          {
+            "label": "Status",
+            "key": "status"
+          }
+        ]
+      },
+      {
+        "action": "tranches.list",
+        "input": {
+          "programme_id": "$programme_id"
+        },
+        "title": "Tranches",
+        "columns": [
+          {
+            "label": "Number",
+            "key": "number"
+          },
+          {
+            "label": "Name",
+            "key": "name"
+          },
+          {
+            "label": "State",
+            "key": "state"
+          },
+          {
+            "label": "Review",
+            "key": "review_at"
+          }
+        ]
+      },
+      {
+        "action": "metrics.programme",
+        "input": {
+          "programme_id": "$programme_id"
+        },
+        "title": "Programme metrics",
+        "columns": [
+          {
+            "label": "Realised",
+            "key": "realised"
+          },
+          {
+            "label": "Planned",
+            "key": "planned"
+          },
+          {
+            "label": "Ratio",
+            "key": "benefit_ratio"
+          },
+          {
+            "label": "Risks overdue",
+            "key": "risks_overdue"
+          },
+          {
+            "label": "Runs",
+            "key": "runs"
+          },
+          {
+            "label": "Tokens",
+            "key": "tokens"
+          }
+        ]
+      },
+      {
+        "action": "programmes.stream_list",
+        "input": {
+          "programme_id": "$programme_id"
+        },
+        "title": "Streams",
+        "columns": [
+          {
+            "label": "Code",
+            "key": "code"
+          },
+          {
+            "label": "Title",
+            "key": "title"
+          },
+          {
+            "label": "Programme",
+            "key": "programme_id"
+          }
+        ]
+      },
+      {
+        "action": "stakeholders.list",
+        "input": {
+          "limit": 50
+        },
+        "title": "Stakeholders",
+        "columns": [
+          {
+            "label": "Name",
+            "key": "name"
+          },
+          {
+            "label": "Role",
+            "key": "role"
+          },
+          {
+            "label": "Project",
+            "key": "project_id"
+          },
+          {
+            "label": "Email",
+            "key": "email"
+          }
+        ]
+      },
+      {
+        "action": "positions.chart",
+        "input": {
+          "scope_kind": "programme",
+          "scope_id": "$programme_id"
+        },
+        "title": "Programme organisation chart"
+      },
+      {
+        "action": "raci.matrix",
+        "input": {
+          "subject_kind": "programme",
+          "subject_id": "$programme_id"
+        },
+        "title": "Programme RACI matrix"
+      }
       ],
       "write": {
         "action": "programmes.update",
@@ -4203,6 +5100,92 @@
               "key": "status"
             }
           ]
+        },
+        {
+          "action": "baselines.list",
+          "input": {
+            "project_id": "$project_id"
+          },
+          "title": "Baselines",
+          "columns": [
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Taken",
+              "key": "taken_at"
+            },
+            {
+              "label": "Approved by",
+              "key": "approved_by"
+            }
+          ]
+        },
+        {
+          "action": "registers.list",
+          "input": {
+            "project_id": "$project_id"
+          },
+          "title": "Registers",
+          "columns": [
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Code",
+              "key": "code"
+            },
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "positions.chart",
+          "input": {
+            "scope_kind": "project",
+            "scope_id": "$project_id"
+          },
+          "title": "Project seats",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Scope",
+              "key": "scope_kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "raci.matrix",
+          "input": {
+            "subject_kind": "project",
+            "subject_id": "$project_id"
+          },
+          "title": "Project RACI",
+          "columns": [
+            {
+              "label": "Sole holder",
+              "key": "sole_holder"
+            },
+            {
+              "label": "Rows",
+              "key": "rows"
+            }
+          ]
         }
       ]
     },
@@ -4283,6 +5266,26 @@
               "label": "State",
               "key": "progress.card.state"
             }
+          ]
+        },
+        {
+          "action": "approvals.list",
+          "input": {"card_id": "$card_id", "limit": 50},
+          "title": "Approvals",
+          "columns": [
+            {"label": "Gate", "key": "gate"},
+            {"label": "Status", "key": "status"},
+            {"label": "Approved", "key": "approvals"},
+            {"label": "Required", "key": "required_decisions"}
+          ]
+        },
+        {
+          "action": "positions.list",
+          "input": {"scope_kind": "project", "scope_id": "$project_id", "status": "active"},
+          "title": "Project seats",
+          "columns": [
+            {"label": "Seat", "key": "title"},
+            {"label": "Status", "key": "status"}
           ]
         }
       ]

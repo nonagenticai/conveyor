@@ -555,6 +555,47 @@ async fn run(
                 ));
             }
         }
+        // RFC 2606 reserved-domain guard: an email-sending probe must never be aimed at a real
+        // mailbox. Checked here, before any network call or credential read, and the refusal
+        // never logs or echoes the raw address.
+        let reserved_hint = pure::RESERVED_PROBE_DOMAINS_HINT;
+        let run_reserved = pure::exact_address_domain(&mailpit.run_address)
+            .as_deref()
+            .is_some_and(pure::is_reserved_probe_domain);
+        if !run_reserved {
+            tracing::warn!(
+                action = ACTION,
+                field = "mailpit.run_address",
+                code = "probe_email_not_reserved",
+                "analyse.environment: refused a probe address outside an RFC 2606 reserved domain"
+            );
+            return Err(invalid(
+                "mailpit.run_address",
+                "probe_email_not_reserved",
+                format!(
+                    "mailpit.run_address must be an email address on an RFC 2606 reserved test domain ({reserved_hint})"
+                ),
+            ));
+        }
+        match pure::classify_probe_recipient(&mailpit.recipient) {
+            pure::ProbeRecipient::Exact(domain) if pure::is_reserved_probe_domain(&domain) => {}
+            pure::ProbeRecipient::Pattern => {}
+            pure::ProbeRecipient::Exact(_) | pure::ProbeRecipient::Invalid => {
+                tracing::warn!(
+                    action = ACTION,
+                    field = "mailpit.recipient",
+                    code = "probe_email_not_reserved",
+                    "analyse.environment: refused a concrete probe recipient outside an RFC 2606 reserved domain"
+                );
+                return Err(invalid(
+                    "mailpit.recipient",
+                    "probe_email_not_reserved",
+                    format!(
+                        "mailpit.recipient must be a concrete address on an RFC 2606 reserved test domain ({reserved_hint}) or a wildcard pattern with a reserved mailpit.run_address"
+                    ),
+                ));
+            }
+        }
         Some(check_endpoint(
             "mailpit.base_url",
             &mailpit.base_url,

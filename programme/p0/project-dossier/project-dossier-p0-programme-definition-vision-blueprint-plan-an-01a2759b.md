@@ -8,6 +8,9 @@ category: "project-dossier"
 published_at: "2026-12-14T17:46:55.688667+00:00"
 ---
 
+> **A2 reconciliation (2026-12-26).** Current record (reconciled 2026-12-26): 83 projects, 18 tranches, 13 benefit profiles. The figures below describe the 2026-11-22 retrospective snapshot (48 projects, 14 tranches, 7 benefit profiles) — the superseded historical baseline, not current; the definition seed carries 75 projects, 17 tranches and 12 benefit profiles.
+
+
 # Project dossier — P0
 
 Programme definition — vision, blueprint, plan and project briefs. Status: closed; track: programme; tranche: 0; programme: `01a1d039-0d24-7d16-ae52-4841e96ccfac`.
@@ -57,8 +60,8 @@ Programme definition — vision, blueprint, plan and project briefs. Status: clo
 - Document `01a1e9e0-3c8b-72f0-9cea-8f9060598b6d` (benefit-profile): Benefit profile — B5 One model published 2026-11-18T08:18:05.08685+00:00
 - Document `01a1e9e0-456c-755e-ac43-75fabcbab895` (benefit-profile): Benefit profile — B6 Predictable delivery published 2026-11-18T08:18:02.921513+00:00
 - Document `01a1e9e0-750d-71b9-8230-177eebe80e95` (benefits-map): Benefits map — output → capability → outcome → benefit → objective published 2026-11-29T14:02:50.331413+00:00
-- Document `01a1e9e0-b03b-74e4-a6ff-1dd89a76ecc9` (projects-dossier): Projects dossier — the 48 projects, their tranches and dependencies published 2026-11-29T14:02:56.929904+00:00
-- Document `01a1e9e1-6741-73f8-bf1c-2f44167dc674` (tranche-plan): Tranche plan — the 14 tranches, their criteria and sequencing published 2026-11-29T14:03:03.140283+00:00
+- Document `01a1e9e0-b03b-74e4-a6ff-1dd89a76ecc9` (projects-dossier): Projects dossier — the 48 projects, their tranches and dependencies (historical title, superseded; current record: 83 projects, 18 tranches, 13 benefit profiles) published 2026-11-29T14:02:56.929904+00:00
+- Document `01a1e9e1-6741-73f8-bf1c-2f44167dc674` (tranche-plan): Tranche plan — the 14 tranches, their criteria and sequencing (historical title, superseded; current record: 83 projects, 18 tranches, 13 benefit profiles) published 2026-11-29T14:03:03.140283+00:00
 - Document `01a1e9e1-d583-74cc-bc8c-097fbe79c1ed` (stakeholder-profiles): Stakeholder profiles — the six groups and their engagement published 2026-11-29T14:03:30.856724+00:00
 - Document `01a1e9e1-fd54-731e-945d-45d8e9f2d2a4` (benefits-strategy): Benefits management strategy — measurement, review and realization published 2026-11-29T14:03:16.670863+00:00
 - Document `01a1e9e2-275e-754f-836b-8738df8fdd8f` (realization-plan): Benefits realization plan — transition, embedding and post-closure measurement published 2026-11-29T14:03:23.903221+00:00

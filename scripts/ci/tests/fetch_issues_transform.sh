@@ -36,7 +36,7 @@ cat > "$tmp/issues.json" <<'JSON'
     "updatedAt": "2026-01-02T00:00:00Z",
     "labels": [{"name": "unit", "color": "ffffff"}],
     "url": "https://github.com/nonagenticai/conveyor/issues/2",
-    "body": "SECRET-BODY-MARKER\n## Story\nAs a role, I want a thing, so that value.\n"
+    "body": "SECRET-BODY-MARKER\n## User story\n\nAs a role, I want a thing, so that value.\n\n## Parts and acceptance criteria\n\n### P1 — redaction\n\n```gherkin\nFeature: redaction\n\n  @verify=fx.1\n  Scenario: placeholder host\n    Given a destination evil.<router>.internal and <router>.internal.evil.example\n    When headers are built\n    Then nothing leaks\n```\n"
   },
   {
     "number": 3,
@@ -227,8 +227,14 @@ if "readiness" in rows[3] or "verdict" in rows[3]:
 title = rows[2]["title"]
 if "georgedekker" in title or "foo@example.com" in title:
     missing.append(f"#2 title was not redacted: {title!r}")
+readiness = json.dumps(rows[2].get("readiness") or {})
+suffix = "." + "internal"
+if "<router>.example.com" not in readiness or suffix in readiness:
+    missing.append(f"#2 readiness detail did not rewrite the placeholder host: {readiness[:300]}")
 
 raw = open(sys.argv[1], encoding="utf-8").read()
+if suffix in raw:
+    missing.append("a private host suffix leaked into the registry")
 for secret in ("SECRET-BODY-MARKER", "PR TITLE SECRET", "secret-user", "secret/branch-name"):
     if secret in raw:
         missing.append(f"private value leaked into the registry: {secret!r}")

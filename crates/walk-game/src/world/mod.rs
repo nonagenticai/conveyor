@@ -114,6 +114,12 @@ impl Default for Boom {
 #[derive(Resource, Default)]
 pub struct PendingFloor(pub Option<u32>);
 
+/// The floors whose dynamic tenant station set changed (#3684 BGG.28): `scene::rebuild_stale_floor`
+/// rebuilds the active floor in place when it is listed and invalidates any cached preview
+/// root on a listed floor so entering it rebuilds from the updated building.
+#[derive(Resource, Default)]
+pub struct FloorStale(pub Vec<u32>);
+
 /// The look surface: what the material and light setup actually built, published by `state`.
 #[derive(Resource)]
 pub struct LookStats {
@@ -254,6 +260,7 @@ impl Plugin for WorldPlugin {
             .init_resource::<Selection>()
             .init_resource::<Boom>()
             .init_resource::<PendingFloor>()
+            .init_resource::<FloorStale>()
             .init_resource::<CollisionMap>()
             .init_resource::<crate::model::navigation::ClickWalk>()
             .init_resource::<travel::Travel>()
@@ -353,8 +360,22 @@ impl Plugin for WorldPlugin {
                     crate::building::scene::update_player_seat,
                     character::drive_avatar,
                     input::interact,
+                    // A population refresh replaces the floor in place so a reconciled tenant
+                    // station appears once and a vanished record's station is gone (#3684);
+                    // it runs before a requested floor change, which takes the frame instead.
+                    scene::rebuild_stale_floor,
                     scene::apply_floor_change,
                     crate::building::scene::apply_zone_filter,
+                )
+                    .chain(),
+            )
+            // The floor's render-follow systems run after the floor change and the zone
+            // filter. This is a second chained tuple: Bevy's `chain()` covers at most twenty
+            // systems, and the whole Update order (including the population rebuild) is split
+            // across the two tuples.
+            .add_systems(
+                Update,
+                (
                     // The floor renders what the simulation writes: the gold tile follows the
                     // Selection state, after the floor change that may have cleared it.
                     crate::building::scene::apply_selection_highlight,
@@ -371,7 +392,8 @@ impl Plugin for WorldPlugin {
                     // target (#2147 G1970.P4.1).
                     crate::building::scene::hover_tooltip,
                 )
-                    .chain(),
+                    .chain()
+                    .after(crate::building::scene::apply_zone_filter),
             )
             .add_systems(
                 PostUpdate,

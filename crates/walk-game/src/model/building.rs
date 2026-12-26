@@ -71,6 +71,10 @@ pub struct Room {
     pub agent: String,
     /// Whether the room is part of the fixed building (dynamic work-package cells are not).
     pub fixed: bool,
+    /// The canonical deep link a reconciled tenant station opens (#3684); absent for an
+    /// authored room.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub link: Option<String>,
 }
 
 /// The whole building file.
