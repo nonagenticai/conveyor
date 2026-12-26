@@ -1204,7 +1204,7 @@
    "pods": [
     {
      "name": "conveyor-696b74b8f8-bxk6d",
-     "node": "mf1",
+     "node": "<node>",
      "phase": "Running",
      "containers": [
       {
@@ -1223,7 +1223,7 @@
     },
     {
      "name": "conveyor-696b74b8f8-t8f5s",
-     "node": "hp1",
+     "node": "<node>",
      "phase": "Running",
      "containers": [
       {
@@ -1242,7 +1242,7 @@
     },
     {
      "name": "conveyor-record-worker-bfdcc755d-jr4wj",
-     "node": "hp1",
+     "node": "<node>",
      "phase": "Running",
      "containers": [
       {
@@ -1255,7 +1255,7 @@
     },
     {
      "name": "conveyor-worker-848ff8c68-stldf",
-     "node": "hp1",
+     "node": "<node>",
      "phase": "Running",
      "containers": [
       {

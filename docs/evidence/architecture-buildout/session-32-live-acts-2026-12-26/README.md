@@ -27,7 +27,7 @@ required input had no authoritative source the act was left live-pending.
 | Build time | `2026-12-26T21:00:01Z` (`content-live.json` deploy.version.build_time; `deploy-proof.json` carries no build_time field) |
 | Deployed revision | `CONVEYOR_GIT_SHA=2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb` in all four workloads |
 | Migrations | **326** applied; highest `migrations/0331_tranche_reopen.sql`; init `migrate` exit 0 on all pods; origin/main tip at measurement `4b68fda4a15a798e24dd338f5e65003be9a9d7b0` also has 326 migration files ending `0331_tranche_reopen.sql` |
-| Pods | **4/4 ready**: conveyor 2/2 (`conveyor-696b74b8f8-bxk6d` on mf1, `conveyor-696b74b8f8-t8f5s` on hp1), conveyor-worker 1/1 (`conveyor-worker-848ff8c68-stldf` on hp1), conveyor-record-worker 1/1 (`conveyor-record-worker-bfdcc755d-jr4wj` on hp1); all Running/Ready, restartCount 0 |
+| Pods | **4/4 ready**: conveyor 2/2 (`conveyor-696b74b8f8-bxk6d` on <node>, `conveyor-696b74b8f8-t8f5s` on <node>), conveyor-worker 1/1 (`conveyor-worker-848ff8c68-stldf` on <node>), conveyor-record-worker 1/1 (`conveyor-record-worker-bfdcc755d-jr4wj` on <node>); all Running/Ready, restartCount 0 |
 | Health | `GET /health` **200** `{"status":"ok"}`; `GET /health/ready` **200** `{"status":"ok","components":{"database":{"status":"ok"},"action_registry":{"status":"ok"},"worker":{"status":"ok"}}}` |
 | `/api/actions` | **200**, **1,536** role-filtered actions (approver bearer, generated 2026-12-26T21:34:22Z); all six new actions present: `content.page_list`, `content.page_get`, `content.qa_record`, `content.build_verify`, `media.qa_page`, `erp.invoice_from_acceptance` |
 | `/content` | **200** `text/html` |

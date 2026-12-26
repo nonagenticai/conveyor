@@ -15,7 +15,7 @@
     "pods": [
       {
         "name": "conveyor-86c5cd6895-7mvf7",
-        "node": "hp1",
+        "node": "<node>",
         "ready": "2/2",
         "status": "Running",
         "restarts": 0,
@@ -23,7 +23,7 @@
       },
       {
         "name": "conveyor-86c5cd6895-h2wm9",
-        "node": "mf1",
+        "node": "<node>",
         "ready": "2/2",
         "status": "Running",
         "restarts": 0,
@@ -31,7 +31,7 @@
       },
       {
         "name": "conveyor-worker-84f4df6fbc-vjwrq",
-        "node": "hp1",
+        "node": "<node>",
         "ready": "1/1",
         "status": "Running",
         "restarts": 0,
@@ -39,7 +39,7 @@
       },
       {
         "name": "conveyor-record-worker-5858c898bd-v95xw",
-        "node": "hp1",
+        "node": "<node>",
         "ready": "1/1",
         "status": "Running",
         "restarts": 0,

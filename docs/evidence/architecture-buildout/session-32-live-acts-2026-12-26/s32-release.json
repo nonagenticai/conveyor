@@ -22,7 +22,7 @@
     "migrations_applied": 326,
     "migrations_highest": "migrations/0331_tranche_reopen.sql",
     "pods": {
-      "conveyor": "2/2 ready (conveyor-696b74b8f8-bxk6d on mf1, conveyor-696b74b8f8-t8f5s on hp1)",
+      "conveyor": "2/2 ready (conveyor-696b74b8f8-bxk6d on <node>, conveyor-696b74b8f8-t8f5s on <node>)",
       "conveyor-worker": "1/1 ready (conveyor-worker-848ff8c68-stldf)",
       "conveyor-record-worker": "1/1 ready (conveyor-record-worker-bfdcc755d-jr4wj)"
     },

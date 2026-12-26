@@ -63,7 +63,7 @@
                 "imageID": "registry.k8s.io/git-sync/git-sync@sha256:c5e1976da735bf0b53979f079a07475d77174c51863cd084e928ff6074480717"
               }
             ],
-            "node": "mf1"
+            "node": "<node>"
           },
           {
             "name": "conveyor-696b74b8f8-t8f5s",
@@ -81,7 +81,7 @@
                 "imageID": "registry.k8s.io/git-sync/git-sync@sha256:c5e1976da735bf0b53979f079a07475d77174c51863cd084e928ff6074480717"
               }
             ],
-            "node": "hp1"
+            "node": "<node>"
           },
           {
             "name": "conveyor-record-worker-bfdcc755d-jr4wj",
@@ -94,7 +94,7 @@
                 "imageID": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34"
               }
             ],
-            "node": "hp1"
+            "node": "<node>"
           },
           {
             "name": "conveyor-worker-848ff8c68-stldf",
@@ -107,7 +107,7 @@
                 "imageID": "ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34"
               }
             ],
-            "node": "hp1"
+            "node": "<node>"
           }
         ],
         "conveyor_git_sha_per_pod": {
