@@ -94,7 +94,86 @@ fn spawn_sheet(
             format!("Department · {}", room.dept),
         );
     }
-    if let Some(package) = work_package::station_package(&room.id) {
+    if matches!(room.id.as_str(), "ea" | "board") {
+        // The EA desk and the Architecture Board open the grouped Architecture wall (#3665
+        // BGG.19); the destination button below opens `/architecture` or `/design/adm`.
+        let wall = style::spawn_line(
+            commands,
+            panel,
+            tokens,
+            TextRole::Hint,
+            "Architecture wall - phases, artefacts, contracts, waivers, reviews, organisation and board records",
+        );
+        commands
+            .entity(wall)
+            .insert(UiKey::new("world.architecture_wall"));
+    }
+    if matches!(room.id.as_str(), "ceo" | "board") {
+        // The Executive council and Architecture Board stations open the scoped Council view
+        // (#3675 BGG.25): the Meetings destination draws the Council panel over the granted
+        // meeting, decision and ladder reads.
+        let council = button::spawn_button(
+            commands,
+            panel,
+            tokens,
+            &ButtonSpec {
+                key: "world.council".to_owned(),
+                label: "Open Council".to_owned(),
+                kind: ButtonKind::Default,
+            },
+        );
+        commands.entity(council).observe(
+            |_: On<Activate>, mut pending: ResMut<PendingStationDestination>| {
+                pending.0 = Some("/meetings".to_owned());
+            },
+        );
+        let note = style::spawn_line(
+            commands,
+            panel,
+            tokens,
+            TextRole::Hint,
+            "Council - agenda, seats, decisions and minutes",
+        );
+        commands
+            .entity(note)
+            .insert(UiKey::new("world.council.note"));
+    }
+    if matches!(
+        room.id.as_str(),
+        "run" | "svc" | "queue" | "ns" | "pod" | "node" | "host" | "os"
+    ) {
+        // The B1–B3 runtime stations name the read-only rack chain (#3683 BGG.26): the
+        // Operations and Platform screens render it from directly callable reads.
+        let chain = style::spawn_line(
+            commands,
+            panel,
+            tokens,
+            TextRole::Hint,
+            "Runtime rack chain - run, service queue, app, dependencies, pod section and host reads",
+        );
+        commands
+            .entity(chain)
+            .insert(UiKey::new("world.rack_chain"));
+    }
+    if let Some(link) = room.link.clone() {
+        // A reconciled tenant station opens its record's canonical deep link (#3684 BGG.28);
+        // the route resolves to the record screen the catalog already carries.
+        let open = button::spawn_button(
+            commands,
+            panel,
+            &theme.tokens,
+            &ButtonSpec {
+                key: "world.workstation".to_owned(),
+                label: format!("Open {}", room.role),
+                kind: ButtonKind::Primary,
+            },
+        );
+        commands.entity(open).insert(AutoFocus).observe(
+            move |_: On<Activate>, mut pending: ResMut<PendingStationDestination>| {
+                pending.0 = Some(link.clone());
+            },
+        );
+    } else if let Some(package) = work_package::station_package(&room.id) {
         // An O1 work-package station opens its own package's gallery (#3586 BGG.9); the
         // entry read resolves the project and degrades to the catalogue when it cannot.
         let open = button::spawn_button(
@@ -132,6 +211,25 @@ fn spawn_sheet(
         commands.entity(open).insert(AutoFocus).observe(
             move |_: On<Activate>, mut pending: ResMut<PendingStationDestination>| {
                 pending.0 = Some(path.to_owned());
+            },
+        );
+    }
+    if matches!(room.id.as_str(), "run" | "queue") {
+        // The run and queue stations' own screens (/execution, /runs) keep the frozen wave-8
+        // reads; this button opens /operations, where the full rack chain reads live.
+        let chain = button::spawn_button(
+            commands,
+            panel,
+            &theme.tokens,
+            &ButtonSpec {
+                key: "world.rack_chain.open".to_owned(),
+                label: "Open runtime rack chain".to_owned(),
+                kind: ButtonKind::Default,
+            },
+        );
+        commands.entity(chain).observe(
+            move |_: On<Activate>, mut pending: ResMut<PendingStationDestination>| {
+                pending.0 = Some("/operations".to_owned());
             },
         );
     }

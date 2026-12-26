@@ -6,11 +6,13 @@
 # bot workflow, so it sat days behind GitHub: measured 2026-12-18, `generated_at`
 # 2026-12-14T13:28:32Z and the newest row #2941 against a repository past #3046.
 #
-# This workflow regenerates it on a schedule and on issue changes that can alter a row (open,
-# edit, close, reopen). It deliberately does NOT trigger on `push: main` (#3344: measured
-# 2026-12-22, 9 registry-refresh PRs merged in one day because each merged refresh is itself a
-# push to main, so every merge spawned the next refresh; a merged refresh changes no issue
-# facts). #3332: labeled/unlabeled were dropped from `on.issues.types` — label churn alone
+# This workflow regenerates it on a schedule, on issue changes that can alter a row (open,
+# edit, close, reopen), and on an age-gated `push: main` (#3775: GitHub dropped schedule fires on
+# 2026-12-26 and the registry went 24 h stale, reddening every PR's REG.1b). The push trigger is
+# gated on the committed registry's age: the run exits 0 when it is younger than 6 h, so a merged
+# refresh PR (a fresh registry) never spawns the next refresh (#3344: measured 2026-12-22, 9
+# registry-refresh PRs merged in one day because each merged refresh is itself a push to main).
+# #3332: labeled/unlabeled were dropped from `on.issues.types` — label churn alone
 # fired 123 runs for 16 bot PRs (measured 2026-12-23); label changes are picked up by the next
 # schedule, and the burst throttle below collapses repeated events against an open refresh
 # PR. #3344 keeps `edited` so a body edit that changes readiness/derived rows refreshes at once.
@@ -30,6 +32,10 @@
 name: issue-registry
 
 on:
+  # #3775: age-gated `push: main`; the throttle step exits 0 unless the committed registry is
+  # older than 6 h, so a merged fresh refresh never spawns the next one (#3344).
+  push:
+    branches: [main]
   issues:
     # #3332: state and body-edit changes only; label churn is dropped, and the burst throttle
     # below collapses repeated events against an in-flight refresh PR. #3344: edited stays.
@@ -62,9 +68,12 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
 
-      # #3332: debounce event bursts. A label/open/close burst used to start one refresh job per
-      # event; while an automation/issue-registry-* PR was updated inside the 30-minute window,
-      # a non-dispatch trigger is a no-op. registry-throttle.sh is self-tested offline.
+      # #3332/#3674/#3775: debounce event bursts. A label/open/close burst used to start one
+      # refresh job per event; while an automation/issue-registry-* PR was updated inside the
+      # 30-minute window, a non-dispatch trigger is a no-op. A red open refresh PR, or one older
+      # than 7200 s, proceeds so it can be superseded; and on `push: main` a committed registry
+      # younger than 6 h (21600 s) exits 0 so a merged refresh never spawns the next (#3344).
+      # registry-throttle.sh is self-tested offline.
       - name: throttle burst triggers against the open refresh PR
         id: throttle
         env:
@@ -73,24 +82,77 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          row="$(gh pr list --repo "$REPO" --state open --limit 100 \
-            --json headRefName,updatedAt,createdAt \
-            --jq '[.[] | select(.headRefName | startswith("automation/issue-registry"))] | sort_by(.updatedAt) | last // {} | "\(.updatedAt // "")\t\(.createdAt // "")"' 2>/dev/null || true)"
-          updated="${row%%$'\t'*}"
-          created="${row##*$'\t'}"
-          updated_epoch=""
-          if [ -n "$updated" ]; then
-            updated_epoch="$(date -u -d "$updated" +%s 2>/dev/null || true)"
-          fi
-          created_epoch=""
-          if [ -n "$created" ]; then
-            created_epoch="$(date -u -d "$created" +%s 2>/dev/null || true)"
-          fi
+          open_file="$(mktemp)"
+          trap 'rm -f "$open_file"' EXIT
+          gh pr list --repo "$REPO" --state open --limit 100 \
+            --json headRefName,updatedAt,createdAt,statusCheckRollup \
+            > "$open_file" 2>/dev/null || echo '[]' > "$open_file"
+          now="$(date -u +%s)"
+          fields="$(python3 -I - docs/design/data/issues.json "$now" "$open_file" <<'PY'
+          import datetime
+          import json
+          import sys
+
+          registry_path, now_raw, open_path = sys.argv[1], sys.argv[2], sys.argv[3]
+          now = float(now_raw)
+          red = {"FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE"}
+          try:
+              prs = json.load(open(open_path, encoding="utf-8"))
+          except (OSError, ValueError):
+              prs = []
+          refresh = [
+              pr for pr in prs
+              if str((pr or {}).get("headRefName") or "").startswith("automation/issue-registry")
+          ]
+          newest = max(refresh, key=lambda pr: str(pr.get("updatedAt") or ""), default={})
+
+
+          def epoch(raw):
+              try:
+                  at = datetime.datetime.fromisoformat(str(raw or "").replace("Z", "+00:00"))
+              except (TypeError, ValueError):
+                  return ""
+              if at.tzinfo is None:
+                  at = at.replace(tzinfo=datetime.timezone.utc)
+              return int(at.timestamp())
+
+
+          def failed(pr):
+              for check in pr.get("statusCheckRollup") or []:
+                  for key in ("conclusion", "state"):
+                      if str((check or {}).get(key) or "").upper() in red:
+                          return True
+              return False
+
+
+          registry_age = ""
+          try:
+              document = json.load(open(registry_path, encoding="utf-8"))
+              raw = (document.get("provenance") or {}).get("generated_at")
+              at = datetime.datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+              if at.tzinfo is None:
+                  at = at.replace(tzinfo=datetime.timezone.utc)
+              registry_age = max(int(now - at.timestamp()), 0)
+          except (OSError, TypeError, ValueError):
+              registry_age = ""
+
+          print(
+              epoch(newest.get("updatedAt")),
+              epoch(newest.get("createdAt")),
+              "1" if any(failed(pr) for pr in refresh) else "0",
+              registry_age,
+              sep="|",
+          )
+          PY
+          )"
+          IFS='|' read -r updated_epoch created_epoch checks_failing registry_age <<<"$fields"
           # 1800 s debounces an event burst; 7200 s is the hard age after which an open refresh
-          # PR is superseded whatever its updatedAt says (#3674; REG.1b's TTL is 24 h).
-          decision="$(bash scripts/ci/registry-throttle.sh "$EVENT_NAME" "$(date -u +%s)" "$updated_epoch" 1800 "$created_epoch" 7200)"
+          # PR is superseded whatever its updatedAt says (#3674; REG.1b's TTL is 24 h);
+          # checks_failing makes a red open refresh PR proceed inside the window (#3775);
+          # push: main is age-gated at 6 h (21600 s) so a merged fresh refresh exits 0 (#3344).
+          decision="$(bash scripts/ci/registry-throttle.sh "$EVENT_NAME" "$now" "$updated_epoch" 1800 "$created_epoch" 7200 "$checks_failing" "$registry_age" 21600)"
           echo "decision=$decision" >> "$GITHUB_OUTPUT"
-          echo "issue-registry: throttle decision=${decision} (open refresh PR updated ${updated:-none}, created ${created:-none})"
+          echo "issue-registry: throttle decision=${decision} (open refresh PR updated ${updated_epoch:-none}, created ${created_epoch:-none}, failing checks ${checks_failing}, registry age ${registry_age:-unknown}s)"
 
       - name: mint the ci-bot App token (branch push, pull request, auto-merge)
         if: ${{ steps.throttle.outputs.decision != 'skip' }}
@@ -141,6 +203,7 @@ jobs:
                   created = 0
               failed = any(
                   str((check or {}).get("conclusion") or "").upper() in red
+                  or str((check or {}).get("state") or "").upper() in red
                   for check in (pr.get("statusCheckRollup") or [])
               )
               if failed or (created and now - created >= 7200):
@@ -194,7 +257,7 @@ jobs:
               age = (datetime.datetime.now(datetime.timezone.utc) - at).total_seconds() / 3600
           except (TypeError, ValueError):
               age = 1e9
-          print("stale" if age >= 12 else "noop")
+          print("stale" if age >= 6 else "noop")
           PY
           )"
           case "$decision" in

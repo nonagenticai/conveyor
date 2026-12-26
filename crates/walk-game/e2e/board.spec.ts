@@ -279,7 +279,8 @@ async function openBoard(page: Page, boardId: string): Promise<Destinations> {
       return (
         state.board !== null &&
         state.board.lanes.length > 0 &&
-        state.reads.length === 2 &&
+        state.reads.length === 6 &&
+        state.reads.slice(0, 2).every((read) => read.status === "ready") &&
         state.reads.every((read) => read.status !== "idle" && read.status !== "loading")
       );
     },
@@ -559,7 +560,11 @@ test("P3.2 a failed board read is shown verbatim", async ({ page }) => {
   await page.waitForFunction(
     () => {
       const reads = window.__walkGame.destinations().reads;
-      return reads.length === 2 && reads.every((read) => read.status === "error" || read.status === "ready");
+      return (
+        reads.length === 6 &&
+        reads[0]?.status === "error" &&
+        reads.every((read) => read.status !== "idle" && read.status !== "loading")
+      );
     },
     undefined,
     { timeout: t(30_000) },

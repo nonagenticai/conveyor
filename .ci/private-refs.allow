@@ -48,6 +48,8 @@ docs/contracts/tenant-services/v1/destination-policy.json:100\.64\.0\.0/10  # fr
 docs/contracts/tenant-services/v1/destination-policy.json:100\.100\.100\.100  # frozen destination-policy vector address inside the Tailscale CGNAT range
 crates/actions/src/content/checks.rs:\.internal           # the content quality check's private-host refusal rule, not a hostname
 crates/actions/src/content/public_links.rs:link\.internal  # the public-link analysis field name, not a hostname
+scripts/ci/tests/fetch_issues_transform.sh:evil\.<router>\.internal  # redaction fixture: placeholder hostname proving fetch-issues rewrites it, not estate infrastructure
+scripts/ci/tests/private_refs_redaction.sh:HOST_SUFFIX\s*=\s*re\.compile  # the redaction assertion's own pattern, not a reference
 crates/actions/tests/content_checks.rs:db\.internal       # the content check's private-host refusal fixture, not infrastructure
 crates/actions/src/service_endpoint/destination.rs:(\.internal suffix|model\.internal\.)  # the destination guard's host_not_allowed detail and trailing-dot suffix test, not a host
 apps/server/src/admin/media_discovery_backfill.rs:media-discovery\.internal  # the operator backfill's canonical default media_discovery destination, not estate infrastructure

@@ -12,6 +12,14 @@ rationale: the measured as-is architecture baseline across the business, applica
 
 # Current state — the measured as-is architecture
 
+> **A2 reconciliation (2026-12-26).** The 2026-12-25 design-pack snapshot records **83 projects**
+> (75 `seed/programme.json` rows plus 8 snapshot-only rows: five `ARCH-*` and three untranched),
+> **18 tranches**, **13 benefit profiles**, 1,413 actions and 203 dependency rows (175 typed
+> `needs` edges, 28 untyped). The counts quoted below were measured at the 2026-12-24 baseline and
+> are kept as the document's dated measurement; the A2 trace matrix
+> (`docs/plans/architecture/a2-trace-matrix.json`) and findings register (A2-F-01…A2-F-24) carry
+> the reconciled mapping (A2-F-16, A2-F-22). No status claim is changed here.
+
 This is the as-is baseline the TOGAF ADM phases B–D need before the target (future-state) model is
 written. It is a record of what is measurably present in this repository and its published data,
 not a plan and not a target. The target is

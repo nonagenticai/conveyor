@@ -668,9 +668,11 @@ fn spawn(
         // The Search destination (#3547 BGG.7): one typed search.query read, grouped by arm.
         super::search::spawn(commands, root, tokens);
     } else if spec.path == "/projects/:project_id/wp/:card_id" {
-        // The work-package gallery (#3586 BGG.9): story, scenarios, INVEST and evidence from
-        // the screen's own settled reads.
+        // The work-package gallery (#3586 BGG.9) and its review handoff (#3639 BGG.14–15):
+        // story, scenarios, INVEST, evidence, approvals with decisions and seat delegations
+        // from the screen's own settled reads.
         super::work_package::spawn(commands, root, tokens);
+        super::handoff::spawn(commands, root, tokens);
     } else if spec.path == "/improve" || spec.path == "/evals/improvement" {
         // The Improve screen keeps its census reads, actions and write, and adds the Andon ->
         // coach -> Kata case chain and the Kata ledger (#3586 BGG.10).
@@ -681,24 +683,67 @@ fn spawn(
             spawn_read(commands, root, tokens, index, read);
         }
         super::improve::spawn(commands, root, tokens);
+    } else if spec.path == "/design/adm" || spec.path == "/architecture" {
+        // The Architecture wall (#3665 BGG.18-19): grouped phases, artefacts, contracts,
+        // waivers, reviews, organisation and board records from the screen's settled reads.
+        if spec.write.is_some() {
+            spawn_write(commands, root, tokens, spec, forms, preserved);
+        }
+        for (index, read) in spec.reads.iter().enumerate() {
+            spawn_read(commands, root, tokens, index, read);
+        }
+        super::architecture::spawn(commands, root, tokens);
     } else if is_storyboard(&spec.path) {
         // The storyboard destination (conveyor#1839): the board library and one board's
         // ordered panels and voice-over. The catalog still owns the two reads
         // (`storyboards.list`, `storyboards.get`); this path only decides what a settled read
         // draws, because the detail flattens scenes→panels and panels→vo_lines.
         spawn_storyboard(commands, root, tokens, spec);
+    } else if spec.path == "/meetings" {
+        // The Council overview (#3675 BGG.25): the meetings list plus the decision records,
+        // ladder decisions and published minutes from the screen's settled reads.
+        for (index, read) in spec.reads.iter().enumerate() {
+            spawn_read(commands, root, tokens, index, read);
+        }
+        super::council::spawn_overview(commands, root, tokens);
     } else if spec.path == "/meetings/:id" {
         super::meetings::panel::spawn_room(commands, root, tokens, forms);
         if spec.write.is_some() {
             spawn_write(commands, root, tokens, spec, forms, preserved);
         }
-    } else if spec.sections.is_empty() {
-        // The v1 path: the primary write, then the read blocks.
+        super::council::spawn_meeting(commands, root, tokens, forms);
+    } else if spec.path == "/projects/:project_id" {
+        // The project wall (#3677 BGG.24): the write and the pre-existing project, programme
+        // and WBS reads (the first three) draw as before; the appended baseline, register,
+        // seat and RACI reads are rendered by the wall panel in its own sections, never
+        // twice, while the state read dispatch keeps every read's screens.json index.
         if spec.write.is_some() {
             spawn_write(commands, root, tokens, spec, forms, preserved);
         }
+        for (index, read) in spec.reads.iter().take(3).enumerate() {
+            spawn_read(commands, root, tokens, index, read);
+        }
+        super::project_wall::spawn(commands, root, tokens);
+    } else if spec.sections.is_empty() {
+        // The v1 path: the primary write, the runtime rack chain where the screen carries its
+        // reads, then the read blocks.
+        if spec.write.is_some() {
+            spawn_write(commands, root, tokens, spec, forms, preserved);
+        }
+        if matches!(spec.path.as_str(), "/operations" | "/platform") {
+            // The runtime rack chain (#3683 BGG.26) over the screen's directly callable reads.
+            super::rack_chain::spawn(commands, root, tokens);
+        }
         for (index, read) in spec.reads.iter().enumerate() {
             spawn_read(commands, root, tokens, index, read);
+        }
+        // The portfolio and programme dashboards (#3672 BGG.20-21): the investment queue,
+        // budget and capacity, timeline, benefits, metrics, stakeholders and organisation
+        // grouped from the screen's settled reads.
+        if spec.path == "/portfolio" {
+            super::programme::spawn_portfolio(commands, root, tokens);
+        } else if spec.path == "/portfolio/:programme_id" {
+            super::programme::spawn_programme(commands, root, tokens);
         }
     } else {
         // The v2 path: the sections own the reads; the write (when present) follows them.
@@ -727,6 +772,11 @@ fn spawn(
         if spec.write.is_some() {
             spawn_write(commands, root, tokens, spec, forms, preserved);
         }
+        if spec.path == "/board/:board_id" {
+            // The board flow panel (#3676 BGG.22–23): lane WIP policy, flow and blocked
+            // summaries, the board's coach queue and collaboration threads.
+            super::board_flow::spawn(commands, root, tokens);
+        }
     }
 
     if spec.console {
@@ -753,10 +803,30 @@ fn spawn(
 
 // ── the screen's ordered action controls ──────────────────────────────────────────────────
 
+/// Whether the server's meeting detail names the signed-in principal as the recorded chair.
+/// The meeting room's chair-only action (`meetings.close`) is drawn only when this holds, so
+/// a participant never sees the close control even with the grant (BGG.25, #3675).
+fn meeting_chair_recorded() -> bool {
+    let ReadStatus::Ready(detail) = state::read_status(0) else {
+        return false;
+    };
+    let attendance: &[serde_json::Value] = detail
+        .get("attendance")
+        .and_then(serde_json::Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    let principal = runtime::with(|rt| rt.principal_id().map(str::to_owned));
+    crate::model::council::recorded_chair(attendance, principal.as_deref())
+}
+
 /// Whether an action is available to draw. The demo answers the actions its store models, so
 /// a demo action the store does not model already says so in its describe; a live session
-/// answers with its manifest, so an ungranted action draws no control at all.
+/// answers with its manifest, so an ungranted action draws no control at all. `meetings.close`
+/// is chair-only: the server's recorded chair seat is required beside the grant.
 fn action_available(action: &str) -> bool {
+    if action == "meetings.close" && !meeting_chair_recorded() {
+        return false;
+    }
     if state::is_demo() {
         super::demo::describe(action).is_some()
     } else {

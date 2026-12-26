@@ -479,7 +479,9 @@ fn agenda(commands: &mut Commands, parent: Entity, tokens: &Tokens, detail: &Det
 
 /// The seat holder's controls for driving the meeting itself: agenda, positions, deferrals,
 /// closures and minutes. A control appears only when the manifest grants its action and the
-/// player holds a seat; the room's own state (live, open items) narrows it further.
+/// player holds a seat; the room's own state (live, open items) narrows it further, and the
+/// chair-only controls (minutes publication and closing the meeting) additionally require the
+/// server's attendance row to name this principal's seat as `chair` (BGG.25, #3675).
 fn driving(
     commands: &mut Commands,
     parent: Entity,
@@ -493,14 +495,17 @@ fn driving(
         return;
     }
     let live = detail.is_live();
+    let chair = detail
+        .own_seat(principal)
+        .is_some_and(|seat| seat.seat == "chair");
     let agenda_open =
         runtime::granted("meetings.agenda_add") && detail.meeting.accepts_attendance();
     let item_drive = live
         && ["meetings.position", "meetings.defer", "meetings.close_item"]
             .into_iter()
             .any(runtime::granted);
-    let minutes = runtime::granted("meetings.minutes_publish") && detail.takes_minutes();
-    let can_close = live && runtime::granted("meetings.close");
+    let minutes = chair && runtime::granted("meetings.minutes_publish") && detail.takes_minutes();
+    let can_close = chair && live && runtime::granted("meetings.close");
     // A gate needs a parent: the meeting's card satisfies `approvals.request`'s parent rule.
     let can_request = runtime::granted("approvals.request") && !detail.meeting.card_id.is_empty();
     if !(agenda_open || item_drive || minutes || can_close || can_request) {
