@@ -24,6 +24,7 @@ pub mod observations;
 pub mod picking;
 pub mod prefs;
 pub mod programme_dashboard;
+pub mod project_wall;
 pub mod role;
 pub mod round;
 pub mod routine;

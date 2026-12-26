@@ -4905,6 +4905,92 @@
               "key": "status"
             }
           ]
+        },
+        {
+          "action": "baselines.list",
+          "input": {
+            "project_id": "$project_id"
+          },
+          "title": "Baselines",
+          "columns": [
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Taken",
+              "key": "taken_at"
+            },
+            {
+              "label": "Approved by",
+              "key": "approved_by"
+            }
+          ]
+        },
+        {
+          "action": "registers.list",
+          "input": {
+            "project_id": "$project_id"
+          },
+          "title": "Registers",
+          "columns": [
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Code",
+              "key": "code"
+            },
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "positions.chart",
+          "input": {
+            "scope_kind": "project",
+            "scope_id": "$project_id"
+          },
+          "title": "Project seats",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Scope",
+              "key": "scope_kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "raci.matrix",
+          "input": {
+            "subject_kind": "project",
+            "subject_id": "$project_id"
+          },
+          "title": "Project RACI",
+          "columns": [
+            {
+              "label": "Sole holder",
+              "key": "sole_holder"
+            },
+            {
+              "label": "Rows",
+              "key": "rows"
+            }
+          ]
         }
       ]
     },

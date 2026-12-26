@@ -96,6 +96,12 @@ EXEMPT = {
         "the game's Council view reads ladder.list for the ladder decision records (BGG.25, #3675); the console MeetingsScreen reads only meetings.* and messages.*",
     ("/meetings", "governed_assets.list"):
         "the game's Council view reads governed_assets.list (kind=minutes) for the published minutes (BGG.25, #3675); the console MeetingsScreen reads only meetings.* and messages.*",
+    ("/projects/:project_id", "baselines.list"):
+        "the game's Project wall reads baselines.list for the delivery timeline; the console ProjectWorkspace has no baselines panel",
+    ("/projects/:project_id", "positions.chart"):
+        "the game's Project wall reads the project-scoped positions.chart for the organisation section; the console ProjectWorkspace names no organisation chart",
+    ("/projects/:project_id", "raci.matrix"):
+        "the game's Project wall reads the project-scoped raci.matrix for the organisation section; the console ProjectWorkspace names no RACI matrix",
 }
 
 registry = set(json.load(open("docs/design/data/actions.json"))["actions"])

@@ -213,6 +213,12 @@ pub fn revision() -> u64 {
     with(|state| state.revision)
 }
 
+/// The read-request counter: bumped by every load of the open screen's reads (open, Refresh,
+/// a manifest change), so a panel fetching its own per-record reads refreshes with them.
+pub fn read_request() -> u64 {
+    with(|state| state.read_request)
+}
+
 pub(super) fn touch() {
     with(|state| state.revision += 1);
 }

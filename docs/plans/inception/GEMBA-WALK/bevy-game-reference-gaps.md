@@ -245,6 +245,34 @@ Go-to-market rooms.
 **Still open** The owner decision on the Strategy contract is pending; the game strategy rooms
 stay honest gates and the local API returns 502 for live tenant data.
 
+## Project wall · 2026-12-25
+
+The project screen `/projects/:project_id` now carries one project wall: the delivery timeline
+from the WBS, deliverables and baselines, the scenario and evidence rollup, the
+done-without-proof state, the closure state and the project-scoped organisation and RACI.
+
+- [The project-wall model](../../../../crates/walk-game/src/model/project_wall.rs) parses the
+  settled project view (`GET /api/projects/$project_id`), the WBS tree, baselines, registers and
+  the project-scoped organisation chart and RACI matrix; proof exists only when a DoD row is
+  verified with recorded evidence, and a malformed output yields no row.
+- [The project-wall panel](../../../../crates/walk-game/src/destinations/project_wall.rs) reads
+  the project heading and closure state, the timeline, registers, the evidence rollup with one
+  `cards.spec_get` per WBS row carrying a card, the done-without-proof state and the
+  project-scoped seats and RACI; every read renders loading, denied, empty or the server's
+  refusal verbatim without hiding the granted sections.
+- `crates/walk-game/data/screens.json` adds `baselines.list`, `registers.list`,
+  `positions.chart` and `raci.matrix` scoped to `$project_id` beside the project, programme and
+  WBS reads; `crates/walk-game/src/destinations/screen.rs` keeps the generic tables for the
+  three pre-existing reads only and the panel draws the appended reads, each once. The per-card
+  spec cache resets with the screen's read request (open, Refresh, manifest change).
+- The fixture check in
+  [project_wall.world.spec.ts](../../../../crates/walk-game/e2e/project_wall.world.spec.ts)
+  drives the closed-project fixture, a refused per-card spec read and a restricted manifest.
+
+**Still open** The local API returns 502, so a live project wall and a real server refusal
+remain unverified. Each WBS card takes one `cards.spec_get`; the live tenant's per-card read
+count is unmeasured.
+
 ## Shared player conversation · 2026-12-24
 
 The HUD now offers a **Messages** button when the tenant grants `messages.list`. It opens a
@@ -792,7 +820,7 @@ The mock's wall selector has ten entries with tabs and scope selection. Bevy has
 | Architecture | Bevy's Architecture wall at `/design/adm` (Architecture Board station) and `/architecture` (EA desk station) groups the adopted profile's phase overview, the artefact repository and search, contracts and waivers, reviews, organisation context and related board records from the existing `architecture.*`, `positions.chart` and `departments.list` reads; denied or refused reads are shown honestly and the station sheets name the wall. |
 | Portfolio and programme | The Portfolio (`/portfolio`) and Programme (`/portfolio/:programme_id`) screens now carry one dashboard each: the investment queue from `portfolio.in_flight`, budget and capacity from `value_stream_budgets.list` and `metrics.flow`, delivery timeline from `tranches.list`, benefits from `benefits.list`, programme metrics from `metrics.programme`, streams from `programmes.stream_list`, stakeholders from `stakeholders.list` and scoped organisation/RACI from `positions.chart` and `raci.matrix`, with denied or refused reads shown honestly. | Verify live tenant portfolio and programme data; the local API returns 502. |
 | Kanban and coaching | The Board screen at `/board/:board_id` carries a Board flow panel beside its lanes and cards: each lane's server `wip_limit` against its `card_count` (a lane without a limit says so), the flow summary from `metrics.flow` and the blocked cards (blocked checklist tasks), the board's coach queue items with an **Open in Improve** button, and the board's collaboration threads; a denied or refused read stays honest and the board stays usable. Changing a lane limit remains on `lists.update`; live tenant boards, metrics and coach queues are unverified (local API 502). |
-| Project workspace | Bevy has project WBS, baseline, register and change actions. The mock's project wall brings these together with a Gantt-style timeline, scenario/evidence rollup, done-without-proof state, closure and scoped organisation. Bevy does not expose that combined delivery/evidence view. |
+| Project workspace | Implemented 2026-12-25: `/projects/:project_id` adds the baseline, register, project-seat and project-RACI reads beside the project and WBS reads, and a project-wall panel groups the delivery timeline (WBS rows, deliverables and baselines), the scenario and evidence rollup from one `cards.spec_get` per WBS card, the done-without-proof state, the closure state and the project-scoped organisation; the local API's 502 leaves the live tenant unverified. |
 | Work-package room and intake | The seeded O1 work-package stations open their package's gallery: the screen shows the user story, acceptance scenarios, INVEST readiness, per-scenario evidence and live record links from the existing reads, and a station without a resolvable package degrades to the projects catalogue. Intake-to-review writes (artifacts, delegation and closure) remain with the card and board screens. | Verify live tenant work-package specs and record links; the local API returns 502. |
 | HR staffing | The mock walks an HR request through research, candidate review and acquisition, then adds a staffed position in the building. Bevy has organisation, role, position, job and agent screens; no staffing-case lifecycle is linked to a new in-world desk. [The staffing contract decision record](../../../design/GEMBA-WALK-STAFFING-CONTRACT.md) states the measured partial state over the existing position, job, binding, member, invite and research actions, the three options with their reads and writes, and the authority boundary (role assumption never grants hiring authority); the owner decision is pending with the honest-gate default — the HR desk stays an honest gate until the owner decides. | Verify the owner decision; the local API returns 502. |
 | Coach, Kata and Andon | The Improve screen follows one Andon case from the cord history through the coach inspection and remedy to the linked Kata's Gets, measurement, adoption and release, stops at a missing or foreign link, and browses the Kata ledger by title and status. | Verify live tenant coach, Kata and cord histories; the local API returns 502. |
