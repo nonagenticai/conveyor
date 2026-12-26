@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Conveyor — Principle Derivation Diagram (Preliminary, PSA) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="unrecorded" data-provenance-version="1" data-provenance-hash="95105c7450c0c6af26b60e14554c6ae8e786114ffd01a338ee979e4aa250660c" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2b160-05c8-7eaf-a178-90e50bf338ab" data-provenance-commit="9657884d89bd6a1acd5ec9a572afd4d056f942e8"><div><dt>Kind</dt><dd>unrecorded</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>95105c7450c0c6af26b60e14554c6ae8e786114ffd01a338ee979e4aa250660c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2b160-05c8-7eaf-a178-90e50bf338ab</dd></div><div><dt>Rendered from</dt><dd>9657884d89bd6a1acd5ec9a572afd4d056f942e8</dd></div></dl><h1>Conveyor — Principle Derivation Diagram (Preliminary, PSA)</h1>
+<h2>Purpose</h2>
+<p>Prepared principle derivation content: the PF-1 v5 catalogue derivations for AP-01…AP-33 and the existing authored P0 preliminary example view view-principle-derivation (docs/architecture/p0/models/preliminary_psa.archimate.json; artefact docs/architecture/p0/artefacts/principle_derivation.json), with a second authored instance in the GEMBA-WALK preliminary model (docs/architecture/gemba-walk/models/preliminary_psa.archimate.json); prepared package content, not a live architecture_artifact.</p>
+<h2>Scope</h2>
+<p>Preliminary phase, plateau PSA; seeded mandatory type principle_derivation (diagram); 33 entries AP-01…AP-33 from the PF-1 v5 catalogue derivations citing the P0 preliminary derivation view; prepared package content only, no live artefact row claimed</p>
+<h2>Stakeholders</h2>
+<p>Architecture Board, Programme governance seats, Delivery teams and agent sessions</p>
+<h2>Entries</h2>
+<pre><code class="language-json">[
+ {
+  "axis_a": "AP-01",
+  "axis_b": "",
+  "value": {
+   "name": "Decision ladder",
+   "category": "system_invariant",
+   "derivation": [
+    {
+     "benefit": "B1",
+     "goal": "GO-01",
+     "note": "Auditable decisions"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-01 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-01; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 0
+ },
+ {
+  "axis_a": "AP-02",
+  "axis_b": "",
+  "value": {
+   "name": "Card, action and evidence",
+   "category": "system_invariant",
+   "derivation": [
+    {
+     "benefit": "B1",
+     "goal": "GO-01",
+     "note": "Auditable decisions"
+    },
+    {
+     "benefit": "B6",
+     "goal": "GO-12",
+     "note": "Predictable delivery"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-02 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-02; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 1
+ },
+ {
+  "axis_a": "AP-03",
+  "axis_b": "",
+  "value": {
+   "name": "Independent approval (dual control)",
+   "category": "system_invariant",
+   "derivation": [
+    {
+     "benefit": "B1",
+     "goal": "GO-01",
+     "note": "Auditable decisions"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-03 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-03; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 2
+ },
+ {
+  "axis_a": "AP-04",
+  "axis_b": "",
+  "value": {
+   "name": "Measurement before adoption",
+   "category": "system_invariant",
+   "derivation": [
+    {
+     "benefit": "B1",
+     "goal": "GO-01",
+     "note": "Auditable decisions"
+    },
+    {
+     "benefit": "B6",
+     "goal": "GO-12",
+     "note": "Predictable delivery"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-04 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-04; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 3
+ },
+ {
+  "axis_a": "AP-05",
+  "axis_b": "",
+  "value": {
+   "name": "Meta-jobs are ordinary jobs",
+   "category": "system_invariant",
+   "derivation": [
+    {
+     "benefit": "B5",
+     "goal": "GO-02",
+     "note": "One model"
+    },
+    {
+     "benefit": "B2",
+     "goal": "GO-07",
+     "note": "Less bespoke tooling"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-05 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-05; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 4
+ },
+ {
+  "axis_a": "AP-06",
+  "axis_b": "",
+  "value": {
+   "name": "Builds itself under its own gates",
+   "category": "system_invariant",
+   "derivation": [
+    {
+     "benefit": "B3",
+     "goal": "GO-05",
+     "note": "Self-development"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-06 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-06; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 5
+ },
+ {
+  "axis_a": "AP-07",
+  "axis_b": "",
+  "value": {
+   "name": "Fail closed on missing configuration",
+   "category": "system_invariant",
+   "derivation": [
+    {
+     "benefit": "B1",
+     "goal": "GO-01",
+     "note": "Auditable decisions"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-07 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-07; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 6
+ },
+ {
+  "axis_a": "AP-08",
+  "axis_b": "",
+  "value": {
+   "name": "Model calls ledgered and budgeted",
+   "category": "system_invariant",
+   "derivation": [
+    {
+     "benefit": "B1",
+     "goal": "GO-01",
+     "note": "Auditable decisions"
+    },
+    {
+     "benefit": "B6",
+     "goal": "GO-12",
+     "note": "Predictable delivery"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-08 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-08; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 7
+ },
+ {
+  "axis_a": "AP-09",
+  "axis_b": "",
+  "value": {
+   "name": "No speculative aggregates",
+   "category": "system_invariant",
+   "derivation": [
+    {
+     "benefit": "B2",
+     "goal": "GO-07",
+     "note": "Less bespoke tooling"
+    },
+    {
+     "benefit": "B6",
+     "goal": "GO-12",
+     "note": "Predictable delivery"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-09 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-09; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 8
+ },
+ {
+  "axis_a": "AP-10",
+  "axis_b": "",
+  "value": {
+   "name": "Tenant configuration over code",
+   "category": "system_invariant",
+   "derivation": [
+    {
+     "benefit": "B1",
+     "goal": "GO-01",
+     "note": "Auditable decisions"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-10 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-10; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 9
+ },
+ {
+  "axis_a": "AP-11",
+  "axis_b": "",
+  "value": {
+   "name": "One record per fact; one model, store, registry",
+   "category": "architecture_principle",
+   "derivation": [
+    {
+     "benefit": "B5",
+     "goal": "GO-02",
+     "note": "One model"
+    },
+    {
+     "benefit": "B1",
+     "goal": "GO-01",
+     "note": "Auditable decisions"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-11 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-11; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 10
+ },
+ {
+  "axis_a": "AP-12",
+  "axis_b": "",
+  "value": {
+   "name": "Every mutation is an action",
+   "category": "architecture_principle",
+   "derivation": [
+    {
+     "benefit": "B1",
+     "goal": "GO-01",
+     "note": "Auditable decisions"
+    },
+    {
+     "benefit": "B5",
+     "goal": "GO-02",
+     "note": "One model"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-12 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-12; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 11
+ },
+ {
+  "axis_a": "AP-13",
+  "axis_b": "",
+  "value": {
+   "name": "Structural tenant isolation",
+   "category": "architecture_principle",
+   "derivation": [
+    {
+     "benefit": "B1",
+     "goal": "GO-01",
+     "note": "Auditable decisions"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-13 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-13; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 12
+ },
+ {
+  "axis_a": "AP-14",
+  "axis_b": "",
+  "value": {
+   "name": "Publication is a decision",
+   "category": "architecture_principle",
+   "derivation": [
+    {
+     "benefit": "B1",
+     "goal": "GO-01",
+     "note": "Auditable decisions"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-14 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-14; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 13
+ },
+ {
+  "axis_a": "AP-15",
+  "axis_b": "",
+  "value": {
+   "name": "Versioned, attributable, reversible outputs",
+   "category": "architecture_principle",
+   "derivation": [
+    {
+     "benefit": "B1",
+     "goal": "GO-01",
+     "note": "Auditable decisions"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-15 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-15; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 14
+ },
+ {
+  "axis_a": "AP-16",
+  "axis_b": "",
+  "value": {
+   "name": "Programme truth is computed",
+   "category": "architecture_principle",
+   "derivation": [
+    {
+     "benefit": "B6",
+     "goal": "GO-12",
+     "note": "Predictable delivery"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-16 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-16; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 15
+ },
+ {
+  "axis_a": "AP-17",
+  "axis_b": "",
+  "value": {
+   "name": "Gates refuse",
+   "category": "architecture_principle",
+   "derivation": [
+    {
+     "benefit": "B1",
+     "goal": "GO-01",
+     "note": "Auditable decisions"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-17 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-17; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 16
+ },
+ {
+  "axis_a": "AP-18",
+  "axis_b": "",
+  "value": {
+   "name": "Typed dependencies, explicit gates",
+   "category": "architecture_principle",
+   "derivation": [
+    {
+     "benefit": "B6",
+     "goal": "GO-12",
+     "note": "Predictable delivery"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-18 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-18; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 17
+ },
+ {
+  "axis_a": "AP-19",
+  "axis_b": "",
+  "value": {
+   "name": "Secrets never leave their boundary",
+   "category": "architecture_principle",
+   "derivation": [
+    {
+     "benefit": "B4",
+     "goal": "GO-11",
+     "note": "Public collaboration"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-19 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-19; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 18
+ },
+ {
+  "axis_a": "AP-20",
+  "axis_b": "",
+  "value": {
+   "name": "One deployable service per concept",
+   "category": "architecture_principle",
+   "derivation": [
+    {
+     "benefit": "B2",
+     "goal": "GO-07",
+     "note": "Less bespoke tooling"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-20 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-20; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 19
+ },
+ {
+  "axis_a": "AP-21",
+  "axis_b": "",
+  "value": {
+   "name": "One record database, born-locked",
+   "category": "data_principle",
+   "derivation": [
+    {
+     "benefit": "B5",
+     "goal": "GO-02",
+     "note": "One model"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-21 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-21; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 20
+ },
+ {
+  "axis_a": "AP-22",
+  "axis_b": "",
+  "value": {
+   "name": "Tenant isolation is a database policy",
+   "category": "data_principle",
+   "derivation": [
+    {
+     "benefit": "B1",
+     "goal": "GO-01",
+     "note": "Auditable decisions"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-22 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-22; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 21
+ },
+ {
+  "axis_a": "AP-23",
+  "axis_b": "",
+  "value": {
+   "name": "Identity and concurrency are explicit",
+   "category": "data_principle",
+   "derivation": [
+    {
+     "benefit": "B1",
+     "goal": "GO-01",
+     "note": "Auditable decisions"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-23 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-23; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 22
+ },
+ {
+  "axis_a": "AP-24",
+  "axis_b": "",
+  "value": {
+   "name": "The outbox is the only fan-out source",
+   "category": "data_principle",
+   "derivation": [
+    {
+     "benefit": "B5",
+     "goal": "GO-02",
+     "note": "One model"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-24 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-24; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 23
+ },
+ {
+  "axis_a": "AP-25",
+  "axis_b": "",
+  "value": {
+   "name": "Append-only facts vs mutable aggregates",
+   "category": "data_principle",
+   "derivation": [
+    {
+     "benefit": "B1",
+     "goal": "GO-01",
+     "note": "Auditable decisions"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-25 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-25; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 24
+ },
+ {
+  "axis_a": "AP-26",
+  "axis_b": "",
+  "value": {
+   "name": "Generated artefacts are never hand-edited",
+   "category": "data_principle",
+   "derivation": [
+    {
+     "benefit": "B6",
+     "goal": "GO-12",
+     "note": "Predictable delivery"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-26 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-26; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 25
+ },
+ {
+  "axis_a": "AP-27",
+  "axis_b": "",
+  "value": {
+   "name": "Metadata is data, generated and annotated",
+   "category": "data_principle",
+   "derivation": [
+    {
+     "benefit": "B2",
+     "goal": "GO-07",
+     "note": "Less bespoke tooling"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-27 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-27; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 26
+ },
+ {
+  "axis_a": "AP-28",
+  "axis_b": "",
+  "value": {
+   "name": "Lineage is a derived read model",
+   "category": "data_principle",
+   "derivation": [
+    {
+     "benefit": "B1",
+     "goal": "GO-01",
+     "note": "Auditable decisions"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-28 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-28; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 27
+ },
+ {
+  "axis_a": "AP-29",
+  "axis_b": "",
+  "value": {
+   "name": "Governance is rows",
+   "category": "data_principle",
+   "derivation": [
+    {
+     "benefit": "B1",
+     "goal": "GO-01",
+     "note": "Auditable decisions"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-29 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-29; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 28
+ },
+ {
+  "axis_a": "AP-30",
+  "axis_b": "",
+  "value": {
+   "name": "Master data once",
+   "category": "data_principle",
+   "derivation": [
+    {
+     "benefit": "B5",
+     "goal": "GO-02",
+     "note": "One model"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-30 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-30; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 29
+ },
+ {
+  "axis_a": "AP-31",
+  "axis_b": "",
+  "value": {
+   "name": "Lifecycle is declared and verified",
+   "category": "data_principle",
+   "derivation": [
+    {
+     "benefit": "B1",
+     "goal": "GO-01",
+     "note": "Auditable decisions"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-31 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-31; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 30
+ },
+ {
+  "axis_a": "AP-32",
+  "axis_b": "",
+  "value": {
+   "name": "Dissemination is evidenced",
+   "category": "data_principle",
+   "derivation": [
+    {
+     "benefit": "B1",
+     "goal": "GO-01",
+     "note": "Auditable decisions"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-32 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-32; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 31
+ },
+ {
+  "axis_a": "AP-33",
+  "axis_b": "",
+  "value": {
+   "name": "External stores are in the inventory",
+   "category": "data_principle",
+   "derivation": [
+    {
+     "benefit": "B2",
+     "goal": "GO-07",
+     "note": "Less bespoke tooling"
+    }
+   ],
+   "view": "view-principle-derivation",
+   "model": "docs/architecture/p0/models/preliminary_psa.archimate.json",
+   "artefact": "docs/architecture/p0/artefacts/principle_derivation.json",
+   "description": "Catalogue derivation for AP-33 from PF-1 v5 and the P0 preliminary example view view-principle-derivation.",
+   "source": "docs/architecture/principles/catalogue.v5.json AP-33; docs/architecture/p0/models/preliminary_psa.archimate.json view-principle-derivation; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/principles/successor-page.v5.md"
+  },
+  "position": 32
+ }
+]
+</code></pre>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-PRINCIPLES — PF-1 v5 principles &amp; citation truth · conveyor output · published 2026-12-26T08:06:21.627925+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure review — T13 Tool platform (residual closure, 2026-12-24) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="56d35aca86aba9304872578f30861fdc3b6975e7db80681c018abc051ebb8934" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2a760-c817-7182-96ed-a9eae14f4201" data-provenance-commit="9657884d89bd6a1acd5ec9a572afd4d056f942e8"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>56d35aca86aba9304872578f30861fdc3b6975e7db80681c018abc051ebb8934</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2a760-c817-7182-96ed-a9eae14f4201</dd></div><div><dt>Rendered from</dt><dd>9657884d89bd6a1acd5ec9a572afd4d056f942e8</dd></div></dl><h1>Closure review — T13 Tool platform (residual closure, 2026-12-24)</h1>
+<p>Supersedes the published closure review output <code>01a27588-da9c-7408-9b5b-875e6cea6ccd</code>
+(2026-12-14, gate <code>01a27588-fc81-77d8-8667-2a39e1b31e65</code>) and the 2026-12-23 reconciliation
+output <code>01a2a33e-bd23-75c0-9583-402d3c249a88</code>. Reconciled 2026-12-24 against the merged
+evidence including the wave-2 delivery merge <code>6b56c67aa7</code> (PR #3266); the measurement of every
+open item is in <code>docs/evidence/rework/T13/2026-12-23-reconcile/evidence.md</code>.</p>
+<h2>Outcome vs acceptance</h2>
+<p>The gate is SPEC_V2 §12 T13: a development job calls coding through the broker (not
+<code>nonagenticai_mcp_server</code>); a <code>tool_call</code> is recorded; a destructive call without the tenant's
+configured approvals is refused; schema-invalid input is refused before the backend call; and
+a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt.</p>
+<table><thead><tr><th>Gate clause</th><th>Evidence</th><th>Result</th></tr></thead><tbody>
+<tr><td>A development job calls coding through the broker (not <code>nonagenticai_mcp_server</code>)</td><td><code>crates/actions/tests/tool_platform.rs::a_bound_job_calls_coding_through_the_broker</code>; <code>crates/actions/tests/coding_jobs.rs::a_granted_agent_reaches_coding_through_the_broker</code>; <code>crates/actions/tests/tool_job_path.rs::the_job_path_decision_is_recorded</code>; <code>crates/api/tests/externals_declared.rs::no_handler_calls_a_service_directly</code></td><td>pass</td></tr>
+<tr><td>A <code>tool_call</code> is recorded</td><td><code>tool_platform.rs::one_call_is_one_ledger_row</code>; <code>crates/actions/tests/tool_ledger.rs::the_ledger_names_the_version_alias_and_evidence</code></td><td>pass</td></tr>
+<tr><td>A destructive call without the tenant's configured approvals is refused</td><td><code>tool_platform.rs::a_destructive_call_without_approvals_is_refused</code>; <code>crates/actions/tests/tool_execution_destructive.rs::a_destructive_tool_executes_under_its_gate</code></td><td>pass</td></tr>
+<tr><td>Schema-invalid input is refused before the backend call</td><td><code>tool_platform.rs::a_closed_schema_refuses_before_the_call</code>; <code>crates/actions/tests/tool_input_schema.rs::a_schema_invalid_call_is_refused_and_writes_no_tool_call_row</code>, <code>::an_extra_input_field_is_refused</code></td><td>pass</td></tr>
+<tr><td>A job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt</td><td><code>tool_platform.rs::a_job_round_trips_a_tenant_prefixed_object</code>, <code>::the_compiled_prompt_carries_no_s3_key</code>; <code>crates/actions/tests/tool_job_storage.rs::a_job_storage_round_trip_survives_a_new_process</code>; <code>crates/actions/tests/s3_wire.rs::the_s3_wire_round_trips_over_http_with_sigv4</code>, <code>::the_job_storage_adapter_round_trips_under_the_tenant_prefix</code></td><td>pass</td></tr>
+</tbody></table>
+<p>The executable acceptance manifest <code>acceptance/programme/T13.toml</code> binds <code>T13-tool-platform-gate</code>
+(<code>scripts/check-t13-tool-platform-gate.py</code>), which maps the five clauses to 16 named tests and
+binds the executed real-S3 wire proof <code>docs/evidence/rework/T13/s3-wire-proof.json</code> (backend
+<code>rustfs</code>, SSE-S3 <code>AES256</code>, marker <code>S3_WIRE_PROVEN</code>, exit 0, commit
+<code>9eb8bdd4f66dd20ecd69a9a19363c58ad2549680</code>, recorded 2026-12-22T13:03:10Z). The recorded
+receipt <code>docs/evidence/rework/T13.json</code> is green (17 checks, 0 failures); its <code>snapshot</code> block
+names the installed snapshot (see the receipt). The gate's <code>--self-test</code> exits 0 at HEAD.</p>
+<h2>Evidence</h2>
+<ul>
+<li>The 2026-12-23 reconciliation of every open item in the superseded closure review:
+<code>docs/evidence/rework/T13/2026-12-23-reconcile/evidence.md</code>.</li>
+<li>Delivery evidence for the five clauses: <code>acceptance/programme/T13.toml</code>,
+<code>scripts/check-t13-tool-platform-gate.py</code>, <code>scripts/ci/tests/t13_tool_platform_proof.sh</code>,
+<code>scripts/ci/tests/test_audit_t13.py</code>, and <code>docs/evidence/rework/T13.json</code>.</li>
+<li>Open items from the superseded review, all discharged on merged evidence:
+<ul>
+<li><code>v1-p116-1</code> — <code>crates/actions/tests/sop_ingestion.rs::a_missing_operation_opens_a_tool_request_and_binds_once_published</code>; recorded resolved at commit <code>68a38449a</code> in the superseded review and <code>fa0ba44ac</code> in <code>docs/evidence/v1-conformance-findings.json</code>.</li>
+<li><code>v1-p111-1</code> — production binding writer actions <code>tool_bindings.create|update|retire|list</code> in <code>crates/actions/src/toolkits/bindings.rs</code>; <code>crates/actions/tests/tool_platform.rs::a_registered_binding_writer_creates_the_grant</code>; <code>crates/actions/tests/tool_bindings.rs::the_production_path_writes_a_binding</code> (<code>@verify=TOOL.13</code>).</li>
+<li><code>v1-p1110-1</code> — <code>crates/actions/tests/tool_store.rs::no_endpoint_refuses_instead_of_falling_back_to_memory</code>; <code>crates/actions/tests/storage_actions.rs::a_job_object_round_trips_through_the_actions_and_a_cross_tenant_name_is_refused</code>; <code>docs/evidence/rework/T13/s3-wire-proof.json</code>.</li>
+<li>Destructive execution — <code>crates/actions/tests/tool_execution_destructive.rs::a_destructive_tool_executes_under_its_gate</code> (authorised <code>secrets.rotate</code> executes and moves to version 2 under its gate; the ungated call is refused 403 <code>approval_required</code>; one ok and one refused audit row).</li>
+<li>Kag-era toolkit and V1 external-action migration live calls — <code>docs/evidence/t14/live/2026-11-26/01-probe.json</code> (<code>coding</code> and <code>retrieval</code> live HTTP 200), <code>14-call-coding.json</code> (job <code>7104f3e6-f814-4f91-a1e0-8a1c6bc30285</code>), <code>14-call-retrieval.json</code> (strata_rag answer, routing <code>hybrid</code>); asserted by <code>crates/actions/tests/toolkit_publish_live.rs::coding_and_kagera_toolkits_publish_with_probes</code> and <code>crates/actions/tests/tool_v1_migration.rs::a_v1_external_action_migrates_and_runs_live</code>; recorded in <code>docs/evidence/t14/live-gate.md</code>. The 2026-11-26 receipts were taken through the branch binary; <code>live-gate.md</code> records that the deployed retrieval/scientific URLs were set the same day (#1699), and the retrieval call returned zero hits because the tenant has no indexed leaves.</li>
+<li>Sub-features — <code>v1-w4a-5</code>: <code>crates/actions/tests/tool_platform.rs::a_call_over_the_tool_timeout_is_pending_and_resumes</code> (202 <code>pending</code>, <code>resume_token</code>, pending ledger row, resume completes); <code>v1-p111-3</code>: <code>tool_platform.rs::a_declared_redact_field_is_replaced</code> and <code>crates/actions/src/toolkits/manifest.rs::a_redact_only_change_moves_the_content_hash</code>; <code>v1-p118-2</code>: <code>crates/actions/tests/tool_authoring.rs::a_published_tool_carries_its_idempotency_and_output_schema</code>; <code>v1-w4a-6</code>: <code>crates/actions/tests/byo_tools.rs::only_the_bound_subset_is_callable_and_each_call_is_audited</code>, <code>::a_call_time_url_is_refused_and_a_byo_toolkit_is_tenant_scoped</code>, <code>crates/actions/tests/tool_byo_publication.rs::a_byo_toolkit_publishes_or_is_waived</code> (<code>@verify=TOOL.11</code>), <code>tool_authoring.rs::the_publishing_job_cannot_widen_its_own_effect_ceiling</code>. <code>docs/evidence/v1-conformance-findings.json</code> records each finding's resolution (<code>v1-w4a-5</code>, <code>v1-p111-3</code>, <code>v1-p118-2</code>, <code>v1-w4a-6</code>).</li>
+</ul>
+</li>
+<li>Live record state: project row <code>01a1d039-0d37-730f-8f8a-2f50e5a0933d</code> (<code>T13</code>) is <code>active</code> at version 18 (<code>docs/evidence/rework/T13/2026-12-16-projects-get.json</code>), reopened 2026-12-16 for output commit provenance pending #2918; the refreshed receipt's <code>project</code> check reads <code>active</code> (<code>docs/evidence/rework/T13.json</code>). The published issue registry <code>docs/design/data/issues.json</code> (registry refresh <code>a7116cb9d8</code>, PR #3559) records issue #3133 <code>CLOSED</code>; the wave-2 delivery merge is <code>6b56c67aa7</code> (PR #3266, "#3133 wave-2 completion: T13, T1/T2, T18, T20, T6/T7/T14 and T10").</li>
+</ul>
+<h2>Open items</h2>
+<p>None.</p>
+<h2>Decision</h2>
+<p>Close T13 on delivered acceptance: every item listed open in the superseded closure review
+<code>01a27588-da9c-7408-9b5b-875e6cea6ccd</code> is discharged by merged evidence including the wave-2
+delivery merge <code>6b56c67aa7</code> (PR #3266), and the five-clause gate with its 16-test mapping and
+real-S3 wire proof remain bound at the head. Recorded 2026-12-24 under the published standing
+delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> (rule decision by <code>conveyor-approver</code>
+<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>, distinct from the requester). The live project row
+remains <code>active</code> at version 18; updating the record status is a separate live record act, and
+issue #3133 is recorded <code>CLOSED</code> in the published issue registry.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tool platform · conveyor output · published 2026-12-26T08:06:21.627925+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

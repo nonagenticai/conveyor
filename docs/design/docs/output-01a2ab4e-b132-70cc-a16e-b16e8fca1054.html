@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Conveyor — Architecture Change Request CHG-01: compliance-review coverage (Phase H, HLD) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="unrecorded" data-provenance-version="1" data-provenance-hash="32c94895ac8b00d7328449169bc4925aea5c4d1c49fbad7d3349797fb3d6887d" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2b15f-b381-7dba-9f7e-1d43d2b73502" data-provenance-commit="9657884d89bd6a1acd5ec9a572afd4d056f942e8"><div><dt>Kind</dt><dd>unrecorded</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>32c94895ac8b00d7328449169bc4925aea5c4d1c49fbad7d3349797fb3d6887d</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2b15f-b381-7dba-9f7e-1d43d2b73502</dd></div><div><dt>Rendered from</dt><dd>9657884d89bd6a1acd5ec9a572afd4d056f942e8</dd></div></dl><h1>Conveyor — Architecture Change Request CHG-01: compliance-review coverage (Phase H, HLD)</h1>
+<h2>Purpose</h2>
+<p>Prepared Phase-H change request for the recorded compliance-review coverage gap G-07; prepared package content, not a live architecture_artifact and not a recorded project_register_item.</p>
+<h2>Scope</h2>
+<p>The 100 live architecture_contract rows without a recorded compliance review (measured 2026-12-16; G-07)</p>
+<h2>Stakeholders</h2>
+<p>Architecture Board, Programme governance seats</p>
+<h2>Entries</h2>
+<pre><code class="language-json">[
+ {
+  "axis_a": "CHG-01",
+  "axis_b": "",
+  "value": {
+   "change": "Close the compliance-review coverage gap for live architecture_contract rows",
+   "trigger": "G-07 / CT-05",
+   "gap": "100 of 151 live contracts carry no compliance review (measured 2026-12-16)",
+   "evidence": "governance-baseline §3, §7; 01-prior/02 §5 G-07; UNITS.md §3 (PT-2)",
+   "impact": {
+    "scope": "the 100 live architecture_contract rows without a recorded review",
+    "governance": "one architecture_compliance_review level per contract through architecture.reviews_record (governance-baseline §3)",
+    "risk": "governance theatre (SPEC_V2 §14 R5) and a broken claim-to-evidence chain at the delivery gate (01-prior/02 §5 G-07)"
+   },
+   "proposed_outcome": "project_register_item(kind='change') with impact block and the change gate, or a kata candidate (T9 §4.4); prepared — not recorded live",
+   "route": "Request for Architecture Work (contract kind request_for_architecture, phase_code h) prepared in §3.3; Design Board review is live-pending (governance-baseline §2, §5)",
+   "source": "docs/plans/architecture/preliminary/governance-baseline.md §3, §7; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §5; docs/plans/T9-architecture-capability.md §4.4; migrations/0054_architecture.sql"
+  },
+  "position": 0
+ }
+]
+</code></pre>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-PRELIM — Preliminary foundations, governance &amp; harness · conveyor output · published 2026-12-26T08:06:21.627925+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

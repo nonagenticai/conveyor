@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Conveyor — Requirements Catalog (Phase A, PSA) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="unrecorded" data-provenance-version="1" data-provenance-hash="b38a3bcec9444c7bbd880714131ffaa13f4a5271a8a9410fc8e5a6dc22bb7cbe" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2b15d-5bf1-76f5-9477-18273b2bc46d" data-provenance-commit="9657884d89bd6a1acd5ec9a572afd4d056f942e8"><div><dt>Kind</dt><dd>unrecorded</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>b38a3bcec9444c7bbd880714131ffaa13f4a5271a8a9410fc8e5a6dc22bb7cbe</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2b15d-5bf1-76f5-9477-18273b2bc46d</dd></div><div><dt>Rendered from</dt><dd>9657884d89bd6a1acd5ec9a572afd4d056f942e8</dd></div></dl><h1>Conveyor — Requirements Catalog (Phase A, PSA)</h1>
+<h2>Purpose</h2>
+<p>The Phase A requirements catalogue: the fourteen requirements RQ-01…RQ-14 and the eight constraints CON-01…CON-08 of the prior inventory, each with its definition, evidence, status and type; constraints are typed constraint, and an RQ without a source-assigned type stays explicit GAP (SPEC_V2 §8.1 four types).</p>
+<h2>Scope</h2>
+<p>Phase A (Architecture Vision), plateau PSA, continuous requirements management; requirements RQ-01…RQ-14 and constraints CON-01…CON-08 (01-prior/02 §3.6, §3.7); prepared package content, not a live architecture_artifact</p>
+<h2>Stakeholders</h2>
+<p>Architecture Board, Programme governance seats, Delivery teams and agent sessions</p>
+<h2>Entries</h2>
+<pre><code class="language-json">[
+ {
+  "axis_a": "RQ-01",
+  "axis_b": "",
+  "value": {
+   "name": "Delivery-item standard (D69)",
+   "definition": "Work package spec: one BDD story, Gherkin @verify per scenario, INVEST DoR, derived acceptance DoD.",
+   "evidence": "§5.8 L735–900; D69 L2444; work_package_spec",
+   "status": "BUILT",
+   "type": "constraint",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+   "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+   "type_basis": "the delivery-item standard is a rule every work package must satisfy"
+  },
+  "position": 0
+ },
+ {
+  "axis_a": "RQ-02",
+  "axis_b": "",
+  "value": {
+   "name": "Typed ADM artefacts and phase gates (D63)",
+   "definition": "Artifacts are catalog/matrix/diagram with phase, plateau, entries, links; mandatory set refuses phase advance.",
+   "evidence": "§8.1 L1263–1358; D63 L2438; 0054_architecture.sql; architecture.*",
+   "status": "BUILT",
+   "type": "constraint",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+   "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+   "type_basis": "the artefact types and phase gates restrict what a phase may advance on"
+  },
+  "position": 1
+ },
+ {
+  "axis_a": "RQ-03",
+  "axis_b": "",
+  "value": {
+   "name": "Benefit profile six field groups",
+   "definition": "Refuse a benefit without baseline, target, method and owner; transitions measured before/after.",
+   "evidence": "§8.3 L1400–1477; D62 L2437; 0044_plan_spine.sql:264; 0089/0136",
+   "status": "BUILT",
+   "type": "constraint",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+   "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+   "type_basis": "the benefit profile fields are a refusal rule on benefit rows"
+  },
+  "position": 2
+ },
+ {
+  "axis_a": "RQ-04",
+  "axis_b": "",
+  "value": {
+   "name": "Requirements Catalog types and trace links",
+   "definition": "Requirements typed condition|constraint|assumption|delta; requirements, principles, ADRs are governed assets with trace_link.",
+   "evidence": "§8.1 L1318–1320; §8.5 L1495; 0044:414; requirements.*/principles.*/decisions.*",
+   "status": "BUILT",
+   "type": "constraint",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+   "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+   "type_basis": "the requirements catalog typing and trace links are a rule on every requirement"
+  },
+  "position": 3
+ },
+ {
+  "axis_a": "RQ-05",
+  "axis_b": "",
+  "value": {
+   "name": "Decision ladder enforcement",
+   "definition": "Rule -&gt; laya -&gt; generation -&gt; human; generation has no path to a state transition.",
+   "evidence": "SPEC_V2 §7; D30; T2 closed",
+   "status": "BUILT",
+   "type": "constraint",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+   "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+   "type_basis": "the decision ladder forbids generation selecting or approving"
+  },
+  "position": 4
+ },
+ {
+  "axis_a": "RQ-06",
+  "axis_b": "",
+  "value": {
+   "name": "Dual control on gates",
+   "definition": "Approver != assignee/executor; D77 sole-holder exception recorded on the decision.",
+   "evidence": "SPEC_V2 §5.4; D77",
+   "status": "BUILT",
+   "type": "constraint",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+   "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+   "type_basis": "dual control is a rule on every gate"
+  },
+  "position": 5
+ },
+ {
+  "axis_a": "RQ-07",
+  "axis_b": "",
+  "value": {
+   "name": "Fail closed on missing configuration",
+   "definition": "Unresolved binding/pack/prompt/tool refuses 409 *_not_ready before first call/action.",
+   "evidence": "SPEC_V2 §3 (fail closed); 409 *_not_ready",
+   "status": "BUILT",
+   "type": "condition",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+   "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+   "type_basis": "unresolved configuration is the condition under which the system must refuse"
+  },
+  "position": 6
+ },
+ {
+  "axis_a": "RQ-08",
+  "axis_b": "",
+  "value": {
+   "name": "Every model call ledgered and budgeted",
+   "definition": "inference_call; per-run/per-tenant budgets.",
+   "evidence": "SPEC_V2 §7.5; inference_call",
+   "status": "BUILT",
+   "type": "constraint",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+   "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+   "type_basis": "every model call is bounded by a ledger row and a budget"
+  },
+  "position": 7
+ },
+ {
+  "axis_a": "RQ-09",
+  "axis_b": "",
+  "value": {
+   "name": "Measured configuration change",
+   "definition": "Frozen instrument, held-out case, noise band before adoption; config is an eval subject.",
+   "evidence": "SPEC_V2 §0.5; D85 L2462; instruments exist",
+   "status": "BUILT (instruments) / CLAIMED (standing)",
+   "type": "condition",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+   "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+   "type_basis": "a frozen instrument, held-out case and noise band are the condition before adoption"
+  },
+  "position": 8
+ },
+ {
+  "axis_a": "RQ-10",
+  "axis_b": "",
+  "value": {
+   "name": "Tenant policy rows over code",
+   "definition": "Policy, threshold, limit, gate condition, approval kind as versioned tenant rows with defaults.",
+   "evidence": "SPEC_V2 §3; D50",
+   "status": "BUILT",
+   "type": "constraint",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+   "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+   "type_basis": "policy values live in tenant rows, not in code"
+  },
+  "position": 9
+ },
+ {
+  "axis_a": "RQ-11",
+  "axis_b": "",
+  "value": {
+   "name": "Three interaction surfaces only",
+   "definition": "apps/web, apps/walk, /mcp; agent platform is an MCP client, not a fourth surface.",
+   "evidence": "§0.3 L80–91; D83; A1 closed",
+   "status": "BUILT",
+   "type": "constraint",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+   "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+   "type_basis": "only three interaction surfaces are allowed"
+  },
+  "position": 10
+ },
+ {
+  "axis_a": "RQ-12",
+  "axis_b": "",
+  "value": {
+   "name": "Strategy claim evidence and person approval (M8)",
+   "definition": "Claim cites approved source; person approves claim and brand identity; unapproved cannot publish/be used.",
+   "evidence": "M8/strategy-capability.md; 0200_strategy_capability.sql:51–186; strategy.*",
+   "status": "BUILT",
+   "type": "constraint",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+   "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+   "type_basis": "an approved source and a person approval gate every strategy claim"
+  },
+  "position": 11
+ },
+ {
+  "axis_a": "RQ-13",
+  "axis_b": "",
+  "value": {
+   "name": "Campaign is a regular MSP programme with SAFe projects",
+   "definition": "Every marketing/sales campaign registers as programme and projects/WBS/cards.",
+   "evidence": "M0/decisions/D1-gemba-marketing-sales-placement.md; D5; campaign (0208:13) has no programme FK",
+   "status": "CLAIMED (not built)",
+   "type": "delta",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+   "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+   "type_basis": "campaign as a regular MSP programme with SAFe projects is a target not yet built (CLAIMED)"
+  },
+  "position": 12
+ },
+ {
+  "axis_a": "RQ-14",
+  "axis_b": "",
+  "value": {
+   "name": "Tenant isolation structural",
+   "definition": "RLS ENABLE+FORCE on every tenant table",
+   "evidence": "PF-1 v5 crosswalk (00-decisions/01-principles-authoritative.md §4a); migrations (e.g. 0200, 0208)",
+   "status": "BUILT",
+   "type": "constraint",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6",
+   "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+   "type_basis": "structural tenant isolation is a rule on every tenant table"
+  },
+  "position": 13
+ },
+ {
+  "axis_a": "CON-01",
+  "axis_b": "",
+  "value": {
+   "name": "Video/render deferred",
+   "definition": "Multimedia = text/docs, stills, audio, website content; video/render needs a new owner decision.",
+   "evidence": "D7, D84 L2461; §0.6 L114–121",
+   "status": "CLAIMED",
+   "type": "constraint",
+   "type_note": "01-prior/02 §3.7 models constraints as requirement tagged meta.type='constraint'; no constraint kind exists",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7",
+   "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+   "type_basis": "the prior analysis §3.7 types constraints as requirement tagged meta.type='constraint'"
+  },
+  "position": 14
+ },
+ {
+  "axis_a": "CON-02",
+  "axis_b": "",
+  "value": {
+   "name": "Agent platform not absorbed",
+   "definition": "Separate product and MCP consumer; no shared runtime, no second decision store.",
+   "evidence": "D59, D81 L2458; §0.6",
+   "status": "CLAIMED",
+   "type": "constraint",
+   "type_note": "01-prior/02 §3.7 models constraints as requirement tagged meta.type='constraint'; no constraint kind exists",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7",
+   "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+   "type_basis": "the prior analysis §3.7 types constraints as requirement tagged meta.type='constraint'"
+  },
+  "position": 15
+ },
+ {
+  "axis_a": "CON-03",
+  "axis_b": "",
+  "value": {
+   "name": "Web harness not owned",
+   "definition": "Website scaffolding/hosting is a separate shared harness; conveyor authors/publishes content only.",
+   "evidence": "D82 L2459; §0.4; W1",
+   "status": "CLAIMED",
+   "type": "constraint",
+   "type_note": "01-prior/02 §3.7 models constraints as requirement tagged meta.type='constraint'; no constraint kind exists",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7",
+   "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+   "type_basis": "the prior analysis §3.7 types constraints as requirement tagged meta.type='constraint'"
+  },
+  "position": 16
+ },
+ {
+  "axis_a": "CON-04",
+  "axis_b": "",
+  "value": {
+   "name": "Customer care stays agent-platform work",
+   "definition": "Conveyor is for project, continuous-line and line-management work.",
+   "evidence": "D48 L2423; §0.6",
+   "status": "CLAIMED",
+   "type": "constraint",
+   "type_note": "01-prior/02 §3.7 models constraints as requirement tagged meta.type='constraint'; no constraint kind exists",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7",
+   "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+   "type_basis": "the prior analysis §3.7 types constraints as requirement tagged meta.type='constraint'"
+  },
+  "position": 17
+ },
+ {
+  "axis_a": "CON-05",
+  "axis_b": "",
+  "value": {
+   "name": "Tenant provisioning outside conveyor",
+   "definition": "Stays with the estate provisioning automation.",
+   "evidence": "§0.6 L114–121; §11.2",
+   "status": "CLAIMED",
+   "type": "constraint",
+   "type_note": "01-prior/02 §3.7 models constraints as requirement tagged meta.type='constraint'; no constraint kind exists",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7",
+   "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+   "type_basis": "the prior analysis §3.7 types constraints as requirement tagged meta.type='constraint'"
+  },
+  "position": 18
+ },
+ {
+  "axis_a": "CON-06",
+  "axis_b": "",
+  "value": {
+   "name": "SAFe Large Solution excluded",
+   "definition": "No solution trains, solution intent or supplier coordination.",
+   "evidence": "D79 L2455; §8.2/§8.6",
+   "status": "CLAIMED",
+   "type": "constraint",
+   "type_note": "01-prior/02 §3.7 models constraints as requirement tagged meta.type='constraint'; no constraint kind exists",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7",
+   "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+   "type_basis": "the prior analysis §3.7 types constraints as requirement tagged meta.type='constraint'"
+  },
+  "position": 19
+ },
+ {
+  "axis_a": "CON-07",
+  "axis_b": "",
+  "value": {
+   "name": "One service = one database = one database user",
+   "definition": "No shared service credentials; no cross-service DB reuse.",
+   "evidence": "owner rule; M0/mandate.md §6; M0/blueprint-delta.md §4",
+   "status": "CLAIMED",
+   "type": "constraint",
+   "type_note": "01-prior/02 §3.7 models constraints as requirement tagged meta.type='constraint'; no constraint kind exists",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7",
+   "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+   "type_basis": "the prior analysis §3.7 types constraints as requirement tagged meta.type='constraint'"
+  },
+  "position": 20
+ },
+ {
+  "axis_a": "CON-08",
+  "axis_b": "",
+  "value": {
+   "name": "No local Rust compilation",
+   "definition": "preflight.yml is the compile/lint verdict; hooks block local cargo.",
+   "evidence": "owner direction 2026-11-20; CLAUDE.md; hook/test",
+   "status": "BUILT",
+   "type": "constraint",
+   "type_note": "01-prior/02 §3.7 models constraints as requirement tagged meta.type='constraint'; no constraint kind exists",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7",
+   "type_source": "docs/SPEC_V2.md §8.1 (condition | constraint | assumption | delta)",
+   "type_basis": "the prior analysis §3.7 types constraints as requirement tagged meta.type='constraint'"
+  },
+  "position": 21
+ }
+]
+</code></pre>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-PRELIM — Preliminary foundations, governance &amp; harness · conveyor output · published 2026-12-26T08:06:21.627925+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

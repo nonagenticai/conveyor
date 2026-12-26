@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>PI Plan — tranche-17 · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="pi-plan" data-provenance-version="1" data-provenance-hash="00e4bd6ac8a049b075804bef5bfcd5efd96c931a6ec596a29a5ea70194ba8372" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2acac-dd3d-71b2-ad04-8611f2e795be" data-provenance-commit="9657884d89bd6a1acd5ec9a572afd4d056f942e8"><div><dt>Kind</dt><dd>pi-plan</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>00e4bd6ac8a049b075804bef5bfcd5efd96c931a6ec596a29a5ea70194ba8372</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2acac-dd3d-71b2-ad04-8611f2e795be</dd></div><div><dt>Rendered from</dt><dd>9657884d89bd6a1acd5ec9a572afd4d056f942e8</dd></div></dl><h1>PI plan - tranche-17</h1>
+<h2>Objectives</h2>
+<p>Tranche 17 (<code>01a29281-cf55-7e8a-82bb-903f1b6a28e5</code>, name <code>Tranche 17 - Architecture buildout</code>) is <code>authorised</code> (<code>authorised_at</code> <code>2026-12-21T20:42:25.957917Z</code>, <code>authorisation_review_id</code> <code>01a29a57-6339-7860-bf80-284235ea0fd9</code>) and carries 5 projects: <code>ARCH-BIZ</code>, <code>ARCH-DATA</code>, <code>ARCH-MODEL</code>, <code>ARCH-PRELIM</code> and <code>ARCH-PRINCIPLES</code>, all <code>active</code> (counted from <code>programme.json</code> <code>projects</code> filtered to the tranche id).</p>
+<p>Recorded entry criteria: "the owner-authorised architecture buildout follows the 2026-12-19 architecture decisions (#3100) and the TOGAF architecture capability precedence; the 29 architecture units are opened and wave 1 (#3146-#3149) is in flight". Recorded exit criteria: "every project milestone is met with published evidence: Preliminary foundations complete, PF-1 v5 and citation truth published, capability catalogue and data truth live, Motivation/Strategy model core bound and traced, Phase B business layer and strategy artefacts authored, and the live ADM gate enforced; the review records continue, pause or stop".</p>
+<table><thead><tr><th>Project</th><th>Status</th><th>ADM phase</th><th>Desired outcome</th></tr></thead><tbody>
+<tr><td><code>ARCH-BIZ</code> ARCH-BIZ - Phase B business layer, strategy artefacts &amp; live ADM gate</td><td>active</td><td>B</td><td>The Phase B business layer and adopted strategy artefacts are authored; the live ADM gate and Preliminary approval govern the programme's architecture projects; the four T9 board and contracts P1 findings are delivered by one open unit.</td></tr>
+<tr><td><code>ARCH-DATA</code> ARCH-DATA - Capability catalogue, data truth &amp; portfolio</td><td>active</td><td>C</td><td>The capability catalogue is the authoritative tenant-scoped planning and reporting surface; strategy/campaign anchors are enforced, the retired duplicate table is dropped and the architecture lives in the database.</td></tr>
+<tr><td><code>ARCH-MODEL</code> ARCH-MODEL - Motivation &amp; Strategy model core and trace</td><td>active</td><td>A</td><td>The programme Motivation/Strategy model core is published, validated, traceable through benefits.trace, bound to active capabilities, campaigns, benefits and strategy sets, and surfaced through skill and console views.</td></tr>
+<tr><td><code>ARCH-PRELIM</code> ARCH-PRELIM - Preliminary foundations, governance &amp; harness</td><td>active</td><td>Preliminary</td><td>The architecture capability's Preliminary foundations are complete and evidenced: a chartered Design Board and published governance procedures, enforced contract chain and waiver PDCA cycle, hardened maturity/skills surface, published RCDA procedures with an architecture runway backlog, harness skills and runtime agent wiring, mandatory artefact metadata enforcement, and closed ADM phase coverage gaps.</td></tr>
+<tr><td><code>ARCH-PRINCIPLES</code> ARCH-PRINCIPLES - PF-1 v5 principles &amp; citation truth</td><td>active</td><td>Preliminary</td><td>PF-1 v5 is the single governed principles catalogue; every citation, derivation and compliance review resolves to the AP-## vocabulary and evidence truth is enforced on the phase gate.</td></tr>
+</tbody></table>
+<h2>Plan</h2>
+<p>The deliverables materialised for tranche-17 are the open WBS rows recorded per carrying project: 39 rows, 28 <code>work_package</code> and 11 <code>milestone</code>, all <code>open</code> (computed from <code>msp.json</code> <code>wbs_nodes</code> filtered to the five tranche-17 project ids).</p>
+<table><thead><tr><th>Project</th><th>WBS node</th><th>Kind</th><th>Status</th><th>Title</th></tr></thead><tbody>
+<tr><td><code>ARCH-BIZ</code></td><td><code>01a29286-336b-7d6a-871e-dc2119aa6e84</code></td><td>work_package</td><td>open</td><td>P5.M1.1 - adopt the Phase B Business layer in C-U9/C-U6 with new roles, RACI and bound views (P-BA-01/02/03/04/08) (#3111)</td></tr>
+<tr><td><code>ARCH-BIZ</code></td><td><code>01a29286-3c13-7663-ad8c-d8e7940a02df</code></td><td>work_package</td><td>open</td><td>P5.M1.2 - extend the profile with the plateau kind and transition/Implementation &amp; Migration elements (Table B #7) (#3115)</td></tr>
+<tr><td><code>ARCH-BIZ</code></td><td><code>01a29286-451c-77cd-b3bb-10eb831f1d1d</code></td><td>work_package</td><td>open</td><td>P5.M1.3 - author the adopted Table C strategy artefacts - BMC, three-horizon, SWOT/Balanced Scorecard, workshop sequence, Enterprise Continuum and industry templates (#3116)</td></tr>
+<tr><td><code>ARCH-BIZ</code></td><td><code>01a29286-4e4f-78a0-ba00-63b54840e628</code></td><td>work_package</td><td>open</td><td>P5.M1.4 - author the OUT catalogue, keep both OUT-04 goal edges and run the source-grounded edge pass (GAP-06/GAP-08) (#3119)</td></tr>
+<tr><td><code>ARCH-BIZ</code></td><td><code>01a29286-57bf-7520-8eb0-175910c847dc</code></td><td>work_package</td><td>open</td><td>P5.M1.5 - author the architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (P-BA-05) (#3121)</td></tr>
+<tr><td><code>ARCH-BIZ</code></td><td><code>01a29286-604c-7f58-9cf3-b108d442465a</code></td><td>work_package</td><td>open</td><td>P5.M2.1 - apply the ADM phase gate and Preliminary approval on the programme's architecture-governed projects (#3137)</td></tr>
+<tr><td><code>ARCH-BIZ</code></td><td><code>01a29286-690d-7b02-a1cf-599eed95b1bd</code></td><td>work_package</td><td>open</td><td>P5.M2.2 - T9 board and contracts owns the four P1 findings v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4 (#3067)</td></tr>
+<tr><td><code>ARCH-BIZ</code></td><td><code>01a29284-ef14-7fa9-a725-6e905f091ab5</code></td><td>milestone</td><td>open</td><td>M1 - Phase B business layer and strategy artefacts authored</td></tr>
+<tr><td><code>ARCH-BIZ</code></td><td><code>01a29285-2880-72a0-a252-d6ef135d87a8</code></td><td>milestone</td><td>open</td><td>M2 - Live ADM gate enforced and T9 closure findings delivered</td></tr>
+<tr><td><code>ARCH-DATA</code></td><td><code>01a29285-c3d5-7bb4-bd5c-80ade6d877a4</code></td><td>work_package</td><td>open</td><td>P3.M1.1 - C-U1 domain vocabulary 9-&gt;7 and DB-truth 21-capability catalogue (0232) (#3147)</td></tr>
+<tr><td><code>ARCH-DATA</code></td><td><code>01a29285-cd84-7454-a61c-e1862ba04dd7</code></td><td>work_package</td><td>open</td><td>P3.M1.2 - database-is-the-truth refactor - drop the capability seed import, add the trace meta column, drop business_capability, archive the retired seed script and fold DP-1...DP-13 (R-02/R-04/R-12/R-14/R-15/R-16/R-17) (#3117)</td></tr>
+<tr><td><code>ARCH-DATA</code></td><td><code>01a29285-d715-7adf-8335-b14811d6fd6d</code></td><td>work_package</td><td>open</td><td>P3.M1.3 - C-U0 capability definition reconciliation docs, SPEC 8.2/D79 and framework map re-point (#3150)</td></tr>
+<tr><td><code>ARCH-DATA</code></td><td><code>01a29285-e0cc-769d-b293-afe50696f170</code></td><td>work_package</td><td>open</td><td>P3.M2.1 - C-U4 0226 join anchors, strict campaign.create and campaign.get|list (#3159)</td></tr>
+<tr><td><code>ARCH-DATA</code></td><td><code>01a29285-ea4c-785b-9895-03addbc3d138</code></td><td>work_package</td><td>open</td><td>P3.M2.2 - DU4 contract migration 0228 drop business_capability (#3165)</td></tr>
+<tr><td><code>ARCH-DATA</code></td><td><code>01a29284-5131-7813-a75e-aaac584b8498</code></td><td>milestone</td><td>open</td><td>M1 - Capability catalogue and data truth live</td></tr>
+<tr><td><code>ARCH-DATA</code></td><td><code>01a29284-78d2-73d6-b727-2a622a92045f</code></td><td>milestone</td><td>open</td><td>M2 - Strategy anchors and legacy contract convergence</td></tr>
+<tr><td><code>ARCH-MODEL</code></td><td><code>01a29285-f697-74db-8ee7-ab502082c3df</code></td><td>work_package</td><td>open</td><td>P4.M1.1 - C-U2 trace_link END_TYPES 10-&gt;18 and trace meta column (0233) (#3148)</td></tr>
+<tr><td><code>ARCH-MODEL</code></td><td><code>01a29285-ffca-78c9-b9b5-2f20145c8c58</code></td><td>work_package</td><td>open</td><td>P4.M1.2 - C-U3 model-backed ADM artefacts, phase-gate staleness and Board subject_kind=model (#3149)</td></tr>
+<tr><td><code>ARCH-MODEL</code></td><td><code>01a29286-0896-7bee-9824-e7213c6365d2</code></td><td>work_package</td><td>open</td><td>P4.M2.1 - C-U9 publish the programme Motivation/Strategy model core (COA/VS/ST/21 capabilities/AP-01...AP-20) (#3151)</td></tr>
+<tr><td><code>ARCH-MODEL</code></td><td><code>01a29286-111d-79d1-ac9c-b85a11a7746c</code></td><td>work_package</td><td>open</td><td>P4.M2.2 - C-U5 benefits.trace read and benefit_link text-ref resolution (#3160)</td></tr>
+<tr><td><code>ARCH-MODEL</code></td><td><code>01a29286-19b2-78a6-a668-8caa5d7ac047</code></td><td>work_package</td><td>open</td><td>P4.M3.1 - C-U7 strategy-architect skill, viewpoints and allowlist tests (#3162)</td></tr>
+<tr><td><code>ARCH-MODEL</code></td><td><code>01a29286-225f-7b5a-8844-acd37b120b75</code></td><td>work_package</td><td>open</td><td>P4.M3.2 - C-U8 console Motivation &amp; Strategy tab, benefit rail and Playwright (#3163)</td></tr>
+<tr><td><code>ARCH-MODEL</code></td><td><code>01a29286-2ad6-7b9b-9a90-900a405105ac</code></td><td>work_package</td><td>open</td><td>P4.M3.3 - C-U6 bind published model to campaigns, benefits and strategy sets with live authoring, mirror and binding check (#3164)</td></tr>
+<tr><td><code>ARCH-MODEL</code></td><td><code>01a29284-93c6-735c-b5cb-c2459e1dd554</code></td><td>milestone</td><td>open</td><td>M1 - Model-backed ADM artefacts and trace bridge</td></tr>
+<tr><td><code>ARCH-MODEL</code></td><td><code>01a29284-aefa-78ec-bf45-0937b4422a88</code></td><td>milestone</td><td>open</td><td>M2 - Programme Motivation/Strategy model core and benefit trace</td></tr>
+<tr><td><code>ARCH-MODEL</code></td><td><code>01a29284-cac9-70b7-a2ee-aef6ec089127</code></td><td>milestone</td><td>open</td><td>M3 - Strategy skill, console and model binding</td></tr>
+<tr><td><code>ARCH-PRELIM</code></td><td><code>01a29285-63db-7537-923e-1a3f220f19c7</code></td><td>work_package</td><td>open</td><td>P1.M1.1 - complete the architecture governance baseline - Design Board, procedures, contract chain and waiver PDCA (#3153)</td></tr>
+<tr><td><code>ARCH-PRELIM</code></td><td><code>01a29285-7014-71e5-989b-67a38bea59b3</code></td><td>work_package</td><td>open</td><td>P1.M1.2 - harden the maturity and skills assessment surface - duplicate group, maturity plan, job linkage and owner (#3154)</td></tr>
+<tr><td><code>ARCH-PRELIM</code></td><td><code>01a29285-7ba5-7230-9190-10280b0161d1</code></td><td>work_package</td><td>open</td><td>P1.M1.3 - publish the RCDA procedure drafts and exercise the architecture runway backlog (#3155)</td></tr>
+<tr><td><code>ARCH-PRELIM</code></td><td><code>01a29285-859b-7762-948c-750832b070b1</code></td><td>work_package</td><td>open</td><td>P1.M1.4 - give the Preliminary foundations their Claude Code harness skills and runtime agent-layer wiring (#3156)</td></tr>
+<tr><td><code>ARCH-PRELIM</code></td><td><code>01a29285-8f6b-718a-ba93-fc8d3fb874a7</code></td><td>work_package</td><td>open</td><td>P1.M2.1 - enforce the mandatory artefact metadata in the C-02/C-U3 artefact unit (#3152)</td></tr>
+<tr><td><code>ARCH-PRELIM</code></td><td><code>01a29285-990e-7914-82a4-ec9b28887f7d</code></td><td>work_package</td><td>open</td><td>P1.M2.2 - close the ADM phase coverage gaps - Phase D, Phase E, Phase H and Phase A content (#3157)</td></tr>
+<tr><td><code>ARCH-PRELIM</code></td><td><code>01a29283-ca0b-77f4-bee7-ef687407ebb1</code></td><td>milestone</td><td>open</td><td>M1 - Preliminary governance and capability baseline complete</td></tr>
+<tr><td><code>ARCH-PRELIM</code></td><td><code>01a29284-08ce-772c-b69a-9d024a4f4f1b</code></td><td>milestone</td><td>open</td><td>M2 - Artefact metadata and ADM phase coverage enforced</td></tr>
+<tr><td><code>ARCH-PRINCIPLES</code></td><td><code>01a29285-a3a2-75b5-9ef4-319f28a55b44</code></td><td>work_package</td><td>open</td><td>P2.M1.1 - P-U1 re-author PF-1 v5 principles catalogue (AP-01...AP-33) with repo re-key (#3146, absorbs #3158)</td></tr>
+<tr><td><code>ARCH-PRINCIPLES</code></td><td><code>01a29285-aed5-7357-bf53-3bd7321e4864</code></td><td>work_package</td><td>open</td><td>P2.M1.2 - refactor compliance reviews that cite old P# IDs from written reports into GitHub issues (R-03) (#3120)</td></tr>
+<tr><td><code>ARCH-PRINCIPLES</code></td><td><code>01a29285-ba79-71f6-bf67-2b16f1f39799</code></td><td>work_package</td><td>open</td><td>P2.M2.1 - P-U3 derivation/realization refresh, phase-gate refusal and evidence truth (#3161)</td></tr>
+<tr><td><code>ARCH-PRINCIPLES</code></td><td><code>01a29284-23ea-73f0-97d5-99ac2b445fc8</code></td><td>milestone</td><td>open</td><td>M1 - PF-1 v5 published and citations re-keyed</td></tr>
+<tr><td><code>ARCH-PRINCIPLES</code></td><td><code>01a29284-3f91-7ee5-8902-30498a255185</code></td><td>milestone</td><td>open</td><td>M2 - Derivation, realization and evidence truth</td></tr>
+</tbody></table>
+<h2>WSJF order</h2>
+<p>Every tranche-17 WBS row records the four typed WSJF inputs as business value 0, time criticality 0, risk reduction 0 and job size 1 (sums over the 39 rows: 0, 0, 0, 39; computed score 0.0 per row from (0 + 0 + 0) / 1; computed from <code>msp.json</code> <code>wbs_nodes</code> filtered to the five tranche-17 project ids). With equal recorded scores, the order is the recorded WBS sequence per project (M1, M2, M3 as titled) and the wave sequence in the canonical plan <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code> (waves 1 to 4; critical paths P-U1 -&gt; C-U0 -&gt; P-U2 -&gt; P-U3, C-U2 -&gt; C-U9 -&gt; C-U4 -&gt; C-U5 -&gt; C-U7 -&gt; C-U6 and C-U1 -&gt; C-U9 -&gt; C-U4).</p>
+<h2>Capacity and WIP</h2>
+<p>Carrying work in progress measured in the installed snapshot: 5 projects - 5 active (<code>ARCH-BIZ</code>, <code>ARCH-DATA</code>, <code>ARCH-MODEL</code>, <code>ARCH-PRELIM</code>, <code>ARCH-PRINCIPLES</code>), 0 draft, 0 paused (counted from <code>programme.json</code> <code>projects</code> filtered to the tranche id). Open WBS rows: 39. No PI cadence row for tranche-17 is recorded in the installed snapshot (<code>msp.json</code> <code>cadences</code> filtered to <code>meta.tranche_number</code> 17 = 0 rows); the capacity statement is the measured carrying-project WIP above.</p>
+<h2>Evidence</h2>
+<ul>
+<li>Tranche 17 row <code>01a29281-cf55-7e8a-82bb-903f1b6a28e5</code>: state <code>authorised</code>, <code>authorised_at</code> <code>2026-12-21T20:42:25.957917Z</code>, <code>authorisation_review_id</code> <code>01a29a57-6339-7860-bf80-284235ea0fd9</code>, in <code>docs/design/data/msp.json</code>.</li>
+<li>Project rows: <code>ARCH-BIZ</code> <code>01a29282-a9f9-7212-8798-0311e8be4fc7</code>, <code>ARCH-DATA</code> <code>01a29282-637c-76e6-8ce2-c2f8c39a71f4</code>, <code>ARCH-MODEL</code> <code>01a29282-86e1-788b-8aaf-0b0dae1aa37d</code>, <code>ARCH-PRELIM</code> <code>01a29281-ea0a-765f-8ef6-2b5f0d015b7e</code>, <code>ARCH-PRINCIPLES</code> <code>01a29282-42d1-725f-b781-b520b50b6b6b</code>; all <code>active</code>.</li>
+<li>WBS nodes and states: <code>msp.json</code> <code>wbs_nodes</code>; 39 rows (28 <code>work_package</code>, 11 <code>milestone</code>), all <code>open</code>; plan <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code>.</li>
+<li>No <code>architecture.json</code> contract, artefact or compliance-review row and no <code>project_baselines</code> row is recorded for the five tranche-17 project ids in the installed snapshot (each filter = 0 rows).</li>
+<li>Audit issue #2890 (T10 SAFe cadence and MSP tranches); packages <code>pi_plan_missing:tranche-17</code>, <code>pi_objectives_missing:tranche-17</code>, <code>pi_cadence_missing:tranche-17</code>, <code>backlog_refinement_missing:tranche-17</code>; acceptance <code>acceptance/programme/T10.toml</code>.</li>
+</ul>
+<h2>Dependencies</h2>
+<p>No cross-project dependency edge is recorded for the five tranche-17 projects in <code>msp.json</code> <code>project_dependencies</code> or in project <code>meta.depends_on</code> (both filtered to the five project ids = 0 rows). The dependency order is the one recorded in the canonical plan <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code>: waves 1 to 4 with critical paths P-U1 -&gt; C-U0 -&gt; P-U2 -&gt; P-U3, C-U2 -&gt; C-U9 -&gt; C-U4 -&gt; C-U5 -&gt; C-U7 -&gt; C-U6 and C-U1 -&gt; C-U9 -&gt; C-U4.</p>
+<h2>Backlog refinement</h2>
+<p>No refinement cadence row for tranche-17 is recorded in the installed snapshot (<code>msp.json</code> <code>cadences</code> filtered to <code>meta.tranche_number</code> 17 = 0 rows); the tranche-17 backlog is the 39 open WBS rows listed under Plan, refined through the canonical plan <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code> and the linked unit issues recorded in the WBS titles.</p>
+<h2>Links</h2>
+<ul>
+<li>Programme project <code>P0</code> <code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code>; tranche 17 <code>01a29281-cf55-7e8a-82bb-903f1b6a28e5</code>.</li>
+<li>Plan: <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code>.</li>
+<li>PI objectives: PI Objectives - tranche-17 (published 2026-12-25; recorded in <code>docs/evidence/rework/T10/2026-12-25-safet-tranches-15-17/journal.md</code>).</li>
+<li>Acceptance: <code>acceptance/programme/T10.toml</code>; evidence <code>docs/evidence/rework/T10/</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme definition — vision, blueprint, plan and project briefs · conveyor output · published 2026-12-26T08:06:21.627925+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

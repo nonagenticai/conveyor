@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Conveyor — Project Context Diagram (Phase E, HLD) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="unrecorded" data-provenance-version="1" data-provenance-hash="aa8996716645ff6c11389d65519e29efc27771b8f2aba7cf66617cb6e3ef0dc4" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2b15f-3521-7b08-8a17-86ea6fdd9bd3" data-provenance-commit="9657884d89bd6a1acd5ec9a572afd4d056f942e8"><div><dt>Kind</dt><dd>unrecorded</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>aa8996716645ff6c11389d65519e29efc27771b8f2aba7cf66617cb6e3ef0dc4</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2b15f-3521-7b08-8a17-86ea6fdd9bd3</dd></div><div><dt>Rendered from</dt><dd>9657884d89bd6a1acd5ec9a572afd4d056f942e8</dd></div></dl><h1>Conveyor — Project Context Diagram (Phase E, HLD)</h1>
+<h2>Purpose</h2>
+<p>Phase E Project Context Diagram: each of the 14 canonical delivery units (work package) against the organisation, functions, services, applications, data and technology it touches (docs/SPEC_V2.md §8.1 Phase E; UNITS.md §1); prepared package content, not a live architecture_artifact.</p>
+<h2>Scope</h2>
+<p>Phase E (Opportunities &amp; Solutions), plateau HLD; the 14 canonical delivery units of the architecture buildout; no work-package element or edge is added to the DRAFT model; prepared package content, live-pending</p>
+<h2>Stakeholders</h2>
+<p>Architecture Board, Programme governance seats, Delivery teams and agent sessions</p>
+<h2>Entries</h2>
+<pre><code class="language-json">[
+ {
+  "axis_a": "P-U1",
+  "axis_b": "",
+  "value": {
+   "work_package": "P-U1",
+   "scope": "Publish PF-1 v5 principles catalogue and SPEC §3 projection",
+   "organisation": "Programme governance seats; Architecture Board",
+   "functions": "Principle catalogue publication (C-18, C-19)",
+   "services": "architecture.artifacts_*, check-principles lint",
+   "applications": "docs/architecture/principles/catalogue.v5.json",
+   "data": "principle rows of the catalogue",
+   "technology": "PostgreSQL 19 record database; single conveyor binary image (port 8930)",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+   "description": "P-U1 — Publish PF-1 v5 principles catalogue and SPEC §3 projection: organisation Programme governance seats; Architecture Board; functions Principle catalogue publication (C-18, C-19); services architecture.artifacts_*, check-principles lint; applications docs/architecture/principles/catalogue.v5.json; data principle rows of the catalogue; technology PostgreSQL 19 record database; single conveyor binary image (port 8930)"
+  },
+  "position": 0
+ },
+ {
+  "axis_a": "C-U1",
+  "axis_b": "",
+  "value": {
+   "work_package": "C-U1",
+   "scope": "Domain vocabulary 9→7 and DB-truth 21-capability catalogue (migration 0286_capability_domain_vocabulary.sql)",
+   "organisation": "Programme governance seats; delivery teams and agent sessions",
+   "functions": "Capability-based planning (C-20)",
+   "services": "capabilities.portfolio, capability actions",
+   "applications": "conveyor-server single binary",
+   "data": "capability rows (21 active capabilities, 7 domain defaults)",
+   "technology": "PostgreSQL 19 record database; migration 0286_capability_domain_vocabulary.sql",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+   "description": "C-U1 — Domain vocabulary 9→7 and DB-truth 21-capability catalogue (migration 0286_capability_domain_vocabulary.sql): organisation Programme governance seats; delivery teams and agent sessions; functions Capability-based planning (C-20); services capabilities.portfolio, capability actions; applications conveyor-server single binary; data capability rows (21 active capabilities, 7 domain defaults); technology PostgreSQL 19 record database; migration 0286_capability_domain_vocabulary.sql"
+  },
+  "position": 1
+ },
+ {
+  "axis_a": "C-U2",
+  "axis_b": "",
+  "value": {
+   "work_package": "C-U2",
+   "scope": "Trace bridge trace_link END_TYPES 10→18 and trace meta column (0233_trace_link_meta.sql, code-only)",
+   "organisation": "Programme governance seats; delivery teams and agent sessions",
+   "functions": "Benefits realisation management (C-21)",
+   "services": "trace_links.create/list/view",
+   "applications": "conveyor-server single binary",
+   "data": "trace_link rows with trace meta column",
+   "technology": "PostgreSQL 19 record database; migration 0233_trace_link_meta.sql",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+   "description": "C-U2 — Trace bridge trace_link END_TYPES 10→18 and trace meta column (0233_trace_link_meta.sql, code-only): organisation Programme governance seats; delivery teams and agent sessions; functions Benefits realisation management (C-21); services trace_links.create/list/view; applications conveyor-server single binary; data trace_link rows with trace meta column; technology PostgreSQL 19 record database; migration 0233_trace_link_meta.sql"
+  },
+  "position": 2
+ },
+ {
+  "axis_a": "C-U3",
+  "axis_b": "",
+  "value": {
+   "work_package": "C-U3",
+   "scope": "Model-backed ADM artefacts, phase-gate staleness and Board subject_kind='model'",
+   "organisation": "Architecture Board; programme governance seats",
+   "functions": "Enterprise architecture design (ADM) (C-02)",
+   "services": "architecture.artifacts_*, architecture.board_decide",
+   "applications": "conveyor-server single binary",
+   "data": "architecture_artifact rows, model_view/meta hashes",
+   "technology": "PostgreSQL 19 record database; single binary image",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+   "description": "C-U3 — Model-backed ADM artefacts, phase-gate staleness and Board subject_kind='model': organisation Architecture Board; programme governance seats; functions Enterprise architecture design (ADM) (C-02); services architecture.artifacts_*, architecture.board_decide; applications conveyor-server single binary; data architecture_artifact rows, model_view/meta hashes; technology PostgreSQL 19 record database; single binary image"
+  },
+  "position": 3
+ },
+ {
+  "axis_a": "C-U0",
+  "axis_b": "",
+  "value": {
+   "work_package": "C-U0",
+   "scope": "Capability definition reconciliation docs, SPEC §8.2/D79 and framework map re-point",
+   "organisation": "Programme governance seats; Architecture Board",
+   "functions": "Capability-based planning (C-20)",
+   "services": "capability definitions in SPEC §8.2",
+   "applications": "docs/SPEC_V2.md; seed/output-standard.json",
+   "data": "capability catalogue definitions",
+   "technology": "no runtime technology change (docs/governance)",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+   "description": "C-U0 — Capability definition reconciliation docs, SPEC §8.2/D79 and framework map re-point: organisation Programme governance seats; Architecture Board; functions Capability-based planning (C-20); services capability definitions in SPEC §8.2; applications docs/SPEC_V2.md; seed/output-standard.json; data capability catalogue definitions; technology no runtime technology change (docs/governance)"
+  },
+  "position": 4
+ },
+ {
+  "axis_a": "P-U2",
+  "axis_b": "",
+  "value": {
+   "work_package": "P-U2",
+   "scope": "AP-## namespace/ID migration + check-principles lint",
+   "organisation": "Programme governance seats",
+   "functions": "Architecture governance and compliance (C-19)",
+   "services": "check-principles lint",
+   "applications": "docs/architecture/principles/; scripts/ci/check-principles.py",
+   "data": "principle identifiers AP-## (v5 catalogue)",
+   "technology": "no runtime technology change (docs/model/code)",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+   "description": "P-U2 — AP-## namespace/ID migration + check-principles lint: organisation Programme governance seats; functions Architecture governance and compliance (C-19); services check-principles lint; applications docs/architecture/principles/; scripts/ci/check-principles.py; data principle identifiers AP-## (v5 catalogue); technology no runtime technology change (docs/model/code)"
+  },
+  "position": 5
+ },
+ {
+  "axis_a": "C-U9",
+  "axis_b": "",
+  "value": {
+   "work_package": "C-U9",
+   "scope": "Publish programme Motivation/Strategy model core (COA/VS/ST/21 capabilities/Motivation spine)",
+   "organisation": "Architecture Board; programme governance seats",
+   "functions": "Enterprise architecture design (ADM) (C-02); capability-based planning (C-20)",
+   "services": "models.validate/publish/render, models.traceability",
+   "applications": "docs/architecture/programme/models/programme_strategy.archimate.json",
+   "data": "model_element, model_relationship, model_view rows",
+   "technology": "PostgreSQL 19 record database; single binary image",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+   "description": "C-U9 — Publish programme Motivation/Strategy model core (COA/VS/ST/21 capabilities/Motivation spine): organisation Architecture Board; programme governance seats; functions Enterprise architecture design (ADM) (C-02); capability-based planning (C-20); services models.validate/publish/render, models.traceability; applications docs/architecture/programme/models/programme_strategy.archimate.json; data model_element, model_relationship, model_view rows; technology PostgreSQL 19 record database; single binary image"
+  },
+  "position": 6
+ },
+ {
+  "axis_a": "C-U4",
+  "axis_b": "",
+  "value": {
+   "work_package": "C-U4",
+   "scope": "Join anchors migration 0279_strategy_architecture_join.sql + strict campaign.create + campaign.get|list",
+   "organisation": "Programme governance seats; marketing/sales staff and product-application audiences",
+   "functions": "Marketing (C-10); content production (C-12)",
+   "services": "campaign.create, campaign.get|list",
+   "applications": "conveyor-server single binary",
+   "data": "strategy_set, campaign, lead anchor columns",
+   "technology": "PostgreSQL 19 record database; migration 0279_strategy_architecture_join.sql",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+   "description": "C-U4 — Join anchors migration 0279_strategy_architecture_join.sql + strict campaign.create + campaign.get|list: organisation Programme governance seats; marketing/sales staff and product-application audiences; functions Marketing (C-10); content production (C-12); services campaign.create, campaign.get|list; applications conveyor-server single binary; data strategy_set, campaign, lead anchor columns; technology PostgreSQL 19 record database; migration 0279_strategy_architecture_join.sql"
+  },
+  "position": 7
+ },
+ {
+  "axis_a": "C-U5",
+  "axis_b": "",
+  "value": {
+   "work_package": "C-U5",
+   "scope": "benefits.trace read incl. benefit_link text-ref resolution",
+   "organisation": "BCM; programme governance seats",
+   "functions": "Benefits realisation management (C-21)",
+   "services": "benefits.trace",
+   "applications": "conveyor-server single binary",
+   "data": "benefit_link, benefit_profile rows (unlinked[] reporting)",
+   "technology": "PostgreSQL 19 record database; single binary image",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+   "description": "C-U5 — benefits.trace read incl. benefit_link text-ref resolution: organisation BCM; programme governance seats; functions Benefits realisation management (C-21); services benefits.trace; applications conveyor-server single binary; data benefit_link, benefit_profile rows (unlinked[] reporting); technology PostgreSQL 19 record database; single binary image"
+  },
+  "position": 8
+ },
+ {
+  "axis_a": "C-U7",
+  "axis_b": "",
+  "value": {
+   "work_package": "C-U7",
+   "scope": "strategy-architect skill + viewpoints + allowlist tests",
+   "organisation": "Architecture Board; delivery teams and agent sessions",
+   "functions": "Strategy and motivation modelling (C-18)",
+   "services": "skill allowlists; models.* viewpoint edges",
+   "applications": ".claude/skills/strategy-architect/",
+   "data": "strategy viewpoint keys (stakeholder_map, driver_goal_objective, business_capability_map, value_stream_map, benefits_diagram)",
+   "technology": "no runtime technology change (skill/docs)",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+   "description": "C-U7 — strategy-architect skill + viewpoints + allowlist tests: organisation Architecture Board; delivery teams and agent sessions; functions Strategy and motivation modelling (C-18); services skill allowlists; models.* viewpoint edges; applications .claude/skills/strategy-architect/; data strategy viewpoint keys (stakeholder_map, driver_goal_objective, business_capability_map, value_stream_map, benefits_diagram); technology no runtime technology change (skill/docs)"
+  },
+  "position": 9
+ },
+ {
+  "axis_a": "C-U8",
+  "axis_b": "",
+  "value": {
+   "work_package": "C-U8",
+   "scope": "Console Motivation &amp; Strategy tab + benefit rail + Playwright",
+   "organisation": "Programme governance seats; marketing/sales staff and product-application audiences",
+   "functions": "Web presence (C-15)",
+   "services": "apps/web /design/adm Motivation &amp; Strategy tab",
+   "applications": "apps/web (Leptos WASM bundle)",
+   "data": "benefit rail and strategy views",
+   "technology": "Leptos 0.9.0-rc1 csr/WASM bundle served by the single binary image (port 8930)",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+   "description": "C-U8 — Console Motivation &amp; Strategy tab + benefit rail + Playwright: organisation Programme governance seats; marketing/sales staff and product-application audiences; functions Web presence (C-15); services apps/web /design/adm Motivation &amp; Strategy tab; applications apps/web (Leptos WASM bundle); data benefit rail and strategy views; technology Leptos 0.9.0-rc1 csr/WASM bundle served by the single binary image (port 8930)"
+  },
+  "position": 10
+ },
+ {
+  "axis_a": "P-U3",
+  "axis_b": "",
+  "value": {
+   "work_package": "P-U3",
+   "scope": "Derivation/realization refresh, phase-gate refusal, evidence truth",
+   "organisation": "Architecture Board; programme governance seats",
+   "functions": "Architecture governance and compliance (C-19)",
+   "services": "architecture.phases_advance refusal; derivation checks",
+   "applications": "scripts/ci/tests/*; docs/conveyor-strategy-architecture-2026-12-19/",
+   "data": "derivation and realization entries of the principle catalogue",
+   "technology": "no runtime technology change (docs/code)",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+   "description": "P-U3 — Derivation/realization refresh, phase-gate refusal, evidence truth: organisation Architecture Board; programme governance seats; functions Architecture governance and compliance (C-19); services architecture.phases_advance refusal; derivation checks; applications scripts/ci/tests/*; docs/conveyor-strategy-architecture-2026-12-19/; data derivation and realization entries of the principle catalogue; technology no runtime technology change (docs/code)"
+  },
+  "position": 11
+ },
+ {
+  "axis_a": "C-U6",
+  "axis_b": "",
+  "value": {
+   "work_package": "C-U6",
+   "scope": "Bind published model to campaigns/benefits/strategy sets with live authoring, mirror and binding check",
+   "organisation": "Programme governance seats; delivery teams and agent sessions",
+   "functions": "Benefits realisation management (C-21); capability-based planning (C-20)",
+   "services": "models.traceability bindings; mirror check",
+   "applications": "docs/architecture/programme/manifest.json",
+   "data": "bindings (capability/value-stream/campaign/benefit/strategy-set), mirror content_hash",
+   "technology": "PostgreSQL 19 record database; single binary image",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+   "description": "C-U6 — Bind published model to campaigns/benefits/strategy sets with live authoring, mirror and binding check: organisation Programme governance seats; delivery teams and agent sessions; functions Benefits realisation management (C-21); capability-based planning (C-20); services models.traceability bindings; mirror check; applications docs/architecture/programme/manifest.json; data bindings (capability/value-stream/campaign/benefit/strategy-set), mirror content_hash; technology PostgreSQL 19 record database; single binary image"
+  },
+  "position": 12
+ },
+ {
+  "axis_a": "DU4",
+  "axis_b": "",
+  "value": {
+   "work_package": "DU4",
+   "scope": "Contract migration drop business_capability (migration 0282_drop_business_capability.sql)",
+   "organisation": "Programme governance seats; delivery teams and agent sessions",
+   "functions": "Data architecture and ownership (C-22)",
+   "services": "migrations contract step",
+   "applications": "conveyor-server single binary",
+   "data": "business_capability table dropped (rollback path recorded)",
+   "technology": "PostgreSQL 19 record database; migration 0282_drop_business_capability.sql",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
+   "description": "DU4 — Contract migration drop business_capability (migration 0282_drop_business_capability.sql): organisation Programme governance seats; delivery teams and agent sessions; functions Data architecture and ownership (C-22); services migrations contract step; applications conveyor-server single binary; data business_capability table dropped (rollback path recorded); technology PostgreSQL 19 record database; migration 0282_drop_business_capability.sql"
+  },
+  "position": 13
+ }
+]
+</code></pre>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-PRELIM — Preliminary foundations, governance &amp; harness · conveyor output · published 2026-12-26T08:06:21.627925+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

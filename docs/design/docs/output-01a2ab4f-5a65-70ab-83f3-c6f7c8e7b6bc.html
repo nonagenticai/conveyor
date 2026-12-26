@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Conveyor — Terminology Register (Preliminary, PSA) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="unrecorded" data-provenance-version="1" data-provenance-hash="49b5c2e637636b1d5228d30ba1a661aeddc7594e13692a6575c35a235042e62f" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2b160-d76b-7d8e-ba30-59925b45e4d1" data-provenance-commit="9657884d89bd6a1acd5ec9a572afd4d056f942e8"><div><dt>Kind</dt><dd>unrecorded</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>49b5c2e637636b1d5228d30ba1a661aeddc7594e13692a6575c35a235042e62f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2b160-d76b-7d8e-ba30-59925b45e4d1</dd></div><div><dt>Rendered from</dt><dd>9657884d89bd6a1acd5ec9a572afd4d056f942e8</dd></div></dl><h1>Conveyor — Terminology Register (Preliminary, PSA)</h1>
+<h2>Purpose</h2>
+<p>Prepared terminology register: 34 terms TERM-01…TERM-34, each with a definition and a verbatim source quote, grounded in the cited committed sources (ADM-PHASES.md §8.2).</p>
+<h2>Scope</h2>
+<p>Preliminary phase, plateau PSA; seeded type terminology_register (catalog/preliminary/psa, owner decision 2026-12-23, migration 0284 / seed_standard_tx); prepared package content only, no live artefact row claimed</p>
+<h2>Stakeholders</h2>
+<p>Architecture Board, Programme governance seats, Delivery teams and agent sessions</p>
+<h2>Entries</h2>
+<pre><code class="language-json">[
+ {
+  "axis_a": "TERM-01",
+  "axis_b": "",
+  "value": {
+   "term": "ADM phases",
+   "definition": "TOGAF ADM phases: Preliminary, A Architecture Vision, B Business Architecture, C Data Architecture, D Technology Architecture, E Opportunities &amp; Solutions, F Migration Planning, G Implementation Governance, H Architecture Change Management, plus continuous Requirements Management.",
+   "quote": "TOGAF ADM phases: Preliminary, A Architecture Vision, B Business Architecture, C Data Architecture, D Technology Architecture, E Opportunities &amp; Solutions, F Migration Planning, G Implementation Governance, H Architecture Change Management",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2"
+  },
+  "position": 0
+ },
+ {
+  "axis_a": "TERM-02",
+  "axis_b": "",
+  "value": {
+   "term": "Preliminary phase",
+   "definition": "The ADM phase that establishes the architecture capability before architecture work starts: six foundations (principles, tailored ADM, repository and artefact standard, Architecture Board, governance/contracts/waivers, maturity and skills).",
+   "quote": "Six things are established before architecture work starts",
+   "source": "docs/SPEC_V2.md §8.1"
+  },
+  "position": 1
+ },
+ {
+  "axis_a": "TERM-03",
+  "axis_b": "",
+  "value": {
+   "term": "Tailored ADM / adm_profile",
+   "definition": "The tenant's tailored ADM stored in adm_profile: phase_set, artifact_requirements (which artefacts are mandatory per phase and plateau) and contract_kinds (which contract closes each phase); the Board adopts the profile.",
+   "quote": "which phases, which artefacts are mandatory per phase and plateau, which contract closes each phase",
+   "source": "docs/SPEC_V2.md §8.1"
+  },
+  "position": 2
+ },
+ {
+  "axis_a": "TERM-04",
+  "axis_b": "",
+  "value": {
+   "term": "Architecture Board",
+   "definition": "The Architecture Board is a position set with authority rows (governance_body kind architecture_board) carrying membership, charter, commissioning authority and decision limits.",
+   "quote": "The Architecture Board is a position set with authority rows.",
+   "source": "docs/SPEC_V2.md §8.1"
+  },
+  "position": 3
+ },
+ {
+  "axis_a": "TERM-05",
+  "axis_b": "",
+  "value": {
+   "term": "Design Board",
+   "definition": "The body that receives the Architecture Board's approved change as a solution architecture before implementation, reviews a Request for Architecture Work and owns solution design and delivery commitments on the delivery_contract (charter prepared, live-pending).",
+   "quote": "submits it to the Design Board before implementation",
+   "source": "docs/plans/architecture/preliminary/governance-baseline.md §2"
+  },
+  "position": 4
+ },
+ {
+  "axis_a": "TERM-06",
+  "axis_b": "",
+  "value": {
+   "term": "architecture_artifact",
+   "definition": "The ADM deliverable layer table (0054): a typed artefact with phase_code, plateau, entries (architecture_artifact_entry) and links (architecture_artifact_link).",
+   "quote": "The ADM deliverable layer table (0054): typed artefact with `phase_code`, `plateau`, entries",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2"
+  },
+  "position": 5
+ },
+ {
+  "axis_a": "TERM-07",
+  "axis_b": "",
+  "value": {
+   "term": "artifact_type",
+   "definition": "The standard of seeded artefact types (per tenant): key, name, artifact_kind, phase_code, plateau, mandatory and position; 64 rows in seed_standard_tx.",
+   "quote": "The standard is `artifact_type`, seeded per tenant",
+   "source": "docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1"
+  },
+  "position": 6
+ },
+ {
+  "axis_a": "TERM-08",
+  "axis_b": "",
+  "value": {
+   "term": "principles_catalog",
+   "definition": "architecture_artifact.artifact_kind='principles_catalog' — the governed §8.1 form of the principle catalogue (PF-1 v5 on project PLATFORM, phase preliminary, plateau psa).",
+   "quote": "the governed §8.1 form of the principle catalogue",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2"
+  },
+  "position": 7
+ },
+ {
+  "axis_a": "TERM-09",
+  "axis_b": "",
+  "value": {
+   "term": "AP-##",
+   "definition": "Architecture principle / system invariant entry of PF-1 v5 (AP-01…AP-33); legacy P# and PR-## ids are retired.",
+   "quote": "Architecture principle / system invariant entry of PF-1 v5",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2"
+  },
+  "position": 8
+ },
+ {
+  "axis_a": "TERM-10",
+  "axis_b": "",
+  "value": {
+   "term": "architecture_contract",
+   "definition": "architecture_contract carries the four TOGAF contract kinds across the ADM (statement_of_architecture_work, delivery_contract, statement_of_intent, request_for_architecture).",
+   "quote": "carries four kinds across the ADM",
+   "source": "docs/SPEC_V2.md §8.1"
+  },
+  "position": 9
+ },
+ {
+  "axis_a": "TERM-11",
+  "axis_b": "",
+  "value": {
+   "term": "statement_of_architecture_work",
+   "definition": "Phase A contract: Statement of Architecture Work — assignment, scope, responsibilities, acceptance criteria; distinct from the designs produced under it.",
+   "quote": "assignment, scope, responsibilities, acceptance criteria",
+   "source": "docs/SPEC_V2.md §8.1"
+  },
+  "position": 10
+ },
+ {
+  "axis_a": "TERM-12",
+  "axis_b": "",
+  "value": {
+   "term": "delivery_contract",
+   "definition": "Delivery contract (after Phase F): delivery commitments and the method for assessing compliance; the compliance-review subject and its gate.",
+   "quote": "delivery commitments and the method for assessing compliance",
+   "source": "docs/SPEC_V2.md §8.1"
+  },
+  "position": 11
+ },
+ {
+  "axis_a": "TERM-13",
+  "axis_b": "",
+  "value": {
+   "term": "statement_of_intent",
+   "definition": "Statement of intent / business usage agreement (Phase G): implementation governance; intended use, ownership, measures of effectiveness.",
+   "quote": "implementation governance; intended use, ownership,",
+   "source": "docs/SPEC_V2.md §8.1"
+  },
+  "position": 12
+ },
+ {
+  "axis_a": "TERM-14",
+  "axis_b": "",
+  "value": {
+   "term": "request_for_architecture",
+   "definition": "Request for Architecture Work (Phase H): further architecture work, reviewed by the Design Board; the business request with its Lean Canvas.",
+   "quote": "further architecture work, reviewed by",
+   "source": "docs/SPEC_V2.md §8.1"
+  },
+  "position": 13
+ },
+ {
+  "axis_a": "TERM-15",
+  "axis_b": "",
+  "value": {
+   "term": "architecture_compliance_review",
+   "definition": "architecture_compliance_review records one typed compliance review per (tenant, project, contract): a review records exactly one of the standard's relationships between the project and the architecture specification.",
+   "quote": "A review records exactly one of the standard's relationships",
+   "source": "docs/SPEC_V2.md §8.1"
+  },
+  "position": 14
+ },
+ {
+  "axis_a": "TERM-16",
+  "axis_b": "",
+  "value": {
+   "term": "compliance levels",
+   "definition": "The six compliance levels: irrelevant, consistent, compliant, conformant, fully_conformant and non_conformant.",
+   "quote": "`irrelevant`, `consistent`, `compliant`, `conformant`",
+   "source": "docs/SPEC_V2.md §8.1"
+  },
+  "position": 15
+ },
+ {
+  "axis_a": "TERM-17",
+  "axis_b": "",
+  "value": {
+   "term": "architecture_waiver",
+   "definition": "architecture_waiver accepts a deviation for a defined period: naming the accepting asset owner, the reason, the additional cost and risk, and the reassessment date.",
+   "quote": "naming the accepting asset owner, the reason, the additional cost and risk, and",
+   "source": "docs/SPEC_V2.md §8.1"
+  },
+  "position": 16
+ },
+ {
+  "axis_a": "TERM-18",
+  "axis_b": "",
+  "value": {
+   "term": "PDCA governance cycle",
+   "definition": "The PDCA governance cycle (Plan, Do, Check, Act) driving waiver review and reassessment; stored in architecture_review_calendar with pdca_stage plan|do|check|act.",
+   "quote": "The PDCA governance cycle",
+   "source": "docs/plans/architecture/preliminary/governance-baseline.md §4"
+  },
+  "position": 17
+ },
+ {
+  "axis_a": "TERM-19",
+  "axis_b": "",
+  "value": {
+   "term": "RCDA",
+   "definition": "RCDA — Risk and Cost Driven Architecture — drives solution-architecture decisions by prioritising risk and cost.",
+   "quote": "RCDA — Risk and Cost Driven Architecture — drives solution-architecture decisions by prioritising",
+   "source": "docs/plans/architecture/preliminary/rcda-practice.md §1"
+  },
+  "position": 18
+ },
+ {
+  "axis_a": "TERM-20",
+  "axis_b": "",
+  "value": {
+   "term": "architecture runway",
+   "definition": "The architecture runway practice: the unit of runway is an enabler feature, with a measurable nonfunctional_requirement and a trace_link to the architecture_artifact.",
+   "quote": "The unit of runway is an enabler feature.",
+   "source": "docs/plans/architecture/preliminary/rcda-practice.md §3"
+  },
+  "position": 19
+ },
+ {
+  "axis_a": "TERM-21",
+  "axis_b": "",
+  "value": {
+   "term": "nonfunctional_requirement",
+   "definition": "A nonfunctional_requirement row carries an ISO/IEC 25010 quality attribute, a measurable target and its measurement, scoped to exactly one programme, project or enabler feature.",
+   "quote": "carries an ISO/IEC 25010 quality attribute, a measurable target and its measurement",
+   "source": "docs/SPEC_V2.md §8.2"
+  },
+  "position": 20
+ },
+ {
+  "axis_a": "TERM-22",
+  "axis_b": "",
+  "value": {
+   "term": "architecture maturity model",
+   "definition": "The architecture maturity model: an assessment scoring nine dimensions on 0–5 (none, initial, under development, defined, managed, measured), with a baseline and milestones.",
+   "quote": "scores nine dimensions",
+   "source": "docs/SPEC_V2.md §8.1"
+  },
+  "position": 21
+ },
+ {
+  "axis_a": "TERM-23",
+  "axis_b": "",
+  "value": {
+   "term": "Architecture Skills Framework",
+   "definition": "The Architecture Skills Framework assesses seven categories (general; business; architecture; programme_management; it_knowledge; technical; legal) at a proficiency level per role.",
+   "quote": "assesses seven categories",
+   "source": "docs/SPEC_V2.md §8.1"
+  },
+  "position": 22
+ },
+ {
+  "axis_a": "TERM-24",
+  "axis_b": "",
+  "value": {
+   "term": "plateau",
+   "definition": "A TOGAF transition-architecture timeframe state; in this package the architecture_artifact field plateau (psa|hld|sd), now also a profile kind.",
+   "quote": "A TOGAF transition-architecture timeframe state",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2"
+  },
+  "position": 23
+ },
+ {
+  "axis_a": "TERM-25",
+  "axis_b": "",
+  "value": {
+   "term": "content_hash / graph_hash",
+   "definition": "content_hash: identity of a published model revision produced by models.publish, frozen graph hash; graph_hash: the published-graph hash named in an artefact binding.",
+   "quote": "identity of a published model `revision` produced by `models.publish`, frozen graph hash",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2"
+  },
+  "position": 24
+ },
+ {
+  "axis_a": "TERM-26",
+  "axis_b": "",
+  "value": {
+   "term": "trace_link",
+   "definition": "trace_link: polymorphic edge table (from_type, from_id, to_type, to_id, kind) binding typed rows, model elements and operational records; append-only in place.",
+   "quote": "Polymorphic edge table `(from_type, from_id, to_type, to_id, kind)` binding typed rows, model elements and operational records",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2"
+  },
+  "position": 25
+ },
+ {
+  "axis_a": "TERM-27",
+  "axis_b": "",
+  "value": {
+   "term": "model_element / meta.key",
+   "definition": "model_element / meta.key: a model element's canonical key in model_element.meta.key and human label in name; unique per model.",
+   "quote": "canonical key in `model_element.meta.key`, human label in `name`",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3.1"
+  },
+  "position": 26
+ },
+ {
+  "axis_a": "TERM-28",
+  "axis_b": "",
+  "value": {
+   "term": "capability (row)",
+   "definition": "capability (row): authoritative definition of an active catalogue capability — one row in capability (0187) with code, portfolio_id, domain_id and meta.catalogue_id='business'.",
+   "quote": "Authoritative definition of an active catalogue capability: one row in `capability` (0187)",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2"
+  },
+  "position": 27
+ },
+ {
+  "axis_a": "TERM-29",
+  "axis_b": "",
+  "value": {
+   "term": "capability_domain",
+   "definition": "capability_domain: L1 capability domain table holding 7 seeded per-tenant default codes, tenant-editable labels and extension.",
+   "quote": "L1 capability domain table holding 7 seeded per-tenant default codes",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2"
+  },
+  "position": 28
+ },
+ {
+  "axis_a": "TERM-30",
+  "axis_b": "",
+  "value": {
+   "term": "value_stream (ArchiMate element)",
+   "definition": "value_stream (ArchiMate element): Strategy-layer element vs-01…vs-03 with stage elements composed by composition and sequenced by flow; bound to the SAFe row by trace_link.",
+   "quote": "Strategy-layer `value_stream` element `vs-01…vs-03`",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2"
+  },
+  "position": 29
+ },
+ {
+  "axis_a": "TERM-31",
+  "axis_b": "",
+  "value": {
+   "term": "course_of_action",
+   "definition": "course_of_action: Strategy-layer element COA-01…COA-07, model-only (no table), read through benefits.trace and capabilities.portfolio.",
+   "quote": "Strategy-layer `course_of_action` element: `COA-01…COA-07`",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2"
+  },
+  "position": 30
+ },
+ {
+  "axis_a": "TERM-32",
+  "axis_b": "",
+  "value": {
+   "term": "governed_asset",
+   "definition": "governed_asset: generic governed row (0002; kinds include principle, requirement) with revision history.",
+   "quote": "Generic governed row (`governed_asset`, 0002; kinds include `principle`, `requirement`) with revision history",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2"
+  },
+  "position": 31
+ },
+ {
+  "axis_a": "TERM-33",
+  "axis_b": "",
+  "value": {
+   "term": "architecture_artifact_entry",
+   "definition": "architecture_artifact_entry: the row form of an artefact's entries — (axis_a, axis_b, value) — so a catalogue is queryable and a matrix is joinable.",
+   "quote": "`architecture_artifact_entry`: `axis_a`, `axis_b`, `value`",
+   "source": "docs/SPEC_V2.md §8.1"
+  },
+  "position": 32
+ },
+ {
+  "axis_a": "TERM-34",
+  "axis_b": "",
+  "value": {
+   "term": "architecture_artifact_link",
+   "definition": "architecture_artifact_link: artefact-to-artefact dependency edges (derivation | realization | reuse | dependency).",
+   "quote": "Artefact-to-artefact dependencies are `architecture_artifact_link` edges",
+   "source": "docs/SPEC_V2.md §8.1"
+  },
+  "position": 33
+ }
+]
+</code></pre>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-PRELIM — Preliminary foundations, governance &amp; harness · conveyor output · published 2026-12-26T08:06:21.627925+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

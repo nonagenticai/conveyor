@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>PI Plan — tranche-16 · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="pi-plan" data-provenance-version="1" data-provenance-hash="e8ec4ffadc0058fe337661a8f5d4654adc142ff39cbb761c9d8ce8a6844c0b1f" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2acac-bc16-7065-a988-1e30e0f785a6" data-provenance-commit="9657884d89bd6a1acd5ec9a572afd4d056f942e8"><div><dt>Kind</dt><dd>pi-plan</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e8ec4ffadc0058fe337661a8f5d4654adc142ff39cbb761c9d8ce8a6844c0b1f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2acac-bc16-7065-a988-1e30e0f785a6</dd></div><div><dt>Rendered from</dt><dd>9657884d89bd6a1acd5ec9a572afd4d056f942e8</dd></div></dl><h1>PI plan - tranche-16</h1>
+<h2>Objectives</h2>
+<p>Tranche 16 (<code>01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6</code>) is <code>closed</code> (<code>review_at</code> <code>2026-12-21T20:42:25.957917Z</code>) and carries 1 project: <code>M7</code> (<code>draft</code>).</p>
+<p>Its recorded exit criteria are: "M7 retires the old applications and the remaining w2v services, the drop register is signed, and live probes pass". Its recorded entry criteria are: "the tranche-15 review decides continue".</p>
+<table><thead><tr><th>Project</th><th>Status</th><th>Gate</th></tr></thead><tbody>
+<tr><td><code>M7</code> w2v cutover and decommission</td><td>draft</td><td>the old applications are retired and the drop register is signed with live probes passing</td></tr>
+</tbody></table>
+<h2>Plan</h2>
+<p>The deliverable materialised for tranche-16 is the open WBS milestone row recorded for its carrying project:</p>
+<table><thead><tr><th>Project</th><th>WBS node</th><th>Kind</th><th>Status</th><th>Title</th></tr></thead><tbody>
+<tr><td><code>M7</code></td><td><code>01a27f48-b18e-7e18-a79a-85cd23088ef4</code></td><td>milestone</td><td>open</td><td>Wave E - Deferred (later)</td></tr>
+</tbody></table>
+<h2>WSJF order</h2>
+<p>The tranche-16 WBS row is a milestone carrying the four typed WSJF inputs recorded in the snapshot: business value 0, time criticality 0, risk reduction 0, job size 1 (computed score 0.0: (0 + 0 + 0) / 1). It is the only WBS row for the tranche (1 row, computed from <code>msp.json</code> <code>wbs_nodes</code> filtered to the M7 project id), so the order is the single recorded milestone.</p>
+<h2>Capacity and WIP</h2>
+<p>Carrying work in progress measured in the installed snapshot: 1 project - 1 draft (<code>M7</code>), 0 active, 0 paused (counted from <code>programme.json</code> <code>projects</code> filtered to the tranche id). Open WBS rows: 1. No PI cadence row for tranche-16 is recorded in the installed snapshot (<code>msp.json</code> <code>cadences</code> filtered to <code>meta.tranche_number</code> 16 = 0 rows); the capacity statement is the measured carrying-project WIP above.</p>
+<h2>Evidence</h2>
+<ul>
+<li>Tranche 16 row <code>01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6</code>: state <code>closed</code>, <code>review_at</code> <code>2026-12-21T20:42:25.957917Z</code>, in <code>docs/design/data/msp.json</code>.</li>
+<li>Tranche review row <code>01a29a57-6339-7860-bf80-284235ea0fd9</code>: decision <code>continue</code>, reviewer <code>conveyor-approver</code>, reviewed_at <code>2026-12-21T20:42:25.957917Z</code>, document <code>01a29a56-7c1e-765f-a5d1-26d1741f3d59</code>.</li>
+<li>Project row: <code>M7</code> <code>01a27f47-3740-7b2d-84ea-b5c6a7b1fe2f</code>, status <code>draft</code>, plan <code>docs/plans/merqi/M0/briefs/M7-cutover-decommission.md</code>, issue #2456 (<code>docs/design/data/programme.json</code>).</li>
+<li>WBS node: <code>01a27f48-b18e-7e18-a79a-85cd23088ef4</code>, kind <code>milestone</code>, status <code>open</code>, title <code>Wave E - Deferred (later)</code>; 1 row (<code>msp.json</code> <code>wbs_nodes</code> filtered to the M7 project id).</li>
+<li>Registered packages: <code>pi_plan_missing:tranche-16</code>, <code>pi_objectives_missing:tranche-16</code>, <code>pi_cadence_missing:tranche-16</code>, <code>backlog_refinement_missing:tranche-16</code>, <code>retro_lesson_missing:tranche-16</code>; audit issue #2890; acceptance <code>acceptance/programme/T10.toml</code>; manifest <code>acceptance/programme/M7.toml</code>.</li>
+</ul>
+<h2>Dependencies</h2>
+<ul>
+<li><code>M7</code> needs <code>M3</code> (Sales capability), <code>M4</code> (Marketing capability), <code>M5A</code> (Content creation), <code>M5B</code> (Content analysis) and <code>M5C</code> (Website review and redesign).</li>
+<li><code>msp.json</code> <code>project_dependencies</code> records 5 open <code>blocks</code> edges into M7 from those five projects (filtered to <code>to_project</code> = <code>01a27f47-3740-7b2d-84ea-b5c6a7b1fe2f</code>: 5 rows); M7 records no outgoing dependency edge.</li>
+</ul>
+<h2>Backlog refinement</h2>
+<p>No refinement cadence row for tranche-16 is recorded in the installed snapshot (<code>msp.json</code> <code>cadences</code> filtered to <code>meta.tranche_number</code> 16 = 0 rows); the tranche-16 backlog is the single open WBS milestone row listed under Plan, refined through <code>acceptance/programme/M7.toml</code> and issue #2456.</p>
+<h2>Links</h2>
+<ul>
+<li>Programme project <code>P0</code> <code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code>; tranche 16 <code>01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6</code>.</li>
+<li>Tranche review document <code>01a29a56-7c1e-765f-a5d1-26d1741f3d59</code>.</li>
+<li>PI objectives: PI Objectives - tranche-16 (published 2026-12-25; recorded in <code>docs/evidence/rework/T10/2026-12-25-safet-tranches-15-17/journal.md</code>).</li>
+<li>Acceptance: <code>acceptance/programme/T10.toml</code>; evidence <code>docs/evidence/rework/T10/</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme definition — vision, blueprint, plan and project briefs · conveyor output · published 2026-12-26T08:06:21.627925+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

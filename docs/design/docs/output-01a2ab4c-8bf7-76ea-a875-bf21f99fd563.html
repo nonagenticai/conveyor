@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Conveyor — Technology Standards Catalog (Phase D, HLD) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="unrecorded" data-provenance-version="1" data-provenance-hash="090401bdc106c453c4d2f8c18ba149736988fde23bc79c72127b6ca049742c63" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2b15e-86bb-70f3-8253-0a352046cc22" data-provenance-commit="9657884d89bd6a1acd5ec9a572afd4d056f942e8"><div><dt>Kind</dt><dd>unrecorded</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>090401bdc106c453c4d2f8c18ba149736988fde23bc79c72127b6ca049742c63</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2b15e-86bb-70f3-8253-0a352046cc22</dd></div><div><dt>Rendered from</dt><dd>9657884d89bd6a1acd5ec9a572afd4d056f942e8</dd></div></dl><h1>Conveyor — Technology Standards Catalog (Phase D, HLD)</h1>
+<h2>Purpose</h2>
+<p>The Phase D technology standards catalogue for conveyor's own architecture practice: the applied language, runtime, database, pooler, bus, object storage, UI, modelling, MCP, schema/API, crypto, observability, container, migration, profile and CI standards, each grounded in a repository file.</p>
+<h2>Scope</h2>
+<p>Phase D (Technology Architecture), plateau HLD; the conveyor repository technology baseline and target as at 2026-12-21; prepared package content, not a live architecture_artifact</p>
+<h2>Stakeholders</h2>
+<p>Architecture Board, Programme governance seats, Delivery teams and agent sessions</p>
+<h2>Entries</h2>
+<pre><code class="language-json">[
+ {
+  "axis_a": "TS-01",
+  "axis_b": "",
+  "value": {
+   "category": "language-toolchain",
+   "standard": "Rust toolchain pinned 1.100.0",
+   "value": "channel 1.100.0; edition 2024; workspace package rust-version 1.100.0; components rustfmt, clippy; Dockerfile ARG RUST_TOOLCHAIN=1.100.0",
+   "status": "applied in the repository",
+   "source": "rust-toolchain.toml; Cargo.toml; Dockerfile"
+  },
+  "position": 0
+ },
+ {
+  "axis_a": "TS-02",
+  "axis_b": "",
+  "value": {
+   "category": "server-runtime",
+   "standard": "Axum on Tokio",
+   "value": "axum 0.8.9; tokio 1.53.3 (full); tower 0.5; tower-http 0.7.1; single binary apps/server (conveyor: serve | migrate | worker | admin)",
+   "status": "applied in the repository",
+   "source": "Cargo.toml; apps/server/Cargo.toml"
+  },
+  "position": 1
+ },
+ {
+  "axis_a": "TS-03",
+  "axis_b": "",
+  "value": {
+   "category": "database",
+   "standard": "PostgreSQL 19 with pgvector and sqlx 0.9.0",
+   "value": "image pgvector/pgvector:0.8.7-pg19; sqlx 0.9.0 features runtime-tokio, tls-rustls, postgres, migrate, macros, json, uuid, chrono, rust_decimal; migrations embedded by sqlx::migrate!",
+   "status": "applied in the repository",
+   "source": "compose.yaml; Cargo.toml; migrations/README.md"
+  },
+  "position": 2
+ },
+ {
+  "axis_a": "TS-04",
+  "axis_b": "",
+  "value": {
+   "category": "pooling",
+   "standard": "PgBouncer v1.26.1-p0 transaction pooling",
+   "value": "image edoburu/pgbouncer:v1.26.1-p0; POOL_MODE transaction; SCRAM auth; SERVER_RESET_QUERY resets row_security, default_transaction_read_only, app.current_tenant, app.current_user",
+   "status": "applied in the repository",
+   "source": "compose.yaml; docs/SPEC.md 5.9 Deployment"
+  },
+  "position": 3
+ },
+ {
+  "axis_a": "TS-05",
+  "axis_b": "",
+  "value": {
+   "category": "event-bus",
+   "standard": "Redis 8.10.1-alpine nudge bus",
+   "value": "image library/redis:8.10.1-alpine; nudge only, no persistence; Postgres remains the only system of record",
+   "status": "applied in the repository",
+   "source": "compose.yaml; docs/SPEC_V2.md §10.6"
+  },
+  "position": 4
+ },
+ {
+  "axis_a": "TS-06",
+  "axis_b": "",
+  "value": {
+   "category": "object-storage",
+   "standard": "MinIO S3 API",
+   "value": "tenant-prefixed keys, server-side encryption, content hash, size cap; storage adapter only; bucket administration is never a job action",
+   "status": "applied in the repository",
+   "source": "docs/SPEC_V2.md §10.1, §10.2, §11.10"
+  },
+  "position": 5
+ },
+ {
+  "axis_a": "TS-07",
+  "axis_b": "",
+  "value": {
+   "category": "web-ui",
+   "standard": "Leptos CSR/WASM (apps/web)",
+   "value": "leptos 0.9.0-rc1 (features csr); leptos_router 0.9.0-rc1; wasm-bindgen 0.2.130; web-sys 0.3.107; cargo-leptos 0.3.11; wasm-bindgen-cli 0.2.130; binaryen version_123; target wasm32-unknown-unknown",
+   "status": "applied in the repository",
+   "source": "docs/decisions/0001-ui-stack.md; Cargo.toml; apps/web/Cargo.toml; Dockerfile"
+  },
+  "position": 6
+ },
+ {
+  "axis_a": "TS-08",
+  "axis_b": "",
+  "value": {
+   "category": "game-ui",
+   "standard": "Bevy-only game UI; bevy_ecs =0.20.1",
+   "value": "game UI is Bevy-only (ADR 0027); normal web UI stays Leptos; the existing JS walk client is the porting source; bevy_ecs =0.20.1 in crates/walk-world built to wasm32-unknown-unknown; apps/walk remains the static sub-site at /walk/",
+   "status": "decided (ADR 0027); porting source present",
+   "source": "docs/decisions/0027-bevy-game-ui.md; docs/decisions/0021-gemba-walk-client.md; crates/walk-world/Cargo.toml; Dockerfile"
+  },
+  "position": 7
+ },
+ {
+  "axis_a": "TS-09",
+  "axis_b": "",
+  "value": {
+   "category": "mcp",
+   "standard": "rmcp 3.9.0 streamable HTTP",
+   "value": "rmcp 3.9.0 features server, transport-streamable-http-server, client, transport-streamable-http-client-reqwest; surface /mcp; the agent platform is an MCP consumer",
+   "status": "applied in the repository",
+   "source": "Cargo.toml; docs/SPEC_V2.md §0.3, §10.2"
+  },
+  "position": 8
+ },
+ {
+  "axis_a": "TS-10",
+  "axis_b": "",
+  "value": {
+   "category": "api-schema",
+   "standard": "utoipa and schemars ActionSpec projection",
+   "value": "utoipa 6.0.0; utoipa-axum 0.3.0; schemars 1.2.3; inventory 0.3.25; sha2 0.11.1; one ActionSpec registry projected to HTTP, MCP and OpenAPI",
+   "status": "applied in the repository",
+   "source": "Cargo.toml; docs/SPEC_V2.md §10.4"
+  },
+  "position": 9
+ },
+ {
+  "axis_a": "TS-11",
+  "axis_b": "",
+  "value": {
+   "category": "tls-crypto",
+   "standard": "rustls with aws-lc-rs",
+   "value": "tokio-rustls 0.26.6 (aws_lc_rs); reqwest 0.13.5 (rustls); sqlx tls-rustls; webpki-roots deliberately absent; aws-lc-sys built in the image via cmake and perl",
+   "status": "applied in the repository",
+   "source": "Cargo.toml; Dockerfile"
+  },
+  "position": 10
+ },
+ {
+  "axis_a": "TS-12",
+  "axis_b": "",
+  "value": {
+   "category": "auth-tokens",
+   "standard": "jsonwebtoken 12.0.0 (aws_lc_rs)",
+   "value": "jsonwebtoken 12.0.0 features aws_lc_rs; auth-code + PKCE S256; access token held in memory",
+   "status": "applied in the repository",
+   "source": "Cargo.toml; docs/decisions/0001-ui-stack.md"
+  },
+  "position": 11
+ },
+ {
+  "axis_a": "TS-13",
+  "axis_b": "",
+  "value": {
+   "category": "markdown-publish",
+   "standard": "pulldown-cmark 0.13.6",
+   "value": "one Markdown to HTML renderer at publish time; raw HTML in a body is neutralised by the renderer event filter",
+   "status": "applied in the repository",
+   "source": "Cargo.toml"
+  },
+  "position": 12
+ },
+ {
+  "axis_a": "TS-14",
+  "axis_b": "",
+  "value": {
+   "category": "observability",
+   "standard": "tracing and metrics",
+   "value": "tracing 0.1.44; tracing-subscriber 0.3.23 (env-filter, json); metrics 0.25.1; metrics-exporter-prometheus 0.19.0",
+   "status": "applied in the repository",
+   "source": "Cargo.toml"
+  },
+  "position": 13
+ },
+ {
+  "axis_a": "TS-15",
+  "axis_b": "",
+  "value": {
+   "category": "serialization-config",
+   "standard": "serde, serde_json, serde-saphyr, toml",
+   "value": "serde 1.0.229; serde_json 1.0.157; serde-saphyr =3.0.0 (pure-Rust YAML); toml 1.2.1",
+   "status": "applied in the repository",
+   "source": "Cargo.toml"
+  },
+  "position": 14
+ },
+ {
+  "axis_a": "TS-16",
+  "axis_b": "",
+  "value": {
+   "category": "identifiers-math-time",
+   "standard": "uuid 1.28.0, chrono 0.4.45, rust_decimal 1.43.0, statrs 0.19.1",
+   "value": "uuid 1.28.0 features v7, v5, serde; chrono 0.4.45; rust_decimal 1.43.0; statrs 0.19.1",
+   "status": "applied in the repository",
+   "source": "Cargo.toml"
+  },
+  "position": 15
+ },
+ {
+  "axis_a": "TS-17",
+  "axis_b": "",
+  "value": {
+   "category": "container-runtime",
+   "standard": "Debian 12 slim multi-stage image on port 8930",
+   "value": "base mirror.gcr.io/library/debian:12-slim pinned by digest; build, web and runtime stages; one image serves the API and the static web and walk wasm; port 8930; no new port",
+   "status": "applied in the repository",
+   "source": "Dockerfile; docs/SPEC_V2.md §10.6; compose.yaml"
+  },
+  "position": 16
+ },
+ {
+  "axis_a": "TS-18",
+  "axis_b": "",
+  "value": {
+   "category": "migrations",
+   "standard": "sqlx::migrate! embedded migrations; expand/contract mandatory",
+   "value": "every migrations/*.sql embedded at compile time; an applied migration is never edited; expand/contract mandatory; ledger check scripts/check-migration-ledger.py --check",
+   "status": "applied in the repository",
+   "source": "migrations/README.md; scripts/check-migration-ledger.py; Dockerfile"
+  },
+  "position": 17
+ },
+ {
+  "axis_a": "TS-19",
+  "axis_b": "",
+  "value": {
+   "category": "archimate-profile",
+   "standard": "conveyor-archimate-3.2-v1",
+   "value": "61 element kinds / 11 relationship kinds including plateau and implementation_event; the ArchiMate 3.2 registry relationship matrix (11,443 allowed triples; ruleset version 2); no full ArchiMate 3.2 certification claim; constraints in the package model are requirement tagged meta.type='constraint'; stages are value_stream elements with meta.key='st-xx'",
+   "status": "applied in the repository",
+   "source": "crates/domain/src/profile/archimate.rs; docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py"
+  },
+  "position": 18
+ },
+ {
+  "axis_a": "TS-20",
+  "axis_b": "",
+  "value": {
+   "category": "ci-gate",
+   "standard": "preflight.yml compile/lint verdict; no local Rust compilation",
+   "value": "GitHub-hosted .github/workflows/preflight.yml is the compile/lint verdict; the local static gate is bash scripts/ci/early-gate.sh; CON-08 forbids local Rust compilation",
+   "status": "applied in the repository",
+   "source": ".github/workflows/preflight.yml; scripts/ci/early-gate.sh; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.7"
+  },
+  "position": 19
+ }
+]
+</code></pre>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-PRELIM — Preliminary foundations, governance &amp; harness · conveyor output · published 2026-12-26T08:06:21.627925+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Conveyor — Stakeholder Map (Phase A, PSA) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="unrecorded" data-provenance-version="1" data-provenance-hash="f25abb05724504605d20f662208f87c717abe74ff6827d2e9d4cf4fc62b2df68" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2b15d-b11c-7bd9-bcdb-b648e4021d98" data-provenance-commit="9657884d89bd6a1acd5ec9a572afd4d056f942e8"><div><dt>Kind</dt><dd>unrecorded</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>f25abb05724504605d20f662208f87c717abe74ff6827d2e9d4cf4fc62b2df68</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2b15d-b11c-7bd9-bcdb-b648e4021d98</dd></div><div><dt>Rendered from</dt><dd>9657884d89bd6a1acd5ec9a572afd4d056f942e8</dd></div></dl><h1>Conveyor — Stakeholder Map (Phase A, PSA)</h1>
+<h2>Purpose</h2>
+<p>The Phase A stakeholder map: the eight stakeholders SH-01…SH-08 of the prior inventory with their definitions and the ARCHITECTURE-VISION §2 concern-to-view framing; no source states a stakeholder relationship pair, so every edge cell is an explicit GAP (TRACEABILITY.md GAP-01) and no edge is added to the model.</p>
+<h2>Scope</h2>
+<p>Phase A (Architecture Vision), plateau PSA; stakeholders SH-01…SH-08 (01-prior/02 §3.1); prepared package content, not a live architecture_artifact</p>
+<h2>Stakeholders</h2>
+<p>Architecture Board, Programme governance seats, Delivery teams and agent sessions</p>
+<h2>Entries</h2>
+<pre><code class="language-json">[
+ {
+  "axis_a": "SH-01",
+  "axis_b": "GO-04, GO-09",
+  "value": {
+   "name": "Programme owner / sponsoring group / SRO",
+   "definition": "Accountable for coherent capability and benefits; authorises mandate, brief, tranches.",
+   "evidence": "SPEC §0.1 L58; §8.3; seed/programme-definition.json jobs; BENEFITS-STRATEGY §Roles",
+   "status": "BUILT (seed jobs; stakeholder_profile 0044 L377)",
+   "concern_view": "Capability and benefit realisation -&gt; this vision, roadmap, benefits",
+   "concern_view_note": "[N] new framing in ARCHITECTURE-VISION.md §2, not a source-stated stakeholder_map edge",
+   "edge_status": "AUTHORED 2026-12-22 (session 19): 2 stakeholder -[influence]-&gt; goal edge(s) added to conveyor-target.archimate.json from the concern→view framing (ARCHITECTURE-VISION.md §2) and the goal definitions; no source-stated pair existed before",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+   "pairs": [
+    [
+     "sh-01",
+     "go-04"
+    ],
+    [
+     "sh-01",
+     "go-09"
+    ]
+   ],
+   "pair_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+   "edge_kind": "influence"
+  },
+  "position": 0
+ },
+ {
+  "axis_a": "SH-02",
+  "axis_b": "GO-04",
+  "value": {
+   "name": "BCM (Business Change Manager)",
+   "definition": "Owns benefit profile, measurement and realisation transition.",
+   "evidence": "seed job bcm; §8.3; docs/plans/benefits/BENEFITS-STRATEGY.md",
+   "status": "BUILT (seed job; benefit rows)",
+   "concern_view": "Benefit traceability -&gt; benefits.trace (C-U5), C-21",
+   "concern_view_note": "[N] new framing in ARCHITECTURE-VISION.md §2, not a source-stated stakeholder_map edge",
+   "edge_status": "AUTHORED 2026-12-22 (session 19): 1 stakeholder -[influence]-&gt; goal edge(s) added to conveyor-target.archimate.json from the concern→view framing (ARCHITECTURE-VISION.md §2) and the goal definitions; no source-stated pair existed before",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+   "pairs": [
+    [
+     "sh-02",
+     "go-04"
+    ]
+   ],
+   "pair_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+   "edge_kind": "influence"
+  },
+  "position": 1
+ },
+ {
+  "axis_a": "SH-03",
+  "axis_b": "GO-01",
+  "value": {
+   "name": "Architecture Board",
+   "definition": "Approves principles catalogue, contracts, compliance, waivers; charter + decision limits.",
+   "evidence": "SPEC §8.1; 0054_architecture.sql:75 (governance_body); architecture.board_*",
+   "status": "BUILT (table + actions)",
+   "concern_view": "Principles, phase gates, compliance -&gt; §5, §8, DECISION-REGISTER.md",
+   "concern_view_note": "[N] new framing in ARCHITECTURE-VISION.md §2, not a source-stated stakeholder_map edge",
+   "edge_status": "AUTHORED 2026-12-22 (session 19): 1 stakeholder -[influence]-&gt; goal edge(s) added to conveyor-target.archimate.json from the concern→view framing (ARCHITECTURE-VISION.md §2) and the goal definitions; no source-stated pair existed before",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+   "pairs": [
+    [
+     "sh-03",
+     "go-01"
+    ]
+   ],
+   "pair_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+   "edge_kind": "influence"
+  },
+  "position": 2
+ },
+ {
+  "axis_a": "SH-04",
+  "axis_b": "GO-09, GO-12",
+  "value": {
+   "name": "Programme governance seats",
+   "definition": "Programme board, PMO lead, programme manager/architect, quality manager.",
+   "evidence": "§0.1 L58–59; §8.3; docs/plans/P0-programme-definition.md §3.8",
+   "status": "BUILT (seed/job catalogue)",
+   "concern_view": "Planning/reporting unit and traceability -&gt; §6, TRACEABILITY.md",
+   "concern_view_note": "[N] new framing in ARCHITECTURE-VISION.md §2, not a source-stated stakeholder_map edge",
+   "edge_status": "AUTHORED 2026-12-22 (session 19): 2 stakeholder -[influence]-&gt; goal edge(s) added to conveyor-target.archimate.json from the concern→view framing (ARCHITECTURE-VISION.md §2) and the goal definitions; no source-stated pair existed before",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+   "pairs": [
+    [
+     "sh-04",
+     "go-09"
+    ],
+    [
+     "sh-04",
+     "go-12"
+    ]
+   ],
+   "pair_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+   "edge_kind": "influence"
+  },
+  "position": 3
+ },
+ {
+  "axis_a": "SH-05",
+  "axis_b": "GO-03, GO-05",
+  "value": {
+   "name": "Delivery teams and agent sessions",
+   "definition": "Implementers bound via job_binding; claim units as issues/lanes.",
+   "evidence": "§2 L236–238; D33 L2408; docs/plans/merqi/M0/stakeholders.md",
+   "status": "BUILT (job catalogue, job_binding)",
+   "concern_view": "Target graph and unit waves -&gt; §4, §9, UNITS.md",
+   "concern_view_note": "[N] new framing in ARCHITECTURE-VISION.md §2, not a source-stated stakeholder_map edge",
+   "edge_status": "AUTHORED 2026-12-22 (session 19): 2 stakeholder -[influence]-&gt; goal edge(s) added to conveyor-target.archimate.json from the concern→view framing (ARCHITECTURE-VISION.md §2) and the goal definitions; no source-stated pair existed before",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+   "pairs": [
+    [
+     "sh-05",
+     "go-03"
+    ],
+    [
+     "sh-05",
+     "go-05"
+    ]
+   ],
+   "pair_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+   "edge_kind": "influence"
+  },
+  "position": 4
+ },
+ {
+  "axis_a": "SH-06",
+  "axis_b": "GO-11",
+  "value": {
+   "name": "Tenant operators and client tenants",
+   "definition": "Tenants nonagentic, AHTAPol (health-technology-assessment), w2v (media); app_user seats.",
+   "evidence": "§4.6 L411–415; D60 L2435; seed/organisation.json (3 industries)",
+   "status": "BUILT (seed industries; tenant rows runtime)",
+   "concern_view": "Tenant-scoped defaults and catalogue rows -&gt; §6, §7",
+   "concern_view_note": "[N] new framing in ARCHITECTURE-VISION.md §2, not a source-stated stakeholder_map edge",
+   "edge_status": "AUTHORED 2026-12-22 (session 19): 1 stakeholder -[influence]-&gt; goal edge(s) added to conveyor-target.archimate.json from the concern→view framing (ARCHITECTURE-VISION.md §2) and the goal definitions; no source-stated pair existed before",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+   "pairs": [
+    [
+     "sh-06",
+     "go-11"
+    ]
+   ],
+   "pair_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+   "edge_kind": "influence"
+  },
+  "position": 5
+ },
+ {
+  "axis_a": "SH-07",
+  "axis_b": "GO-05",
+  "value": {
+   "name": "Operations / on-call",
+   "definition": "Incident, runbook, postmortem, andon; release gate.",
+   "evidence": "§9.2 L1554; seed T7 closed",
+   "status": "BUILT (T7 closed)",
+   "concern_view": "C-09 Software delivery -&gt; §6",
+   "concern_view_note": "[N] new framing in ARCHITECTURE-VISION.md §2, not a source-stated stakeholder_map edge",
+   "edge_status": "AUTHORED 2026-12-22 (session 19): 1 stakeholder -[influence]-&gt; goal edge(s) added to conveyor-target.archimate.json from the concern→view framing (ARCHITECTURE-VISION.md §2) and the goal definitions; no source-stated pair existed before",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+   "pairs": [
+    [
+     "sh-07",
+     "go-05"
+    ]
+   ],
+   "pair_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+   "edge_kind": "influence"
+  },
+  "position": 6
+ },
+ {
+  "axis_a": "SH-08",
+  "axis_b": "GO-08",
+  "value": {
+   "name": "Marketing/sales staff and product-application audiences",
+   "definition": "Operating staff and target audiences of merqi.nl, raisemytickets.com, w2v.",
+   "evidence": "merqi/M0/stakeholders.md; §0.4 L93–103; D82 L2459",
+   "status": "CLAIMED (plan profiles only)",
+   "concern_view": "VS-03 and C-10…C-15 -&gt; §6",
+   "concern_view_note": "[N] new framing in ARCHITECTURE-VISION.md §2, not a source-stated stakeholder_map edge",
+   "edge_status": "AUTHORED 2026-12-22 (session 19): 1 stakeholder -[influence]-&gt; goal edge(s) added to conveyor-target.archimate.json from the concern→view framing (ARCHITECTURE-VISION.md §2) and the goal definitions; no source-stated pair existed before",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+   "pairs": [
+    [
+     "sh-08",
+     "go-08"
+    ]
+   ],
+   "pair_source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
+   "edge_kind": "influence"
+  },
+  "position": 7
+ }
+]
+</code></pre>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-PRELIM — Preliminary foundations, governance &amp; harness · conveyor output · published 2026-12-26T08:06:21.627925+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

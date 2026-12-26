@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Conveyor — Implementation and Migration Plan (Phase F, HLD) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="unrecorded" data-provenance-version="1" data-provenance-hash="5f01e86eed78a1dd772210fc04e87f63f73b2e640c2ce1a64146814d0e22a66f" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2b15f-5f80-790e-b4ff-a103cf8e52b4" data-provenance-commit="9657884d89bd6a1acd5ec9a572afd4d056f942e8"><div><dt>Kind</dt><dd>unrecorded</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>5f01e86eed78a1dd772210fc04e87f63f73b2e640c2ce1a64146814d0e22a66f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2b15f-5f80-790e-b4ff-a103cf8e52b4</dd></div><div><dt>Rendered from</dt><dd>9657884d89bd6a1acd5ec9a572afd4d056f942e8</dd></div></dl><h1>Conveyor — Implementation and Migration Plan (Phase F, HLD)</h1>
+<h2>Purpose</h2>
+<p>The Phase F implementation and migration plan for conveyor's own architecture practice: the as-is to to-be evolution phases 0–4 and the 14 canonical delivery units in waves 1–4, the measured migration files that realise them, and the programme, tranche and project plateau roadmap.</p>
+<h2>Scope</h2>
+<p>Phase F (Migration Planning), plateau HLD; the conveyor repository and package as at 2026-12-22; prepared package content, not a live architecture_artifact; every unsourced cell is GAP</p>
+<h2>Stakeholders</h2>
+<p>Architecture Board, Programme governance seats, Delivery teams and agent sessions</p>
+<h2>Entries</h2>
+<pre><code class="language-json">[
+ {
+  "axis_a": "IMP-00",
+  "axis_b": "",
+  "value": {
+   "category": "evolution_phase",
+   "name": "Phase 0 — Authority and reconciliation",
+   "units": "P-U1; C-U0; DU5; owner decisions",
+   "schema_change": "none",
+   "content_change": "PF-1 v5 artefact + snapshot + receipt (live); capability-model projection data",
+   "doc_spec_change": "SPEC §3 projection; §8.2/D79 one definition two usages; programme-architecture.md §2/§4; capability-model.md projection; evidence-path re-point (retired build-programme-seed.py)",
+   "acceptance_check": "check-principles.py; receipt test; check-p0-notation.py; build-coverage.py --check; owner decision row",
+   "status": "sequenced in 03 §6 phase 0; no delivery status invented",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §6",
+   "description": "none; PF-1 v5 artefact + snapshot + receipt (live); capability-model projection data"
+  },
+  "position": 0
+ },
+ {
+  "axis_a": "IMP-01",
+  "axis_b": "",
+  "value": {
+   "category": "evolution_phase",
+   "name": "Phase 1 — Graph bridge and join schema",
+   "units": "C-U2; C-U1 (DU1, DU2); C-U3",
+   "schema_change": "0226 composite tenant anchors; 0227 seven default domains and remap; code-only END_TYPES 18; board model",
+   "content_change": "seven default domains per tenant; legacy nine deleted when unreferenced; principles_catalog v5 keys",
+   "doc_spec_change": "data-architecture.md §10 and ERD; capability-model.md domain table",
+   "acceptance_check": "check-migration-ledger.py --check; preflight; trace_link end tests; capabilities tests; check-data-architecture.py --check; composite-FK foreign-tenant tests",
+   "status": "sequenced in 03 §6 phase 1; landing ids renumbered at pickup (see MIG-01 to MIG-08)",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §6",
+   "description": "0226 composite tenant anchors; 0227 seven default domains and remap; code-only END_TYPES 18; board model; seven default domains per tenant; legacy nine deleted when unreferenced; principles_catalog v5 keys"
+  },
+  "position": 1
+ },
+ {
+  "axis_a": "IMP-02",
+  "axis_b": "",
+  "value": {
+   "category": "evolution_phase",
+   "name": "Phase 2 — Catalogue, model core, strategy join",
+   "units": "C-U1; DU3; C-U9; C-U4; C-U5; CU8; C-U7; C-U6",
+   "schema_change": "none new",
+   "content_change": "21 active C rows (22 defined); published model core (COA/VS/ST/21 C/Motivation/AP) before strict campaign; anchors set on strategy sets/campaigns; trace links; benefits.trace reads resolved or unlinked",
+   "doc_spec_change": "capability-model.md C-01…C-22 (21 active); skill allowlist",
+   "acceptance_check": "capabilities.list|get 21 active rows + 7 default domains; campaign/benefit-trace tests (incl. campaign_lead.rs fixtures); skill allowlist test",
+   "status": "sequenced in 03 §6 phase 2; no delivery status invented",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §6",
+   "description": "none new; 21 active C rows (22 defined); published model core (COA/VS/ST/21 C/Motivation/AP) before strict campaign; anchors set on strategy sets/campaigns; trace links; benefits.trace reads resolved or unlinked"
+  },
+  "position": 2
+ },
+ {
+  "axis_a": "IMP-03",
+  "axis_b": "",
+  "value": {
+   "category": "evolution_phase",
+   "name": "Phase 3 — Conveyor's own model bindings and mirror",
+   "units": "C-U6; C-U7; DU6; C-U5",
+   "schema_change": "none",
+   "content_change": "bindings of the published model to campaigns/benefits/strategy sets; 21+3+14+7+20 elements; model-backed Phase A/B artefacts; committed snapshot",
+   "doc_spec_change": "architecture page; data-architecture-review.md and data-maturity-roadmap.md counts (296 tables)",
+   "acceptance_check": "models.validate 0 errors; models.traceability all 21 active bound; one active traces per row and element; unique meta.key per model; phases_advance(a,b); snapshot hash equals revision; Playwright spec",
+   "status": "sequenced in 03 §6 phase 3; no delivery status invented",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §6",
+   "description": "none; bindings of the published model to campaigns/benefits/strategy sets; 21+3+14+7+20 elements; model-backed Phase A/B artefacts; committed snapshot"
+  },
+  "position": 3
+ },
+ {
+  "axis_a": "IMP-04",
+  "axis_b": "",
+  "value": {
+   "category": "evolution_phase",
+   "name": "Phase 4 — Contract",
+   "units": "DU4",
+   "schema_change": "0228 DROP business_capability",
+   "content_change": "catalogue entry removed (295 tables)",
+   "doc_spec_change": "SPEC §8.2/D79 already amended; framework_targets.rs, seed/output-standard.json concept business_capability, safe_work_items.rs and check-data-architecture.py re-pointed",
+   "acceptance_check": "migration apply; check-data-architecture --check; framework_targets test + output-standard concept check; rollback plan backward_compatible=false",
+   "status": "sequenced in 03 §6 phase 4; landing id 0282 (see MIG-07); rollback plan docs/evidence/architecture-buildout/du4-drop-business-capability/rollback-plan.json",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §6; migrations/0282_drop_business_capability.sql",
+   "description": "0228 DROP business_capability; catalogue entry removed (295 tables)"
+  },
+  "position": 4
+ },
+ {
+  "axis_a": "WAVE-1",
+  "axis_b": "",
+  "value": {
+   "category": "wave",
+   "name": "Wave 1 — P-U1, C-U1, C-U2, C-U3",
+   "units": [
+    "P-U1",
+    "C-U1",
+    "C-U2",
+    "C-U3"
+   ],
+   "parallel": "P-U1 · C-U1 · C-U2 · C-U3",
+   "precondition": "none (owner sign-off signed 2026-12-19 in DECISION-REGISTER.md)",
+   "status": "sequenced in UNITS.md §3; no delivery status invented",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §3; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/06-final-review-readiness.md §1",
+   "description": "P-U1 · C-U1 · C-U2 · C-U3; none (owner sign-off signed 2026-12-19 in DECISION-REGISTER.md)"
+  },
+  "position": 5
+ },
+ {
+  "axis_a": "WAVE-2",
+  "axis_b": "",
+  "value": {
+   "category": "wave",
+   "name": "Wave 2 — C-U0, P-U2, C-U9, C-U4",
+   "units": [
+    "C-U0",
+    "P-U2",
+    "C-U9",
+    "C-U4"
+   ],
+   "parallel": "C-U0 after P-U1; P-U2 after C-U0; C-U9 after C-U1, C-U2, C-U3, P-U1; C-U4 after C-U2, C-U1, C-U9",
+   "precondition": "C-U1 and C-U4 share crates/store/src/migrate.rs, data-entities.json and data-architecture.md so they cannot be parallel PRs; C-U9 is the precondition for C-U4 strict campaign.create",
+   "status": "sequenced in UNITS.md §3; no delivery status invented",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §3; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/06-final-review-readiness.md §1",
+   "description": "C-U0 after P-U1; P-U2 after C-U0; C-U9 after C-U1, C-U2, C-U3, P-U1; C-U4 after C-U2, C-U1, C-U9; C-U1 and C-U4 share crates/store/src/migrate.rs, data-entities.json and data-architecture.md so they cannot be parallel PRs; C-U9 is the precondition for C-U4 strict campaign.create"
+  },
+  "position": 6
+ },
+ {
+  "axis_a": "WAVE-3",
+  "axis_b": "",
+  "value": {
+   "category": "wave",
+   "name": "Wave 3 — C-U5, C-U7, C-U8, P-U3",
+   "units": [
+    "C-U5",
+    "C-U7",
+    "C-U8",
+    "P-U3"
+   ],
+   "parallel": "C-U5 after C-U4; C-U7 after C-U5; C-U8 after C-U3, C-U4, C-U5; P-U3 after P-U2",
+   "precondition": "C-U5 follows C-U4; P-U2 follows C-U0",
+   "status": "sequenced in UNITS.md §3; no delivery status invented",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §3; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/06-final-review-readiness.md §1",
+   "description": "C-U5 after C-U4; C-U7 after C-U5; C-U8 after C-U3, C-U4, C-U5; P-U3 after P-U2; C-U5 follows C-U4; P-U2 follows C-U0"
+  },
+  "position": 7
+ },
+ {
+  "axis_a": "WAVE-4",
+  "axis_b": "",
+  "value": {
+   "category": "wave",
+   "name": "Wave 4 — C-U6, DU4",
+   "units": [
+    "C-U6",
+    "DU4"
+   ],
+   "parallel": "C-U6 after C-U7; DU4 later release",
+   "precondition": "C-U6 is last of the code chain; DU4 after C-U1/C-U4 shipped and one release",
+   "status": "sequenced in UNITS.md §3; no delivery status invented",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §3; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/06-final-review-readiness.md §1",
+   "description": "C-U6 after C-U7; DU4 later release; C-U6 is last of the code chain; DU4 after C-U1/C-U4 shipped and one release"
+  },
+  "position": 8
+ },
+ {
+  "axis_a": "MIG-01",
+  "axis_b": "",
+  "value": {
+   "category": "migration",
+   "migration_id": "0233",
+   "file": "migrations/0233_trace_link_meta.sql",
+   "unit": "C-U2",
+   "name": "trace link meta",
+   "description": "Migration migrations/0233_trace_link_meta.sql (C-U2): present in migrations/ and pinned in the migrate.rs vector as (233, trace link meta); expand-only",
+   "state": "present in migrations/ and pinned in the migrate.rs vector as (233, trace link meta); expand-only",
+   "source": "migrations/0233_trace_link_meta.sql; crates/store/src/migrate.rs",
+   "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
+  },
+  "position": 9
+ },
+ {
+  "axis_a": "MIG-02",
+  "axis_b": "",
+  "value": {
+   "category": "migration",
+   "migration_id": "0286",
+   "file": "migrations/0286_capability_domain_vocabulary.sql",
+   "unit": "C-U1 (absorbs DU2)",
+   "name": "capability domain vocabulary",
+   "description": "Migration migrations/0286_capability_domain_vocabulary.sql (C-U1 (absorbs DU2)): present in migrations/ and pinned in the migrate.rs vector as (286, capability domain vocabulary); renumbered from 0232 then 0240 to 0268, then to 0282, and to 0283 at the 2026-12-23 merge over main's 0269_tool_timeout_bound_1500.sql, to 0285 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0286 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql",
+   "state": "present in migrations/ and pinned in the migrate.rs vector as (286, capability domain vocabulary); renumbered from 0232 then 0240 to 0268, then to 0282, and to 0283 at the 2026-12-23 merge over main's 0269_tool_timeout_bound_1500.sql, to 0285 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0286 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql",
+   "source": "migrations/0286_capability_domain_vocabulary.sql; crates/store/src/migrate.rs",
+   "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
+  },
+  "position": 10
+ },
+ {
+  "axis_a": "MIG-03",
+  "axis_b": "",
+  "value": {
+   "category": "migration",
+   "migration_id": "0278",
+   "file": "migrations/0278_waiver_review_calendar.sql",
+   "unit": "conveyor#3153",
+   "name": "waiver review calendar",
+   "description": "Migration migrations/0278_waiver_review_calendar.sql (conveyor#3153): present in migrations/ and pinned in the migrate.rs vector as (278, waiver review calendar); renumbered from 0235 then 0241 to 0269 and to 0270 at the 2026-12-23 merge, to 0272 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0278 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql",
+   "state": "present in migrations/ and pinned in the migrate.rs vector as (278, waiver review calendar); renumbered from 0235 then 0241 to 0269 and to 0270 at the 2026-12-23 merge, to 0272 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0278 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql",
+   "source": "migrations/0278_waiver_review_calendar.sql; crates/store/src/migrate.rs",
+   "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
+  },
+  "position": 11
+ },
+ {
+  "axis_a": "MIG-04",
+  "axis_b": "",
+  "value": {
+   "category": "migration",
+   "migration_id": "0279",
+   "file": "migrations/0279_strategy_architecture_join.sql",
+   "unit": "C-U4 (absorbs DU1)",
+   "name": "strategy architecture join",
+   "description": "Migration migrations/0279_strategy_architecture_join.sql (C-U4 (absorbs DU1)): present in migrations/ and pinned in the migrate.rs vector as (279, strategy architecture join); renumbered from planned 0226 then 0239 to 0242, to 0270 and to 0271 at the 2026-12-23 merge, to 0278 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0279 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql",
+   "state": "present in migrations/ and pinned in the migrate.rs vector as (279, strategy architecture join); renumbered from planned 0226 then 0239 to 0242, to 0270 and to 0271 at the 2026-12-23 merge, to 0278 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0279 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql",
+   "source": "migrations/0279_strategy_architecture_join.sql; crates/store/src/migrate.rs",
+   "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
+  },
+  "position": 12
+ },
+ {
+  "axis_a": "MIG-05",
+  "axis_b": "",
+  "value": {
+   "category": "migration",
+   "migration_id": "0280",
+   "file": "migrations/0280_phase_b_business_artifact_types.sql",
+   "unit": "#3111 WP-14 BA1.3",
+   "name": "phase b business artifact types",
+   "description": "Migration migrations/0280_phase_b_business_artifact_types.sql (#3111 WP-14 BA1.3): present in migrations/ and pinned in the migrate.rs vector as (280, phase b business artifact types)",
+   "state": "present in migrations/ and pinned in the migrate.rs vector as (280, phase b business artifact types)",
+   "source": "migrations/0280_phase_b_business_artifact_types.sql; crates/store/src/migrate.rs",
+   "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
+  },
+  "position": 13
+ },
+ {
+  "axis_a": "MIG-06",
+  "axis_b": "",
+  "value": {
+   "category": "migration",
+   "migration_id": "0281",
+   "file": "migrations/0281_waiver_review_calendar_tenant_fk.sql",
+   "unit": "#3339 WFK.1–WFK.2",
+   "name": "waiver review calendar tenant fk",
+   "description": "Migration migrations/0281_waiver_review_calendar_tenant_fk.sql (#3339 WFK.1–WFK.2): present in migrations/ and pinned in the migrate.rs vector as (281, waiver review calendar tenant fk); renumbered from planned 0240 then 0244, to 0272 and to 0278 at the 2026-12-23 merge, to 0280 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0281 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql",
+   "state": "present in migrations/ and pinned in the migrate.rs vector as (281, waiver review calendar tenant fk); renumbered from planned 0240 then 0244, to 0272 and to 0278 at the 2026-12-23 merge, to 0280 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0281 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql",
+   "source": "migrations/0281_waiver_review_calendar_tenant_fk.sql; crates/store/src/migrate.rs",
+   "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
+  },
+  "position": 14
+ },
+ {
+  "axis_a": "MIG-07",
+  "axis_b": "",
+  "value": {
+   "category": "migration",
+   "migration_id": "0282",
+   "file": "migrations/0282_drop_business_capability.sql",
+   "unit": "DU4 / R-15",
+   "name": "drop business capability",
+   "description": "Migration migrations/0282_drop_business_capability.sql (DU4 / R-15): present in migrations/ and pinned in the migrate.rs vector as (282, drop business capability); renumbered at pickup from planned 0228 then 0245, to 0278 and to 0279 at the 2026-12-23 merge, to 0281 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0282 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; not executed",
+   "state": "present in migrations/ and pinned in the migrate.rs vector as (282, drop business capability); renumbered at pickup from planned 0228 then 0245, to 0278 and to 0279 at the 2026-12-23 merge, to 0281 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0282 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; not executed",
+   "source": "migrations/0282_drop_business_capability.sql; crates/store/src/migrate.rs; migrations/README.md",
+   "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
+  },
+  "position": 15
+ },
+ {
+  "axis_a": "MIG-08",
+  "axis_b": "",
+  "value": {
+   "category": "migration",
+   "migration_id": "0283",
+   "file": "migrations/0283_phase_d_technology_artifact_types.sql",
+   "unit": "#3157 follow-up (session 18)",
+   "name": "phase d technology artifact types",
+   "description": "Migration migrations/0283_phase_d_technology_artifact_types.sql (#3157 follow-up (session 18)): present in migrations/ and pinned in the migrate.rs vector as (283, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0279 and to 0280 at the 2026-12-23 merge, to 0282 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0283 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; at HEAD 3ac1bab42d the highest committed migration is migrations/0287_produce_qc_result.sql (282 committed migration files, vector ends 283; next free 0288)",
+   "state": "present in migrations/ and pinned in the migrate.rs vector as (283, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0279 and to 0280 at the 2026-12-23 merge, to 0282 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0283 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; at HEAD 3ac1bab42d the highest committed migration is migrations/0287_produce_qc_result.sql (282 committed migration files, vector ends 283; next free 0288)",
+   "source": "migrations/0283_phase_d_technology_artifact_types.sql; crates/store/src/migrate.rs; migrations/README.md",
+   "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
+  },
+  "position": 16
+ },
+ {
+  "axis_a": "PL-01",
+  "axis_b": "",
+  "value": {
+   "category": "plateau",
+   "key": "P-programme-2026",
+   "name": "P-programme-2026 — as-is baseline",
+   "tranches": "none (as-is)",
+   "projects": "none — the baseline reads every seed row",
+   "views_fixed": "business, application, data, technology as measured",
+   "exit_evidence": "the as-is description resolves and the coverage record is committed (81 rows)",
+   "status": "document only; no typed architecture_artifact row",
+   "source": "docs/plans/architecture/plateau-plan.md §2, §5.2",
+   "description": "Tranches none (as-is); projects none — the baseline reads every seed row; business, application, data, technology as measured"
+  },
+  "position": 17
+ },
+ {
+  "axis_a": "PL-02",
+  "axis_b": "",
+  "value": {
+   "category": "plateau",
+   "key": "P-programme-D1-spine",
+   "name": "P-programme-D1-spine — after tranches 0–3",
+   "tranches": "0–3",
+   "projects": "16",
+   "views_fixed": "organisation spine, plan spine, decision ledger, action registry, tool platform, PM job",
+   "exit_evidence": "seed exits T0–T3; coverage regenerated (G-04)",
+   "status": "document only; no typed architecture_artifact row",
+   "source": "docs/plans/architecture/plateau-plan.md §2, §5.2",
+   "description": "Tranches 0–3; projects 16; organisation spine, plan spine, decision ledger, action registry, tool platform, PM job"
+  },
+  "position": 18
+ },
+ {
+  "axis_a": "PL-03",
+  "axis_b": "",
+  "value": {
+   "category": "plateau",
+   "key": "P-programme-D2-governance",
+   "name": "P-programme-D2-governance — after tranches 4–6",
+   "tranches": "4–6",
+   "projects": "20",
+   "views_fixed": "ADM/artefacts, forums, cadence, board/card, requirements, documents, operations incl. ops.host_*, agent direct interface, procedures",
+   "exit_evidence": "seed exits T4–T6; coverage regenerated",
+   "status": "document only; no typed architecture_artifact row",
+   "source": "docs/plans/architecture/plateau-plan.md §2, §5.2",
+   "description": "Tranches 4–6; projects 20; ADM/artefacts, forums, cadence, board/card, requirements, documents, operations incl. ops.host_*, agent direct interface, procedures"
+  },
+  "position": 19
+ },
+ {
+  "axis_a": "PL-04",
+  "axis_b": "",
+  "value": {
+   "category": "plateau",
+   "key": "P-programme-D3-knowledge",
+   "name": "P-programme-D3-knowledge — after tranches 7–9",
+   "tranches": "7–9",
+   "projects": "9",
+   "views_fixed": "knowledge and memory, MCP tasks, connectors, one procedure engine, eval/benchmark/hillclimb, compiled prompt",
+   "exit_evidence": "seed exits T7–T9; coverage regenerated; G-05 one-run-path evidence (T0 gate)",
+   "status": "document only; no typed architecture_artifact row",
+   "source": "docs/plans/architecture/plateau-plan.md §2, §5.2",
+   "description": "Tranches 7–9; projects 9; knowledge and memory, MCP tasks, connectors, one procedure engine, eval/benchmark/hillclimb, compiled prompt"
+  },
+  "position": 20
+ },
+ {
+  "axis_a": "PL-05",
+  "axis_b": "",
+  "value": {
+   "category": "plateau",
+   "key": "P-programme-D4-loop",
+   "name": "P-programme-D4-loop — after tranches 10–13",
+   "tranches": "10–13",
+   "projects": "9",
+   "views_fixed": "accountability/RACI, kata, development project, organisational memory, tool authoring/BYO, one-organisation loop, agent layer record",
+   "exit_evidence": "seed exits T10–T13; T12 acceptance (G-03) with one baselined and measured benefit; coverage regenerated",
+   "status": "document only; no typed architecture_artifact row",
+   "source": "docs/plans/architecture/plateau-plan.md §2, §5.2",
+   "description": "Tranches 10–13; projects 9; accountability/RACI, kata, development project, organisational memory, tool authoring/BYO, one-organisation loop, agent layer record"
+  },
+  "position": 21
+ },
+ {
+  "axis_a": "PL-06",
+  "axis_b": "",
+  "value": {
+   "category": "plateau",
+   "key": "P-programme-D5-product",
+   "name": "P-programme-D5-product — after tranches 14–15",
+   "tranches": "14–15",
+   "projects": "20",
+   "views_fixed": "merqi definition/audit/design, web presence, sales/marketing services, content production/analysis/redesign, content tool estate and video, CMMI-5 loop, blog and asset registers",
+   "exit_evidence": "seed exits T14–T15; coverage regenerated; licences/metering (TS-09) gate paid calls",
+   "status": "document only; no typed architecture_artifact row",
+   "source": "docs/plans/architecture/plateau-plan.md §2, §5.2",
+   "description": "Tranches 14–15; projects 20; merqi definition/audit/design, web presence, sales/marketing services, content production/analysis/redesign, content tool estate and video, CMMI-5 loop, blog and asset registers"
+  },
+  "position": 22
+ },
+ {
+  "axis_a": "PL-07",
+  "axis_b": "",
+  "value": {
+   "category": "plateau",
+   "key": "P-programme-TARGET",
+   "name": "P-programme-TARGET — after tranche 16",
+   "tranches": "16",
+   "projects": "1",
+   "views_fixed": "retirement with parity evidence; the four product applications untouched (D4)",
+   "exit_evidence": "seed exit T16: parity per service, signed drop register, live probes pass",
+   "status": "document only; no typed architecture_artifact row",
+   "source": "docs/plans/architecture/plateau-plan.md §2, §5.2",
+   "description": "Tranches 16; projects 1; retirement with parity evidence; the four product applications untouched (D4)"
+  },
+  "position": 23
+ },
+ {
+  "axis_a": "PL-08",
+  "axis_b": "",
+  "value": {
+   "category": "plateau",
+   "key": "P-tranche-00 … P-tranche-16",
+   "name": "Tranche plateaus P-tranche-00 to P-tranche-16",
+   "tranches": "0–16",
+   "projects": "seed meta.tranche membership",
+   "views_fixed": "architecture at exit from state-by-tranche.md §2–§3; declared artefact set per plateau-plan §1.4",
+   "exit_evidence": "seed tranche exit plus declared artefact set; no typed artefact row (plateau-plan §5.2 item 3)",
+   "status": "document only; four seed exit/project-set disagreements reported not resolved",
+   "source": "docs/plans/architecture/plateau-plan.md §3, §5.2",
+   "description": "Tranches 0–16; projects seed meta.tranche membership; architecture at exit from state-by-tranche.md §2–§3; declared artefact set per plateau-plan §1.4"
+  },
+  "position": 24
+ },
+ {
+  "axis_a": "PL-09",
+  "axis_b": "",
+  "value": {
+   "category": "plateau",
+   "key": "6 declared project plateaus; 69 of 75 projects declare none",
+   "name": "Declared project plateaus",
+   "tranches": "GEMBA-WALK, T19, T19F, T20, M5T (PSA + HLD); W1 (HLD proposed)",
+   "projects": "6 of 75 seed projects declare a plateau; 69 declare none",
+   "views_fixed": "PSA-set + HLD-set per plateau-plan §1.4; no project declares SD",
+   "exit_evidence": "project acceptance from the cited plan; no typed artefact row",
+   "status": "document only; no project declared SD",
+   "source": "docs/plans/architecture/plateau-plan.md §1.5, §4, §5.2",
+   "description": "Tranches GEMBA-WALK, T19, T19F, T20, M5T (PSA + HLD); W1 (HLD proposed); projects 6 of 75 seed projects declare a plateau; 69 declare none; PSA-set + HLD-set per plateau-plan §1.4; no project declares SD"
+  },
+  "position": 25
+ }
+]
+</code></pre>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-BIZ — Phase B business layer, strategy artefacts &amp; live ADM gate · conveyor output · published 2026-12-26T08:06:21.627925+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Conveyor — Solution Concept Diagram (Phase A, PSA) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="unrecorded" data-provenance-version="1" data-provenance-hash="500b020908103674d330e0271533346e4215bfbcc8921ed0d6d1b1d09921131b" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2b15d-8769-70a9-b2b5-a9ce7bac5bce" data-provenance-commit="9657884d89bd6a1acd5ec9a572afd4d056f942e8"><div><dt>Kind</dt><dd>unrecorded</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>500b020908103674d330e0271533346e4215bfbcc8921ed0d6d1b1d09921131b</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2b15d-8769-70a9-b2b5-a9ce7bac5bce</dd></div><div><dt>Rendered from</dt><dd>9657884d89bd6a1acd5ec9a572afd4d056f942e8</dd></div></dl><h1>Conveyor — Solution Concept Diagram (Phase A, PSA)</h1>
+<h2>Purpose</h2>
+<p>Phase A Solution Concept Diagram: the conveyor solution concept — one record, three surfaces, the Strategy-to-work-package chain, the capability catalogue, governance, benefits, the 14 delivery units and the governed tool estate — prepared package content, not a live architecture_artifact (02 §4B Phase A).</p>
+<h2>Scope</h2>
+<p>Phase A (Architecture Vision), plateau PSA; eight concept entries derived from the package; the Phase E solution_concept use is this same seeded type (00-decisions/02 §4B names solution_concept for Phases A and E)</p>
+<h2>Stakeholders</h2>
+<p>Architecture Board, Programme governance seats, Delivery teams and agent sessions</p>
+<h2>Entries</h2>
+<pre><code class="language-json">[
+ {
+  "axis_a": "SC-01",
+  "axis_b": "",
+  "value": {
+   "name": "One record: one Postgres record database, one models.* graph, one action registry",
+   "description": "The solution concept anchors on one Postgres record database (one service = one database = one database user), one models.* Motivation/Strategy graph and the architecture_artifact deliverable layer (ARCHITECTURE-VISION.md §4; ADM-PHASES.md §1.2 TECH-T-01/TECH-T-02).",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §4; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.2"
+  },
+  "position": 0
+ },
+ {
+  "axis_a": "SC-02",
+  "axis_b": "",
+  "value": {
+   "name": "Three interaction surfaces: apps/web, apps/walk, /mcp",
+   "description": "The other systems touch conveyor only through the Leptos web UI (apps/web), the Bevy Gemba Walk (apps/walk) and MCP (/mcp); the agent platform is an MCP client, not a fourth surface (ARCHITECTURE-VISION.md §4; GO-11; RQ-11).",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §4; docs/SPEC_V2.md §8.1"
+  },
+  "position": 1
+ },
+ {
+  "axis_a": "SC-03",
+  "axis_b": "",
+  "value": {
+   "name": "The chain: Strategy -&gt; Tactical -&gt; Project -&gt; Work package",
+   "description": "One record and one gate set carry Strategy -&gt; Tactical architecture -&gt; Project execution -&gt; Work-package completion (GO-09; VS-01 VS-02 VS-03 with stages ST-01…ST-14 in the DRAFT model).",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §4"
+  },
+  "position": 2
+ },
+ {
+  "axis_a": "SC-04",
+  "axis_b": "",
+  "value": {
+   "name": "The capability catalogue: 21 active capabilities, 3 value streams, 7 courses of action",
+   "description": "The planning unit is the capability catalogue C-01…C-22 (21 active; C-11 DEFERRED), VS-01…VS-03 with ST-01…ST-14, and COA-01…COA-07 (00-decisions/02 §3a–§3b; BUSINESS-ARCHITECTURE.md).",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
+  },
+  "position": 3
+ },
+ {
+  "axis_a": "SC-05",
+  "axis_b": "",
+  "value": {
+   "name": "Governance: Architecture Board, contracts and phase gates",
+   "description": "Decisions are auditable (GO-01): Architecture Board, the 4 contract kinds, 6 compliance levels, waivers and the phase gate (governance-baseline.md; AP-01/AP-03/AP-17).",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §5; docs/plans/architecture/preliminary/governance-baseline.md"
+  },
+  "position": 4
+ },
+ {
+  "axis_a": "SC-06",
+  "axis_b": "",
+  "value": {
+   "name": "Benefits: benefit profiles, baselines, transitions and benefits.trace",
+   "description": "Benefit profiles with baseline, target, method and owner; benefits.trace returns the outcome-&gt;goal-&gt;driver-&gt;principle-&gt;capability-&gt;value-stream-&gt;campaign path or states unlinked (C-21; C-U5; GO-04).",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6"
+  },
+  "position": 5
+ },
+ {
+  "axis_a": "SC-07",
+  "axis_b": "",
+  "value": {
+   "name": "Delivery: 14 canonical units in four waves",
+   "description": "The buildout is the 14 canonical units P-U1, C-U0…C-U9, P-U2, P-U3, C-U6, DU4 in four waves with parallel programme tracks PT-1 and PT-2 (UNITS.md; ADM-PHASES.md §2.5).",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.5"
+  },
+  "position": 6
+ },
+ {
+  "axis_a": "SC-08",
+  "axis_b": "",
+  "value": {
+   "name": "Governed tool estate and one MCP boundary",
+   "description": "Every service is a versioned toolkit behind one governed tool boundary (broker and MCP); zero-call toolkits retired or justified; agent platform via /mcp only (GO-07; GO-11; COA-07).",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.1; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
+  },
+  "position": 7
+ }
+]
+</code></pre>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-PRELIM — Preliminary foundations, governance &amp; harness · conveyor output · published 2026-12-26T08:06:21.627925+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

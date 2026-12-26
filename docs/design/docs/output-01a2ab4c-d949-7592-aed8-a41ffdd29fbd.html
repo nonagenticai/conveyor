@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Conveyor — Benefits Diagram (Phase E, HLD) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="unrecorded" data-provenance-version="1" data-provenance-hash="bec190fc927dd5b7272873ad3e226cb62be4d71565b28d33fb54c952137dca2c" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2b15e-b1d3-71eb-8887-a9c83eba1655" data-provenance-commit="9657884d89bd6a1acd5ec9a572afd4d056f942e8"><div><dt>Kind</dt><dd>unrecorded</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>bec190fc927dd5b7272873ad3e226cb62be4d71565b28d33fb54c952137dca2c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2b15e-b1d3-71eb-8887-a9c83eba1655</dd></div><div><dt>Rendered from</dt><dd>9657884d89bd6a1acd5ec9a572afd4d056f942e8</dd></div></dl><h1>Conveyor — Benefits Diagram (Phase E, HLD)</h1>
+<h2>Purpose</h2>
+<p>Phase E Benefits Diagram: the four defined outcomes (OUT-04, OUT-05, OUT-07, OUT-10) realizing their goals, the benefit labels B1–B6, B8, B11 and B12 that the goal names carry, and the benefits.trace measurement path (docs/SPEC_V2.md §8.1 Phase E; ARCHITECTURE-VISION.md §10); prepared package content, not a live architecture_artifact; every unmeasured baseline stays GAP (G-06).</p>
+<h2>Scope</h2>
+<p>Phase E (Opportunities &amp; Solutions), plateau HLD; the benefit labels and outcomes the package defines; B7, B9, B10 and the benefit baselines BL-01…BL-05 stay explicit GAP; no target or measurement invented</p>
+<h2>Stakeholders</h2>
+<p>Architecture Board, Programme governance seats, Delivery teams and agent sessions</p>
+<h2>Entries</h2>
+<pre><code class="language-json">[
+ {
+  "axis_a": "OUT-04",
+  "axis_b": "",
+  "value": {
+   "kind": "outcome",
+   "name": "OUT-04 Every decision auditable (O3)",
+   "measurement": "outcome -[realization]-&gt; GO-01 in the DRAFT model",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+   "description": "OUT-04 Every decision auditable (O3) — outcome -[realization]-&gt; GO-01 in the DRAFT model"
+  },
+  "position": 0
+ },
+ {
+  "axis_a": "OUT-05",
+  "axis_b": "",
+  "value": {
+   "kind": "outcome",
+   "name": "OUT-05 Conveyor runs itself (O5)",
+   "measurement": "outcome -[realization]-&gt; GO-05 in the DRAFT model",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+   "description": "OUT-05 Conveyor runs itself (O5) — outcome -[realization]-&gt; GO-05 in the DRAFT model"
+  },
+  "position": 1
+ },
+ {
+  "axis_a": "OUT-07",
+  "axis_b": "",
+  "value": {
+   "kind": "outcome",
+   "name": "OUT-07 Marketing and sales run on governed runs (O8)",
+   "measurement": "outcome -[realization]-&gt; GO-08 in the DRAFT model",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+   "description": "OUT-07 Marketing and sales run on governed runs (O8) — outcome -[realization]-&gt; GO-08 in the DRAFT model"
+  },
+  "position": 2
+ },
+ {
+  "axis_a": "OUT-10",
+  "axis_b": "",
+  "value": {
+   "kind": "outcome",
+   "name": "OUT-10 Configuration changes measured (O11)",
+   "measurement": "outcome -[realization]-&gt; GO-06 in the DRAFT model",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+   "description": "OUT-10 Configuration changes measured (O11) — outcome -[realization]-&gt; GO-06 in the DRAFT model"
+  },
+  "position": 3
+ },
+ {
+  "axis_a": "B1",
+  "axis_b": "",
+  "value": {
+   "kind": "benefit",
+   "name": "B1 Auditable decisions (GO-01)",
+   "measurement": "GO-01 Auditable decisions; OUT-04 realizes GO-01; baseline measurement GAP (benefit baselines unmeasured, G-06)",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+   "description": "B1 Auditable decisions (GO-01) — GO-01 Auditable decisions; OUT-04 realizes GO-01; baseline measurement GAP (benefit baselines unmeasured, G-06)"
+  },
+  "position": 4
+ },
+ {
+  "axis_a": "B2",
+  "axis_b": "",
+  "value": {
+   "kind": "benefit",
+   "name": "B2 Less bespoke tooling (GO-07)",
+   "measurement": "GO-07 Tool estate governed through one broker; baseline measurement GAP (G-06)",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+   "description": "B2 Less bespoke tooling (GO-07) — GO-07 Tool estate governed through one broker; baseline measurement GAP (G-06)"
+  },
+  "position": 5
+ },
+ {
+  "axis_a": "B3",
+  "axis_b": "",
+  "value": {
+   "kind": "benefit",
+   "name": "B3 Self-development (GO-05)",
+   "measurement": "GO-05 Self-development under own gates; OUT-05 realizes GO-05; baseline measurement GAP (G-06)",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+   "description": "B3 Self-development (GO-05) — GO-05 Self-development under own gates; OUT-05 realizes GO-05; baseline measurement GAP (G-06)"
+  },
+  "position": 6
+ },
+ {
+  "axis_a": "B4",
+  "axis_b": "",
+  "value": {
+   "kind": "benefit",
+   "name": "B4 Public collaboration (GO-10)",
+   "measurement": "GO-10 Public, reviewable design record; baseline measurement GAP (G-06)",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+   "description": "B4 Public collaboration (GO-10) — GO-10 Public, reviewable design record; baseline measurement GAP (G-06)"
+  },
+  "position": 7
+ },
+ {
+  "axis_a": "B5",
+  "axis_b": "",
+  "value": {
+   "kind": "benefit",
+   "name": "B5 One model (GO-02)",
+   "measurement": "GO-02 One model, one store; jobs not code paths; baseline measurement GAP (G-06)",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+   "description": "B5 One model (GO-02) — GO-02 One model, one store; jobs not code paths; baseline measurement GAP (G-06)"
+  },
+  "position": 8
+ },
+ {
+  "axis_a": "B6",
+  "axis_b": "",
+  "value": {
+   "kind": "benefit",
+   "name": "B6 Predictable delivery (GO-12)",
+   "measurement": "GO-12 Predictable delivery; baseline measurement GAP (G-06)",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+   "description": "B6 Predictable delivery (GO-12) — GO-12 Predictable delivery; baseline measurement GAP (G-06)"
+  },
+  "position": 9
+ },
+ {
+  "axis_a": "B8",
+  "axis_b": "",
+  "value": {
+   "kind": "benefit",
+   "name": "B8 Pull-based marketing and sales on governed runs (GO-08)",
+   "measurement": "GO-08 Pull-based marketing and sales on governed runs; OUT-07 realizes GO-08; baseline measurement GAP (G-06)",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+   "gap": "B7, B9, B10 are not defined in any package source — GAP",
+   "description": "B8 Pull-based marketing and sales on governed runs (GO-08) — GO-08 Pull-based marketing and sales on governed runs; OUT-07 realizes GO-08; baseline measurement GAP (G-06)"
+  },
+  "position": 10
+ },
+ {
+  "axis_a": "B11",
+  "axis_b": "",
+  "value": {
+   "kind": "benefit",
+   "name": "B11 CMMI-5 loop standing (GO-06)",
+   "measurement": "GO-06 CMMI-5 loop standing; OUT-10 realizes GO-06; baseline measurement GAP (G-06)",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+   "description": "B11 CMMI-5 loop standing (GO-06) — GO-06 CMMI-5 loop standing; OUT-10 realizes GO-06; baseline measurement GAP (G-06)"
+  },
+  "position": 11
+ },
+ {
+  "axis_a": "B12",
+  "axis_b": "",
+  "value": {
+   "kind": "benefit",
+   "name": "B12 Tenant-owned model and three surfaces; agent platform MCP-only (GO-11)",
+   "measurement": "GO-11 Tenant-owned model and three surfaces; baseline measurement GAP (G-06)",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+   "description": "B12 Tenant-owned model and three surfaces; agent platform MCP-only (GO-11) — GO-11 Tenant-owned model and three surfaces; baseline measurement GAP (G-06)"
+  },
+  "position": 12
+ },
+ {
+  "axis_a": "MEASURE",
+  "axis_b": "",
+  "value": {
+   "kind": "measurement",
+   "name": "benefits.trace measurement path",
+   "measurement": "benefits.trace (C-U5) resolves capability_ref, strategic_objective, operational_outcome and returns unlinked[] for anything unresolved; BL-01…BL-05 benefit baselines unmeasured — linkage is not benefit realisation (ARCHITECTURE-VISION §10)",
+   "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10; docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §2.6",
+   "description": "benefits.trace measurement path — benefits.trace (C-U5) resolves capability_ref, strategic_objective, operational_outcome and returns unlinked[] for anything unresolved; BL-01…BL-05 benefit baselines unmeasured — linkage is not benefit realisation (ARCHITECTURE-VISION §10)"
+  },
+  "position": 13
+ }
+]
+</code></pre>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-PRELIM — Preliminary foundations, governance &amp; harness · conveyor output · published 2026-12-26T08:06:21.627925+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

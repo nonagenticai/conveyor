@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Conveyor — Phase-G Compliance Review (Phase G, HLD) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="unrecorded" data-provenance-version="1" data-provenance-hash="0fa7af87dbbfabe7b2945769a153c23151144103e8eed2d6ae6827b260995680" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a2b15f-895b-7b4e-ad00-d21fa1515621" data-provenance-commit="9657884d89bd6a1acd5ec9a572afd4d056f942e8"><div><dt>Kind</dt><dd>unrecorded</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>0fa7af87dbbfabe7b2945769a153c23151144103e8eed2d6ae6827b260995680</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a2b15f-895b-7b4e-ad00-d21fa1515621</dd></div><div><dt>Rendered from</dt><dd>9657884d89bd6a1acd5ec9a572afd4d056f942e8</dd></div></dl><h1>Conveyor — Phase-G Compliance Review (Phase G, HLD)</h1>
+<h2>Purpose</h2>
+<p>The Phase-G implementation governance content for conveyor's own architecture practice: the six compliance levels, the compliance review and waiver records, the PDCA review calendar, the Phase-G design gate refusals, the adopted governance baseline, the prepared PT-2 coverage acts and the contract chain.</p>
+<h2>Scope</h2>
+<p>Phase G (Implementation Governance), plateau HLD; the repository code, schema and adopted governance baseline as at 2026-12-22; prepared package content, not a live architecture_artifact; no live review, waiver, approval or modification is claimed</p>
+<h2>Stakeholders</h2>
+<p>Architecture Board, Programme governance seats, Delivery teams and agent sessions</p>
+<h2>Entries</h2>
+<pre><code class="language-json">[
+ {
+  "axis_a": "CR-01",
+  "axis_b": "",
+  "value": {
+   "category": "compliance_level",
+   "name": "Irrelevant",
+   "level": "irrelevant",
+   "definition": "No features in common; the question of conformance does not arise.",
+   "source": "docs/plans/architecture/preliminary/governance-baseline.md §3; crates/domain/src/architecture.rs; migrations/0054_architecture.sql",
+   "description": "TOGAF compliance relationship level recorded on one architecture_compliance_review row; no features in common, conformance question does not arise."
+  },
+  "position": 0
+ },
+ {
+  "axis_a": "CR-02",
+  "axis_b": "",
+  "value": {
+   "category": "compliance_level",
+   "name": "Consistent",
+   "level": "consistent",
+   "definition": "Common features follow the specification; some specified features missing, extra features exist.",
+   "source": "docs/plans/architecture/preliminary/governance-baseline.md §3; crates/domain/src/architecture.rs; migrations/0054_architecture.sql",
+   "description": "TOGAF compliance relationship level recorded on one architecture_compliance_review row; common features follow the specification with some missing and extra features."
+  },
+  "position": 1
+ },
+ {
+  "axis_a": "CR-03",
+  "axis_b": "",
+  "value": {
+   "category": "compliance_level",
+   "name": "Compliant",
+   "level": "compliant",
+   "definition": "Some specified features missing, but all implemented features are covered by and in accordance with the specification.",
+   "source": "docs/plans/architecture/preliminary/governance-baseline.md §3; crates/domain/src/architecture.rs; migrations/0054_architecture.sql",
+   "description": "TOGAF compliance relationship level recorded on one architecture_compliance_review row; some specified features missing, implemented features covered and in accordance."
+  },
+  "position": 2
+ },
+ {
+  "axis_a": "CR-04",
+  "axis_b": "",
+  "value": {
+   "category": "compliance_level",
+   "name": "Conformant",
+   "level": "conformant",
+   "definition": "All specified features implemented in accordance with the specification, but some more features are implemented not in accordance with it.",
+   "source": "docs/plans/architecture/preliminary/governance-baseline.md §3; crates/domain/src/architecture.rs; migrations/0054_architecture.sql",
+   "description": "TOGAF compliance relationship level recorded on one architecture_compliance_review row; specified features implemented, some extra features not in accordance."
+  },
+  "position": 3
+ },
+ {
+  "axis_a": "CR-05",
+  "axis_b": "",
+  "value": {
+   "category": "compliance_level",
+   "name": "Fully Conformant",
+   "level": "fully_conformant",
+   "definition": "Full correspondence; all specified features implemented in accordance, no uncovered features.",
+   "source": "docs/plans/architecture/preliminary/governance-baseline.md §3; crates/domain/src/architecture.rs; migrations/0054_architecture.sql",
+   "description": "TOGAF compliance relationship level recorded on one architecture_compliance_review row; full correspondence with no uncovered features."
+  },
+  "position": 4
+ },
+ {
+  "axis_a": "CR-06",
+  "axis_b": "",
+  "value": {
+   "category": "compliance_level",
+   "name": "Non-conformant",
+   "level": "non_conformant",
+   "definition": "Any of the above where some specified features are implemented not in accordance.",
+   "source": "docs/plans/architecture/preliminary/governance-baseline.md §3; crates/domain/src/architecture.rs; migrations/0054_architecture.sql",
+   "description": "TOGAF compliance relationship level recorded on one architecture_compliance_review row; specified features implemented not in accordance; requires an active unexpired waiver at the Phase-G gate."
+  },
+  "position": 5
+ },
+ {
+  "axis_a": "CR-07",
+  "axis_b": "",
+  "value": {
+   "category": "review_record",
+   "name": "Compliance review record",
+   "table": "architecture_compliance_review",
+   "actions": [
+    "architecture.reviews_record",
+    "architecture.reviews_list"
+   ],
+   "fields": [
+    "project_id",
+    "contract_id",
+    "level",
+    "findings",
+    "evidence",
+    "outcome",
+    "reviewed_by",
+    "reviewed_at"
+   ],
+   "rules": [
+    "one review per (tenant, project, contract)",
+    "one typed compliance level per review",
+    "reviewer distinct from the contract requester refuses 409 requester_is_reviewer",
+    "delegation_ref required",
+    "outcome kind change or kata when present"
+   ],
+   "refusal_codes": [
+    "requester_is_reviewer"
+   ],
+   "source": "migrations/0054_architecture.sql; docs/plans/architecture/preliminary/governance-baseline.md §3; crates/actions/src/architecture.rs",
+   "description": "One compliance review per tenant, project and contract carrying one typed compliance level, findings, evidence and optional Phase-H outcome; architecture.reviews_record by a reviewer distinct from the contract requester, with delegation_ref."
+  },
+  "position": 6
+ },
+ {
+  "axis_a": "CR-08",
+  "axis_b": "",
+  "value": {
+   "category": "waiver",
+   "name": "Waiver record",
+   "table": "architecture_waiver",
+   "actions": [
+    "architecture.reviews_waive",
+    "architecture.waivers_list",
+    "architecture.waivers_renew",
+    "architecture.waivers_close"
+   ],
+   "fields": [
+    "review_id",
+    "owner_user_id",
+    "reason",
+    "cost_impact",
+    "risk_impact",
+    "reassessment_at",
+    "status"
+   ],
+   "statuses": [
+    "active",
+    "expired",
+    "closed"
+   ],
+   "rules": [
+    "accepting owner and reassessment date mandatory",
+    "accepting owner distinct from the reviewer; the contract requester cannot waive",
+    "high or unrecognised risk requires an approved architecture_board decision about the review"
+   ],
+   "refusal_codes": [
+    "requester_is_waiver_owner",
+    "reviewer_is_waiver_owner",
+    "board_approval_required"
+   ],
+   "source": "migrations/0054_architecture.sql; docs/plans/architecture/preliminary/governance-baseline.md §4; crates/actions/src/architecture.rs; crates/store/src/architecture.rs",
+   "description": "Time-boxed accepted deviation attached to a compliance review with accepting owner, reason, cost impact, risk impact and reassessment date; status active, expired or closed; high or unrecognised risk needs an approved architecture_board decision."
+  },
+  "position": 7
+ },
+ {
+  "axis_a": "CR-09",
+  "axis_b": "",
+  "value": {
+   "category": "review_calendar",
+   "name": "PDCA review calendar",
+   "table": "architecture_review_calendar",
+   "migrations": [
+    "migrations/0278_waiver_review_calendar.sql",
+    "migrations/0281_waiver_review_calendar_tenant_fk.sql"
+   ],
+   "pdca_stages": [
+    "plan",
+    "do",
+    "check",
+    "act"
+   ],
+   "statuses": [
+    "scheduled",
+    "active",
+    "completed",
+    "cancelled"
+   ],
+   "lifecycle": [
+    "architecture.reviews_waive records the row at stage plan (scheduled) and advances it to do (active)",
+    "architecture.waivers_renew advances it to check with the new reassessment date",
+    "architecture.waivers_close advances it to act as completed"
+   ],
+   "read": "list_review_calendar_tx; governance.dashboard commitments kind waiver_reassessment",
+   "source": "migrations/0278_waiver_review_calendar.sql; migrations/0281_waiver_review_calendar_tenant_fk.sql; docs/plans/architecture/preliminary/governance-baseline.md §4; crates/store/src/architecture.rs",
+   "description": "Stored PDCA review calendar row per waiver with next_review_at, pdca_stage plan | do | check | act, cadence, owner, reviewer and lifecycle status; waiver lifecycle drives plan, do, check and act."
+  },
+  "position": 8
+ },
+ {
+  "axis_a": "CR-10",
+  "axis_b": "",
+  "value": {
+   "category": "gate_refusals",
+   "name": "Phase G design gate",
+   "gate_requires": [
+    "live delivery_contract",
+    "one compliance review on that delivery contract",
+    "active unexpired waiver when the level is non_conformant or irrelevant",
+    "live statement_of_intent"
+   ],
+   "refusal_codes": [
+    "architecture_contract_missing",
+    "architecture_review_missing",
+    "architecture_review_non_conformant",
+    "architecture_soi_missing",
+    "architecture_artifact_missing",
+    "architecture_contract_not_live",
+    "architecture_artifact_model_stale"
+   ],
+   "source": "crates/store/src/architecture.rs; crates/actions/src/architecture.rs; crates/store/src/snapshot.rs; docs/plans/architecture/preliminary/governance-baseline.md §3, §5; docs/plans/T9-architecture-capability.md §4.4; crates/actions/tests/togaf_phase_g.rs",
+   "description": "Phase-G design gate requires a live delivery_contract, one compliance review on it, an active unexpired waiver when the level is non_conformant or irrelevant, and a live statement_of_intent; refusals map to architecture_* codes."
+  },
+  "position": 9
+ },
+ {
+  "axis_a": "CR-11",
+  "axis_b": "",
+  "value": {
+   "category": "governance_baseline",
+   "name": "Adopted governance baseline",
+   "document": "docs/plans/architecture/preliminary/governance-baseline.md",
+   "version": 2,
+   "status": "adopted",
+   "adopted": "2026-12-19",
+   "decision": "P-BA-06; Table B #4 and #5",
+   "sections": [
+    "Architecture Board charter",
+    "Design Board hand-off",
+    "six compliance categories",
+    "waiver, risk acceptance and the PDCA cycle",
+    "contract chain",
+    "governance and compliance integration"
+   ],
+   "open_gaps": [
+    "no live Design Board governance_body row",
+    "no live waiver receipt; waivers_close and waivers_renew UNPROVEN",
+    "contract chain and Statement of Intent gate live proof pending",
+    "G-07 live contracts without a compliance review",
+    "governance procedures not published"
+   ],
+   "source": "docs/plans/architecture/preliminary/governance-baseline.md §1–§7",
+   "description": "Adopted governance baseline version 2: Architecture Board charter, Design Board hand-off, six compliance categories, waiver and PDCA cycle, contract chain and governance integration."
+  },
+  "position": 10
+ },
+ {
+  "axis_a": "CR-12",
+  "axis_b": "",
+  "value": {
+   "category": "prepared_live_acts",
+   "name": "Prepared live acts",
+   "issue": "#3185",
+   "status": "prepared-live-pending",
+   "measured": "2026-12-22 read-only measurement",
+   "counts": {
+    "live_contracts": 153,
+    "compliance_reviews_total": 175,
+    "live_contracts_with_review": 53,
+    "live_contracts_without_review": 100,
+    "projects_total": 127,
+    "projects_with_live_contract": 54,
+    "projects_without_live_contract": 73,
+    "waivers_total": 0,
+    "self_reviews": 0
+   },
+   "p2": "100 uncovered live contracts have a prepared review or disposition row; no live write claimed",
+   "p3": "73 projects without a live contract: 16 request_and_approve_contract and 57 record_explicit_reason_no_live_contract_required; no live write claimed",
+   "source": "docs/evidence/architecture-buildout/phase-g-compliance-coverage/README.md; docs/evidence/architecture-buildout/phase-g-compliance-coverage/evidence.json; docs/evidence/architecture-buildout/phase-g-compliance-coverage/prepared-live-acts.md",
+   "blocker_count": 7,
+   "blockers": "three review-plan blockers and four project-plan blockers recorded in evidence.json",
+   "description": "Prepared evidence and live-act pack for the Phase-G compliance-review coverage gap (issue #3185): read-only measurement of 2026-12-22, prepared review/disposition rows and project contract-gap rows; status prepared-live-pending; no live write claimed."
+  },
+  "position": 11
+ },
+ {
+  "axis_a": "CR-13",
+  "axis_b": "",
+  "value": {
+   "category": "contract_chain",
+   "name": "Contract chain and statement of intent",
+   "contract_kinds": [
+    "statement_of_architecture_work",
+    "delivery_contract",
+    "statement_of_intent",
+    "request_for_architecture"
+   ],
+   "chain": [
+    "request_for_architecture",
+    "statement_of_architecture_work",
+    "delivery_contract",
+    "statement_of_intent"
+   ],
+   "profile": "conveyor-software-delivery v3: a to statement_of_architecture_work, f to delivery_contract, g to statement_of_intent, h to request_for_architecture",
+   "chain_mechanic": "approve_contract_tx writes a trace_link derives edge between architecture_contract ends; the Phase-G gate assert_phase_g_tx requires a live statement_of_intent",
+   "source": "docs/plans/architecture/preliminary/governance-baseline.md §5; migrations/0054_architecture.sql; docs/plans/T9-architecture-capability.md §4.3, §4.4",
+   "description": "Four architecture contract kinds across the ADM with the derives trace_link chain written on approval and the Phase-G statement_of_intent requirement."
+  },
+  "position": 12
+ }
+]
+</code></pre>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-PRELIM — Preliminary foundations, governance &amp; harness · conveyor output · published 2026-12-26T08:06:21.627925+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
