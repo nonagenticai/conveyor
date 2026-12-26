@@ -403,6 +403,11 @@ pub const NAV: &[Group] = &[
                     "review.inbox",
                 ]),
             ),
+            gated(
+                "Content workbench",
+                "/content",
+                Gate::Action("content.page_list"),
+            ),
         ],
     },
     Group {
