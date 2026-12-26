@@ -131,7 +131,7 @@ spec = (root / "docs/design/STUDIO-SPEC.md").read_text(encoding="utf-8")
 cov = json.loads((root / "docs/evidence/v2-coverage.json").read_text())
 counts = cov["counts"]
 acts = json.loads((root / "docs/design/data/actions.json").read_text())["actions"]
-ex, ext = counts["exists"], counts["extend"]
+ex, ext = counts.get("exists", 0), counts.get("extend", 0)
 if not re.search(rf"\*\*{ex} `exists`\*\*", spec):
     bad(f"STUDIO-SPEC does not state the measured **{ex} `exists`** count")
 if not re.search(rf"\*\*{ext} `extend`\*\*", spec):

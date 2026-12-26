@@ -306,7 +306,8 @@ elif tag == "MSH.2":
             if table == "architecture_skill_assessment":
                 job_key = columns.get("job_key") or {}
                 if not any(
-                    "references job_catalogue(tenant_id, job_key)" in constraint
+                    "references job_catalogue(tenant_id, industry_id, job_key)" in constraint
+                    or "references job_catalogue(tenant_id, job_key)" in constraint
                     for constraint in job_key.get("constraints", [])
                 ):
                     errors.append("data-entities architecture_skill_assessment.job_key lacks the FK")

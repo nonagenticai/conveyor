@@ -45,12 +45,18 @@ const B_REVIEWER: &str = "dev:breviewer";
 const C_TOKEN: &str = "dev:carol";
 const C_REVIEWER: &str = "dev:creviewer";
 
-const STRATEGY_ACTIONS: [&str; 15] = [
+const STRATEGY_ACTIONS: [&str; 21] = [
     "strategy.artefact_get",
     "strategy.artefact_list",
     "strategy.artefact_set",
+    "strategy.brand_fact_by_research",
+    "strategy.brand_fact_cite_research",
+    "strategy.brand_fact_research",
     "strategy.brand_identity_set",
     "strategy.claim_add",
+    "strategy.claim_by_research",
+    "strategy.claim_cite_research",
+    "strategy.claim_research",
     "strategy.claim_use",
     "strategy.icp_get",
     "strategy.icp_list",
@@ -1137,7 +1143,7 @@ async fn commonpractice_is_second_strategy_subject_through_same_actions() {
     assert_eq!(provisioned_c.slug, "commonpractice");
     assert_eq!(provisioned_c.site_slug, "commonpractice");
 
-    // Fifteen strategy actions are registered; no separate client strategy capability or fork exists.
+    // Twenty-one strategy actions are registered; no separate client strategy capability or fork exists.
     let registered: Vec<String> = registry()
         .iter()
         .filter(|spec| spec.name.starts_with("strategy."))
@@ -1145,8 +1151,8 @@ async fn commonpractice_is_second_strategy_subject_through_same_actions() {
         .collect();
     assert_eq!(
         registered.len(),
-        15,
-        "fifteen strategy actions are registered"
+        21,
+        "twenty-one strategy actions are registered"
     );
     let mut expected: Vec<String> = STRATEGY_ACTIONS
         .iter()
@@ -1157,7 +1163,7 @@ async fn commonpractice_is_second_strategy_subject_through_same_actions() {
     actual.sort();
     assert_eq!(
         actual, expected,
-        "the same fifteen strategy.* actions are registered"
+        "the same twenty-one strategy.* actions are registered"
     );
     for spec in registry().iter() {
         let name = spec.name.as_ref();

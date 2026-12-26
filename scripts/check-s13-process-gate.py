@@ -19,7 +19,8 @@ that prove it, and holds the data invariants the gate names:
     (`the_manifest_matches_the_type_files_exactly`): four processes per type file. At the
     S13 build that was 70 types x 4 = 280; on the 2026-12-18 tree it is 73 types x 4 = 292
     because `blog_article`, `crm_lead` and `code_duplication_analysis` were added to the
-    catalogue by later slices. The S13 matrix's 280 disposition targets are all present and exact;
+    catalogue by later slices; R12 of the research capability (conveyor#3423) adds eight
+    research phase card types: 81 types x 4 = 324. The S13 matrix's 280 disposition targets are all present and exact;
   - the Postgres-only limb runs with Redis absent: the tests' `support::Running::start`
     config (`support::config`) supplies no `REDIS_URL`, the three limb test files never use
     `config_with_redis`, and the server's relay/consumer treat an unset `REDIS_URL` as a

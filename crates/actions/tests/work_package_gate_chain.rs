@@ -215,7 +215,7 @@ async fn give_human_role(
     let job: Uuid = sqlx::query_scalar(
         "INSERT INTO job_catalogue (tenant_id, job_key, industry_id, family, title, status, definition)
          VALUES ($1, $2, $3, 'delivery', $2, 'active', '{}'::jsonb)
-         ON CONFLICT (tenant_id, job_key) DO UPDATE SET status = 'active'
+         ON CONFLICT (tenant_id, industry_id, job_key) DO UPDATE SET status = 'active'
          RETURNING id",
     )
     .bind(seeded.tenant_id)

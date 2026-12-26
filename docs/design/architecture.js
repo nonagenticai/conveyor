@@ -34,12 +34,12 @@ window.ArchitecturePack = (function () {
   /* ---------------------------------------------------------------- Mermaid sources */
   const SOURCES = {
     "data-full-scope": `%% Full-scope data landscape - docs/plans/architecture/data-architecture-review.md sections 2-3
-%% v1 = store in the record catalogue (370 tables, 13 contexts, 285 migrations);
+%% v1 = store in the record catalogue (419 tables, 13 contexts, 325 migrations);
 %% ext = external store or surface outside the record catalogue (measured 2026-12-15);
 %% the join between systems is a typed action or a pinned reference, never a cross-database join.
 %% Every node is declared; every edge endpoint is a declared node id.
 flowchart TB
-  subgraph RECORD["Record DB — 370 tables · 13 contexts · 285 migrations (v1)"]
+  subgraph RECORD["Record DB — 419 tables · 13 contexts · 325 migrations (v1)"]
     R_SPINE["spine (46)<br/>tenant · app_user · approval · decision<br/>event · audit_event · action_invocation · schedule"]:::v1
     R_DELIVERY["delivery (49)<br/>portfolio · programme · tranche · project · wbs<br/>baselines · registers · development_* · record_*"]:::v1
     R_WORK["work (86) · organisation (21)<br/>board · card · run · process · position · meeting"]:::v1
@@ -140,8 +140,8 @@ flowchart LR
 %% Every node is declared; every edge endpoint is a declared node id.
 flowchart TB
   subgraph META["Metadata layers — today to target"]
-    PHYS["Physical schema<br/>migrations/*.sql · 285 files<br/>tables · foreign keys · RLS · lifecycle columns"]:::v1
-    CAT["Table catalogue<br/>data-entities.json v2 · 370 tables<br/>13 contexts · 13 global allowlist"]:::v1
+    PHYS["Physical schema<br/>migrations/*.sql · 325 files<br/>tables · foreign keys · RLS · lifecycle columns"]:::v1
+    CAT["Table catalogue<br/>data-entities.json v2 · 419 tables<br/>13 contexts · 13 global allowlist"]:::v1
     DICT["Column dictionary (H0, proposed)<br/>column · type · nullable · default<br/>business definition · glossary term"]:::v2
     GLOSS["Business glossary (H0, proposed)<br/>term · definition · owner · steward"]:::v2
     ANNOT["Governance annotations (H1, proposed)<br/>owner · steward · classification<br/>retention class · quality rule"]:::v2
@@ -2127,7 +2127,7 @@ erDiagram
       title: "Full-scope data landscape — record, external stores, objects and served record",
       spec: "data review §2–§3",
       caption:
-        "Every store the conveyor reads or writes: the 370-table record catalogue in 13 contexts (286 migration files; 357 force-RLS tables; 13 globally allowlisted), the four external service stores (24 migration files, 88 tables), strata, MinIO, the served record snapshot/pages and the execution references. The join between systems is a typed action or a pinned reference, never a cross-database join.",
+        "Every store the conveyor reads or writes: the 419-table record catalogue in 13 contexts (325 migration files; 406 force-RLS tables; 13 globally allowlisted), the four external service stores (24 migration files, 88 tables), strata, MinIO, the served record snapshot/pages and the execution references. The join between systems is a typed action or a pinned reference, never a cross-database join.",
     },
     "data-lineage-chain": {
       title: "Data lineage chain — what is recorded today and what is missing",
@@ -2262,7 +2262,7 @@ erDiagram
       title: "Canonical data model",
       spec: "§8.1, Phase C",
       caption:
-        "The record's backbone: tenancy, the delivery hierarchy, work and execution, the architecture record, governance, benefits and the tool ledger. Generated from docs/design/architecture/data-entities.json — the 370-table catalogue in 13 contexts is its source, never a hand-drawn sketch.",
+        "The record's backbone: tenancy, the delivery hierarchy, work and execution, the architecture record, governance, benefits and the tool ledger. Generated from docs/design/architecture/data-entities.json — the 419-table catalogue in 13 contexts is its source, never a hand-drawn sketch.",
       tall: true,
     },
     "knowledge-pipeline": {

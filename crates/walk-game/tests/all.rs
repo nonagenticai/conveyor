@@ -10,6 +10,8 @@ mod look_assets;
 mod native_floor_decisions;
 #[path = "native_sync_decisions.rs"]
 mod native_sync_decisions;
+#[path = "research_catalog.rs"]
+mod research_catalog;
 #[path = "studio_catalog.rs"]
 mod studio_catalog;
 #[path = "test_surface_parity.rs"]

@@ -65,6 +65,10 @@ use crate::screens::proofs::ProofsScreen;
 use crate::screens::recipes::RecipesScreen;
 use crate::screens::repositories::RepositoriesScreen;
 use crate::screens::requirements::{RequirementDetail, RequirementsScreen};
+use crate::screens::research::{
+    BusinessResearchScreen, ResearchAnalysisScreen, ResearchCorpusScreen, ResearchEvidenceScreen,
+    ResearchOutputsScreen, ResearchProtocolsScreen, ResearchScreeningScreen,
+};
 use crate::screens::review::ReviewScreen;
 use crate::screens::risks::RisksScreen;
 use crate::screens::roles::Roles;
@@ -901,6 +905,13 @@ fn DestinationRoutes() -> impl IntoView {
             <Route path=path!("/meetings/:id") view=MeetingRoomScreen/>
             <Route path=path!("/validation") view=ValidationScreen/>
             <Route path=path!("/proofs") view=ProofsScreen/>
+            <Route path=path!("/research/protocols") view=ResearchProtocolsScreen/>
+            <Route path=path!("/research/corpus") view=ResearchCorpusScreen/>
+            <Route path=path!("/research/screening") view=ResearchScreeningScreen/>
+            <Route path=path!("/research/evidence") view=ResearchEvidenceScreen/>
+            <Route path=path!("/research/analysis") view=ResearchAnalysisScreen/>
+            <Route path=path!("/research/outputs") view=ResearchOutputsScreen/>
+            <Route path=path!("/research/business") view=BusinessResearchScreen/>
             <Route path=path!("/metering") view=Metering/>
             <Route path=path!("/tools") view=Tools/>
             <Route path=path!("/storyboards") view=Storyboards/>
@@ -1226,6 +1237,13 @@ fn destination_label(path: &str) -> &'static str {
         ("/project-types", "Project types"),
         ("/validation", "Validation"),
         ("/proofs", "Proofs"),
+        ("/research/protocols", "Research protocols"),
+        ("/research/corpus", "Research corpus"),
+        ("/research/screening", "Research screening"),
+        ("/research/evidence", "Research evidence"),
+        ("/research/analysis", "Research analysis"),
+        ("/research/outputs", "Research outputs"),
+        ("/research/business", "Business research"),
         ("/", "Today"),
     ];
     for &(prefix, label) in DESTINATIONS {

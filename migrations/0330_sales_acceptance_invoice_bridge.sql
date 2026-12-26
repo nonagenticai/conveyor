@@ -1,4 +1,4 @@
--- 0291_sales_acceptance_invoice_bridge.sql — sales-acceptance → ERP invoice bridge.
+-- 0330_sales_acceptance_invoice_bridge.sql — sales-acceptance → ERP invoice bridge.
 --
 -- Expand only: `erp_invoice` gains one nullable column, `sales_contract_acceptance_id`, so an
 -- invoice generated from an accepted `sales_contract` records its source acceptance event. The

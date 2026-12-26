@@ -13,6 +13,7 @@ const GROUPS = [
   "Knowledge & memory",
   "Measure & improve",
   "Operations",
+  "Research",
   "Strategy & growth",
 ];
 

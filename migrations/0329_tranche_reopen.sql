@@ -1,4 +1,4 @@
--- 0290_tranche_reopen.sql — conveyor#3728: the governed `tranches.reopen` authorisation link.
+-- 0329_tranche_reopen.sql — conveyor#3728: the governed `tranches.reopen` authorisation link.
 --
 -- Expand only: one nullable column on `programme_tranche` naming the approved `tranche.reopen`
 -- gate that re-authorised the tranche (`to_state = 'authorised'`). The normal review path still

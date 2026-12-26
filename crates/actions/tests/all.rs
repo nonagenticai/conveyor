@@ -802,8 +802,38 @@ mod release_layers;
 mod release_withdraw;
 #[path = "repository_scope.rs"]
 mod repository_scope;
+#[path = "research_analysis_engines.rs"]
+mod research_analysis_engines;
+#[path = "research_compat.rs"]
+mod research_compat;
 #[path = "research_evidence.rs"]
 mod research_evidence;
+#[path = "research_governance.rs"]
+mod research_governance;
+#[path = "research_mapping.rs"]
+mod research_mapping;
+#[path = "research_object.rs"]
+mod research_object;
+#[path = "research_pack.rs"]
+mod research_pack;
+#[path = "research_profile_schema.rs"]
+mod research_profile_schema;
+#[path = "research_r16_actions.rs"]
+mod research_r16_actions;
+#[path = "research_r17_actions.rs"]
+mod research_r17_actions;
+#[path = "research_r18.rs"]
+mod research_r18;
+#[path = "research_r19.rs"]
+mod research_r19;
+#[path = "research_r20.rs"]
+mod research_r20;
+#[path = "research_repo_capture.rs"]
+mod research_repo_capture;
+#[path = "research_rights.rs"]
+mod research_rights;
+#[path = "research_search.rs"]
+mod research_search;
 #[path = "research_tools.rs"]
 mod research_tools;
 #[path = "response_vocabulary.rs"]
