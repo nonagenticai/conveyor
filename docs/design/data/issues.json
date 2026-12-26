@@ -3,9 +3,1733 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-26T20:55:06Z"
+    "generated_at": "2026-12-26T22:48:15Z"
   },
   "issues": [
+    {
+      "number": 3835,
+      "title": "programme: record-side work-package lineage actions \u2014 WBS needs edges, typed acceptance, programme-definition jobs",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/3835",
+      "createdAt": "2026-12-26T22:23:25Z",
+      "updatedAt": "2026-12-26T22:41:00Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a programme owner and delivery session, I want the record layer to accept typed WBS `needs` dependency edges, typed `work_package_acceptance/v1` acceptance receipts and the programme-definition governance jobs through governed actions, so that the delivery lineage from programme to work package is enforced by the record instead of living only in plan JSON and seed files.",
+        "scenarios": [
+          {
+            "key": "WPLREC.1.1",
+            "name": "a work package's typed needs edges are set, replaced and listed",
+            "part": "P1",
+            "given": [
+              "two work-package WBS nodes in the tenant"
+            ],
+            "when": [
+              "wbs.dependencies_set records a needs edge and wbs.dependencies_list reads the node"
+            ],
+            "then": [
+              "the typed edge is stored and listed in both directions and a later set replaces the node's outgoing edges"
+            ]
+          },
+          {
+            "key": "WPLREC.1.2",
+            "name": "invalid WBS dependency edges are refused with no partial write",
+            "part": "P1",
+            "given": [
+              "work-package WBS nodes with one existing needs edge"
+            ],
+            "when": [
+              "a set names a self-edge, a duplicate, an unknown kind, an absent node or an edge that closes a cycle"
+            ],
+            "then": [
+              "the action is refused with the named code and the node's previous edges remain unchanged"
+            ]
+          },
+          {
+            "key": "WPLREC.2.1",
+            "name": "a work package is accepted on its merged PR, merge SHA and scenario receipts",
+            "part": "P2",
+            "given": [
+              "a work_package WBS node and a synced merged PR at a merge SHA whose body carries an @verify scenario"
+            ],
+            "when": [
+              "wbs.update status=accepted carries the typed acceptance record with a passing receipt at that merge SHA"
+            ],
+            "then": [
+              "the node is accepted with the typed record stored and a second acceptance is refused"
+            ]
+          },
+          {
+            "key": "WPLREC.2.2",
+            "name": "acceptance without the typed receipt is refused",
+            "part": "P2",
+            "given": [
+              "a work_package WBS node"
+            ],
+            "when": [
+              "wbs.update status=accepted carries untyped evidence, an unmerged or missing PR, a wrong merge SHA, a missing/failed/stale receipt or an open sibling PR"
+            ],
+            "then": [
+              "each acceptance is refused with its named gap code and the node stays open"
+            ]
+          },
+          {
+            "key": "WPLREC.3.1",
+            "name": "the four programme-definition jobs are recorded idempotently",
+            "part": "P3",
+            "given": [
+              "a tenant without the programme_governance jobs"
+            ],
+            "when": [
+              "programme_definition_jobs.set records sro, bcm, sponsoring_group and board"
+            ],
+            "then": [
+              "all four active job_catalogue rows exist in the programme_governance industry and a repeat call bumps no version"
+            ]
+          },
+          {
+            "key": "WPLREC.3.2",
+            "name": "invalid programme-definition job input is refused",
+            "part": "P3",
+            "given": [
+              "a programme_definition_jobs.set request with no jobs, a duplicate key, a malformed key or a blank title"
+            ],
+            "when": [
+              "the action runs"
+            ],
+            "then": [
+              "it is refused with the named code and no job row is written"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; adds migration 0332, actions in `crates/actions/src/spine/mod.rs` and `crates/actions/src/organisation.rs`, store queries in a new `crates/store/src/work_package_lineage.rs` module and the `msp.wbs_dependencies` snapshot key in `crates/store/src/snapshot.rs`, and one test file; no file owned by #3736 (its scope is `scripts/`, `governance/`).",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed by ADR 0043 and the A4 gap table; the exact action names (`wbs.dependencies_set`, `wbs.dependencies_list`, `programme_definition_jobs.set`) and snapshot key follow existing action patterns at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the A4 engine-surface gaps `surface-wbs-dependency` (3,155 WBS `needs` edges) and `surface-programme-definition-jobs` (4 jobs) and closes ADR 0043 G4's untyped `wbs.update` acceptance.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@df5bbd92f3`, migration 0332, one new store module, two action files, one new test file and the three generated mirrors named in the References.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; no recorder script, workflow or live-tenant change.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "six scenarios WPLREC.1.1\u2013WPLREC.3.2, each naming a `crates/actions/tests/work_package_lineage_record.rs::<test>` node.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "WPLREC.1.1",
+            "evidence": "`crates/actions/tests/work_package_lineage_record.rs::wbs_dependency_edges_set_and_list_round_trip`",
+            "evidenced": true,
+            "verify": "crates/actions/tests/work_package_lineage_record.rs::wbs_dependency_edges_set_and_list_round_trip",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPLREC.1.2",
+            "evidence": "`crates/actions/tests/work_package_lineage_record.rs::wbs_dependency_edges_refuse_self_duplicate_unknown_and_cycles`",
+            "evidenced": true,
+            "verify": "crates/actions/tests/work_package_lineage_record.rs::wbs_dependency_edges_refuse_self_duplicate_unknown_and_cycles",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPLREC.2.1",
+            "evidence": "`crates/actions/tests/work_package_lineage_record.rs::work_package_acceptance_binds_to_merged_pr_merge_sha_and_receipts`",
+            "evidenced": true,
+            "verify": "crates/actions/tests/work_package_lineage_record.rs::work_package_acceptance_binds_to_merged_pr_merge_sha_and_receipts",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPLREC.2.2",
+            "evidence": "`crates/actions/tests/work_package_lineage_record.rs::work_package_acceptance_refuses_untyped_unmerged_and_unreceipted`",
+            "evidenced": true,
+            "verify": "crates/actions/tests/work_package_lineage_record.rs::work_package_acceptance_refuses_untyped_unmerged_and_unreceipted",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPLREC.3.1",
+            "evidence": "`crates/actions/tests/work_package_lineage_record.rs::programme_definition_jobs_set_records_the_four_jobs_idempotently`",
+            "evidenced": true,
+            "verify": "crates/actions/tests/work_package_lineage_record.rs::programme_definition_jobs_set_records_the_four_jobs_idempotently",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPLREC.3.2",
+            "evidence": "`crates/actions/tests/work_package_lineage_record.rs::programme_definition_jobs_set_refuses_invalid_input`",
+            "evidenced": true,
+            "verify": "crates/actions/tests/work_package_lineage_record.rs::programme_definition_jobs_set_refuses_invalid_input",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "WPLREC.1.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "WPLREC.1.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "WPLREC.2.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "WPLREC.2.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "WPLREC.3.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "WPLREC.3.2",
+            "route": "test:rust"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
+      "number": 3834,
+      "title": "programme: adopt ADR 0043 and enforce work-package PR lineage at the claim gate, PR contract and conformance audit",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/3834",
+      "createdAt": "2026-12-26T22:22:31Z",
+      "updatedAt": "2026-12-26T22:38:40Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a programme owner and delivery session, I want the adopted work-package PR lineage contract enforced at the claim gate, the PR contract and the conformance audit \u2014 with the forward-only 2026-12-27 grandfather, so that one work package is delivered by one PR and one CI run while in-flight work stays green.",
+        "scenarios": [
+          {
+            "key": "WPL.1",
+            "name": "the decision record is accepted and the deferred list is current",
+            "part": "P1",
+            "given": [
+              "ADR 0043 and the lineage design document on main"
+            ],
+            "when": [
+              "the adoption harness inspects the status, the five decisions and section 6"
+            ],
+            "then": [
+              "ADR 0043 is Accepted with the owner direction of 2026-12-26 and all five decisions resolved",
+              "the design section 6 lists the enforcement wiring as implemented and the remaining items as deferred"
+            ]
+          },
+          {
+            "key": "WPL.2",
+            "name": "a new unit without work-package identity is refused and an anchor is accepted",
+            "part": "P2",
+            "given": [
+              "a unit issue created on or after 2026-12-27"
+            ],
+            "when": [
+              "the claim contract runs with no work-package identity, then with a wp:<uuid> anchor identity"
+            ],
+            "then": [
+              "the first is refused naming the missing work-package identity and the second is accepted"
+            ]
+          },
+          {
+            "key": "WPL.3",
+            "name": "a task claim is refused and pre-2026-12-27 issues are grandfathered",
+            "part": "P2",
+            "given": [
+              "a task issue with a wp:<uuid> label and an in-flight unit issue created before 2026-12-27"
+            ],
+            "when": [
+              "the claim gate runs on each"
+            ],
+            "then": [
+              "the task claim is refused because a task may not own a branch or PR",
+              "the pre-2026-12-27 issue is accepted with no lineage gap"
+            ]
+          },
+          {
+            "key": "WPL.4",
+            "name": "a task-owned PR is refused",
+            "part": "P3",
+            "given": [
+              "a pull request whose linked issue carries the task label"
+            ],
+            "when": [
+              "the PR contract runs with the lineage gate enforced"
+            ],
+            "then": [
+              "it exits 1 naming task_pr_forbidden"
+            ]
+          },
+          {
+            "key": "WPL.5",
+            "name": "a second open PR for the same work package is refused",
+            "part": "P3",
+            "given": [
+              "an open work-package PR for wp:<uuid> and a second open PR naming the same wp:<uuid>"
+            ],
+            "when": [
+              "the PR contract runs with the open PR list"
+            ],
+            "then": [
+              "it exits 1 naming duplicate_work_package_pr"
+            ]
+          },
+          {
+            "key": "WPL.6",
+            "name": "a pre-2026-12-27 PR is grandfathered and an in-baseline PR is accepted",
+            "part": "P3",
+            "given": [
+              "a PR created before 2026-12-27T00:00:00Z and a new PR whose work package is in the authorised active tranche's accepted scope baseline"
+            ],
+            "when": [
+              "the PR contract runs on each"
+            ],
+            "then": [
+              "the legacy PR passes with the lineage gate skipped",
+              "the in-baseline PR exits 0 carrying the delivery contract"
+            ]
+          },
+          {
+            "key": "WPL.7",
+            "name": "the branch slug and anchor labels resolve the same work package",
+            "part": "P4",
+            "given": [
+              "a sequencing record and a wp/<project-key>-<wp8>-<slug> branch naming a work package in the active tranche baseline"
+            ],
+            "when": [
+              "the board branch-claim resolver runs on the wp branch and the issue readiness runs with labels only"
+            ],
+            "then": [
+              "both resolve the same WBS work-package id and the in-baseline wp branch claim is accepted",
+              "a wp8 naming no WBS node is refused"
+            ]
+          },
+          {
+            "key": "WPL.8",
+            "name": "the lineage drift detectors fire red and pass green with zero new snapshot gaps",
+            "part": "P5",
+            "given": [
+              "fixture snapshots with a duplicate open PR for one work package, a task issue with a PR, and a work-package issue with no PR, plus a compliant snapshot"
+            ],
+            "when": [
+              "the conformance audit runs over each fixture and over the committed snapshot"
+            ],
+            "then": [
+              "the three rules fire with their severities and are absent from the compliant fixture",
+              "the committed snapshot reports no new work-package lineage gap"
+            ]
+          },
+          {
+            "key": "WPL.9",
+            "name": "the early gate wires the lineage fixture and the harness proves the gate-level rules",
+            "part": "P6",
+            "given": [
+              "the early gate script and the committed lineage harness"
+            ],
+            "when": [
+              "the early gate self-test and the lineage harness run"
+            ],
+            "then": [
+              "the early gate lists, path-gates and runs work_package_lineage.sh",
+              "WPPR.1\u2013WPPR.8 and WPL.1\u2013WPL.9 pass with the gate-level negative fixtures red-before and green-after"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; touches `docs/decisions/0043-*`, `docs/plans/work-package-pr-lineage.md`, `scripts/ci/work_package_lineage.py`, `issue_contract.py`, `pr_contract.py`, `board.py`, `sequencing.py`, `scripts/audit-programme-conformance.py`, `governance/conformance.json`, `governance/standards-coverage.json`, `scripts/ci/early-gate.sh` and `scripts/ci/tests/work_package_lineage.sh`; no open unit owns these files (R2 #3788 merged).",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (adopt ADR 0043, enforce one PR per work package, detect lineage drift, wire the harness) is fixed; helper layout and wording are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the measured lineage gap: 40 issues closed by more than one PR, 49.2% of PR branches running `ci-public` more than once, and no gate refusing a task PR or a second PR for one work package (ADR 0043 measured evidence).",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@4b68fda4a1` and every file are named in References; the change is confined to the scripts/ci gates, the conformance matrix and its harness.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch `issue/<n>-work-package-lineage-enforcement`, one PR; hooks, workflows, Rust actions, the live Projects v2 board and the queue ruleset change are explicitly out of scope.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "each scenario WPL.1\u2013WPL.9 runs `bash scripts/ci/tests/work_package_lineage.sh <id>` and prints `ok: <id>`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "WPL.1",
+            "evidence": "`bash scripts/ci/tests/work_package_lineage.sh WPL.1` \u2192 ok at `73718b9c75`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/work_package_lineage.sh WPL.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPL.2",
+            "evidence": "`bash scripts/ci/tests/work_package_lineage.sh WPL.2` \u2192 ok at `73718b9c75`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/work_package_lineage.sh WPL.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPL.3",
+            "evidence": "`bash scripts/ci/tests/work_package_lineage.sh WPL.3` \u2192 ok at `73718b9c75`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/work_package_lineage.sh WPL.3",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPL.4",
+            "evidence": "`bash scripts/ci/tests/work_package_lineage.sh WPL.4` \u2192 ok at `73718b9c75`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/work_package_lineage.sh WPL.4",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPL.5",
+            "evidence": "`bash scripts/ci/tests/work_package_lineage.sh WPL.5` \u2192 ok at `73718b9c75`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/work_package_lineage.sh WPL.5",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPL.6",
+            "evidence": "`bash scripts/ci/tests/work_package_lineage.sh WPL.6` \u2192 ok at `73718b9c75`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/work_package_lineage.sh WPL.6",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPL.7",
+            "evidence": "`bash scripts/ci/tests/work_package_lineage.sh WPL.7` \u2192 ok at `73718b9c75`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/work_package_lineage.sh WPL.7",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPL.8",
+            "evidence": "`bash scripts/ci/tests/work_package_lineage.sh WPL.8` \u2192 ok at `73718b9c75`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/work_package_lineage.sh WPL.8",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPL.9",
+            "evidence": "`bash scripts/ci/tests/work_package_lineage.sh WPL.9` \u2192 ok at `73718b9c75`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/work_package_lineage.sh WPL.9",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "WPL.1",
+            "route": "harness"
+          },
+          {
+            "id": "WPL.2",
+            "route": "harness"
+          },
+          {
+            "id": "WPL.3",
+            "route": "harness"
+          },
+          {
+            "id": "WPL.4",
+            "route": "harness"
+          },
+          {
+            "id": "WPL.5",
+            "route": "harness"
+          },
+          {
+            "id": "WPL.6",
+            "route": "harness"
+          },
+          {
+            "id": "WPL.7",
+            "route": "harness"
+          },
+          {
+            "id": "WPL.8",
+            "route": "harness"
+          },
+          {
+            "id": "WPL.9",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
+      "number": 3833,
+      "title": "programme: deterministic work-package backfill mapping, lineage report and guarded label apply (ADR 0043 follow-up)",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/3833",
+      "createdAt": "2026-12-26T22:22:21Z",
+      "updatedAt": "2026-12-26T22:46:29Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [
+        {
+          "number": 3838,
+          "url": "https://github.com/nonagenticai/conveyor/pull/3838",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-26T22:46:27Z",
+          "updatedAt": "2026-12-26T22:46:28Z"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a programme owner and delivery session, I want a deterministic evidence-based mapping of the existing unit issues and PRs to the A3 projects and work packages, with an honest matched/ambiguous/unmatched report and a guarded idempotent label backfill, so that the work-package lineage can be anchored from measured facts without inventing links or bulk-mutating GitHub.",
+        "scenarios": [
+          {
+            "key": "WPB.1",
+            "name": "a unit issue with an explicit project label and work-package reference maps deterministically",
+            "part": "P1",
+            "given": [
+              "the A3 plan fixture and a unit issue carrying one project-key label and the UUID of one of that project's work packages"
+            ],
+            "when": [
+              "the backfill resolver runs over the plan, registry and issue body"
+            ],
+            "then": [
+              "the issue maps to that exact project and work package",
+              "the work package is reported as anchored by that issue"
+            ]
+          },
+          {
+            "key": "WPB.2",
+            "name": "an ambiguous match is reported and never guessed",
+            "part": "P1",
+            "given": [
+              "a unit issue carrying two known project-key labels that do not resolve to one project",
+              "a unit issue of one project whose text names a work-package topic shared by two work packages of that project"
+            ],
+            "when": [
+              "the backfill resolver runs"
+            ],
+            "then": [
+              "the multi-label issue is reported ambiguous at project level with its candidate keys",
+              "the second issue is matched to its project but its work package is reported ambiguous with both candidates",
+              "neither issue is matched to a work package"
+            ]
+          },
+          {
+            "key": "WPB.3",
+            "name": "no-match and stale work-package references are reported honestly",
+            "part": "P1",
+            "given": [
+              "a unit issue with no project label, title prefix or deliverable reference",
+              "a unit issue carrying a wp:<uuid> label whose UUID is not a work package in the A3 plan"
+            ],
+            "when": [
+              "the backfill resolver runs"
+            ],
+            "then": [
+              "the first is reported unmatched with reason no_project_signal",
+              "the second is reported with a stale_wp_label reason and no A3 work package assignment",
+              "every A3 work package with no matched issue is listed as needing a new anchor issue"
+            ]
+          },
+          {
+            "key": "WPB.4",
+            "name": "PR Closes evidence resolves PRs and conflicting closures are ambiguous",
+            "part": "P1",
+            "given": [
+              "a merged PR whose body Closes an issue that resolves to one project",
+              "a PR whose Closes list names issues that resolve to different projects",
+              "a PR on a wp/<project-key>-<wp8>-<slug> branch naming an A3 work package"
+            ],
+            "when": [
+              "the backfill resolver maps PRs"
+            ],
+            "then": [
+              "the first maps to that project, the conflicting PR is reported ambiguous, and the branch PR maps to the named work package"
+            ]
+          },
+          {
+            "key": "WPB.5",
+            "name": "the report accounts for all 294 work packages and is reproducible offline",
+            "part": "P2",
+            "given": [
+              "the committed A3 plan, the committed issue registry and the committed evidence report"
+            ],
+            "when": [
+              "the backfill report check runs against those committed inputs"
+            ],
+            "then": [
+              "every one of the 294 work packages is accounted once as anchored or needing a new anchor issue",
+              "the committed report's core counts equal a fresh dry-run over the same plan and registry",
+              "the unit issue and PR matched / ambiguous / unmatched counts are recorded with reasons"
+            ]
+          },
+          {
+            "key": "WPB.6",
+            "name": "apply is explicit and idempotent and never rewrites bodies",
+            "part": "P3",
+            "given": [
+              "a clean unambiguous mapping fixture whose issue lacks its project-key label"
+            ],
+            "when": [
+              "the tool runs without --apply and with --apply twice"
+            ],
+            "then": [
+              "the dry-run makes no gh write call",
+              "the first --apply adds only the missing label",
+              "the second --apply makes no gh call because the label is already present",
+              "no issue body edit is ever issued"
+            ]
+          },
+          {
+            "key": "WPB.7",
+            "name": "closed superseded, decision and record issues are never touched",
+            "part": "P3",
+            "given": [
+              "closed issues marked superseded, decision or record whose text would otherwise match a project"
+            ],
+            "when": [
+              "apply candidates are selected"
+            ],
+            "then": [
+              "none is eligible for label application and each is reported protected with its reason",
+              "a closed non-protected issue is also excluded by the open-issue-only policy"
+            ]
+          },
+          {
+            "key": "WPB.8",
+            "name": "the harness runs all scenarios offline and is wired",
+            "part": "P4",
+            "given": [
+              "the repository at the PR head"
+            ],
+            "when": [
+              "bash scripts/ci/tests/wp_backfill.sh runs with no network"
+            ],
+            "then": [
+              "all WPB.1 to WPB.7 scenarios print ok and the harness exits 0",
+              "scripts/ci/early-gate.sh carries the wp_backfill fixture"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "new files `scripts/ci/wp_backfill.py`, `scripts/ci/tests/wp_backfill.sh`, `docs/evidence/architecture/wp-backfill-2026-12-26.{json,md}` plus the small additive fixture wiring in `scripts/ci/early-gate.sh`; no `blocked-by`; no Rust compile, no migration, no live record write, no workflow edit.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "outcome fixed by the owner direction and ADR 0043; the exact strict-match rule set and report schema are settled at delivery; the dry-run numbers decide whether any label application is made.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the measured lineage gap: 294 A3 work packages with 0 anchored issues, 537 unmatched unit issues of 1,821, 20 ambiguous project labels, and 2 legacy issues (#3, #3818) carrying `wp:` labels that name only pre-A3 snapshot nodes.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@df5bbd92f3`, committed inputs `docs/plans/architecture/a3-remediation-plan.json` (80 projects / 294 WPs / 3,155 typed needs) and `docs/design/data/issues.json` (1,934 issues), stdlib Python plus the existing `gh` CLI for optional live reads and explicit apply.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; new tool + harness + report pair and a path-gated early-gate fixture; no workflow edit, no bulk GitHub mutation and no body rewrite.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "WPB.1\u2013WPB.8 run `bash scripts/ci/tests/wp_backfill.sh <id>`, which prints `ok: <id>` and exits 0; all fixtures are offline and a fake `gh` shim proves the apply calls.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "WPB.1",
+            "evidence": "`bash scripts/ci/tests/wp_backfill.sh WPB.1`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/wp_backfill.sh WPB.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPB.2",
+            "evidence": "`bash scripts/ci/tests/wp_backfill.sh WPB.2`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/wp_backfill.sh WPB.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPB.3",
+            "evidence": "`bash scripts/ci/tests/wp_backfill.sh WPB.3`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/wp_backfill.sh WPB.3",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPB.4",
+            "evidence": "`bash scripts/ci/tests/wp_backfill.sh WPB.4`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/wp_backfill.sh WPB.4",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPB.5",
+            "evidence": "`bash scripts/ci/tests/wp_backfill.sh WPB.5`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/wp_backfill.sh WPB.5",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPB.6",
+            "evidence": "`bash scripts/ci/tests/wp_backfill.sh WPB.6`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/wp_backfill.sh WPB.6",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPB.7",
+            "evidence": "`bash scripts/ci/tests/wp_backfill.sh WPB.7`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/wp_backfill.sh WPB.7",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPB.8",
+            "evidence": "`bash scripts/ci/tests/wp_backfill.sh WPB.8`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/wp_backfill.sh WPB.8",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "WPB.1",
+            "route": "harness"
+          },
+          {
+            "id": "WPB.2",
+            "route": "harness"
+          },
+          {
+            "id": "WPB.3",
+            "route": "harness"
+          },
+          {
+            "id": "WPB.4",
+            "route": "harness"
+          },
+          {
+            "id": "WPB.5",
+            "route": "harness"
+          },
+          {
+            "id": "WPB.6",
+            "route": "harness"
+          },
+          {
+            "id": "WPB.7",
+            "route": "harness"
+          },
+          {
+            "id": "WPB.8",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
+      "number": 3832,
+      "title": "ci: work-package PR CI budget \u2014 per-PR supersession, wp/** preflight and duplicate-run guards",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/3832",
+      "createdAt": "2026-12-26T22:20:06Z",
+      "updatedAt": "2026-12-26T22:42:17Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [
+        {
+          "number": 3837,
+          "url": "https://github.com/nonagenticai/conveyor/pull/3837",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-26T22:42:15Z",
+          "updatedAt": "2026-12-26T22:42:16Z"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a delivery session, I want the work-package PR CI budget enforced by workflow triggers, concurrency and same-head dedupe, so that each work package pays one `ci-public` pull_request run plus its merge-queue validation and at most one fix run instead of duplicate or superseded suites.",
+        "scenarios": [
+          {
+            "key": "WPCB.1",
+            "name": "a new push to the same PR branch supersedes the in-flight pull_request run",
+            "part": "P1",
+            "given": [
+              "the ci-public workflow concurrency template"
+            ],
+            "when": [
+              "two pull_request synchronize runs evaluate on the same wp/ branch ref"
+            ],
+            "then": [
+              "they share one group and cancel-in-progress is true",
+              "a pull_request edited run keeps a distinct per-run group with cancel-in-progress false"
+            ]
+          },
+          {
+            "key": "WPCB.2",
+            "name": "push-to-main and merge_group runs are never cancelled",
+            "part": "P1",
+            "given": [
+              "push-to-main and merge_group contexts"
+            ],
+            "when": [
+              "the ci-public concurrency template is evaluated for two run ids each"
+            ],
+            "then": [
+              "the groups differ per run and cancel-in-progress is false",
+              "the workflow cancel guard passes for every main/merge_group workflow"
+            ]
+          },
+          {
+            "key": "WPCB.3",
+            "name": "the preflight push trigger includes wp/**",
+            "part": "P2",
+            "given": [
+              "the preflight workflow and the workflow-gates inventory"
+            ],
+            "when": [
+              "the push branch patterns are parsed"
+            ],
+            "then": [
+              "wp/** is listed alongside issue/**, lane/** and slice/**",
+              "removing wp/** or the issue/lane/slice patterns is refused by the harness",
+              "the preflight reusable-workflow pin is unchanged"
+            ]
+          },
+          {
+            "key": "WPCB.4",
+            "name": "a body-edit run skips only when an in-flight code run will read the live body",
+            "part": "P3",
+            "given": [
+              "an edited run and another run for the same PR head"
+            ],
+            "when": [
+              "the code run is queued or in progress and its pr-contract job has not started"
+            ],
+            "then": [
+              "the edited run marks pr-contract redundant and skips its contract steps",
+              "a completed/in-progress pr-contract, an edited-only peer, or a lookup failure runs the contract"
+            ]
+          },
+          {
+            "key": "WPCB.5",
+            "name": "a superseded web pull_request run skips the browser suite",
+            "part": "P3",
+            "given": [
+              "a web-gate pull_request run whose recorded head is behind the live PR head"
+            ],
+            "when": [
+              "the freshness guard runs"
+            ],
+            "then": [
+              "it reports superseded and the suite is skipped (ui=false)",
+              "a current head or a failed lookup stays fresh and classifies normally"
+            ]
+          },
+          {
+            "key": "WPCB.6",
+            "name": "the harness is wired and the required set is unchanged",
+            "part": "P4",
+            "given": [
+              "this repository at the PR head"
+            ],
+            "when": [
+              "check-workflow-gates.py --check and the harness run"
+            ],
+            "then": [
+              "the inventory passes with the same nine required contexts",
+              "ci_wiring.sh invokes work_package_ci_budget.sh",
+              "the CI flow skill names the wp/** preflight trigger and the work-package budget"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "edits only `.github/workflows/ci-public.yml`, `.github/workflows/preflight.yml`, `.github/workflows/web.yml`, `scripts/ci/workflow_gates.json`, `docs/plans/03-DELIVERY.md`, `.claude/skills/conveyor-ci-flow/SKILL.md` and adds `scripts/ci/tests/work_package_ci_budget.sh` plus one call in `scripts/ci/tests/ci_wiring.sh`; no `blocked-by`; no contested contract/script edited.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (one PR run per work package, wp/** preflight, no cancel of main/merge_queue, no redundant same-head work) is fixed by ADR 0043; the exact concurrency expression and dedupe step shape are delivery choices.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the CI-waste gap measured 2026-12-22..26: 683 ci-public pull_request runs for 262 branches (49.2% >1 run), duplicate same-head run pairs observed (#3814 runs 51971489434/51971497103; #3820 runs 51978525866/51979111095), and 1,051 preflight runs covering no wp/** branch.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@df5bbd92f3`, four workflow files, one inventory entry, one docs/skill line, one new offline harness; no Rust compile, no network at harness run.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR against four workflow files plus a seconds-long offline harness.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "WPCB.1\u2013WPCB.6 run `bash scripts/ci/tests/work_package_ci_budget.sh <id>`, each printing `ok: <id>` and exiting 0; mutations for wp/** and concurrency guards live in the same harness.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "WPCB.1",
+            "evidence": "`bash scripts/ci/tests/work_package_ci_budget.sh WPCB.1`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/work_package_ci_budget.sh WPCB.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPCB.2",
+            "evidence": "`bash scripts/ci/tests/work_package_ci_budget.sh WPCB.2`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/work_package_ci_budget.sh WPCB.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPCB.3",
+            "evidence": "`bash scripts/ci/tests/work_package_ci_budget.sh WPCB.3`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/work_package_ci_budget.sh WPCB.3",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPCB.4",
+            "evidence": "`bash scripts/ci/tests/work_package_ci_budget.sh WPCB.4`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/work_package_ci_budget.sh WPCB.4",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPCB.5",
+            "evidence": "`bash scripts/ci/tests/work_package_ci_budget.sh WPCB.5`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/work_package_ci_budget.sh WPCB.5",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPCB.6",
+            "evidence": "`bash scripts/ci/tests/work_package_ci_budget.sh WPCB.6`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/work_package_ci_budget.sh WPCB.6",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "WPCB.1",
+            "route": "harness"
+          },
+          {
+            "id": "WPCB.2",
+            "route": "harness"
+          },
+          {
+            "id": "WPCB.3",
+            "route": "harness"
+          },
+          {
+            "id": "WPCB.4",
+            "route": "harness"
+          },
+          {
+            "id": "WPCB.5",
+            "route": "harness"
+          },
+          {
+            "id": "WPCB.6",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
+      "number": 3831,
+      "title": "wave-2: record the behavioural acceptance truth for T1/T2/T10 on the installed 2026-12-26 bundle (T20 honest residual)",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/3831",
+      "createdAt": "2026-12-26T22:19:32Z",
+      "updatedAt": "2026-12-26T22:47:23Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [
+        {
+          "number": 3824,
+          "url": "https://github.com/nonagenticai/conveyor/pull/3824",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-26T20:34:32Z",
+          "updatedAt": "2026-12-26T22:47:51Z"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the programme owner reading the live claims ledger and the design pack, I want the T1/T2/T10 acceptance manifests and receipts to stand on behavioural evidence at the accepted snapshot and every derived record to agree with it, so that `project:T1`, `project:T2` and `project:T10` are PROVEN without paperwork and `project:T20` stays honestly UNPROVEN with its recorded residual.",
+        "scenarios": [
+          {
+            "key": "W2BEH.1",
+            "name": "the T1, T2 and T10 manifests and receipts prove behaviour at the accepted snapshot",
+            "part": "P1",
+            "given": [
+              "the merged main tree with the installed bundle d0281e071a0f at snapshot git_sha 3d38a377cf71"
+            ],
+            "when": [
+              "the manifests, scenario-runs receipts and re-probed receipts are read"
+            ],
+            "then": [
+              "every manifest declares scenarios, scope coverage and passing checks, and each scenario-runs receipt carries source_sha and scenario_files digests matching HEAD",
+              "the T1, T2 and T10 receipts are green with 24, 23 and 19 checks at snapshot 3d38a377cf71"
+            ]
+          },
+          {
+            "key": "W2BEH.2",
+            "name": "the claims ledger states the measured project verdicts at the snapshot",
+            "part": "P2",
+            "given": [
+              "the regenerated claims ledger over the 2,227-output bundle"
+            ],
+            "when": [
+              "the project rows are read"
+            ],
+            "then": [
+              "project:T1, project:T2 and project:T10 are PROVEN on green behavioural receipts at snapshot 3d38a377cf71",
+              "project:T20 is UNPROVEN on the red scope-coverage-missing receipt"
+            ]
+          },
+          {
+            "key": "W2BEH.3",
+            "name": "the pinned snapshot records and count pins follow the accepted bundle",
+            "part": "P2",
+            "given": [
+              "the snapshot pin, study snapshot figures, page \u00a75, PROGRAMME-PROGRESS, shortcut register, claims27 and conformance baseline"
+            ],
+            "when": [
+              "they are compared with the installed design-pack-data manifest and claims outputs"
+            ],
+            "then": [
+              "they name bundle d0281e071a0f, 2,227 outputs and snapshot 3d38a377cf71",
+              "verify-claims --check and closure-open-items --check pass"
+            ]
+          },
+          {
+            "key": "W2BEH.4",
+            "name": "the evidence root skips the design pack while a missing or changed scenario file is refused",
+            "part": "P3",
+            "given": [
+              "a fixture tree whose docs/design/docs/evidence carries rendered rework pages and whose repository docs/evidence/rework carries the receipts"
+            ],
+            "when": [
+              "verify-project resolves the evidence root and evaluates a scenario-run receipt"
+            ],
+            "then": [
+              "the receipts are read from the repository root",
+              "a receipt without source_sha or with a changed scenario file fails"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches `acceptance/programme/T{1,2,10}.toml`, `docs/evidence/rework/T{1,2,10}/scenario-runs.json`, `scripts/verify-project.py`, the wave-2 harnesses and generated records; no open `blocked-by`.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (behavioural receipts at the accepted snapshot, PROVEN T1/T2/T10, honest T20 residual, agreeing derived records) is fixed; the regenerated figures follow the installed bundle.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the named gap that T1/T2 were UNPROVEN on paperwork-only manifests and T10 was PROVEN on a pre-U3.1 receipt, and puts every derived record on the accepted snapshot.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `origin/main@d33dc58c8b`; the changed files are the T1/T2/T10 manifests, three scenario-run receipts, `scripts/verify-project.py`, the wave-2/VPB tests and the generated records.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one branch, one PR (#3824), one issue; the behavioural proof slice and the record regeneration share the same snapshot.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "W2BEH.1\u2013W2BEH.4 each carry `@verify` and a `Verify:` harness command; `verify-project.py --self-test` and `verify_project_behavioural_checks.sh` run alongside.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "W2BEH.1",
+            "evidence": "`bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.1` -> `ok`, exit 0 at `29ab94cf2b`: T1 6 scenarios 24 checks green, T2 5 / 23, T10 15 / 19 at snapshot `3d38a377cf71`, scenario files bind HEAD",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "W2BEH.2",
+            "evidence": "`bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.2` -> `ok`, exit 0 at `29ab94cf2b`: T1/T2/T10 PROVEN (24/23/19), T20 UNPROVEN scope-coverage-missing, verify-claims --check exit 0",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "W2BEH.3",
+            "evidence": "`bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.3` -> `ok`, exit 0 at `29ab94cf2b`: pin d0281e071a0f / 2,227 outputs / 3d38a377cf71, study figures, page \u00a75, PROGRAMME-PROGRESS, shortcut register, claims27 and conformance baseline agree; closure-open-items --check exit 0",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.3",
+            "verify_column": true
+          },
+          {
+            "scenario": "W2BEH.4",
+            "evidence": "`bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.4` -> `ok`, exit 0 at `29ab94cf2b`: VPB.1-5 and `verify-project.py --self-test` exit 0; evidence root skips docs/design; missing source_sha/scenario_files and changed scenario files refused",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.4",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "W2BEH.1",
+            "route": "harness"
+          },
+          {
+            "id": "W2BEH.2",
+            "route": "harness"
+          },
+          {
+            "id": "W2BEH.3",
+            "route": "harness"
+          },
+          {
+            "id": "W2BEH.4",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
+      "number": 3830,
+      "title": "programme: GitHub Projects v2 board projection and sync for the work-package lineage (ADR 0043)",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/3830",
+      "createdAt": "2026-12-26T22:19:20Z",
+      "updatedAt": "2026-12-26T22:41:47Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [
+        {
+          "number": 3836,
+          "url": "https://github.com/nonagenticai/conveyor/pull/3836",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-26T22:37:45Z",
+          "updatedAt": "2026-12-26T22:45:21Z"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a programme owner, I want each conveyor project's work packages projected to a private GitHub Projects v2 board from the programme record, the A3 plan and GitHub issue/PR state, so that the plan and its delivery progress are observable without anyone maintaining a board by hand or inventing programme state.",
+        "scenarios": [
+          {
+            "key": "PB.1",
+            "name": "one conveyor project projects to one board with the required fields and lineage states",
+            "part": "P1",
+            "given": [
+              "a fixture programme record with two projects, their A3 work packages, an anchor and task issue and a delivery PR"
+            ],
+            "when": [
+              "the project board projection runs for one project"
+            ],
+            "then": [
+              "the board carries Project, Tranche, Work package, PR link, State, Owner and Acceptance fields",
+              "each State is the work_package_lineage.project_board derivation (Ready / In delivery / Blocked / Accepted / Cancelled)",
+              "items of another project are excluded"
+            ]
+          },
+          {
+            "key": "PB.2",
+            "name": "the programme board mode is configurable",
+            "part": "P1",
+            "given": [
+              "the same fixture record with several projects"
+            ],
+            "when": [
+              "the projection runs in programme mode"
+            ],
+            "then": [
+              "one board carries every project's work packages grouped by project with the Project field set",
+              "the default mode remains one board per conveyor project"
+            ]
+          },
+          {
+            "key": "PB.3",
+            "name": "the projection never invents state, owner or acceptance",
+            "part": "P1",
+            "given": [
+              "a fixture with no PR, no record owner and no acceptance text"
+            ],
+            "when": [
+              "the projection runs"
+            ],
+            "then": [
+              "State is Ready from the WBS node, Owner is null and Acceptance is null",
+              "an Owner appears only from a record owner field or the delivery PR author, and Acceptance only from the record acceptance or WBS scenario list"
+            ]
+          },
+          {
+            "key": "PB.4",
+            "name": "the sync plan is idempotent and minimal",
+            "part": "P2",
+            "given": [
+              "a desired project board and an existing Projects v2 state"
+            ],
+            "when": [
+              "the sync planner runs against an empty board and then against the identical state"
+            ],
+            "then": [
+              "the first run creates the missing fields and items and the second run has zero changes",
+              "a changed field value produces exactly one update and stale extra items are reported, not deleted"
+            ]
+          },
+          {
+            "key": "PB.5",
+            "name": "the sync emits the Projects v2 GraphQL mutations for each field type",
+            "part": "P2",
+            "given": [
+              "a board item with text, number and single-select values plus a null value"
+            ],
+            "when": [
+              "the sync plan is built"
+            ],
+            "then": [
+              "create-field, add-item-by-id, add-draft-issue, update-item-field-value and clear-item-field-value mutations carry the project, field and value variables",
+              "a work package with no anchor issue or PR becomes a draft issue item keyed by its WBS id"
+            ]
+          },
+          {
+            "key": "PB.6",
+            "name": "a missing token or Projects permission fails closed with the exact grant",
+            "part": "P2",
+            "given": [
+              "no Projects-capable token in the environment or an organisation where viewerCanCreateProjects is false"
+            ],
+            "when": [
+              "the sync runs"
+            ],
+            "then": [
+              "it exits non-zero naming the token secret and the project permission the owner must grant",
+              "it creates or mutates no board"
+            ]
+          },
+          {
+            "key": "PB.7",
+            "name": "the workflow runs on schedule and dispatch and fails clearly without a token",
+            "part": "P3",
+            "given": [
+              "the project-board workflow file"
+            ],
+            "when": [
+              "the workflow lint and the harness inspect it"
+            ],
+            "then": [
+              "it triggers on schedule and workflow_dispatch and checks the Projects-capable secret before any write",
+              "an absent secret exits with a message naming the required token and permission, and no step makes a board public"
+            ]
+          },
+          {
+            "key": "PB.8",
+            "name": "the committed A3 plan projects 80 projects, 14 tranches and 294 work packages honestly",
+            "part": "P4",
+            "given": [
+              "the committed docs/plans/architecture/a3-remediation-plan.json"
+            ],
+            "when": [
+              "the projection runs over all projects with no GitHub issue or PR state"
+            ],
+            "then": [
+              "it yields 80 project boards covering 14 tranches and 294 work packages, each State is the lineage derivation (56 Ready, 238 Blocked by open needs prerequisites, never In delivery/Accepted/Cancelled)",
+              "no item carries an invented Owner, PR link or merge SHA, and Acceptance comes only from the plan's WBS scenario list"
+            ]
+          },
+          {
+            "key": "PB.9",
+            "name": "the board layout document names the layout, fields, states and token grants",
+            "part": "P4",
+            "given": [
+              "docs/plans/project-board-layout.md"
+            ],
+            "when": [
+              "the harness reads it"
+            ],
+            "then": [
+              "it documents one board per project by default, the programme-board alternative, the projection fields and states, the idempotent sync and the exact Projects permission/token the owner must grant with the human-maintained fallback"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "new files only (`scripts/ci/project_board.py`, `scripts/ci/tests/project_board.sh`, `.github/workflows/project-board.yml`, `docs/plans/project-board-layout.md`); no `blocked-by`; no shared gate, hook or contested file is edited.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed by owner direction 2026-12-26 and ADR 0043 \u00a7 Decision 2; the per-project default is implemented and programme-board mode stays a flag because ADR open decision 1 names both topologies.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "makes the 80-project / 14-tranche / 294-work-package A3 plan observable on GitHub Projects v2 instead of a record-only view, and names the exact token grant the owner must supply for live sync.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@df5bbd92f30c8da401a90893844a291d5a9759db`, four new files, pure Python stdlib plus the existing `scripts/ci/work_package_lineage.py` module named in References.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; no Rust compile, no migration, no live board creation in this unit.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "PB.1\u2013PB.9 run `bash scripts/ci/tests/project_board.sh <id>`, which prints `ok: <id>` and exits 0; negative fixtures live in the same harness.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "PB.1",
+            "evidence": "`bash scripts/ci/tests/project_board.sh PB.1`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/project_board.sh PB.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "PB.2",
+            "evidence": "`bash scripts/ci/tests/project_board.sh PB.2`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/project_board.sh PB.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "PB.3",
+            "evidence": "`bash scripts/ci/tests/project_board.sh PB.3`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/project_board.sh PB.3",
+            "verify_column": true
+          },
+          {
+            "scenario": "PB.4",
+            "evidence": "`bash scripts/ci/tests/project_board.sh PB.4`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/project_board.sh PB.4",
+            "verify_column": true
+          },
+          {
+            "scenario": "PB.5",
+            "evidence": "`bash scripts/ci/tests/project_board.sh PB.5`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/project_board.sh PB.5",
+            "verify_column": true
+          },
+          {
+            "scenario": "PB.6",
+            "evidence": "`bash scripts/ci/tests/project_board.sh PB.6`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/project_board.sh PB.6",
+            "verify_column": true
+          },
+          {
+            "scenario": "PB.7",
+            "evidence": "`bash scripts/ci/tests/project_board.sh PB.7`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/project_board.sh PB.7",
+            "verify_column": true
+          },
+          {
+            "scenario": "PB.8",
+            "evidence": "`bash scripts/ci/tests/project_board.sh PB.8`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/project_board.sh PB.8",
+            "verify_column": true
+          },
+          {
+            "scenario": "PB.9",
+            "evidence": "`bash scripts/ci/tests/project_board.sh PB.9`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/project_board.sh PB.9",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "PB.1",
+            "route": "harness"
+          },
+          {
+            "id": "PB.2",
+            "route": "harness"
+          },
+          {
+            "id": "PB.3",
+            "route": "harness"
+          },
+          {
+            "id": "PB.4",
+            "route": "harness"
+          },
+          {
+            "id": "PB.5",
+            "route": "harness"
+          },
+          {
+            "id": "PB.6",
+            "route": "harness"
+          },
+          {
+            "id": "PB.7",
+            "route": "harness"
+          },
+          {
+            "id": "PB.8",
+            "route": "harness"
+          },
+          {
+            "id": "PB.9",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
+      "number": 3828,
+      "title": "fix: bind scenario_files to the scenario command scripts and acceptance manifest (verify-project provenance follow-up)",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/3828",
+      "createdAt": "2026-12-26T22:16:43Z",
+      "updatedAt": "2026-12-26T22:28:23Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a programme auditor relying on `scripts/verify-project.py` scenario-run receipts, I want `scenario_files` to bind every scenario command script and the acceptance manifest (and the checker scripts its command checks reference) by sha256 at HEAD, so that a receipt cannot pass the scope-coverage gate by hashing an unrelated file while the scenario definitions or framework that ran are mutated.",
+        "scenarios": [
+          {
+            "key": "VPB.6",
+            "name": "a receipt listing README.md while the T16 scenario script is mutated fails",
+            "part": "P1",
+            "given": [
+              "a T16 scenario-runs/v1 receipt whose scenario_files lists README.md with its correct sha256 and omits the required script entries",
+              "scripts/ci/tests/t16_t17_ingest_authoring.sh is mutated at HEAD"
+            ],
+            "when": [
+              "verify-project validates the scenario runs"
+            ],
+            "then": [
+              "the receipt fails naming the omitted required scenario command file",
+              "a receipt listing the T16 scenario script with its pre-mutation digest fails naming the changed scenario file"
+            ]
+          },
+          {
+            "key": "VPB.7",
+            "name": "omitting a required command script or manifest checker script fails",
+            "part": "P1",
+            "given": [
+              "a correct T16 scenario-runs/v1 receipt"
+            ],
+            "when": [
+              "its scenario_files entry for scripts/ci/tests/t16_t17_ingest_authoring.sh is removed"
+            ],
+            "then": [
+              "verify-project fails naming the omitted required command script",
+              "removing scripts/check-t16-sop-gate.py referenced by a T16 manifest command check also fails naming the omitted checker script"
+            ]
+          },
+          {
+            "key": "VPB.8",
+            "name": "a correct receipt still passes with no ancestry requirement, content-bound to HEAD",
+            "part": "P1",
+            "given": [
+              "a T16 scenario-runs/v1 receipt listing every required script and the manifest with its HEAD sha256 and a source_sha that is not an ancestor of HEAD"
+            ],
+            "when": [
+              "verify-project validates the scenario runs at HEAD"
+            ],
+            "then": [
+              "the receipt passes",
+              "the committed T13, T16 and T2 scenario-run receipts pass against their HEAD files",
+              "mutating the T16 scenario script after the receipt fails the content binding"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; lands with the verifier change, the VPB harness and its DATA wiring, the three scenario-run receipts and the fixture callers in `scripts/ci/tests/merqi_ci_evidence_pin.sh` and `crates/actions/tests/keybind_gap_provisioning_lsr.rs`; no other unit's file is required.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (required entries derived from `runs[].command`, the acceptance manifest and manifest command-check scripts; sha256 at HEAD; refuse omissions and mismatches); the extractor implementation and finding wording are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the validated #3780 bypass where a receipt listing only `README.md` with a valid sha256 passed scope coverage while `scripts/ci/tests/t16_t17_ingest_authoring.sh` and `acceptance/programme/T16.toml` were mutated.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@4b68fda4a1`; `_scenario_files_problems` is ~40 lines at `scripts/verify-project.py:1506-1545`; the required scripts for T13/T16/T2 are derived from their real manifests and receipts; fixtures live in `scripts/ci/tests/verify_project_behavioural_checks.sh`.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one verifier function and its callers, one harness scenario group, fixture adjustments and three receipt `scenario_files` updates; one issue, one branch, one PR.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "VPB.6, VPB.7 and VPB.8 each carry `@verify` and a `Verify:` harness command; `python3 -I scripts/verify-project.py --self-test` and `python3 -I scripts/ci/tests/test_verify_claims.py` must also pass.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "VPB.6",
+            "evidence": "`bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.6` \u2192 `ok: VPB.6 a README-only receipt and a stale T16 script digest are refused naming the required script`, exit 0 at `e30e7e141a`; red-before at `4b68fda4a1`: `_scenario_files_problems` returned `[]` for the README-only receipt while the T16 script was mutated",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.6",
+            "verify_column": true
+          },
+          {
+            "scenario": "VPB.7",
+            "evidence": "`bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.7` \u2192 `ok: VPB.7 omitting a required command script or manifest checker script is refused naming the omitted file`, exit 0 at `e30e7e141a`; red-before at `4b68fda4a1`: `_scenario_files_problems` returned `[]` for the receipt omitting `scripts/ci/tests/t16_t17_ingest_authoring.sh`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.7",
+            "verify_column": true
+          },
+          {
+            "scenario": "VPB.8",
+            "evidence": "`bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.8` \u2192 `ok: VPB.8 a correct receipt passes with no ancestry requirement; T13/T16/T2 committed receipts bind HEAD; a mutation fails`, exit 0 at `e30e7e141a`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.8",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "VPB.6",
+            "route": "harness"
+          },
+          {
+            "id": "VPB.7",
+            "route": "harness"
+          },
+          {
+            "id": "VPB.8",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
     {
       "number": 3820,
       "title": "record: refresh the T10 receipt, value_stream_stages mapping and snapshot evidence (follow-up to #3805)",
@@ -315,15 +2039,15 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3817",
       "createdAt": "2026-12-26T14:36:43Z",
-      "updatedAt": "2026-12-26T16:41:21Z",
+      "updatedAt": "2026-12-26T22:42:54Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:claimed",
-          "color": "FBCA04"
+          "name": "status:needs-human",
+          "color": "5319E7"
         },
         {
           "name": "T0",
@@ -340,7 +2064,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T16:41:19Z",
-          "updatedAt": "2026-12-26T17:47:15Z"
+          "updatedAt": "2026-12-26T22:19:34Z"
         }
       ],
       "readiness": {
@@ -3729,7 +5453,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3772",
       "createdAt": "2026-12-26T06:35:24Z",
-      "updatedAt": "2026-12-26T15:50:09Z",
+      "updatedAt": "2026-12-26T21:49:59Z",
       "labels": [
         {
           "name": "unit",
@@ -4024,113 +5748,113 @@
         "dod": [
           {
             "scenario": "SLOT-SYNC-REPLAY.1.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::replayed_failed_row_becomes_pending_and_drains",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.1.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::replay_folds_into_existing_pending_row",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.1.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::non_failed_and_unknown_rows_are_refused",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.1.4",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::replaying_pending_row_is_idempotent",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.2.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::replay_requires_tenant_admin_authority",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.2.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::replay_records_actor_and_audit_without_secret",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.2.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::slot_sync_list_is_tenant_scoped_and_bounded",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.3.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::failed_row_is_not_retried_automatically",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.3.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::replay_preserves_attempt_history_and_last_error",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.4.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::replay_races_enqueue_and_second_replay_safely",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.4.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::fold_links_source_and_target_rows",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.5.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::list_filters_paginates_and_counts_beyond_bound",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.5.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::replay_appends_history_row",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.6.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::last_error_secret_is_redacted_in_row_and_audit",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.6.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::cross_tenant_and_non_admin_are_refused",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.6.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::unknown_service_is_422_unknown_service",
             "verify_column": true
           }
@@ -4203,25 +5927,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `SLOT-SYNC-REPLAY.1.1` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.1.2` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.1.3` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.1.4` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.2.1` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.2.2` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.2.3` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.3.1` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.3.2` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.4.1` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.4.2` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.5.1` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.5.2` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.6.1` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.6.2` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.6.3` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -4232,7 +5939,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3771",
       "createdAt": "2026-12-26T06:10:41Z",
-      "updatedAt": "2026-12-26T15:51:50Z",
+      "updatedAt": "2026-12-26T21:48:26Z",
       "labels": [
         {
           "name": "unit",
@@ -4545,120 +6252,120 @@
         "dod": [
           {
             "scenario": "MEDIA-PROMOTE.1.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promote_queued_media_submits_to_documents_ingest",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.1.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promote_without_store_stays_queued",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.2.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promote_refuses_non_queued_artifact",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.2.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::concurrent_promote_creates_one_ingest_job",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.3.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::listing_sources_does_not_promote_queued_media",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.4.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promote_route_and_explicit_store_id_validate",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.4.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promote_retry_reuses_job_idempotency_key",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.5.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promote_classifies_terminal_and_transient_failures",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.5.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::failed_artifact_can_be_promoted_and_hint_exposed",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.6.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promotion_records_actor_job_id_and_audit",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.6.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::concurrent_promotion_creates_one_job",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.7.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promote_recovers_ingesting_row_from_document_external_ref",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.7.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promote_slow_ingest_completes_without_timeout",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.8.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promote_wrong_intake_or_foreign_tenant_artifact_is_404",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.8.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promotion_provenance_columns_and_ledger",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.9.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promote_classifies_401_terminal_502_queued",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.9.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_promote_registry:: -- --test-threads=1` (1 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_promote_registry.rs::promote_action_registry_parity_and_openapi_lockstep",
             "verify_column": true
           }
@@ -4735,26 +6442,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `MEDIA-PROMOTE.1.1` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.1.2` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.2.1` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.2.2` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.3.1` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.4.1` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.4.2` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.5.1` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.5.2` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.6.1` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.6.2` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.7.1` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.7.2` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.8.1` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.8.2` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.9.1` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.9.2` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -4765,7 +6454,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3770",
       "createdAt": "2026-12-26T06:10:39Z",
-      "updatedAt": "2026-12-26T15:51:45Z",
+      "updatedAt": "2026-12-26T21:48:24Z",
       "labels": [
         {
           "name": "unit",
@@ -5120,141 +6809,141 @@
         "dod": [
           {
             "scenario": "REC-TRUTH.1.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::accepting_a_stale_recommendation_is_refused",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.1.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::accepting_an_up_to_date_recommendation_succeeds",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.2.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::unresolvable_accepted_ref_is_refused",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.2.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::live_accepted_ref_is_accepted",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.3.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::recommendation_without_registered_followup_is_suppressed",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.3.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::archived_subjects_are_dismissed_not_recommended",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.4.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::evidence_fingerprint_is_stored_and_recomputed",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.4.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::concurrent_accept_is_version_guarded",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.5.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::recommendation_output_names_registered_followup_and_hint",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.5.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::accepted_ref_kind_check_and_attribution_recorded",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.5.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::wrong_kind_accepted_ref_is_refused",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.6.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::archived_closed_subjects_excluded_from_all_signals",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.6.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::stale_and_suppressed_counts_are_reported",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.7.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::concurrent_recommend_passes_upsert_without_unique_violation",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.7.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::accepted_recommendation_cannot_be_redecided",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.8.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::recommendations_page_reports_truncation",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.8.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::legacy_recommendation_without_fingerprint_is_handled",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.8.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::stale_accept_emits_recommendation_stale_event",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.9.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::retired_and_draft_capabilities_and_closed_programmes_excluded",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.9.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::archived_project_runs_and_deliverables_do_not_count",
             "verify_column": true
           }
@@ -5343,29 +7032,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `REC-TRUTH.1.1` has no evidence",
-          "the DoD row for `REC-TRUTH.1.2` has no evidence",
-          "the DoD row for `REC-TRUTH.2.1` has no evidence",
-          "the DoD row for `REC-TRUTH.2.2` has no evidence",
-          "the DoD row for `REC-TRUTH.3.1` has no evidence",
-          "the DoD row for `REC-TRUTH.3.2` has no evidence",
-          "the DoD row for `REC-TRUTH.4.1` has no evidence",
-          "the DoD row for `REC-TRUTH.4.2` has no evidence",
-          "the DoD row for `REC-TRUTH.5.1` has no evidence",
-          "the DoD row for `REC-TRUTH.5.2` has no evidence",
-          "the DoD row for `REC-TRUTH.5.3` has no evidence",
-          "the DoD row for `REC-TRUTH.6.1` has no evidence",
-          "the DoD row for `REC-TRUTH.6.2` has no evidence",
-          "the DoD row for `REC-TRUTH.7.1` has no evidence",
-          "the DoD row for `REC-TRUTH.7.2` has no evidence",
-          "the DoD row for `REC-TRUTH.8.1` has no evidence",
-          "the DoD row for `REC-TRUTH.8.2` has no evidence",
-          "the DoD row for `REC-TRUTH.8.3` has no evidence",
-          "the DoD row for `REC-TRUTH.9.1` has no evidence",
-          "the DoD row for `REC-TRUTH.9.2` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -5376,7 +7044,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3769",
       "createdAt": "2026-12-26T06:10:37Z",
-      "updatedAt": "2026-12-26T15:51:39Z",
+      "updatedAt": "2026-12-26T21:50:04Z",
       "labels": [
         {
           "name": "unit",
@@ -5745,148 +7413,148 @@
         "dod": [
           {
             "scenario": "JUDGE-ROUTER.1.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::router_inspection_publishes_and_maps_to_judge_kind",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.1.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::router_judge_calls_completions_create_and_records_verdict",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.2.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::unlisted_tenant_falls_back_to_laya",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.2.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::transient_router_failure_waits_and_retries",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.3.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::judge_equal_to_subject_is_refused",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.4.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::tenant_settings_opt_in_judges_and_records_evidence",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.4.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::router_judge_remints_401_and_meters_usage",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.4.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::settings_off_falls_back_to_laya",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.5.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration service_endpoint_attribution:: -- --test-threads=1` (5 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/service_endpoint_attribution.rs::attribution_headers_only_sent_to_exact_router_host",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.5.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration service_endpoint_attribution:: -- --test-threads=1` (5 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/service_endpoint_attribution.rs::spoofed_hosts_and_byo_endpoints_receive_no_attribution_headers",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.5.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration service_endpoint_attribution:: -- --test-threads=1` (5 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/service_endpoint_attribution.rs::cross_host_redirect_drops_attribution_headers",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.6.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration timeout_budget:: -- --test-threads=1` (2 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/timeout_budget.rs::nested_timeout_budgets_are_strictly_ordered",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.6.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration timeout_budget:: -- --test-threads=1` (2 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/timeout_budget.rs::no_zero_margin_equality_between_levels",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.7.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration service_endpoint_attribution:: -- --test-threads=1` (5 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/service_endpoint_attribution.rs::external_clients_refuse_redirects",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.8.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::judge_equal_to_subject_refused_from_step_model",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.8.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::subject_output_injection_cannot_flip_verdict",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.9.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::transient_retry_bounded_by_deadline",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.9.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::quota_refusal_not_retried",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.9.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::malformed_settings_fall_back_to_laya",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.10.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::router_judge_evidence_pins_hashes_and_redacts_secrets",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.10.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration service_endpoint_attribution:: -- --test-threads=1` (5 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/service_endpoint_attribution.rs::estate_probe_uses_internal_health_not_api_health",
             "verify_column": true
           }
@@ -5979,30 +7647,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `JUDGE-ROUTER.1.1` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.1.2` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.2.1` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.2.2` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.3.1` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.4.1` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.4.2` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.4.3` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.5.1` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.5.2` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.5.3` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.6.1` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.6.2` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.7.1` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.8.1` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.8.2` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.9.1` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.9.2` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.9.3` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.10.1` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.10.2` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -6303,7 +7949,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3767",
       "createdAt": "2026-12-26T06:10:31Z",
-      "updatedAt": "2026-12-26T16:18:30Z",
+      "updatedAt": "2026-12-26T21:48:21Z",
       "labels": [
         {
           "name": "unit",
@@ -6660,141 +8306,141 @@
         "dod": [
           {
             "scenario": "AGUI.1.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::completed_turn_emits_deterministic_message_and_run_finished",
             "verify_column": true
           },
           {
             "scenario": "AGUI.1.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::failed_turn_closes_with_terminal_run_error",
             "verify_column": true
           },
           {
             "scenario": "AGUI.2.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::state_snapshot_names_conversation_surface_and_cursor",
             "verify_column": true
           },
           {
             "scenario": "AGUI.2.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::state_snapshot_without_surface_invents_nothing",
             "verify_column": true
           },
           {
             "scenario": "AGUI.3.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_parity:: -- --test-threads=1` (2 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_parity.rs::one_completed_turn_serializes_to_the_golden_frames",
             "verify_column": true
           },
           {
             "scenario": "AGUI.4.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_reasoning:: -- --test-threads=1` (7 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_reasoning.rs::think_trace_and_reasoning_prefix_are_stripped",
             "verify_column": true
           },
           {
             "scenario": "AGUI.4.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_reasoning:: -- --test-threads=1` (7 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_reasoning.rs::reasoning_only_reply_fails_with_terminal_run_error",
             "verify_column": true
           },
           {
             "scenario": "AGUI.4.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_reasoning:: -- --test-threads=1` (7 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_reasoning.rs::planning_prelude_only_dropped_from_first_paragraph",
             "verify_column": true
           },
           {
             "scenario": "AGUI.4.4",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_reasoning:: -- --test-threads=1` (7 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_reasoning.rs::tool_call_reply_allows_empty_content",
             "verify_column": true
           },
           {
             "scenario": "AGUI.5.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::full_event_sequence_is_ordered",
             "verify_column": true
           },
           {
             "scenario": "AGUI.5.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::activity_snapshot_only_for_changed_surfaces",
             "verify_column": true
           },
           {
             "scenario": "AGUI.6.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::run_agent_input_maps_to_turn",
             "verify_column": true
           },
           {
             "scenario": "AGUI.6.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::version_selector_chooses_v1_and_legacy_is_default",
             "verify_column": true
           },
           {
             "scenario": "AGUI.7.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::frames_never_contain_reasoning_or_tool_payloads",
             "verify_column": true
           },
           {
             "scenario": "AGUI.7.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::control_chars_are_stripped_from_text_and_error",
             "verify_column": true
           },
           {
             "scenario": "AGUI.7.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::large_body_is_chunked_under_frame_cap",
             "verify_column": true
           },
           {
             "scenario": "AGUI.8.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::serialization_is_deterministic_across_calls",
             "verify_column": true
           },
           {
             "scenario": "AGUI.8.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_reasoning:: -- --test-threads=1` (7 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_reasoning.rs::every_status_ends_with_one_terminal_event",
             "verify_column": true
           },
           {
             "scenario": "AGUI.9.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_reasoning:: -- --test-threads=1` (7 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_reasoning.rs::content_parts_filter_thought_and_join_text",
             "verify_column": true
           },
           {
             "scenario": "AGUI.9.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_reasoning:: -- --test-threads=1` (7 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_reasoning.rs::repeated_and_unclosed_think_blocks_strip_to_empty",
             "verify_column": true
           }
@@ -6883,29 +8529,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `AGUI.1.1` has no evidence",
-          "the DoD row for `AGUI.1.2` has no evidence",
-          "the DoD row for `AGUI.2.1` has no evidence",
-          "the DoD row for `AGUI.2.2` has no evidence",
-          "the DoD row for `AGUI.3.1` has no evidence",
-          "the DoD row for `AGUI.4.1` has no evidence",
-          "the DoD row for `AGUI.4.2` has no evidence",
-          "the DoD row for `AGUI.4.3` has no evidence",
-          "the DoD row for `AGUI.4.4` has no evidence",
-          "the DoD row for `AGUI.5.1` has no evidence",
-          "the DoD row for `AGUI.5.2` has no evidence",
-          "the DoD row for `AGUI.6.1` has no evidence",
-          "the DoD row for `AGUI.6.2` has no evidence",
-          "the DoD row for `AGUI.7.1` has no evidence",
-          "the DoD row for `AGUI.7.2` has no evidence",
-          "the DoD row for `AGUI.7.3` has no evidence",
-          "the DoD row for `AGUI.8.1` has no evidence",
-          "the DoD row for `AGUI.8.2` has no evidence",
-          "the DoD row for `AGUI.9.1` has no evidence",
-          "the DoD row for `AGUI.9.2` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -6916,7 +8541,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3766",
       "createdAt": "2026-12-26T06:10:29Z",
-      "updatedAt": "2026-12-26T16:18:25Z",
+      "updatedAt": "2026-12-26T21:48:20Z",
       "labels": [
         {
           "name": "unit",
@@ -7288,148 +8913,148 @@
         "dod": [
           {
             "scenario": "SURFACE-CAPS.1.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration surface_hardening:: -- --test-threads=1` (5 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/surface_hardening.rs::over_component_cap_is_refused_and_dropped",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.1.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration surface_hardening:: -- --test-threads=1` (5 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/surface_hardening.rs::byte_cap_boundary_is_enforced",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.2.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::missing_or_malformed_action_timestamp_is_refused",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.2.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::stale_or_future_action_timestamp_is_refused",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.3.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::undeclared_context_key_is_refused",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.3.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::context_values_are_bounded_and_redacted",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.4.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration surface_hardening:: -- --test-threads=1` (5 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/surface_hardening.rs::update_components_over_cap_is_refused",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.4.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration surface_hardening:: -- --test-threads=1` (5 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/surface_hardening.rs::operation_cap_and_delete_surface_are_refused",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.4.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration surface_hardening:: -- --test-threads=1` (5 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/surface_hardening.rs::unrooted_or_cyclic_component_graph_is_refused",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.5.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::replayed_action_nonce_is_refused",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.5.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::distinct_action_nonces_pass_and_expired_are_pruned",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.6.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::undeclared_context_key_refused_in_every_dispatch_branch",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.6.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::context_values_are_bounded_and_redacted_everywhere",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.6.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::context_refusal_is_audited_without_raw_value",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.7.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-web --test integration surface_action_caps:: -- --test-threads=1` (1 passed, 0 failed) and `cargo-guard.py test -p conveyor-web --lib build_action_carries_timestamp_and_nonce` (1 passed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "apps/web/src/surface/actions.rs::build_action_carries_timestamp_and_nonce",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.7.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::openapi_documents_409_and_required_timestamp",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.8.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::concurrent_same_nonce_dispatches_once_and_cross_tenant_is_isolated",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.8.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::retried_nonce_after_committed_decision_invokes_once_and_audits",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.9.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::context_over_total_size_or_depth_is_refused_before_hydration",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.9.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::ownerless_conversation_surface_action_requires_explicit_policy",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.9.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::feedback_turn_body_uses_declared_keys_only",
             "verify_column": true
           }
@@ -7522,41 +9147,19 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `SURFACE-CAPS.1.1` has no evidence",
-          "the DoD row for `SURFACE-CAPS.1.2` has no evidence",
-          "the DoD row for `SURFACE-CAPS.2.1` has no evidence",
-          "the DoD row for `SURFACE-CAPS.2.2` has no evidence",
-          "the DoD row for `SURFACE-CAPS.3.1` has no evidence",
-          "the DoD row for `SURFACE-CAPS.3.2` has no evidence",
-          "the DoD row for `SURFACE-CAPS.4.1` has no evidence",
-          "the DoD row for `SURFACE-CAPS.4.2` has no evidence",
-          "the DoD row for `SURFACE-CAPS.4.3` has no evidence",
-          "the DoD row for `SURFACE-CAPS.5.1` has no evidence",
-          "the DoD row for `SURFACE-CAPS.5.2` has no evidence",
-          "the DoD row for `SURFACE-CAPS.6.1` has no evidence",
-          "the DoD row for `SURFACE-CAPS.6.2` has no evidence",
-          "the DoD row for `SURFACE-CAPS.6.3` has no evidence",
-          "the DoD row for `SURFACE-CAPS.7.1` has no evidence",
-          "the DoD row for `SURFACE-CAPS.7.2` has no evidence",
-          "the DoD row for `SURFACE-CAPS.8.1` has no evidence",
-          "the DoD row for `SURFACE-CAPS.8.2` has no evidence",
-          "the DoD row for `SURFACE-CAPS.9.1` has no evidence",
-          "the DoD row for `SURFACE-CAPS.9.2` has no evidence",
-          "the DoD row for `SURFACE-CAPS.9.3` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
       "number": 3765,
       "title": "copilot: dedupe a retried turn before quota and usage metering",
-      "state": "OPEN",
-      "state_reason": "reopened",
-      "stateReason": "REOPENED",
+      "state": "CLOSED",
+      "state_reason": "completed",
+      "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3765",
       "createdAt": "2026-12-26T06:10:27Z",
-      "updatedAt": "2026-12-26T16:50:56Z",
+      "updatedAt": "2026-12-26T22:12:29Z",
       "labels": [
         {
           "name": "unit",
@@ -7850,106 +9453,106 @@
         "dod": [
           {
             "scenario": "TURN-DEDUPE.1.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-api --test integration copilot_turn_dedupe::retried_turn_with_same_key_returns_existing_turn`; merge_group ci run 51974234054 shard 5 PASS 5.365s; PR head a7ac83c63e run 51970072665 shard 5 PASS 8.598s",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_turn_dedupe.rs::retried_turn_with_same_key_returns_existing_turn",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.1.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-api --test integration copilot_turn_dedupe::retried_turn_at_quota_cap_is_deduped_before_quota`; merge_group ci run 51974234054 shard 1 PASS 3.802s; PR head a7ac83c63e run 51970072665 shard 1 PASS 4.733s",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_turn_dedupe.rs::retried_turn_at_quota_cap_is_deduped_before_quota",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.2.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-api --test integration copilot_turn_dedupe::same_key_different_body_is_refused`; merge_group ci run 51974234054 shard 3 PASS 6.215s; PR head a7ac83c63e run 51970072665 shard 3 PASS 4.488s",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_turn_dedupe.rs::same_key_different_body_is_refused",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.2.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-api --test integration copilot_turn_dedupe::same_key_in_another_conversation_is_a_separate_turn`; merge_group ci run 51974234054 shard 2 PASS 5.684s; PR head a7ac83c63e run 51970072665 shard 2 PASS 4.809s",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_turn_dedupe.rs::same_key_in_another_conversation_is_a_separate_turn",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.3.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-store --test integration turn_dedupe::failed_turn_releases_the_key`; merge_group ci run 51974234054 shard 1 PASS 2.545s; PR head a7ac83c63e run 51970072665 shard 1 PASS 3.226s",
+            "evidenced": true,
             "verify": "crates/store/tests/turn_dedupe.rs::failed_turn_releases_the_key",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.3.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-store --test integration turn_dedupe::concurrent_duplicate_requests_create_one_turn`; merge_group ci run 51974234054 shard 8 PASS 3.505s; PR head a7ac83c63e run 51970072665 shard 8 PASS 4.773s",
+            "evidenced": true,
             "verify": "crates/store/tests/turn_dedupe.rs::concurrent_duplicate_requests_create_one_turn",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.4.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-api --test integration copilot_turn_dedupe::retried_completed_turn_returns_stored_terminal_turn`; merge_group ci run 51974234054 shard 6 PASS 3.466s; PR head a7ac83c63e run 51970072665 shard 6 PASS 4.518s",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_turn_dedupe.rs::retried_completed_turn_returns_stored_terminal_turn",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.4.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-api --test integration copilot_turn_dedupe::retried_in_flight_turn_returns_existing_turn_without_second_drain`; merge_group ci run 51974234054 shard 8 PASS 3.892s; PR head a7ac83c63e run 51970072665 shard 8 PASS 5.370s",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_turn_dedupe.rs::retried_in_flight_turn_returns_existing_turn_without_second_drain",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.5.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-api --test integration copilot_turn_dedupe::async_retry_does_not_enqueue_second_drain_event`; merge_group ci run 51974234054 shard 3 PASS 5.298s; PR head a7ac83c63e run 51970072665 shard 3 PASS 3.783s",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_turn_dedupe.rs::async_retry_does_not_enqueue_second_drain_event",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.5.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-api --test integration copilot_turn_dedupe::surface_submit_retry_reuses_turn`; merge_group ci run 51974234054 shard 4 PASS 7.656s; PR head a7ac83c63e run 51970072665 shard 4 PASS 5.684s",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_turn_dedupe.rs::surface_submit_retry_reuses_turn",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.6.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-store --test integration turn_dedupe::concurrent_duplicate_admission_creates_one_turn`; merge_group ci run 51974234054 shard 6 PASS 2.643s; PR head a7ac83c63e run 51970072665 shard 6 PASS 3.383s",
+            "evidenced": true,
             "verify": "crates/store/tests/turn_dedupe.rs::concurrent_duplicate_admission_creates_one_turn",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.6.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-api --test integration copilot_turn_dedupe::invalid_key_and_changed_body_refusals_write_nothing`; merge_group ci run 51974234054 shard 4 PASS 6.264s; PR head a7ac83c63e run 51970072665 shard 4 PASS 4.593s",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_turn_dedupe.rs::invalid_key_and_changed_body_refusals_write_nothing",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.6.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-api --test integration copilot_turn_dedupe::quota_refusal_leaves_key_free`; merge_group ci run 51974234054 shard 7 PASS 3.751s; PR head a7ac83c63e run 51970072665 shard 7 PASS 6.064s",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_turn_dedupe.rs::quota_refusal_leaves_key_free",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.7.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-api --test integration copilot_turn_dedupe::dedupe_hit_is_recorded_without_body`; merge_group ci run 51974234054 shard 2 PASS 5.185s; PR head a7ac83c63e run 51970072665 shard 2 PASS 4.239s",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_turn_dedupe.rs::dedupe_hit_is_recorded_without_body",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.7.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-store --test integration turn_dedupe::cleanup_prunes_terminal_keys_past_retention`; merge_group ci run 51974234054 shard 7 PASS 2.757s; PR head a7ac83c63e run 51970072665 shard 7 PASS 4.274s",
+            "evidenced": true,
             "verify": "crates/store/tests/turn_dedupe.rs::cleanup_prunes_terminal_keys_past_retention",
             "verify_column": true
           }
@@ -8018,24 +9621,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `TURN-DEDUPE.1.1` has no evidence",
-          "the DoD row for `TURN-DEDUPE.1.2` has no evidence",
-          "the DoD row for `TURN-DEDUPE.2.1` has no evidence",
-          "the DoD row for `TURN-DEDUPE.2.2` has no evidence",
-          "the DoD row for `TURN-DEDUPE.3.1` has no evidence",
-          "the DoD row for `TURN-DEDUPE.3.2` has no evidence",
-          "the DoD row for `TURN-DEDUPE.4.1` has no evidence",
-          "the DoD row for `TURN-DEDUPE.4.2` has no evidence",
-          "the DoD row for `TURN-DEDUPE.5.1` has no evidence",
-          "the DoD row for `TURN-DEDUPE.5.2` has no evidence",
-          "the DoD row for `TURN-DEDUPE.6.1` has no evidence",
-          "the DoD row for `TURN-DEDUPE.6.2` has no evidence",
-          "the DoD row for `TURN-DEDUPE.6.3` has no evidence",
-          "the DoD row for `TURN-DEDUPE.7.1` has no evidence",
-          "the DoD row for `TURN-DEDUPE.7.2` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -8071,7 +9658,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -8887,7 +10474,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         },
         {
           "number": 3824,
@@ -8896,7 +10483,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T20:34:32Z",
-          "updatedAt": "2026-12-26T20:34:33Z"
+          "updatedAt": "2026-12-26T22:47:51Z"
         }
       ],
       "readiness": {
@@ -9484,7 +11071,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -9776,7 +11363,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         },
         {
           "number": 3824,
@@ -9785,7 +11372,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T20:34:32Z",
-          "updatedAt": "2026-12-26T20:34:33Z"
+          "updatedAt": "2026-12-26T22:47:51Z"
         }
       ],
       "readiness": {
@@ -10047,7 +11634,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         },
         {
           "number": 3824,
@@ -10056,7 +11643,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T20:34:32Z",
-          "updatedAt": "2026-12-26T20:34:33Z"
+          "updatedAt": "2026-12-26T22:47:51Z"
         }
       ],
       "readiness": {
@@ -10288,7 +11875,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         },
         {
           "number": 3824,
@@ -10297,7 +11884,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T20:34:32Z",
-          "updatedAt": "2026-12-26T20:34:33Z"
+          "updatedAt": "2026-12-26T22:47:51Z"
         }
       ],
       "readiness": {
@@ -10667,7 +12254,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -10947,7 +12534,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         },
         {
           "number": 3824,
@@ -10956,7 +12543,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T20:34:32Z",
-          "updatedAt": "2026-12-26T20:34:33Z"
+          "updatedAt": "2026-12-26T22:47:51Z"
         }
       ],
       "readiness": {
@@ -11107,7 +12694,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         },
         {
           "number": 3824,
@@ -11116,7 +12703,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T20:34:32Z",
-          "updatedAt": "2026-12-26T20:34:33Z"
+          "updatedAt": "2026-12-26T22:47:51Z"
         }
       ],
       "readiness": {
@@ -11267,7 +12854,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         },
         {
           "number": 3824,
@@ -11276,7 +12863,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T20:34:32Z",
-          "updatedAt": "2026-12-26T20:34:33Z"
+          "updatedAt": "2026-12-26T22:47:51Z"
         }
       ],
       "readiness": {
@@ -11384,7 +12971,7 @@
       "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3722",
       "createdAt": "2026-12-25T18:01:17Z",
-      "updatedAt": "2026-12-26T20:54:28Z",
+      "updatedAt": "2026-12-26T22:08:32Z",
       "labels": [
         {
           "name": "unit",
@@ -11422,7 +13009,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T04:28:03Z",
-          "updatedAt": "2026-12-26T07:21:51Z"
+          "updatedAt": "2026-12-26T21:56:44Z"
         },
         {
           "number": 3780,
@@ -11431,7 +13018,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -11549,37 +13136,37 @@
         "dod": [
           {
             "scenario": "REF.4",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill",
+            "evidence": "pass \u2014 `crates/store/tests/s08_models.rs::the_revision_cap_is_a_refusal_not_a_truncation` passed in checks-shard Rust tests at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
+            "verify": "cargo test -p conveyor-store --test integration s08_models::the_revision_cap_is_a_refusal_not_a_truncation",
             "verify_column": true
           },
           {
             "scenario": "REF.5",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill",
+            "evidence": "pass \u2014 `crates/actions/tests/sales_invoice_bridge.rs::pricing_4_acceptance_bridges_to_receivable_invoice` passed in checks-shard Rust tests at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
+            "verify": "cargo test -p conveyor-actions --test integration sales_invoice_bridge::pricing_4_acceptance_bridges_to_receivable_invoice",
             "verify_column": true
           },
           {
             "scenario": "LIVEACT.1",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill",
+            "evidence": "pass \u2014 `bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.1` exit 0 at origin/main 4b68fda4a1: ok, 143 live-act JSON payloads parse, status live-pending",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.1",
             "verify_column": true
           },
           {
             "scenario": "LIVEACT.3",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill",
+            "evidence": "pass \u2014 `bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.3` exit 0 at origin/main 4b68fda4a1: ok, PR-ARCH-01..14 structured procedures",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.3",
             "verify_column": true
           },
           {
             "scenario": "COMPANION.1",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill",
+            "evidence": "pass \u2014 `bash scripts/ci/tests/arch_companion_projects.sh COMPANION.1` exit 0 at origin/main 4b68fda4a1: ok, four companion projects bind models/artefacts, coverage --complete exit 0",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_companion_projects.sh COMPANION.1",
             "verify_column": true
           }
         ],
@@ -11607,14 +13194,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `REF.4` has no evidence",
-          "the DoD row for `REF.5` has no evidence",
-          "the DoD row for `LIVEACT.1` has no evidence",
-          "the DoD row for `LIVEACT.3` has no evidence",
-          "the DoD row for `COMPANION.1` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -11668,7 +13249,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         },
         {
           "number": 3824,
@@ -11677,7 +13258,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T20:34:32Z",
-          "updatedAt": "2026-12-26T20:34:33Z"
+          "updatedAt": "2026-12-26T22:47:51Z"
         }
       ],
       "readiness": {
@@ -14413,7 +15994,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -14790,7 +16371,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         },
         {
           "number": 3824,
@@ -14799,7 +16380,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T20:34:32Z",
-          "updatedAt": "2026-12-26T20:34:33Z"
+          "updatedAt": "2026-12-26T22:47:51Z"
         }
       ],
       "readiness": {
@@ -15029,7 +16610,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -15935,7 +17516,7 @@
       "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3643",
       "createdAt": "2026-12-25T03:10:35Z",
-      "updatedAt": "2026-12-26T20:54:25Z",
+      "updatedAt": "2026-12-26T22:09:14Z",
       "labels": [
         {
           "name": "unit",
@@ -15965,7 +17546,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T00:06:22Z",
-          "updatedAt": "2026-12-26T07:21:38Z"
+          "updatedAt": "2026-12-26T20:54:58Z"
         },
         {
           "number": 3780,
@@ -15974,7 +17555,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -44684,7 +46265,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -44795,7 +46376,7 @@
       "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3330",
       "createdAt": "2026-12-22T05:54:19Z",
-      "updatedAt": "2026-12-26T20:54:14Z",
+      "updatedAt": "2026-12-26T22:09:11Z",
       "labels": [
         {
           "name": "unit",
@@ -44820,7 +46401,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -44934,36 +46515,36 @@
         "dod": [
           {
             "scenario": "PINREFRESH.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `bash scripts/ci/tests/gate_evidence_truth.sh PINREFRESH.1` exit 0: BLOG-PROGRAMME pin matches blog_seam_variable.rs and gate+audit exit 0 (bundle d0281e071a0f); CI checks-build + checks-shard 1\u20138 green at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/gate_evidence_truth.sh PINREFRESH.1",
             "verify_column": true
           },
           {
             "scenario": "PINREFRESH.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `bash scripts/ci/tests/gate_evidence_truth.sh PINREFRESH.2` exit 0: CODING-DRILL pin matches coding_jobs.rs, gate+presence exit 0; CI green at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/gate_evidence_truth.sh PINREFRESH.2",
             "verify_column": true
           },
           {
             "scenario": "PINREFRESH.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `bash scripts/ci/tests/gate_evidence_truth.sh PINREFRESH.3` exit 0: P0 pin matches seed_programme_definition.rs, gate self-test exit 0; CI green at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/gate_evidence_truth.sh PINREFRESH.3",
             "verify_column": true
           },
           {
             "scenario": "PINREFRESH.4",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `bash scripts/ci/tests/gate_evidence_truth.sh PINREFRESH.4` exit 0: PLATFORM pin matches ci_shard_contract.sh (292af678c357 after #3717), gate self-test exit 0; CI green at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/gate_evidence_truth.sh PINREFRESH.4",
             "verify_column": true
           },
           {
             "scenario": "PINREFRESH.5",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `bash scripts/ci/tests/gate_evidence_truth.sh PINREFRESH.5` exit 0: P0 output-provenance record matches live pack, 211 P0 outputs, 0 placeholder/test-identity owners, bundle d0281e071a0f; CI green at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/gate_evidence_truth.sh PINREFRESH.5",
             "verify_column": true
           }
@@ -44992,14 +46573,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `PINREFRESH.1` has no evidence",
-          "the DoD row for `PINREFRESH.2` has no evidence",
-          "the DoD row for `PINREFRESH.3` has no evidence",
-          "the DoD row for `PINREFRESH.4` has no evidence",
-          "the DoD row for `PINREFRESH.5` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -59005,7 +60580,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3181",
       "createdAt": "2026-12-20T08:24:14Z",
-      "updatedAt": "2026-12-26T15:46:02Z",
+      "updatedAt": "2026-12-26T22:09:44Z",
       "labels": [
         {
           "name": "unit",
@@ -59030,7 +60605,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": [],
+      "prs": [
+        {
+          "number": 3827,
+          "url": "https://github.com/nonagenticai/conveyor/pull/3827",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-26T22:09:42Z",
+          "updatedAt": "2026-12-26T22:42:21Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
         "story": "As the conveyor programme owner, I want the first job set staffed, the development gates and seats armed, the repository and programme registered under an authorised tranche, and session access granted, so that conveyor can run and gate its own development units without operator hand-editing.",
@@ -90886,7 +92471,7 @@
       "stateReason": "REOPENED",
       "url": "https://github.com/nonagenticai/conveyor/issues/2945",
       "createdAt": "2026-12-16T20:18:26Z",
-      "updatedAt": "2026-12-22T12:58:17Z",
+      "updatedAt": "2026-12-26T21:56:42Z",
       "labels": [
         {
           "name": "unit",
@@ -91789,7 +93374,7 @@
       "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/2942",
       "createdAt": "2026-12-16T20:18:06Z",
-      "updatedAt": "2026-12-26T20:54:27Z",
+      "updatedAt": "2026-12-26T22:08:27Z",
       "labels": [
         {
           "name": "unit",
@@ -91827,7 +93412,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T04:28:03Z",
-          "updatedAt": "2026-12-26T07:21:51Z"
+          "updatedAt": "2026-12-26T21:56:44Z"
         },
         {
           "number": 3780,
@@ -91836,7 +93421,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -91957,37 +93542,37 @@
         "dod": [
           {
             "scenario": "contentwp3.1",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill",
+            "evidence": "pass \u2014 `crates/actions/tests/content_qa.rs::qa_page_runner_viewport_matrix` passed in checks-shard Rust tests at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
+            "verify": "crates/actions/tests/content_qa.rs::qa_page_runner_viewport_matrix",
             "verify_column": true
           },
           {
             "scenario": "contentwp3.2",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill",
+            "evidence": "pass \u2014 `crates/actions/tests/content_qa.rs::qa_report_and_gate` passed in checks-shard Rust tests at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
+            "verify": "crates/actions/tests/content_qa.rs::qa_report_and_gate",
             "verify_column": true
           },
           {
             "scenario": "contentwp3.3",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill",
+            "evidence": "pass \u2014 `crates/actions/tests/content_qa.rs::qa_plan_sha_gate` passed in checks-shard Rust tests at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
+            "verify": "crates/actions/tests/content_qa.rs::qa_plan_sha_gate",
             "verify_column": true
           },
           {
             "scenario": "contentwp3.4",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill",
+            "evidence": "pass \u2014 `crates/actions/tests/content_build_verify.rs::sandbox_profile_only` passed in checks-shard Rust tests at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
+            "verify": "crates/actions/tests/content_build_verify.rs::sandbox_profile_only",
             "verify_column": true
           },
           {
             "scenario": "contentwp3.5",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill",
+            "evidence": "pass \u2014 `crates/actions/tests/content_build_verify.rs::report_and_changed_outputs` passed in checks-shard Rust tests at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
+            "verify": "crates/actions/tests/content_build_verify.rs::report_and_changed_outputs",
             "verify_column": true
           }
         ],
@@ -92015,14 +93600,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `contentwp3.1` has no evidence",
-          "the DoD row for `contentwp3.2` has no evidence",
-          "the DoD row for `contentwp3.3` has no evidence",
-          "the DoD row for `contentwp3.4` has no evidence",
-          "the DoD row for `contentwp3.5` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -158787,7 +160366,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -167579,7 +169158,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -168071,7 +169650,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -168213,7 +169792,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -169077,7 +170656,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -169807,7 +171386,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -170465,7 +172044,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -170863,7 +172442,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
