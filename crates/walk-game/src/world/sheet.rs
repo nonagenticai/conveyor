@@ -94,7 +94,25 @@ fn spawn_sheet(
             format!("Department · {}", room.dept),
         );
     }
-    if let Some(package) = work_package::station_package(&room.id) {
+    if let Some(link) = room.link.clone() {
+        // A reconciled tenant station opens its record's canonical deep link (#3684 BGG.28);
+        // the route resolves to the record screen the catalog already carries.
+        let open = button::spawn_button(
+            commands,
+            panel,
+            &theme.tokens,
+            &ButtonSpec {
+                key: "world.workstation".to_owned(),
+                label: format!("Open {}", room.role),
+                kind: ButtonKind::Primary,
+            },
+        );
+        commands.entity(open).insert(AutoFocus).observe(
+            move |_: On<Activate>, mut pending: ResMut<PendingStationDestination>| {
+                pending.0 = Some(link.clone());
+            },
+        );
+    } else if let Some(package) = work_package::station_package(&room.id) {
         // An O1 work-package station opens its own package's gallery (#3586 BGG.9); the
         // entry read resolves the project and degrades to the catalogue when it cannot.
         let open = button::spawn_button(
