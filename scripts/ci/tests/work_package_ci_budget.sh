@@ -11,7 +11,7 @@
 # @verify=WPCB.1 a new push on the same wp/**/issue/** PR branch supersedes the in-flight pull_request run; edited runs never cancel the code suite
 # @verify=WPCB.2 push-to-main and merge_group runs are never cancelled by workflow concurrency
 # @verify=WPCB.3 preflight.yml runs on wp/** alongside issue/**, lane/** and slice/** with the pin unchanged
-# @verify=WPCB.4 a body-edit run skips pr-contract only when an in-flight code run at the same head will read the live body
+# @verify=WPCB.4 a body-edit run skips pr-contract only when an in-flight code run (classify completed) at the same head will read the live body
 # @verify=WPCB.5 a superseded web pull_request run skips the Playwright suite via the head-freshness guard
 # @verify=WPCB.6 the harness is wired into ci_wiring and the nine required contexts are unchanged
 set -euo pipefail
@@ -402,16 +402,22 @@ SH
         PATH="$fakebin:$PATH" "$@" bash "$TMP/dedupe.sh" >/dev/null 2>&1
       sed -n 's/^redundant=//p' "$TMP/out" | tail -1
     }
-    jobs_code_queued='{"jobs":[{"name":"checks-fast","status":"queued"},{"name":"pr-contract","status":"queued"}]}'
-    jobs_code_running='{"jobs":[{"name":"checks-fast","status":"in_progress"},{"name":"pr-contract","status":"in_progress"}]}'
-    jobs_edited='{"jobs":[{"name":"checks-fast","status":"completed","conclusion":"skipped"},{"name":"pr-contract","status":"completed"}]}'
-    jobs_no_contract='{"jobs":[{"name":"checks-build","status":"queued"}]}'
+    jobs_code_queued='{"jobs":[{"name":"classify","status":"completed","conclusion":"success"},{"name":"checks-fast","status":"queued"},{"name":"pr-contract","status":"queued"}]}'
+    jobs_code_running='{"jobs":[{"name":"classify","status":"completed","conclusion":"success"},{"name":"checks-fast","status":"in_progress"},{"name":"pr-contract","status":"in_progress"}]}'
+    # The classify-window state: an edited peer's classify is still queued, so its code jobs
+    # look queued exactly like a code suite. Two edited peers starting together must NOT skip.
+    jobs_edited_classify_window='{"jobs":[{"name":"classify","status":"queued"},{"name":"checks-fast","status":"queued"},{"name":"pr-contract","status":"queued"}]}'
+    jobs_edited='{"jobs":[{"name":"classify","status":"completed","conclusion":"success"},{"name":"checks-fast","status":"completed","conclusion":"skipped"},{"name":"pr-contract","status":"completed"}]}'
+    jobs_no_contract='{"jobs":[{"name":"classify","status":"completed","conclusion":"success"},{"name":"checks-build","status":"queued"}]}'
     ok4=1
     if [ "$(run_dedupe FAKE_RUNS="100" FAKE_JOBS_100="$jobs_code_queued")" != "true" ]; then
       echo "FAIL: WPCB.4 in-flight code run with queued pr-contract not marked redundant" >&2; ok4=0
     fi
     if [ "$(run_dedupe FAKE_RUNS="100" FAKE_JOBS_100="$jobs_code_running")" != "false" ]; then
       echo "FAIL: WPCB.4 in-progress pr-contract must run the contract" >&2; ok4=0
+    fi
+    if [ "$(run_dedupe FAKE_RUNS="100" FAKE_JOBS_100="$jobs_edited_classify_window")" != "false" ]; then
+      echo "FAIL: WPCB.4 an edited peer still in its classify window must not suppress the contract" >&2; ok4=0
     fi
     if [ "$(run_dedupe FAKE_RUNS="100" FAKE_JOBS_100="$jobs_edited")" != "false" ]; then
       echo "FAIL: WPCB.4 an edited peer run must not suppress the contract" >&2; ok4=0

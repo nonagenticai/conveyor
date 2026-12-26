@@ -51,8 +51,8 @@ on:
 # ADR 0043 CI budget: one ci-public pull_request run per work-package PR (branch wp/** or the
 # legacy issue/**) — a new push to the same PR/branch cancels the superseded in-progress run;
 # one merge_group validation and at most one fix run; push-to-main and merge_group runs are
-# never cancelled. The concurrency group is keyed by the PR ref (github.ref: refs/heads/<branch>
-# for same-repo PRs, refs/pull/<n>/merge for forks), so issue/** and wp/** both get one group.
+# never cancelled. The concurrency group is keyed by github.ref, which for every pull_request
+# event is refs/pull/<n>/merge, so each PR (issue/** or wp/** branch) gets one shared group.
 concurrency:
   # #3561: an `edited` PR run is never cancelled and never cancels the code suite: it gets its
   # own per-run group and cancel-in-progress is false for it. Code PR runs keep the shared `pr`
@@ -2992,7 +2992,14 @@ jobs:
             [ "$rid" = "$RUN_ID" ] && continue
             jobs=$(gh api "repos/${REPO}/actions/runs/${rid}/jobs?per_page=100" 2>/dev/null || true)
             [ -n "$jobs" ] || continue
-            # An edited run's code jobs are skipped; an active code job identifies the code suite.
+            # An edited run's code jobs also stay queued until its classify finishes; only trust a
+            # peer whose classify completed successfully as a non-edited code suite, otherwise two
+            # edited runs starting together could both mark each other redundant and neither would
+            # read the live PR body.
+            classify_state=$(printf '%s' "$jobs" | jq -r '[.jobs[] | select(.name == "classify") | "\(.status):\(.conclusion // "")"] | first // ""')
+            [ "$classify_state" = "completed:success" ] || continue
+            # After classify, an edited run's code jobs are skipped; an active code job identifies
+            # the code suite.
             active_code=$(printf '%s' "$jobs" | jq '[.jobs[] | select(.name == "checks-fast" or .name == "checks-build" or (.name | startswith("checks-shard")) or (.name | startswith("checks-doc"))) | select(.status == "queued" or .status == "in_progress" or .status == "waiting" or .status == "pending")] | length')
             contract_status=$(printf '%s' "$jobs" | jq -r '[.jobs[] | select(.name == "pr-contract") | .status] | first // ""')
             if [ "${active_code:-0}" -gt 0 ] && { [ -z "$contract_status" ] || [ "$contract_status" = "queued" ] || [ "$contract_status" = "waiting" ] || [ "$contract_status" = "pending" ]; }; then
