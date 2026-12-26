@@ -753,7 +753,13 @@
    "benefits": [
     "B6"
    ],
+   "canonical_owner": "T1",
    "domain": "programme_benefits",
+   "model_delivered_by": [
+    "T1",
+    "T10",
+    "T11"
+   ],
    "name": "Portfolio and programme management",
    "objectives": [
     "GO-09",
@@ -763,12 +769,21 @@
     "OUT-04"
    ],
    "owner_seat": "R-H01/R-H02/R-H03",
-   "projects": [
+   "primary_projects": [
     "M0",
     "P0",
     "S00",
     "SPEC-V2",
     "T10"
+   ],
+   "projects": [
+    "M0",
+    "P0",
+    "S00",
+    "SPEC-V2",
+    "T1",
+    "T10",
+    "T11"
    ],
    "requirements": [
     "CON-06",
@@ -780,7 +795,13 @@
    "benefits": [
     "B4"
    ],
+   "canonical_owner": "T9",
    "domain": "strategy_architecture",
+   "model_delivered_by": [
+    "T19F",
+    "T20",
+    "T9"
+   ],
    "name": "Enterprise architecture design (ADM)",
    "objectives": [
     "GO-09",
@@ -790,12 +811,22 @@
     "OUT-04"
    ],
    "owner_seat": "R-H04",
+   "primary_projects": [
+    "ARCH-BIZ",
+    "ARCH-PRELIM",
+    "DESIGN-PUBLISH",
+    "M2",
+    "S08",
+    "T9"
+   ],
    "projects": [
     "ARCH-BIZ",
     "ARCH-PRELIM",
     "DESIGN-PUBLISH",
     "M2",
     "S08",
+    "T19F",
+    "T20",
     "T9"
    ],
    "requirements": [
@@ -805,7 +836,13 @@
   },
   "C-03": {
    "benefits": [],
+   "canonical_owner": "T3",
    "domain": "delivery_operations",
+   "model_delivered_by": [
+    "T10",
+    "T3",
+    "T6"
+   ],
    "name": "Project delivery",
    "objectives": [
     "GO-09",
@@ -815,8 +852,13 @@
     "OUT-04"
    ],
    "owner_seat": "R-H06",
-   "projects": [
+   "primary_projects": [
     "T3"
+   ],
+   "projects": [
+    "T10",
+    "T3",
+    "T6"
    ],
    "requirements": [
     "RQ-01",
@@ -830,7 +872,13 @@
     "B5",
     "B8-LIVE-GEMBA"
    ],
+   "canonical_owner": "T0",
    "domain": "delivery_operations",
+   "model_delivered_by": [
+    "T0",
+    "T1",
+    "T18"
+   ],
    "name": "Work-package completion",
    "objectives": [
     "GO-03",
@@ -838,6 +886,19 @@
    ],
    "outcomes": [],
    "owner_seat": "R-H10",
+   "primary_projects": [
+    "GEMBA-WALK",
+    "S01",
+    "S04",
+    "S05",
+    "S06",
+    "S12",
+    "S13",
+    "S21",
+    "T0",
+    "T18",
+    "T2"
+   ],
    "projects": [
     "GEMBA-WALK",
     "S01",
@@ -848,6 +909,7 @@
     "S13",
     "S21",
     "T0",
+    "T1",
     "T18",
     "T2"
    ],
@@ -862,7 +924,12 @@
    "benefits": [
     "B7"
    ],
+   "canonical_owner": "T19",
    "domain": "organisation_governance",
+   "model_delivered_by": [
+    "T19",
+    "T19F"
+   ],
    "name": "Decision forums",
    "objectives": [
     "GO-01",
@@ -870,6 +937,10 @@
    ],
    "outcomes": [],
    "owner_seat": "R-H12",
+   "primary_projects": [
+    "T19",
+    "T19F"
+   ],
    "projects": [
     "T19",
     "T19F"
@@ -883,7 +954,11 @@
    "benefits": [
     "B7"
    ],
+   "canonical_owner": "T20",
    "domain": "organisation_governance",
+   "model_delivered_by": [
+    "T20"
+   ],
    "name": "Accountability assignment (RACI)",
    "objectives": [
     "GO-01",
@@ -891,6 +966,9 @@
    ],
    "outcomes": [],
    "owner_seat": "R-H12",
+   "primary_projects": [
+    "T20"
+   ],
    "projects": [
     "T20"
    ],
@@ -903,7 +981,19 @@
    "benefits": [
     "B11"
    ],
+   "canonical_owner": "T11",
    "domain": "measurement_data",
+   "model_delivered_by": [
+    "C1",
+    "C2",
+    "S17",
+    "S18",
+    "S19",
+    "S20",
+    "S21",
+    "T11",
+    "T5"
+   ],
    "name": "Measurement and improvement",
    "objectives": [
     "GO-06",
@@ -913,13 +1003,26 @@
     "OUT-10"
    ],
    "owner_seat": "R-H05/R-H08",
-   "projects": [
+   "primary_projects": [
     "C1",
     "S16",
     "S17",
     "S18",
     "S19",
     "S20",
+    "T11",
+    "T4",
+    "T5"
+   ],
+   "projects": [
+    "C1",
+    "C2",
+    "S16",
+    "S17",
+    "S18",
+    "S19",
+    "S20",
+    "S21",
     "T11",
     "T4",
     "T5"
@@ -935,13 +1038,27 @@
    "benefits": [
     "B2"
    ],
+   "canonical_owner": "T13",
    "domain": "platform_tools",
+   "model_delivered_by": [
+    "M5T",
+    "T13",
+    "T14",
+    "T15"
+   ],
    "name": "Tool governance",
    "objectives": [
     "GO-07"
    ],
    "outcomes": [],
    "owner_seat": "R-H12",
+   "primary_projects": [
+    "M5T",
+    "S11",
+    "T13",
+    "T14",
+    "T15"
+   ],
    "projects": [
     "M5T",
     "S11",
@@ -960,7 +1077,13 @@
     "B-LOOP",
     "B3"
    ],
+   "canonical_owner": "T6",
    "domain": "delivery_operations",
+   "model_delivered_by": [
+    "T13",
+    "T16",
+    "T6"
+   ],
    "name": "Software delivery",
    "objectives": [
     "GO-05",
@@ -970,6 +1093,16 @@
     "OUT-05"
    ],
    "owner_seat": "R-H12",
+   "primary_projects": [
+    "CODING-DRILL",
+    "M7",
+    "PLATFORM",
+    "S02",
+    "S14",
+    "T12",
+    "T6",
+    "T7"
+   ],
    "projects": [
     "CODING-DRILL",
     "M7",
@@ -977,6 +1110,8 @@
     "S02",
     "S14",
     "T12",
+    "T13",
+    "T16",
     "T6",
     "T7"
    ],
@@ -990,7 +1125,12 @@
    "benefits": [
     "B8"
    ],
+   "canonical_owner": "M4",
    "domain": "market_content",
+   "model_delivered_by": [
+    "BLOG-PROGRAMME",
+    "M4"
+   ],
    "name": "Marketing",
    "objectives": [
     "GO-08"
@@ -999,6 +1139,12 @@
     "OUT-07"
    ],
    "owner_seat": "R-H12",
+   "primary_projects": [
+    "BLOG-PROGRAMME",
+    "M4",
+    "M6",
+    "WEBSITE-PROSPECTS"
+   ],
    "projects": [
     "BLOG-PROGRAMME",
     "M4",
@@ -1014,7 +1160,11 @@
    "benefits": [
     "B8"
    ],
+   "canonical_owner": "M3",
    "domain": "market_content",
+   "model_delivered_by": [
+    "M3"
+   ],
    "name": "Sales",
    "objectives": [
     "GO-08"
@@ -1023,6 +1173,9 @@
     "OUT-07"
    ],
    "owner_seat": "R-H12",
+   "primary_projects": [
+    "M3"
+   ],
    "projects": [
     "M3"
    ],
@@ -1036,7 +1189,13 @@
    "benefits": [
     "B10"
    ],
+   "canonical_owner": "M5A",
    "domain": "market_content",
+   "model_delivered_by": [
+    "BLOG-PROGRAMME",
+    "M5A",
+    "M5V"
+   ],
    "name": "Content production",
    "objectives": [
     "GO-08"
@@ -1045,8 +1204,17 @@
     "OUT-07"
    ],
    "owner_seat": "R-H12",
+   "primary_projects": [
+    "ASSET",
+    "CONTENT",
+    "M5A",
+    "M5V",
+    "S09",
+    "T17"
+   ],
    "projects": [
     "ASSET",
+    "BLOG-PROGRAMME",
     "CONTENT",
     "M5A",
     "M5V",
@@ -1061,7 +1229,11 @@
   },
   "C-13": {
    "benefits": [],
+   "canonical_owner": "M5B",
    "domain": "market_content",
+   "model_delivered_by": [
+    "M5B"
+   ],
    "name": "Content analysis",
    "objectives": [
     "GO-08"
@@ -1070,6 +1242,9 @@
     "OUT-07"
    ],
    "owner_seat": "R-H12",
+   "primary_projects": [
+    "M5B"
+   ],
    "projects": [
     "M5B"
    ],
@@ -1080,7 +1255,11 @@
   },
   "C-14": {
    "benefits": [],
+   "canonical_owner": "M5C",
    "domain": "market_content",
+   "model_delivered_by": [
+    "M5C"
+   ],
    "name": "Website review and redesign",
    "objectives": [
     "GO-08"
@@ -1089,6 +1268,9 @@
     "OUT-07"
    ],
    "owner_seat": "R-H12",
+   "primary_projects": [
+    "M5C"
+   ],
    "projects": [
     "M5C"
    ],
@@ -1101,7 +1283,11 @@
    "benefits": [
     "B9"
    ],
+   "canonical_owner": "W1",
    "domain": "market_content",
+   "model_delivered_by": [
+    "W1"
+   ],
    "name": "Web presence",
    "objectives": [
     "GO-08",
@@ -1111,6 +1297,9 @@
     "OUT-07"
    ],
    "owner_seat": "R-H12",
+   "primary_projects": [
+    "W1"
+   ],
    "projects": [
     "W1"
    ],
@@ -1121,7 +1310,13 @@
   },
   "C-16": {
    "benefits": [],
+   "canonical_owner": "T8",
    "domain": "measurement_data",
+   "model_delivered_by": [
+    "S15",
+    "T16",
+    "T8"
+   ],
    "name": "Knowledge and memory",
    "objectives": [
     "GO-06",
@@ -1129,6 +1324,12 @@
    ],
    "outcomes": [],
    "owner_seat": "R-H08/R-H12",
+   "primary_projects": [
+    "S07",
+    "S15",
+    "T16",
+    "T8"
+   ],
    "projects": [
     "S07",
     "S15",
@@ -1144,7 +1345,14 @@
    "benefits": [
     "B12"
    ],
+   "canonical_owner": "A1",
    "domain": "platform_tools",
+   "model_delivered_by": [
+    "A1",
+    "S06b",
+    "S06c",
+    "S06d"
+   ],
    "name": "Agent integration",
    "objectives": [
     "GO-11",
@@ -1152,6 +1360,14 @@
    ],
    "outcomes": [],
    "owner_seat": "R-H12",
+   "primary_projects": [
+    "A1",
+    "S06a",
+    "S06b",
+    "S06c",
+    "S06d",
+    "S10"
+   ],
    "projects": [
     "A1",
     "S06a",
@@ -1170,7 +1386,12 @@
   },
   "C-18": {
    "benefits": [],
+   "canonical_owner": "T9",
    "domain": "strategy_architecture",
+   "model_delivered_by": [
+    "M8",
+    "T9"
+   ],
    "name": "Strategy and motivation modelling",
    "objectives": [
     "GO-09",
@@ -1180,9 +1401,14 @@
     "OUT-04"
    ],
    "owner_seat": "R-H04",
-   "projects": [
+   "primary_projects": [
     "ARCH-MODEL",
     "M8"
+   ],
+   "projects": [
+    "ARCH-MODEL",
+    "M8",
+    "T9"
    ],
    "requirements": [
     "RQ-04",
@@ -1192,7 +1418,13 @@
   },
   "C-19": {
    "benefits": [],
+   "canonical_owner": "T9",
    "domain": "strategy_architecture",
+   "model_delivered_by": [
+    "T19F",
+    "T20",
+    "T9"
+   ],
    "name": "Architecture governance and compliance",
    "objectives": [
     "GO-01"
@@ -1201,8 +1433,14 @@
     "OUT-04"
    ],
    "owner_seat": "R-H04/R-H05",
-   "projects": [
+   "primary_projects": [
     "ARCH-PRINCIPLES"
+   ],
+   "projects": [
+    "ARCH-PRINCIPLES",
+    "T19F",
+    "T20",
+    "T9"
    ],
    "requirements": [
     "RQ-04",
@@ -1214,7 +1452,13 @@
    "benefits": [
     "B6"
    ],
+   "canonical_owner": "T1",
    "domain": "strategy_architecture",
+   "model_delivered_by": [
+    "T1",
+    "T10",
+    "T9"
+   ],
    "name": "Capability-based planning",
    "objectives": [
     "GO-09",
@@ -1222,8 +1466,13 @@
    ],
    "outcomes": [],
    "owner_seat": "R-H03/R-H04",
-   "projects": [
+   "primary_projects": [
     "T1"
+   ],
+   "projects": [
+    "T1",
+    "T10",
+    "T9"
    ],
    "requirements": [
     "RQ-13"
@@ -1232,7 +1481,13 @@
   },
   "C-21": {
    "benefits": [],
+   "canonical_owner": "T10",
    "domain": "programme_benefits",
+   "model_delivered_by": [
+    "M1",
+    "T10",
+    "T11"
+   ],
    "name": "Benefits realisation management",
    "objectives": [
     "GO-04",
@@ -1242,8 +1497,13 @@
     "OUT-04"
    ],
    "owner_seat": "R-H02",
-   "projects": [
+   "primary_projects": [
     "M1"
+   ],
+   "projects": [
+    "M1",
+    "T10",
+    "T11"
    ],
    "requirements": [
     "RQ-03"
@@ -1252,7 +1512,13 @@
   },
   "C-22": {
    "benefits": [],
+   "canonical_owner": "C2",
    "domain": "measurement_data",
+   "model_delivered_by": [
+    "C2",
+    "T11",
+    "T9"
+   ],
    "name": "Data architecture and ownership",
    "objectives": [
     "GO-02",
@@ -1261,10 +1527,17 @@
    ],
    "outcomes": [],
    "owner_seat": "R-H05/R-H12",
-   "projects": [
+   "primary_projects": [
     "ARCH-DATA",
     "C2",
     "S03"
+   ],
+   "projects": [
+    "ARCH-DATA",
+    "C2",
+    "S03",
+    "T11",
+    "T9"
    ],
    "requirements": [
     "CON-05",
@@ -1275,100 +1548,137 @@
    "state": "active"
   }
  },
+ "capability_owners": {
+  "C-01": "T1",
+  "C-02": "T9",
+  "C-03": "T3",
+  "C-04": "T0",
+  "C-05": "T19",
+  "C-06": "T20",
+  "C-07": "T11",
+  "C-08": "T13",
+  "C-09": "T6",
+  "C-10": "M4",
+  "C-11": "M3",
+  "C-12": "M5A",
+  "C-13": "M5B",
+  "C-14": "M5C",
+  "C-15": "W1",
+  "C-16": "T8",
+  "C-17": "A1",
+  "C-18": "T9",
+  "C-19": "T9",
+  "C-20": "T1",
+  "C-21": "T10",
+  "C-22": "C2"
+ },
  "measured_at": "2026-12-26",
- "outputs": {
-  "wbs:01a1fbb1-af67-7ef9-b1a4-4ea7cf35f8f7": {
+ "outputs": [
+  {
+   "id": "wbs:01a1fbb1-af67-7ef9-b1a4-4ea7cf35f8f7",
    "kind": "wbs_deliverable",
    "project": "P0",
    "source": "docs/design/data/msp.json wbs_nodes @2026-12-25T10:10:40.957342+00:00",
    "status": "accepted",
    "title": "Programme definition and architecture capability"
   },
-  "wbs:01a1ff3e-50d7-74e4-bf2c-5e866b75cc86": {
+  {
+   "id": "wbs:01a1ff3e-50d7-74e4-bf2c-5e866b75cc86",
    "kind": "wbs_deliverable",
    "project": "DESIGN-PUBLISH",
    "source": "docs/design/data/msp.json wbs_nodes @2026-12-25T10:10:40.957342+00:00",
    "status": "accepted",
    "title": "Publish the studio design pack and its retrospective closure record"
   },
-  "wbs:01a1ff47-4f70-70cd-add0-59feb9b25955": {
+  {
+   "id": "wbs:01a1ff47-4f70-70cd-add0-59feb9b25955",
    "kind": "wbs_deliverable",
    "project": "T0",
    "source": "docs/design/data/msp.json wbs_nodes @2026-12-25T10:10:40.957342+00:00",
    "status": "accepted",
    "title": "The model and contracts \u2014 organisation spine, decision-ladder types and the Executor seam"
   },
-  "wbs:01a1ff8a-b41e-739d-9398-1a910931746e": {
+  {
+   "id": "wbs:01a1ff8a-b41e-739d-9398-1a910931746e",
    "kind": "wbs_deliverable",
    "project": "T1",
    "source": "docs/design/data/msp.json wbs_nodes @2026-12-25T10:10:40.957342+00:00",
    "status": "accepted",
    "title": "The plan spine \u2014 baseline, change control, WSJF, portfolio, dependency graph and MSP rows, with the ten-scenario gate"
   },
-  "wbs:01a2005c-5973-782b-b582-e8934bde20b8": {
+  {
+   "id": "wbs:01a2005c-5973-782b-b582-e8934bde20b8",
    "kind": "wbs_deliverable",
    "project": "T2",
    "source": "docs/design/data/msp.json wbs_nodes @2026-12-25T10:10:40.957342+00:00",
    "status": "accepted",
    "title": "The decision ladder \u2014 four rungs, the laya contract and the draft gate"
   },
-  "wbs:01a20277-8d10-702f-a975-4dd6469e7b1d": {
+  {
+   "id": "wbs:01a20277-8d10-702f-a975-4dd6469e7b1d",
    "kind": "wbs_deliverable",
    "project": "T13",
    "source": "docs/design/data/msp.json wbs_nodes @2026-12-25T10:10:40.957342+00:00",
    "status": "accepted",
    "title": "The tool platform \u2014 one governed call path, the call ledger, the schema and effect gates, and tenant-prefixed storage"
   },
-  "wbs:01a21bf7-a565-7651-9e56-a7e97f517338": {
+  {
+   "id": "wbs:01a21bf7-a565-7651-9e56-a7e97f517338",
    "kind": "wbs_deliverable",
    "project": "GEMBA-WALK",
    "source": "docs/design/data/msp.json wbs_nodes @2026-12-25T10:10:40.957342+00:00",
    "status": "accepted",
    "title": "S4 \u2014 retained V1, slice-gate audit, P6 parity gate"
   },
-  "wbs:01a22405-291a-72f4-9829-d62d4702c217": {
+  {
+   "id": "wbs:01a22405-291a-72f4-9829-d62d4702c217",
    "kind": "wbs_deliverable",
    "project": "T18",
    "source": "docs/design/data/msp.json wbs_nodes @2026-12-25T10:10:40.957342+00:00",
    "status": "accepted",
    "title": "T18 The real V2 UI \u2014 the route-and-spec delivery of every V2 destination"
   },
-  "wbs:01a22409-6da8-70d9-abd5-9d4681a008a4": {
+  {
+   "id": "wbs:01a22409-6da8-70d9-abd5-9d4681a008a4",
    "kind": "wbs_deliverable",
    "project": "T19",
    "source": "docs/design/data/msp.json wbs_nodes @2026-12-25T10:10:40.957342+00:00",
    "status": "accepted",
    "title": "The decision-forums slice \u2014 meetings as the decision forum over cards, approvals, positions and governed minutes"
   },
-  "wbs:01a22872-790a-7458-bb0c-cdcfa4cfff33": {
+  {
+   "id": "wbs:01a22872-790a-7458-bb0c-cdcfa4cfff33",
    "kind": "wbs_deliverable",
    "project": "T19F",
    "source": "docs/design/data/msp.json wbs_nodes @2026-12-25T10:10:40.957342+00:00",
    "status": "accepted",
    "title": "Decision-forum governance \u2014 versioned policy, bound board sittings and cadence materialisation"
   },
-  "wbs:01a22ba6-172b-734b-847a-669bf28f86ba": {
+  {
+   "id": "wbs:01a22ba6-172b-734b-847a-669bf28f86ba",
    "kind": "wbs_deliverable",
    "project": "T6",
    "source": "docs/design/data/msp.json wbs_nodes @2026-12-25T10:10:40.957342+00:00",
    "status": "accepted",
    "title": "The governed development chain is delivered and re-closed through its gate \u2014 one row records every step, the refusals are tests, and the rollback is exercised"
   },
-  "wbs:01a22d2b-11b6-70d3-81ed-0582ec03a182": {
+  {
+   "id": "wbs:01a22d2b-11b6-70d3-81ed-0582ec03a182",
    "kind": "wbs_deliverable",
    "project": "T12",
    "source": "docs/design/data/msp.json wbs_nodes @2026-12-25T10:10:40.957342+00:00",
    "status": "accepted",
    "title": "V2's acceptance \u2014 one tenant drives the whole organisation loop through the registered actions, audited and within budget, with one benefit baselined and measured"
   },
-  "wbs:01a26f28-ed8e-7c0e-a1d3-5f958eeecd58": {
+  {
+   "id": "wbs:01a26f28-ed8e-7c0e-a1d3-5f958eeecd58",
    "kind": "wbs_work_package",
    "project": "T20",
    "source": "docs/design/data/msp.json wbs_nodes @2026-12-25T10:10:40.957342+00:00",
    "status": "open",
    "title": "Deliver T20's org charts, chain of command and RACI"
   }
- },
+ ],
  "owner_directions": [
   {
    "confirm": "owner",
@@ -1611,6 +1921,12 @@
    "state": "folded"
   }
  ],
+ "owner_directions_source": {
+  "note": "A1 register not merged to main at the A2 baseline; its 48 rows are recorded here by id/state from that source; when the file is present the checker cross-checks it.",
+  "path": "docs/plans/owner-direction-register-2026-12-26.md",
+  "ref": "PR #3776 head ba0e529f96e98b6e4e2b10cfe9e97eb4fec42bcf",
+  "sha256": "f02cc99cb7123550d6453583f485e7a175e9e595df14b4b57ee6e98a41db475f"
+ },
  "owners": [
   {
    "kind": "application-service",
@@ -4779,6 +5095,7 @@
    ],
    "projects": [
     "ASSET",
+    "BLOG-PROGRAMME",
     "CONTENT",
     "M5A",
     "M5C",
@@ -4871,7 +5188,9 @@
    "projects": [
     "ARCH-DATA",
     "C2",
-    "S03"
+    "S03",
+    "T11",
+    "T9"
    ],
    "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md \u00a74.3",
    "source_status": "CLAIMED",
@@ -4894,7 +5213,9 @@
     "P0",
     "S00",
     "SPEC-V2",
-    "T10"
+    "T1",
+    "T10",
+    "T11"
    ],
    "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md \u00a74.3",
    "source_status": "CLAIMED",
@@ -4931,12 +5252,15 @@
     "S03",
     "S11",
     "S14",
+    "T11",
     "T12",
     "T13",
     "T14",
     "T15",
+    "T16",
     "T6",
-    "T7"
+    "T7",
+    "T9"
    ],
    "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md \u00a74.3",
    "source_status": "CLAIMED",
@@ -4962,6 +5286,8 @@
     "S02",
     "S14",
     "T12",
+    "T13",
+    "T16",
     "T6",
     "T7"
    ],
@@ -5002,9 +5328,12 @@
     "S13",
     "S21",
     "T0",
+    "T1",
+    "T10",
     "T18",
     "T2",
-    "T3"
+    "T3",
+    "T6"
    ],
    "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md \u00a74.3",
    "source_status": "BUILT",
@@ -5028,6 +5357,8 @@
     "DESIGN-PUBLISH",
     "M2",
     "S08",
+    "T19F",
+    "T20",
     "T9"
    ],
    "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md \u00a74.3",
@@ -5045,7 +5376,9 @@
     "GO-04"
    ],
    "projects": [
-    "M1"
+    "M1",
+    "T10",
+    "T11"
    ],
    "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md \u00a74.3",
    "source_status": "BUILT",
@@ -5065,7 +5398,10 @@
    "projects": [
     "ARCH-MODEL",
     "ARCH-PRINCIPLES",
-    "M8"
+    "M8",
+    "T19F",
+    "T20",
+    "T9"
    ],
    "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md \u00a74.3",
    "source_status": "BUILT",
@@ -5102,6 +5438,7 @@
     "S13",
     "S21",
     "T0",
+    "T1",
     "T18",
     "T2",
     "T20"
@@ -5127,9 +5464,13 @@
    ],
    "projects": [
     "ARCH-PRINCIPLES",
+    "T10",
     "T19",
     "T19F",
-    "T3"
+    "T20",
+    "T3",
+    "T6",
+    "T9"
    ],
    "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md \u00a74.3",
    "source_status": "BUILT",
@@ -5181,7 +5522,9 @@
    ],
    "projects": [
     "ASSET",
+    "BLOG-PROGRAMME",
     "C1",
+    "C2",
     "CONTENT",
     "M5A",
     "M5V",
@@ -5191,6 +5534,7 @@
     "S18",
     "S19",
     "S20",
+    "S21",
     "T11",
     "T17",
     "T4",
@@ -5214,11 +5558,13 @@
    ],
    "projects": [
     "C1",
+    "C2",
     "S16",
     "S17",
     "S18",
     "S19",
     "S20",
+    "S21",
     "T11",
     "T4",
     "T5"
@@ -5253,9 +5599,11 @@
     "S18",
     "S19",
     "S20",
+    "S21",
     "T11",
     "T4",
-    "T5"
+    "T5",
+    "T9"
    ],
    "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md \u00a74.3",
    "source_status": "BUILT",
@@ -5295,6 +5643,7 @@
     "S13",
     "S21",
     "T0",
+    "T1",
     "T18",
     "T2"
    ],
@@ -5314,7 +5663,8 @@
    ],
    "projects": [
     "ARCH-MODEL",
-    "M8"
+    "M8",
+    "T9"
    ],
    "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md \u00a74.3",
    "source_status": "BUILT",
@@ -5347,6 +5697,8 @@
     "SPEC-V2",
     "T1",
     "T10",
+    "T11",
+    "T9",
     "WEBSITE-PROSPECTS"
    ],
    "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md \u00a74.3",
@@ -5377,7 +5729,9 @@
     "S06b",
     "S06c",
     "S06d",
-    "S10"
+    "S10",
+    "T11",
+    "T9"
    ],
    "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md \u00a74.3",
    "source_status": "BUILT",
@@ -5388,6 +5742,7 @@
  "scope": {
   "benefit_records": 14,
   "capabilities": 22,
+  "capability_owners": 22,
   "owners": 138,
   "projects": 80,
   "requirements": 22,
@@ -5396,6 +5751,11 @@
   "trace_rows": 40,
   "wbs_outputs": 13,
   "wbs_recorded_nodes": 125
+ },
+ "stale_outputs_reconciliation": {
+  "definition_seed": "75 projects, 17 tranches, 12 benefit profiles",
+  "historical_baseline": "2026-11-22 retrospective: 48 projects, 14 tranches, 7 benefit profiles (superseded)",
+  "measured_record": "2026-12-25 snapshot: 83 projects, 18 tranches, 13 benefit profiles"
  },
  "trace": [
   {
@@ -5415,7 +5775,9 @@
     "P0",
     "S00",
     "SPEC-V2",
-    "T10"
+    "T1",
+    "T10",
+    "T11"
    ],
    "requirement": "CON-06"
   },
@@ -5436,7 +5798,9 @@
     "P0",
     "S00",
     "SPEC-V2",
-    "T10"
+    "T1",
+    "T10",
+    "T11"
    ],
    "requirement": "RQ-13"
   },
@@ -5458,6 +5822,8 @@
     "DESIGN-PUBLISH",
     "M2",
     "S08",
+    "T19F",
+    "T20",
     "T9"
    ],
    "requirement": "RQ-02"
@@ -5473,7 +5839,9 @@
     "OUT-04"
    ],
    "projects": [
-    "T3"
+    "T10",
+    "T3",
+    "T6"
    ],
    "requirement": "RQ-01"
   },
@@ -5488,7 +5856,9 @@
     "OUT-04"
    ],
    "projects": [
-    "T3"
+    "T10",
+    "T3",
+    "T6"
    ],
    "requirement": "RQ-06"
   },
@@ -5514,6 +5884,7 @@
     "S13",
     "S21",
     "T0",
+    "T1",
     "T18",
     "T2"
    ],
@@ -5541,6 +5912,7 @@
     "S13",
     "S21",
     "T0",
+    "T1",
     "T18",
     "T2"
    ],
@@ -5568,6 +5940,7 @@
     "S13",
     "S21",
     "T0",
+    "T1",
     "T18",
     "T2"
    ],
@@ -5618,11 +5991,13 @@
    ],
    "projects": [
     "C1",
+    "C2",
     "S16",
     "S17",
     "S18",
     "S19",
     "S20",
+    "S21",
     "T11",
     "T4",
     "T5"
@@ -5643,11 +6018,13 @@
    ],
    "projects": [
     "C1",
+    "C2",
     "S16",
     "S17",
     "S18",
     "S19",
     "S20",
+    "S21",
     "T11",
     "T4",
     "T5"
@@ -5668,11 +6045,13 @@
    ],
    "projects": [
     "C1",
+    "C2",
     "S16",
     "S17",
     "S18",
     "S19",
     "S20",
+    "S21",
     "T11",
     "T4",
     "T5"
@@ -5735,6 +6114,8 @@
     "S02",
     "S14",
     "T12",
+    "T13",
+    "T16",
     "T6",
     "T7"
    ],
@@ -5760,6 +6141,8 @@
     "S02",
     "S14",
     "T12",
+    "T13",
+    "T16",
     "T6",
     "T7"
    ],
@@ -5829,6 +6212,7 @@
    ],
    "projects": [
     "ASSET",
+    "BLOG-PROGRAMME",
     "CONTENT",
     "M5A",
     "M5V",
@@ -5850,6 +6234,7 @@
    ],
    "projects": [
     "ASSET",
+    "BLOG-PROGRAMME",
     "CONTENT",
     "M5A",
     "M5V",
@@ -6011,7 +6396,8 @@
    ],
    "projects": [
     "ARCH-MODEL",
-    "M8"
+    "M8",
+    "T9"
    ],
    "requirement": "RQ-04"
   },
@@ -6027,7 +6413,8 @@
    ],
    "projects": [
     "ARCH-MODEL",
-    "M8"
+    "M8",
+    "T9"
    ],
    "requirement": "RQ-12"
   },
@@ -6041,7 +6428,10 @@
     "OUT-04"
    ],
    "projects": [
-    "ARCH-PRINCIPLES"
+    "ARCH-PRINCIPLES",
+    "T19F",
+    "T20",
+    "T9"
    ],
    "requirement": "RQ-04"
   },
@@ -6055,7 +6445,10 @@
     "OUT-04"
    ],
    "projects": [
-    "ARCH-PRINCIPLES"
+    "ARCH-PRINCIPLES",
+    "T19F",
+    "T20",
+    "T9"
    ],
    "requirement": "RQ-06"
   },
@@ -6070,7 +6463,9 @@
    ],
    "outcomes": [],
    "projects": [
-    "T1"
+    "T1",
+    "T10",
+    "T9"
    ],
    "requirement": "RQ-13"
   },
@@ -6085,7 +6480,9 @@
     "OUT-04"
    ],
    "projects": [
-    "M1"
+    "M1",
+    "T10",
+    "T11"
    ],
    "requirement": "RQ-03"
   },
@@ -6101,7 +6498,9 @@
    "projects": [
     "ARCH-DATA",
     "C2",
-    "S03"
+    "S03",
+    "T11",
+    "T9"
    ],
    "requirement": "CON-05"
   },
@@ -6117,7 +6516,9 @@
    "projects": [
     "ARCH-DATA",
     "C2",
-    "S03"
+    "S03",
+    "T11",
+    "T9"
    ],
    "requirement": "CON-07"
   },
@@ -6133,7 +6534,9 @@
    "projects": [
     "ARCH-DATA",
     "C2",
-    "S03"
+    "S03",
+    "T11",
+    "T9"
    ],
    "requirement": "RQ-10"
   },
@@ -6149,7 +6552,9 @@
    "projects": [
     "ARCH-DATA",
     "C2",
-    "S03"
+    "S03",
+    "T11",
+    "T9"
    ],
    "requirement": "RQ-14"
   }

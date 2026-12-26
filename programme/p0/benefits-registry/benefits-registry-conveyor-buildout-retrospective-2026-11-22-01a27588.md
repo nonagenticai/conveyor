@@ -8,6 +8,9 @@ category: "benefits-registry"
 published_at: "2026-12-14T17:30:57.044678+00:00"
 ---
 
+> **A2 reconciliation (2026-12-26).** Current record (reconciled 2026-12-26): 83 projects, 18 tranches, 13 benefit profiles. The figures below describe the 2026-11-22 retrospective snapshot (48 projects, 14 tranches, 7 benefit profiles) — the superseded historical baseline, not current; the definition seed carries 75 projects, 17 tranches and 12 benefit profiles.
+
+
 # Benefits Registry — conveyor buildout (reconciled 2026-12-26)
 
 Programme-level benefits registry for the conveyor buildout, recorded under programme id
@@ -48,6 +51,7 @@ ledger, owned by T13) and is excluded from the B7 trace and routed to A4.
 ## Ownership
 
 Every profile attributes its improvement to "the conveyor programme"; the benefit owner seat is
-the BCM (`owner_job_key: bcm` in `seed/programme-definition.json`). The two seed profiles whose
-`project_key` is null (`B1`, `B7`) resolve their projects through their links (B1: T2 and T18;
-B7: T19, T19F and T20) in `docs/plans/architecture/a2-trace-matrix.json`.
+the BCM (`owner_job_key: bcm` in `seed/programme-definition.json`). The seed profile whose
+`project_key` is null is `B1`; it resolves its projects through its links (T2 and T18). `B7`
+names `T19` and its links also cover T19F and T20. All three are recorded in
+`docs/plans/architecture/a2-trace-matrix.json`.

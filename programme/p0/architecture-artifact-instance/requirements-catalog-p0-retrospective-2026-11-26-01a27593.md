@@ -8,6 +8,9 @@ category: "architecture-artifact-instance"
 published_at: "2026-12-14T17:43:07.502031+00:00"
 ---
 
+> **A2 reconciliation (2026-12-26).** Current record (reconciled 2026-12-26): 83 projects, 18 tranches, 13 benefit profiles. The figures below describe the 2026-11-22 retrospective snapshot (48 projects, 14 tranches, 7 benefit profiles) — the superseded historical baseline, not current; the definition seed carries 75 projects, 17 tranches and 12 benefit profiles.
+
+
 ## Metadata
 
 Retrospective catalog artefact for P0, authored 2026-11-26 from the P0 facts brief and docs/plans/P0-programme-definition.md. Phase a, plateau psa, kind catalog. The owner is the programme architect; the Architecture Board reviews. The requirements are read against the live governance record: the statement of architecture work and the delivery contract are live, the scope baseline 01a1fbb1-b05c-76b6-a5ac-7186fb859dcc is approved, and the review 01a1fdd7-8227-7441-8f43-385bd3e186fa is compliant.

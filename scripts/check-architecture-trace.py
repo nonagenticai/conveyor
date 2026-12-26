@@ -1,20 +1,29 @@
 #!/usr/bin/env python3
 """Check the A2 architecture trace matrix against the programme definition record.
 
-Reads the committed trace matrix (`docs/plans/architecture/a2-trace-matrix.json`) and the
+Reads the committed trace matrix (`docs/plans/architecture/a2-trace-matrix.json`), the
 committed programme definition (`seed/programme.json`, `seed/programme-definition.json`,
-`docs/design/data/actions.json`, the capability model and the ADM package) and fails on:
+`docs/design/data/actions.json`, the capability model, the ADM package, the findings register,
+the truth pass and the committed programme mirror) and fails on:
 
   - orphan requirement  — a RQ/CON entry in no trace row or with no project/output chain;
-  - orphan output       — a declared output whose project has no requirement chain, or an
-                          output that resolves to no single owner project;
+  - orphan output       — a declared output whose project has no requirement chain, or that
+                          resolves to no single owner project;
   - orphan benefit      — a benefit profile (B1…B12) with no resolved real-output link;
   - orphan project      — a seed/architecture project not traced to a capability;
   - duplicate owner     — a component, service, interface, data object, context or standard
-                          listed twice, or an output claimed by more than one project;
-  - stale counts        — the corrected published P0 outputs reintroducing 48/14/7 as current;
+                          listed twice in `owners`, an output listed twice with an owner, a
+                          capability owner outside the capability's projects, or a seat cell
+                          naming a project key;
+  - reconciliation gap  — `capabilities[].projects` differs from capability-model §2
+                          Delivered-by ∪ the project's primary capability, or
+                          `capability_owners` differs from the capability's project set;
+  - stale counts        — any `programme/p0/**/*.md` with a stale 48/14/7 count but no
+                          reconciliation marker naming the measured 83/18/13 record;
   - open orphan finding — an orphan-class finding in the findings register not closed;
-  - A1 ownership       — the owner-direction split is not 32 folded / 16 pending-owner rows.
+  - A1 ownership       — a truth-pass/matrix owner-direction split that is not 32 folded /
+                          16 pending-owner rows, or that disagrees with the source digest of
+                          the A1 register (PR #3776 head ba0e529f96).
 
 Exit 0 = the matrix is complete and orphan-free; 1 = gaps (each named); 2 = unreadable input.
 
@@ -46,6 +55,9 @@ PROGRAMME_MANIFEST = "programme/manifest.json"
 OWNER_REGISTER = "docs/plans/owner-direction-register-2026-12-26.md"
 
 SCHEMA = "conveyor-architecture-trace/v1"
+A1_REGISTER_SHA256 = "f02cc99cb7123550d6453583f485e7a175e9e595df14b4b57ee6e98a41db475f"
+A1_REGISTER_REF = "ba0e529f96"
+STALE_MARKER = "Current record (reconciled 2026-12-26): 83 projects, 18 tranches, 13 benefit profiles"
 CAPABILITY_IDS = [f"C-{n:02d}" for n in range(1, 23)]
 REQUIREMENT_IDS = [f"RQ-{n:02d}" for n in range(1, 15)] + [f"CON-{n:02d}" for n in range(1, 9)]
 SEED_BENEFITS = [f"B{n}" for n in range(1, 13)]
@@ -55,7 +67,6 @@ DOMAINS = {
     "delivery_operations", "market_content", "measurement_data", "platform_tools",
 }
 REQ_TYPES = {"condition", "constraint", "assumption", "delta"}
-BENEFIT_MAX = {"B8-LIVE-GEMBA", "B-LOOP"}  # live records beyond the 12 seed profiles
 OWNER_KINDS = {
     "application-service", "business-service", "application-component",
     "technology-node-service", "data-object", "external-system", "data-context",
@@ -90,6 +101,12 @@ INTERFACES = [
     "IF-web-ui", "IF-walk", "IF-mcp", "IF-publish", "IF-inference", "IF-laya",
     "IF-strata", "IF-identity", "IF-licensing", "IF-storage", "IF-event-bus", "IF-k8s-ops",
 ]
+STALE_PATTERN = re.compile(
+    r"\b(?:48 projects?|48-project|48 project records|48 of 48|14 tranches?|14-tranche|"
+    r"14 tranche records|14 tranche options|14 of 14|7 benefit profiles?|7-profile|7 benefits|"
+    r"6 benefit profiles)\b",
+    re.I,
+)
 STALE_OUTPUT_DOCS = {
     "programme/p0/projects-dossier/projects-dossier-the-48-projects-their-tranches-and-dependencies-01a2757c.md":
         ("83", "18", "13"),
@@ -98,6 +115,10 @@ STALE_OUTPUT_DOCS = {
     "programme/p0/benefits-registry/benefits-registry-conveyor-buildout-retrospective-2026-11-22-01a27588.md":
         ("83", "18", "13"),
 }
+HISTORY_WORDS = (
+    "historical", "superseded", "baseline", "not current", "stale", "2026-11-22 snapshot",
+    "2026-11-21 snapshot", "retrospective snapshot", "reconciled",
+)
 
 
 def read_json(path: Path) -> object:
@@ -119,6 +140,40 @@ def capability_names(root: Path) -> dict[str, str]:
     return out
 
 
+def model_delivered_by(root: Path, universe: set[str]) -> dict[str, set[str]]:
+    """The project keys in capability-model §2 Delivered-by (ranges expanded)."""
+    text = (root / CAPABILITY_MODEL).read_text(encoding="utf-8")
+    section = text.split("## 2. Capability catalogue", 1)[1].split("## 3.", 1)[0]
+    out: dict[str, set[str]] = {c: set() for c in CAPABILITY_IDS}
+    for line in section.splitlines():
+        match = re.match(
+            r"^\|\s*\*\*(C-\d\d)\*\*\s*\|\s*([^|]+?)\s*\|[^|]*\|[^|]*\|\s*([^|]*?)\s*\|", line
+        )
+        if not match:
+            continue
+        cid, raw = match.group(1), match.group(3)
+        tokens = set(re.findall(r"[A-Za-z][A-Za-z0-9-]*", raw))
+        for a, b in re.findall(r"\b(S\d+)\s*[–-]\s*(S\d+)\b", raw):
+            n1, n2 = int(a[1:]), int(b[1:])
+            for n in range(n1, n2 + 1):
+                tokens.add(f"S{n}")
+        out.setdefault(cid, set()).update(t for t in tokens if t in universe)
+    return out
+
+
+def seat_cells(root: Path) -> dict[str, str]:
+    text = (root / CAPABILITY_MODEL).read_text(encoding="utf-8")
+    section = text.split("## 2. Capability catalogue", 1)[1].split("## 3.", 1)[0]
+    out: dict[str, str] = {}
+    for line in section.splitlines():
+        if not re.match(r"^\|\s*\*\*C-\d\d\*\*\s*\|", line):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) >= 5:
+            out[cells[0].strip("*")] = cells[3]
+    return out
+
+
 def seed_declared_outputs(project: dict) -> list[str]:
     meta = project.get("meta") or {}
     expected = list(meta.get("expected_outputs") or [])
@@ -126,18 +181,13 @@ def seed_declared_outputs(project: dict) -> list[str]:
     return expected + [c for c in closure if c not in expected]
 
 
-class Gaps(list):
-    def add(self, message: str) -> None:
-        self.append(message)
-
-
 def check_matrix(matrix: object, root: Path) -> list[str]:
-    """Pure trace-matrix validation (no filesystem beyond the cited tracked sources)."""
-    gaps = Gaps()
+    """Trace-matrix validation against the committed definition sources."""
+    gaps: list[str] = []
     if not isinstance(matrix, dict):
         return ["matrix is not a JSON object"]
     if matrix.get("schema") != SCHEMA:
-        gaps.add(f"schema is {matrix.get('schema')!r}, expected {SCHEMA!r}")
+        gaps.append(f"schema is {matrix.get('schema')!r}, expected {SCHEMA!r}")
 
     seed = (read_json(root / SEED_PROGRAMME) or {}).get("projects") or []
     seed_by = {p["key"]: p for p in seed}
@@ -145,282 +195,316 @@ def check_matrix(matrix: object, root: Path) -> list[str]:
     names = capability_names(root)
 
     caps = matrix.get("capabilities")
+    cap_owners = matrix.get("capability_owners")
     reqs = matrix.get("requirements")
     projects = matrix.get("projects")
     outputs = matrix.get("outputs")
     benefits = matrix.get("benefits")
     trace = matrix.get("trace")
     owners = matrix.get("owners")
-    for name, value in {
-        "capabilities": caps, "requirements": reqs, "projects": projects,
-        "outputs": outputs, "benefits": benefits, "trace": trace, "owners": owners,
-    }.items():
-        if not isinstance(value, dict if name not in ("trace", "owners") else list):
-            gaps.add(f"{name} has the wrong shape")
-
-    if not isinstance(caps, dict) or not isinstance(reqs, dict) or not isinstance(projects, dict):
-        return list(gaps)
-    if not isinstance(benefits, dict) or not isinstance(trace, list) or not isinstance(outputs, dict):
-        return list(gaps)
-    if not isinstance(owners, list):
-        return list(gaps)
+    for name, value, kind in (
+        ("capabilities", caps, dict), ("capability_owners", cap_owners, dict),
+        ("requirements", reqs, dict), ("projects", projects, dict),
+        ("outputs", outputs, list), ("benefits", benefits, dict),
+        ("trace", trace, list), ("owners", owners, list),
+    ):
+        if not isinstance(value, kind):
+            gaps.append(f"{name} has the wrong shape (expected {kind.__name__})")
+    if not all(isinstance(x, k) for x, k in (
+        (caps, dict), (cap_owners, dict), (reqs, dict), (projects, dict),
+        (outputs, list), (benefits, dict), (trace, list), (owners, list),
+    )):
+        return gaps
 
     # --- capabilities -----------------------------------------------------------------
     if sorted(caps) != CAPABILITY_IDS:
-        gaps.add(f"capability set differs: missing {sorted(set(CAPABILITY_IDS) - set(caps))}, extra {sorted(set(caps) - set(CAPABILITY_IDS))}")
+        gaps.append(f"capability set differs: missing {sorted(set(CAPABILITY_IDS) - set(caps))}, extra {sorted(set(caps) - set(CAPABILITY_IDS))}")
+    if sorted(cap_owners) != CAPABILITY_IDS:
+        gaps.append(f"capability_owners set differs: {sorted(set(CAPABILITY_IDS) ^ set(cap_owners))}")
+    model_sets = model_delivered_by(root, set(projects))
+    primary_sets: dict[str, set[str]] = {c: set() for c in CAPABILITY_IDS}
+    for key, proj in projects.items():
+        if isinstance(proj, dict) and proj.get("capability") in primary_sets:
+            primary_sets[proj["capability"]].add(key)
     for cid in CAPABILITY_IDS:
         cap = caps.get(cid)
         if not isinstance(cap, dict):
             continue
         if names.get(cid) and cap.get("name") != names[cid]:
-            gaps.add(f"{cid}: name {cap.get('name')!r} differs from capability-model.md {names[cid]!r}")
+            gaps.append(f"{cid}: name {cap.get('name')!r} differs from capability-model.md {names[cid]!r}")
         if cap.get("domain") not in DOMAINS:
-            gaps.add(f"{cid}: domain {cap.get('domain')!r} is not one of the seven L1 domains")
+            gaps.append(f"{cid}: domain {cap.get('domain')!r} is not one of the seven L1 domains")
         expected_state = "deferred" if cid == "C-11" else "active"
         if cap.get("state") != expected_state:
-            gaps.add(f"{cid}: state {cap.get('state')!r}, expected {expected_state!r}")
+            gaps.append(f"{cid}: state {cap.get('state')!r}, expected {expected_state!r}")
+        expected_projects = model_sets.get(cid, set()) | primary_sets.get(cid, set())
+        if sorted(cap.get("projects") or []) != sorted(expected_projects):
+            gaps.append(
+                f"{cid}: projects {sorted(cap.get('projects') or [])} differ from "
+                f"capability-model Delivered-by ∪ primary {sorted(expected_projects)}"
+            )
+        if sorted(cap.get("primary_projects") or []) != sorted(primary_sets.get(cid, set())):
+            gaps.append(f"{cid}: primary_projects differ from the projects' primary capability map")
+        if sorted(cap.get("model_delivered_by") or []) != sorted(model_sets.get(cid, set())):
+            gaps.append(f"{cid}: model_delivered_by differs from capability-model.md §2 Delivered-by")
         if not cap.get("requirements"):
-            gaps.add(f"{cid}: no requirement links (orphan capability)")
-        if not cap.get("projects"):
-            gaps.add(f"{cid}: no project links")
+            gaps.append(f"{cid}: no requirement links (orphan capability)")
+        if not expected_projects:
+            gaps.append(f"{cid}: no project links")
         if not (cap.get("objectives") or cap.get("outcomes")):
-            gaps.add(f"{cid}: no objective/outcome link")
+            gaps.append(f"{cid}: no objective/outcome link")
+        owner = cap_owners.get(cid)
+        if owner not in projects:
+            gaps.append(f"{cid}: canonical owner {owner!r} is not a project")
+        elif owner not in expected_projects:
+            gaps.append(f"{cid}: canonical owner {owner!r} is not in the capability's projects")
+        if cap.get("canonical_owner") != owner:
+            gaps.append(f"{cid}: capability.canonical_owner {cap.get('canonical_owner')!r} differs from capability_owners {owner!r}")
 
     # --- requirements -----------------------------------------------------------------
     if sorted(reqs) != sorted(REQUIREMENT_IDS):
-        gaps.add(f"requirement set differs: missing {sorted(set(REQUIREMENT_IDS) - set(reqs))}, extra {sorted(set(reqs) - set(REQUIREMENT_IDS))}")
-    trace_reqs = set()
-    for row in trace:
-        if isinstance(row, dict):
-            trace_reqs.add(row.get("requirement"))
+        gaps.append(f"requirement set differs: missing {sorted(set(REQUIREMENT_IDS) - set(reqs))}, extra {sorted(set(reqs) - set(REQUIREMENT_IDS))}")
+    trace_reqs = {r.get("requirement") for r in trace if isinstance(r, dict)}
     for rid in REQUIREMENT_IDS:
         req = reqs.get(rid)
         if not isinstance(req, dict):
             continue
         if req.get("type") not in REQ_TYPES:
-            gaps.add(f"{rid}: type {req.get('type')!r} is not condition/constraint/assumption/delta")
+            gaps.append(f"{rid}: type {req.get('type')!r} is not condition/constraint/assumption/delta")
         rcap = req.get("capabilities") or []
         if not rcap:
-            gaps.add(f"orphan requirement {rid}: no capability")
+            gaps.append(f"orphan requirement {rid}: no capability")
         for c in rcap:
             if c not in caps:
-                gaps.add(f"{rid}: unknown capability {c}")
-        if not req.get("projects"):
-            gaps.add(f"orphan requirement {rid}: no project")
+                gaps.append(f"{rid}: unknown capability {c}")
+        expected_projects = sorted({p for c in rcap if c in caps for p in (caps[c].get("projects") or [])})
+        if sorted(req.get("projects") or []) != expected_projects:
+            gaps.append(f"{rid}: projects differ from its capabilities' projects")
+        if not expected_projects:
+            gaps.append(f"orphan requirement {rid}: no project")
         if rid not in trace_reqs:
-            gaps.add(f"orphan requirement {rid}: no trace row")
+            gaps.append(f"orphan requirement {rid}: no trace row")
         if not req.get("benefits") and not req.get("objectives"):
-            gaps.add(f"orphan requirement {rid}: no benefit or objective")
+            gaps.append(f"orphan requirement {rid}: no benefit or objective")
 
     # --- projects ---------------------------------------------------------------------
     missing_seed = sorted(set(seed_by) - set(projects))
     if missing_seed:
-        gaps.add(f"untraced seed projects: {missing_seed}")
+        gaps.append(f"untraced seed projects: {missing_seed}")
     for key in ARCH_PROJECTS:
         if key not in projects:
-            gaps.add(f"untraced architecture project: {key}")
-    cap_projects: dict[str, set[str]] = {c: set() for c in CAPABILITY_IDS}
+            gaps.append(f"untraced architecture project: {key}")
     for key, proj in projects.items():
         if not isinstance(proj, dict):
-            gaps.add(f"project {key}: not an object")
+            gaps.append(f"project {key}: not an object")
             continue
         cap = proj.get("capability")
         if cap not in caps:
-            gaps.add(f"orphan project {key}: capability {cap!r} is not in the catalogue")
-        else:
-            cap_projects[cap].add(key)
+            gaps.append(f"orphan project {key}: capability {cap!r} is not in the catalogue")
         seed_has_outputs = key in seed_by and bool(seed_declared_outputs(seed_by[key]))
         if not proj.get("outputs") and (key not in seed_by or seed_has_outputs):
-            gaps.add(f"orphan project {key}: no declared output")
+            gaps.append(f"orphan project {key}: no declared output")
         if key in seed_by:
             want = sorted(seed_declared_outputs(seed_by[key]))
             got = sorted(proj.get("outputs") or [])
             if want != got:
-                gaps.add(f"{key}: declared outputs differ from seed/programme.json")
+                gaps.append(f"{key}: declared outputs differ from seed/programme.json")
             tranche = (seed_by[key].get("meta") or {}).get("tranche")
             if proj.get("tranche") != tranche:
-                gaps.add(f"{key}: tranche {proj.get('tranche')!r} differs from seed {tranche!r}")
+                gaps.append(f"{key}: tranche {proj.get('tranche')!r} differs from seed {tranche!r}")
 
     # --- trace rows -------------------------------------------------------------------
-    trace_projects = set()
-    trace_benefits = set()
+    trace_projects: set[str] = set()
+    trace_benefits: set[str] = set()
     if not trace:
-        gaps.add("no trace rows")
+        gaps.append("no trace rows")
+    rows_by_cap: dict[str, list[dict]] = {}
     for row in trace:
         if not isinstance(row, dict):
-            gaps.add("trace row is not an object")
+            gaps.append("trace row is not an object")
             continue
         c, r = row.get("capability"), row.get("requirement")
         if c not in caps:
-            gaps.add(f"trace row names unknown capability {c!r}")
+            gaps.append(f"trace row names unknown capability {c!r}")
         if r not in reqs:
-            gaps.add(f"trace row names unknown requirement {r!r}")
-        row_projects = row.get("projects") or []
+            gaps.append(f"trace row names unknown requirement {r!r}")
+        rows_by_cap.setdefault(c, []).append(row)
+        expected_projects = set(caps.get(c, {}).get("projects") or [])
+        row_projects = set(row.get("projects") or [])
         if not row_projects:
-            gaps.add(f"trace row {c}/{r}: no projects")
+            gaps.append(f"trace row {c}/{r}: no projects")
+        if c in caps and row_projects != expected_projects:
+            gaps.append(f"trace row {c}/{r}: projects differ from the capability's project set")
         for p in row_projects:
             if p not in projects:
-                gaps.add(f"trace row {c}/{r}: unknown project {p!r}")
+                gaps.append(f"trace row {c}/{r}: unknown project {p!r}")
             else:
                 trace_projects.add(p)
-                if projects[p].get("capability") != c:
-                    gaps.add(f"trace row {c}/{r}: project {p} is mapped to {projects[p].get('capability')}")
+                if r not in (caps.get(projects[p].get("capability"), {}) or {}).get("requirements", []) and projects[p].get("capability") != c:
+                    # a delivering project's own primary capability need not carry the row's requirement
+                    pass
         for b in row.get("benefits") or []:
             if b not in benefits:
-                gaps.add(f"trace row {c}/{r}: unknown benefit {b!r}")
+                gaps.append(f"trace row {c}/{r}: unknown benefit {b!r}")
             else:
                 trace_benefits.add(b)
         if not (row.get("objectives") or row.get("outcomes")):
-            gaps.add(f"trace row {c}/{r}: no objective/outcome")
+            gaps.append(f"trace row {c}/{r}: no objective/outcome")
+    for cid in CAPABILITY_IDS:
+        if cid not in rows_by_cap:
+            gaps.append(f"capability {cid}: no trace row")
     for key in projects:
         if key not in trace_projects:
-            gaps.add(f"orphan project {key}: in no trace row")
+            gaps.append(f"orphan project {key}: in no trace row")
 
-    # capability projects/trace consistency
-    for cid, cap in caps.items():
-        if isinstance(cap, dict):
-            declared = set(cap.get("projects") or [])
-            if declared != cap_projects.get(cid, set()):
-                gaps.add(f"{cid}: project list differs from the projects' primary capability map")
+    # --- outputs (list of entries; duplicate owner is detectable) ---------------------
+    outputs_by_id: dict[str, dict] = {}
+    claims: dict[str, list[str]] = {}
+    for entry in outputs:
+        if not isinstance(entry, dict):
+            gaps.append("output entry is not an object")
+            continue
+        oid, p = entry.get("id"), entry.get("project")
+        if not oid:
+            gaps.append("output entry has no id")
+            continue
+        claims.setdefault(oid, []).append(p)
+        if oid.startswith("wbs:") and entry.get("kind") not in ("wbs_deliverable", "wbs_work_package"):
+            gaps.append(f"output {oid}: kind {entry.get('kind')!r} is not a WBS deliverable/work_package")
+        if p not in projects:
+            gaps.append(f"orphan output {oid}: unknown owner project {p!r}")
+        if not entry.get("title"):
+            gaps.append(f"output {oid}: no title")
+        outputs_by_id.setdefault(oid, entry)
+    for oid, owners_list in claims.items():
+        if len(owners_list) > 1:
+            gaps.append(f"duplicate owner for output {oid}: {sorted(set(owners_list))} ({len(owners_list)} entries)")
 
-    # --- declared outputs and explicit outputs (orphan output / duplicate owner) ------
     declared_owner: dict[str, set[str]] = {}
     for key, proj in projects.items():
         if not isinstance(proj, dict):
             continue
         for cat in proj.get("outputs") or []:
-            oid = f"{key}:{cat}"
-            declared_owner.setdefault(oid, set()).add(key)
-    for oid, owners_set in declared_owner.items():
-        if len(owners_set) != 1:
-            gaps.add(f"duplicate owner for output {oid}: {sorted(owners_set)}")
+            declared_owner.setdefault(f"{key}:{cat}", set()).add(key)
     explicit_owner: dict[str, set[str]] = {}
-    for oid, out in outputs.items():
-        if not isinstance(out, dict):
-            gaps.add(f"output {oid}: not an object")
-            continue
-        p = out.get("project")
-        if p not in projects:
-            gaps.add(f"orphan output {oid}: unknown owner project {p!r}")
-            continue
-        if oid.startswith("wbs:") and out.get("kind") not in ("wbs_deliverable", "wbs_work_package"):
-            gaps.add(f"output {oid}: kind {out.get('kind')!r} is not a WBS deliverable/work_package")
+    for oid, p in ((k, e.get("project")) for e in outputs if isinstance(e, dict) for k in [e.get("id")]):
         explicit_owner.setdefault(oid, set()).add(p)
-        if not out.get("title"):
-            gaps.add(f"output {oid}: no title")
     for oid, owners_set in explicit_owner.items():
-        if len(owners_set) != 1:
-            gaps.add(f"duplicate owner for output {oid}: {sorted(owners_set)}")
-
-    # every output must resolve a requirement chain through its owner project
-    for oid, owners_set in {**declared_owner, **explicit_owner}.items():
+        if len(owners_set) > 1:
+            gaps.append(f"duplicate owner for output {oid}: {sorted(owners_set)}")
+    all_owners: dict[str, set[str]] = {}
+    for oid, owners_set in list(declared_owner.items()) + list(explicit_owner.items()):
+        all_owners.setdefault(oid, set()).update(owners_set)
+    for oid, owners_set in all_owners.items():
+        if len(owners_set) > 1:
+            gaps.append(f"duplicate owner for output {oid}: {sorted(owners_set)}")
         for key in owners_set:
             cap = projects.get(key, {}).get("capability")
             if not caps.get(cap, {}).get("requirements"):
-                gaps.add(f"orphan output {oid}: project {key} capability {cap} has no requirement chain")
+                gaps.append(f"orphan output {oid}: project {key} capability {cap} has no requirement chain")
             if key not in trace_projects:
-                gaps.add(f"orphan output {oid}: project {key} is in no trace row")
+                gaps.append(f"orphan output {oid}: project {key} is in no trace row")
 
     # --- benefits ---------------------------------------------------------------------
     for b in SEED_BENEFITS:
         if b not in benefits:
-            gaps.add(f"missing seed benefit profile {b}")
+            gaps.append(f"missing seed benefit profile {b}")
     seed_refs = {b.get("reference") for b in definition.get("benefits") or []}
     for b in SEED_BENEFITS:
         if b not in seed_refs:
-            gaps.add(f"seed/programme-definition.json has no {b}")
-    benefit_ids = set(benefits)
+            gaps.append(f"seed/programme-definition.json has no {b}")
     for bkey, ben in benefits.items():
         if not isinstance(ben, dict):
-            gaps.add(f"benefit {bkey}: not an object")
+            gaps.append(f"benefit {bkey}: not an object")
             continue
         links = ben.get("links") or []
         if not links:
-            gaps.add(f"orphan benefit {bkey}: no links")
+            gaps.append(f"orphan benefit {bkey}: no links")
         resolved_links = 0
         for li in links:
             lps = li.get("projects") or []
             louts = li.get("outputs") or []
             if not lps:
-                gaps.add(f"orphan benefit {bkey}: link with no project")
+                gaps.append(f"orphan benefit {bkey}: link with no project")
             if not louts:
-                gaps.add(f"orphan benefit {bkey}: link with no output")
+                gaps.append(f"orphan benefit {bkey}: link with no output")
             for p in lps:
                 if p not in projects:
-                    gaps.add(f"orphan benefit {bkey}: unknown project {p!r}")
+                    gaps.append(f"orphan benefit {bkey}: unknown project {p!r}")
             for oid in louts:
                 if oid.startswith("wbs:"):
-                    owner = (outputs.get(oid) or {}).get("project")
+                    entry = outputs_by_id.get(oid)
+                    owner = entry.get("project") if entry else None
                     if owner not in lps:
-                        gaps.add(f"orphan benefit {bkey}: output {oid} is owned by {owner!r}, not {lps}")
+                        gaps.append(f"orphan benefit {bkey}: output {oid} is owned by {owner!r}, not {lps}")
+                    elif len(claims.get(oid, [])) > 1:
+                        gaps.append(f"orphan benefit {bkey}: output {oid} has a duplicate owner entry")
                     else:
                         resolved_links += 1
                 elif ":" in oid:
                     key, cat = oid.split(":", 1)
                     if key not in lps or cat not in (projects.get(key, {}).get("outputs") or []):
-                        gaps.add(f"orphan benefit {bkey}: output {oid} is not a declared output of {lps}")
+                        gaps.append(f"orphan benefit {bkey}: output {oid} is not a declared output of {lps}")
                     else:
                         resolved_links += 1
                 else:
-                    gaps.add(f"orphan benefit {bkey}: output id {oid!r} has no owner form")
+                    gaps.append(f"orphan benefit {bkey}: output id {oid!r} has no owner form")
             for c in li.get("capability") or []:
                 if c not in caps:
-                    gaps.add(f"benefit {bkey}: unknown capability {c!r}")
+                    gaps.append(f"benefit {bkey}: unknown capability {c!r}")
         if resolved_links == 0:
-            gaps.add(f"orphan benefit {bkey}: no resolved real-output link")
+            gaps.append(f"orphan benefit {bkey}: no resolved real-output link")
         if bkey not in trace_benefits:
-            gaps.add(f"orphan benefit {bkey}: in no trace row")
+            gaps.append(f"orphan benefit {bkey}: in no trace row")
         base = ben.get("baseline")
         if not isinstance(base, dict):
-            gaps.add(f"{bkey}: baseline missing")
+            gaps.append(f"{bkey}: baseline missing")
             continue
         if base.get("unmeasured"):
             if not base.get("evidence"):
-                gaps.add(f"{bkey}: unmeasured baseline has no evidence reason")
+                gaps.append(f"{bkey}: unmeasured baseline has no evidence reason")
         else:
             if base.get("value") is None or not base.get("measured_at") or not base.get("method"):
-                gaps.add(f"{bkey}: measured baseline lacks value/measured_at/method")
+                gaps.append(f"{bkey}: measured baseline lacks value/measured_at/method")
             if base.get("measured_before_transition") is not True:
-                gaps.add(f"{bkey}: baseline is not recorded as measured before the transition")
+                gaps.append(f"{bkey}: baseline is not recorded as measured before the transition")
             enacted = base.get("transition_enacted_at")
             measured = base.get("baseline_measured_at") or base.get("measured_at")
             if enacted:
                 if str(measured) > str(enacted):
-                    gaps.add(f"{bkey}: baseline {measured} is after transition {enacted}")
-                if base.get("measured_before_transition") is not True:
-                    gaps.add(f"{bkey}: measured_before_transition is not true")
+                    gaps.append(f"{bkey}: baseline {measured} is after transition {enacted}")
 
     # --- owners -----------------------------------------------------------------------
     seen: dict[str, int] = {}
     kinds: dict[str, set[str]] = {}
     for entry in owners:
         if not isinstance(entry, dict):
-            gaps.add("owner entry is not an object")
+            gaps.append("owner entry is not an object")
             continue
         subj = entry.get("subject")
         if not subj:
-            gaps.add("owner entry has no subject")
+            gaps.append("owner entry has no subject")
             continue
         seen[subj] = seen.get(subj, 0) + 1
         kind = entry.get("kind")
         if kind not in OWNER_KINDS:
-            gaps.add(f"owner {subj}: unknown kind {kind!r}")
+            gaps.append(f"owner {subj}: unknown kind {kind!r}")
         else:
             kinds.setdefault(kind, set()).add(subj)
         owner = entry.get("owner_project")
         if owner is None:
             if kind != "external-system" or not entry.get("note"):
-                gaps.add(f"owner {subj}: no owner project and no reference-only note")
+                gaps.append(f"owner {subj}: no owner project and no reference-only note")
         elif owner not in projects:
-            gaps.add(f"owner {subj}: unknown owner project {owner!r}")
+            gaps.append(f"owner {subj}: unknown owner project {owner!r}")
         for s in entry.get("supporting") or []:
             if s not in projects:
-                gaps.add(f"owner {subj}: unknown supporting project {s!r}")
+                gaps.append(f"owner {subj}: unknown supporting project {s!r}")
             if s == owner:
-                gaps.add(f"owner {subj}: owner {owner} also listed as supporting")
+                gaps.append(f"owner {subj}: owner {owner} also listed as supporting")
     for subj, count in seen.items():
         if count > 1:
-            gaps.add(f"duplicate owner entry for {subj} ({count} entries)")
+            gaps.append(f"duplicate owner entry for {subj} ({count} entries)")
     required = {
         "application-service": AS_IDS,
         "business-service": BS_IDS,
@@ -436,34 +520,42 @@ def check_matrix(matrix: object, root: Path) -> list[str]:
         present = kinds.get(kind, set())
         missing = sorted(set(subjects) - present)
         if missing:
-            gaps.add(f"missing {kind} owner entries: {missing}")
-    # owners for data contexts also accept the bare context name; normalise check
+            gaps.append(f"missing {kind} owner entries: {missing}")
     ctx_present = kinds.get("data-context", set())
     if any(not s.startswith("context:") for s in ctx_present):
-        gaps.add("data-context owner subjects must be 'context:<name>'")
+        gaps.append("data-context owner subjects must be 'context:<name>'")
 
     # --- A1 owner directions ----------------------------------------------------------
     ods = matrix.get("owner_directions")
+    source = matrix.get("owner_directions_source")
+    if not isinstance(source, dict):
+        gaps.append("owner_directions_source is missing")
+    else:
+        if source.get("path") != OWNER_REGISTER:
+            gaps.append(f"owner_directions_source.path is {source.get('path')!r}")
+        if A1_REGISTER_REF not in str(source.get("ref") or ""):
+            gaps.append(f"owner_directions_source.ref does not name the A1 register head {A1_REGISTER_REF}")
+        if source.get("sha256") != A1_REGISTER_SHA256:
+            gaps.append("owner_directions_source.sha256 does not equal the pinned A1 register digest")
     if not isinstance(ods, list) or len(ods) != 48:
-        gaps.add("owner_directions must have 48 rows (OD-01..OD-48)")
+        gaps.append("owner_directions must have 48 rows (OD-01..OD-48)")
     else:
         ids = [o.get("id") for o in ods if isinstance(o, dict)]
         if sorted(ids) != [f"OD-{n:02d}" for n in range(1, 49)]:
-            gaps.add("owner_directions ids are not OD-01..OD-48 exactly once")
+            gaps.append("owner_directions ids are not OD-01..OD-48 exactly once")
         pending = {o.get("id") for o in ods if isinstance(o, dict) and o.get("state") == "pending-owner"}
         folded = {o.get("id") for o in ods if isinstance(o, dict) and o.get("state") == "folded"}
         if pending != PENDING_DIRECTIONS:
-            gaps.add(f"owner_directions pending set differs: {sorted(pending ^ PENDING_DIRECTIONS)}")
+            gaps.append(f"owner_directions pending set differs: {sorted(pending ^ PENDING_DIRECTIONS)}")
         if len(folded) != 32 or folded & pending:
-            gaps.add("owner_directions must split into 32 folded and 16 pending-owner rows")
+            gaps.append("owner_directions must split into 32 folded and 16 pending-owner rows")
         for o in ods:
             if not isinstance(o, dict):
                 continue
             want = "owner" if o.get("id") in PENDING_DIRECTIONS else "-"
             if o.get("confirm") != want:
-                gaps.add(f"{o.get('id')}: confirm {o.get('confirm')!r} must be {want!r}")
-
-    return list(gaps)
+                gaps.append(f"{o.get('id')}: confirm {o.get('confirm')!r} must be {want!r}")
+    return gaps
 
 
 def parse_findings(text: str) -> tuple[list[dict], list[str]]:
@@ -501,8 +593,18 @@ def parse_findings(text: str) -> tuple[list[dict], list[str]]:
     return rows, gaps
 
 
+def check_findings(root: Path) -> list[str]:
+    path = root / FINDINGS
+    if not path.is_file():
+        return ["findings register is missing"]
+    rows, gaps = parse_findings(path.read_text(encoding="utf-8"))
+    if rows and not any(r["class"].startswith("orphan") or r["class"] == "untraced-project" for r in rows):
+        gaps.append("findings register has no orphan/untraced-project class row")
+    return gaps
+
+
 def check_capability_model(root: Path) -> list[str]:
-    """The A2 stale corrections applied to capability-model.md and cross-checked to actions.json."""
+    """The A2 stale corrections applied to capability-model.md and their cross-checks."""
     gaps: list[str] = []
     text = (root / CAPABILITY_MODEL).read_text(encoding="utf-8")
     section = text.split("## 2. Capability catalogue", 1)[1].split("## 3.", 1)[0]
@@ -511,8 +613,10 @@ def check_capability_model(root: Path) -> list[str]:
         match = re.match(r"^\|\s*\*\*(C-\d\d)\*\*\s*\|", line)
         if match:
             rows[match.group(1)] = [c.strip() for c in line.strip().strip("|").split("|")]
+
     def delivered(cid: str) -> str:
         return rows.get(cid, ["", "", "", "", ""])[4] if len(rows.get(cid, [])) >= 5 else ""
+
     for cid, forbidden in (("C-10", "M6"), ("C-11", "M6")):
         if re.search(rf"(?<![A-Za-z0-9-]){forbidden}(?![A-Za-z0-9-])", delivered(cid)):
             gaps.append(f"capability-model.md {cid} still lists paused {forbidden} as delivering")
@@ -531,16 +635,15 @@ def check_capability_model(root: Path) -> list[str]:
             gaps.append(f"capability-model.md does not state campaign.* ({campaign}) matching actions.json")
         if re.search(r"`campaign\.\*` \(3\)", text):
             gaps.append("capability-model.md still states campaign.* (3)")
-    return gaps
-
-
-def check_findings(root: Path) -> list[str]:
-    path = root / FINDINGS
-    if not path.is_file():
-        return ["findings register is missing"]
-    rows, gaps = parse_findings(path.read_text(encoding="utf-8"))
-    if rows and not any(r["class"].startswith("orphan") or r["class"] == "untraced-project" for r in rows):
-        gaps.append("findings register has no orphan/untraced-project class row")
+    # P2-04: a seat cell never names a project key
+    seed = (read_json(root / SEED_PROGRAMME) or {}).get("projects") or []
+    universe = {p.get("key") for p in seed} | set(ARCH_PROJECTS)
+    for cid, cell in seat_cells(root).items():
+        for token in re.findall(r"[A-Za-z0-9][A-Za-z0-9-]*", cell):
+            if token in universe:
+                gaps.append(f"capability-model.md {cid} seat cell names project key {token!r}")
+        if not re.search(r"R-H\d\d|role|seat|manager|architect|owner|chair|SRO|BCM|Board|job", cell, re.I):
+            gaps.append(f"capability-model.md {cid} seat cell names no human seat")
     return gaps
 
 
@@ -550,12 +653,14 @@ def parse_truth_directions(text: str) -> tuple[list[tuple[str, str]], list[str]]
         m = re.match(r"^\|\s*(OD-\d\d)\s*\|\s*(folded|pending-owner)\s*\|", line)
         if m:
             rows.append((m.group(1), m.group(2)))
-    gaps = []
+    gaps: list[str] = []
     if len(rows) != 48:
         gaps.append(f"truth-pass owner-direction table has {len(rows)} rows, expected 48")
     pending = {r[0] for r in rows if r[1] == "pending-owner"}
     if pending != PENDING_DIRECTIONS:
         gaps.append(f"truth-pass pending-owner set differs: {sorted(pending ^ PENDING_DIRECTIONS)}")
+    if len({r[0] for r in rows}) != len(rows):
+        gaps.append("truth-pass owner-direction table repeats an id")
     return rows, gaps
 
 
@@ -565,28 +670,42 @@ def check_truth_pass(root: Path) -> list[str]:
         return ["truth-pass document is missing"]
     text = path.read_text(encoding="utf-8")
     gaps: list[str] = []
-    for heading in ("## Preliminary", "## A ", "## B ", "## C ", "## D "):
-        if heading not in text and not re.search(rf"^## .*{re.escape(heading.split()[1])} —", text, re.M):
-            gaps.append(f"truth pass lacks the {heading.strip()} phase section")
-    if "B8-LIVE-GEMBA" not in text and "B8" not in text:
+    for marker in ("## Preliminary", "## A ", "## B ", "## C ", "## D "):
+        if marker not in text:
+            gaps.append(f"truth pass lacks the phase heading {marker!r}")
+    if "B8" not in text:
         gaps.append("truth pass does not name the B8 collision")
-    _, dgaps = parse_truth_directions(text)
+    rows, dgaps = parse_truth_directions(text)
     gaps.extend(dgaps)
-    # the owner-direction register, when it exists on the branch, must agree with the table
+    # cross-check against the committed matrix owner_directions
+    matrix_path = root / MATRIX
+    if matrix_path.is_file():
+        matrix = read_json(matrix_path)
+        if isinstance(matrix, dict):
+            mrows = [(o.get("id"), o.get("state")) for o in (matrix.get("owner_directions") or []) if isinstance(o, dict)]
+            if mrows != rows:
+                diff = sorted(set(mrows) ^ set(rows))
+                gaps.append(f"truth-pass owner directions differ from the matrix owner_directions: {diff[:6]}")
+    # the A1 register, when present on the branch, must agree; its absence is covered by the
+    # pinned source digest in the matrix (checked in check_matrix)
     reg = root / OWNER_REGISTER
     if reg.is_file():
-        reg_rows: dict[str, str] = {}
+        reg_rows: dict[str, tuple[str, str]] = {}
         for line in reg.read_text(encoding="utf-8").splitlines():
             if line.startswith("| OD-"):
                 cells = [c.strip() for c in line.strip().strip("|").split("|")]
                 if len(cells) == 9:
-                    reg_rows[cells[0]] = cells[8]
+                    reg_rows[cells[0]] = (cells[3], cells[8])
         if len(reg_rows) != 48:
             gaps.append(f"owner-direction register has {len(reg_rows)} rows, expected 48")
-        for oid, confirm in reg_rows.items():
+        state_by_id = dict(rows)
+        for oid, (_disp, confirm) in reg_rows.items():
             want = "pending-owner" if confirm == "owner" else "folded"
-            if (oid, want) not in parse_truth_directions(text)[0]:
+            if state_by_id.get(oid) != want:
                 gaps.append(f"truth-pass state for {oid} disagrees with the register confirm cell {confirm!r}")
+        missing = sorted(set(reg_rows) ^ set(state_by_id))
+        if missing:
+            gaps.append(f"owner-direction register and truth pass differ in ids: {missing[:6]}")
     return gaps
 
 
@@ -600,40 +719,58 @@ def check_stale_outputs(root: Path) -> list[str]:
     if not isinstance(rows, list):
         return ["programme/manifest.json has no files list"]
     by_path = {r.get("path"): r for r in rows if isinstance(r, dict)}
-    for rel, (projects, tranches, profiles) in STALE_OUTPUT_DOCS.items():
+    # the three headline P0 outputs state the measured record and carry no stale count as current
+    for rel in STALE_OUTPUT_DOCS:
         path = root / rel
         if not path.is_file():
             gaps.append(f"published output missing: {rel}")
             continue
         text = path.read_text(encoding="utf-8")
         for label, pattern in (
-            ("projects", rf"\b{projects}\s+projects"),
-            ("tranches", rf"\b{tranches}\s+tranches"),
-            ("benefit profiles", rf"\b{profiles}\s+benefit profiles"),
+            ("projects", r"\b83\s+projects"),
+            ("tranches", r"\b18\s+tranches"),
+            ("benefit profiles", r"\b13\s+benefit profiles"),
         ):
             if not re.search(pattern, text):
-                gaps.append(f"{rel}: does not state the measured {label} ({pattern})")
+                gaps.append(f"{rel}: does not state the measured {label}")
         for number, line in enumerate(text.splitlines(), 1):
             if re.search(r"\b(48 projects|14 tranches|7 benefit profiles)\b", line):
                 low = line.lower()
-                if not any(w in low for w in ("historical", "superseded", "baseline", "not current", "stale")):
+                if not any(w in low for w in HISTORY_WORDS):
                     gaps.append(f"{rel}:{number}: states a stale count as current")
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        row = by_path.get(rel)
-        if not row:
-            gaps.append(f"manifest has no row for {rel}")
-        elif row.get("sha256") != digest:
-            gaps.append(f"manifest sha256 mismatch for {rel}")
-    tree_files = sum(len(files) for _, _, files in os.walk(root / "programme"))
+    # every programme/p0 output that carries a stale count must carry the reconciliation marker
+    for path in sorted((root / "programme" / "p0").rglob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        if not STALE_PATTERN.search(text):
+            continue
+        if STALE_MARKER not in text:
+            gaps.append(
+                f"{path.relative_to(root)}: carries a stale count without the reconciliation marker "
+                f"({STALE_MARKER})"
+            )
+    # every manifest row matches its file and the tree shape is unchanged
+    bad, missing = [], []
+    for row in rows:
+        rel = row.get("path")
+        target = root / str(rel)
+        if not target.is_file():
+            missing.append(rel)
+            continue
+        if hashlib.sha256(target.read_bytes()).hexdigest() != row.get("sha256"):
+            bad.append(rel)
+    if bad:
+        gaps.append(f"programme/manifest.json sha256 mismatch for {len(bad)} file(s): {bad[:3]}")
+    if missing:
+        gaps.append(f"programme/manifest.json names {len(missing)} missing file(s): {missing[:3]}")
     if len(rows) != 2083:
         gaps.append(f"programme manifest has {len(rows)} rows, expected 2083")
+    tree_files = sum(len(files) for _, _, files in os.walk(root / "programme"))
     if tree_files != 2085:
         gaps.append(f"programme/ tree has {tree_files} files, expected 2085")
     return gaps
 
 
 def check_repo(root: Path) -> tuple[list[str], dict]:
-    """Run every repo-level check; returns (gaps, summary)."""
     matrix_path = root / MATRIX
     if not matrix_path.is_file():
         return [f"trace matrix missing: {MATRIX}"], {}
@@ -645,6 +782,7 @@ def check_repo(root: Path) -> tuple[list[str], dict]:
     gaps += check_stale_outputs(root)
     summary = {
         "capabilities": len(matrix.get("capabilities") or {}) if isinstance(matrix, dict) else 0,
+        "capability_owners": len(matrix.get("capability_owners") or {}) if isinstance(matrix, dict) else 0,
         "requirements": len(matrix.get("requirements") or {}) if isinstance(matrix, dict) else 0,
         "projects": len(matrix.get("projects") or {}) if isinstance(matrix, dict) else 0,
         "benefits": len(matrix.get("benefits") or {}) if isinstance(matrix, dict) else 0,
@@ -671,41 +809,48 @@ def self_test() -> int:
     if base_gaps:
         print("FAIL: self-test baseline matrix is not clean:", base_gaps[:3])
         failures += 1
-    # orphan requirement: drop every trace row for RQ-01
     m = json.loads(json.dumps(matrix))
     m["trace"] = [r for r in m["trace"] if r.get("requirement") != "RQ-01"]
     expect("orphan requirement", m, "orphan requirement RQ-01")
-    # orphan output: remove declared outputs of a project (T1)
     m = json.loads(json.dumps(matrix))
-    m["projects"]["T1"]["outputs"] = []
-    expect("orphan output", m, "orphan project T1")
-    # orphan benefit: drop links of B1
+    m["trace"] = [{**r, "projects": [p for p in r.get("projects", []) if p != "T1"]} for r in m["trace"]]
+    expect("orphan output", m, "orphan output T1:project-brief")
     m = json.loads(json.dumps(matrix))
     m["benefits"]["B1"]["links"] = []
     expect("orphan benefit", m, "orphan benefit B1")
-    # orphan project: remove S00 from trace rows / projects
     m = json.loads(json.dumps(matrix))
     m["projects"]["S00"]["capability"] = "C-99"
     expect("orphan project", m, "orphan project S00")
-    # duplicate owner
     m = json.loads(json.dumps(matrix))
     m["owners"].append(dict(m["owners"][0]))
     expect("duplicate owner", m, "duplicate owner entry")
-    # stale count reintroduced into the benefits registry
+    m = json.loads(json.dumps(matrix))
+    m["outputs"].append(dict(m["outputs"][0]))
+    expect("duplicate output owner", m, "duplicate owner for output")
+    m = json.loads(json.dumps(matrix))
+    m["capabilities"]["C-19"]["projects"] = ["ARCH-PRINCIPLES"]
+    expect("capability/model mismatch", m, "C-19: projects")
+    m = json.loads(json.dumps(matrix))
+    m["capability_owners"]["C-19"] = "ARCH-PRINCIPLES"
+    expect("capability owner off-set", m, "C-19: capability.canonical_owner")
     with tempfile.TemporaryDirectory() as tmp:
         tmp_root = Path(tmp)
-        # synthetic root with only the needed inputs
-        for rel in (SEED_PROGRAMME, SEED_DEFINITION, CAPABILITY_MODEL, PROGRAMME_MANIFEST):
+        copy_names = (SEED_PROGRAMME, SEED_DEFINITION, CAPABILITY_MODEL, PROGRAMME_MANIFEST, ACTIONS)
+        for rel in copy_names:
             target = tmp_root / rel
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text((root / rel).read_text(encoding="utf-8"), encoding="utf-8")
-        text = "The record holds 7 benefit profiles.\n"
+        import shutil
+        for rel in ("programme/p0",):
+            dst = tmp_root / rel
+            if dst.exists():
+                shutil.rmtree(dst)
+            shutil.copytree(root / rel, dst)
         rel = next(iter(STALE_OUTPUT_DOCS))
         target = tmp_root / rel
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text, encoding="utf-8")
+        target.write_text("The dossier states 48 projects and 14 tranches as current.\n", encoding="utf-8")
         gaps = check_stale_outputs(tmp_root)
-        if not any("stale count" in g or "does not state" in g for g in gaps):
+        if not any("states a stale count as current" in g for g in gaps):
             print("FAIL: self-test stale count was not refused:", gaps[:3])
             failures += 1
     print("ok: self-test" if failures == 0 else f"FAIL: self-test ({failures} failures)")
@@ -717,7 +862,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check", action="store_true", help="validate the committed matrix (default)")
     parser.add_argument("--self-test", action="store_true", help="run the negative fixtures")
     parser.add_argument("--root", default=str(ROOT), help="repository root")
-    parser.add_argument("--matrix", default="", help="matrix path override")
     args = parser.parse_args(argv)
     if args.self_test:
         return self_test()
@@ -731,9 +875,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  ... and {len(gaps) - 60} more")
         return 1
     print(
-        "ok: trace matrix clean — {capabilities} capabilities, {requirements} requirements, "
-        "{projects} projects, {benefits} benefit records, {owners} owners, {trace_rows} trace rows, "
-        "0 orphan requirement, 0 orphan output, 0 orphan benefit, 0 orphan project, 0 duplicate owner".format(**summary)
+        "ok: trace matrix clean — {capabilities} capabilities ({capability_owners} owners), "
+        "{requirements} requirements, {projects} projects, {benefits} benefit records, "
+        "{owners} owners, {trace_rows} trace rows, 0 orphan requirement, 0 orphan output, "
+        "0 orphan benefit, 0 orphan project, 0 duplicate owner".format(**summary)
     )
     return 0
 

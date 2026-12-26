@@ -69,9 +69,14 @@ was modified; governed writes stay in A4.
   `docs/plans/owner-direction-register-2026-12-26.md` (PR #3776 head `ba0e529f96`): **32
   record-derived rows are folded** into the trace matrix (their target projects are all mapped
   to capabilities: e.g. OD-10 CODING-DRILL → C-09; OD-11 CONTENT → C-12; OD-12 M0 → C-01;
-  OD-23 M7 → C-09; OD-26 WEBSITE-PROSPECTS → C-10; OD-27 ARCH-* → C-02/C-19/C-22/C-18), and
+  OD-23 M7 → C-09; OD-26 WEBSITE-PROSPECTS → C-10), and
   the **16 owner-confirmation rows are recorded `pending-owner` only** — no owner decision is
-  invented (A2-F-21). The per-row state table follows in § Owner-direction fold.
+  invented (A2-F-21). The ARCH-\* project placement (OD-27) is pending-owner scope; the five
+  ARCH-\* projects are mapped as contributing projects in the trace matrix without an owner
+  decision. The matrix records the source digest of the A1 register at head `ba0e529f96`
+  (`owner_directions_source.sha256` = `f02cc99cb7123550d6453583f485e7a175e9e595df14b4b57ee6e98a41db475f`);
+  when the register file is present on the branch the checker cross-checks its rows against the
+  truth-pass table. The per-row state table follows in § Owner-direction fold.
 
 ## B — Business
 
@@ -93,7 +98,8 @@ was modified; governed writes stay in A4.
   list the paused M6; C-12 no longer produces website content and no longer lists M5T or ASSET;
   C-14 no longer lists W1; the C-12 definition names website content as C-15's (A2-F-12).
 - **Trace coverage:** all 75 seed projects and the five `ARCH-*` projects carry one primary
-  capability (the 37 previously untraced projects are mapped, A2-F-01/A2-F-02/A2-F-16).
+  capability (the 39 seed projects absent from the model's Delivered-by column are mapped,
+  A2-F-01/A2-F-02/A2-F-16); every capability's `projects` is `Delivered-by ∪ primary_projects`.
 - **M6** remains a paused project in tranche 15; it is mapped to C-10 but is not a delivering
   project of C-10 or C-11 (A2-F-12).
 
@@ -129,7 +135,9 @@ was modified; governed writes stay in A4.
     separate benefit records (A2-F-04);
   - the B7 mis-filed inference-ledger link → excluded from B7 (A2-F-05);
   - the TS-nn namespace collision → technology standards namespaced `TECH-STD-nn` (A2-F-10);
-  - T9 vs the five ARCH-* projects → T9 stays canonical owner of C-02/C-19 (A2-F-24);
+  - T9 vs the five ARCH-* projects → `capability_owners` names **T9** as canonical owner of
+    C-02, C-18 and C-19; C-19's project set is T9, T19F, T20 plus primary ARCH-PRINCIPLES
+    (A2-F-24);
   - multi-project delivering sets → one canonical owner per subject (A2-F-19).
 
 ## D — Technology
@@ -158,10 +166,12 @@ was modified; governed writes stay in A4.
 ## Trace matrix
 
 `docs/plans/architecture/a2-trace-matrix.json` (schema `conveyor-architecture-trace/v1`,
-measured 2026-12-26): **22 capabilities, 22 requirements, 80 traced projects (75 seed + 5
-ARCH-\*), 14 benefit records (12 seed profiles + B-LOOP + B8-LIVE-GEMBA), 13 recorded WBS
-outputs referenced by the benefit links (out of 125 WBS nodes recorded in the 2026-12-25
-snapshot), 138 owners, 40 trace rows.** The chain is capability → requirement → project → declared
+measured 2026-12-26): **22 capabilities with 22 canonical owners, 22 requirements, 80 traced
+projects (75 seed + 5 ARCH-\*), 14 benefit records (12 seed profiles + B-LOOP +
+B8-LIVE-GEMBA), 13 recorded WBS outputs referenced by the benefit links as a list (out of 125
+WBS nodes recorded in the 2026-12-25 snapshot), 138 owners, 40 trace rows.**`projects` for each
+capability is the capability-model §2 Delivered-by set ∪ the projects whose primary capability
+it is; `capability_owners` names one canonical owner project per capability. The chain is capability → requirement → project → declared
 output `<KEY>:<category>` (and recorded `wbs:<id>` outputs) → benefit/objective. The check
 `python3 -I scripts/check-architecture-trace.py --check` exits 0 and reports **0 orphan
 requirement, 0 orphan output, 0 orphan benefit, 0 orphan project, 0 duplicate owner**. Negative

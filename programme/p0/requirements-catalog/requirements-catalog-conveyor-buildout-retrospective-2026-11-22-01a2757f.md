@@ -8,6 +8,9 @@ category: "requirements-catalog"
 published_at: "2026-12-14T17:05:59.125173+00:00"
 ---
 
+> **A2 reconciliation (2026-12-26).** Current record (reconciled 2026-12-26): 83 projects, 18 tranches, 13 benefit profiles. The figures below describe the 2026-11-22 retrospective snapshot (48 projects, 14 tranches, 7 benefit profiles) — the superseded historical baseline, not current; the definition seed carries 75 projects, 17 tranches and 12 benefit profiles.
+
+
 # Requirements Catalog — conveyor buildout
 
 Programme-level requirements catalogue for the conveyor buildout, derived from the programme's architecture record (TOGAF §8.1).
