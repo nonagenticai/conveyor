@@ -13,11 +13,11 @@
       "check": null,
       "command": "python3 -c '\nimport pathlib, re\np = pathlib.Path(\"docs/plans/web-presence.md\")\nassert p.is_file(), \"missing web-presence plan\"\nt = p.read_text(encoding=\"utf-8\")\nfor i in range(1, 9):\n    ident = \"W1.%d\" % i\n    assert (\"@verify=\" + ident) in t, \"plan lacks @verify=\" + ident\nassert \"## Acceptance\" in t, \"plan lacks the Acceptance section\"\nassert \"a tenant brief becomes a reviewed page spec\" in t, \"plan lacks the shared-harness gate text\"\nprint(\"W1-plan: the web-presence plan carries its eight acceptance scenarios and gate\")\n'",
       "description": "docs/plans/web-presence.md carries the eight W1 acceptance scenarios and the shared-harness gate",
-      "detail": "exit 0",
+      "detail": "file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
       "exit": 0,
       "id": "W1-plan",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
       "stderr": "",
       "stdout": "W1-plan: the web-presence plan carries its eight acceptance scenarios and gate\n"
@@ -201,7 +201,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "4 mandatory artefact package(s) open: unpublished_declared_output:W1, mandatory_artefacts:W1, project_class_outputs:W1, project_decision_record:W1",
+      "detail": "5 mandatory artefact package(s) open: project_in_unauthorised_tranche:W1, unpublished_declared_output:W1, mandatory_artefacts:W1, project_class_outputs:W1, project_decision_record:W1",
       "id": "W1-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -210,7 +210,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "2 unresolved P0/P1 package(s): unpublished_declared_output:W1 (P1), mandatory_artefacts:W1 (P1)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:W1 (P1), unpublished_declared_output:W1 (P1), mandatory_artefacts:W1 (P1)",
       "id": "W1-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -322,8 +322,26 @@
     },
     {
       "check": null,
+      "description": "no file-shape or file-existence check discharges a behavioural gate",
+      "detail": "gate check(s) W1-plan are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
+      "id": "paperwork",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "a behavioural gate carries a scope_coverage check",
+      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+      "id": "scope-coverage-missing",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'W1.1' did not pass; the gate check 'W1.2' did not pass; the gate check 'W1.3' did not pass; the gate check 'W1.4' did not pass; the gate check 'W1.5' did not pass; the gate check 'W1.6' did not pass; the gate check 'W1.7' did not pass; the gate check 'W1.8' did not pass; the gate check 'W1-baseline' did not pass; the gate check 'W1-contract' did not pass; the gate check 'W1-review' did not pass; the gate check 'W1-wsjf' did not pass; the gate check 'W1-demo-credits' did not pass; the gate check 'W1-artefact-standard' did not pass; the gate check 'W1-rework' did not pass",
+      "detail": "the gate check 'W1-plan' did not pass; the gate check 'W1.1' did not pass; the gate check 'W1.2' did not pass; the gate check 'W1.3' did not pass; the gate check 'W1.4' did not pass; the gate check 'W1.5' did not pass; the gate check 'W1.6' did not pass; the gate check 'W1.7' did not pass; the gate check 'W1.8' did not pass; the gate check 'W1-baseline' did not pass; the gate check 'W1-contract' did not pass; the gate check 'W1-review' did not pass; the gate check 'W1-wsjf' did not pass; the gate check 'W1-demo-credits' did not pass; the gate check 'W1-artefact-standard' did not pass; the gate check 'W1-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -344,21 +362,24 @@
     "W1-review (P0): no Phase-G compliance review for the project's live contract",
     "W1-wsjf (P0): WBS nodes without WSJF inputs: 01a27f48-1017-740c-b5ef-695f9b15d0fd: every value input is zero, 01a27f48-300d-7b19-8c83-cd5a18647499: every value input is zero, 01a27f48-7583-7aad-bfd3-b32ce1c05385: every value input is zero",
     "W1-demo-credits (P0): no accepted deliverable to demo",
-    "W1-artefact-standard (P1): 4 mandatory artefact package(s) open: unpublished_declared_output:W1, mandatory_artefacts:W1, project_class_outputs:W1, project_decision_record:W1",
-    "W1-rework (P0): 2 unresolved P0/P1 package(s): unpublished_declared_output:W1 (P1), mandatory_artefacts:W1 (P1)",
-    "gate (P0): the gate check 'W1.1' did not pass; the gate check 'W1.2' did not pass; the gate check 'W1.3' did not pass; the gate check 'W1.4' did not pass; the gate check 'W1.5' did not pass; the gate check 'W1.6' did not pass; the gate check 'W1.7' did not pass; the gate check 'W1.8' did not pass; the gate check 'W1-baseline' did not pass; the gate check 'W1-contract' did not pass; the gate check 'W1-review' did not pass; the gate check 'W1-wsjf' did not pass; the gate check 'W1-demo-credits' did not pass; the gate check 'W1-artefact-standard' did not pass; the gate check 'W1-rework' did not pass"
+    "W1-artefact-standard (P1): 5 mandatory artefact package(s) open: project_in_unauthorised_tranche:W1, unpublished_declared_output:W1, mandatory_artefacts:W1, project_class_outputs:W1, project_decision_record:W1",
+    "W1-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:W1 (P1), unpublished_declared_output:W1 (P1), mandatory_artefacts:W1 (P1)",
+    "paperwork (P0): gate check(s) W1-plan are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
+    "W1-plan (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
+    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+    "gate (P0): the gate check 'W1-plan' did not pass; the gate check 'W1.1' did not pass; the gate check 'W1.2' did not pass; the gate check 'W1.3' did not pass; the gate check 'W1.4' did not pass; the gate check 'W1.5' did not pass; the gate check 'W1.6' did not pass; the gate check 'W1.7' did not pass; the gate check 'W1.8' did not pass; the gate check 'W1-baseline' did not pass; the gate check 'W1-contract' did not pass; the gate check 'W1-review' did not pass; the gate check 'W1-wsjf' did not pass; the gate check 'W1-demo-credits' did not pass; the gate check 'W1-artefact-standard' did not pass; the gate check 'W1-rework' did not pass"
   ],
   "gate": "a tenant brief becomes a reviewed page spec and a publish the shared harness serves; the conveyor owns no harness or hosting",
-  "generated_at": "2026-12-22T15:09:45.395780+00:00",
+  "generated_at": "2026-12-26T22:42:57.992283+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/W1.toml",
   "name": "Web presence",
   "project": "W1",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-21T08:18:20Z",
-    "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45",
-    "path": "docs/design/data"
+    "generated_at": "2026-12-26T22:16:10.612777+00:00",
+    "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
+    "path": "retained-snapshot/4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
   },
   "verdict": "red",
   "warnings": []

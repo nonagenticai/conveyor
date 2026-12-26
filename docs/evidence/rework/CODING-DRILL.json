@@ -3,6 +3,36 @@
     {
       "check": null,
       "command": "python3 -I scripts/check-coding-drill-gate.py --self-test",
+      "content": {
+        "check_id": "CODING-DRILL-capability-gate",
+        "exit": 0,
+        "filters": [
+          "crates/actions/tests/coding_jobs.rs::a_coding_job_carries_the_callers_tenant_and_verbatim_body",
+          "crates/actions/tests/coding_jobs.rs::a_granted_agent_reaches_coding_through_the_broker",
+          "crates/actions/tests/coding_jobs.rs::a_coding_job_created_from_a_run_is_recorded_on_the_run",
+          "crates/actions/tests/coding_jobs.rs::the_create_schema_mirrors_the_coding_contract",
+          "crates/actions/tests/coding_workspaces.rs::every_workspace_action_dispatches_to_its_coding_route_with_the_tenant"
+        ],
+        "output_digest": "sha256:a7383a86144cd70d7a489abf0af46521098391e5c1f72e741a16e330f41462bd",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-coding-drill-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-26T22:16:10.612777+00:00",
+          "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
+        },
+        "source_files": {},
+        "test_files": {
+          "crates/actions/tests/coding_jobs.rs": "sha256:257e7df8fe5776fd03ae34ba82ff37b61c2f76e1ddcb51f0ded9fabea8b55b9a",
+          "crates/actions/tests/coding_workspaces.rs": "sha256:e257ce825207a1447fe313c7f6ca98114b9294c946ca59ce9a8f825a69c2d80c"
+        },
+        "tests_passed": [
+          "crates/actions/tests/coding_jobs.rs::a_coding_job_carries_the_callers_tenant_and_verbatim_body",
+          "crates/actions/tests/coding_jobs.rs::a_granted_agent_reaches_coding_through_the_broker",
+          "crates/actions/tests/coding_jobs.rs::a_coding_job_created_from_a_run_is_recorded_on_the_run",
+          "crates/actions/tests/coding_jobs.rs::the_create_schema_mirrors_the_coding_contract",
+          "crates/actions/tests/coding_workspaces.rs::every_workspace_action_dispatches_to_its_coding_route_with_the_tenant"
+        ]
+      },
       "description": "the declared CODING-DRILL gate is discharged by five sha256-pinned non-ignored coding job/workspace tests, the declared action names, the active tranche-14 project row and board card, the epic output and the accepted decision record",
       "detail": "exit 0",
       "exit": 0,
@@ -11,7 +41,16 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "ok: CODING-DRILL gate \u2014 3 clauses, 5 pinned capability tests (not ignored), 4 board cards, active in tranche 14, epic output, accepted decision record\n"
+      "stdout": "ok: CODING-DRILL gate \u2014 3 clauses, 5 pinned capability tests (not ignored), 52 board cards, active in tranche 14, epic output, accepted decision record\n"
+    },
+    {
+      "check": null,
+      "description": "a behavioural gate carries a scope_coverage check",
+      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+      "id": "scope-coverage-missing",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
     },
     {
       "check": null,
@@ -23,19 +62,21 @@
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run"
+  ],
   "gate": "An agent provisions a repository through the coding tool: the coding job and workspace actions dispatch to the coding service with the caller's tenant; the project row stays active in tranche 14 for the live ladder probe; its decision record is accepted",
-  "generated_at": "2026-12-16T18:48:00.304978+00:00",
+  "generated_at": "2026-12-26T22:37:16.289233+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/CODING-DRILL.toml",
   "name": "coding-drill \u2014 the live ladder proof",
   "project": "CODING-DRILL",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-15T18:43:25.930425+00:00",
-    "git_sha": "393c8063bc9f2a1847b4eb5491250be94b6c1f92",
-    "path": "docs/design/data"
+    "generated_at": "2026-12-26T22:16:10.612777+00:00",
+    "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
+    "path": "retained-snapshot/4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

@@ -49,7 +49,7 @@
       "name": "Agent layer capability record",
       "programme_stage": "capability",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "closed"
+      "status": "active"
     },
     {
       "description": "Programme-track project (plan: docs/plans/asset-authoring.md)",
@@ -410,7 +410,7 @@
       "name": "The Gemba Walk \u2014 a separate game-style client",
       "programme_stage": "definition",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "closed"
+      "status": "active"
     },
     {
       "description": "Programme-level unit (plan: docs/plans/merqi/M0-programme-registration.md)",
@@ -501,7 +501,7 @@
       "name": "As-is audit of the merqi applications",
       "programme_stage": "definition",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "closed"
+      "status": "active"
     },
     {
       "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M2-target-architecture.md)",
@@ -1269,7 +1269,7 @@
       "name": "Usage inventory \u2192 parity/parity.yaml",
       "programme_stage": "delivery",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "closed"
+      "status": "active"
     },
     {
       "description": "Plan: docs/plans/slices/S01-ui-spike.md",
@@ -1310,7 +1310,7 @@
       "name": "UI spike \u2014 Leptos CSR vs Leptos SSR",
       "programme_stage": "delivery",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "closed"
+      "status": "active"
     },
     {
       "description": "Plan: docs/plans/slices/S02-skeleton.md",
@@ -3606,7 +3606,7 @@
       "name": "Decision-forum governance (follow-on)",
       "programme_stage": "capability",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "closed"
+      "status": "active"
     },
     {
       "description": "SPEC_V2 slice T2 (docs/SPEC_V2.md \u00a712)",
@@ -3659,7 +3659,7 @@
       "name": "Decision ladder",
       "programme_stage": "capability",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "closed"
+      "status": "active"
     },
     {
       "description": "SPEC_V2 slice T20 (docs/SPEC_V2.md \u00a712); plan docs/plans/T20-org-charts-and-chain-of-command.md",
@@ -3845,7 +3845,7 @@
       "name": "Kanban coach",
       "programme_stage": "capability",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "closed"
+      "status": "active"
     },
     {
       "description": "SPEC_V2 slice T5 (docs/SPEC_V2.md \u00a712)",
@@ -3976,7 +3976,7 @@
       "name": "Development project",
       "programme_stage": "capability",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "closed"
+      "status": "active"
     },
     {
       "description": "SPEC_V2 slice T7 (docs/SPEC_V2.md \u00a712)",
@@ -4093,7 +4093,7 @@
       "name": "Organisational memory",
       "programme_stage": "capability",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "closed"
+      "status": "active"
     },
     {
       "description": "SPEC_V2 slice T9 (docs/SPEC_V2.md \u00a712)",

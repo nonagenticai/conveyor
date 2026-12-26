@@ -38,7 +38,7 @@ projects = {
     for row in (find_projects(seed) or [])
     if isinstance(row, dict)
 }
-expected = ["S06", "S14", "S15", "S18", "S19", "T18", "T19F"]
+expected = ["S06", "S14", "S15", "S18", "S19", "T18"]
 wrong = {key: projects.get(key) for key in expected if projects.get(key) != "closed"}
 if wrong:
     sys.exit(f"seed_status_drift: seed statuses not closed: {wrong}")

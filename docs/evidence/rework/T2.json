@@ -3,10 +3,10 @@
     {
       "check": "project",
       "description": "T2 is closed",
-      "detail": "project T2 is closed",
+      "detail": "status is 'active', expected 'closed'; the manifest pin contradicts the measured row and no active evidenced architecture_waiver records the deviation for project T2",
       "id": "T2-project",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -142,19 +142,19 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T2, std-safe-epic-t2:T2",
       "id": "T2-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T2 (P1), std-safe-epic-t2:T2 (P1), seed_live_drift:T2 (P1)",
       "id": "T2-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -191,8 +191,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t2-decision-ladder-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-25T18:25:06.822182+00:00",
-          "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+          "generated_at": "2026-12-26T22:16:10.612777+00:00",
+          "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
         },
         "source_files": {
           "crates/actions/src/board/projects.rs": "sha256:73a31ad375e5d9f7d8f77cdce098b33341244bca6c83db179d274b663b9f5ffb",
@@ -260,35 +260,41 @@
     {
       "check": "scope_coverage",
       "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 5 @verify scenario(s); 5 passing keyed scenario run(s) at source 248362324602edcf16a47b1460b1f6904f7cfbfb for data snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f for CLOWN.T2.1, CLOWN.T2.2, RULESP4.1, RULESP4.2, RULESP4.3",
+      "detail": "docs/evidence/rework/T2/scenario-runs.json: stale \u2014 recorded at snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f, not the snapshot 4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
       "id": "T2-scope-coverage",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T2-project, T2-baseline, T2-charter, T2-closure-outputs, T2-contract, T2-review, T2-closure-gate, T2-waivers, T2-pi-cadence, T2-pi-plan, T2-pi-objectives, T2-wsjf, T2-demo-credits, T2-lessons, T2-product, T2-artefact-standard, T2-rework, T2-scope-coverage, T2-decision-ladder-gate",
+      "detail": "the gate check 'T2-project' did not pass; the gate check 'T2-artefact-standard' did not pass; the gate check 'T2-rework' did not pass; the gate check 'T2-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T2-project (P0): status is 'active', expected 'closed'; the manifest pin contradicts the measured row and no active evidenced architecture_waiver records the deviation for project T2",
+    "T2-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T2, std-safe-epic-t2:T2",
+    "T2-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T2 (P1), std-safe-epic-t2:T2 (P1), seed_live_drift:T2 (P1)",
+    "T2-scope-coverage (P0): docs/evidence/rework/T2/scenario-runs.json: stale \u2014 recorded at snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f, not the snapshot 4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
+    "gate (P0): the gate check 'T2-project' did not pass; the gate check 'T2-artefact-standard' did not pass; the gate check 'T2-rework' did not pass; the gate check 'T2-scope-coverage' did not pass"
+  ],
   "gate": "a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card",
-  "generated_at": "2026-12-26T18:12:53.268940+00:00",
+  "generated_at": "2026-12-26T22:41:43.386690+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T2.toml",
   "name": "Decision ladder",
   "project": "T2",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-25T18:25:06.822182+00:00",
-    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
-    "path": "docs/design/data"
+    "generated_at": "2026-12-26T22:16:10.612777+00:00",
+    "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
+    "path": "retained-snapshot/4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

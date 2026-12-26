@@ -1,6 +1,15 @@
 {
   "checks": [
     {
+      "check": null,
+      "description": "an active project does not gate on closure",
+      "detail": "the manifest declares an active project but gates on P0-closure-outputs, P0-closure-gate; an active project records no closure \u2014 declare status = \"closed\" or drop the closure checks",
+      "id": "manifest-status",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
       "check": "project",
       "description": "P0's live project row is recorded; it is closed only when the measured acceptance is green",
       "detail": "project P0 is active",
@@ -106,10 +115,10 @@
     {
       "check": "demo_credits",
       "description": "every accepted deliverable has a demo credit carrying its evidence",
-      "detail": "1 accepted deliverable(s), each with a demo credit",
+      "detail": "no accepted deliverable to demo",
       "id": "P0-demo-credits",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -151,7 +160,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: std-safe-epic-p0:P0",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:P0",
       "id": "P0-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -160,7 +169,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "2 unresolved P0/P1 package(s): std-safe-epic-p0:P0 (P1), seed_live_drift:P0 (P1)",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:P0 (P1)",
       "id": "P0-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -169,6 +178,55 @@
     {
       "check": null,
       "command": "python3 -I scripts/check-p0-definition-set-gate.py --self-test",
+      "content": {
+        "check_id": "P0-definition-set-gate",
+        "exit": 0,
+        "filters": [
+          "scripts/check-output-standard.py::validate",
+          "scripts/ci/tests/msp_definition_set.sh::@verify=U3.1",
+          "scripts/ci/tests/check-p0-live-evidence.sh::@verify=p0-principle-apply",
+          "crates/store/tests/seed_programme_definition.rs::a_fresh_tenant_seeds_its_msp_definition",
+          "scripts/verify-project.py::check_project_baseline",
+          "crates/actions/tests/spine_gates.rs::a_gate_with_evidence_opens",
+          "crates/actions/tests/spine_gates.rs::an_evidence_less_gate_is_refused",
+          "scripts/verify-project.py::check_closure_gate",
+          "scripts/verify-project.py::check_closure_outputs",
+          "crates/actions/tests/closure_gate.rs::all_outputs_published_close_proceeds",
+          "crates/actions/tests/closure_gate.rs::a_missing_closure_review_blocks_close",
+          "crates/actions/tests/closure_gate.rs::the_p0_class_without_the_tranche_review_is_refused"
+        ],
+        "output_digest": "sha256:5048e4044433c20771a078992c0d53f8fcd29c8854d46fdb1a871b3fd825b5fd",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-p0-definition-set-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-26T22:16:10.612777+00:00",
+          "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
+        },
+        "source_files": {},
+        "test_files": {
+          "crates/actions/tests/closure_gate.rs": "sha256:b5a938ab7a41753e87487d2e95da163a0fa20197c87699215786126aff1eebb4",
+          "crates/actions/tests/spine_gates.rs": "sha256:205be1ca6b8f9e903017412c4e392fd85b92ad3a3cc06670d7ea52067b0d3f24",
+          "crates/store/tests/seed_programme_definition.rs": "sha256:b58907159eed92485b383101e07c7b346e51125a7373080454577187008b4560",
+          "scripts/check-output-standard.py": "sha256:9f0868f0ad802a997de18d03e18daa80f3f6c07a5dcc3b57cdee6d786707cfc2",
+          "scripts/ci/tests/check-p0-live-evidence.sh": "sha256:75abe57bd097fff2afdfb83face75c9331544cf8537db2ca4e9e5853cfd783cd",
+          "scripts/ci/tests/msp_definition_set.sh": "sha256:64fec54d1eaf640a44cc93d48b6287356c59041e21ab74d3893ef1234cf2f50f",
+          "scripts/verify-project.py": "sha256:78ad630813d24ab8f99e60ab6cdbe8a3b9902d7dcebfe3b8b668eb4a947b69a8"
+        },
+        "tests_passed": [
+          "scripts/check-output-standard.py::validate",
+          "scripts/ci/tests/msp_definition_set.sh::@verify=U3.1",
+          "scripts/ci/tests/check-p0-live-evidence.sh::@verify=p0-principle-apply",
+          "crates/store/tests/seed_programme_definition.rs::a_fresh_tenant_seeds_its_msp_definition",
+          "scripts/verify-project.py::check_project_baseline",
+          "crates/actions/tests/spine_gates.rs::a_gate_with_evidence_opens",
+          "crates/actions/tests/spine_gates.rs::an_evidence_less_gate_is_refused",
+          "scripts/verify-project.py::check_closure_gate",
+          "scripts/verify-project.py::check_closure_outputs",
+          "crates/actions/tests/closure_gate.rs::all_outputs_published_close_proceeds",
+          "crates/actions/tests/closure_gate.rs::a_missing_closure_review_blocks_close",
+          "crates/actions/tests/closure_gate.rs::the_p0_class_without_the_tranche_review_is_refused"
+        ]
+      },
       "description": "the declared P0 gate is discharged clause by clause: the definition set is published (every p0-class category published with a page, the output standard and pinned MSP definition-set and P0 live-evidence scenarios exit 0, the named seed test pinned), the charter and scope baseline are approved (approved charter gate with an approved charter asset, frozen scope baseline approved by a distinct approver, named approval-gate tests pinned), and the closure review and close gate are recorded (approved closure gate decided by a distinct approver, closure asset present, closure outputs published substantively, named closure tests pinned)",
       "detail": "exit 0",
       "exit": 0,
@@ -177,12 +235,21 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "p0-definition-set-gate: 3 clauses and 12 named checks are mapped and bound; 38 definition-set categories, 201 published P0 outputs; charter asset 01a1fbb1-430f-78ff-a9ae-956f7759a67d approved gate, scope baseline 01a1fbb1-b05c-76b6-a5ac-7186fb859dcc approved by distinct approver; closure gate 01a1fdd5-b773-78c3-87d1-8f3c5ae9eeda recorded with closure outputs published\n"
+      "stdout": "p0-definition-set-gate: 3 clauses and 12 named checks are mapped and bound; 38 definition-set categories, 211 published P0 outputs; charter asset 01a1fbb1-430f-78ff-a9ae-956f7759a67d approved gate, scope baseline 01a1fbb1-b05c-76b6-a5ac-7186fb859dcc approved by distinct approver; closure gate 01a1fdd5-b773-78c3-87d1-8f3c5ae9eeda recorded with closure outputs published\n"
+    },
+    {
+      "check": null,
+      "description": "a behavioural gate carries a scope_coverage check",
+      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+      "id": "scope-coverage-missing",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass",
+      "detail": "the gate check 'P0-demo-credits' did not pass; the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -190,21 +257,24 @@
     }
   ],
   "failures": [
-    "P0-artefact-standard (P1): 1 mandatory artefact package(s) open: std-safe-epic-p0:P0",
-    "P0-rework (P0): 2 unresolved P0/P1 package(s): std-safe-epic-p0:P0 (P1), seed_live_drift:P0 (P1)",
-    "gate (P0): the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass"
+    "manifest-status (P0): the manifest declares an active project but gates on P0-closure-outputs, P0-closure-gate; an active project records no closure \u2014 declare status = \"closed\" or drop the closure checks",
+    "P0-demo-credits (P0): no accepted deliverable to demo",
+    "P0-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:P0",
+    "P0-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:P0 (P1)",
+    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+    "gate (P0): the gate check 'P0-demo-credits' did not pass; the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass"
   ],
   "gate": "The definition set is published; the charter and scope baseline are approved; the closure review and close gate are recorded.",
-  "generated_at": "2026-12-16T18:48:21.325220+00:00",
+  "generated_at": "2026-12-26T22:38:35.946744+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/P0.toml",
   "name": "Programme definition \u2014 vision, blueprint, plan and project briefs",
   "project": "P0",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T18:02:57.221761+00:00",
-    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
-    "path": "retained-snapshot/5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64"
+    "generated_at": "2026-12-26T22:16:10.612777+00:00",
+    "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
+    "path": "retained-snapshot/4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
   },
   "verdict": "red",
   "warnings": []

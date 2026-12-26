@@ -142,24 +142,58 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T3",
       "id": "T3-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T3 (P1)",
       "id": "T3-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "command": "python3 -I scripts/check-t3-pm-gate.py",
+      "content": {
+        "check_id": "T3-pm-gate",
+        "exit": 0,
+        "filters": [
+          "crates/api/tests/pm_lifecycle.rs::the_pm_charters_plans_and_baselines_a_request",
+          "crates/api/tests/pm_close_gate.rs::a_project_closes_only_after_the_closure_gate",
+          "crates/api/tests/pm_self_approval.rs::the_pm_cannot_decide_its_own_gate",
+          "crates/api/tests/pm_self_approval.rs::a_distinct_approver_is_recorded",
+          "crates/api/tests/pm_baseline_change.rs::a_new_baseline_without_a_change_request_is_refused",
+          "crates/api/tests/pm_baseline_change.rs::approved_change_request_advances_the_baseline"
+        ],
+        "output_digest": "sha256:e208a9e1a8f63649834e83dfb78630e91f8ceda2e3371c973dd6abb78da13acf",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-t3-pm-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-26T22:16:10.612777+00:00",
+          "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
+        },
+        "source_files": {},
+        "test_files": {
+          "crates/api/tests/pm_baseline_change.rs": "sha256:c91cf5f03dd99f757cc204eead8e929b8ce711f8b9e971b04e23f03b3029d842",
+          "crates/api/tests/pm_close_gate.rs": "sha256:503c91e77b42b98c1271c716616dacab6d4e4ae25dcb86531930cd6e711c9b1c",
+          "crates/api/tests/pm_lifecycle.rs": "sha256:ab63f7e209c35d5115b4c2acf7cf74ad773b717d98e5105caab0ea482a0d1cb9",
+          "crates/api/tests/pm_self_approval.rs": "sha256:fafe582f18f923f8748202d75f54c35044f016df028b12dc3c6e1d6995ccd16a"
+        },
+        "tests_passed": [
+          "crates/api/tests/pm_lifecycle.rs::the_pm_charters_plans_and_baselines_a_request",
+          "crates/api/tests/pm_close_gate.rs::a_project_closes_only_after_the_closure_gate",
+          "crates/api/tests/pm_self_approval.rs::the_pm_cannot_decide_its_own_gate",
+          "crates/api/tests/pm_self_approval.rs::a_distinct_approver_is_recorded",
+          "crates/api/tests/pm_baseline_change.rs::a_new_baseline_without_a_change_request_is_refused",
+          "crates/api/tests/pm_baseline_change.rs::approved_change_request_advances_the_baseline"
+        ]
+      },
       "description": "the named tests and the snapshot record discharge the declared gate clause by clause: PM runs a request end to end; cannot approve its own gate; a baseline change requires a change request",
       "detail": "exit 0",
       "exit": 0,
@@ -172,27 +206,41 @@
     },
     {
       "check": null,
+      "description": "a behavioural gate carries a scope_coverage check",
+      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+      "id": "scope-coverage-missing",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T3-project, T3-baseline, T3-charter, T3-closure-outputs, T3-contract, T3-review, T3-closure-gate, T3-waivers, T3-pi-cadence, T3-pi-plan, T3-pi-objectives, T3-wsjf, T3-demo-credits, T3-lessons, T3-product, T3-artefact-standard, T3-rework, T3-pm-gate",
+      "detail": "the gate check 'T3-artefact-standard' did not pass; the gate check 'T3-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T3-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T3",
+    "T3-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T3 (P1)",
+    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+    "gate (P0): the gate check 'T3-artefact-standard' did not pass; the gate check 'T3-rework' did not pass"
+  ],
   "gate": "PM runs a request end to end; cannot approve its own gate; a baseline change requires a change request",
-  "generated_at": "2026-12-16T22:32:30.190518+00:00",
+  "generated_at": "2026-12-26T22:42:27.166788+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T3.toml",
   "name": "PM job",
   "project": "T3",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T22:26:36.728977+00:00",
-    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
-    "path": "docs/design/data"
+    "generated_at": "2026-12-26T22:16:10.612777+00:00",
+    "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
+    "path": "retained-snapshot/4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

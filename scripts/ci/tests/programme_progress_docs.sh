@@ -460,7 +460,7 @@ PY
     has_re "$D" 'All [0-9]+ seed projects are registered' "the merqi dossier states every seed project is registered"
     has "$D" "**paused**" "the merqi dossier states M2 is paused"
     has "$D" "ADR 0037" "the merqi dossier names ADR 0037 for the M2 pause"
-    has "docs/plans/PROGRAMME-PROGRESS.md" "| \`T19F\` | Decision-forum governance (follow-on) | \`closed\` |" "the live record states T19F is closed"
+    has "docs/plans/PROGRAMME-PROGRESS.md" "| \`T19F\` | Decision-forum governance (follow-on) | \`active\` |" "the live record states T19F is active after the reset"
     A="docs/plans/architecture/current-state.md"
     P="docs/plans/PROGRAMME-PROGRESS.md"
     expected_census="$(python3 -I - <<'PY'
