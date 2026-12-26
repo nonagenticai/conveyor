@@ -648,15 +648,15 @@ fn requires_citation_classifies_run7_design_and_classical_sentences() {
         })
         .map(|sentence| sentence.text.as_str())
         .collect();
-    for (_, text) in design_sentences {
+    for &(_, text) in design_sentences {
         assert!(
             !uncited
                 .iter()
-                .any(|found| found.contains(text) || text.contains(found)),
+                .any(|found| found.contains(text) || text.contains(*found)),
             "design/recommendation/analysis sentence must not be uncited_external: {text}"
         );
     }
-    for (_, text) in external_sentences {
+    for &(_, text) in external_sentences {
         assert!(
             uncited.iter().any(|found| found.contains(text)),
             "genuine external/classical assertion must still fail uncited_external: {text}\n{uncited:?}"
@@ -667,7 +667,7 @@ fn requires_citation_classifies_run7_design_and_classical_sentences() {
     for beat in order {
         let mut text = sections.beats.get(beat).cloned().unwrap_or_default();
         if beat == "classical" {
-            for (_, sentence) in external_sentences {
+            for &(_, sentence) in external_sentences {
                 text = text.replace(
                     sentence,
                     &format!(
