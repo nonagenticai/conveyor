@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
-//! Uploaded authoring sources: `authoring_artifact` (migration 0239, issue #3353 P1).
+//! Uploaded authoring sources: `authoring_artifact` (migration 0239, issue #3353 P1; promotion
+//! provenance and claim/lease columns added by migration 0333, issue #3771 P8).
 //!
 //! One row per uploaded file: the intake it belongs to, the `document` row holding the bytes,
 //! the filename/MIME/size, the ingest state (`queued|ingesting|ingested|failed`), the
@@ -16,7 +17,8 @@ use uuid::Uuid;
 use super::{AuthoringStoreError, IntakeRecord};
 
 const COLUMNS: &str = "id, intake_id, document_id, filename, mime, bytes, state, ingest_job_id, \
-    topic_keys, passages, error, version, created_by, created_at, updated_at";
+    topic_keys, passages, error, version, created_by, created_at, updated_at, promoted_by, \
+    promoted_at, claimed_at, claim_expires_at";
 
 /// One uploaded authoring source as stored.
 #[derive(Clone, Debug, FromRow)]
@@ -51,6 +53,14 @@ pub struct ArtifactRecord {
     pub created_at: DateTime<Utc>,
     /// Last change.
     pub updated_at: DateTime<Utc>,
+    /// Who promoted this queued/failed source (#3771 P8).
+    pub promoted_by: Option<Uuid>,
+    /// When the source was last promoted (#3771 P8).
+    pub promoted_at: Option<DateTime<Utc>>,
+    /// When the current `ingesting` claim was taken (#3771 P8).
+    pub claimed_at: Option<DateTime<Utc>>,
+    /// The lease after which an in-flight `ingesting` claim is stale (#3771 P8).
+    pub claim_expires_at: Option<DateTime<Utc>>,
 }
 
 /// Record one uploaded artifact in `queued` state.
@@ -102,6 +112,142 @@ pub async fn artifact_get_tx(
         .await?)
 }
 
+/// One artifact by id, scoped to its intake (and the caller's tenant).
+///
+/// The promotion route addresses `{id}/sources/{artifact}`: a wrong intake or a foreign-tenant
+/// artifact must be indistinguishable from a missing row (`404`) and change nothing.
+pub async fn artifact_get_for_intake_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    intake_id: Uuid,
+    id: Uuid,
+) -> Result<Option<ArtifactRecord>, AuthoringStoreError> {
+    let sql = format!(
+        "SELECT {COLUMNS} FROM authoring_artifact
+          WHERE tenant_id = $1 AND intake_id = $2 AND id = $3"
+    );
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(intake_id)
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?)
+}
+
+/// The state-guarded promotion claim: move one `queued` or `failed` artifact to `ingesting`.
+///
+/// One `UPDATE … WHERE state IN ('queued','failed') RETURNING` in the caller's transaction is the
+/// single-job guarantee: a concurrent promoter's update waits on the row lock and then re-checks
+/// the predicate, so exactly one caller claims the row and receives `Some`.
+#[allow(clippy::too_many_arguments)] // one argument per field of the claim it writes
+pub async fn artifact_claim_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    intake_id: Uuid,
+    id: Uuid,
+    actor: Option<Uuid>,
+    lease_secs: i64,
+) -> Result<Option<ArtifactRecord>, AuthoringStoreError> {
+    let sql = format!(
+        "UPDATE authoring_artifact
+            SET state = 'ingesting', ingest_job_id = NULL, error = NULL,
+                promoted_by = $4, promoted_at = now(),
+                claimed_at = now(),
+                claim_expires_at = now() + ($5::bigint * interval '1 second'),
+                version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND intake_id = $3
+            AND state IN ('queued', 'failed')
+          RETURNING {COLUMNS}"
+    );
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(intake_id)
+        .bind(actor)
+        .bind(lease_secs)
+        .fetch_optional(&mut *conn)
+        .await?)
+}
+
+/// Record the job id `documents.ingest` accepted for a claimed promotion: state `ingesting`.
+pub async fn artifact_mark_promoted_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    job_id: Uuid,
+) -> Result<ArtifactRecord, AuthoringStoreError> {
+    let sql = format!(
+        "UPDATE authoring_artifact
+            SET state = 'ingesting', ingest_job_id = $3, error = NULL,
+                claim_expires_at = NULL, version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND state = 'ingesting'
+          RETURNING {COLUMNS}"
+    );
+    sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(job_id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(AuthoringStoreError::NotFound("authoring artifact"))
+}
+
+/// Return a claimed artifact to `queued` with the transient refusal recorded and no job id.
+pub async fn artifact_requeue_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    error: &str,
+) -> Result<ArtifactRecord, AuthoringStoreError> {
+    let detail = if error.trim().is_empty() {
+        "ingest unavailable"
+    } else {
+        error
+    };
+    let sql = format!(
+        "UPDATE authoring_artifact
+            SET state = 'queued', ingest_job_id = NULL, error = $3,
+                claim_expires_at = NULL, version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND state = 'ingesting'
+          RETURNING {COLUMNS}"
+    );
+    sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(detail)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(AuthoringStoreError::NotFound("authoring artifact"))
+}
+
+/// Reconcile a stale `ingesting`/queued row whose document already carries the upstream job id:
+/// state `ingested` with that same job id, clearing any error and the claim lease.
+pub async fn artifact_reconcile_ingested_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    job_id: Uuid,
+    actor: Option<Uuid>,
+) -> Result<ArtifactRecord, AuthoringStoreError> {
+    let sql = format!(
+        "UPDATE authoring_artifact
+            SET state = 'ingested', ingest_job_id = $3, error = NULL,
+                promoted_by = COALESCE(promoted_by, $4),
+                promoted_at = COALESCE(promoted_at, now()),
+                claim_expires_at = NULL, version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND state IN ('queued', 'ingesting')
+          RETURNING {COLUMNS}"
+    );
+    sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(job_id)
+        .bind(actor)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(AuthoringStoreError::NotFound("authoring artifact"))
+}
+
 /// Every artifact of an intake, oldest first. A pure read: it never changes state.
 pub async fn artifact_list_tx(
     conn: &mut PgConnection,
@@ -121,6 +267,9 @@ pub async fn artifact_list_tx(
 }
 
 /// Mark an artifact `ingested` with the stratum job id `documents.ingest` returned.
+///
+/// State-guarded: only a `queued` (inline upload) or `ingesting` (promotion) row may become
+/// `ingested`.
 pub async fn artifact_mark_ingested_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -130,8 +279,8 @@ pub async fn artifact_mark_ingested_tx(
     let sql = format!(
         "UPDATE authoring_artifact
             SET state = 'ingested', ingest_job_id = $3, error = NULL,
-                version = version + 1, updated_at = now()
-          WHERE tenant_id = $1 AND id = $2
+                claim_expires_at = NULL, version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND state IN ('queued', 'ingesting')
           RETURNING {COLUMNS}"
     );
     sqlx::query_as(AssertSqlSafe(sql))
@@ -144,6 +293,8 @@ pub async fn artifact_mark_ingested_tx(
 }
 
 /// Mark an artifact `failed` with the refusal text; the row is kept, never deleted.
+///
+/// State-guarded: only a `queued` or `ingesting` row may become `failed`.
 pub async fn artifact_mark_failed_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -157,8 +308,9 @@ pub async fn artifact_mark_failed_tx(
     };
     let sql = format!(
         "UPDATE authoring_artifact
-            SET state = 'failed', error = $3, version = version + 1, updated_at = now()
-          WHERE tenant_id = $1 AND id = $2
+            SET state = 'failed', error = $3, claim_expires_at = NULL,
+                version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND state IN ('queued', 'ingesting')
           RETURNING {COLUMNS}"
     );
     sqlx::query_as(AssertSqlSafe(sql))

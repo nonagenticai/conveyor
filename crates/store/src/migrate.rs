@@ -1277,6 +1277,9 @@ mod tests {
                 // acceptance attribution columns on portfolio_recommendation
                 // (0332_portfolio_recommendation_truth.sql).
                 (332, "portfolio recommendation truth".to_owned()),
+                // #3771 P8: queued-media promotion provenance and claim/lease columns
+                // (0333_authoring_promote_provenance.sql).
+                (333, "authoring promote provenance".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

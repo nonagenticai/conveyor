@@ -9,6 +9,11 @@
 //!
 //! `GET /api/authoring/intakes/{id}/sources` lists the intake's artifacts. It is a pure read —
 //! it never lazily triggers ingest or mutates a row's state.
+//!
+//! `POST /api/authoring/intakes/{id}/sources/{artifact}/promote` (issue #3771) is the explicit
+//! promotion route for a queued/failed audio or video source. It shares the one implementation
+//! of `authoring.promote_source` with the action surface and refuses a wrong intake or a
+//! foreign-tenant artifact with `404`.
 
 use axum::Json;
 use axum::extract::{Multipart, Path, State};
@@ -49,6 +54,25 @@ fn invalid(field: &str, detail: impl Into<String>) -> ApiError {
         "invalid_input",
         format!("{field}: {}", detail.into()),
     )
+}
+
+/// An action's typed refusal, carrying its field-level `errors[]` through the REST route.
+fn action_refusal(error: ActionError) -> ApiError {
+    let fields: Vec<crate::error::FieldError> = error
+        .errors
+        .iter()
+        .map(|field| crate::error::FieldError {
+            field: field.field.clone(),
+            code: field.code.clone(),
+            detail: field.detail.clone(),
+        })
+        .collect();
+    let mapped = ApiError::from_action(error);
+    if fields.is_empty() {
+        mapped
+    } else {
+        mapped.with_errors(fields)
+    }
 }
 
 fn infer_content_type(filename: &str) -> Option<&'static str> {
@@ -327,6 +351,103 @@ pub async fn upload_source(
         StatusCode::CREATED,
         Json(serde_json::to_value(&artifact).unwrap_or(Value::Null)),
     ))
+}
+
+/// `POST /api/authoring/intakes/{id}/sources/{artifact}/promote` — promote one queued or failed source.
+#[utoipa::path(
+    post,
+    path = "/api/authoring/intakes/{id}/sources/{artifact}/promote",
+    tag = "authoring",
+    params(
+        ("id" = Uuid, Path, description = "The authoring intake id"),
+        ("artifact" = Uuid, Path, description = "The authoring artifact id")
+    ),
+    request_body = inline(Value),
+    responses(
+        (status = 200, description = "The promoted authoring artifact"),
+        (status = 401, description = "No credential, or one that is refused", body = crate::error::ProblemDetail),
+        (status = 403, description = "The licence or role does not permit this promotion", body = crate::error::ProblemDetail),
+        (status = 404, description = "No such intake or artifact in this tenant", body = crate::error::ProblemDetail),
+        (status = 409, description = "The artifact is not queued", body = crate::error::ProblemDetail),
+        (status = 422, description = "A malformed store_id or an unconfigured ingest", body = crate::error::ProblemDetail),
+        (status = 503, description = "The ingest service is unavailable", body = crate::error::ProblemDetail)
+    )
+)]
+pub async fn promote_source(
+    State(state): State<AppState>,
+    caller: Caller,
+    _licence: RequireLicence,
+    Path((id, artifact)): Path<(Uuid, Uuid)>,
+    body: axum::body::Bytes,
+) -> Result<(StatusCode, Json<Value>), ApiError> {
+    require_scope(&caller, conveyor_actions::spec::Scope::OrganisationWrite)?;
+    let mut input = serde_json::Map::new();
+    input.insert("artifact_id".to_owned(), json!(artifact));
+    input.insert("intake_id".to_owned(), json!(id));
+    if !body.is_empty() {
+        let parsed: Value = serde_json::from_slice(&body).map_err(|error| {
+            ApiError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "action-invalid-input",
+                format!("store_id: the request body is not a JSON object ({error})"),
+            )
+        })?;
+        let Some(object) = parsed.as_object() else {
+            return Err(invalid(
+                "store_id",
+                "the request body must be a JSON object",
+            ));
+        };
+        if let Some(store_id) = object.get("store_id")
+            && !store_id.is_null()
+        {
+            input.insert("store_id".to_owned(), store_id.clone());
+        }
+    }
+    let actor_kind = caller.principal.kind.as_actor_kind().to_owned();
+    let request = InvokeRequest {
+        credential_alias: None,
+        action: "authoring.promote_source".to_owned(),
+        input: Value::Object(input),
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: caller.principal.user_id.as_uuid(),
+        actor_kind,
+        role: caller.role,
+        policy: caller.policy.clone(),
+        authority: Authority::of(&caller),
+        request_id: None,
+        trace_id: None,
+        depth: 0,
+        app_key: state.config.app_key.clone(),
+        usage: Some(UsageContext {
+            caller_kind: CallerKind::Other,
+            run_id: None,
+            run_step_id: None,
+            conversation_turn_id: None,
+            eval_run_id: None,
+            prompt_ref: None,
+            prompt_version: None,
+            prompt_sha256: None,
+            call_role: None,
+            correlation_id: Some(format!("authoring-source:{artifact}")),
+            benchmark_case_id: None,
+        }),
+    };
+    let outcome = invoke_with_build(
+        &state.pool,
+        registry(),
+        caller.tenant,
+        request,
+        state.config.build_identity(),
+        state.config.integration_sources(),
+    )
+    .await
+    .map_err(action_refusal)?;
+    let status = StatusCode::from_u16(outcome.status).unwrap_or(StatusCode::OK);
+    let output = outcome.body.get("output").cloned().unwrap_or(Value::Null);
+    Ok((status, Json(output)))
 }
 
 /// `GET /api/authoring/intakes/{id}/sources` — list an intake's uploaded artifacts.

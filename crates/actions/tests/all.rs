@@ -100,6 +100,8 @@ mod audit_variants;
 mod authoring;
 #[path = "authoring_assistant.rs"]
 mod authoring_assistant;
+#[path = "authoring_promote_registry.rs"]
+mod authoring_promote_registry;
 #[path = "authoring_standard.rs"]
 mod authoring_standard;
 #[path = "authority_deny.rs"]
