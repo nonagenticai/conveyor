@@ -167,17 +167,17 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t13-tool-platform-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-24T15:24:35.500425+00:00",
-          "git_sha": "e4cf308a0d36703257601af4cb2479f18fb95129"
+          "generated_at": "2026-12-25T10:10:40.957342+00:00",
+          "git_sha": "e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee"
         },
         "source_files": {
-          "crates/actions/src/broker.rs": "sha256:26ff76dc2133fc62e1c9fd52cd62c17f5b93ea999dd89cd9f7b4bab124958e43",
+          "crates/actions/src/broker.rs": "sha256:427b47eeb75af19ddf1f6a886d77fbd5ffb1a9c393820df29f0fa8fcb6ccf757",
           "crates/actions/src/integrations/external.rs": "sha256:3b96f30f360f8d72347f25075a08af2d59c9a779b9f4ba7c8bd2f6beed1a4905",
           "crates/actions/src/integrations/objects.rs": "sha256:47736af4ef18c4fec75a68a21269f65356be85b4e7037d055673e97e105970f7",
-          "crates/actions/src/invoke.rs": "sha256:bc09b1a62d15c74cae752a4b3d0c9b7523a498ca16df6ab460f78eb144a6208e",
+          "crates/actions/src/invoke.rs": "sha256:ad6dade0db422f8337f208437f4187774e6526063c40c1d2a1d73d45236b063d",
           "crates/actions/src/storage.rs": "sha256:97c290d0104f504e10b7226433ed4d0bcbf15b321e5ac3b7007eeef929096758",
           "crates/actions/src/storage_actions.rs": "sha256:f87a9377ab6b3b6dcbf37c11057a40f1185cc2107c86dcc95a9897896df24fe8",
-          "crates/actions/src/toolkits/usage.rs": "sha256:c62b3f4d203ae1f25dbf6e2b810c1fc87af2af331fd3aa83e60bbf537f015ab2",
+          "crates/actions/src/toolkits/usage.rs": "sha256:95628edce768cfd1dade963347649e5356387f2a2ffc16eded3d97877d78f915",
           "crates/store/src/tool.rs": "sha256:24576212e461ac146d09850bf63a41bbd7cb0a11610a2e62dd34243501a645ac",
           "docs/evidence/rework/T13/s3-wire-proof.json": "sha256:33178e99f878034940f57f84791a92b2ffabad32d11441b0f434e0ea521c95ca",
           "scripts/prove-s3.sh": "sha256:40981eafd3ef00bc432a752d3af4067d3d955924cb4a139d47384c5b05d10bce"
@@ -191,7 +191,7 @@
           "crates/actions/tests/tool_job_storage.rs": "sha256:e7fd68c902cf9fdc727caf3bb8e6a3650be277346771fe99f3d7d9e1bf8c0455",
           "crates/actions/tests/tool_ledger.rs": "sha256:262198549bbbe3a4ae04b4a4c3addfb2198e568594b5a7dfa08fa09e54182951",
           "crates/actions/tests/tool_platform.rs": "sha256:ff335f2ee59566a0492d0839c2c7b3b13db064965638a5fe72fca3d4ee8a8c36",
-          "crates/api/tests/externals_declared.rs": "sha256:c187748da9d7e31204f954947057f6692d0d867e1cd50ba22cd3e5fa80e3044c"
+          "crates/api/tests/externals_declared.rs": "sha256:1bb233720e367383dbe0aebf5d783a09d5f24343a7d65871f3334db90fa2b2fb"
         },
         "tests_passed": [
           "crates/actions/tests/tool_platform.rs::a_bound_job_calls_coding_through_the_broker",
@@ -234,15 +234,15 @@
   ],
   "failures": [],
   "gate": "a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt",
-  "generated_at": "2026-12-24T21:08:10.849532+00:00",
+  "generated_at": "2026-12-25T10:22:04.776658+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T13.toml",
   "name": "Tool platform",
   "project": "T13",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-24T15:24:35.500425+00:00",
-    "git_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
+    "generated_at": "2026-12-25T10:10:40.957342+00:00",
+    "git_sha": "e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee",
     "path": "docs/design/data"
   },
   "verdict": "green",
