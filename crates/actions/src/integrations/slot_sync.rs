@@ -88,6 +88,253 @@ pub fn slots_for(service: StrataService) -> &'static [&'static str] {
     }
 }
 
+/// The maximum character length of a stored or audited slot-sync error text.
+pub const ERROR_TEXT_MAX_CHARS: usize = 512;
+
+fn error_delimiter(ch: char) -> bool {
+    ch.is_whitespace()
+        || matches!(
+            ch,
+            '"' | '\'' | ',' | ')' | ']' | '}' | ';' | '&' | '<' | '>' | '`'
+        )
+}
+
+fn strip_url_userinfo(chars: &[char]) -> Vec<char> {
+    let mut out = Vec::with_capacity(chars.len());
+    let mut i = 0;
+    while i < chars.len() {
+        if chars[i] == ':' && i + 2 < chars.len() && chars[i + 1] == '/' && chars[i + 2] == '/' {
+            out.push(':');
+            out.push('/');
+            out.push('/');
+            let start = i + 3;
+            let mut end = start;
+            while end < chars.len() && !error_delimiter(chars[end]) {
+                end += 1;
+            }
+            let authority_end = (start..end)
+                .find(|&k| matches!(chars[k], '/' | '?' | '#'))
+                .unwrap_or(end);
+            if let Some(at) = (start..authority_end).rev().find(|&k| chars[k] == '@') {
+                i = at + 1;
+            } else {
+                i = start;
+            }
+            continue;
+        }
+        out.push(chars[i]);
+        i += 1;
+    }
+    out
+}
+
+fn strip_bearer_tokens(chars: &[char]) -> Vec<char> {
+    let lower: Vec<char> = chars.iter().map(|c| c.to_ascii_lowercase()).collect();
+    let word: Vec<char> = "bearer".chars().collect();
+    let mut out = Vec::with_capacity(chars.len());
+    let mut i = 0;
+    while i < chars.len() {
+        let end = i + word.len();
+        let boundary = (i == 0 || !chars[i - 1].is_ascii_alphanumeric())
+            && end <= chars.len()
+            && (end == chars.len()
+                || (!chars[end].is_ascii_alphanumeric() && !matches!(chars[end], '_' | '-')));
+        if boundary && lower[i..end] == word[..] {
+            out.extend_from_slice(&chars[i..i + word.len()]);
+            let mut k = i + word.len();
+            while k < chars.len() && chars[k].is_whitespace() {
+                k += 1;
+            }
+            let value_start = k;
+            while k < chars.len() && !error_delimiter(chars[k]) {
+                k += 1;
+            }
+            if k > value_start {
+                let value: String = chars[value_start..k].iter().collect();
+                if value == "[redacted" {
+                    out.extend_from_slice(&chars[i..k]);
+                } else {
+                    out.push(' ');
+                    out.extend("[redacted]".chars());
+                }
+                i = k;
+            } else {
+                i += word.len();
+            }
+            continue;
+        }
+        out.push(chars[i]);
+        i += 1;
+    }
+    out
+}
+
+fn strip_secret_assignments(chars: &[char]) -> Vec<char> {
+    const KEYS: [&str; 12] = [
+        "authorization",
+        "access_token",
+        "refresh_token",
+        "credentials",
+        "credential",
+        "api_key",
+        "api-key",
+        "apikey",
+        "password",
+        "passwd",
+        "secret",
+        "token",
+    ];
+    let mut out = Vec::with_capacity(chars.len());
+    let mut i = 0;
+    while i < chars.len() {
+        if !chars[i].is_ascii_alphanumeric() || (i > 0 && chars[i - 1].is_ascii_alphanumeric()) {
+            out.push(chars[i]);
+            i += 1;
+            continue;
+        }
+        let mut matched: Option<(usize, usize)> = None;
+        for key in KEYS {
+            let key_chars: Vec<char> = key.chars().collect();
+            let end = i + key_chars.len();
+            if end > chars.len() {
+                continue;
+            }
+            let eq = chars[i..end]
+                .iter()
+                .zip(key_chars.iter())
+                .all(|(a, b)| a.to_ascii_lowercase() == *b);
+            if !eq {
+                continue;
+            }
+            let after_ok = end == chars.len()
+                || (!chars[end].is_ascii_alphanumeric() && !matches!(chars[end], '_' | '-'));
+            if !after_ok {
+                continue;
+            }
+            let mut k = end;
+            while k < chars.len() && chars[k].is_whitespace() {
+                k += 1;
+            }
+            if k < chars.len() && matches!(chars[k], '"' | '\'') {
+                k += 1;
+                while k < chars.len() && chars[k].is_whitespace() {
+                    k += 1;
+                }
+            }
+            if k < chars.len() && matches!(chars[k], ':' | '=') {
+                matched = Some((end, k + 1));
+                break;
+            }
+        }
+        if let Some((_, mut k)) = matched {
+            while k < chars.len() && chars[k].is_whitespace() {
+                k += 1;
+            }
+            if k < chars.len() && matches!(chars[k], '"' | '\'') {
+                k += 1;
+            }
+            let value_start = k;
+            while k < chars.len() && !error_delimiter(chars[k]) {
+                k += 1;
+            }
+            if k > value_start {
+                let value: String = chars[value_start..k].iter().collect();
+                if value != "[redacted" {
+                    out.extend_from_slice(&chars[i..value_start]);
+                    out.extend("[redacted]".chars());
+                    i = k;
+                    continue;
+                }
+            }
+        }
+        out.push(chars[i]);
+        i += 1;
+    }
+    out
+}
+
+fn strip_secret_tokens(chars: &[char]) -> Vec<char> {
+    const PREFIXES: [&str; 8] = [
+        "github_pat_",
+        "xoxb-",
+        "xoxp-",
+        "ghp_",
+        "gho_",
+        "tok-",
+        "sk-",
+        "pk-",
+    ];
+    let token_char = |ch: char| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '-' | '.');
+    let mut out = Vec::with_capacity(chars.len());
+    let mut i = 0;
+    while i < chars.len() {
+        let boundary =
+            i == 0 || (!chars[i - 1].is_ascii_alphanumeric() && !matches!(chars[i - 1], '_' | '-'));
+        if boundary {
+            let mut matched: Option<usize> = None;
+            for prefix in PREFIXES {
+                let prefix_chars: Vec<char> = prefix.chars().collect();
+                let end = i + prefix_chars.len();
+                if end <= chars.len()
+                    && chars[i..end]
+                        .iter()
+                        .zip(prefix_chars.iter())
+                        .all(|(a, b)| a == b)
+                {
+                    matched = Some(end);
+                    break;
+                }
+            }
+            if matched.is_none()
+                && i + 3 <= chars.len()
+                && chars[i] == 'e'
+                && chars[i + 1] == 'y'
+                && chars[i + 2] == 'J'
+            {
+                matched = Some(i + 3);
+            }
+            if let Some(prefix_end) = matched {
+                let mut k = prefix_end;
+                while k < chars.len() && token_char(chars[k]) {
+                    k += 1;
+                }
+                if k - i >= prefix_end - i + 4 {
+                    out.extend("[redacted]".chars());
+                    i = k;
+                    continue;
+                }
+            }
+        }
+        out.push(chars[i]);
+        i += 1;
+    }
+    out
+}
+
+/// Sanitise a slot-sync failure string before it is stored on the outbox row or copied into the
+/// replay audit payload.
+///
+/// Strips URL userinfo (`scheme://user:pass@host`), bearer credentials, values assigned to
+/// secret-looking keys (`api_key=...`, `"token": "..."`) and common prefixed secret tokens
+/// (`sk-`, `tok-`, `ghp_`, JWT shape), then caps the result at [`ERROR_TEXT_MAX_CHARS`]. The
+/// stored value is therefore never the raw upstream body.
+pub fn sanitize_error_text(raw: &str) -> String {
+    let chars: Vec<char> = raw.chars().collect();
+    let chars = strip_url_userinfo(&chars);
+    let chars = strip_bearer_tokens(&chars);
+    let chars = strip_secret_assignments(&chars);
+    let chars = strip_secret_tokens(&chars);
+    if chars.len() <= ERROR_TEXT_MAX_CHARS {
+        return chars.into_iter().collect();
+    }
+    let mut capped: String = chars
+        .into_iter()
+        .take(ERROR_TEXT_MAX_CHARS.saturating_sub(1))
+        .collect();
+    capped.push('…');
+    capped
+}
+
 /// SHA-256 fingerprint of a token, first 16 hex characters. Never reversible and safe to store.
 pub fn token_fingerprint(token: &str) -> String {
     use sha2::{Digest, Sha256};
@@ -761,7 +1008,10 @@ pub async fn drain_pending(
                 batch.outcomes.push(outcome);
             }
             Err(error) => {
-                let message = error.to_string();
+                // The stored row and the batch carry only the sanitised, length-capped text:
+                // StrataError::Refused/Server embeds the raw upstream body and InvalidBaseUrl
+                // embeds the URL, either of which can carry a bearer or userinfo.
+                let message = sanitize_error_text(&error.to_string());
                 store::slot_sync::mark_failed_tx(&mut tx, tenant, row.id, &message).await?;
                 tx.commit().await?;
                 batch.failed.push(SlotSyncFailure {
@@ -878,5 +1128,29 @@ mod tests {
         assert_eq!(a, token_fingerprint("sk-secret"));
         assert_ne!(a, token_fingerprint("sk-other"));
         assert_eq!(a.len(), 16);
+    }
+
+    #[test]
+    fn the_sanitiser_strips_secrets_userinfo_and_caps_length() {
+        let raw = "strata_rag failed: 500 {\"error\":\"Bearer sk-live-abc123\",\
+                   \"url\":\"https://user:supersecret@strata.example/v1?api_key=tok-xyz\"}";
+        let clean = sanitize_error_text(raw);
+        assert!(!clean.contains("sk-live-abc123"), "{clean}");
+        assert!(!clean.contains("supersecret"), "{clean}");
+        assert!(!clean.contains("user:"), "{clean}");
+        assert!(!clean.contains("tok-xyz"), "{clean}");
+        assert!(!clean.contains("api_key=tok-xyz"), "{clean}");
+        assert!(clean.contains("strata.example"), "{clean}");
+        assert!(clean.contains("[redacted]"), "{clean}");
+
+        let long = format!("failure {}", "x".repeat(2_000));
+        let capped = sanitize_error_text(&long);
+        assert_eq!(capped.chars().count(), ERROR_TEXT_MAX_CHARS);
+        assert!(capped.ends_with('…'));
+
+        assert_eq!(
+            sanitize_error_text("the strata service is unavailable: 503"),
+            "the strata service is unavailable: 503"
+        );
     }
 }

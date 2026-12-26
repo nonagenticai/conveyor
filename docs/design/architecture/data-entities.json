@@ -12031,6 +12031,48 @@
       "definition": "Company website URL.",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "skip_reason",
+      "definition": "Reason a skipped slot-sync push completed without calling strata.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "replayed_at",
+      "definition": "Timestamp of the last explicit operator replay of a slot-sync outbox row.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "replayed_by",
+      "definition": "Actor id of the last explicit operator replay of a slot-sync outbox row.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "folded_into",
+      "definition": "The pending slot-sync outbox row a folded failed source row was replayed into.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "outbox_id",
+      "definition": "The slot-sync outbox row a history event belongs to.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "epoch",
+      "definition": "The attempt or replay ordinal recorded on a slot-sync history row.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "slot_sync_outbox_history",
+      "definition": "Append-only attempt/replay history for provider-slot sync outbox rows.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
     }
   ],
   "external_stores": [
@@ -84739,6 +84781,10 @@
       "notes": "",
       "relationships": [
         {
+          "to": "slot_sync_outbox",
+          "kind": "foreign_key"
+        },
+        {
           "to": "tenant",
           "kind": "foreign_key"
         }
@@ -84792,9 +84838,9 @@
           "nullable": false,
           "default": "'pending'",
           "constraints": [
-            "check: (status IN ('pending', 'succeeded', 'failed'))"
+            "check: (status IN ('pending', 'succeeded', 'failed', 'folded'))"
           ],
-          "definition": "Delivery status of the pending slot update: pending, succeeded or failed.",
+          "definition": "Delivery status of the slot update: pending, succeeded, failed or folded (a failed row folded into an existing pending row).",
           "glossary_term": "status",
           "owner": "conveyor-inference-data-owner",
           "classification": "internal",
@@ -84844,6 +84890,202 @@
           "constraints": [],
           "definition": "Timestamp of the last update to the slot-sync outbox row.",
           "glossary_term": "updated_at",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "skip_reason",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Reason a skipped slot push completed without calling strata; null when the row was not skipped.",
+          "glossary_term": "skip_reason",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "replayed_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Timestamp of the last explicit operator replay; null when never replayed.",
+          "glossary_term": "replayed_at",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "replayed_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Actor id of the last explicit operator replay; null when never replayed.",
+          "glossary_term": "replayed_by",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "folded_into",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references slot_sync_outbox(id)"
+          ],
+          "definition": "For a folded source row, the pending slot_sync_outbox row id it was replayed into.",
+          "glossary_term": "folded_into",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "slot_sync_outbox_history",
+      "context": "inference",
+      "created_in": "0334_slot_sync_replay.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "Append-only attempt/replay history for slot_sync_outbox rows: one row per drainer attempt and per explicit operator replay or fold.",
+      "glossary_term": "slot_sync_outbox_history",
+      "owner": "conveyor-inference-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "slot_sync_outbox",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the slot-sync history row.",
+          "glossary_term": "id",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)"
+          ],
+          "definition": "Tenant that owns the slot-sync history row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "outbox_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references slot_sync_outbox(id)"
+          ],
+          "definition": "The slot_sync_outbox row this attempt or replay belongs to.",
+          "glossary_term": "outbox_id",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (kind IN ('attempt', 'replay', 'fold'))"
+          ],
+          "definition": "History event kind: attempt, replay or fold.",
+          "glossary_term": "kind",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "epoch",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (epoch >= 1)"
+          ],
+          "definition": "Attempt ordinal for an attempt row, or per-row replay ordinal for a replay or fold row.",
+          "glossary_term": "epoch",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "attempts",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (attempts >= 0)"
+          ],
+          "definition": "The outbox row's attempt count at this history event.",
+          "glossary_term": "attempts",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "actor_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "The actor who replayed or folded the row; null for a drainer attempt.",
+          "glossary_term": "actor_id",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "detail",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Sanitized error or skip reason, or the fold counterpart row id; null when none.",
+          "glossary_term": "detail",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the history row was written.",
+          "glossary_term": "created_at",
           "owner": "conveyor-inference-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

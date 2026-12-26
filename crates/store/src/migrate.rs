@@ -1266,6 +1266,11 @@ mod tests {
                 // publication fields in the immutable snapshot tuple
                 // (0328_research_output_guard_publication_fix.sql).
                 (328, "research output guard publication fix".to_owned()),
+                // conveyor#3772: operator list/replay of failed slot_sync_outbox rows — replay
+                // attribution, fold link, skip_reason, attempt/replay history, the failed partial
+                // index and the (tenant, service) advisory lock on enqueue
+                // (0334_slot_sync_replay.sql).
+                (334, "slot sync replay".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

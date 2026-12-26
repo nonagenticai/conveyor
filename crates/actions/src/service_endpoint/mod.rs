@@ -18,6 +18,7 @@ pub mod gateway;
 pub mod probe;
 pub mod registry;
 pub mod service;
+pub mod slot_sync_replay;
 
 use std::collections::BTreeMap;
 

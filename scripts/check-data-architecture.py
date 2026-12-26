@@ -242,6 +242,9 @@ CONTEXT_OVERRIDES = {
     "improvement_baseline": "operations",
     "slot_sync_outbox": "inference",
     "slot_sync_state": "inference",
+    # conveyor#3772: the append-only attempt/replay history of a slot_sync_outbox row shares
+    # the outbox's inference context; no prefix rule names the `slot_sync_` family.
+    "slot_sync_outbox_history": "inference",
     # Session 21 (2026-12-22 local build-out): campaign-scoped diagnostics, demand-generation
     # sequences, typed CRM lead links and the sales proposals/pricing/contracts tables are work
     # records of the sales/marketing family; the locale catalogue is authored website content

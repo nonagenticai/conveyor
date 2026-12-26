@@ -1426,6 +1426,8 @@
     "teams.get",
     "teams.list",
     "teams.update",
+    "tenant_services.slot_sync_list",
+    "tenant_services.slot_sync_replay",
     "tenants.get",
     "tenants.update_settings",
     "tool_authoring.draft",

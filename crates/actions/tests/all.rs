@@ -900,6 +900,8 @@ mod site_actions;
 mod site_inventory;
 #[path = "skill_allowlists.rs"]
 mod skill_allowlists;
+#[path = "slot_sync_replay.rs"]
+mod slot_sync_replay;
 #[path = "sop_ingestion.rs"]
 mod sop_ingestion;
 #[path = "speech_transcribe.rs"]

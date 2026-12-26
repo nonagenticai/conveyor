@@ -2405,6 +2405,10 @@
       "class": "write",
       "target": "crates/actions/tests/safe_cadence.rs::pi_commitments_roundtrip"
     },
+    "tenant_services.slot_sync_replay": {
+      "class": "write",
+      "target": "crates/actions/tests/slot_sync_replay.rs::replay_records_actor_and_audit_without_secret"
+    },
     "tool_authoring.draft": {
       "class": "write",
       "target": "crates/actions/tests/parity_http_mcp.rs::every_registered_action_returns_the_same_body_over_http_and_mcp"

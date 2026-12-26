@@ -401,15 +401,20 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_gaps() {
 /// 0217–0222); the conversation-surface lane starts at 0223. 262 was skipped during the
 /// 2026-12-22 session-23 migration allocation and never shipped (0261 is followed by 0263);
 /// it stays reserved so the shipped numbers 0263–0266 keep matching the lane's pins and docs.
+/// 329–333 were skipped during the 2026-12-26 slot-sync replay allocation: conveyor#3772
+/// reserved `0334_slot_sync_replay.sql` and the next free number is 0335, so they stay reserved
+/// and the shipped 0334 keeps matching the lane's pin and docs.
 /// Reserved numbers stay allowed whether or not the owning lane has landed, so this test is
 /// green before and after it.
-const RESERVED_GAPS: [i64; 10] = [6, 84, 87, 217, 218, 219, 220, 221, 222, 262];
+const RESERVED_GAPS: [i64; 15] = [
+    6, 84, 87, 217, 218, 219, 220, 221, 222, 262, 329, 330, 331, 332, 333,
+];
 
 /// Numbers held by another in-flight lane on this branch alone: none. Main's `0267`–`0272`
 /// (self-development, #3501, #3532 and #3538, plus the 0272 slot sync secret trigger) were kept
 /// and the architecture-buildout lane's block became `0280`–`0289` at the 2026-12-24 third
 /// merge; the lane's `0239`–`0266` and `0280`–`0289` are in the tree, so every number from 1 to
-/// 282 ships except the reserved gaps above.
+/// 334 ships except the reserved gaps above.
 const IN_FLIGHT_GAPS: [i64; 0] = [];
 
 /// The highest version this test knows when it was written. A migration above it needs no edit

@@ -277,7 +277,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-419 tables in 13 bounded contexts; 5260 columns; 28 core entities.
+420 tables in 13 bounded contexts; 5273 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -414,7 +414,8 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `prompt_section` | inference | force | append-only | 10 | `0030_prompt_catalogue.sql` |
 | `runner_artefact` | inference | force | append-only | 9 | `0041_runner.sql` |
 | `runner_run` | inference | force | append-only | 14 | `0041_runner.sql` |
-| `slot_sync_outbox` | inference | force | mutable | 8 | `0235_slot_sync_outbox.sql` |
+| `slot_sync_outbox` | inference | force | mutable | 12 | `0235_slot_sync_outbox.sql` |
+| `slot_sync_outbox_history` | inference | force | append-only | 9 | `0334_slot_sync_replay.sql` |
 | `slot_sync_state` | inference | force | mutable | 7 | `0235_slot_sync_outbox.sql` |
 | `tenant_service_endpoint` | inference | force | mutable | 10 | `0157_tenant_service_endpoint.sql` |
 | `tool` | inference | force | mutable | 22 | `0055_tool_platform.sql` |
