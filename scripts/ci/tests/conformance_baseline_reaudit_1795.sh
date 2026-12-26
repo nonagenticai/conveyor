@@ -33,14 +33,14 @@ entries = b.get("entries")
 accepted_at = str(b.get("accepted_at") or "")
 try:
     parsed = datetime.fromisoformat(accepted_at.replace("Z", "+00:00"))
-    accepted_ok = parsed.tzinfo is not None and accepted_at.startswith("2026-12-25")
+    accepted_ok = parsed.tzinfo is not None and accepted_at[:10] in {"2026-12-25", "2026-12-26"}
 except ValueError:
     accepted_ok = False
 ok = (
     b.get("version") == 1
     and b.get("standard") == "governance/conformance.json"
     and isinstance(entries, list)
-    and len(entries) == 49
+    and len(entries) == 52
     and accepted_ok
     and b.get("approver") == "the programme owner"
     and bool(b.get("accepted_by"))
@@ -50,7 +50,7 @@ ok = (
     and bool(b["snapshot"].get("git_sha"))
     and bool(b["snapshot"].get("generated_at"))
     and bool(b["snapshot"].get("manifest_sha256"))
-    and b["snapshot"].get("outputs") == 2220
+    and b["snapshot"].get("outputs") == 2227
 )
 # Every entry is an accepted P0/P1 gap; no closed T20 row may survive in any shape.
 for row in entries:
@@ -64,7 +64,7 @@ for row in entries:
 sys.exit(0 if ok else 1)
 PY
   then
-    ok "R1795.P1 the accepted-gap baseline carries no closed T20 rows and 49 accepted live entries, with its acceptance metadata intact"
+    ok "R1795.P1 the accepted-gap baseline carries no closed T20 rows and 52 accepted live entries, with its acceptance metadata intact"
   else
     bad "R1795.P1 the accepted-gap baseline is missing metadata or carries a closed T20 row"
   fi

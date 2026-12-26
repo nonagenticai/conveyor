@@ -177,7 +177,7 @@
         "source_files": {},
         "test_files": {
           "crates/actions/tests/byo_tools.rs": "sha256:ebee54d1af68d431c0a4abf90b805a5f5f2d08232d4c1a44b0bf09a1bd4b9700",
-          "crates/actions/tests/jeveration_text_to_image.rs": "sha256:a8ac65740f35deb1cebf079ba481afccaf0ac458a18e5b90052108ca6e84e551",
+          "crates/actions/tests/jeveration_text_to_image.rs": "sha256:beb3fe36431593ac0ea034175bd2b881effe69a2c340172095d357bc59b68e4a",
           "crates/actions/tests/openapi31.rs": "sha256:4555a026348501eac291ee6477537d5bbe70b101f993d83502a605b80616b142",
           "crates/actions/tests/tool_authoring.rs": "sha256:521f41bb9eaad1c43f50c2a9a6952629e57d7512b873c0ad3add4be141d4c88c",
           "crates/actions/tests/tool_bindings.rs": "sha256:6bd0c85ce6ab9b183d08f02b7a4a49490772ed6d21a8312cd912ef83596e0ff8",
@@ -221,6 +221,15 @@
     },
     {
       "check": null,
+      "description": "the one explicit, recorded scope_coverage exception",
+      "detail": "scope_coverage exception for T15: the 2026-12-25 audit's FULLY DONE reference: its approved scope baseline exists and its gate is content-bound to 20 @verify-tagged tests by T15-tool-gate; it predates the [[scope]]/[[scenario]] tables and the scenario-runs receipt",
+      "id": "scope-coverage-exception",
+      "kind": "manifest",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
       "detail": "gate discharged by executable checks: T15-project, T15-baseline, T15-charter, T15-contract, T15-review, T15-waivers, T15-pi-cadence, T15-pi-plan, T15-pi-objectives, T15-wsjf, T15-demo-credits, T15-lessons, T15-product, T15-artefact-standard, T15-rework, T15-tool-gate",
       "id": "gate",
@@ -231,7 +240,7 @@
   ],
   "failures": [],
   "gate": "T15 is accepted on delivered evidence \u2014 `SPEC_V2` \u00a712: 'a tool generated from a spec is published and called by a job; publication approval defaults to a human and is tenant-configurable; a BYO MCP server is bound, narrowed and audited; a tenant cannot exceed its effect ceiling' \u2014 delivered by PR #666 (merge `a2ef9194eb2c`), with the published closure review `01a2a33f-123f-7147-a70c-e6eea8b1eba4` (superseding `01a27599-5d15-761d-bb82-c6b3c3a43e26`) reconciled 2026-12-23 under `docs/evidence/rework/T15/2026-12-23-reconcile/` (Open items: None.) and the record row measured built. Contract clauses (#3139): `tools.publish` refuses a draft with no passing recorded-replay `tool_authoring.test` result at the draft's content hash and refuses a call with no binding (`binding_required`), so the binding effect ceiling cannot be skipped. Reconciled open items: the OpenAPI 3.1 typed-refusal fixture `crates/actions/tests/openapi31.rs` (T15-R1), the promotion `platform_version` stamp (`TOOL.9`), and the BYO tenant-endpoint probe (`BYOPROBE.1-2`) are bound to existing tests.",
-  "generated_at": "2026-12-25T18:34:40.510276+00:00",
+  "generated_at": "2026-12-26T15:58:15.732459+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T15.toml",
   "name": "Tool authoring and BYO",
