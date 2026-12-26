@@ -231,7 +231,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "6 baseline item(s) map to 8 @verify scenario(s); 8 passing keyed scenario run(s) at source 32eb5da36b0cdf40f00ffe32d1b4c324dc18b3b1 for data snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f for T16P1.1, T16P1.2, T16P1.3, T16P1.4, T16P1.5, T16P1.6, T16P1.7, T16P1.8",
+      "detail": "6 baseline item(s) map to 8 @verify scenario(s); 8 passing keyed scenario run(s) at source 248362324602edcf16a47b1460b1f6904f7cfbfb for data snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f for T16P1.1, T16P1.2, T16P1.3, T16P1.4, T16P1.5, T16P1.6, T16P1.7, T16P1.8",
       "id": "T16-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -249,7 +249,7 @@
   ],
   "failures": [],
   "gate": "a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds",
-  "generated_at": "2026-12-26T17:58:41.442857+00:00",
+  "generated_at": "2026-12-26T18:12:47.105064+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T16.toml",
   "name": "SOP, RDF/OWL and process-document ingestion",

@@ -78,6 +78,10 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-26T17:58:24Z",
-  "source_sha": "32eb5da36b0cdf40f00ffe32d1b4c324dc18b3b1"
+  "recorded_at": "2026-12-26T18:12:32Z",
+  "source_sha": "248362324602edcf16a47b1460b1f6904f7cfbfb",
+  "scenario_files": {
+    "scripts/ci/tests/t13_tool_platform_proof.sh": "sha256:218d951fa40e05673b641fb287ac9f8f3cee119df406f7e38f24b306bc93afa8",
+    "acceptance/programme/T13.toml": "sha256:5e23915432089c0e0a9d9624fae26fda9550d44b89163dea34a12f564afd823a"
+  }
 }
