@@ -394,12 +394,17 @@ async fn wbs_dependency_edges_refuse_self_duplicate_unknown_and_cycles() {
     )
     .await
     .expect("list the cycle's source after the refusal");
+    let remaining = output(&no_partial.body)["items"]
+        .as_array()
+        .expect("the edge items");
     assert_eq!(
-        output(&no_partial.body)["items"].as_array().map(Vec::len),
-        Some(0),
+        remaining.len(),
+        1,
         "the refused cycle wrote an edge: {}",
         no_partial.body
     );
+    assert_eq!(remaining[0]["from_node"], a.as_str());
+    assert_eq!(remaining[0]["to_node"], b.as_str());
 }
 
 /// @verify=WPLREC.2.1 — a work package is accepted on its merged PR, merge SHA and receipts.
@@ -772,7 +777,7 @@ async fn programme_definition_jobs_set_records_the_four_jobs_idempotently() {
     let rows = output(&first.body).as_array().expect("rows array");
     assert_eq!(rows.len(), 4, "{}", first.body);
     let keys: Vec<&str> = rows.iter().filter_map(|row| row["key"].as_str()).collect();
-    assert_eq!(keys, vec!["bcm", "board", "sro", "sponsoring_group"]);
+    assert_eq!(keys, vec!["bcm", "board", "sponsoring_group", "sro"]);
     assert!(
         rows.iter().all(|row| row["status"] == "active"),
         "{}",
