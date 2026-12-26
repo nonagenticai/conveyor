@@ -1,4 +1,4 @@
-# Study snapshot — 2026-12-25 (design-pack-data bundle d0281e071a)
+# Study snapshot — 2026-12-26 (design-pack-data bundle d0281e071a)
 
 `figures.json` is the evidence behind every live figure in
 `docs/design/Program_Architecture_and_Benefits_Realization.md` §5 and the §7 realization sentence.

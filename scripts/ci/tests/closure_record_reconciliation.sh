@@ -25,7 +25,7 @@
 # @verify=RECON.13 T7's active manifest no longer gates on closure, the receipt is green and project:T7 is honestly UNPROVEN on the tightened behavioural proof rule
 # @verify=RECON.14 the repo records stay consistent with the refreshed snapshot and its derived records
 # @verify=RECON.15 the refreshed snapshot, claims, 2026-12-24 review rows and receipts agree; project:T16 is honestly UNPROVEN on the tightened behavioural proof rule
-# @verify=RECON.16 the 2026-12-25 study snapshot, page figures, dossier, shortcut register and count/date pins agree
+# @verify=RECON.16 the 2026-12-26 study snapshot, page figures, dossier, shortcut register and count/date pins agree
 # @verify=RECON.17 the snapshot-refresh residual is recorded resolved with its bundle and evidence pack
 # @verify=RECON.18 the superseding T14 closure review is published and read back: 16 published / 1 draft (`youtube`) toolkits, 438 rows / 324 zero-use, Open items None.
 # @verify=RECON.19 the T14 and T15 content-bound receipts pass `--check`; project:T14/T15 are honestly UNPROVEN on the tightened behavioural proof rule; a stale receipt and a falsely PROVEN verdict are refused
@@ -540,7 +540,7 @@ def output_count_problems(rows, figures):
     return problems
 
 
-STUDY_DIR_2026_12_25 = "docs/evidence/study-snapshot-2026-12-25"  # regenerated in place by #3654 and #3723/#3724/#3725
+STUDY_DIR_2026_12_26 = "docs/evidence/study-snapshot-2026-12-26"  # regenerated in place by #3654 and #3723/#3724/#3725
 REFRESH_EVIDENCE = "docs/evidence/rework/3723/snapshot-refresh"
 REFRESH_PIN = "docs/evidence/design-pack-snapshot-pin.json"
 PRIOR_REFRESH_OUTPUTS = 2220  # the #3610 bundle's outputs; the #3723 refresh moves past it
@@ -570,8 +570,8 @@ def check_recon14():
     data = json.loads(text("docs/evidence/claims.json"))
     rows = {r["id"]: r for r in data["rows"]}
     newest = newest_study_dir()
-    assert newest == STUDY_DIR_2026_12_25, f"newest study evidence is {newest}, want {STUDY_DIR_2026_12_25}"
-    figures = json.loads(text(f"{STUDY_DIR_2026_12_25}/figures.json"))["figures"]
+    assert newest == STUDY_DIR_2026_12_26, f"newest study evidence is {newest}, want {STUDY_DIR_2026_12_26}"
+    figures = json.loads(text(f"{STUDY_DIR_2026_12_26}/figures.json"))["figures"]
     assert output_count_problems(rows, figures) == [], f"refreshed record: {output_count_problems(rows, figures)}"
     assert figures["artefacts"]["documents"] > PRIOR_REFRESH_OUTPUTS, "the snapshot document count did not move past the #3610 refresh"
     reg = json.loads(text("docs/evidence/choice-analysis/shortcut-register.json"))
@@ -593,7 +593,7 @@ def check_recon14():
         assert needle in residual, f"snapshot-refresh residual lacks {needle}"
     assert bool(re.search(r"(?i)resolved", residual)), "snapshot-refresh residual does not record the resolution"
     assert refresh_bundle_commit() in residual, "snapshot-refresh residual does not name the resolved bundle"
-    assert STUDY_DIR_2026_12_25 in text("scripts/ci/tests/programme_progress_docs.sh"), (
+    assert STUDY_DIR_2026_12_26 in text("scripts/ci/tests/programme_progress_docs.sh"), (
         "programme_progress_docs.sh no longer names the installed study snapshot"
     )
     # Negative: an output row count that disagrees with the study figures is refused.
@@ -634,8 +634,8 @@ def check_recon15():
     data = json.loads(text("docs/evidence/claims.json"))
     rows = {r["id"]: r for r in data["rows"]}
     newest = newest_study_dir()
-    assert newest == STUDY_DIR_2026_12_25, f"newest study evidence is {newest}"
-    figures = json.loads(text(f"{STUDY_DIR_2026_12_25}/figures.json"))["figures"]
+    assert newest == STUDY_DIR_2026_12_26, f"newest study evidence is {newest}"
+    figures = json.loads(text(f"{STUDY_DIR_2026_12_26}/figures.json"))["figures"]
     problems = refreshed_ledger_problems(rows, figures)
     assert problems == [], f"refreshed ledger: {problems}"
     problems = behavioural_unproven_projects_problems(
@@ -684,8 +684,8 @@ def study_record_problems(figures, reg, page, progress, claims27, prog_test):
         problems.append(f"PROGRAMME-PROGRESS does not state {documents_fmt} outputs")
     if str(documents) not in claims27:
         problems.append(f"claims27.sh does not pin the refreshed output count {documents}")
-    if STUDY_DIR_2026_12_25 not in prog_test:
-        problems.append("programme_progress_docs.sh does not pin the 2026-12-25 study snapshot")
+    if STUDY_DIR_2026_12_26 not in prog_test:
+        problems.append("programme_progress_docs.sh does not pin the 2026-12-26 study snapshot")
     return problems
 
 
@@ -693,14 +693,14 @@ def check_recon16():
     """The 2026-12-24 study snapshot, page §5 figures, progress dossier, shortcut register and
     the count/date pins agree."""
     newest = newest_study_dir()
-    assert newest == STUDY_DIR_2026_12_25, f"newest study evidence is {newest}"
-    figures_doc = json.loads(text(f"{STUDY_DIR_2026_12_25}/figures.json"))
+    assert newest == STUDY_DIR_2026_12_26, f"newest study evidence is {newest}"
+    figures_doc = json.loads(text(f"{STUDY_DIR_2026_12_26}/figures.json"))
     figures = figures_doc["figures"]
-    readme = text(f"{STUDY_DIR_2026_12_25}/README.md")
+    readme = text(f"{STUDY_DIR_2026_12_26}/README.md")
     for needle in ("architecture.iterations", "msp.benefit_dependencies", "msp.plan_bindings"):
         assert needle in readme, f"study README lacks {needle}"
     page = text("docs/design/Program_Architecture_and_Benefits_Realization.md")
-    assert "2026-12-25" in page, "study page is not dated 2026-12-25"
+    assert "2026-12-26" in page, "study page is not dated 2026-12-26"
     progress = text("docs/plans/PROGRAMME-PROGRESS.md")
     reg = json.loads(text("docs/evidence/choice-analysis/shortcut-register.json"))
     claims = json.loads(text("docs/evidence/claims.json"))
@@ -1168,10 +1168,10 @@ def check_recon20():
     )
     pin = json.loads(text(REFRESH_PIN))
     newest = newest_study_dir()
-    assert newest == STUDY_DIR_2026_12_25, (
-        f"newest study evidence is {newest}, want {STUDY_DIR_2026_12_25}"
+    assert newest == STUDY_DIR_2026_12_26, (
+        f"newest study evidence is {newest}, want {STUDY_DIR_2026_12_26}"
     )
-    figures_doc = json.loads(text(f"{STUDY_DIR_2026_12_25}/figures.json"))
+    figures_doc = json.loads(text(f"{STUDY_DIR_2026_12_26}/figures.json"))
     figures = figures_doc["figures"]
     rows = claims_rows()
     reg = json.loads(text("docs/evidence/choice-analysis/shortcut-register.json"))
@@ -1305,7 +1305,7 @@ run RECON.12 "T13 2026-12-24 review cites the receipt truth with no stale snapsh
 run RECON.13 "T7 active manifest no longer gates on closure; receipt green; project:T7 honestly UNPROVEN on the tightened behavioural proof rule"
 run RECON.14 "repo records consistent with the refreshed snapshot; snapshot-refresh residual resolved"
 run RECON.15 "refreshed ledger, 2026-12-24 review rows and receipts agree; project:T16 honestly UNPROVEN on the tightened behavioural proof rule"
-run RECON.16 "2026-12-25 study snapshot, page figures, dossier, shortcut register and pins agree"
+run RECON.16 "2026-12-26 study snapshot, page figures, dossier, shortcut register and pins agree"
 run RECON.17 "snapshot-refresh residual recorded resolved with its bundle and evidence pack"
 run RECON.18 "T14 superseding review published: 16 published / 1 draft, 438/324 zero-use, Open items None."
 run RECON.19 "T14/T15 content-bound receipts pass --check; project:T14/T15 honestly UNPROVEN on the tightened behavioural proof rule"

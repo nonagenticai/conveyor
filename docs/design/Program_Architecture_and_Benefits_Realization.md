@@ -169,7 +169,7 @@ certification or full conformance; what is claimed is testable: the artefacts an
 organisation uses are rows, the process runs, and a deviation is a decision record rather than a
 silent fork.
 
-## 5. The buildout under its own capability — measured 2026-12-25
+## 5. The buildout under its own capability — measured 2026-12-26
 
 The programme does not only describe MSP and TOGAF; it runs under them. The figures below are read
 from the installed design-pack-data bundle **d0281e071a0f** (`docs/design/data/snapshot.js`) of the
@@ -177,7 +177,7 @@ live programme at **2026-12-25** (the snapshot generated stamp is 2026-12-25T18:
 sha is `3d38a377cf`; the bundle manifest carries generated_at 2026-12-25T18:25:06.822182+00:00 /
 git_sha `3d38a377cf71c0afb8c06846e83e67f083e7143f`, migration **328** `research output guard publication fix`, tenant
 `nonagentic`). The command, the transport and the sha256 of the four source projections are
-committed in `docs/evidence/study-snapshot-2026-12-25/figures.json`; no count below is typed from
+committed in `docs/evidence/study-snapshot-2026-12-26/figures.json`; no count below is typed from
 memory. The 2026-12-16 re-measure answered the daily freshness check (#1708) and the
 bundle refresh: #1977 put the five guide-paired plans and their source document on the record
 (against the 15:12Z measure, documents moved 1,785→1,859, governed assets 277→283 and approved
@@ -448,7 +448,7 @@ a benefits discipline is supposed to make visible.
   declares (tranche, brief, ADM phase/plateau, benefits).
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
-- `docs/evidence/study-snapshot-2026-12-25/` — the measured figures behind §5 on the 2026-12-25
+- `docs/evidence/study-snapshot-2026-12-26/` — the measured figures behind §5 on the 2026-12-25
   bundle d0281e071a0f (2,227 documents, 316 governed assets, 16 closed / 2 authorised
   tranches, 18 reviews — 15 continue, 1 pause, 1 stop, 1 close; 75 seed / 83 live projects),
   the command, the transport and the sha256 of the source projections.

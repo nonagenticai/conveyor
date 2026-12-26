@@ -131,7 +131,7 @@ REVIEW_PACK = {
     "T2": "docs/evidence/rework/T2/2026-12-25-closure-reconcile",
 }
 T20_PACK = "docs/evidence/rework/T20/2026-12-25-closure-gate"
-STUDY_DIR = "docs/evidence/study-snapshot-2026-12-25"
+STUDY_DIR = "docs/evidence/study-snapshot-2026-12-26"
 STUDY_PAGE = "docs/design/Program_Architecture_and_Benefits_Realization.md"
 PROGRESS = "docs/plans/PROGRAMME-PROGRESS.md"
 PIN = "docs/evidence/design-pack-snapshot-pin.json"
@@ -910,8 +910,8 @@ def derived_record_problems(ct, key: str, rows: list[dict], installed: bool) -> 
             problems.append(f"{STUDY_PAGE} has no §5 section")
         else:
             section_text = section.group(0)
-            if "study-snapshot-2026-12-25" not in section_text:
-                problems.append(f"{STUDY_PAGE} §5 does not cite study-snapshot-2026-12-25")
+            if "study-snapshot-2026-12-26" not in section_text:
+                problems.append(f"{STUDY_PAGE} §5 does not cite study-snapshot-2026-12-26")
             if formatted not in section_text and token not in section_text:
                 problems.append(f"{STUDY_PAGE} §5 does not cite the {formatted}-document count")
 
