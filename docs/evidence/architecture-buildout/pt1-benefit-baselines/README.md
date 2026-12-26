@@ -196,8 +196,8 @@ Actions (writes, only when a real measured baseline exists and the owner/BCM app
 | `benefits.baseline` | `crates/actions/src/spine/mod.rs:4940` | baseline leg of `benefits.measure` over `record_measured_baseline_tx`; requires `measured_at`, `actual_value`, `unit`, `method`, `evidence`; refuses a baseline without evidence (`benefit_measurement_evidence_missing`) |
 | `benefits.measure` | `crates/actions/src/spine/mod.rs:4362` | record one measurement with `kind` = `baseline` / `interim` / `post`; baseline requires non-empty evidence |
 | `benefits.transition_upsert` | `crates/actions/src/spine/mod.rs:4848` | realization record: `baseline_measured_at`, readiness, `enacted_at`, `post_measured_at`, `retired_at`, evidence; If-Match when it exists; post without measured baseline is refused |
-| `benefits.update` | `crates/actions/src/spine/mod.rs:4556` | profile edit / status with If-Match; `status='realized'` refused while baseline or post measurement is missing (`benefit_baseline_missing` / `benefit_post_measurement_missing`, `crates/store/src/spine.rs:3429-3463`); a non-draft or approved profile's measurement fields change only through an approved change request (`crates/store/src/spine.rs:3464-3473`); the store enforces no separate BCM/SRO approval guard on realization |
-| `benefits.close` | `crates/actions/src/spine/mod.rs:5008` | terminal close; store guard refuses a retired or stale profile or an open transition (`crates/store/src/spine.rs:3701-3736`) — it checks no open transition/retired only, not that realization is proved (that guard sits on `benefits.update status='realized'`) |
+| `benefits.update` | `crates/actions/src/spine/mod.rs:4556` | profile edit / status with If-Match; `status='realized'` refused while baseline or post measurement is missing (`benefit_baseline_missing` / `benefit_post_measurement_missing`, `crates/store/src/spine.rs:3445-3479`); a non-draft or approved profile's measurement fields change only through an approved change request (`crates/store/src/spine.rs:3480-3489`); the store enforces no separate BCM/SRO approval guard on realization |
+| `benefits.close` | `crates/actions/src/spine/mod.rs:5008` | terminal close; store guard refuses a retired or stale profile or an open transition (`crates/store/src/spine.rs:3732-3752`) — it checks no open transition/retired only, not that realization is proved (that guard sits on `benefits.update status='realized'`) |
 
 Live read-back steps (all `effect = "read"`):
 
@@ -216,10 +216,10 @@ Refusal rule (must hold for every baseline):
 
 - An unmeasured or unavailable baseline **cannot be claimed as realized**. `benefits.measure`
   `kind=baseline` without evidence is refused with `benefit_measurement_evidence_missing`
-  (`crates/actions/src/spine/mod.rs:4401`); `benefits.update status='realized'` is refused without
+  (`crates/actions/src/spine/mod.rs:4407-4413`); `benefits.update status='realized'` is refused without
   a measured baseline and post-transition measurement (`benefit_baseline_missing` at
   `crates/actions/src/spine/mod.rs:262`, `benefit_post_measurement_missing` at `:278`); and
-  `benefits.report` never reports an unmeasured benefit as realized (`:5436-5438`).
+  `benefits.report` never reports an unmeasured benefit as realized (`:5445-5451`).
 - No zero, placeholder or invented value is recorded; an unavailable baseline stays `unavailable`.
 
 For an unavailable baseline, the owner's disposition is recorded from the 2026-12-22 session

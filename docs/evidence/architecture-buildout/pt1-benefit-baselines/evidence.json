@@ -299,12 +299,12 @@
    {
     "action": "benefits.update",
     "exists_in": "crates/actions/src/spine/mod.rs:4556",
-    "purpose": "Edit a profile / set status with If-Match; status='realized' is refused while the baseline or post-transition measurement is missing (benefit_baseline_missing / benefit_post_measurement_missing, crates/store/src/spine.rs:3429-3463); a non-draft or approved profile's measurement fields change only through an approved change request (crates/store/src/spine.rs:3464-3473); the store enforces no separate BCM/SRO approval guard on realization."
+    "purpose": "Edit a profile / set status with If-Match; status='realized' is refused while the baseline or post-transition measurement is missing (benefit_baseline_missing / benefit_post_measurement_missing, crates/store/src/spine.rs:3445-3479); a non-draft or approved profile's measurement fields change only through an approved change request (crates/store/src/spine.rs:3480-3489); the store enforces no separate BCM/SRO approval guard on realization."
    },
    {
     "action": "benefits.close",
     "exists_in": "crates/actions/src/spine/mod.rs:5008",
-    "purpose": "Terminal close; store guard refuses a retired or stale profile or an open transition (crates/store/src/spine.rs:3701-3736) \u2014 it checks no open transition/retired only, not that realization is proved (that guard sits on benefits.update status='realized')."
+    "purpose": "Terminal close; store guard refuses a retired or stale profile or an open transition (crates/store/src/spine.rs:3732-3752) \u2014 it checks no open transition/retired only, not that realization is proved (that guard sits on benefits.update status='realized')."
    }
   ],
   "live_read_back": [
@@ -336,8 +336,8 @@
   ],
   "refusal_rules": [
    "An unmeasured or unavailable baseline must never be recorded as a measured value, a zero or a realized benefit.",
-   "benefits.measure kind=baseline without evidence is refused: benefit_measurement_evidence_missing (crates/actions/src/spine/mod.rs:4401; store validate_benefit_reading refuses missing/placeholder values).",
-   "benefits.update status='realized' is refused without a measured baseline and post-transition measurement: benefit_baseline_missing (crates/actions/src/spine/mod.rs:262) and benefit_post_measurement_missing (:278); benefits.report never reports an unmeasured benefit as realized (:5342-5344).",
+   "benefits.measure kind=baseline without evidence is refused: benefit_measurement_evidence_missing (crates/actions/src/spine/mod.rs:4407-4413; store validate_benefit_reading refuses missing/placeholder values).",
+   "benefits.update status='realized' is refused without a measured baseline and post-transition measurement: benefit_baseline_missing (crates/actions/src/spine/mod.rs:262) and benefit_post_measurement_missing (:278); benefits.report never reports an unmeasured benefit as realized (:5445-5451).",
    "benefits.transition_upsert refuses a post_measured_at without baseline_measured_at (benefit_baseline_missing) and refuses a post reading without a real post measurement after enactment."
   ],
   "owner_recorded_steps": [
