@@ -293,9 +293,13 @@ it was claimed under; it is never reopened or re-branched for the new model.
   red/green self-test fixtures; zero new gaps on the committed snapshot.
 - `scripts/ci/early-gate.sh` + `scripts/ci/tests/work_package_lineage.sh` — the lineage harness
   is wired into the early gate (path-gated) and adds the gate-level `WPL.1`–`WPL.9` fixtures.
-  `.github/workflows/ci-public.yml` checks-fast needs the same step
-  (`run: bash scripts/ci/tests/work_package_lineage.sh`); workflows are owned by another lane
-  (CI budget #3832), so that one-step edit is described rather than made here.
+  The sibling Projects v2 board harness `scripts/ci/tests/project_board.sh` (PR #3836) is
+  wired in the same registry as a guarded fixture (`job_fixture_optional`: SKIPPED naming the
+  absent script until #3836 merges, run by the normal contract once present).
+  `.github/workflows/ci-public.yml` checks-fast needs the two steps
+  (`run: bash scripts/ci/tests/work_package_lineage.sh` and, once #3836 lands,
+  `run: bash scripts/ci/tests/project_board.sh`); workflows are owned by another lane
+  (CI budget #3832), so that edit is described rather than made here.
 
 **Deferred (contested or out of scope; required changes named in §4):**
 

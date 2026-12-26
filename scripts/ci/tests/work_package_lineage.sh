@@ -1505,6 +1505,9 @@ if wants WPL.9; then
   if ! grep -Fq 'work_package_lineage.sh' docs/plans/work-package-pr-lineage.md; then
     wpl9=0; bad "WPL.9 the design does not name the work_package_lineage harness wiring"
   fi
+  if ! grep -Fq 'job_fixture_optional project_board scripts/ci/tests/project_board.sh' scripts/ci/early-gate.sh; then
+    wpl9=0; bad "WPL.9 the early gate does not wire the guarded project_board fixture"
+  fi
   rc=0
   eg_out=$(bash scripts/ci/early-gate.sh --self-test 2>&1) || rc=$?
   if [ "$rc" -ne 0 ] || [[ "$eg_out" != *'early-gate self-test: OK'* ]]; then

@@ -31,7 +31,8 @@
 #   - the offline fixtures merge_proven.sh, commit_msg_signoff.sh, board.sh, lane_truth.sh, install_hooks.sh,
 #     hook_lib_link.sh, install_hooks_libs.sh, push_check.sh, gate_remediation_wiring.sh,
 #     gate_affected_fixes.sh, architecture_trace_matrix.sh, tranche_exit_gate.sh,
-#     sequencing_enforcement.sh, work_package_lineage.sh, programme_rebaseline_record.sh, principles
+#     sequencing_enforcement.sh, work_package_lineage.sh, project_board.sh (guarded: skipped when
+#     absent until the Projects v2 board lane lands), programme_rebaseline_record.sh, principles
 #     (check-principles.sh) and the
 #     hook suites test-unfinished-push-range.py and test-foreign-claim.py (each path-gated)
 #
@@ -86,7 +87,7 @@ print("ok")
 PY
   }
   write_clean_fixtures() {
-    for fx in merge_proven commit_msg_signoff board lane_truth install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring gate_affected_fixes architecture_trace_matrix tranche_exit_gate sequencing_enforcement work_package_lineage programme_rebaseline_record; do
+    for fx in merge_proven commit_msg_signoff board lane_truth install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring gate_affected_fixes architecture_trace_matrix tranche_exit_gate sequencing_enforcement work_package_lineage project_board programme_rebaseline_record; do
       cat >"$tmp/scripts/ci/tests/$fx.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -538,6 +539,17 @@ job_fixture() {
   return 1
 }
 
+# Guarded fixture: a fixture whose script belongs to a sibling lane not merged yet is SKIPPED
+# (exit 0, named) until the script exists; once present it runs under the normal contract.
+job_fixture_optional() {
+  local name="$1" script="$2"
+  if [ ! -f "$script" ]; then
+    printf 'SKIP: fixture %s (%s absent — guarded until its lane lands)\n' "$name" "$script"
+    return 0
+  fi
+  job_fixture "$name" "$script"
+}
+
 # Python counterpart of job_fixture: same verdict contract, run with python3 -I (the invocation
 # ci-public.yml uses for the guard suites). SKIPs fail-open when python3 is absent.
 job_py_fixture() {
@@ -672,6 +684,13 @@ fixture_runs() {
         'docs/plans/work-package-pr-lineage.md' \
         'scripts/ci/tests/work_package_lineage.sh' \
         'scripts/ci/tests/fixtures/sequencing/*' ;;
+    project_board)
+      any_changed \
+        'scripts/ci/work_package_lineage.py' \
+        'scripts/ci/project_board.py' \
+        'scripts/ci/tests/project_board.sh' \
+        '.github/workflows/project-board.yml' \
+        'scripts/ci/early-gate.sh' ;;
     principles)
       # check-principles.py scans docs/**, .claude/skills/**, crates/**, scripts/** and
       # seed/**, so any change under those trees can affect its verdict.
@@ -738,6 +757,7 @@ run_job() {
     19) job_fixture sequencing_enforcement scripts/ci/tests/sequencing_enforcement.sh ;;
     20) job_fixture programme_rebaseline_record scripts/ci/tests/programme_rebaseline_record.sh ;;
     21) job_fixture work_package_lineage scripts/ci/tests/work_package_lineage.sh ;;
+    22) job_fixture_optional project_board scripts/ci/tests/project_board.sh ;;
   esac
 }
 
@@ -808,10 +828,11 @@ set_fixture_run 18 architecture_trace
 set_fixture_run 19 sequencing_enforcement
 set_fixture_run 20 programme_rebaseline_record
 set_fixture_run 21 work_package_lineage
+set_fixture_run 22 project_board
 
 # Launch slowest first so the oldest-pid wait does not stall idle slots; output order is fixed
 # by the canonical index below, not by completion order.
-for idx in 8 14 4 11 15 16 17 18 19 20 21 7 9 10 5 6 12 13 0 1 2 3; do
+for idx in 8 14 4 11 15 16 17 18 19 20 21 22 7 9 10 5 6 12 13 0 1 2 3; do
   [ "${is_run[$idx]:-0}" = "1" ] || continue
   while [ "$active" -ge "$MAX_JOBS" ]; do
     wait_one
@@ -829,7 +850,7 @@ done
 # Print in canonical order: shell syntax, python syntax, workflow lint, workflow pin, fixtures.
 fail=0
 idx=0
-while [ "$idx" -le 21 ]; do
+while [ "$idx" -le 22 ]; do
   if [ -f "$TMP_WORK/rc.$idx" ]; then
     rc="$(cat "$TMP_WORK/rc.$idx")"
     if [ "$rc" != "0" ]; then
