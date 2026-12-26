@@ -1,7 +1,7 @@
 {
  "acceptance": {
   "accepted_at": null,
-  "binding": "the decision document must be published, active, category decision, and its title/body/meta must name CR-A4-01 or the accepted 2026-12-26 re-baseline; an unrelated published decision is refused by preflight and request-gates",
+  "binding": "the decision document must be published, active, category decision, and its title/body/meta must name CR-A4-01 or (2026-12-26 and re-baseline/rebaseline); an unrelated published decision (e.g. \"accept the re-baseline of Q1 pricing\") is refused by preflight and request-gates",
   "decision_ref": null,
   "document": "docs/plans/architecture/a4-owner-decision-request-2026-12-26.md",
   "note": "the owner has not accepted the re-baseline and has not decided the 27 pending decisions; no owner, approved_by or SRO row is written",
@@ -739,21 +739,22 @@
    "ref": "origin/main@b8db0b8b0d18910f66cef4052e9348a06d784dc7"
   },
   "a3_plan": {
+   "a3_head": "1d9fc83cd003c9947c63ea8bc1e4bdf78b3fd94a",
    "blob": "bdad8dcdf359446a5c8b6b27404083d48a2375d6",
    "issue": 3807,
-   "on_main": false,
+   "on_main": true,
    "path": "docs/plans/architecture/a3-remediation-plan.json",
    "pr": 3810,
-   "ref": "origin/issue/3807-a3-rebased-plan-and-sequence@1d9fc83cd003c9947c63ea8bc1e4bdf78b3fd94a"
+   "ref": "origin/main@9657884d89"
   },
   "a3_rebaseline_doc": {
    "path": "docs/plans/architecture/a3-rebaseline-2026-12-26.md",
-   "ref": "origin/issue/3807-a3-rebased-plan-and-sequence@1d9fc83cd003c9947c63ea8bc1e4bdf78b3fd94a"
+   "ref": "origin/main@9657884d89"
   },
   "a3_snapshot_extract": {
    "blob": "b55b27014340cdcaa5c82260e03cc0d9cc1ff4cb",
    "path": "docs/evidence/architecture/a3-snapshot-input-2026-12-25.json",
-   "ref": "origin/issue/3807-a3-rebased-plan-and-sequence@1d9fc83cd003c9947c63ea8bc1e4bdf78b3fd94a"
+   "ref": "origin/main@9657884d89"
   }
  },
  "verification": [

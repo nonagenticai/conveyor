@@ -1032,6 +1032,21 @@ def scenario_4() -> list[str]:
         )
         ok(rc != 0 and "owner-acceptance" in (err + out), "request-gates accepted an unbound decision", gaps)
         ok(not [c for c in calls if c["action"] in WRITE_ACTIONS], "request-gates wrote on an unbound decision", gaps)
+        # (h2) the Q1-pricing probe: accept + re-baseline but no 2026-12-26 and no CR-A4-01
+        state = stub_state(meta)
+        state["documents"][decision]["title"] = "Board decision: accept the re-baseline of Q1 pricing"
+        state["documents"][decision]["body"] = "Accept the re-baseline of Q1 pricing."
+        state["documents"][decision]["meta"] = {}
+        rc, out, err, calls = run_recorder(base + ["--preflight", "--decision-ref", decision], state, tmp)
+        ok(rc != 0 and "owner-acceptance" in (err + out),
+           "a decision naming accept + re-baseline without 2026-12-26/CR-A4-01 was accepted", gaps)
+        ok(not [c for c in calls if c["action"] in WRITE_ACTIONS], "preflight wrote on the Q1-pricing decision", gaps)
+        # a decision naming 2026-12-26 + re-baseline (no CR reference) is bound
+        state["documents"][decision]["title"] = "Owner accepts the 2026-12-26 re-baseline"
+        state["documents"][decision]["body"] = ""
+        state["documents"][decision]["meta"] = {}
+        rc, out, err, calls = run_recorder(base + ["--preflight", "--decision-ref", decision], state, tmp)
+        ok(rc == 0, f"preflight refused a 2026-12-26 re-baseline decision: {(err or out).strip()[:300]}", gaps)
         # (i) a bound published decision with a complete surface passes preflight
         state = stub_state(meta)
         rc, out, err, calls = run_recorder(base + ["--preflight", "--decision-ref", decision], state, tmp)

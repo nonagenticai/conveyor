@@ -45,8 +45,8 @@ precisely (see `--dry-run` `gaps` and `docs/plans/procedures/programme-rebaselin
     never calls those actions, it only reads the approved baseline in preflight.
 
 The owner acceptance document must be published, active, category `decision`, and its
-title/body/meta must name CR-A4-01 or the accepted 2026-12-26 re-baseline; any other published
-decision is refused.
+title/body/meta must name CR-A4-01 or (2026-12-26 and re-baseline/rebaseline); any other
+published decision is refused.
 
 Usage:
     python3 -I scripts/programme-rebaseline-record.py --plan PLAN --dry-run [--json OUT]
@@ -1011,13 +1011,13 @@ def acceptance_document_gaps(document: dict | None, decision_ref: str) -> list[s
         )
     ).lower()
     bound = "cr-a4-01" in searchable or (
-        ("re-baseline" in searchable or "rebaseline" in searchable)
-        and ("accept" in searchable or "acceptance" in searchable)
+        "2026-12-26" in searchable
+        and ("re-baseline" in searchable or "rebaseline" in searchable)
     )
     if not bound:
         details.append(
-            "it does not name CR-A4-01 or the 2026-12-26 re-baseline acceptance in its "
-            "title, body or meta; another published decision is not this acceptance"
+            "it does not name CR-A4-01 or the 2026-12-26 re-baseline in its title, body or "
+            "meta; another published decision is not this acceptance"
         )
     if details:
         return [

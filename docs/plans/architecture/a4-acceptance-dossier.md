@@ -25,7 +25,7 @@ decisions. No `owner`, `approved_by`, `SRO` or approval row is written by this u
 |---|---|
 | A1 owner-direction register | `docs/plans/owner-direction-register-2026-12-26.md` at `origin/main@b8db0b8b0d` (blob `8a72e53b8f29e0109fe61e04daf825c0efa99c1e`) |
 | A2 trace matrix, truth pass, findings register | `docs/plans/architecture/a2-trace-matrix.json` (blob `7641dde3145da82b37506eb7449bf307053a2bc7`), `a2-truth-pass-2026-12-26.md`, `a2-findings-register.md` at `origin/main@b8db0b8b0d` |
-| A3 plan, plan document, snapshot extract | `docs/plans/architecture/a3-remediation-plan.json` (blob `bdad8dcdf359446a5c8b6b27404083d48a2375d6`), `a3-rebaseline-2026-12-26.md`, `docs/evidence/architecture/a3-snapshot-input-2026-12-25.json` at `origin/issue/3807-a3-rebased-plan-and-sequence@1d9fc83cd003c9947c63ea8bc1e4bdf78b3fd94a` (PR #3810, not yet on main) |
+| A3 plan, plan document, snapshot extract | `docs/plans/architecture/a3-remediation-plan.json` (blob `bdad8dcdf359446a5c8b6b27404083d48a2375d6`), `a3-rebaseline-2026-12-26.md`, `docs/evidence/architecture/a3-snapshot-input-2026-12-25.json` at `origin/main@9657884d89` (A3 landed via PR #3810, issue #3807; at A3 head `1d9fc83cd003c9947c63ea8bc1e4bdf78b3fd94a`) |
 | Machine-readable verification evidence | `docs/evidence/architecture/a4-verification-2026-12-26.json` |
 | Dry-run recording plan (generated from the A3 plan JSON) | `docs/evidence/architecture/a4-recording-plan-2026-12-26.json` |
 
@@ -33,7 +33,9 @@ decisions. No `owner`, `approved_by`, `SRO` or approval row is written by this u
 
 A fresh session — independent of the A1, A2 and A3 authors — ran the A1/A2/A3 machine checks and
 recomputed the invariants from the committed artefacts at the A3 head `1d9fc83cd003` (in a
-detached worktree so the lane branches were untouched).
+detached worktree so the lane branches were untouched); the A3 artefacts are now on main
+(`origin/main@9657884d89`, PR #3810) and the A4REC.6 harness cross-checks the committed
+27-decision fixture against the plan on main.
 
 | Command | Exit | Result |
 |---|---:|---|
@@ -206,8 +208,9 @@ answer table are in `docs/plans/architecture/a4-owner-decision-request-2026-12-2
   (`docs/plans/procedures/programme-rebaseline-record.md`).
 - **Blocked on the owner:** the acceptance decision document (`--decision-ref`) and the 27
   owner decisions; no record write happens first.
-- **Blocked on merges:** A3 (PR #3810 / issue #3807) for the plan JSON on main; PR #3780
-  (issue #3728) for `tranches.reopen`; PR #3804 (issue #3800) for ADR 0043's decisions.
+- **Blocked on merges:** PR #3780 (issue #3728) for `tranches.reopen`. (A3, PR #3810, is on
+  main; PR #3804 for ADR 0043's decisions landed with #3800 — its 5 decisions remain
+  pending-owner.)
 - **Blocked on the engine surface:** planned-genesis tranche-0 authorisation, archiving an active
   untranched row, WBS dependency edges, programme-definition jobs; and per-project charter gates
   and 294 work_package cards before scope baselines.

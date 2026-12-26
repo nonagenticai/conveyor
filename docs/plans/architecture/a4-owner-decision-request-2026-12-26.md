@@ -26,8 +26,8 @@ owner signs a published `decision` document; that document is the `--decision-re
    (`docs/plans/architecture/a2-trace-matrix.json`): 22 capabilities, 22 requirements, 80
    projects, 138 canonical owners, 14 benefit records, 40 trace rows, 0 orphan requirement, 0
    orphan output, 0 orphan benefit, 0 orphan project, 0 duplicate owner.
-3. The **A3 re-derived plan** (`docs/plans/architecture/a3-remediation-plan.json`, PR #3810,
-   issue #3807, head `1d9fc83cd003`): 80 projects re-baselined; 203 dependency edges typed
+3. The **A3 re-derived plan** (`docs/plans/architecture/a3-remediation-plan.json` on main via
+   PR #3810, issue #3807, A3 head `1d9fc83cd003`): 80 projects re-baselined; 203 dependency edges typed
    `needs`, acyclic, 0 inversions against the topological tranche order of 14 tranches 0–13; the
    WBS skeleton (160 phases, 294 work packages, 80 deliverables, 3,155 `needs` edges); 9 orphan
    WBS phases dispositioned; 3 untranched snapshot rows dispositioned archive-in-A4.
