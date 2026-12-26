@@ -29,8 +29,13 @@ This script is the record and the gate:
   * `--actions --live` probes every read action with an input synthesised from its own schema —
     the Tier-A reachability sweep against the deployed API;
   * `--outputs --live` reads the published output index and probes the governance pages;
+    page existence (a 200 page under a recorded publication gate) proves the page only — a claim
+    is `PROVEN` only by a behavioural proof: a scenario run keyed by `@verify` id, a live probe,
+    a command receipt at a commit, or CI at the merge SHA (2026-12-25 remediation U3.3);
   * `--projects` reads each project's committed acceptance receipt
-    (`docs/evidence/rework/<KEY>.json`) and records its verdict;
+    (`docs/evidence/rework/<KEY>.json`), its scenario runs from the installed snapshot and its
+    closure truth, and records the verdict only when the receipt is green, behavioural and fresh
+    at the snapshot `git_sha`;
   * `--screens` emits one job card per screen claim for a browser agent;
   * `--writes --bindings PATH` refuses a write, destructive, spend or send claim that is neither bound
     to a `#[test]` that execution-references the action, nor proven by a scratch-tenant live
@@ -52,9 +57,18 @@ a row would say.
 
 A project claim names the acceptance its own acceptance manifest declares
 (`acceptance/programme/<KEY>.toml`): its gate checks are the probe, and its receipt
-(`docs/evidence/rework/<KEY>.json`) is the only proof. A project with no manifest is
-`HONEST-EMPTY` naming the absent manifest, its output and its gate; the ledger never manufactures
-a probe on the project's behalf or calls a plan's prose an acceptance.
+(`docs/evidence/rework/<KEY>.json`) is the only proof. The receipt must be green, fresh at the
+installed snapshot `git_sha` and behavioural — a command receipt at the commit, a scenario run
+keyed by `@verify` id, a live probe receipt or CI at the merge SHA; every declared work-package
+scenario must have a succeeded scenario run keyed by its `@verify` id, and closure truth must
+hold. A project with no manifest is `HONEST-EMPTY` naming the absent manifest, its output and
+its gate; the ledger never manufactures a probe on the project's behalf or calls a plan's prose
+an acceptance.
+
+An output claim is `PROVEN` only by a behavioural proof (scenario run keyed by `@verify` id,
+live probe, command receipt at a commit, CI at the merge SHA) recorded in `evidence.proof`.
+Page existence proves a page: a 200 page under a resolved publication gate is recorded as a page
+observation (`detail.page_proven`) and never upgrades the claim to `PROVEN`.
 
     python3 -I scripts/verify-claims.py --build
     python3 -I scripts/verify-claims.py --check
@@ -134,6 +148,11 @@ ACTION_ATTR_EFFECT = re.compile(r'\beffect\s*=\s*"([^"]+)"')
 # A live probe's receipt is only proof when the round trip ran on the scratch tenant; the
 # programme tenant's rows are never the subject of a destructive probe.
 SCRATCH_TENANT = "claims-scratch-conveyor"
+# The behavioural proof kinds that earn PROVEN (2026-12-25 remediation U3.3). Page existence
+# under a resolved publication gate proves the page only; a claim needs one of these proofs.
+PROOF_KINDS = ("scenario_run", "live_probe", "command_receipt", "ci_merge_sha")
+HEX40 = re.compile(r"^[0-9a-f]{40}$")
+HEX64 = re.compile(r"^[0-9a-f]{64}$")
 
 
 class ClaimError(Exception):
@@ -718,6 +737,34 @@ def blank_row(claim: dict, claimed: str) -> dict:
     }
 
 
+def derive_output_claim(row: dict, root: pathlib.Path | None = None) -> None:
+    """Re-derive an output row's verdict under the behavioural-proof rule (U3.3).
+
+    A PROVEN row with no valid, hash-bound behavioural proof rested on page existence alone:
+    downgrade it to UNPROVEN naming why, keeping the page observation in its evidence.
+    """
+    if row.get("verdict") != "PROVEN":
+        return
+    problem = output_proof_problem(row, root=root)
+    if problem is None:
+        return
+    evidence = row.get("evidence") if isinstance(row.get("evidence"), dict) else {}
+    detail = evidence.get("detail") if isinstance(evidence.get("detail"), dict) else {}
+    if behavioural_proof_of(row) is None and (
+        detail.get("page_proven") or detail.get("gate_resolved")
+    ):
+        row["reason"] = (
+            "the page is served under a recorded approval; page existence proves the page, not "
+            "the claim — no scenario run keyed by @verify, live probe, command receipt at a "
+            "commit or CI at the merge SHA is recorded"
+        )
+    else:
+        row["reason"] = f"behavioural proof rejected: {problem}"
+    row["verdict"] = "UNPROVEN"
+    if not row.get("remediation_issue"):
+        row["remediation_issue"] = PROJECT_REMEDIATION
+
+
 def build(root: pathlib.Path, index: dict | None) -> dict:
     statuses = measured_statuses(root)
     claims = (
@@ -813,13 +860,14 @@ def build(root: pathlib.Path, index: dict | None) -> dict:
             claim["execution"] = recorded_execution
         if claim["kind"] == "output" and kept["verdict"] != "PROVEN" and not kept["remediation_issue"]:
             kept["remediation_issue"] = PROJECT_REMEDIATION
-        rows.append(
-            {
-                **claim,
-                "claimed_status": statuses.get(claim["id"], row.get("claimed_status", "unrecorded")),
-                **kept,
-            }
-        )
+        rebuilt = {
+            **claim,
+            "claimed_status": statuses.get(claim["id"], row.get("claimed_status", "unrecorded")),
+            **kept,
+        }
+        if rebuilt.get("kind") == "output":
+            derive_output_claim(rebuilt, root)
+        rows.append(rebuilt)
     # A rebuild derives every manifest-bearing project's claim through the same rule the
     # `--projects` probe uses, so `--build` cannot carry a stale PROVEN across a manifest that
     # declares open acceptance or a closure review that still lists open items.
@@ -833,12 +881,30 @@ def build(root: pathlib.Path, index: dict | None) -> dict:
         if not project_manifest(root, key).is_file():
             continue
         _derive_project_row(row, root, now, window, claim_truth)
-    return {
+    ledger_out = {
         "version": 1,
         "schema": SCHEMA,
         "evidence_window_days": EVIDENCE_WINDOW_DAYS,
         "rows": rows,
     }
+    # A category claim never outranks its sample: re-derive the category rows from the rebuilt
+    # output rows so a rebuild cannot leave a PROVEN category beside unproven members. A row
+    # whose derived sample is unchanged keeps its recorded_at so a rebuild is idempotent.
+    if any(row.get("kind") == "output-category" for row in rows):
+        recategorize_outputs(ledger_out)
+        for row in rows:
+            if row.get("kind") != "output-category" or row["id"] not in existing:
+                continue
+            old_evidence = existing[row["id"]].get("evidence") or {}
+            new_evidence = row.get("evidence") or {}
+            if (
+                old_evidence.get("probe_id") == new_evidence.get("probe_id")
+                and old_evidence.get("detail") == new_evidence.get("detail")
+                and old_evidence.get("recorded_at")
+            ):
+                new_evidence["recorded_at"] = old_evidence["recorded_at"]
+                new_evidence["sha256"] = old_evidence.get("sha256", new_evidence.get("sha256"))
+    return ledger_out
 
 
 def receipt_failures(row_id: str, evidence: dict) -> list[str]:
@@ -1298,17 +1364,21 @@ def check_rows(
                         f"{row_id}: PROVEN evidence file {file} does not hash to its recorded sha256"
                     )
                 if row.get("kind") == "project":
-                    # #2497 P4: a PROVEN project names a green, in-window receipt carrying the
-                    # same snapshot as its evidence; the receipt itself is re-read here.
+                    # #2497 P4 / U3.3: a PROVEN project names a green, in-window, behavioural
+                    # receipt at the installed snapshot git_sha, its declared scenarios have
+                    # succeeded runs and closure truth holds; the receipt itself is re-read here.
                     key = str(row.get("subject") or row_id.split(":", 1)[1])
                     try:
                         receipt = json.loads(read(path))
                     except (json.JSONDecodeError, OSError, UnicodeDecodeError) as error:
                         failures.append(f"{row_id}: PROVEN project receipt is unreadable: {error}")
                     else:
-                        problem = project_receipt_problem(receipt, key, now, window)
-                        if problem:
-                            failures.append(f"{row_id}: PROVEN project receipt is not proof: {problem}")
+                        for problem in load_claim_truth().project_proof_problems(
+                            root, key, receipt, now, window
+                        ):
+                            failures.append(
+                                f"{row_id}: PROVEN project receipt is not proof: {problem}"
+                            )
                         receipt_sha = (receipt.get("snapshot") or {}).get("git_sha")
                         detail_sha = (evidence.get("detail") or {}).get("snapshot_sha")
                         if not receipt_sha or receipt_sha != detail_sha:
@@ -1316,6 +1386,10 @@ def check_rows(
                                 f"{row_id}: PROVEN project receipt names snapshot "
                                 f"{receipt_sha!r}, evidence names {detail_sha!r}"
                             )
+            elif root is not None and row.get("kind") == "project":
+                failures.append(
+                    f"{row_id}: PROVEN project without an acceptance receipt evidence file"
+                )
             if row.get("kind") == "action" and row_id not in write_class_ids:
                 failures.extend(receipt_failures(row_id, evidence))
                 # A read is proven by an observed conformance, not by a receipt alone: a row
@@ -1324,6 +1398,70 @@ def check_rows(
                     failures.append(
                         f"{row_id}: PROVEN action without an output-schema conformance record"
                     )
+            if row.get("kind") == "action" and row_id not in write_class_ids:
+                probe_id = evidence.get("probe_id")
+                if probe_id not in ("read-proof", "write-run") and root is not None:
+                    # A scratch-tenant live probe is proven by its own receipt, never by a
+                    # bare evidence hash (#2084).
+                    live_probes = (
+                        (bindings or {}).get("live_probes")
+                        if isinstance(bindings, dict)
+                        else None
+                    )
+                    name = str(row.get("subject") or row_id.split(":", 1)[1])
+                    entry = live_probes.get(name) if isinstance(live_probes, dict) else None
+                    if not isinstance(entry, dict):
+                        failures.append(
+                            f"{row_id}: PROVEN action without a read-proof, write-run or "
+                            "live-probe receipt"
+                        )
+                    else:
+                        problem = live_probe_problem(root, name, entry)
+                        if problem:
+                            failures.append(f"{row_id}: PROVEN action live probe is not proof: {problem}")
+            if row.get("kind") == "output":
+                problem = output_proof_problem(row, root=root)
+                if problem:
+                    failures.append(
+                        f"{row_id}: PROVEN output rests on page existence — page existence proves "
+                        "the page, not the claim; a claim is PROVEN only by a scenario run keyed "
+                        "by @verify, a live probe, a command receipt at a commit or CI at the "
+                        f"merge SHA ({problem})"
+                    )
+            if row.get("kind") == "output-category":
+                problem = category_proof_problem(row, ledger.get("rows", []), root=root)
+                if problem:
+                    failures.append(f"{row_id}: PROVEN output category outruns its sample: {problem}")
+            if row.get("kind") == "screen":
+                detail = evidence.get("detail") or {}
+                if evidence.get("probe_id") != "screens" or detail.get("signed_in") is not True:
+                    failures.append(f"{row_id}: PROVEN screen without a signed-in live probe")
+                else:
+                    controls = detail.get("controls_exercised") or {}
+                    exercised = [
+                        control
+                        for control in (controls.get("exercised") or [])
+                        if isinstance(control, dict) and control.get("api_ok")
+                    ]
+                    snapshot_match = bool(
+                        detail.get("snapshot_declared")
+                        and detail.get("snapshot_revision")
+                        and detail.get("served_revision")
+                        and detail.get("snapshot_revision") == detail.get("served_revision")
+                    )
+                    if not exercised and not snapshot_match:
+                        failures.append(
+                            f"{row_id}: PROVEN screen without an exercised 2xx control or a "
+                            "matched snapshot revision"
+                        )
+            if row.get("kind") == "instrument":
+                detail = evidence.get("detail") or {}
+                if evidence.get("probe_id") != "instruments" or detail.get("self_test_exit") != 0:
+                    failures.append(f"{row_id}: PROVEN instrument without a green self-test execution")
+                if row.get("subject") == "check-outputs" and (
+                    detail.get("fixture_exit") != 0 or not detail.get("mutated_exit")
+                ):
+                    failures.append(f"{row_id}: PROVEN instrument without the mutation refusal")
         if verdict == "FALSE" and not row.get("remediation_issue"):
             failures.append(f"{row_id}: FALSE without a remediation issue")
         if verdict in ("UNPROVEN", "HONEST-EMPTY") and not row.get("reason"):
@@ -3061,6 +3199,298 @@ def classify_output_gate(
     return "FALSE", f"the gate {gate} names no approval"
 
 
+def _proof_commit(proof: dict, kind: str) -> str:
+    """The 40-hex commit a proof is bound to, from its kind's own field."""
+    if kind == "command_receipt":
+        return str(proof.get("revision") or proof.get("commit") or "")
+    if kind == "ci_merge_sha":
+        return str(proof.get("head_sha") or proof.get("commit") or "")
+    return str(proof.get("commit") or "")
+
+
+def behavioural_proof_problem(
+    proof: object, kind: str | None = None, *, root: pathlib.Path | None = None
+) -> str | None:
+    """Why a recorded behavioural proof does not prove its claim, or None when it does.
+
+    The four accepted proof kinds (2026-12-25 remediation U3.3, audit-tightened):
+      * `scenario_run` — a succeeded run at a 40-hex commit, keyed by its `@verify` id, with a
+        non-empty `scenario_keys` list carrying that id, checked against the snapshot's
+        `work.json` by `run_id`;
+      * `live_probe` — a 2xx (or operator exit 0) probe at a 40-hex commit with its probe
+        URL/action, output sha256, deployed revision and verifier;
+      * `command_receipt` — a non-trivial behavioural command with an existing in-repo target
+        (never `true`, shell-masked, vacuous-selected, a self-test, a record read or a static
+        mapping gate) with exit 0 at a 40-hex commit, its output sha256 and the verifier;
+      * `ci_merge_sha` — a green CI conclusion at a 40-hex merge SHA with its run id and check.
+    A page served under a resolved gate is a page observation, never a proof of the claim. The
+    proof schema is lexical and self-reported: it binds receipts and fields, but cannot prove
+    that an existing harness semantically tests the claim.
+    """
+    if not isinstance(proof, dict):
+        return "a behavioural proof is a JSON object naming its kind and receipt"
+    chosen = str(kind or proof.get("kind") or "").strip()
+    if chosen not in PROOF_KINDS:
+        return f"proof kind {chosen or None!r} is not one of {', '.join(PROOF_KINDS)}"
+    commit = _proof_commit(proof, chosen)
+    if not HEX40.match(commit):
+        return f"a {chosen} proof names no 40-hex commit (got {commit or None!r})"
+    if chosen == "scenario_run":
+        run_id = str(proof.get("run_id") or "").strip()
+        if not run_id:
+            return "a scenario_run proof names no run_id"
+        keys = proof.get("scenario_keys")
+        if not isinstance(keys, list) or not keys or not all(str(item).strip() for item in keys):
+            return "a scenario_run proof carries no scenario_keys"
+        key_list = [str(item).strip() for item in keys]
+        scenario = str(
+            proof.get("verify")
+            or proof.get("scenario_key")
+            or proof.get("scenario")
+            or ""
+        ).strip()
+        if not scenario:
+            return "a scenario_run proof names no @verify id or scenario key"
+        if scenario not in key_list:
+            return f"the scenario_run scenario_keys do not carry {scenario!r}"
+        if str(proof.get("status") or "").lower() != "succeeded":
+            return f"the scenario run status is {proof.get('status')!r}, not succeeded"
+        problem = load_claim_truth()._scenario_run_evidence_problem(
+            root, None, run_id, key_list, scenario
+        )
+        if problem:
+            return f"scenario_run proof: {problem}"
+        return None
+    if chosen == "live_probe":
+        exit_code = proof.get("exit")
+        http_status = proof.get("http_status", proof.get("status_code"))
+        if http_status is None:
+            http_status = proof.get("status")
+        ok = (isinstance(exit_code, int) and (exit_code == 0 or 200 <= exit_code < 300)) or (
+            isinstance(http_status, int) and 200 <= http_status < 300
+        )
+        if not ok:
+            return (
+                "a live_probe proof records no 2xx HTTP status or operator exit 0 "
+                f"(exit {exit_code!r}, status {http_status!r})"
+            )
+        digest = str(proof.get("output_sha256") or proof.get("sha256") or "")
+        if not HEX64.match(digest):
+            return "a live_probe proof records no sha256 output hash"
+        if not str(proof.get("revision") or proof.get("deployed_revision") or "").strip():
+            return "a live_probe proof names no deployed revision"
+        target = next(
+            (
+                str(proof.get(key) or "").strip()
+                for key in ("command", "url", "action", "endpoint", "path", "route")
+                if str(proof.get(key) or "").strip()
+            ),
+            "",
+        )
+        if not target:
+            return "a live_probe proof names no probe URL/action"
+        if not str(proof.get("verified_by") or "").strip():
+            return "a live_probe proof names no verifier"
+        return None
+    if chosen == "command_receipt":
+        command = str(proof.get("command") or "")
+        if not command.strip():
+            return "a command_receipt proof names no command"
+        command_problem = load_claim_truth().behavioural_command_problem(
+            command, root=root
+        )
+        if command_problem:
+            return f"command_receipt proof: {command_problem}"
+        if proof.get("exit") != 0:
+            return f"the command receipt exit is {proof.get('exit')!r}, not 0"
+        digest = str(proof.get("output_sha256") or proof.get("sha256") or "")
+        if not HEX64.match(digest):
+            return "a command_receipt proof records no sha256 output hash"
+        if not str(proof.get("verified_by") or "").strip():
+            return "a command_receipt proof names no verifier"
+        return None
+    # ci_merge_sha
+    if not str(proof.get("run_id") or "").strip():
+        return "a ci_merge_sha proof names no run_id"
+    if str(proof.get("conclusion") or "").lower() != "success":
+        return f"the CI conclusion is {proof.get('conclusion')!r}, not success"
+    if not str(proof.get("check") or proof.get("job") or "").strip():
+        return "a ci_merge_sha proof names no check"
+    return None
+
+
+def behavioural_proof_of(row: dict) -> object:
+    """The behavioural proof recorded on a claim row (`evidence.proof`, else `detail.proof`)."""
+    evidence = row.get("evidence") if isinstance(row.get("evidence"), dict) else {}
+    if isinstance(evidence.get("proof"), dict):
+        return evidence.get("proof")
+    detail = evidence.get("detail")
+    if isinstance(detail, dict) and isinstance(detail.get("proof"), dict):
+        return detail.get("proof")
+    if str(evidence.get("kind") or "") in PROOF_KINDS:
+        return evidence
+    return None
+
+
+def _receipt_content_problem(
+    document: object, proof: dict, proof_commit: str
+) -> str | None:
+    """Why a hashed proof receipt file does not carry the ledger proof, or None when it does.
+
+    The receipt file is parsed: it must be a JSON object that carries the proof's fields with
+    equal values, a 40-hex commit equal to the proof commit and a successful result. A ledger
+    row pointing at any hash-matching `{}` file is refused.
+    """
+    if not isinstance(document, dict):
+        return "the proof receipt file is not a JSON object"
+    file_proof = document.get("proof") if isinstance(document.get("proof"), dict) else None
+    if file_proof is None and str(document.get("kind") or "").strip():
+        file_proof = document
+    if not isinstance(file_proof, dict) or not file_proof:
+        return "the proof receipt file carries no proof object matching the claim"
+    for key, value in proof.items():
+        if file_proof.get(key) != value:
+            return (
+                f"the proof receipt file's proof field {key!r} does not match the ledger proof"
+            )
+    kind = str(proof.get("kind") or "")
+    file_commit = (
+        document.get("commit") if "commit" in document else _proof_commit(file_proof, kind)
+    )
+    if not HEX40.match(str(file_commit or "")):
+        return "the proof receipt file names no 40-hex commit"
+    if str(file_commit) != proof_commit:
+        return (
+            f"the proof receipt file commit {file_commit!r} does not match the proof commit "
+            f"{proof_commit!r}"
+        )
+    if "result" in document or "result" in file_proof:
+        result = document.get("result") if "result" in document else file_proof.get("result")
+        if str(result or "").strip().lower() not in (
+            "pass", "passed", "success", "succeeded", "ok", "true",
+        ):
+            return f"the proof receipt file result {result!r} is not a pass"
+    else:
+        outcome = file_proof.get(
+            "status", file_proof.get("conclusion", file_proof.get("exit"))
+        )
+        ok = (
+            (isinstance(outcome, int) and (outcome == 0 or 200 <= outcome < 300))
+            or str(outcome or "").strip().lower()
+            in ("succeeded", "success", "passed", "pass", "ok")
+        )
+        if not ok:
+            return f"the proof receipt file carries no successful result (got {outcome!r})"
+    return None
+
+
+def output_proof_problem(row: dict, root: pathlib.Path | None = None) -> str | None:
+    """Why an output claim has no valid behavioural proof, or None when its proof is bound.
+
+    Page existence (a 200 page under a resolved publication gate) is not a proof of the claim:
+    it proves only that the page is served. A behavioural proof must be bound to a hashed
+    receipt/evidence file (`evidence.file` exists under the root and hashes to
+    `evidence.sha256`), name its 40-hex proof commit in `evidence.commit`, and the parsed
+    receipt file must carry the ledger proof fields, commit and successful result. The rule
+    remains lexical/self-reported for semantic relevance of a declared harness.
+    """
+    proof = behavioural_proof_of(row)
+    if proof is None:
+        return (
+            "page existence proves the page, not the claim: no scenario run keyed by @verify, "
+            "live probe, command receipt at a commit or CI at the merge SHA is recorded"
+        )
+    evidence = row.get("evidence") if isinstance(row.get("evidence"), dict) else {}
+    relative = evidence.get("file")
+    digest = str(evidence.get("sha256") or "")
+    if not isinstance(relative, str) or not relative.strip():
+        return (
+            "the behavioural proof is not bound to a hashed receipt/evidence file "
+            "(evidence.file is absent)"
+        )
+    if not HEX64.match(digest):
+        return "the behavioural proof receipt names no sha256 evidence hash"
+    if not isinstance(root, pathlib.Path):
+        return "the behavioural proof cannot be verified without the repository root"
+    path = root / relative
+    if not _within(root, path):
+        return f"the proof receipt {relative!r} escapes the repository root"
+    if not path.is_file():
+        return f"the proof receipt {relative!r} does not exist"
+    if sha256_file(path) != digest:
+        return f"the proof receipt {relative!r} does not hash to its recorded sha256"
+    kind = proof.get("kind") if isinstance(proof, dict) else None
+    problem = behavioural_proof_problem(proof, kind, root=root)
+    if problem:
+        return problem
+    proof_commit = _proof_commit(proof, str(kind or ""))
+    evidence_commit = str(evidence.get("commit") or "")
+    if not HEX40.match(evidence_commit):
+        return (
+            "the behavioural proof receipt names no 40-hex commit "
+            "(evidence.commit is absent)"
+        )
+    if evidence_commit != proof_commit:
+        return (
+            f"the proof commit {proof_commit!r} does not match the receipt commit "
+            f"{evidence_commit!r}"
+        )
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        return f"the proof receipt {relative!r} is not readable JSON: {error}"
+    content_problem = _receipt_content_problem(document, proof, proof_commit)
+    if content_problem:
+        return content_problem
+    return None
+
+
+def category_proof_problem(
+    row: dict, rows: list[dict] | None = None, root: pathlib.Path | None = None
+) -> str | None:
+    """Why a PROVEN output category outruns its member rows, or None when it does not.
+
+    The verdict is validated against the ledger's own output rows, never the row's recorded
+    counters: a stratified sample of the category's members must each be PROVEN with a valid
+    behavioural proof, served under a resolved gate by a non-test author and not a skeleton.
+    """
+    subject = str(row.get("subject") or row.get("category") or "")
+    members = [
+        item
+        for item in (rows or [])
+        if isinstance(item, dict)
+        and item.get("kind") == "output"
+        and str(item.get("category") or "uncategorised") == subject
+    ]
+    if not members:
+        return f"the category {subject!r} has no member output rows to validate its sample"
+    sample = stratified_sample(members, CATEGORY_SAMPLE)
+    if not sample:
+        return f"the category {subject!r} has no sampled member rows"
+    for item in sample:
+        if item.get("verdict") != "PROVEN":
+            return (
+                f"sampled member {item.get('id')} is {item.get('verdict')!r}, not PROVEN"
+            )
+        problem = output_proof_problem(item, root=root)
+        if problem:
+            return f"sampled member {item.get('id')} has no valid behavioural proof: {problem}"
+        detail = ((item.get("evidence") or {}).get("detail")) or {}
+        if detail.get("status") != 200:
+            return (
+                f"sampled member {item.get('id')} was not served "
+                f"(status {detail.get('status')!r})"
+            )
+        if detail.get("skeleton"):
+            return f"sampled member {item.get('id')} carries the template skeleton sentence"
+        if detail.get("gate_resolved") is not True:
+            return f"sampled member {item.get('id')} records no resolved publication gate"
+        author = detail.get("author")
+        if not author or author in ("conveyor-e2e", "FR Test"):
+            return f"sampled member {item.get('id')} records no non-test author"
+    return None
+
+
 def approvals_list_body(cursor: str | None = None) -> dict:
     """The `approvals.list` input: `PageIn` is flattened into `ApprovalListIn`, so the page
     fields are top-level. A nested `{"page": …}` envelope is not in the action's schema.
@@ -3459,6 +3889,8 @@ def recategorize_outputs(ledger: dict) -> int:
         row["verdict"] = verdict
         row["reason"] = reason
         row["verified_by"] = "verify-claims --outputs --recategorize"
+        if verdict != "PROVEN" and not row.get("remediation_issue"):
+            row["remediation_issue"] = PROJECT_REMEDIATION
         row["evidence"] = {
             "probe_id": "outputs-category",
             "recorded_at": iso_now(),
@@ -3508,6 +3940,12 @@ def probe_outputs(
 
     import concurrent.futures
 
+    existing_proofs = {row["id"]: behavioural_proof_of(row) for row in rows}
+    existing_evidence = {
+        row["id"]: row.get("evidence") if isinstance(row.get("evidence"), dict) else {}
+        for row in rows
+    }
+
     def probe(row: dict) -> tuple[dict, int, str, str, dict]:
         item = by_id.get(row["subject"])
         if item is None:
@@ -3534,13 +3972,34 @@ def probe_outputs(
         resolved = None if known_approvals is None else gate in known_approvals
         detail["gate_resolved"] = resolved
         # A test-identity author or a gate that names no approval is a contradiction the row
-        # carries; a gate that resolves to a recorded approval is the PROVEN evidence.
+        # carries. A gate that resolves to a recorded approval proves the page exists under a
+        # recorded approval — never the claim itself (2026-12-25 remediation U3.3): the claim is
+        # PROVEN only when a behavioural proof is recorded on the row.
         verdict, reason = classify_output_gate(gate, resolved, item.get("author"))
         if verdict == "FALSE":
             return row, page_status, verdict, reason, detail
         if skeleton:
             return row, page_status, "UNPROVEN", (
                 "the page still carries the template skeleton sentence"
+            ), detail
+        if verdict == "PROVEN":
+            detail["page_proven"] = True
+            proof = existing_proofs.get(row["id"])
+            problem = (
+                output_proof_problem(row, root=ROOT)
+                if proof is not None
+                else "no behavioural proof recorded"
+            )
+            if proof is not None and problem is None:
+                return row, page_status, "PROVEN", (
+                    "the page is served under a recorded approval and a behavioural proof is "
+                    f"recorded ({proof.get('kind')})"
+                ), detail
+            detail["page_only"] = True
+            return row, page_status, "UNPROVEN", (
+                f"the page is served under a recorded approval (gate {gate}); page existence "
+                "proves the page, not the claim — no scenario run keyed by @verify, live probe, "
+                "command receipt at a commit or CI at the merge SHA is recorded"
             ), detail
         if verdict is not None:
             return row, page_status, verdict, reason, detail
@@ -3552,7 +4011,7 @@ def probe_outputs(
             row["verdict"] = verdict
             row["reason"] = reason
             row["verified_by"] = "verify-claims --outputs"
-            row["evidence"] = {
+            evidence: dict = {
                 "probe_id": "outputs-live",
                 "recorded_at": iso_now(),
                 # `--check` requires a PROVEN row to carry its content digest at the top of
@@ -3561,6 +4020,17 @@ def probe_outputs(
                 "sha256": detail.get("sha256"),
                 "detail": detail,
             }
+            if verdict == "PROVEN":
+                old_evidence = existing_evidence.get(row["id"]) or {}
+                proof = existing_proofs.get(row["id"])
+                if isinstance(proof, dict):
+                    evidence["proof"] = proof
+                for key in ("file", "sha256", "commit"):
+                    if old_evidence.get(key):
+                        evidence[key] = old_evidence[key]
+            row["evidence"] = evidence
+            if verdict != "PROVEN" and not row.get("remediation_issue"):
+                row["remediation_issue"] = PROJECT_REMEDIATION
             if verdict in ("MISSING", "FALSE"):
                 failures += 1
     # The category claim is executed, never asserted: a stratified sample of the category's
@@ -3664,10 +4134,12 @@ def _derive_project_row(
 ) -> bool:
     """Derive one project row's verdict; True when it is UNPROVEN.
 
-    A project claim is PROVEN only when its receipt is green AND `scripts/ci/claim_truth.py`
-    finds no open acceptance in the manifest, no open item / draft / pending decision in the
-    published closure review, no same-approver closure gate and no closed/measured-status
-    contradiction. The receipt alone is never enough. Returns False for an HONEST-EMPTY row
+    A project claim is PROVEN only when `scripts/ci/claim_truth.py:project_proof_problems`
+    finds nothing: the receipt is green, behavioural (a command receipt, scenario run, live probe
+    or CI check — not snapshot/file-shape checks only) and fresh at the installed snapshot
+    `git_sha`; the manifest declares no open acceptance; the published closure review and
+    distinct-approver closure gate hold; and every declared work-package scenario has a
+    succeeded scenario run keyed by its `@verify` id. Returns False for an HONEST-EMPTY row
     (no manifest), which is not counted as unproven.
     """
     claim_truth = claim_truth or load_claim_truth()
@@ -3728,38 +4200,7 @@ def _derive_project_row(
         },
     }
     row["evidence"] = evidence
-    manifest_path = project_manifest(root, key)
-    manifest = None
-    manifest_problem = None
-    try:
-        manifest = tomllib.loads(read(manifest_path))
-    except (tomllib.TOMLDecodeError, OSError, UnicodeDecodeError) as error:
-        manifest_problem = f"the acceptance manifest is unreadable: {error}"
-    project_row = claim_truth.load_project_row(root, key)
-    seed_row = claim_truth.load_seed_row(root, key)
-    project_id = (
-        str(project_row.get("id"))
-        if isinstance(project_row, dict) and project_row.get("id")
-        else None
-    )
-    approvals, decisions = claim_truth.load_work_records(root)
-    reviews = claim_truth.load_closure_reviews(root, key, project_id)
-    problems: list[str] = []
-    if manifest_problem:
-        problems.append(manifest_problem)
-    problems.extend(
-        claim_truth.project_claim_problems(
-            manifest=manifest,
-            receipt_problem=project_receipt_problem(receipt, key, now, window),
-            closure_reviews=reviews,
-            approvals=approvals,
-            decisions=decisions,
-            project_id=project_id,
-            project_row=project_row,
-            seed_row=seed_row,
-            require_manifest=manifest is None and manifest_problem is None,
-        )
-    )
+    problems = claim_truth.project_proof_problems(root, key, receipt, now, window)
     if problems:
         row["verdict"] = "UNPROVEN"
         row["reason"] = problems[0]
@@ -3780,12 +4221,16 @@ def probe_projects(ledger: dict, root: pathlib.Path, now: dt.datetime | None = N
 
     `docs/evidence/rework/<KEY>.json` is written by `scripts/verify-project.py` when the project's
     acceptance manifest runs. A green receipt whose every check passed and whose `generated_at`
-    is inside the ledger's window proves the project only when `scripts/ci/claim_truth.py` also
-    finds the acceptance manifest closed (no open acceptance items), a published closure review
-    with no open items and a distinct-approver closure gate. `recorded_at` is that probe time,
-    never the time this reader ran. A red, absent, malformed or expired receipt — or open
-    acceptance / closure evidence — is `UNPROVEN` with the reason it fails. Nothing here re-runs
-    the harness or invents a run: the executor reads what the harness committed.
+    is inside the ledger's window proves the project only when it is behavioural (a command
+    receipt, scenario run, live probe or CI check — not snapshot/file-shape checks only), fresh
+    at the installed snapshot `git_sha`, `scripts/ci/claim_truth.py` finds the acceptance manifest
+    closed (no open acceptance items), a published closure review with no open items and a
+    distinct-approver closure gate, and every declared work-package scenario has a succeeded
+    scenario run in the snapshot's `work.json` keyed by its `@verify` id. `recorded_at` is that
+    probe time, never the time this reader ran. A red, absent, malformed, stale, page-only or
+    expired receipt — or open acceptance / closure evidence or an unrun scenario — is `UNPROVEN`
+    with the reason it fails. Nothing here re-runs the harness or invents a run: the executor
+    reads what the harness committed.
     """
     now = now or dt.datetime.now(dt.timezone.utc)
     window = int(ledger.get("evidence_window_days", EVIDENCE_WINDOW_DAYS))
@@ -4148,7 +4593,17 @@ def self_test() -> None:
         "kind": "screen",
         "verdict": "PROVEN",
         "verified_by": "browser-tester",
-        "evidence": {"sha256": "0" * 64, "recorded_at": "2026-12-09T10:00:00+00:00"},
+        "evidence": {
+            "sha256": "0" * 64,
+            "recorded_at": "2026-12-09T10:00:00+00:00",
+            "probe_id": "screens",
+            "detail": {
+                "signed_in": True,
+                "controls_exercised": {
+                    "exercised": [{"control": "page-read", "api_ok": 1}]
+                },
+            },
+        },
         "reason": "",
     }
     ledger = {"schema": SCHEMA, "evidence_window_days": 30, "rows": [good]}
@@ -4219,7 +4674,10 @@ def self_test() -> None:
     unknown = {"id": "screen:b", "kind": "screen", "verdict": "MAYBE"}
     assert any("unknown verdict" in failure for failure in check_rows({"schema": SCHEMA, "rows": [unknown]}, staleness=False, now=now))
 
-    stale = {**good, "evidence": {"sha256": "0" * 64, "recorded_at": "2026-11-01T10:00:00+00:00"}}
+    stale = {
+        **good,
+        "evidence": {**good["evidence"], "recorded_at": "2026-11-01T10:00:00+00:00"},
+    }
     assert any("re-probe" in failure for failure in check_rows({"schema": SCHEMA, "rows": [stale]}, staleness=True, now=now))
     assert check_rows({"schema": SCHEMA, "rows": [stale]}, staleness=False, now=now) == []
 
@@ -4999,10 +5457,502 @@ def self_test() -> None:
         "disagrees with the declared effect 'publish'" in failure
         for failure in effect_disagreements(stale_publish, declared_fixture)
     )
+
+    # U3.3 (audit-tightened) — a claim is PROVEN only by a hash-bound behavioural proof. Page
+    # existence (a 200 page under a resolved publication gate) proves the page, not the claim.
+    with tempfile.TemporaryDirectory() as proof_tmp:
+        proof_root = pathlib.Path(proof_tmp)
+        script = proof_root / "scripts" / "ci" / "tests" / "verify_claims_proof.sh"
+        script.parent.mkdir(parents=True)
+        script.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
+        receipt_file = proof_root / "proof-receipt.json"
+        receipt_file.write_text(json.dumps({"proof": "fixture"}), encoding="utf-8")
+        receipt_sha = sha256_file(receipt_file)
+        work_dir = proof_root / "docs" / "design" / "data"
+        work_dir.mkdir(parents=True)
+        (work_dir / "manifest.json").write_text(
+            json.dumps({"schema": "design-snapshot/v1", "git_sha": "a" * 40}),
+            encoding="utf-8",
+        )
+        (work_dir / "work.json").write_text(
+            json.dumps(
+                {
+                    "runs": [
+                        {
+                            "id": "run-1",
+                            "status": "succeeded",
+                            "scenario_keys": ["P1.1", "a-scenario"],
+                        }
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        page_row = {
+            "id": "output:page-only",
+            "kind": "output",
+            "verdict": "PROVEN",
+            "verified_by": "verify-claims --outputs",
+            "evidence": {
+                "probe_id": "outputs-live",
+                "sha256": "0" * 64,
+                "recorded_at": "2026-12-09T10:00:00+00:00",
+                "detail": {
+                    "status": 200,
+                    "gate": "ap-1",
+                    "gate_resolved": True,
+                    "page_proven": True,
+                    "author": "georgiedekker",
+                    "skeleton": False,
+                },
+            },
+            "reason": "the gate names a recorded approval",
+        }
+        page_problem = output_proof_problem(page_row)
+        assert "page existence proves the page" in (page_problem or ""), page_problem
+        refusals = check_rows(
+            {"schema": SCHEMA, "rows": [page_row]}, staleness=False, now=now
+        )
+        assert any("PROVEN output rests on page existence" in failure for failure in refusals), refusals
+        proven_scenario = {
+            "kind": "scenario_run",
+            "run_id": "run-1",
+            "verify": "P1.1",
+            "scenario_key": "a-scenario",
+            "scenario_keys": ["P1.1", "a-scenario"],
+            "status": "succeeded",
+            "commit": "c" * 40,
+        }
+        proven_live = {
+            "kind": "live_probe",
+            "command": "POST /api/actions/x/invocations",
+            "exit": 200,
+            "output_sha256": "0" * 64,
+            "revision": "etag:e; manifest:2026-12-09T09:00:00Z",
+            "verified_by": "verifier",
+            "commit": "c" * 40,
+        }
+        proven_command = {
+            "kind": "command_receipt",
+            "command": "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2",
+            "exit": 0,
+            "revision": "a" * 40,
+            "output_sha256": "0" * 64,
+            "verified_by": "verifier",
+        }
+        proven_ci = {
+            "kind": "ci_merge_sha",
+            "run_id": "12345",
+            "head_sha": "b" * 40,
+            "conclusion": "success",
+            "check": "checks",
+        }
+        asserted_rows = []
+        for proof in (proven_scenario, proven_live, proven_command, proven_ci):
+            assert behavioural_proof_problem(proof, proof["kind"], root=proof_root) is None, proof
+            commit = _proof_commit(proof, proof["kind"])
+            name = f"proof-{proof['kind']}.json"
+            proof_path = proof_root / name
+            proof_path.write_text(
+                json.dumps(
+                    {
+                        "schema": "proof-receipt/v1",
+                        "commit": commit,
+                        "result": "pass",
+                        "proof": proof,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            asserted = {
+                **page_row,
+                "id": f"output:{proof['kind']}",
+                "evidence": {
+                    **page_row["evidence"],
+                    "sha256": sha256_file(proof_path),
+                    "file": name,
+                    "commit": commit,
+                    "proof": proof,
+                },
+            }
+            assert output_proof_problem(asserted, root=proof_root) is None, proof
+            assert check_rows(
+                {"schema": SCHEMA, "rows": [asserted]},
+                staleness=False,
+                now=now,
+                root=proof_root,
+            ) == [], proof
+            asserted_rows.append(asserted)
+        asserted_command = asserted_rows[2]
+        # Each proof refuses when its own identity, outcome, commit or keys are missing.
+        malformed = (
+            (proven_scenario, {"status": "failed"}, "not succeeded"),
+            (proven_scenario, {"run_id": ""}, "run_id"),
+            (proven_scenario, {"verify": "", "scenario_key": ""}, "@verify"),
+            (proven_scenario, {"scenario_keys": []}, "scenario_keys"),
+            (proven_scenario, {"run_id": "run-404"}, "not recorded"),
+            (proven_scenario, {"verify": "P9.9", "scenario_key": ""}, "do not carry"),
+            (proven_live, {"exit": 500}, "2xx"),
+            (proven_live, {"output_sha256": "not-a-hash"}, "sha256"),
+            (proven_live, {"revision": ""}, "revision"),
+            (proven_live, {"commit": "bad"}, "40-hex"),
+            (proven_command, {"exit": 1}, "not 0"),
+            (proven_command, {"revision": "abc123"}, "40-hex"),
+            (proven_command, {"output_sha256": ""}, "sha256"),
+            (proven_command, {"command": "true"}, "trivial"),
+            (
+                proven_command,
+                {"command": "python3 -I scripts/check-t15-tool-gate.py --self-test"},
+                "self-test",
+            ),
+            (
+                proven_command,
+                {"command": "python3 scripts/programme-record.py --check --action pm.get"},
+                "record read",
+            ),
+            (proven_ci, {"head_sha": "abc"}, "40-hex"),
+            (proven_ci, {"conclusion": "failure"}, "success"),
+            (proven_ci, {"run_id": ""}, "run_id"),
+        )
+        for proof, change, needle in malformed:
+            bad = {**proof, **change}
+            problem = behavioural_proof_problem(bad, proof["kind"], root=proof_root)
+            assert problem is not None and needle in problem, (bad, needle, problem)
+        assert "not one of" in behavioural_proof_problem({"kind": "page"}, "page")
+        # A self-asserted proof is not proof: the receipt file must exist, hash, carry the
+        # ledger proof and commit, and the row must name its commit.
+        for change, needle in (
+            ({"file": None}, "evidence.file is absent"),
+            ({"file": "missing.json"}, "does not exist"),
+            ({"sha256": "f" * 64}, "does not hash"),
+            ({"commit": None}, "evidence.commit is absent"),
+            ({"commit": "d" * 40}, "does not match the receipt commit"),
+        ):
+            evidence = {**asserted_command["evidence"], **change}
+            if change.get("commit") is None and "commit" in change:
+                evidence.pop("commit", None)
+            bad = {**asserted_command, "evidence": evidence}
+            problem = output_proof_problem(bad, root=proof_root)
+            assert problem is not None and needle in problem, (change, problem)
+        empty_path = proof_root / "empty.json"
+        empty_path.write_text("{}", encoding="utf-8")
+        bad = {
+            **asserted_command,
+            "evidence": {
+                **asserted_command["evidence"],
+                "file": "empty.json",
+                "sha256": sha256_file(empty_path),
+            },
+        }
+        problem = output_proof_problem(bad, root=proof_root)
+        assert problem is not None and "carries no proof object" in problem, problem
+        # Command targets must resolve, selectors must run tests and shell chaining cannot
+        # mask a failure.
+        assert load_claim_truth().behavioural_command_problem(
+            "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2", root=proof_root
+        ) is None
+        cargo_test = "car" + "go test"
+        for command in (
+            "T20_CI_EVIDENCE='123@abc 456@def' bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2",
+            "env FOO=1 bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2",
+            "timeout 10 bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2",
+            "nice -n 5 bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2",
+            "command bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2",
+        ):
+            assert load_claim_truth().behavioural_command_problem(
+                command, root=proof_root
+            ) is None, command
+        for bad_command, needle in (
+            ("bash scripts/ci/tests/does_not_exist.sh", "does not exist"),
+            ("python3 -I scripts/ci/tests/does_not_exist.py", "does not exist"),
+            ("cargo test || true", "shell control operator"),
+            ("curl http://127.0.0.1:1 || true", "shell control operator"),
+            ("pytest -k ^$", "matches no test"),
+            ("pytest --collect-only", "collect"),
+            ("pytest -n 0", "-n 0"),
+            ("cargo test --no-run", "collect"),
+            ("env bash scripts/ci/tests/does_not_exist.sh", "does not exist"),
+            ("FOO=1 bash scripts/ci/tests/does_not_exist.sh", "does not exist"),
+            ("timeout 10 bash scripts/ci/tests/does_not_exist.sh", "does not exist"),
+            ("env python3 -I scripts/ci/tests/does_not_exist.py", "does not exist"),
+            (
+                "env bash -c 'bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2'",
+                "resolvable behaviour target",
+            ),
+            (f"env bash -c '({cargo_test})'", "resolvable behaviour target"),
+            ("env pytest", "no test target file"),
+            ("go test ./...", "go.mod"),
+            ("bun test", "package.json"),
+            ("vitest run", "package.json"),
+            ("jest", "package.json"),
+            ("rspec", "Gemfile"),
+            ("mix test", "mix.exs"),
+            (
+                "eval bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2",
+                "shell wrapper 'eval'",
+            ),
+            (
+                "sudo bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2",
+                "shell wrapper 'sudo'",
+            ),
+            (
+                "xargs bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2",
+                "shell wrapper 'xargs'",
+            ),
+
+            (
+                "bash -c 'bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2'",
+                "resolvable behaviour target",
+            ),
+        ):
+            problem = load_claim_truth().behavioural_command_problem(
+                bad_command, root=proof_root
+            )
+            assert problem is not None and needle in problem, (bad_command, needle, problem)
+        # Category rows are validated against their member rows, not their recorded counters.
+        proven_category = {
+            "id": "output-category:x",
+            "kind": "output-category",
+            "subject": "x",
+            "category": "x",
+            "verdict": "PROVEN",
+            "verified_by": "verify-claims --outputs --recategorize",
+            "evidence": {
+                "sha256": "0" * 64,
+                "recorded_at": "2026-12-09T10:00:00+00:00",
+                "probe_id": "outputs-category",
+                "detail": {"sample": 1, "served": 1, "skeletons": 0, "unprovenance": 0,
+                           "false_sample": 0, "not_proven": 0},
+            },
+            "reason": "1 sampled page(s) served, no skeleton, provenance recorded",
+        }
+        unproven_member = {
+            **page_row,
+            "id": "output:member",
+            "subject": "member",
+            "category": "x",
+            "verdict": "UNPROVEN",
+            "reason": "the page is served under a recorded approval; page existence proves the page",
+        }
+        proven_member = {
+            **asserted_command,
+            "id": "output:member",
+            "subject": "member",
+            "category": "x",
+            "remediation_issue": None,
+        }
+        assert "no member output rows" in (
+            category_proof_problem(proven_category, [], root=proof_root) or ""
+        )
+        assert "sampled member" in (
+            category_proof_problem(proven_category, [unproven_member], root=proof_root) or ""
+        )
+        assert category_proof_problem(proven_category, [proven_member], root=proof_root) is None
+        assert any(
+            "outruns its sample" in failure
+            for failure in check_rows(
+                {"schema": SCHEMA, "rows": [proven_category, unproven_member]},
+                staleness=False,
+                now=now,
+                root=proof_root,
+            )
+        )
+        # A receipt's behavioural proof rule: a manifest-declared harness command proves;
+        # snapshot-only, file-shape, self-test, record-read, `true`, undeclared and stale
+        # receipts are refused.
+        truth = load_claim_truth()
+        manifest_fixture = {
+            "project": {"gate_checks": ["X-project", "X-gate"]},
+            "check": [
+                {"id": "X-project", "check": "project", "kind": "snapshot", "result": "pass"},
+                {
+                    "id": "X-gate",
+                    "kind": "command",
+                    "command": "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2",
+                },
+            ],
+        }
+        good_command_check = {
+            "id": "X-gate",
+            "kind": "command",
+            "command": "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2",
+            "exit": 0,
+            "result": "pass",
+        }
+        receipt_checks = {
+            "snapshot": {"git_sha": "a" * 40},
+            "checks": [
+                {"id": "X-project", "check": "project", "kind": "snapshot", "result": "pass"},
+                good_command_check,
+            ],
+        }
+        assert truth.receipt_behaviour_problems(
+            receipt_checks, "a" * 40, manifest=manifest_fixture, root=proof_root
+        ) == []
+        page_only_receipt = {
+            "checks": [
+                {"id": "X-project", "check": "project", "kind": "snapshot", "result": "pass"}
+            ]
+        }
+        assert any(
+            "no qualifying behavioural evidence" in problem
+            for problem in truth.receipt_behaviour_problems(
+                page_only_receipt, None, manifest=manifest_fixture, root=proof_root
+            )
+        )
+        file_shape_receipt = {
+            "checks": [
+                {"id": "X-file", "check": "file_exists", "kind": "file_exists", "result": "pass"},
+                {
+                    "id": "X-gate",
+                    "kind": "command",
+                    "command": "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2",
+                    "exit": 0,
+                    "result": "pass",
+                },
+            ]
+        }
+        assert any(
+            "file-shape/file-existence" in problem
+            for problem in truth.receipt_behaviour_problems(
+                file_shape_receipt, None, manifest=manifest_fixture, root=proof_root
+            )
+        )
+        stale_receipt = {
+            "snapshot": {"git_sha": "a" * 40},
+            "checks": receipt_checks["checks"],
+        }
+        assert any(
+            "stale" in problem
+            for problem in truth.receipt_behaviour_problems(
+                stale_receipt, "b" * 40, manifest=manifest_fixture, root=proof_root
+            )
+        )
+        for command, needle in (
+            ("true", "trivial"),
+            ("python3 -I scripts/check-t15-tool-gate.py --self-test", "self-test"),
+            ("python3 scripts/programme-record.py --check --action pm.get", "record read"),
+        ):
+            bad_manifest = {
+                "project": {"gate_checks": ["X-gate"]},
+                "check": [{"id": "X-gate", "kind": "command", "command": command}],
+            }
+            bad_receipt = {
+                "snapshot": {"git_sha": "a" * 40},
+                "checks": [
+                    {
+                        "id": "X-gate",
+                        "kind": "command",
+                        "command": command,
+                        "exit": 0,
+                        "result": "pass",
+                    }
+                ],
+            }
+            problems = truth.receipt_behaviour_problems(
+                bad_receipt, "a" * 40, manifest=bad_manifest, root=proof_root
+            )
+            assert any(needle in problem for problem in problems), (command, problems)
+        undeclared_receipt = {
+            "snapshot": {"git_sha": "a" * 40},
+            "checks": [
+                {
+                    "id": "X-undeclared",
+                    "kind": "command",
+                    "command": "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2",
+                    "exit": 0,
+                    "result": "pass",
+                }
+            ],
+        }
+        problems = truth.receipt_behaviour_problems(
+            undeclared_receipt, "a" * 40, manifest=manifest_fixture, root=proof_root
+        )
+        assert any("not declared in the manifest's gate_checks" in problem for problem in problems), problems
+        # CI commits must be the snapshot git_sha; live-probe receipts must carry the commit
+        # and URL/action they were taken at.
+        ci_manifest = {
+            "project": {"gate_checks": ["X-ci"]},
+            "check": [{"id": "X-ci", "kind": "ci"}],
+        }
+        ci_bad = {
+            "snapshot": {"git_sha": "a" * 40},
+            "checks": [
+                {
+                    "id": "X-ci",
+                    "kind": "ci",
+                    "run_id": "12345",
+                    "head_sha": "b" * 40,
+                    "conclusion": "success",
+                    "result": "pass",
+                }
+            ],
+        }
+        problems = truth.receipt_behaviour_problems(
+            ci_bad, "a" * 40, manifest=ci_manifest, root=proof_root
+        )
+        assert any("snapshot git_sha" in problem for problem in problems), problems
+        ci_good = {
+            "snapshot": {"git_sha": "a" * 40},
+            "checks": [{**ci_bad["checks"][0], "head_sha": "a" * 40}],
+        }
+        assert truth.receipt_behaviour_problems(
+            ci_good, "a" * 40, manifest=ci_manifest, root=proof_root
+        ) == []
+        probe_manifest = {
+            "project": {"gate_checks": ["X-probe"]},
+            "check": [{"id": "X-probe", "kind": "live_probe"}],
+        }
+        probe_path = proof_root / "probe.json"
+        probe_path.write_text(
+            json.dumps({"status": 200, "read_back": {}}), encoding="utf-8"
+        )
+        bare_probe = {
+            "snapshot": {"git_sha": "a" * 40},
+            "checks": [
+                {
+                    "id": "X-probe",
+                    "kind": "live_probe",
+                    "receipt": "probe.json",
+                    "sha256": sha256_file(probe_path),
+                    "result": "pass",
+                }
+            ],
+        }
+        problems = truth.receipt_behaviour_problems(
+            bare_probe, "a" * 40, manifest=probe_manifest, root=proof_root
+        )
+        assert any("commit it was taken at" in problem for problem in problems), problems
+        probe_path.write_text(
+            json.dumps(
+                {
+                    "status": 200,
+                    "commit": "a" * 40,
+                    "url": "https://example.invalid/api/health",
+                    "read_back": {"ok": True},
+                }
+            ),
+            encoding="utf-8",
+        )
+        good_probe = {
+            "snapshot": {"git_sha": "a" * 40},
+            "checks": [
+                {
+                    "id": "X-probe",
+                    "kind": "live_probe",
+                    "receipt": "probe.json",
+                    "sha256": sha256_file(probe_path),
+                    "result": "pass",
+                }
+            ],
+        }
+        assert truth.receipt_behaviour_problems(
+            good_probe, "a" * 40, manifest=probe_manifest, root=proof_root
+        ) == []
     print(
         "verify-claims: self-test OK — verdict rules, staleness, evidence, the Tier-A classes, "
-        "the output gate rules, the approvals page envelope, the project receipt, receipts, "
-        "schema conformance and schema-synthesised input"
+        "the output gate rules, the behavioural proof rule, the approvals page envelope, the "
+        "project receipt, receipts, schema conformance and schema-synthesised input"
     )
 
 
