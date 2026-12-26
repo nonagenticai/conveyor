@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Closure record reconciliation — issues #3479, #3570, #3590, #3610 and #3654.
+# Closure record reconciliation — issues #3479, #3570, #3590, #3610 and the 2026-12-26 snapshot refresh.
 #
 # Offline verifier for the 2026-12-23 (#3479), 2026-12-24 (#3570) and superseding snapshot
 # refresh (#3590, #3610) reconciliation of the SPEC_V2 wave-2 closure records: the published
@@ -541,9 +541,9 @@ def output_count_problems(rows, figures):
 
 
 STUDY_DIR_2026_12_26 = "docs/evidence/study-snapshot-2026-12-26"  # regenerated in place by #3654 and #3723/#3724/#3725
-REFRESH_EVIDENCE = "docs/evidence/rework/3723/snapshot-refresh"
+REFRESH_EVIDENCE = "docs/evidence/rework/3817/snapshot-refresh"
 REFRESH_PIN = "docs/evidence/design-pack-snapshot-pin.json"
-PRIOR_REFRESH_OUTPUTS = 2220  # the #3610 bundle's outputs; the #3723 refresh moves past it
+PRIOR_REFRESH_OUTPUTS = 2227  # the 2026-12-25 (#3802) bundle's outputs; the 2026-12-26 refresh moves past it
 
 
 def newest_study_dir():
@@ -649,7 +649,7 @@ def check_recon15():
         assert r.returncode == 0, f"{script} --check exit {r.returncode}: {r.stderr[-200:]}"
     bundle = refresh_bundle_commit()
     pack = text(f"{REFRESH_EVIDENCE}/README.md")
-    assert bundle in pack and "2026-12-25" in pack, "snapshot-refresh evidence README lacks the bundle or date"
+    assert bundle in pack and "2026-12-26" in pack, "snapshot-refresh evidence README lacks the bundle or date"
     # Negative: dropping a 2026-12-24 output row is refused by the same predicate.
     mutated = {k: v for k, v in rows.items() if k != f"output:{LIVE_REVIEW_DOCS[0]}"}
     assert refreshed_ledger_problems(mutated, figures) != [], (
@@ -1089,8 +1089,8 @@ def second_refresh_problems(rows, figures, reg, page, progress, claims27, prog_t
         problems.append(
             f"snapshot pin bundle_commit {pin.get('bundle_commit')!r} != bundle.txt {bundle!r}"
         )
-    if pin.get("issue") not in (None, "#3723"):
-        problems.append(f"snapshot pin issue {pin.get('issue')!r} is not #3723")
+    if pin.get("issue") not in (None, "#3817"):
+        problems.append(f"snapshot pin issue {pin.get('issue')!r} is not #3817")
     if pack_manifest.get("bundle_commit") != bundle:
         problems.append(
             f"refresh manifest bundle_commit {pack_manifest.get('bundle_commit')!r} "

@@ -474,12 +474,12 @@
   "accepted_at": "2026-12-26T06:41:30.250455+00:00",
   "accepted_by": "the owner's proxy session (Claude Code, conveyor#3721 2026-12-25 remediation)",
   "approver": "the programme owner",
-  "acceptance_ref": "#3721 / #3726 \u2014 docs/plans/programme-remediation-2026-12-25.md (2026-12-25 remediation decision R2/R8); owner direction 2026-12-25 (session record) executing the pending owner acts",
-  "delegation_ref": "owner direction 2026-12-25 (session record), docs/plans/programme-remediation-2026-12-25.md \u00a7 Pending operator acts",
+  "acceptance_ref": "#3721 / #3726 — docs/plans/programme-remediation-2026-12-25.md (2026-12-25 remediation decision R2/R8); owner direction 2026-12-25 (session record) executing the pending owner acts",
+  "delegation_ref": "owner direction 2026-12-25 (session record), docs/plans/programme-remediation-2026-12-25.md § Pending operator acts",
   "snapshot": {
-    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
-    "generated_at": "2026-12-25T18:25:06.822182+00:00",
-    "manifest_sha256": "81ca85c557c95ad5e6aca5474c306fbee12c4af9c593c212f3e10e680dbb026b",
-    "outputs": 2227
+    "git_sha": "9657884d89bd6a1acd5ec9a572afd4d056f942e8",
+    "generated_at": "2026-12-26T08:06:21.627925+00:00",
+    "manifest_sha256": "23d6a6a4c5d499cdcc192d71e1a47da917b40fcb55ff7ec80d91bb12e2096073",
+    "outputs": 2258
   }
 }

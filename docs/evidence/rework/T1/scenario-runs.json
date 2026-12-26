@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "T1",
   "snapshot": {
-    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+    "git_sha": "9657884d89bd6a1acd5ec9a572afd4d056f942e8"
   },
   "runs": [
     {
@@ -60,5 +60,10 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-26T13:52:49Z"
+  "recorded_at": "2026-12-26T22:25:03Z",
+  "source_sha": "ae2c00acd8f635a7f61105778b25017ce0b7bd26",
+  "scenario_files": {
+    "scripts/ci/tests/t1_t2_declared_rules.sh": "sha256:5d327a3988ae73b382a540bd7b186d70979620b92e81e029c1f66915ce978fd3",
+    "acceptance/programme/T1.toml": "sha256:98473318a38ebcd38b30bfe57a6a48846ab0c96b8fa64bffb76457284eb5e93d"
+  }
 }

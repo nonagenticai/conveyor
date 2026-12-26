@@ -9,7 +9,7 @@
 #   python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --strict --fail-on P0,P1 \
 #     --accept-baseline --baseline docs/evidence/conformance-baseline.json --accepted-by ... \
 #     --approver ... --acceptance-ref ... --delegation-ref ...
-# over the superseding 2026-12-25 snapshot (manifest sha256 81ca85c5…, snapshot 3d38a377…).
+# over the superseding 2026-12-25 snapshot (manifest sha256 81ca85c5…, snapshot 9657884d… refreshed for bundle 0637672469, manifest sha256 23d6a6a4…).
 # Offline; the installed-snapshot half of BASELINE.ACCEPT.2 is skipped with a statement when
 # docs/design/data/manifest.json is absent.
 set -uo pipefail
@@ -68,10 +68,10 @@ except (TypeError, ValueError):
     problems.append(f"accepted_at is not a parseable ISO datetime: {doc.get('accepted_at')!r}")
 snapshot = doc.get("snapshot") or {}
 expected_snapshot = {
-    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
-    "generated_at": "2026-12-25T18:25:06.822182+00:00",
-    "manifest_sha256": "81ca85c557c95ad5e6aca5474c306fbee12c4af9c593c212f3e10e680dbb026b",
-    "outputs": 2227,
+    "git_sha": "9657884d89bd6a1acd5ec9a572afd4d056f942e8",
+    "generated_at": "2026-12-26T08:06:21.627925+00:00",
+    "manifest_sha256": "23d6a6a4c5d499cdcc192d71e1a47da917b40fcb55ff7ec80d91bb12e2096073",
+    "outputs": 2258,
 }
 for field, want in expected_snapshot.items():
     got = snapshot.get(field)

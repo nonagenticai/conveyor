@@ -2,9 +2,9 @@
   "schema": "scenario-runs/v1",
   "project": "T10",
   "snapshot": {
-    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+    "git_sha": "9657884d89bd6a1acd5ec9a572afd4d056f942e8"
   },
-  "recorded_at": "2026-12-26T17:20:00Z",
+  "recorded_at": "2026-12-26T22:25:03Z",
   "runs": [
     {
       "id": "T10P1.1",
@@ -141,5 +141,11 @@
         "T10SAFE.5"
       ]
     }
-  ]
+  ],
+  "source_sha": "ae2c00acd8f635a7f61105778b25017ce0b7bd26",
+  "scenario_files": {
+    "scripts/ci/tests/t10_live_governance.sh": "sha256:603d63dfad41f961945ce7067b05ef94042081fb683c7f4075a1376566c90c39",
+    "scripts/ci/tests/safet_tranches_15_17.sh": "sha256:f0ebdd0fc4ccb3315659300e997ed317097ca981a5e0e778bb892a6615753ca7",
+    "acceptance/programme/T10.toml": "sha256:57b31fae2d6590c9fc8183c684b2f5fad69ed3c5fb6f23bcde8d7d2338d3edaf"
+  }
 }

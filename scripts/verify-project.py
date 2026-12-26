@@ -1263,7 +1263,6 @@ def _evidence_root(snapshot: Snapshot) -> Path:
     candidates: list[Path] = []
     for depth in range(min(len(base.parents), 5)):
         candidates.append(base.parents[depth])
-    candidates.append(ROOT)
     for candidate in candidates:
         # The design pack directory (``.../docs/design``) carries docs/design/docs/evidence/
         # including rendered rework/ pages; it is never the repository evidence root.
