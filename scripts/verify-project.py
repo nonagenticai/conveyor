@@ -4203,6 +4203,13 @@ severity = "P0"
     (beh / "docs" / "design" / "docs" / "outputs.js").write_text(
         'window.CONVEYOR_OUTPUTS = {"outputs": []};\n', encoding="utf-8"
     )
+    # The design pack carries rendered evidence HTML alongside JSON copies of its
+    # docs/design/docs/evidence/rework pages; the repository evidence root must still be the
+    # fixture tree, not the design pack directory.
+    design_rework = beh / "docs" / "design" / "docs" / "evidence" / "rework"
+    design_rework.mkdir(parents=True, exist_ok=True)
+    (design_rework / "design-page.html").write_text("<p>design</p>\n", encoding="utf-8")
+    (design_rework / "design-note.json").write_text('{"design": true}\n', encoding="utf-8")
     bsha = "c" * 40
     (bdata / "programme.json").write_text(
         json.dumps({"projects": [{"key": "BEH", "id": "beh-1", "status": "active", "meta": {}}]}),

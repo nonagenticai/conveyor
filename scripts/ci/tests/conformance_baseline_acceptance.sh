@@ -9,7 +9,7 @@
 #   python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --strict --fail-on P0,P1 \
 #     --accept-baseline --baseline docs/evidence/conformance-baseline.json --accepted-by ... \
 #     --approver ... --acceptance-ref ... --delegation-ref ...
-# over the superseding 2026-12-25 snapshot (manifest sha256 81ca85c5…, snapshot 9657884d… refreshed for bundle 0637672469, manifest sha256 23d6a6a4…).
+# over the superseding 2026-12-25 snapshot (manifest sha256 81ca85c5…, snapshot 9657884d… refreshed for bundle 0637672469, manifest sha256 23d6a6a4…; accepted_at is measured after snapshot.generated_at).
 # Offline; the installed-snapshot half of BASELINE.ACCEPT.2 is skipped with a statement when
 # docs/design/data/manifest.json is absent.
 set -uo pipefail
@@ -60,13 +60,21 @@ if "proxy session" not in str(doc.get("accepted_by") or ""):
 for field in ("acceptance_ref", "delegation_ref"):
     if "owner direction 2026-12-25" not in str(doc.get(field) or ""):
         problems.append(f"{field} does not cite the owner direction 2026-12-25")
+snapshot = doc.get("snapshot") or {}
 try:
     accepted_at = datetime.fromisoformat(str(doc.get("accepted_at")).replace("Z", "+00:00"))
     if accepted_at.tzinfo is None:
         problems.append("accepted_at is not timezone-aware")
+    else:
+        generated = datetime.fromisoformat(str(snapshot.get("generated_at")).replace("Z", "+00:00"))
+        if generated.tzinfo is None:
+            generated = generated.replace(tzinfo=timezone.utc)
+        if accepted_at < generated:
+            problems.append(
+                f"accepted_at {accepted_at.isoformat()} predates snapshot.generated_at {generated.isoformat()}"
+            )
 except (TypeError, ValueError):
     problems.append(f"accepted_at is not a parseable ISO datetime: {doc.get('accepted_at')!r}")
-snapshot = doc.get("snapshot") or {}
 expected_snapshot = {
     "git_sha": "9657884d89bd6a1acd5ec9a572afd4d056f942e8",
     "generated_at": "2026-12-26T08:06:21.627925+00:00",

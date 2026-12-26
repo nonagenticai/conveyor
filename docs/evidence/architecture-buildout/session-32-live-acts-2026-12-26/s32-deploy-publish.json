@@ -201,7 +201,7 @@
       "  projects.total: live 84, evidence 82",
       "  registers.risk.accepted: live 2, absent from the evidence",
       "  streams.unassigned: live 23, evidence 21",
-      "evidence: /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/architecture-buildout/docs/evidence/study-snapshot-2026-12-24",
+      "evidence: docs/evidence/study-snapshot-2026-12-24",
       "live record: generated_at 2026-12-26T08:06:21.627925+00:00 \u00b7 git_sha 2cea1ac75",
       "measured_at 2026-12-24T21:09:34Z",
       "re-measure with the documented procedure: take a fresh snapshot of the live record (scripts/snapshot-live.sh), derive the figures per the evidence README's Derivation table, and commit a new docs/evidence/study-snapshot-<date>/ with its README; update the study page \u00a75 from the new evidence"

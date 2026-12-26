@@ -179,6 +179,7 @@ def build_fixture(base: pathlib.Path, *, manifest: str, runs=None, probe=None, e
     design_rework = design_evidence / "rework"
     design_rework.mkdir(parents=True, exist_ok=True)
     (design_rework / "design-page.html").write_text("<p>design</p>\n", encoding="utf-8")
+    (design_rework / "design-note.json").write_text('{"design": true}\n', encoding="utf-8")
     evidence = base / "docs" / "evidence" / "rework" / KEY
     evidence.mkdir(parents=True, exist_ok=True)
     manifest_path = base / "acceptance" / "programme" / f"{KEY}.toml"

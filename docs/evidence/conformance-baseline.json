@@ -471,11 +471,11 @@
       "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
     }
   ],
-  "accepted_at": "2026-12-26T06:41:30.250455+00:00",
-  "accepted_by": "the owner's proxy session (Claude Code, conveyor#3721 2026-12-25 remediation)",
+  "accepted_at": "2026-12-26T22:53:50Z",
+  "accepted_by": "the owner's proxy session (Claude Code, conveyor#3721 2026-12-25 remediation; snapshot identity refreshed 2026-12-26 under the same owner direction via #3817 after re-measuring the identical 52 P0/P1 gaps: 0 new, 0 gone)",
   "approver": "the programme owner",
-  "acceptance_ref": "#3721 / #3726 — docs/plans/programme-remediation-2026-12-25.md (2026-12-25 remediation decision R2/R8); owner direction 2026-12-25 (session record) executing the pending owner acts",
-  "delegation_ref": "owner direction 2026-12-25 (session record), docs/plans/programme-remediation-2026-12-25.md § Pending operator acts",
+  "acceptance_ref": "#3721 / #3726 — docs/plans/programme-remediation-2026-12-25.md (2026-12-25 remediation decision R2/R8); owner direction 2026-12-25 (session record) executing the pending owner acts; 2026-12-26 refresh: same 52 P0/P1 gaps (0 new, 0 gone) at snapshot 9657884d / bundle 0637672469",
+  "delegation_ref": "owner direction 2026-12-25 (session record), docs/plans/programme-remediation-2026-12-25.md § Pending operator acts; 2026-12-26 snapshot identity refresh executed under the same standing owner direction 2026-12-25 (pending operator acts)",
   "snapshot": {
     "git_sha": "9657884d89bd6a1acd5ec9a572afd4d056f942e8",
     "generated_at": "2026-12-26T08:06:21.627925+00:00",
