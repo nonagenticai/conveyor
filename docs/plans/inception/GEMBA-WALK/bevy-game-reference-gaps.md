@@ -2,6 +2,32 @@
 
 Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI changes in this branch. The review follows the controls in [game.html](../../../design/game.html), their behavior in [game.js](../../../design/game.js), and the [Gemba Walk specification](../../../design/GEMBA-WALK-SPEC.md). The mock's IndexedDB records and local mutations illustrate workflows. A production equivalent needs an authenticated tenant and the relevant action grants.
 
+## Cross-wall navigation with scope · 2026-12-25
+
+The game now has one **Walls** switcher (HUD, destination header and palette) that carries a
+project, programme, meeting or work-package scope across the ten operating walls.
+
+- [The wall model](../../../../crates/walk-game/src/model/walls.rs) names the ten walls and their
+  census home destinations, encodes and decodes the four scope kinds, resolves a wall with a
+  scope to its canonical scoped route (`/portfolio/:programme_id`, `/projects/:project_id`,
+  `/projects/:project_id/wp/:card_id`, `/meetings/:id`) or its home carrying the scope, and
+  parses the granted scope reads (`GET /api/projects`, `programmes.list`, `meetings.list`,
+  `runs.list`).
+- [The route grammar](../../../../crates/walk-game/src/platform/route.rs) carries the scope as a
+  `scope/<kind>:<id>` fragment segment, so a reload or a shared link restores the same scoped
+  screen; [the switcher](../../../../crates/walk-game/src/shell/walls.rs) opens from
+  [the HUD](../../../../crates/walk-game/src/shell/hud.rs),
+  [the palette](../../../../crates/walk-game/src/shell/mod.rs) and
+  [the destination header](../../../../crates/walk-game/src/destinations/screen.rs), shows only
+  the granted scope groups, and discards late replies on a session or tenant change.
+- The fixture check in [walls.world.spec.ts](../../../../crates/walk-game/e2e/walls.world.spec.ts)
+  drives Architecture → Project → Portfolio with a project scope, asserts the carried fragment,
+  reloads the scoped screen, and checks an ungranted group is hidden and a malformed id dropped.
+
+**Still open** The wall views themselves (Architecture registers, Portfolio/programme dashboard,
+Kanban flow, Project timeline, Council, Runtime racks, Strategy gate) remain their own gap rows;
+live tenant scopes and physical devices remain unverified while the local API returns 502.
+
 ## Kanban board flow · 2026-12-25
 
 The Board screen at `/board/:board_id` now carries a **Board flow** panel beside its lanes and
@@ -599,7 +625,7 @@ The mock's wall selector has ten entries with tabs and scope selection. Bevy has
 
 | Surface | Gap or partial coverage |
 | --- | --- |
-| Cross-wall navigation | The mock has a common switcher, scope picker and related record links for Architecture, Portfolio, Programme, Kanban, Project, Coach, Kata, Council, Runtime and Strategy. Each station opens its primary destination and offers related workspaces through Tools. There is no common wall view that carries the project, programme, meeting or work-package scope across those destinations. |
+| Cross-wall navigation | Bevy's Walls switcher (HUD, destination header and palette) lists the ten operating walls with a scope picker built from granted reads (projects, programmes, meetings and work-package runs); a wall with a scoped destination opens its canonical route and every other wall carries the scope in the fragment, so a reload restores the same scoped screen. |
 | Architecture | Bevy has architecture, ADM, requirements and models destinations. The mock's phase overview, artefact repository, contracts and waivers, organisation context and related records are grouped in one wall. Verify each register and connect these surfaces through the Architecture Board and the EA desk. |
 | Portfolio and programme | Bevy exposes portfolio, programme, benefits, tranche and planning data and actions. The mock combines the investment queue, budget/capacity summary, delivery timeline, stakeholders and scoped organisation/RACI in a dashboard. Bevy does not have the same integrated timeline and role-context view. |
 | Kanban and coaching | The Board screen at `/board/:board_id` carries a Board flow panel beside its lanes and cards: each lane's server `wip_limit` against its `card_count` (a lane without a limit says so), the flow summary from `metrics.flow` and the blocked cards (blocked checklist tasks), the board's coach queue items with an **Open in Improve** button, and the board's collaboration threads; a denied or refused read stays honest and the board stays usable. Changing a lane limit remains on `lists.update`; live tenant boards, metrics and coach queues are unverified (local API 502). |

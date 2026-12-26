@@ -299,6 +299,7 @@ def test_closure_matrix() -> None:
 
 RECORD = {
     "projects": [
+        {"key": "T0", "id": "proj-0", "meta": {"tranche": 0}},
         {"key": "P1", "id": "proj-1", "meta": {"tranche": 1}},
         {"key": "P2", "id": "proj-2", "meta": {"tranche": 2}},
         {"key": "P3", "id": "proj-3", "meta": {"tranche": 3}},
@@ -320,7 +321,7 @@ RECORD = {
             "project_id": "proj-1",
         },
     ],
-    "tranches": [{"number": 1}, {"number": 2}, {"number": 3}],
+    "tranches": [{"number": 0}, {"number": 1}, {"number": 2}, {"number": 3}],
 }
 
 
@@ -446,6 +447,25 @@ def test_hierarchy_matrix() -> None:
     # Non-unit ignored.
     non_unit = hierarchy_issue(labels=[{"name": "P1"}], milestone={"title": ""})
     check(ii.hierarchy_gaps(non_unit, normalised) == [], "non-unit hierarchy ignored")
+
+    # @verify=HGREC.2 a real project-key label resolves; an empty record fails closed.
+    t0 = hierarchy_issue(
+        body="## Programme\n\n| Field | Value |\n|---|---|\n| Tranche | 0 |\n",
+        labels=[{"name": "unit"}, {"name": "T0"}],
+        milestone={"title": "T0"},
+    )
+    check(ii.hierarchy_gaps(t0, normalised) == [], "T0 label resolves with no project gap")
+    empty = {**ii._normalise_record({}), "_normalised_record": True}
+    try:
+        ii.hierarchy_gaps(hierarchy_issue(), empty)
+        check(False, "empty record must raise InstrumentFailure")
+    except ii.InstrumentFailure:
+        check(True, "empty record fails closed with InstrumentFailure")
+    try:
+        check(ii.hierarchy_gaps(old, empty) == [], "old issue exempt without a record")
+        check(ii.hierarchy_gaps(non_unit, empty) == [], "non-unit ignored without a record")
+    except ii.InstrumentFailure:
+        check(False, "an exempt issue must not require the programme record")
 
 
 # ---------------------------------------------------------------- comments / actions
@@ -758,6 +778,17 @@ def test_cli_offline() -> None:
             "Programme Tranche says 2, project P1 is in tranche 1" in bad.stdout,
             "hierarchy CLI prints the tranche mismatch gap",
         )
+        empty_record = tmp / "empty-record.json"
+        empty_record.write_text("{}", encoding="utf-8")
+        empty = run_cli(
+            "--fixtures", str(hierarchy_fixtures), "--issue", "100", "--event", "opened",
+            "--record", str(empty_record),
+        )
+        check(
+            empty.returncode == 2,
+            f"hierarchy CLI exits 2 (instrument failure) on an empty record: "
+            f"{empty.stdout} {empty.stderr}",
+        )
 
 
 # ---------------------------------------------------------------- workflow contract
@@ -868,6 +899,14 @@ def test_workflow_static() -> None:
     check(
         re.search(r"uses:\s+actions/setup-python@[0-9a-f]{40}\s+#\s+v", text) is not None,
         "setup-python action is pinned to a full SHA",
+    )
+    # @verify=HGREC.1 the hierarchy gate gets the rendered programme snapshot before it runs.
+    materialise = "bash scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data"
+    check(materialise in text, "workflow materialises the programme snapshot")
+    check(
+        text.find(materialise) != -1
+        and text.find(materialise) < text.find("- name: Check issue integrity"),
+        "the materialise step precedes the integrity check",
     )
     check("measured" in text.lower() or "problem" in text.lower(),
           "workflow header explains the measured problem")
