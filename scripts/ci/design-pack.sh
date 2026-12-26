@@ -869,6 +869,16 @@ DATA=(
   "bash scripts/ci/tests/studio_claims.sh P4.1"
   "bash scripts/ci/tests/studio_claims.sh P5.1"
   "bash scripts/ci/tests/studio_claims.sh P5.2"
+  # #3735 U3.4: studio / build-programme-progress evidence-based completion, provenance.commit,
+  # declared tranche timeline, latest-closure-review truth and the programme truth summary /
+  # per-project what-is-still-todo view (positive and negative fixtures).
+  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.COMPLETE.1"
+  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.COMPLETE.2"
+  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.PROVENANCE.1"
+  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.TIMELINE.1"
+  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.CLOSURE.1"
+  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.TRUTH.1"
+  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.TRUTH.2"
   "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.1"
   "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.2"
   "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.3"
