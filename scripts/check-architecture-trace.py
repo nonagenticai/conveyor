@@ -59,6 +59,13 @@ OWNER_REGISTER = "docs/plans/owner-direction-register-2026-12-26.md"
 SCHEMA = "conveyor-architecture-trace/v1"
 A1_REGISTER_SHA256 = "f02cc99cb7123550d6453583f485e7a175e9e595df14b4b57ee6e98a41db475f"
 A1_REGISTER_REF = "ba0e529f96"
+BASELINE_MAIN = "2546fb7273fe9d1bac4915834cae18fdc2582eb2"
+BASELINE_CAPABILITY_MODEL_BLOB = "bced8385175d734b46a5cd87c583fa508cef2576"
+BENEFITS_STRATEGY = "docs/plans/benefits/BENEFITS-STRATEGY.md"
+EXPECTED_SEED_BASELINE_VALUES = {
+    "B1": 0.15861, "B2": 18.0, "B3": 0.0, "B4": 0.0, "B5": 1.0,
+    "B6": 28.0, "B7": 0.0, "B9": 0.0, "B10": 0.0, "B11": 0.0, "B12": 0.0,
+}
 STALE_MARKER = "Current record (reconciled 2026-12-26): 83 projects, 18 tranches, 13 benefit profiles"
 CAPABILITY_IDS = [f"C-{n:02d}" for n in range(1, 23)]
 REQUIREMENT_IDS = [f"RQ-{n:02d}" for n in range(1, 15)] + [f"CON-{n:02d}" for n in range(1, 9)]
@@ -906,25 +913,66 @@ def check_trace_coverage(root: Path) -> list[str]:
             gaps.append(
                 f"baseline_trace_coverage.absent_uncredited_range {cov.get('absent_uncredited_range')!r} != {len(absent) + len(full)}"
             )
-    # recompute from the baseline capability-model blob when the git object is available
-    blob = cov.get("capability_model_blob")
-    if isinstance(blob, str) and re.fullmatch(r"[0-9a-f]{40}", blob):
+    # Baseline provenance is pinned in code and fail-closed: the matrix metadata must equal the
+    # pinned baseline, the blob is resolved from the pinned baseline commit (never trusted from
+    # the editable matrix), and an unavailable git history/object is a gap.
+    matrix_baseline = matrix.get("baseline") if isinstance(matrix, dict) else {}
+    if not isinstance(matrix_baseline, dict):
+        matrix_baseline = {}
+    if cov.get("baseline_main") != BASELINE_MAIN:
+        gaps.append(
+            f"baseline_trace_coverage.baseline_main {cov.get('baseline_main')!r} != pinned {BASELINE_MAIN}"
+        )
+    if cov.get("capability_model_blob") != BASELINE_CAPABILITY_MODEL_BLOB:
+        gaps.append(
+            f"baseline_trace_coverage.capability_model_blob {cov.get('capability_model_blob')!r} != pinned {BASELINE_CAPABILITY_MODEL_BLOB}"
+        )
+    if matrix_baseline.get("main_sha") != BASELINE_MAIN:
+        gaps.append(
+            f"matrix baseline.main_sha {matrix_baseline.get('main_sha')!r} != pinned {BASELINE_MAIN}"
+        )
+    if matrix_baseline.get("capability_model_blob") != BASELINE_CAPABILITY_MODEL_BLOB:
+        gaps.append(
+            f"matrix baseline.capability_model_blob {matrix_baseline.get('capability_model_blob')!r} != pinned {BASELINE_CAPABILITY_MODEL_BLOB}"
+        )
+    resolved_blob = None
+    try:
+        rev = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--verify",
+             f"{BASELINE_MAIN}:{CAPABILITY_MODEL}"],
+            capture_output=True, text=True, timeout=30,
+        )
+    except Exception:
+        rev = None
+    if rev is None or rev.returncode != 0:
+        gaps.append(
+            f"baseline capability-model blob cannot be resolved from pinned {BASELINE_MAIN}:{CAPABILITY_MODEL} (git history unavailable)"
+        )
+    else:
+        resolved_blob = rev.stdout.strip()
+        if resolved_blob != BASELINE_CAPABILITY_MODEL_BLOB:
+            gaps.append(
+                f"baseline {BASELINE_MAIN}:{CAPABILITY_MODEL} resolves to {resolved_blob}, expected pinned {BASELINE_CAPABILITY_MODEL_BLOB}"
+            )
+    if resolved_blob == BASELINE_CAPABILITY_MODEL_BLOB:
         try:
             proc = subprocess.run(
-                ["git", "-C", str(root), "cat-file", "-p", blob],
+                ["git", "-C", str(root), "cat-file", "-p", BASELINE_CAPABILITY_MODEL_BLOB],
                 capture_output=True, text=True, timeout=30,
             )
         except Exception:
             proc = None
-        if proc is not None and proc.returncode == 0:
+        if proc is None or proc.returncode != 0:
+            gaps.append(f"baseline capability-model blob {BASELINE_CAPABILITY_MODEL_BLOB} is unavailable")
+        else:
             lit, exp, ends = baseline_model_named(proc.stdout, universe)
             if exp != named:
                 gaps.append(
-                    f"baseline_trace_coverage.named differs from baseline blob {blob}: {sorted(exp ^ named)[:6]}"
+                    f"baseline_trace_coverage.named differs from baseline blob {BASELINE_CAPABILITY_MODEL_BLOB}: {sorted(exp ^ named)[:6]}"
                 )
             if universe - exp != absent:
                 gaps.append(
-                    f"baseline_trace_coverage.absent differs from baseline blob {blob}: {sorted((universe - exp) ^ absent)[:6]}"
+                    f"baseline_trace_coverage.absent differs from baseline blob {BASELINE_CAPABILITY_MODEL_BLOB}: {sorted((universe - exp) ^ absent)[:6]}"
                 )
             if len(lit) != cov.get("literal_tokens_named"):
                 gaps.append(
@@ -983,12 +1031,44 @@ def check_trace_coverage(root: Path) -> list[str]:
     return gaps
 
 
+def measured_number(text: str) -> float | None:
+    """The number stated after the first `measured` token in a baseline cell."""
+    match = re.search(r"\bmeasured\s+([0-9]+(?:\.[0-9]+)?)", text, re.I)
+    return float(match.group(1)) if match else None
+
+
 def check_benefits_statements(root: Path) -> list[str]:
-    """The benefit docs state the measured record (11 of 12 measured; only seed B8 unmeasured)."""
+    """The benefit docs state the measured numeric record (11 of 12 measured; only seed B8 unmeasured)."""
     gaps: list[str] = []
+    matrix_path = root / MATRIX
+    if not matrix_path.is_file():
+        gaps.append(f"trace matrix missing: {MATRIX}")
+    else:
+        matrix = read_json(matrix_path)
+        benefits = matrix.get("benefits") if isinstance(matrix, dict) else None
+        if not isinstance(benefits, dict):
+            gaps.append("trace matrix has no benefits record")
+        else:
+            for b, want in EXPECTED_SEED_BASELINE_VALUES.items():
+                ben = benefits.get(b)
+                base = (ben or {}).get("baseline") if isinstance(ben, dict) else None
+                if not isinstance(base, dict):
+                    gaps.append(f"matrix benefits {b}: baseline missing")
+                    continue
+                if base.get("unmeasured") is True:
+                    gaps.append(f"matrix benefits {b}: baseline is unmeasured but expected measured {want}")
+                    continue
+                value = base.get("value")
+                if not isinstance(value, (int, float)) or abs(float(value) - want) > 1e-9:
+                    gaps.append(f"matrix benefits {b}: baseline value {value!r} != measured {want}")
+            b8 = benefits.get("B8")
+            b8_base = (b8 or {}).get("baseline") if isinstance(b8, dict) else None
+            if not isinstance(b8_base, dict) or b8_base.get("unmeasured") is not True:
+                gaps.append("matrix benefits B8: seed B8 must remain the one unmeasured baseline")
     rp = root / REALIZATION_PLAN
     if not rp.is_file():
-        return ["benefits realization plan is missing"]
+        gaps.append("benefits realization plan is missing")
+        return gaps
     rows: dict[str, str] = {}
     in_transition = False
     for line in rp.read_text(encoding="utf-8").splitlines():
@@ -1012,8 +1092,12 @@ def check_benefits_statements(root: Path) -> list[str]:
         baseline = rows[b].lower()
         if "not measured" in baseline:
             gaps.append(f"REALIZATION-PLAN {b}: baseline still states not measured")
-        if not re.search(r"\bmeasured\b", baseline):
-            gaps.append(f"REALIZATION-PLAN {b}: baseline does not state a measured baseline")
+        got = measured_number(baseline)
+        want = EXPECTED_SEED_BASELINE_VALUES[b]
+        if got is None:
+            gaps.append(f"REALIZATION-PLAN {b}: baseline does not state a measured number (expected {want})")
+        elif abs(got - want) > 1e-9:
+            gaps.append(f"REALIZATION-PLAN {b}: baseline number {got!r} != measured {want}")
     for b in UNMEASURED_SEED_BENEFITS:
         if b not in rows:
             gaps.append(f"REALIZATION-PLAN has no baseline row for {b}")
@@ -1037,8 +1121,11 @@ def check_benefits_statements(root: Path) -> list[str]:
         block = " ".join(block_lines).lower()
         if "not measured" in block:
             gaps.append(f"{b}.md: baseline still states not measured")
-        if not re.search(r"measured\s+0", block):
-            gaps.append(f"{b}.md: baseline does not state the measured 0 baseline")
+        got = measured_number(block)
+        if got is None:
+            gaps.append(f"{b}.md: baseline does not state the measured number (expected 0)")
+        elif abs(got - 0.0) > 1e-9:
+            gaps.append(f"{b}.md: baseline number {got!r} != measured 0")
         if "2026-12-16" not in block:
             gaps.append(f"{b}.md: baseline does not state the 2026-12-16 measurement date")
     b8 = root / BENEFITS_DIR / "B8.md"
@@ -1049,6 +1136,16 @@ def check_benefits_statements(root: Path) -> list[str]:
         start = next((i for i, line in enumerate(lines) if line.strip().startswith("- **Baseline:**")), None)
         if start is None or "not measured" not in " ".join(lines[start:start + 3]).lower():
             gaps.append("B8.md: seed B8 must remain reported as not measured")
+    strategy = root / BENEFITS_STRATEGY
+    if not strategy.is_file():
+        gaps.append(f"benefits strategy document missing: {BENEFITS_STRATEGY}")
+    else:
+        st = strategy.read_text(encoding="utf-8")
+        low = st.lower()
+        if "does not yet exist" in low or "not yet measured" in low:
+            gaps.append("BENEFITS-STRATEGY.md still states an instrument does not exist or a baseline is not yet measured")
+        if "b9" not in low or "measured 0" not in low or "2026-12-16" not in low:
+            gaps.append("BENEFITS-STRATEGY.md does not record B9's measured 0 baseline at 2026-12-16")
     return gaps
 
 
@@ -1211,6 +1308,13 @@ def self_test() -> int:
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(root / rel, target)
         shutil.copytree(root / BENEFITS_DIR, tmp_root / BENEFITS_DIR)
+        # The temp root borrows the real repository's git objects so baseline provenance resolves.
+        gitdir = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--absolute-git-dir"],
+            capture_output=True, text=True,
+        ).stdout.strip()
+        if gitdir:
+            (tmp_root / ".git").write_text(f"gitdir: {gitdir}\n", encoding="utf-8")
 
         def expect_gaps(label: str, found: list[str], needle: str) -> None:
             nonlocal failures
@@ -1228,6 +1332,25 @@ def self_test() -> int:
         fpath.write_text(original.replace("42 named after expanding", "41 named after expanding", 1), encoding="utf-8")
         expect_gaps("F-01 drift", check_trace_coverage(tmp_root), "A2-F-01 evidence")
         fpath.write_text(original, encoding="utf-8")
+        # forged provenance: swapped T1/T2 and a forged blob id in the editable matrix
+        mtmp = tmp_root / MATRIX
+        forged = read_json(tmp_root / MATRIX)
+        cov = forged["baseline_trace_coverage"]
+        cov["named"] = sorted((set(cov["named"]) - {"T1"}) | {"T2"})
+        cov["absent"] = sorted((set(cov["absent"]) - {"T2"}) | {"T1"})
+        cov["capability_model_blob"] = "0" * 40
+        forged["baseline"]["capability_model_blob"] = "0" * 40
+        mtmp.write_text(json.dumps(forged, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        expect_gaps("forged provenance", check_trace_coverage(tmp_root), "capability_model_blob")
+        mtmp.write_text((root / MATRIX).read_text(encoding="utf-8"), encoding="utf-8")
+        # no git history: provenance fails closed rather than skipping recomputation
+        with tempfile.TemporaryDirectory() as nogit:
+            ng = Path(nogit)
+            for rel in (FINDINGS, TRUTH_PASS, MATRIX, SEED_PROGRAMME):
+                tgt = ng / rel
+                tgt.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(root / rel, tgt)
+            expect_gaps("no git provenance", check_trace_coverage(ng), "cannot be resolved")
         # deleted register
         reg = tmp_root / OWNER_REGISTER
         reg_text = reg.read_text(encoding="utf-8")
@@ -1263,6 +1386,9 @@ def self_test() -> int:
         )
         expect_gaps("REALIZATION-PLAN stale", check_benefits_statements(tmp_root), "REALIZATION-PLAN B1")
         rpath.write_text(rtext, encoding="utf-8")
+        rpath.write_text(rtext.replace("measured 0.15861 decisions", "measured 0.2 decisions", 1), encoding="utf-8")
+        expect_gaps("REALIZATION-PLAN number", check_benefits_statements(tmp_root), "REALIZATION-PLAN B1")
+        rpath.write_text(rtext, encoding="utf-8")
         b9 = tmp_root / BENEFITS_DIR / "B9.md"
         b9text = b9.read_text(encoding="utf-8")
         b9.write_text(
@@ -1270,6 +1396,16 @@ def self_test() -> int:
             encoding="utf-8",
         )
         expect_gaps("B9 stale", check_benefits_statements(tmp_root), "B9.md")
+        b9.write_text(b9text, encoding="utf-8")
+        spath = tmp_root / BENEFITS_STRATEGY
+        stext = spath.read_text(encoding="utf-8")
+        spath.write_text(
+            stext.replace("For B9 the read instrument exists in the live record",
+                          "A method that names an instrument that does not yet exist (B9) is recorded as a gap", 1),
+            encoding="utf-8",
+        )
+        expect_gaps("strategy stale", check_benefits_statements(tmp_root), "BENEFITS-STRATEGY.md")
+        spath.write_text(stext, encoding="utf-8")
     print("ok: self-test" if failures == 0 else f"FAIL: self-test ({failures} failures)")
     return 1 if failures else 0
 

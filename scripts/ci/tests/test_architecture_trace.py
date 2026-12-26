@@ -18,6 +18,7 @@ import importlib.util
 import json
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -51,6 +52,16 @@ def copy_inputs(tmp: Path, names: list[str]) -> None:
         target = tmp / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / rel, target)
+
+
+def link_git(tmp: Path) -> None:
+    """Point a temp root at this repository's git objects for baseline provenance."""
+    gitdir = subprocess.run(
+        ["git", "-C", str(ROOT), "rev-parse", "--absolute-git-dir"],
+        capture_output=True, text=True,
+    ).stdout.strip()
+    if gitdir:
+        (tmp / ".git").write_text(f"gitdir: {gitdir}\n", encoding="utf-8")
 
 
 def scenario_1() -> list[str]:
@@ -340,6 +351,7 @@ def scenario_8() -> list[str]:
     with tempfile.TemporaryDirectory() as tmp:
         t = Path(tmp)
         copy_inputs(t, [chk.FINDINGS, chk.TRUTH_PASS, chk.MATRIX, chk.SEED_PROGRAMME])
+        link_git(t)
         f = t / chk.FINDINGS
         original = f.read_text(encoding="utf-8")
         f.write_text(original.replace("42 named after expanding", "41 named after expanding", 1), encoding="utf-8")
@@ -354,6 +366,23 @@ def scenario_8() -> list[str]:
         mpath.write_text(json.dumps(data), encoding="utf-8")
         if not any("baseline_trace_coverage" in g for g in chk.check_trace_coverage(t)):
             gaps.append("negative fixture: a truncated baseline named set passed")
+        # forged capability-model blob + swapped T1/T2 must fail the pinned provenance
+        forged = json.loads((ROOT / chk.MATRIX).read_text(encoding="utf-8"))
+        cov = forged["baseline_trace_coverage"]
+        cov["named"] = sorted((set(cov["named"]) - {"T1"}) | {"T2"})
+        cov["absent"] = sorted((set(cov["absent"]) - {"T2"}) | {"T1"})
+        cov["capability_model_blob"] = "0" * 40
+        forged["baseline"]["capability_model_blob"] = "0" * 40
+        mpath.write_text(json.dumps(forged), encoding="utf-8")
+        found = chk.check_trace_coverage(t)
+        if not any("capability_model_blob" in g or "named differs" in g for g in found):
+            gaps.append("negative fixture: forged blob + swapped T1/T2 passed")
+    # no git history: provenance fails closed instead of silently skipping recomputation
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        copy_inputs(t, [chk.FINDINGS, chk.TRUTH_PASS, chk.MATRIX, chk.SEED_PROGRAMME])
+        if not any("cannot be resolved" in g for g in chk.check_trace_coverage(t)):
+            gaps.append("negative fixture: missing git history skipped baseline provenance")
     return gaps
 
 
@@ -423,12 +452,18 @@ def scenario_10() -> list[str]:
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
             if len(cells) == 5:
                 transition[cells[0].split()[0]] = cells[1]
-    for b in chk.MEASURED_SEED_BENEFITS:
+    for b, want in (("B1", "0.15861"), ("B2", "18"), ("B3", "0.0"), ("B4", "0.0"),
+                    ("B5", "1.0"), ("B6", "28.0"), ("B7", "0.0"), ("B9", "0.0"),
+                    ("B10", "0.0"), ("B11", "0.0"), ("B12", "0.0")):
         ok(b in transition and "not measured" not in transition[b].lower()
-           and "measured" in transition[b].lower(),
-           f"REALIZATION-PLAN {b} baseline is not a measured record", gaps)
+           and re.search(rf"\bmeasured\s+{re.escape(want)}\b", transition[b]),
+           f"REALIZATION-PLAN {b} numeric baseline {want} is not a measured record", gaps)
     ok("B8" in transition and "unmeasured" in transition["B8"].lower(),
        "REALIZATION-PLAN B8 baseline is not reported unmeasured", gaps)
+    strategy = (ROOT / chk.BENEFITS_STRATEGY).read_text(encoding="utf-8")
+    ok("b9" in strategy.lower() and "measured 0" in strategy.lower()
+       and "2026-12-16" in strategy and "does not yet exist" not in strategy.lower(),
+       "BENEFITS-STRATEGY.md does not carry B9's measured 0 baseline at 2026-12-16", gaps)
     for b in chk.BENEFIT_PROFILE_DOCS:
         text = (ROOT / chk.BENEFITS_DIR / f"{b}.md").read_text(encoding="utf-8")
         ok("2026-12-16" in text and re.search(r"measured\s+0", text),
@@ -437,6 +472,7 @@ def scenario_10() -> list[str]:
     ok("not measured" in b8, "B8.md does not keep the seed B8 baseline unmeasured", gaps)
     with tempfile.TemporaryDirectory() as tmp:
         t = Path(tmp)
+        copy_inputs(t, [chk.MATRIX])
         shutil.copytree(ROOT / chk.BENEFITS_DIR, t / chk.BENEFITS_DIR)
         rp_t = t / chk.REALIZATION_PLAN
         original = rp_t.read_text(encoding="utf-8")
@@ -447,6 +483,10 @@ def scenario_10() -> list[str]:
         )
         if not any("REALIZATION-PLAN B1" in g for g in chk.check_benefits_statements(t)):
             gaps.append("negative fixture: a stale REALIZATION-PLAN B1 row passed")
+        rp_t.write_text(original.replace("measured 0.15861 decisions", "measured 0.2 decisions", 1),
+                        encoding="utf-8")
+        if not any("REALIZATION-PLAN B1" in g for g in chk.check_benefits_statements(t)):
+            gaps.append("negative fixture: a wrong REALIZATION-PLAN B1 number passed")
         rp_t.write_text(original, encoding="utf-8")
         b9 = t / chk.BENEFITS_DIR / "B9.md"
         b9_original = b9.read_text(encoding="utf-8")
@@ -457,6 +497,17 @@ def scenario_10() -> list[str]:
         )
         if not any("B9.md" in g for g in chk.check_benefits_statements(t)):
             gaps.append("negative fixture: a stale B9 baseline passed")
+        b9.write_text(b9_original, encoding="utf-8")
+        strategy_path = t / chk.BENEFITS_STRATEGY
+        strategy_original = strategy_path.read_text(encoding="utf-8")
+        strategy_path.write_text(
+            strategy_original.replace(
+                "For B9 the read instrument exists in the live record",
+                "A method that names an instrument that does not yet exist (B9) is recorded as a gap", 1),
+            encoding="utf-8",
+        )
+        if not any("BENEFITS-STRATEGY.md" in g for g in chk.check_benefits_statements(t)):
+            gaps.append("negative fixture: a stale BENEFITS-STRATEGY.md B9 statement passed")
     return gaps
 
 

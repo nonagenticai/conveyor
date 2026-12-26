@@ -44,8 +44,10 @@ yet, the method names the gap explicitly and the baseline is `not measured - no 
 | B11 Configuration improvement measured before adoption | C1's standing loop: a process-performance baseline per configuration subject, a causal analysis on the deviation, a versioned change on a held-out instrument, and an adoption decision with the before/after pair. | the existing instruments (benchmark_run, eval_run, kata, metrics); `docs/plans/maturity/C1-measurement-and-improvement.md` |
 | B12 One governed integration boundary | The wiring report and gate: a repo-level check plus a live drill that names each bound role and refuses an unserved model or zero authority rows; reconciled against the surfaces SPEC_V2 §0.3 declares. | `docs/plans/CAPABILITY-PROGRAMME-DOSSIER.md` §13 (A1); `docs/SPEC_V2.md` §0.3 |
 
-A method that names an instrument that does not yet exist (B9) is recorded as a gap; the benefit
-cannot claim an improvement until the instrument is built and the baseline is measured.
+For B9 the read instrument exists in the live record (`site.inventory_list` and the W1 publish
+records), and B9's baseline is measured 0 page specs published through the governed path at
+2026-12-16. The authoring and review instrument is W1's to build; the benefit cannot claim an
+improvement until the transition and post-transition measurement exist.
 
 ## Review cycle
 
