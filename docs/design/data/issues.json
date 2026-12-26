@@ -3,18 +3,18 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-26T10:38:44Z"
+    "generated_at": "2026-12-26T11:21:20Z"
   },
   "issues": [
     {
-      "number": 3788,
-      "title": "programme: sequencing enforcement mechanics \u2014 claim gate, PR contract and drift detectors (2026-12-25 remediation R2)",
+      "number": 3800,
+      "title": "programme: delivery lineage \u2014 project GitHub Project, work-package PR, task issue/commit (ADR 0043)",
       "state": "OPEN",
       "state_reason": null,
       "stateReason": null,
-      "url": "https://github.com/nonagenticai/conveyor/issues/3788",
-      "createdAt": "2026-12-26T09:32:33Z",
-      "updatedAt": "2026-12-26T09:33:31Z",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3800",
+      "createdAt": "2026-12-26T10:59:15Z",
+      "updatedAt": "2026-12-26T11:20:28Z",
       "labels": [
         {
           "name": "unit",
@@ -32,6 +32,486 @@
       "merged": false,
       "mergedAt": null,
       "prs": [],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a programme owner and delivery session, I want a work package to be delivered as one PR on one branch with its tasks as issues or commits and its project to be an observable GitHub Project, so that the programme \u2192 tranche \u2192 project \u2192 work-package \u2192 task lineage stays observable and CI runner time is spent once per work package instead of once per issue or slice.",
+        "scenarios": [
+          {
+            "key": "WPPR.1",
+            "name": "the decision record, design and measured evidence exist and agree",
+            "part": "P1",
+            "given": [
+              "the repository at the PR head"
+            ],
+            "when": [
+              "the work-package lineage harness runs WPPR.1"
+            ],
+            "then": [
+              "ADR 0043 and the design doc exist with the five-level mapping, measured evidence, gap list, migration note and the one-PR work-package CI budget"
+            ]
+          },
+          {
+            "key": "WPPR.2",
+            "name": "a work-package PR carries the four BDD artefacts and binds to its work package",
+            "part": "P2",
+            "given": [
+              "a programme record with a work package in project T1 tranche 2 and a work-package PR whose branch and body name it"
+            ],
+            "when": [
+              "the lineage contract runs over the PR and the record"
+            ],
+            "then": [
+              "the verdict is ready with the work package, project and tranche resolved",
+              "a PR missing its story, Gherkin, INVEST rows or filled DoD evidence row is refused"
+            ]
+          },
+          {
+            "key": "WPPR.3",
+            "name": "only one PR delivers a work package and tasks never own a PR",
+            "part": "P2",
+            "given": [
+              "a work package with a work-package PR closing its anchor and task issues"
+            ],
+            "when": [
+              "a second PR names the same work package or a task issue carries its own issue branch"
+            ],
+            "then": [
+              "the verdict names duplicate_work_package_pr or task_pr_forbidden"
+            ]
+          },
+          {
+            "key": "WPPR.4",
+            "name": "sequencing applies to the work-package PR",
+            "part": "P2",
+            "given": [
+              "a programme record with one authorised active tranche and an accepted scope baseline"
+            ],
+            "when": [
+              "a work-package PR is outside the active tranche, absent from the baseline or has an unaccepted needs prerequisite"
+            ],
+            "then": [
+              "the verdict names the tranche, baseline or prerequisite gap",
+              "an in-sequence work-package PR is ready and zero or several active tranches leave the gate not in force"
+            ]
+          },
+          {
+            "key": "WPPR.5",
+            "name": "the branch convention identifies the work package",
+            "part": "P2",
+            "given": [
+              "a branch wp/<project-key>-<wp8>-<slug>"
+            ],
+            "when": [
+              "the PR names its work package in the body or wp:<uuid> label"
+            ],
+            "then": [
+              "the project and work package prefix must agree",
+              "a legacy issue/<n>-<slug> branch resolves only through an anchor issue carrying wp:<uuid>"
+            ]
+          },
+          {
+            "key": "WPPR.6",
+            "name": "accepting a work package requires its merged PR and scenarios at the merge SHA",
+            "part": "P3",
+            "given": [
+              "a work package with an acceptance record naming its PR, merge SHA and scenario receipts"
+            ],
+            "when": [
+              "the PR is merged and every @verify receipt passed at the merge SHA"
+            ],
+            "then": [
+              "the acceptance is admitted",
+              "an acceptance without a merged PR, with a wrong merge SHA, or with a missing, failed or stale-sha receipt is refused"
+            ]
+          },
+          {
+            "key": "WPPR.7",
+            "name": "one conveyor project projects to one GitHub Project board",
+            "part": "P4",
+            "given": [
+              "a programme record with a project, its work packages, a work-package PR and task issues"
+            ],
+            "when": [
+              "the project board projection runs"
+            ],
+            "then": [
+              "the board carries the project key, tranche, state, delivery PR and scenario counts",
+              "its items are the project's work packages, PRs and nested task issues only, excluding another project's items"
+            ]
+          },
+          {
+            "key": "WPPR.8",
+            "name": "in-flight legacy work is grandfathered and new work must carry the work-package identity",
+            "part": "P4",
+            "given": [
+              "an in-flight legacy issue/<n>-<slug> PR with no work-package label or body row"
+            ],
+            "when": [
+              "the lineage rule runs"
+            ],
+            "then": [
+              "it reports the PR as legacy with no target-model gap",
+              "a new non-legacy PR without a work-package identity is refused"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "new files only (`docs/decisions/0043-work-package-pr-lineage.md`, `docs/plans/work-package-pr-lineage.md`, `scripts/ci/work_package_lineage.py`, `scripts/ci/tests/work_package_lineage.sh`); no `blocked-by`; no contested file (issue_contract, pr_contract, board, hooks, early-gate, ci-public, governance) is edited.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed by the owner direction 2026-12-26 (project = GitHub Project, work package = PR, task = issue/commit); the exact branch prefix and GitHub Project topology are recorded open owner decisions in ADR 0043.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the lineage and CI-waste gap measured 2026-12-26: 62,073 workflow-minutes for 182 merged PRs in 5 days, 49.2% of PR branches with more than one `ci-public` pull_request run, 539 of 1,756 unit issues with no project label, 45 of 54 WBS work packages with no linked issue.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@f25214670a`, four new files, pure Python stdlib plus the existing `scripts/ci/issue_contract.py` parsers named in References.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; no Rust compile, no migration, no live mutation, no workflow edit.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "WPPR.1\u2013WPPR.8 run `bash scripts/ci/tests/work_package_lineage.sh <id>`, which prints `ok: <id>` and exits 0; negative fixtures are inside the same harness.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "WPPR.1",
+            "evidence": "`bash scripts/ci/tests/work_package_lineage.sh WPPR.1`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/work_package_lineage.sh WPPR.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPPR.2",
+            "evidence": "`bash scripts/ci/tests/work_package_lineage.sh WPPR.2`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/work_package_lineage.sh WPPR.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPPR.3",
+            "evidence": "`bash scripts/ci/tests/work_package_lineage.sh WPPR.3`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/work_package_lineage.sh WPPR.3",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPPR.4",
+            "evidence": "`bash scripts/ci/tests/work_package_lineage.sh WPPR.4`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/work_package_lineage.sh WPPR.4",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPPR.5",
+            "evidence": "`bash scripts/ci/tests/work_package_lineage.sh WPPR.5`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/work_package_lineage.sh WPPR.5",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPPR.6",
+            "evidence": "`bash scripts/ci/tests/work_package_lineage.sh WPPR.6`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/work_package_lineage.sh WPPR.6",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPPR.7",
+            "evidence": "`bash scripts/ci/tests/work_package_lineage.sh WPPR.7`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/work_package_lineage.sh WPPR.7",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPPR.8",
+            "evidence": "`bash scripts/ci/tests/work_package_lineage.sh WPPR.8`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/work_package_lineage.sh WPPR.8",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "WPPR.1",
+            "route": "harness"
+          },
+          {
+            "id": "WPPR.2",
+            "route": "harness"
+          },
+          {
+            "id": "WPPR.3",
+            "route": "harness"
+          },
+          {
+            "id": "WPPR.4",
+            "route": "harness"
+          },
+          {
+            "id": "WPPR.5",
+            "route": "harness"
+          },
+          {
+            "id": "WPPR.6",
+            "route": "harness"
+          },
+          {
+            "id": "WPPR.7",
+            "route": "harness"
+          },
+          {
+            "id": "WPPR.8",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
+      "number": 3797,
+      "title": "fix: A2 deliverables follow-up \u2014 F-01 counts, fail-closed owner-direction cross-check, benefit baselines and dead-code check",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/3797",
+      "createdAt": "2026-12-26T10:45:46Z",
+      "updatedAt": "2026-12-26T11:15:05Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [
+        {
+          "number": 3799,
+          "url": "https://github.com/nonagenticai/conveyor/pull/3799",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-26T10:55:30Z",
+          "updatedAt": "2026-12-26T11:15:07Z"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the programme owner relying on the A2 architecture baseline, I want the A2 findings numbers, the A1 owner-direction cross-check, the benefit baseline statements and the checker's requirement-link rule corrected and machine-checked, so that the architecture trace baseline cannot silently misstate counts, skip its pinned register or contradict the measured benefit record.",
+        "scenarios": [
+          {
+            "key": "A2FIX.1",
+            "name": "the finding and truth pass state the measured counts and a drift fixture fails",
+            "part": "P1",
+            "given": [
+              "seed/programme.json (75 projects) and the baseline capability-model.md at 2546fb7273"
+            ],
+            "when": [
+              "the architecture trace checker runs --check"
+            ],
+            "then": [
+              "A2-F-01 and the truth pass state 42 of 75 named under range expansion and 33 absent",
+              "the literal/uncredited readings (39 literal tokens, 37 literal names, 38 absent) reconcile with 75",
+              "a fixture whose F-01 numbers disagree with the recorded measurement fails the check"
+            ]
+          },
+          {
+            "key": "A2FIX.2",
+            "name": "a deleted register or a tampered row fails the check",
+            "part": "P2",
+            "given": [
+              "the pinned owner-direction register at docs/plans/owner-direction-register-2026-12-26.md"
+            ],
+            "when": [
+              "the checker validates the register against the matrix and truth pass"
+            ],
+            "then": [
+              "the register file exists and its sha256 equals the pinned A1 source digest",
+              "every row's requirement, disposition, confirm and derived state agree with the matrix and truth pass",
+              "fixtures for a deleted register and a tampered requirement or disposition row fail naming the defect"
+            ]
+          },
+          {
+            "key": "A2FIX.3",
+            "name": "measured benefit baselines replace the stale statements and B8 stays unmeasured",
+            "part": "P3",
+            "given": [
+              "the measured record in the trace matrix and benefits-map-2026-12-26.md"
+            ],
+            "when": [
+              "the architecture trace checker runs --check"
+            ],
+            "then": [
+              "every REALIZATION-PLAN row for B1-B7 and B9-B12 records a measured baseline and no longer says not measured",
+              "B9-B12 profile baselines record the measured 2026-12-16 baseline and seed B8 remains unmeasured",
+              "a fixture reverting a row to not measured fails the check"
+            ]
+          },
+          {
+            "key": "A2FIX.4",
+            "name": "an unlinked trace-row requirement fails the check and the dead no-op is gone",
+            "part": "P4",
+            "given": [
+              "the trace matrix and the checker source"
+            ],
+            "when": [
+              "the architecture trace checker runs --check"
+            ],
+            "then": [
+              "every trace row requirement is listed in its capability's requirements",
+              "the checker source carries no no-op conditional block",
+              "a fixture adding a trace row with an unlinked requirement fails naming the row"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "edits only `docs/plans/architecture/a2-findings-register.md`, `docs/plans/architecture/a2-truth-pass-2026-12-26.md`, `docs/plans/architecture/a2-trace-matrix.json`, `scripts/check-architecture-trace.py`, `scripts/ci/tests/architecture_trace_matrix.sh`, `scripts/ci/tests/test_architecture_trace.py`, `docs/plans/benefits/REALIZATION-PLAN.md`, `docs/plans/benefits/B9.md`, `B10.md`, `B11.md`, `B12.md` and `BENEFITS-STRATEGY.md`; no `blocked-by`; no live record write.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the corrected counts, the fail-closed register contract, the measured-benefit reconciliation and the requirement-link rule are fixed; the matrix metadata shape, fixture layout and doc wording are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes a self-contradictory F-01 (36+1+39=76 > 75), a fail-open register cross-check, benefit docs contradicting the measured record, and a dead check, so the architecture baseline can be trusted by A3/A4.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `origin/main@6ff499d318` and every file are named; the measured baseline is recomputed from `seed/programme.json` (75 projects) and the `2546fb7273` capability-model blob; the harness command is named.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; four defect fixes on the existing A2 files, no new architecture deliverable.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "scenarios `A2FIX.1`\u2013`A2FIX.4` each carry a `Verify:` naming `bash scripts/ci/tests/architecture_trace_matrix.sh <id>`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "A2FIX.1",
+            "evidence": "`bash scripts/ci/tests/architecture_trace_matrix.sh A2FIX.1` -> exit 0, `ok: A2FIX.1` at `47ff28b306bdf904f41a8df556db28e7e2b7dec8`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/architecture_trace_matrix.sh A2FIX.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "A2FIX.2",
+            "evidence": "`bash scripts/ci/tests/architecture_trace_matrix.sh A2FIX.2` -> exit 0, `ok: A2FIX.2` at `47ff28b306bdf904f41a8df556db28e7e2b7dec8`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/architecture_trace_matrix.sh A2FIX.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "A2FIX.3",
+            "evidence": "`bash scripts/ci/tests/architecture_trace_matrix.sh A2FIX.3` -> exit 0, `ok: A2FIX.3` at `47ff28b306bdf904f41a8df556db28e7e2b7dec8`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/architecture_trace_matrix.sh A2FIX.3",
+            "verify_column": true
+          },
+          {
+            "scenario": "A2FIX.4",
+            "evidence": "`bash scripts/ci/tests/architecture_trace_matrix.sh A2FIX.4` -> exit 0, `ok: A2FIX.4` at `47ff28b306bdf904f41a8df556db28e7e2b7dec8`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/architecture_trace_matrix.sh A2FIX.4",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "A2FIX.1",
+            "route": "harness"
+          },
+          {
+            "id": "A2FIX.2",
+            "route": "harness"
+          },
+          {
+            "id": "A2FIX.3",
+            "route": "harness"
+          },
+          {
+            "id": "A2FIX.4",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
+      "number": 3788,
+      "title": "programme: sequencing enforcement mechanics \u2014 claim gate, PR contract and drift detectors (2026-12-25 remediation R2)",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/3788",
+      "createdAt": "2026-12-26T09:32:33Z",
+      "updatedAt": "2026-12-26T11:15:01Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [
+        {
+          "number": 3798,
+          "url": "https://github.com/nonagenticai/conveyor/pull/3798",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-26T10:54:04Z",
+          "updatedAt": "2026-12-26T11:14:59Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
         "story": "As a programme owner and delivery session, I want the claim path, the PR contract and the conformance audit to refuse work whose work package is outside the authorised active tranche's accepted scope baseline or whose `needs` prerequisite work package is not accepted, so that GitHub issue and PR work follows the dependency sequence the plan lays down instead of running project-first.",
@@ -188,57 +668,57 @@
         "dod": [
           {
             "scenario": "SEQ.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.1` \u2014 pass at a2fddac5bd",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/sequencing_enforcement.sh SEQ.1",
             "verify_column": true
           },
           {
             "scenario": "SEQ.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.2` \u2014 pass at a2fddac5bd",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/sequencing_enforcement.sh SEQ.2",
             "verify_column": true
           },
           {
             "scenario": "SEQ.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.3` \u2014 pass at a2fddac5bd",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/sequencing_enforcement.sh SEQ.3",
             "verify_column": true
           },
           {
             "scenario": "SEQ.4",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.4` \u2014 pass at a2fddac5bd",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/sequencing_enforcement.sh SEQ.4",
             "verify_column": true
           },
           {
             "scenario": "SEQ.5",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.5` \u2014 pass at a2fddac5bd",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/sequencing_enforcement.sh SEQ.5",
             "verify_column": true
           },
           {
             "scenario": "SEQ.6",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.6` \u2014 pass at a2fddac5bd",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/sequencing_enforcement.sh SEQ.6",
             "verify_column": true
           },
           {
             "scenario": "SEQ.7",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.7` \u2014 pass at a2fddac5bd",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/sequencing_enforcement.sh SEQ.7",
             "verify_column": true
           },
           {
             "scenario": "SEQ.8",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/sequencing_enforcement.sh SEQ.8` \u2014 pass at a2fddac5bd",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/sequencing_enforcement.sh SEQ.8",
             "verify_column": true
           }
@@ -279,17 +759,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `SEQ.1` has no evidence",
-          "the DoD row for `SEQ.2` has no evidence",
-          "the DoD row for `SEQ.3` has no evidence",
-          "the DoD row for `SEQ.4` has no evidence",
-          "the DoD row for `SEQ.5` has no evidence",
-          "the DoD row for `SEQ.6` has no evidence",
-          "the DoD row for `SEQ.7` has no evidence",
-          "the DoD row for `SEQ.8` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -325,7 +796,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T10:37:31Z",
           "createdAt": "2026-12-26T09:41:45Z",
-          "updatedAt": "2026-12-26T10:37:33Z"
+          "updatedAt": "2026-12-26T10:56:32Z"
         }
       ],
       "readiness": {
@@ -2870,12 +3341,12 @@
     {
       "number": 3768,
       "title": "environment-probe: refuse a mailpit probe aimed at a non-reserved mailbox",
-      "state": "OPEN",
-      "state_reason": null,
-      "stateReason": null,
+      "state": "CLOSED",
+      "state_reason": "completed",
+      "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3768",
       "createdAt": "2026-12-26T06:10:35Z",
-      "updatedAt": "2026-12-26T09:48:33Z",
+      "updatedAt": "2026-12-26T11:08:39Z",
       "labels": [
         {
           "name": "unit",
@@ -2890,17 +3361,17 @@
           "color": "6E7781"
         }
       ],
-      "merged": false,
-      "mergedAt": null,
+      "merged": true,
+      "mergedAt": "2026-12-26T10:46:24Z",
       "prs": [
         {
           "number": 3793,
           "url": "https://github.com/nonagenticai/conveyor/pull/3793",
-          "state": "OPEN",
-          "merged": false,
-          "mergedAt": null,
+          "state": "MERGED",
+          "merged": true,
+          "mergedAt": "2026-12-26T10:46:24Z",
           "createdAt": "2026-12-26T09:48:32Z",
-          "updatedAt": "2026-12-26T09:48:32Z"
+          "updatedAt": "2026-12-26T10:46:25Z"
         }
       ],
       "readiness": {
@@ -3062,57 +3533,57 @@
         "dod": [
           {
             "scenario": "PROBE-EMAIL.1.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 gate-affected (m1) at `ebd399b93c` (3291s); PR #3793 merged `f25214670a`",
+            "evidenced": true,
             "verify": "crates/actions/tests/analyse_environment.rs::reserved_probe_address_is_accepted",
             "verify_column": true
           },
           {
             "scenario": "PROBE-EMAIL.1.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 gate-affected (m1) at `ebd399b93c` (3291s); PR #3793 merged `f25214670a`",
+            "evidenced": true,
             "verify": "crates/actions/tests/analyse_environment.rs::non_reserved_run_address_is_refused",
             "verify_column": true
           },
           {
             "scenario": "PROBE-EMAIL.2.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 gate-affected (m1) at `ebd399b93c` (3291s); PR #3793 merged `f25214670a`",
+            "evidenced": true,
             "verify": "crates/actions/tests/analyse_environment.rs::concrete_recipient_address_must_be_reserved",
             "verify_column": true
           },
           {
             "scenario": "PROBE-EMAIL.3.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 gate-affected (m1) at `ebd399b93c` (3291s); PR #3793 merged `f25214670a`",
+            "evidenced": true,
             "verify": "crates/actions/tests/analyse_environment.rs::refused_probe_makes_no_network_call",
             "verify_column": true
           },
           {
             "scenario": "PROBE-EMAIL.4.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 gate-affected (m1) at `ebd399b93c` (3291s); PR #3793 merged `f25214670a`",
+            "evidenced": true,
             "verify": "crates/actions/tests/analyse_environment.rs::probe_domain_normalisation_and_non_ascii_refusal",
             "verify_column": true
           },
           {
             "scenario": "PROBE-EMAIL.4.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 gate-affected (m1) at `ebd399b93c` (3291s); PR #3793 merged `f25214670a`",
+            "evidenced": true,
             "verify": "crates/actions/tests/analyse_environment.rs::every_address_field_is_validated",
             "verify_column": true
           },
           {
             "scenario": "PROBE-EMAIL.5.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 gate-affected (m1) at `ebd399b93c` (3291s); PR #3793 merged `f25214670a`",
+            "evidenced": true,
             "verify": "crates/actions/tests/analyse_environment.rs::refusal_reads_no_secret_and_audits_without_address",
             "verify_column": true
           },
           {
             "scenario": "PROBE-EMAIL.5.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 gate-affected (m1) at `ebd399b93c` (3291s); PR #3793 merged `f25214670a`",
+            "evidenced": true,
             "verify": "crates/actions/tests/analyse_environment.rs::refusal_precedes_credential_lookup",
             "verify_column": true
           }
@@ -3153,17 +3624,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `PROBE-EMAIL.1.1` has no evidence",
-          "the DoD row for `PROBE-EMAIL.1.2` has no evidence",
-          "the DoD row for `PROBE-EMAIL.2.1` has no evidence",
-          "the DoD row for `PROBE-EMAIL.3.1` has no evidence",
-          "the DoD row for `PROBE-EMAIL.4.1` has no evidence",
-          "the DoD row for `PROBE-EMAIL.4.2` has no evidence",
-          "the DoD row for `PROBE-EMAIL.5.1` has no evidence",
-          "the DoD row for `PROBE-EMAIL.5.2` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -4553,7 +5015,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -5369,7 +5831,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -5957,7 +6419,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -6249,7 +6711,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -6511,7 +6973,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -6743,7 +7205,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -7113,7 +7575,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -7393,7 +7855,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -7544,7 +8006,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -7695,7 +8157,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -7850,7 +8312,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -8087,7 +8549,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -10835,7 +11297,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -11212,7 +11674,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -11442,7 +11904,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -12387,7 +12849,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -41097,7 +41559,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -41233,7 +41695,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -88249,7 +88711,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -155200,7 +155662,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -163992,7 +164454,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -164484,7 +164946,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -164626,7 +165088,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -165490,7 +165952,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -166220,7 +166682,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -166878,7 +167340,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -167276,7 +167738,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:09:58Z"
+          "updatedAt": "2026-12-26T10:39:37Z"
         }
       ],
       "readiness": {
@@ -365920,6 +366382,15 @@
           "mergedAt": "2026-11-26T17:09:28Z",
           "createdAt": "2026-11-26T16:21:03Z",
           "updatedAt": "2026-11-26T17:09:30Z"
+        },
+        {
+          "number": 3798,
+          "url": "https://github.com/nonagenticai/conveyor/pull/3798",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-26T10:54:04Z",
+          "updatedAt": "2026-12-26T11:14:59Z"
         }
       ],
       "readiness": {

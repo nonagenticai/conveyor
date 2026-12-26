@@ -1162,6 +1162,16 @@ jobs:
       - name: "lint: gate text"
         id: lint_gate_text
         run: bash scripts/ci/tests/gate_text.sh
+      # Always-on static gate for the A2 architecture trace matrix, findings register, owner
+      # directions and benefit baseline statements. Offline and sub-second; runs in the policy
+      # job so a docs-only change (which skips the checks-fast shards) still executes it.
+      - name: "lint: architecture trace matrix and A2 deliverables"
+        id: lint_architecture_trace
+        run: |
+          set -euo pipefail
+          python3 -I scripts/check-architecture-trace.py --check
+          python3 -I scripts/check-architecture-trace.py --self-test
+          bash scripts/ci/tests/architecture_trace_matrix.sh all
       - name: "lint: workflow cancel guard"
         id: lint_cancel_guard
         run: bash scripts/ci/tests/workflow_cancel_guard.sh
