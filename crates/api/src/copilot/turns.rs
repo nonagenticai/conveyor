@@ -737,6 +737,7 @@ pub async fn drain(
 }
 
 /// One round's answer from the router.
+#[derive(Debug)]
 pub struct Answer {
     /// The cleaned visible reply (empty when the reply carried only tool calls).
     pub content: String,
@@ -749,6 +750,7 @@ pub struct Answer {
 }
 
 /// One tool the model asked for.
+#[derive(Debug)]
 pub struct CalledTool {
     /// The provider's tool call id.
     pub id: Option<String>,
