@@ -4471,9 +4471,9 @@
   "remaining_gaps": [],
   "schema": "p0-output-provenance/v1",
   "snapshot": {
-    "bundle_commit": "ee5d33075d06cccf82715884395afe78c7986827",
-    "generated_at": "2026-12-25T11:08:50.595739+00:00",
-    "git_sha": "9881ea20ab0057c52ea82ca6874d13d18b2c3a61",
+    "bundle_commit": "d0281e071a0f952bd9614591fa7037cedd72e26e",
+    "generated_at": "2026-12-25T18:25:06.822182+00:00",
+    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
     "pushed": true,
     "source_ref": "refs/heads/design-pack-data"
   }
