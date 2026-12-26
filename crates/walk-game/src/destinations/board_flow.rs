@@ -197,6 +197,7 @@ fn coach_status(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
                         runtime::write_route(Route {
                             level: route.level,
                             room: None,
+                            scope: route.scope,
                             dest: Some("/improve".to_string()),
                         });
                     });
