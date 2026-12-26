@@ -927,12 +927,12 @@ elif tag == "ADMC.4":
             error(f"implementation_migration_plan {eid} has unknown category {cat!r}")
     ms = phase_f.get("migration_state") or {}
     highest = str(ms.get("highest_committed_migration", ""))
-    if highest != "migrations/0329_turn_client_key.sql":
-        error(f"highest committed migration is {highest!r}, expected migrations/0329_turn_client_key.sql")
+    if highest != "migrations/0335_capability_agent_timeout_bound_1560.sql":
+        error(f"highest committed migration is {highest!r}, expected migrations/0335_capability_agent_timeout_bound_1560.sql")
     if not (ROOT / highest).is_file():
         error("highest committed migration file does not exist")
-    if ms.get("highest_version") != 329 or ms.get("next_free_id") != "0330":
-        error(f"migration_state highest_version/next_free_id are {ms.get('highest_version')!r}/{ms.get('next_free_id')!r}, expected 329/0330")
+    if ms.get("highest_version") != 335 or ms.get("next_free_id") != "0336":
+        error(f"migration_state highest_version/next_free_id are {ms.get('highest_version')!r}/{ms.get('next_free_id')!r}, expected 335/0336")
     migrate_text = read("crates/store/src/migrate.rs")
     if not re.search(r'\(\s*289,\s*"produce qc result"', migrate_text):
         error("crates/store/src/migrate.rs vector does not pin migration 328")
@@ -1281,22 +1281,22 @@ elif tag == "ADMC.5":
                  "conveyor-software-delivery", "architecture-reads-20261210T194140Z.json")
     # ---- Phase C measured state and seeded views ----
     ms = pc.get("measured_state") or {}
-    for key, want in (("tables", 419), ("contexts", 13), ("columns", 5262), ("core_entities", 28),
-                      ("glossary_terms", 1998), ("tenancy_allowlist", 13), ("force_rls_tables", 406),
-                      ("fk_relationships", 1119), ("entities_with_fk", 381), ("external_stores", 7),
-                      ("committed_migration_files", 324), ("highest_version", 329), ("migrate_rs_pin", 329)):
+    for key, want in (("tables", 421), ("contexts", 13), ("columns", 5290), ("core_entities", 28),
+                      ("glossary_terms", 2013), ("tenancy_allowlist", 13), ("force_rls_tables", 408),
+                      ("fk_relationships", 1125), ("entities_with_fk", 383), ("external_stores", 7),
+                      ("committed_migration_files", 329), ("highest_version", 335), ("migrate_rs_pin", 335)):
         if ms.get(key) != want:
             error(f"Phase C measured_state.{key} is {ms.get(key)!r}, expected {want!r}")
     if ms.get("measured_head") != "3ac1bab42d":
         error(f"Phase C measured_head is {ms.get('measured_head')!r}, expected 3ac1bab42d")
-    if ms.get("highest_committed_migration") != "migrations/0329_turn_client_key.sql":
+    if ms.get("highest_committed_migration") != "migrations/0335_capability_agent_timeout_bound_1560.sql":
         error(f"Phase C highest_committed_migration is {ms.get('highest_committed_migration')!r}")
-    want_contexts = {"delivery": 57, "spine": 46, "work": 87, "knowledge": 99, "architecture": 39,
-                     "inference": 28, "organisation": 21, "eval": 12, "operations": 10, "kata": 7,
+    want_contexts = {"delivery": 57, "spine": 46, "work": 88, "knowledge": 99, "architecture": 39,
+                     "inference": 29, "organisation": 21, "eval": 12, "operations": 10, "kata": 7,
                      "benefits": 6, "benchmark": 4, "licensing": 3}
     if ms.get("context_table_counts") != want_contexts:
         error(f"Phase C context_table_counts are {ms.get('context_table_counts')}")
-    if ms.get("lifecycle") != {"mutable": 262, "append_only": 146, "configuration": 11}:
+    if ms.get("lifecycle") != {"mutable": 262, "append_only": 148, "configuration": 11}:
         error(f"Phase C lifecycle counts are {ms.get('lifecycle')}")
     c_arts = {a.get("artifact_type_key"): a for a in pc.get("artefacts", []) if isinstance(a, dict)}
     if sorted(c_arts) != ["conceptual_data", "data_dissemination", "data_entity_catalog", "logical_data"]:
@@ -1331,9 +1331,9 @@ elif tag == "ADMC.5":
                           for c in ((e.get("value") or {}).get("contexts") or [])}:
         error("conceptual_data must not invent an organisation-context entry (ADM-C-GAP-06)")
     for path, needle in (
-        ("docs/plans/architecture/data-architecture-review.md", "419 tables in 13 bounded contexts"),
-        ("docs/plans/architecture/data-architecture-review.md", "324 migration files"),
-        ("docs/plans/architecture/data-architecture-review.md", "1998 glossary terms"),
+        ("docs/plans/architecture/data-architecture-review.md", "421 tables in 13 bounded contexts"),
+        ("docs/plans/architecture/data-architecture-review.md", "329 migration files"),
+        ("docs/plans/architecture/data-architecture-review.md", "2013 glossary terms"),
         ("docs/design/architecture/data-entities.json", "external_stores"),
         ("crates/store/src/migrate.rs", '"locale catalog"'),
     ):
@@ -1387,9 +1387,9 @@ elif tag == "ADMC.5":
         "`conceptual_data`",
         "`logical_data`",
         "`data_dissemination`",
-        "419 tables",
-        "5262 columns",
-        "0329_turn_client_key.sql",
+        "421 tables",
+        "5290 columns",
+        "0335_capability_agent_timeout_bound_1560.sql",
         "3ac1bab42d",
         "closed 2026-12-22",
         "open — live-pending",
@@ -1479,7 +1479,7 @@ elif tag == "ADMC.5":
     negative_fixture(drop_c_entry, "ADMC.5 Phase C dropped conceptual_data entry", "phase_c conceptual_data carries 9 entries, expected 10")
     negative_fixture(drop_term, "ADMC.5 Preliminary dropped terminology term", "phase_preliminary.terminology_register terms must be TERM-01..TERM-34")
     negative_fixture(false_approval_5, "ADMC.5 false adm_profile approval claimed", "phase_preliminary: forbidden live/approval key 'approved_by' is set")
-    negative_fixture(tampered_count, "ADMC.5 tampered measured tables count", "phase_c.measured_state.tables is 325, expected 419")
+    negative_fixture(tampered_count, "ADMC.5 tampered measured tables count", "phase_c.measured_state.tables is 325, expected 421")
     negative_fixture(wrong_kind, "ADMC.5 logical_data wrong artifact_kind", "phase_c.logical_data: artifact_kind is 'catalog', seeded standard says 'diagram' for logical_data")
     negative_fixture(invented_quote, "ADMC.5 terminology quote not in cited source", "phase_preliminary terminology TERM-01: quote is not stated")
     negative_fixture(wrong_profile_version, "ADMC.5 adm_profile version not matching receipt", "phase_preliminary.adm_profile.live_adopted.version is 4, expected 3")
@@ -1740,7 +1740,7 @@ elif tag == "ADMC.4":
     print(
         "ok: ADMC.4 Phase F carries a prepared implementation_migration_plan catalogue (26 "
         "entries: evolution phases 0-4, waves 1-4, measured migration files and the plateau "
-        "roadmap) with highest committed migration 0329_turn_client_key.sql measured at HEAD 3ac1bab42d; Phase G carries a "
+        "roadmap) with highest committed migration 0335_capability_agent_timeout_bound_1560.sql measured at HEAD 3ac1bab42d; Phase G carries a "
         "prepared compliance_review catalogue (13 entries: six compliance levels, review/waiver/"
         "PDCA calendar, Phase-G gate refusals, adopted governance baseline, prepared #3185 live "
         "acts and contract chain); gaps are closed or live-pending with no approval or live "
@@ -1753,8 +1753,8 @@ elif tag == "ADMC.5":
         "architecture capability project plan from PROGRAMME.md (5 projects, 11 milestones, 28 "
         "work packages); Phase C carries prepared conceptual_data (10), logical_data (12) and "
         "data_dissemination (10) diagram views under the seeded c/hld types with the measured "
-        "committed-HEAD state (419 tables, 13 contexts, 5262 columns, 1998 glossary terms, 324 "
-        "committed migration files ending 0329, next free 0330); gaps are closed or live-pending "
+        "committed-HEAD state (421 tables, 13 contexts, 5290 columns, 2013 glossary terms, 329 "
+        "committed migration files ending 0335, next free 0336); gaps are closed or live-pending "
         "with no live row, profile "
         "row or approval claimed"
     )
