@@ -101,6 +101,12 @@ pub async fn channel_policy_tx(
 ///
 /// Delete-then-insert in the caller's transaction, exactly like [`set_policy_tx`]: the stored
 /// set is what the admin submitted, and an omitted action falls back to the compiled default.
+///
+/// The insert is ONE `UNNEST` statement, not a row-per-round-trip loop: measured 2026-12-26 on
+/// the live tenant, the whole-set write for the 1,464 grantable actions is 1,414 rows and the
+/// row-by-row loop took ~33 ms per row (>30 s), tripping the action's own 30 s budget with a
+/// 504 and rolling back — so the mcp channel grant could never be widened to the full surface
+/// (#3181). One statement makes the same write take milliseconds.
 pub async fn set_channel_policy_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -112,18 +118,25 @@ pub async fn set_channel_policy_tx(
         .bind(channel_kind)
         .execute(&mut *conn)
         .await?;
-    for (action, allowed) in entries {
-        sqlx::query(
-            "INSERT INTO channel_action_grant (tenant_id, channel_kind, action, allowed)
-             VALUES ($1, $2, $3, $4)",
-        )
-        .bind(tenant.as_uuid())
-        .bind(channel_kind)
-        .bind(*action)
-        .bind(*allowed)
-        .execute(&mut *conn)
-        .await?;
+    if entries.is_empty() {
+        return Ok(());
     }
+    let actions: Vec<String> = entries
+        .iter()
+        .map(|(action, _)| (*action).to_owned())
+        .collect();
+    let allows: Vec<bool> = entries.iter().map(|(_, allowed)| *allowed).collect();
+    sqlx::query(
+        "INSERT INTO channel_action_grant (tenant_id, channel_kind, action, allowed)
+         SELECT $1, $2, grant_row.action, grant_row.allowed
+           FROM UNNEST($3::text[], $4::bool[]) AS grant_row(action, allowed)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(channel_kind)
+    .bind(&actions)
+    .bind(&allows)
+    .execute(&mut *conn)
+    .await?;
     Ok(())
 }
 
