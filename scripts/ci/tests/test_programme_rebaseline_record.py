@@ -1,0 +1,1155 @@
+#!/usr/bin/env python3
+"""Scenario tests for the A4 acceptance dossier and governed re-baseline recorder.
+
+Run through the harness:
+    bash scripts/ci/tests/programme_rebaseline_record.sh A4REC.1
+    ...
+    bash scripts/ci/tests/programme_rebaseline_record.sh all
+
+Each scenario prints `ok: A4REC.n` on success and `FAIL: A4REC.n` with its gaps on failure.
+Offline: fixture generation, a stub transport for the recorder's reads/writes, no network and no
+database.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import uuid
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+RECORDER = ROOT / "scripts" / "programme-rebaseline-record.py"
+DOSSIER = ROOT / "docs" / "plans" / "architecture" / "a4-acceptance-dossier.md"
+EVIDENCE = ROOT / "docs" / "evidence" / "architecture" / "a4-verification-2026-12-26.json"
+REQUEST_DOC = ROOT / "docs" / "plans" / "architecture" / "a4-owner-decision-request-2026-12-26.md"
+RUNBOOK = ROOT / "docs" / "plans" / "procedures" / "programme-rebaseline-record.md"
+PLAN_LIVE = ROOT / "docs" / "plans" / "architecture" / "a3-remediation-plan.json"
+
+SCENARIOS = [f"A4REC.{n}" for n in range(1, 8)]
+OWNER_DECISION_IDS = [
+    "OD-01", "OD-14", "OD-22", "OD-27", "OD-33", "OD-34", "OD-35", "OD-36", "OD-37",
+    "OD-38", "OD-39", "OD-40", "OD-41", "OD-42", "OD-43", "OD-44",
+    "DEC-M3-DEFERRAL", "DEC-M7", "DEC-W1", "DEC-ASSET", "DEC-ORPHAN-WBS", "DEC-PROBES",
+    "ADR-0043-1", "ADR-0043-2", "ADR-0043-3", "ADR-0043-4", "ADR-0043-5",
+]
+NS = uuid.UUID("6f3a9e2c-4b1d-4e8a-9c7f-2d1a0b9e8c7d")
+
+
+def u(name: str) -> str:
+    return str(uuid.uuid5(NS, name))
+
+
+def ok(condition: bool, message: str, gaps: list[str]) -> None:
+    if not condition:
+        gaps.append(message)
+
+
+# ── fixtures ──────────────────────────────────────────────────────────────────────────────
+
+STUB = '''#!/usr/bin/env python3
+import json, os, sys, uuid
+
+argv = sys.argv[1:]
+raw = sys.stdin.read()
+try:
+    payload = json.loads(raw) if raw.strip() else {}
+except ValueError:
+    payload = {}
+name = argv[argv.index("--name") + 1] if "--name" in argv else None
+if name == "approvals.request" and isinstance(payload, dict) and set(payload) == {"input"}:
+    payload = payload["input"]
+state_path = os.environ["STUB_STATE"]
+log_path = os.environ["STUB_LOG"]
+state = json.loads(open(state_path, encoding="utf-8").read())
+with open(log_path, "a", encoding="utf-8") as handle:
+    handle.write(json.dumps({"action": name, "input": payload}) + "\\n")
+
+def save():
+    open(state_path, "w", encoding="utf-8").write(json.dumps(state))
+
+def row(collection, key, value):
+    for item in state.get(collection, []):
+        if str(item.get(key)) == str(value):
+            return item
+    return None
+
+def emit(value):
+    print(json.dumps(value))
+    sys.exit(0)
+
+if name == "actions.list":
+    emit({"actions": [{"name": a} for a in state.get("actions", [])]})
+if name == "documents.get":
+    emit(state.get("documents", {}).get(str(payload.get("id"))))
+if name == "tranches.list":
+    emit({"items": state.get("tranches", [])})
+if name == "approvals.list":
+    rows = state.get("approvals", [])
+    if payload.get("status"):
+        rows = [r for r in rows if r.get("status") == payload["status"]]
+    emit({"items": rows})
+if name == "programmes.baselines_list":
+    emit({"items": [b for b in state.get("programme_baselines", []) if str(b.get("programme_id")) == str(payload.get("programme_id"))]})
+if name == "projects.get":
+    r = row("projects", "id", payload.get("id"))
+    emit({"project": r, "boards": []} if r else None)
+if name == "benefits.get":
+    emit(row("benefits", "id", payload.get("id")))
+if name == "benefits.link_list":
+    emit({"items": state.get("benefit_links", [])})
+if name == "architecture.contracts_list":
+    emit({"items": [c for c in state.get("contracts", []) if str(c.get("project_id")) == str(payload.get("project_id"))]})
+if name == "project_dependencies.list":
+    emit({"items": [d for d in state.get("dependencies", []) if str(d.get("from_project")) == str(payload.get("project_id"))]})
+if name == "baselines.list":
+    emit({"items": [b for b in state.get("baselines", []) if str(b.get("project_id")) == str(payload.get("project_id"))]})
+if name == "pm.get":
+    emit({"project_id": payload.get("project_id"), "gates": state.get("pm", {}).get(str(payload.get("project_id")), {}).get("gates", [])})
+if name == "wbs.list":
+    emit({"items": state.get("wbs", {}).get(str(payload.get("project_id")), [])})
+
+if name == "benefits.update":
+    r = row("benefits", "id", payload.get("id"))
+    for k, v in payload.items():
+        if k != "id":
+            r[k] = v
+    r["version"] = int(r.get("version", 1)) + 1
+    save(); emit(r)
+if name == "projects.programme_meta":
+    r = row("projects", "id", payload.get("id"))
+    r.setdefault("meta", {}).update(payload.get("meta") or {})
+    r["version"] = int(r.get("version", 1)) + 1
+    save(); emit({"project": r, "boards": []})
+if name == "project_dependencies.create":
+    item = {"id": str(uuid.uuid4()), "from_project": payload.get("from_project"), "to_project": payload.get("to_project"), "kind": payload.get("kind"), "version": 1}
+    state.setdefault("dependencies", []).append(item)
+    save(); emit(item)
+if name == "tranches.update":
+    r = row("tranches", "id", payload.get("id"))
+    for k in ("name", "entry_criteria", "exit_criteria", "baseline_ref"):
+        if k in payload:
+            r[k] = payload[k]
+    r["version"] = int(r.get("version", 1)) + 1
+    save(); emit(r)
+if name == "tranches.retire":
+    r = row("tranches", "id", payload.get("id"))
+    r["state"] = "retired"; r["retired_reason"] = payload.get("reason")
+    r["version"] = int(r.get("version", 1)) + 1
+    save(); emit(r)
+if name == "architecture.contracts_request":
+    item = {"id": str(uuid.uuid4()), "project_id": payload.get("project_id"), "kind": payload.get("kind"), "phase_code": payload.get("phase_code"), "title": payload.get("title"), "status": "draft", "version": 1}
+    state.setdefault("contracts", []).append(item)
+    save(); emit(item)
+if name == "projects.baseline":
+    bid = str(uuid.uuid4())
+    state.setdefault("baselines", []).append({"id": bid, "project_id": payload.get("project_id"), "kind": payload.get("baseline_kind") or "scope", "approved_by": None, "taken_at": "2026-12-26T00:00:00Z", "version": 1})
+    save(); emit({"baseline_id": bid, "wbs_ids": [str(uuid.uuid4()) for _ in payload.get("wbs", [])], "approval_id": str(uuid.uuid4())})
+if name == "benefits.unlink":
+    state["benefit_links"] = [l for l in state.get("benefit_links", []) if str(l.get("id")) != str(payload.get("id"))]
+    save(); emit({"deleted": payload.get("id")})
+if name == "benefits.link":
+    item = {"id": str(uuid.uuid4()), "benefit_id": payload.get("benefit_id"), "output_ref": payload.get("output_ref"), "capability_ref": payload.get("capability_ref"), "operational_outcome": payload.get("operational_outcome"), "strategic_objective": payload.get("strategic_objective"), "kind": payload.get("kind"), "version": 1}
+    state.setdefault("benefit_links", []).append(item)
+    save(); emit(item)
+if name == "approvals.request":
+    item = {"id": str(uuid.uuid4()), "gate": payload.get("gate"), "kind": payload.get("kind"), "status": "pending", "target": payload.get("target"), "version": 1}
+    state.setdefault("approvals", []).append(item)
+    save(); emit(item)
+if name == "tranches.reopen":
+    r = row("tranches", "id", payload.get("tranche_id"))
+    r["state"] = payload.get("to_state")
+    r["version"] = int(r.get("version", 1)) + 1
+    save(); emit(r)
+emit({"ok": True, "action": name})
+'''
+
+
+def project_row(key: str, tranche: int, meta_extra: dict | None = None) -> dict:
+    meta = {"tranche": tranche}
+    if meta_extra:
+        meta.update(meta_extra)
+    return {
+        "id": u(f"project-{key}"),
+        "key": key,
+        "name": f"{key} project",
+        "status": "active",
+        "version": 1,
+        "meta": meta,
+    }
+
+
+def plan_project(key: str, tranche: int, phase: str) -> dict:
+    return {
+        "id": u(f"project-{key}"),
+        "key": key,
+        "name": f"{key} project",
+        "outcome": f"{key} delivers the capability",
+        "tranche": tranche,
+        "status": "active",
+        "disposition": "re-baselined",
+        "capability": "C-01",
+        "capability_name": "Portfolio and programme management",
+        "requirements": ["RQ-01"],
+        "benefits": ["B1"],
+        "declared_outputs": [f"{key}:project-brief"],
+        "output_class": "none" if key == "K00" else None,
+        "boundary": f"owns AS-01 for {key}",
+        "canonical_components": ["AS-01"],
+        "canonical_interfaces": ["IF-01"],
+        "architecture_contract": {
+            "adm_phase": phase,
+            "adm_phase_source": "fixture",
+            "plateau": "hld",
+            "mandatory_artefacts": ["compliance_review"],
+            "compliance_gate": {"artefact": "compliance_review", "phase": "g", "status": "pending-baseline (A4)"},
+        },
+        "wbs": {"phases": [], "work_packages": [], "deliverables": [], "needs": []},
+    }
+
+
+def owner_decisions() -> list[dict]:
+    return [
+        {
+            "id": decision_id,
+            "topic": f"topic {decision_id}",
+            "status": "pending-owner",
+            "question": f"what does the owner decide for {decision_id}?",
+            "source": "fixture",
+            "blocks": {
+                "projects": ["P00"],
+                "tranches": [0],
+                "skeleton": [],
+                "summary": f"blocks P00 in tranche(s) 0 ({decision_id})",
+            },
+        }
+        for decision_id in OWNER_DECISION_IDS
+    ]
+
+
+def build_full_fixture(tmp: Path) -> tuple[Path, Path]:
+    """An A3-schema plan with the measured A3 counts (80 projects, 14 tranches, 534 WBS nodes,
+    3,155 WBS edges, 203 typed needs edges, 27 pending decisions) and its snapshot/trace."""
+    phases_cycle = ["preliminary", "a", "b", "c", "d", "e", "f", "g", "h"]
+    sandbox = tmp / "full"
+    (sandbox / "docs" / "plans" / "architecture").mkdir(parents=True)
+    (sandbox / "docs" / "evidence" / "architecture").mkdir(parents=True)
+    counts = [18, 7, 8, 6, 11, 7, 7, 3, 3, 3, 2, 3, 1, 1]
+    keys = [f"K{i:02d}" for i in range(80)]
+    tranche_of: dict[str, int] = {}
+    by_tranche: dict[int, list[str]] = {}
+    index = 0
+    for number, count in enumerate(counts):
+        by_tranche[number] = keys[index : index + count]
+        for key in by_tranche[number]:
+            tranche_of[key] = number
+        index += count
+    projects = [
+        plan_project(key, tranche_of[key], phases_cycle[i % len(phases_cycle)])
+        for i, key in enumerate(keys)
+    ]
+    by_key = {p["key"]: p for p in projects}
+
+    # 203 typed needs edges: one from the previous tranche each, then more earlier-tranche prereqs.
+    edges: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    for key in keys:
+        t = tranche_of[key]
+        if t == 0:
+            continue
+        earlier = [p for p in keys if tranche_of[p] < t]
+        prereq = earlier[(keys.index(key) - len(by_tranche[t - 1])) % len(earlier)]
+        edges.append({"from": key, "to": prereq, "kind": "needs", "source": "fixture"})
+        seen.add((key, prereq))
+    for key in keys:
+        t = tranche_of[key]
+        earlier = [p for p in keys if tranche_of[p] < t]
+        for prereq in earlier:
+            if len(edges) >= 203:
+                break
+            if (key, prereq) in seen:
+                continue
+            edges.append({"from": key, "to": prereq, "kind": "needs", "source": "fixture"})
+            seen.add((key, prereq))
+        if len(edges) >= 203:
+            break
+    assert len(edges) == 203, len(edges)
+
+    tranches = []
+    for number, count in enumerate(counts):
+        tranches.append(
+            {
+                "number": number,
+                "name": f"Tranche {number}",
+                "state": "planned",
+                "entry_criteria": f"prior tranche review continues",
+                "exit_criteria": f"every project in tranche {number} is FULLY DONE",
+                "projects": sorted(by_tranche[number]),
+                "capabilities_delivered": ["C-01"] if number == 0 else [],
+                "benefits_realised": [],
+            }
+        )
+
+    # WBS skeleton: 160 phases, 294 work packages, 80 deliverables.
+    nodes = []
+    for i, key in enumerate(keys):
+        project = by_key[key]
+        phase0 = u(f"{key}-phase-0")
+        phase1 = u(f"{key}-phase-1")
+        for pos, pid in enumerate((phase0, phase1)):
+            nodes.append(
+                {
+                    "id": pid, "kind": "phase", "parent_id": None, "position": pos,
+                    "project_id": project["id"], "project_key": key,
+                    "title": f"{key} phase {pos}", "status": "open",
+                }
+            )
+            project["wbs"]["phases"].append(pid)
+        wp_count = 4 if i < 54 else 3
+        for j in range(wp_count):
+            wid = u(f"{key}-wp-{j}")
+            nodes.append(
+                {
+                    "id": wid, "kind": "work_package",
+                    "parent_id": phase0 if j % 2 == 0 else phase1,
+                    "position": j, "project_id": project["id"], "project_key": key,
+                    "title": f"{key} work package {j}", "status": "open",
+                    "requirements": ["RQ-01"], "outputs": [f"{key}:project-brief"],
+                    "scenarios": [f"{key}.1"],
+                }
+            )
+            project["wbs"]["work_packages"].append(wid)
+        did = u(f"{key}-deliverable")
+        nodes.append(
+            {
+                "id": did, "kind": "deliverable", "parent_id": phase1, "position": 0,
+                "project_id": project["id"], "project_key": key,
+                "title": f"{key} deliverable", "status": "open",
+                "requirements": ["RQ-01"], "outputs": [f"{key}:project-brief"],
+                "scenarios": [f"{key}.1"],
+            }
+        )
+        project["wbs"]["deliverables"].append(did)
+    assert len([n for n in nodes if n["kind"] == "phase"]) == 160
+    assert len([n for n in nodes if n["kind"] == "work_package"]) == 294
+    assert len([n for n in nodes if n["kind"] == "deliverable"]) == 80
+    wps = [n["id"] for n in nodes if n["kind"] == "work_package"]
+    wbs_dependencies = [
+        {"from": wps[k % len(wps)], "to": wps[(7 * k + 1) % len(wps)], "kind": "needs"}
+        for k in range(3155)
+    ]
+
+    # Benefits: 14-entry schedule; 9 with WBS outputs (live ids), 5 with declared outputs.
+    schedule_refs = [
+        "B-LOOP", "B1", "B10", "B11", "B12", "B2", "B3", "B4", "B5", "B6", "B7", "B8",
+        "B8-LIVE-GEMBA", "B9",
+    ]
+    wbs_benefits = ["B-LOOP", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8-LIVE-GEMBA"]
+    declared_benefits = ["B10", "B11", "B12", "B8", "B9"]
+    schedule = []
+    snapshot_nodes = list(nodes)
+    for ref in wbs_benefits:
+        output_id = u(f"live-wbs-{ref}")
+        schedule.append(
+            {
+                "benefit": ref,
+                "tranche": 0,
+                "projects": ["K00"],
+                "outputs": [f"wbs:{output_id}"],
+                "transition": "realisation scheduled when the listed projects' WBS deliverables are accepted",
+            }
+        )
+        snapshot_nodes.append(
+            {
+                "id": output_id, "kind": "deliverable", "project_id": by_key["K00"]["id"],
+                "project_key": "K00", "title": f"live deliverable {ref}", "status": "open",
+                "parent_id": u("K00-phase-1"), "position": 1,
+            }
+        )
+    for ref in declared_benefits:
+        key = "K01"
+        schedule.append(
+            {
+                "benefit": ref,
+                "tranche": 0,
+                "projects": [key],
+                "outputs": [f"{key}:project-brief"] * 18,
+                "transition": "realisation scheduled when the listed projects' WBS deliverables are accepted",
+            }
+        )
+
+    benefit_profiles = []
+    benefit_links = []
+    trace_benefits = {}
+    for i, ref in enumerate(schedule_refs):
+        profile_id = u(f"profile-{ref}")
+        live_ref = "B8" if ref == "B8-LIVE-GEMBA" else ref
+        benefit_profiles.append(
+            {
+                "id": profile_id,
+                "reference": live_ref,
+                "status": "active",
+                "project_id": by_key["K01"]["id"] if ref in declared_benefits else by_key["K00"]["id"],
+            }
+        )
+    for ref in schedule_refs:
+        profile_id = u(f"profile-{ref}")
+        live_profile_id = None if ref == "B8" else profile_id
+        links = []
+        if ref in wbs_benefits:
+            out = u(f"live-wbs-{ref}")
+            incomplete = ref == "B8-LIVE-GEMBA"
+            links.append(
+                {
+                    "projects": ["K00"],
+                    "outputs": [f"wbs:{out}"],
+                    "capability_ref": None if incomplete else f"cap {ref}",
+                    "operational_outcome": None if incomplete else f"outcome {ref}",
+                    "strategic_objective": None if incomplete else f"objective {ref}",
+                }
+            )
+        else:
+            key = "K01"
+            links.append(
+                {
+                    "projects": [key],
+                    "outputs": [f"{key}:project-brief"],
+                    "capability_ref": f"cap {ref}",
+                    "operational_outcome": f"outcome {ref}",
+                    "strategic_objective": f"objective {ref}",
+                }
+            )
+        trace_benefits[ref] = {
+            "reference": ref,
+            "live_profile_id": live_profile_id,
+            "live_status": "active" if live_profile_id else None,
+            "links": links,
+        }
+        if live_profile_id:
+            benefit_links.append(
+                {
+                    "id": u(f"link-prose-{ref}"),
+                    "benefit_id": live_profile_id,
+                    "output_ref": f"{ref} legacy prose output",
+                    "capability_ref": "",
+                    "version": 1,
+                }
+            )
+    # existing schedule link for B-LOOP; a mis-filed B7 link and an old GEMBA output
+    benefit_links.append(
+        {
+            "id": u("link-loop-existing"),
+            "benefit_id": u("profile-B-LOOP"),
+            "output_ref": u("live-wbs-B-LOOP"),
+            "capability_ref": "",
+            "version": 1,
+        }
+    )
+    benefit_links.append(
+        {
+            "id": u("link-b7-misfiled"),
+            "benefit_id": u("profile-B7"),
+            "output_ref": u("live-wbs-B2"),
+            "capability_ref": "the inference ledger",
+            "version": 1,
+        }
+    )
+    benefit_links.append(
+        {
+            "id": u("link-gemba-old"),
+            "benefit_id": u("profile-B8-LIVE-GEMBA"),
+            "output_ref": u("live-wbs-old-gemba"),
+            "capability_ref": "",
+            "version": 1,
+        }
+    )
+
+    untranched = [
+        {
+            "id": u(f"untranched-{i}"),
+            "key": key,
+            "status": "active",
+            "disposition": "archive-in-A4",
+            "note": "non-programme snapshot row",
+        }
+        for i, key in enumerate(
+            [
+                "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+                "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+                "PROCESS-FLOW-PROBE-2026-12-24",
+            ]
+        )
+    ]
+    plan = {
+        "schema": "conveyor-remediation-plan/v1",
+        "measured_at": "2026-12-26",
+        "baseline": {
+            "main_sha": "b8db0b8b0d18910f66cef4052e9348a06d784dc7",
+            "snapshot_extract": "docs/evidence/architecture/a3-snapshot-input-2026-12-25.json",
+        },
+        "sources": {
+            "snapshot_extract": "docs/evidence/architecture/a3-snapshot-input-2026-12-25.json",
+            "trace_matrix": "docs/plans/architecture/a2-trace-matrix.json",
+        },
+        "scope": {
+            "traced_projects": 80,
+            "seed_projects": 75,
+            "capabilities": 22,
+            "requirements": 22,
+            "benefit_records": 14,
+            "tranches": 14,
+        },
+        "projects": projects,
+        "tranches": tranches,
+        "dependencies": {"edges": edges},
+        "wbs_nodes": nodes,
+        "wbs_dependencies": wbs_dependencies,
+        "benefit_schedule": schedule,
+        "dispositions": {"untranched_rows": untranched},
+        "owner_decisions": owner_decisions(),
+    }
+    old_tranches = [
+        {
+            "id": u(f"old-tranche-{number}"),
+            "number": number,
+            "name": f"Tranche {number}",
+            "state": "closed" if number not in (15, 17) else "authorised",
+        }
+        for number in range(18)
+    ]
+    snapshot = {
+        "schema": "conveyor-a3-snapshot-input/v1",
+        "tranches": old_tranches,
+        "projects": [
+            {"id": p["id"], "key": p["key"], "tranche": p["tranche"], "status": "active"}
+            for p in projects
+        ]
+        + [{"id": row["id"], "key": row["key"], "tranche": None, "status": "active"} for row in untranched],
+        "benefit_profiles": benefit_profiles,
+        "benefit_links": benefit_links,
+        "wbs_nodes": snapshot_nodes,
+        "project_baselines": [],
+    }
+    plan_path = sandbox / "docs" / "plans" / "architecture" / "a3-remediation-plan.json"
+    snapshot_path = sandbox / "docs" / "evidence" / "architecture" / "a3-snapshot-input-2026-12-25.json"
+    trace_path = sandbox / "docs" / "plans" / "architecture" / "a2-trace-matrix.json"
+    plan_path.write_text(json.dumps(plan, indent=1), encoding="utf-8")
+    snapshot_path.write_text(json.dumps(snapshot, indent=1), encoding="utf-8")
+    trace_path.write_text(json.dumps({"schema": "conveyor-architecture-trace/v1", "benefits": trace_benefits}, indent=1), encoding="utf-8")
+    return sandbox, plan_path
+
+
+def build_mini_fixture(tmp: Path) -> tuple[Path, Path, dict]:
+    """A small plan fixture with the same schema for the preflight/apply scenarios."""
+    sandbox = tmp / "mini"
+    (sandbox / "docs" / "plans" / "architecture").mkdir(parents=True)
+    (sandbox / "docs" / "evidence" / "architecture").mkdir(parents=True)
+    projects = [
+        plan_project("P0", 0, "preliminary"),
+        plan_project("T1", 1, "g"),
+        plan_project("T2", 1, "g"),
+    ]
+    by_key = {p["key"]: p for p in projects}
+    nodes = []
+    nodes.append({"id": u("P0-deliverable"), "kind": "deliverable", "parent_id": u("P0-phase-1"), "position": 0, "title": "P0 deliverable", "project_id": by_key["P0"]["id"], "project_key": "P0", "status": "open"})
+    for key in ("T1", "T2"):
+        nodes.append({"id": u(f"{key}-deliverable"), "kind": "deliverable", "parent_id": u(f"{key}-phase-1"), "position": 0, "title": f"{key} deliverable", "project_id": by_key[key]["id"], "project_key": key, "status": "open"})
+    for i, key in enumerate(("P0", "T1", "T2")):
+        p = by_key[key]
+        for pos in range(2):
+            pid = u(f"{key}-phase-{pos}")
+            nodes.append({"id": pid, "kind": "phase", "parent_id": None, "position": pos, "project_id": p["id"], "project_key": key, "title": f"{key} phase {pos}", "status": "open"})
+            p["wbs"]["phases"].append(pid)
+        wp = u(f"{key}-wp-0")
+        nodes.append({"id": wp, "kind": "work_package", "parent_id": u(f"{key}-phase-0"), "position": 0, "project_id": p["id"], "project_key": key, "title": f"{key} work package 0", "status": "open"})
+        p["wbs"]["work_packages"].append(wp)
+        p["wbs"]["deliverables"].append(u(f"{key}-deliverable"))
+    schedule = [
+        {"benefit": "B4", "tranche": 0, "projects": ["P0"], "outputs": [f"wbs:{u('P0-deliverable')}"], "transition": "scheduled"},
+        {"benefit": "B7", "tranche": 1, "projects": ["T1"], "outputs": [f"wbs:{u('T1-deliverable')}"], "transition": "scheduled"},
+    ]
+    plan = {
+        "schema": "conveyor-remediation-plan/v1",
+        "measured_at": "2026-12-26",
+        "baseline": {
+            "main_sha": "b8db0b8b0d18910f66cef4052e9348a06d784dc7",
+            "snapshot_extract": "docs/evidence/architecture/a3-snapshot-input-2026-12-25.json",
+        },
+        "sources": {
+            "snapshot_extract": "docs/evidence/architecture/a3-snapshot-input-2026-12-25.json",
+            "trace_matrix": "docs/plans/architecture/a2-trace-matrix.json",
+        },
+        "projects": projects,
+        "tranches": [
+            {"number": 0, "name": "Tranche 0", "state": "planned", "entry_criteria": "charter", "exit_criteria": "fully done", "projects": ["P0"], "capabilities_delivered": [], "benefits_realised": []},
+            {"number": 1, "name": "Tranche 1", "state": "planned", "entry_criteria": "tranche 0 review continues", "exit_criteria": "fully done", "projects": ["T1", "T2"], "capabilities_delivered": [], "benefits_realised": []},
+        ],
+        "dependencies": {
+            "edges": [
+                {"from": "T1", "to": "P0", "kind": "needs", "source": "fixture"},
+                {"from": "T2", "to": "T1", "kind": "needs", "source": "fixture"},
+            ]
+        },
+        "wbs_nodes": nodes,
+        "wbs_dependencies": [
+            {"from": u("P0-wp-0"), "to": u("T1-wp-0"), "kind": "needs"},
+            {"from": u("T1-wp-0"), "to": u("T2-wp-0"), "kind": "needs"},
+        ],
+        "benefit_schedule": schedule,
+        "dispositions": {
+            "untranched_rows": [
+                {
+                    "id": u("untranched-0"),
+                    "key": "PROCESS-FLOW-PROBE-2026-12-24",
+                    "status": "active",
+                    "disposition": "archive-in-A4",
+                }
+            ]
+        },
+        "owner_decisions": owner_decisions(),
+    }
+    pros = {ref: u(f"profile-{ref}") for ref in ("B4", "B7")}
+    trace = {
+        "schema": "conveyor-architecture-trace/v1",
+        "benefits": {
+            "B4": {
+                "reference": "B4",
+                "live_profile_id": pros["B4"],
+                "links": [{"projects": ["P0"], "outputs": [f"wbs:{u('P0-deliverable')}"], "capability_ref": "cap4", "operational_outcome": "out4", "strategic_objective": "obj4"}],
+            },
+            "B7": {
+                "reference": "B7",
+                "live_profile_id": pros["B7"],
+                "links": [{"projects": ["T1"], "outputs": [f"wbs:{u('T1-deliverable')}"], "capability_ref": "cap7", "operational_outcome": "out7", "strategic_objective": "obj7"}],
+            },
+        },
+    }
+    snapshot = {
+        "schema": "conveyor-a3-snapshot-input/v1",
+        "tranches": [
+            {"id": u("old-tranche-0"), "number": 0, "name": "Tranche 0", "state": "planned"},
+            {"id": u("old-tranche-1"), "number": 1, "name": "Tranche 1", "state": "planned"},
+            {"id": u("old-tranche-2"), "number": 2, "name": "Tranche 2", "state": "planned"},
+        ],
+        "projects": [{"id": p["id"], "key": p["key"], "tranche": p["tranche"], "status": "active"} for p in projects],
+        "benefit_profiles": [
+            {"id": pros["B4"], "reference": "B4", "status": "draft", "project_id": by_key["P0"]["id"]},
+            {"id": pros["B7"], "reference": "OLD-B7", "status": "active", "project_id": by_key["T1"]["id"]},
+        ],
+        "benefit_links": [
+            {"id": u("link-b4-prose"), "benefit_id": pros["B4"], "output_ref": "P0 legacy prose output", "capability_ref": "", "version": 1},
+            {"id": u("link-b7-misfile"), "benefit_id": pros["B7"], "output_ref": u("live-wbs-B2"), "capability_ref": "", "version": 1},
+        ],
+        "wbs_nodes": [
+            {"id": u("P0-deliverable"), "kind": "deliverable", "project_id": by_key["P0"]["id"], "project_key": "P0", "title": "P0 deliverable", "status": "open", "parent_id": u("P0-phase-1"), "position": 0},
+            {"id": u("T1-deliverable"), "kind": "deliverable", "project_id": by_key["T1"]["id"], "project_key": "T1", "title": "T1 deliverable", "status": "open", "parent_id": u("T1-phase-1"), "position": 0},
+        ],
+        "project_baselines": [],
+    }
+    plan_path = sandbox / "docs" / "plans" / "architecture" / "a3-remediation-plan.json"
+    snapshot_path = sandbox / "docs" / "evidence" / "architecture" / "a3-snapshot-input-2026-12-25.json"
+    trace_path = sandbox / "docs" / "plans" / "architecture" / "a2-trace-matrix.json"
+    plan_path.write_text(json.dumps(plan, indent=1), encoding="utf-8")
+    snapshot_path.write_text(json.dumps(snapshot, indent=1), encoding="utf-8")
+    trace_path.write_text(json.dumps(trace, indent=1), encoding="utf-8")
+    meta = {
+        "projects": [project_row(p["key"], p["tranche"]) for p in projects],
+        "profiles": pros,
+        "tranche_ids": {str(n): u(f"old-tranche-{n}") for n in (0, 1, 2)},
+        "deliverables": {"P0": u("P0-deliverable"), "T1": u("T1-deliverable")},
+        "work_packages": {key: u(f"{key}-wp-0") for key in ("P0", "T1", "T2")},
+    }
+    return sandbox, plan_path, meta
+
+
+def stub_state(meta: dict, *, with_document: bool = True, with_reopen: bool = True,
+               with_programme_baseline: bool = True, with_tranche_gate: bool = False) -> dict:
+    actions = [
+        "tranches.update", "tranches.retire", "projects.programme_meta",
+        "project_dependencies.create", "benefits.update", "benefits.link",
+        "benefits.unlink", "architecture.contracts_request", "projects.baseline",
+        "approvals.request",
+    ]
+    if with_reopen:
+        actions.append("tranches.reopen")
+    decision_id = "11111111-1111-4111-8111-111111111111"
+    programme_id = "01a1d039-0d24-7d16-ae52-4841e96ccfac"
+    tranches = []
+    for number in (0, 1, 2):
+        tranches.append(
+            {
+                "id": meta["tranche_ids"][str(number)],
+                "programme_id": programme_id,
+                "number": number,
+                "name": f"Tranche {number}",
+                "state": "planned",
+                "entry_criteria": "old",
+                "exit_criteria": "old",
+                "baseline_ref": None,
+                "version": 1,
+            }
+        )
+    approvals = []
+    if with_tranche_gate:
+        approvals.append(
+            {
+                "id": u("approved-gate-0"),
+                "gate": "tranche.reopen",
+                "status": "approved",
+                "target": meta["tranche_ids"]["0"],
+                "version": 1,
+            }
+        )
+    return {
+        "actions": actions,
+        "programme_id": programme_id,
+        "decision_id": decision_id,
+        "documents": (
+            {
+                decision_id: {
+                    "id": decision_id,
+                    "title": "Owner acceptance of the 2026-12-26 re-baseline",
+                    "status": "active",
+                    "published_at": "2026-12-26T20:00:00Z",
+                    "category": "decision",
+                }
+            }
+            if with_document
+            else {}
+        ),
+        "tranches": tranches,
+        "approvals": approvals,
+        "programme_baselines": (
+            [
+                {
+                    "id": u("programme-baseline-mgmt"),
+                    "programme_id": programme_id,
+                    "kind": "management",
+                    "approved_by": u("approver"),
+                    "taken_at": "2026-12-26T19:00:00Z",
+                    "version": 1,
+                }
+            ]
+            if with_programme_baseline
+            else []
+        ),
+        "projects": [
+            {**copy.deepcopy(row), "meta": {"tranche": 9, "adm_phase": "a", "depends_on": ["OLD"]}}
+            for row in meta["projects"]
+        ],
+        "benefits": [
+            {"id": meta["profiles"]["B4"], "reference": "B4", "project_id": meta["projects"][0]["id"], "version": 2},
+            {"id": meta["profiles"]["B7"], "reference": "OLD-B7", "project_id": meta["projects"][1]["id"], "version": 2},
+        ],
+        "benefit_links": [
+            {"id": u("link-b4-prose"), "benefit_id": meta["profiles"]["B4"], "output_ref": "P0 legacy prose output", "capability_ref": "", "version": 1},
+            {"id": u("link-b7-misfile"), "benefit_id": meta["profiles"]["B7"], "output_ref": u("live-wbs-B2"), "capability_ref": "", "version": 1},
+        ],
+        "contracts": [],
+        "dependencies": [],
+        "baselines": [],
+        "pm": {
+            meta["projects"][0]["id"]: {"gates": [{"gate": "charter", "status": "approved"}]},
+            meta["projects"][1]["id"]: {"gates": [{"gate": "charter", "status": "pending"}]},
+            meta["projects"][2]["id"]: {"gates": [{"gate": "charter", "status": "pending"}]},
+        },
+        "wbs": {},
+    }
+
+
+def run_recorder(args: list[str], state: dict, tmp: Path) -> tuple[int, str, str, list[dict]]:
+    stub = tmp / "stub.py"
+    stub.write_text(STUB, encoding="utf-8")
+    state_path = tmp / "state.json"
+    log_path = tmp / "calls.jsonl"
+    state_path.write_text(json.dumps(state), encoding="utf-8")
+    if log_path.exists():
+        log_path.unlink()
+    env = dict(os.environ)
+    env["PROGRAMME_RECORD_CMD"] = f"{sys.executable} -I {stub}"
+    env["STUB_STATE"] = str(state_path)
+    env["STUB_LOG"] = str(log_path)
+    env["PROGRAMME_RECORD_LOG"] = str(log_path)
+    completed = subprocess.run(
+        [sys.executable, "-I", str(RECORDER), *args],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    calls = []
+    if log_path.exists():
+        calls = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return completed.returncode, completed.stdout, completed.stderr, calls
+
+
+WRITE_ACTIONS = {
+    "benefits.update", "projects.programme_meta", "project_dependencies.create",
+    "tranches.update", "tranches.retire", "architecture.contracts_request",
+    "projects.baseline", "benefits.unlink", "benefits.link", "approvals.request",
+    "tranches.reopen", "approvals.decide", "architecture.contracts_approve",
+    "programmes.baseline", "programmes.baseline_approve", "tranches.review",
+    "documents.publish",
+}
+FORBIDDEN = {
+    "approvals.decide", "architecture.contracts_approve", "programmes.baseline_approve",
+    "tranches.review", "documents.publish",
+}
+
+
+# ── scenarios ─────────────────────────────────────────────────────────────────────────────
+
+
+def scenario_1() -> list[str]:
+    gaps: list[str] = []
+    ok(DOSSIER.is_file(), f"dossier missing: {DOSSIER}", gaps)
+    ok(EVIDENCE.is_file(), f"verification evidence missing: {EVIDENCE}", gaps)
+    if gaps:
+        return gaps
+    dossier = DOSSIER.read_text(encoding="utf-8")
+    for needle in (
+        "check-architecture-trace.py --check", "check-remediation-plan.py --check",
+        "management", "governance", "boundary", "CR-A4-01", "unsigned",
+        "0 orphan", "duplicate owner", "benefit",
+    ):
+        ok(needle.lower() in dossier.lower(), f"dossier missing {needle!r}", gaps)
+    for decision_id in OWNER_DECISION_IDS:
+        ok(decision_id in dossier, f"dossier missing owner decision {decision_id}", gaps)
+    evidence = json.loads(EVIDENCE.read_text(encoding="utf-8"))
+    ok(evidence.get("schema") == "conveyor-a4-acceptance-evidence/v1", "evidence schema", gaps)
+    checks = evidence.get("verification") or []
+    commands = " ".join(str(c.get("command")) for c in checks)
+    ok("check-architecture-trace.py --check" in commands, "trace check command missing", gaps)
+    ok("check-remediation-plan.py --check" in commands, "plan check command missing", gaps)
+    ok(all(c.get("exit") == 0 for c in checks), "a verification command did not exit 0", gaps)
+    counts = evidence.get("counts") or {}
+    ok(counts.get("orphan_requirements") == 0, "orphan requirement count", gaps)
+    ok(counts.get("orphan_outputs") == 0, "orphan output count", gaps)
+    ok(counts.get("orphan_benefits") == 0, "orphan benefit count", gaps)
+    ok(counts.get("orphan_projects") == 0, "orphan project count", gaps)
+    ok(counts.get("duplicate_owners") == 0, "duplicate owner count", gaps)
+    ok(counts.get("owner_decisions_pending") == 27, "pending owner decision count", gaps)
+    benefits = evidence.get("benefit_baselines") or {}
+    ok(benefits.get("measured_seed_benefits") == 11, "measured seed benefits count", gaps)
+    ok(benefits.get("unmeasured_seed_benefit") == "B8", "unmeasured seed benefit", gaps)
+    acceptance = evidence.get("acceptance") or {}
+    ok(acceptance.get("status") == "unsigned", "acceptance must be unsigned", gaps)
+    ok(acceptance.get("signed_by") is None, "acceptance signed_by must be null", gaps)
+    ok(acceptance.get("accepted_at") is None, "acceptance accepted_at must be null", gaps)
+    ok("approved_by" not in acceptance, "acceptance must carry no approved_by", gaps)
+    change = evidence.get("change_control") or {}
+    ok(change.get("change_request") == "CR-A4-01", "change request id", gaps)
+    ok(set(change.get("programme_baselines") or []) == {"management", "governance", "boundary"}, "programme baseline kinds", gaps)
+    decisions = evidence.get("owner_decisions") or []
+    ok(sorted(d.get("id") for d in decisions) == sorted(OWNER_DECISION_IDS), "evidence owner decisions list", gaps)
+    ok(all(d.get("blocks") for d in decisions), "every decision names what it blocks", gaps)
+    # No signed owner/approval claim in either file.
+    for path, text in (("dossier", dossier), ("evidence", EVIDENCE.read_text(encoding="utf-8"))):
+        lower = text.lower()
+        for needle in ("signed by: george", '"accepted_by": "', '"approved_by": "u'):
+            ok(needle not in lower, f"{path} appears to record a signature ({needle})", gaps)
+    return gaps
+
+
+def scenario_2() -> list[str]:
+    gaps: list[str] = []
+    with tempfile.TemporaryDirectory(prefix="a4rec-full-") as td:
+        tmp = Path(td)
+        sandbox, plan_path = build_full_fixture(tmp)
+        rc, out, err, calls = run_recorder(
+            ["--plan", str(plan_path), "--root", str(sandbox), "--dry-run"], {}, tmp
+        )
+        if rc != 0:
+            return [f"dry run exited {rc}: {err.strip()[:400]}"]
+        doc = json.loads(out)
+        ok(not calls, "the dry run invoked the transport", gaps)
+        c = doc.get("counts") or {}
+        ok(c.get("projects") == 80, f"projects {c.get('projects')} != 80", gaps)
+        ok(c.get("tranche_updates") == 14, f"tranche updates {c.get('tranche_updates')} != 14", gaps)
+        ok(c.get("tranche_retires") == 4, f"tranche retires {c.get('tranche_retires')} != 4", gaps)
+        ok(c.get("architecture_contracts") == 80, f"contracts {c.get('architecture_contracts')} != 80", gaps)
+        ok(c.get("wbs_phases") == 160, f"wbs phases {c.get('wbs_phases')}", gaps)
+        ok(c.get("wbs_work_packages") == 294, f"wbs work packages {c.get('wbs_work_packages')}", gaps)
+        ok(c.get("wbs_deliverables") == 80, f"wbs deliverables {c.get('wbs_deliverables')}", gaps)
+        ok(c.get("wbs_dependency_edges") == 3155, f"wbs dependency edges {c.get('wbs_dependency_edges')}", gaps)
+        ok(c.get("project_dependencies") == 203, f"project dependencies {c.get('project_dependencies')}", gaps)
+        ok(c.get("scope_baselines") == 80, f"scope baselines {c.get('scope_baselines')}", gaps)
+        ok(c.get("archive_rows") == 3, f"archive rows {c.get('archive_rows')}", gaps)
+        ok(c.get("owner_decisions_pending") == 27, f"owner decisions {c.get('owner_decisions_pending')}", gaps)
+        ok(c.get("authorise_tranche_0") == 1, "authorise tranche 0 act missing", gaps)
+        acts = doc.get("acts") or {}
+        retire_numbers = sorted(t["number"] for t in acts["tranches"]["retire"])
+        ok(retire_numbers == [14, 15, 16, 17], f"retired tranche numbers {retire_numbers}", gaps)
+        ok(all("superseded" in t["reason"] for t in acts["tranches"]["retire"]), "retire reason names superseded history", gaps)
+        ok(len(acts["projects"]) == 80, "projects act list", gaps)
+        meta0 = acts["projects"][1]["meta"] if len(acts["projects"]) > 1 else {}
+        ok(meta0.get("tranche") is not None and "depends_on" in meta0 and meta0.get("adm_phase"), "project meta carries tranche/depends_on/adm_phase", gaps)
+        ok(all(e["kind"] == "needs" for e in acts["project_dependencies"]), "project edges typed needs", gaps)
+        ok(len(acts["architecture_contracts"]) == 80, "contracts act list", gaps)
+        ok(all(c["body"].get("mandatory_artefacts") for c in acts["architecture_contracts"]), "contracts carry mandatory artefacts", gaps)
+        ok(len(acts["programme_definition"]["benefit_links_create"]) >= 5, f"benefit links created {len(acts["programme_definition"]["benefit_links_create"])}", gaps)
+        ok(len(acts["programme_definition"]["benefit_links_unlink"]) >= 13, f"benefit links unlinked {len(acts['programme_definition']['benefit_links_unlink'])}", gaps)
+        ok(len(acts["programme_definition"]["benefit_links_incomplete"]) >= 1, "incomplete benefit link not recorded", gaps)
+        ok(len(acts["programme_definition"]["benefit_links_blocked"]) >= 1, "blocked B8 benefit profile not recorded", gaps)
+        ok(all(row["blocked"] for row in acts["archive_rows"]), "archive rows carry the blocked reason", gaps)
+        az = acts["authorise_tranche_0"]
+        ok(az["action"] == "tranches.reopen" and az["to_state"] == "authorised", "authorise tranche 0 act", gaps)
+        ok("surface-authorise-planned-genesis" in az["blocked_by"], "authorise tranche 0 names the gap", gaps)
+        # plan is byte-deterministic
+        rc2, out2, _, _ = run_recorder(
+            ["--plan", str(plan_path), "--root", str(sandbox), "--dry-run"], {}, tmp
+        )
+        ok(rc2 == 0 and out2 == out, "dry run is not deterministic", gaps)
+    return gaps
+
+
+def scenario_3() -> list[str]:
+    gaps: list[str] = []
+    with tempfile.TemporaryDirectory(prefix="a4rec-gaps-") as td:
+        tmp = Path(td)
+        sandbox, plan_path = build_full_fixture(tmp)
+        rc, out, err, _ = run_recorder(
+            ["--plan", str(plan_path), "--root", str(sandbox), "--dry-run"], {}, tmp
+        )
+        if rc != 0:
+            return [f"dry run exited {rc}: {err.strip()[:400]}"]
+        doc = json.loads(out)
+        gaps_by_id = {g["id"]: g for g in doc.get("gaps") or []}
+        expected = [
+            "registry-tranches-reopen",
+            "surface-authorise-planned-genesis",
+            "surface-archive-active-row",
+            "surface-wbs-dependency",
+            "surface-programme-definition-jobs",
+            "prerequisite-charter-gate",
+            "prerequisite-work-package-card",
+            "prerequisite-approval-distinct",
+            "prerequisite-tranche-change-ref",
+            "prerequisite-owner-acceptance",
+        ]
+        for gap_id in expected:
+            ok(gap_id in gaps_by_id, f"gap {gap_id} missing", gaps)
+        for gap_id, gap in gaps_by_id.items():
+            ok(gap.get("kind") in ("registry", "engine_surface", "prerequisite", "gate", "invalid"), f"gap {gap_id} has no kind", gaps)
+            ok(bool(gap.get("acts")), f"gap {gap_id} names no blocked act", gaps)
+            ok(len(str(gap.get("detail") or "")) > 20, f"gap {gap_id} has no detail", gaps)
+        card = gaps_by_id.get("prerequisite-work-package-card", {})
+        ok("294" in str(card.get("detail")), "card gap names the 294 work packages", gaps)
+        wbs_dep = gaps_by_id.get("surface-wbs-dependency", {})
+        ok("3155" in str(wbs_dep.get("detail")), "wbs dependency gap names 3,155 edges", gaps)
+        archive = gaps_by_id.get("surface-archive-active-row", {})
+        ok(len(archive.get("acts") or []) == 3, "archive gap names the 3 untranched rows", gaps)
+        ok(any(k.startswith("benefit-profile-missing-B8") for k in gaps_by_id), "B8 profile gap missing", gaps)
+        ok(any(k.startswith("benefit-link-incomplete-") for k in gaps_by_id), "incomplete link gap missing", gaps)
+        az = doc["acts"]["authorise_tranche_0"]
+        ok(all(gap in gaps_by_id for gap in az["blocked_by"]), "authorise tranche 0 blocked_by resolves to gaps", gaps)
+    return gaps
+
+
+def scenario_4() -> list[str]:
+    gaps: list[str] = []
+    with tempfile.TemporaryDirectory(prefix="a4rec-preflight-") as td:
+        tmp = Path(td)
+        sandbox, plan_path, meta = build_mini_fixture(tmp)
+        base = ["--plan", str(plan_path), "--root", str(sandbox), "--programme-id", "01a1d039-0d24-7d16-ae52-4841e96ccfac"]
+        decision = "11111111-1111-4111-8111-111111111111"
+        # (a) no acceptance document
+        state = stub_state(meta, with_document=False)
+        rc, out, err, calls = run_recorder(base + ["--preflight", "--decision-ref", decision], state, tmp)
+        ok(rc != 0, "preflight passed without the acceptance document", gaps)
+        ok("owner-acceptance" in (err + out), "refusal does not name the acceptance document", gaps)
+        ok(not [c for c in calls if c["action"] in WRITE_ACTIONS], "preflight invoked a write", gaps)
+        rc, out, err, calls = run_recorder(
+            base + ["--apply", "--decision-ref", decision, "--evidence", str(plan_path)], state, tmp
+        )
+        ok(rc != 0, "apply passed without the acceptance document", gaps)
+        ok(not [c for c in calls if c["action"] in WRITE_ACTIONS], "apply invoked a write without acceptance", gaps)
+        # (b) document exists but is not a published decision
+        state = stub_state(meta)
+        state["documents"][decision]["status"] = "draft"
+        rc, out, err, calls = run_recorder(base + ["--apply", "--decision-ref", decision, "--evidence", str(plan_path)], state, tmp)
+        ok(rc != 0 and "not a published active decision" in (err + out), "unpublished decision not refused", gaps)
+        ok(not [c for c in calls if c["action"] in WRITE_ACTIONS], "apply wrote on an unpublished decision", gaps)
+        # (c) missing tranches.reopen in the registry
+        state = stub_state(meta, with_reopen=False)
+        rc, out, err, calls = run_recorder(base + ["--apply", "--decision-ref", decision, "--evidence", str(plan_path)], state, tmp)
+        ok(rc != 0 and "tranches.reopen" in (err + out), "missing tranches.reopen not named", gaps)
+        ok(not [c for c in calls if c["action"] in WRITE_ACTIONS], "apply wrote with a missing action", gaps)
+        # (d) missing approved programme baseline
+        state = stub_state(meta, with_programme_baseline=False)
+        rc, out, err, calls = run_recorder(base + ["--preflight", "--decision-ref", decision], state, tmp)
+        ok(rc != 0 and "programme-baseline" in (err + out), "missing programme baseline not named", gaps)
+        ok(not [c for c in calls if c["action"] in WRITE_ACTIONS], "preflight wrote on a missing baseline", gaps)
+        # (e) tranche 0 not planned (closed) is refused before any write
+        state = stub_state(meta)
+        state["tranches"][0]["state"] = "closed"
+        rc, out, err, calls = run_recorder(base + ["--apply", "--decision-ref", decision, "--evidence", str(plan_path)], state, tmp)
+        ok(rc != 0 and "not 'planned'" in (err + out), "closed tranche not refused", gaps)
+        ok(not [c for c in calls if c["action"] in WRITE_ACTIONS], "apply wrote on a non-planned tranche", gaps)
+        # (f) no forbidden approval writer is ever called
+        for call in calls:
+            ok(call["action"] not in FORBIDDEN, f"forbidden action invoked: {call['action']}", gaps)
+            body = json.dumps(call.get("input") or {})
+            ok("approved_by" not in body and '"owner"' not in body and '"SRO"' not in body,
+               f"write payload carries an owner/approval field: {call['action']}", gaps)
+        # (g) request-gates refuses without the acceptance document
+        state = stub_state(meta, with_document=False)
+        rc, out, err, calls = run_recorder(
+            base + ["--request-gates", "--decision-ref", decision, "--evidence", str(plan_path)], state, tmp
+        )
+        ok(rc != 0 and "owner-acceptance" in (err + out), "request-gates not refused without acceptance", gaps)
+        ok(not [c for c in calls if c["action"] in WRITE_ACTIONS], "request-gates wrote without acceptance", gaps)
+    return gaps
+
+
+def scenario_5() -> list[str]:
+    gaps: list[str] = []
+    with tempfile.TemporaryDirectory(prefix="a4rec-apply-") as td:
+        tmp = Path(td)
+        sandbox, plan_path, meta = build_mini_fixture(tmp)
+        decision = "11111111-1111-4111-8111-111111111111"
+        state = stub_state(meta)
+        cards = {
+            meta["work_packages"]["P0"]: "22222222-2222-4222-8222-222222222222",
+        }
+        cards_path = tmp / "cards.json"
+        cards_path.write_text(json.dumps(cards), encoding="utf-8")
+        args = [
+            "--plan", str(plan_path), "--root", str(sandbox),
+            "--programme-id", "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+            "--apply", "--decision-ref", decision, "--evidence", str(plan_path),
+            "--cards", str(cards_path), "--quiet",
+        ]
+        rc, out, err, calls = run_recorder(args, state, tmp)
+        if rc != 0:
+            return [f"apply exited {rc}: {(err or out).strip()[:500]}"]
+        result = json.loads(out)
+        writes = [c for c in calls if c["action"] in WRITE_ACTIONS]
+        by_action: dict[str, list[dict]] = {}
+        for call in writes:
+            by_action.setdefault(call["action"], []).append(call)
+        ok(len(by_action.get("projects.programme_meta", [])) == 3, "project meta writes", gaps)
+        meta_write = by_action["projects.programme_meta"][0]["input"]
+        ok(meta_write["meta"]["tranche"] == 0, "project meta carries tranche", gaps)
+        ok(meta_write["meta"]["depends_on"] == [], "P0 depends_on empty", gaps)
+        ok(len(by_action.get("project_dependencies.create", [])) == 2, "typed needs edges written", gaps)
+        ok(all(c["input"]["kind"] == "needs" for c in by_action.get("project_dependencies.create", [])), "edges kind needs", gaps)
+        ok(len(by_action.get("tranches.update", [])) == 2, "tranche updates 0-1", gaps)
+        ok(len(by_action.get("tranches.retire", [])) == 1, "tranche retire of old row 2", gaps)
+        ok("superseded" in by_action["tranches.retire"][0]["input"]["reason"], "retire cites superseded history", gaps)
+        ok(len(by_action.get("architecture.contracts_request", [])) == 3, "contracts requested", gaps)
+        ok(len(by_action.get("benefits.update", [])) == 1, "B7 profile relabel written", gaps)
+        ok(by_action["benefits.update"][0]["input"].get("reference") == "B7", "B7 relabel reference", gaps)
+        ok(len(by_action.get("benefits.unlink", [])) == 2, "legacy and mis-filed links unlinked", gaps)
+        ok(len(by_action.get("benefits.link", [])) == 2, "schedule benefit links created", gaps)
+        link_inputs = [c["input"] for c in by_action.get("benefits.link", [])]
+        ok(any(i["output_ref"] == meta["deliverables"]["P0"] for i in link_inputs), "P0 deliverable link", gaps)
+        ok(all(i["capability_ref"] and i["operational_outcome"] and i["strategic_objective"] for i in link_inputs), "links carry all levels", gaps)
+        ok(len(by_action.get("projects.baseline", [])) == 1, "P0 scope baseline written", gaps)
+        baseline_input = by_action["projects.baseline"][0]["input"]
+        ok(baseline_input["baseline_kind"] == "scope", "scope baseline kind", gaps)
+        ok(any(n["kind"] == "phase" for n in baseline_input["wbs"]), "baseline wbs carries phases", gaps)
+        ok(any(n["kind"] == "work_package" and n.get("card_id") == cards[meta["work_packages"]["P0"]] for n in baseline_input["wbs"]), "baseline wbs work_package carries the card", gaps)
+        # forbidden approval writers / owner fields
+        for call in calls:
+            ok(call["action"] not in FORBIDDEN, f"forbidden action invoked: {call['action']}", gaps)
+            body = json.dumps(call.get("input") or {})
+            ok("approved_by" not in body and '"owner"' not in body and '"SRO"' not in body,
+               f"write payload carries an owner/approval field: {call['action']}", gaps)
+        # blocked acts reported, no doomed write
+        acts = result.get("acts") or []
+        statuses = {(a["action"], a["target"]): a["status"] for a in acts}
+        ok(statuses.get(("projects.baseline", "T1")) == "blocked", "T1 baseline blocked on charter", gaps)
+        ok(statuses.get(("projects.baseline", "T2")) == "blocked", "T2 baseline blocked on charter", gaps)
+        ok(any(a["action"] == "projects.archive" and a["status"] == "blocked" for a in acts), "untranched row reported blocked", gaps)
+        ok(any(a["action"] == "tranches.reopen" and a["status"] == "blocked" and "planned" in a.get("detail", "") for a in acts), "tranche 0 authorise reported blocked on the planned-genesis surface gap", gaps)
+        ok(not [c for c in calls if c["action"] in ("projects.archive", "tranches.reopen")], "a doomed archive/reopen write was invoked", gaps)
+        # rerun: no write
+        rc2, out2, err2, calls2 = run_recorder(args, json.loads((tmp / "state.json").read_text(encoding="utf-8")), tmp)
+        ok(rc2 == 0, f"second apply exited {rc2}: {(err2 or out2).strip()[:300]}", gaps)
+        writes2 = [c for c in calls2 if c["action"] in WRITE_ACTIONS]
+        ok(not writes2, f"rerun wrote: {[c['action'] for c in writes2]}", gaps)
+    return gaps
+
+
+def scenario_6() -> list[str]:
+    gaps: list[str] = []
+    ok(REQUEST_DOC.is_file(), f"owner decision request missing: {REQUEST_DOC}", gaps)
+    ok(EVIDENCE.is_file(), f"evidence missing: {EVIDENCE}", gaps)
+    if gaps:
+        return gaps
+    request = REQUEST_DOC.read_text(encoding="utf-8")
+    for decision_id in OWNER_DECISION_IDS:
+        ok(decision_id in request, f"request missing decision {decision_id}", gaps)
+    ok(request.lower().count("blocks") >= 27, "each decision must state what it blocks", gaps)
+    ok("unsigned" in request.lower(), "request must mark the acceptance unsigned", gaps)
+    ok("CR-A4-01" in request, "request must carry the change-control reference", gaps)
+    ok("Signature" in request or "signature" in request, "request must carry the owner signature block", gaps)
+    ok(not any(line.strip().lower().startswith("signed by:") for line in request.splitlines()), "request contains a signature line", gaps)
+    evidence = json.loads(EVIDENCE.read_text(encoding="utf-8"))
+    decisions = {d["id"]: d for d in evidence.get("owner_decisions") or []}
+    ok(sorted(decisions) == sorted(OWNER_DECISION_IDS), "evidence decisions vs request", gaps)
+    ok(all(decisions[d].get("blocks") for d in decisions), "evidence decision blocks", gaps)
+    # Ordering: the request states the acceptance is a prerequisite and no acceptance is recorded.
+    ok("not yet accepted" in (evidence.get("acceptance") or {}).get("status", "") or (evidence.get("acceptance") or {}).get("status") == "unsigned", "acceptance status", gaps)
+    if PLAN_LIVE.is_file():
+        plan = json.loads(PLAN_LIVE.read_text(encoding="utf-8"))
+        plan_ids = sorted(d.get("id") for d in plan.get("owner_decisions") or [])
+        ok(plan_ids == sorted(OWNER_DECISION_IDS), "request decision ids vs the live A3 plan", gaps)
+    return gaps
+
+
+def scenario_7() -> list[str]:
+    gaps: list[str] = []
+    ok(RUNBOOK.is_file(), f"runbook missing: {RUNBOOK}", gaps)
+    if gaps:
+        return gaps
+    runbook = RUNBOOK.read_text(encoding="utf-8").lower()
+    for needle in (
+        "owner acceptance", "preflight", "request-gates", "apply",
+        "distinct approver", "authorise tranche 0", "no step runs before",
+        "programme-rebaseline-record.py", "no write",
+    ):
+        ok(needle in runbook, f"runbook missing {needle!r}", gaps)
+    order = ["owner acceptance", "preflight", "request-gates", "apply", "distinct approver", "authorise tranche 0"]
+    positions = [runbook.find(token) for token in order]
+    ok(all(p >= 0 for p in positions), "runbook order tokens missing", gaps)
+    ok(positions == sorted(positions), "runbook steps are not in the stated order", gaps)
+    return gaps
+
+
+def main(argv: list[str]) -> int:
+    only = argv[0] if argv else "all"
+    if only not in ("all", *SCENARIOS):
+        print(f"usage: bash scripts/ci/tests/programme_rebaseline_record.sh [{'|'.join(SCENARIOS)}|all]", file=sys.stderr)
+        return 2
+    selected = SCENARIOS if only == "all" else [only]
+    runners = {
+        "A4REC.1": scenario_1,
+        "A4REC.2": scenario_2,
+        "A4REC.3": scenario_3,
+        "A4REC.4": scenario_4,
+        "A4REC.5": scenario_5,
+        "A4REC.6": scenario_6,
+        "A4REC.7": scenario_7,
+    }
+    failed = False
+    for scenario in selected:
+        gaps = runners[scenario]()
+        if gaps:
+            failed = True
+            print(f"FAIL: {scenario}")
+            for gap in gaps:
+                print(f"  - {gap}")
+        else:
+            print(f"ok: {scenario}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
