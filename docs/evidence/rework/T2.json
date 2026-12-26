@@ -258,9 +258,18 @@
       "stdout": "t2-decision-ladder-gate: evidence at 8282e807b233b69a4e7c557a56de08e4aacece24 covers all 22 named tests\n"
     },
     {
+      "check": "scope_coverage",
+      "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "1 baseline item(s) map to 5 @verify scenario(s); 5 passing keyed scenario run(s) at 3d38a377cf71c0afb8c06846e83e67f083e7143f",
+      "id": "T2-scope-coverage",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T2-project, T2-baseline, T2-charter, T2-closure-outputs, T2-contract, T2-review, T2-closure-gate, T2-waivers, T2-pi-cadence, T2-pi-plan, T2-pi-objectives, T2-wsjf, T2-demo-credits, T2-lessons, T2-product, T2-artefact-standard, T2-rework, T2-decision-ladder-gate",
+      "detail": "gate discharged by executable checks: T2-project, T2-baseline, T2-charter, T2-closure-outputs, T2-contract, T2-review, T2-closure-gate, T2-waivers, T2-pi-cadence, T2-pi-plan, T2-pi-objectives, T2-wsjf, T2-demo-credits, T2-lessons, T2-product, T2-artefact-standard, T2-rework, T2-scope-coverage, T2-decision-ladder-gate",
       "id": "gate",
       "kind": "manifest",
       "result": "pass",
@@ -269,7 +278,7 @@
   ],
   "failures": [],
   "gate": "a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card",
-  "generated_at": "2026-12-26T17:29:23.307033+00:00",
+  "generated_at": "2026-12-26T17:46:45.450524+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T2.toml",
   "name": "Decision ladder",

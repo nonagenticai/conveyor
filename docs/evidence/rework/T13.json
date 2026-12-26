@@ -223,9 +223,18 @@
       "stdout": "t13-tool-platform-gate: 5 clauses and 16 tests are mapped and bound; 6 reconciled clauses and 14 tests are bound; wire proof S3_WIRE_PROVEN AES256 sha256:33178e99f878034940f57f84791a92b2ffabad32d11441b0f434e0ea521c95ca\n"
     },
     {
+      "check": "scope_coverage",
+      "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "2 baseline item(s) map to 8 @verify scenario(s); 8 passing keyed scenario run(s) at 3d38a377cf71c0afb8c06846e83e67f083e7143f",
+      "id": "T13-scope-coverage",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T13-project, T13-baseline, T13-charter, T13-contract, T13-review, T13-waivers, T13-pi-cadence, T13-pi-plan, T13-pi-objectives, T13-wsjf, T13-demo-credits, T13-lessons, T13-product, T13-artefact-standard, T13-rework, T13-tool-platform-gate",
+      "detail": "gate discharged by executable checks: T13-project, T13-baseline, T13-charter, T13-contract, T13-review, T13-waivers, T13-pi-cadence, T13-pi-plan, T13-pi-objectives, T13-wsjf, T13-demo-credits, T13-lessons, T13-product, T13-artefact-standard, T13-rework, T13-scope-coverage, T13-tool-platform-gate",
       "id": "gate",
       "kind": "manifest",
       "result": "pass",
@@ -234,7 +243,7 @@
   ],
   "failures": [],
   "gate": "a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt",
-  "generated_at": "2026-12-26T17:29:11.133537+00:00",
+  "generated_at": "2026-12-26T17:46:33.033923+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T13.toml",
   "name": "Tool platform",

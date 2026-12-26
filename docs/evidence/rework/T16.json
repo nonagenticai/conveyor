@@ -229,9 +229,18 @@
       "stdout": "t16-sop-gate: evidence at 8282e807b233b69a4e7c557a56de08e4aacece24 covers all 16 named tests\n"
     },
     {
+      "check": "scope_coverage",
+      "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "6 baseline item(s) map to 8 @verify scenario(s); 8 passing keyed scenario run(s) at 3d38a377cf71c0afb8c06846e83e67f083e7143f",
+      "id": "T16-scope-coverage",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T16-project, T16-baseline, T16-charter, T16-contract, T16-review, T16-waivers, T16-pi-cadence, T16-pi-plan, T16-pi-objectives, T16-wsjf, T16-demo-credits, T16-lessons, T16-product, T16-artefact-standard, T16-rework, T16-sop-gate",
+      "detail": "gate discharged by executable checks: T16-project, T16-baseline, T16-charter, T16-contract, T16-review, T16-waivers, T16-pi-cadence, T16-pi-plan, T16-pi-objectives, T16-wsjf, T16-demo-credits, T16-lessons, T16-product, T16-artefact-standard, T16-rework, T16-scope-coverage, T16-sop-gate",
       "id": "gate",
       "kind": "manifest",
       "result": "pass",
@@ -240,7 +249,7 @@
   ],
   "failures": [],
   "gate": "a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds",
-  "generated_at": "2026-12-26T17:29:17.231349+00:00",
+  "generated_at": "2026-12-26T17:46:39.201356+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T16.toml",
   "name": "SOP, RDF/OWL and process-document ingestion",
