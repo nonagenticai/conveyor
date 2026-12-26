@@ -963,9 +963,11 @@ async fn recommendation_row(
     Option<String>,
     Option<Uuid>,
     Option<chrono::DateTime<chrono::Utc>>,
+    Option<chrono::DateTime<chrono::Utc>>,
 ) {
     sqlx::query_as(
-        "SELECT status, version, accepted_ref, evidence_fingerprint, accepted_by, accepted_at
+        "SELECT status, version, accepted_ref, evidence_fingerprint, accepted_by, accepted_at,
+                computed_at
            FROM portfolio_recommendation WHERE tenant_id = $1 AND id = $2",
     )
     .bind(tenant_id)
@@ -1018,7 +1020,7 @@ async fn accepting_a_stale_recommendation_is_refused() {
     assert_eq!(error.code, "recommendation_stale", "{error:?}");
 
     let id = Uuid::parse_str(&recommendation_id).expect("id");
-    let (status, version, _, _, _, _) =
+    let (status, version, _, _, _, _, _) =
         recommendation_row(&pg.super_pool, seeded.tenant_id, id).await;
     assert_eq!(status, "dismissed", "stale row is dismissed, not accepted");
     assert_eq!(version, 2, "the dismissal advanced the version");
@@ -1078,7 +1080,7 @@ async fn unresolvable_accepted_ref_is_refused() {
     assert_eq!(error.status, 422, "{error:?}");
     assert_eq!(error.code, "accepted_ref_unresolvable", "{error:?}");
     let id = Uuid::parse_str(&recommendation_id).expect("id");
-    let (status, version, _, _, _, _) =
+    let (status, version, _, _, _, _, _) =
         recommendation_row(&pg.super_pool, seeded.tenant_id, id).await;
     assert_eq!((status.as_str(), version), ("open", 1));
 }
@@ -1151,7 +1153,7 @@ async fn recommendation_without_registered_followup_is_suppressed() {
     let body = recommend(&pg, &seeded).await;
     assert_eq!(body["open"], 0, "{body}");
     assert!(body["suppressed"].as_u64().unwrap_or(0) >= 1, "{body}");
-    let (status, _, _, _, _, _) =
+    let (status, _, _, _, _, _, _) =
         recommendation_row(&pg.super_pool, seeded.tenant_id, orphan).await;
     assert_eq!(status, "dismissed", "unactionable open row dismissed");
 }
@@ -1174,7 +1176,7 @@ async fn archived_subjects_are_dismissed_not_recommended() {
         .expect("archive project");
     let after_archive = recommend(&pg, &seeded).await;
     assert_eq!(after_archive["open"], 0, "{after_archive}");
-    let (status, _, _, _, _, _) = recommendation_row(
+    let (status, _, _, _, _, _, _) = recommendation_row(
         &pg.super_pool,
         seeded.tenant_id,
         Uuid::parse_str(&combine_id).expect("id"),
@@ -1202,7 +1204,7 @@ async fn archived_subjects_are_dismissed_not_recommended() {
         .expect("delete project");
     let after_delete = recommend(&pg, &seeded).await;
     assert_eq!(after_delete["open"], 0, "{after_delete}");
-    let (status, _, _, _, _, _) = recommendation_row(
+    let (status, _, _, _, _, _, _) = recommendation_row(
         &pg.super_pool,
         seeded.tenant_id,
         Uuid::parse_str(&duplicate_id).expect("id"),
@@ -1220,7 +1222,7 @@ async fn evidence_fingerprint_is_stored_and_recomputed() {
     let body = recommend(&pg, &seeded).await;
     let combine_id = open_id(find_open(&body, "combine", "programme")[0]);
     let combine_uuid = Uuid::parse_str(&combine_id).expect("id");
-    let (status, _, _, stored_fp, _, computed_at) =
+    let (status, _, _, stored_fp, _, _, computed_at) =
         recommendation_row(&pg.super_pool, seeded.tenant_id, combine_uuid).await;
     assert_eq!(status, "open");
     let stored_fp = stored_fp.expect("emission stored an evidence fingerprint");
@@ -1242,7 +1244,7 @@ async fn evidence_fingerprint_is_stored_and_recomputed() {
     assert_eq!(accepted.status, 200, "{}", accepted.body);
     let accepted_body = output(&accepted.body);
     assert_eq!(accepted_body["evidence_fingerprint"], stored_fp.as_str());
-    let (_, _, _, after_fp, _, _) =
+    let (_, _, _, after_fp, _, _, _) =
         recommendation_row(&pg.super_pool, seeded.tenant_id, combine_uuid).await;
     assert_eq!(after_fp.as_deref(), Some(stored_fp.as_str()));
 
@@ -1253,7 +1255,7 @@ async fn evidence_fingerprint_is_stored_and_recomputed() {
     assert_eq!(duplicates.len(), 1, "{body}");
     let duplicate_id = open_id(duplicates[0]);
     let duplicate_uuid = Uuid::parse_str(&duplicate_id).expect("id");
-    let (_, _, _, before_fp, _, _) =
+    let (_, _, _, before_fp, _, _, _) =
         recommendation_row(&pg.super_pool, seeded.tenant_id, duplicate_uuid).await;
     let before_fp = before_fp.expect("fingerprint");
     insert_run(&pg.super_pool, seeded.tenant_id, low).await;
@@ -1270,7 +1272,7 @@ async fn evidence_fingerprint_is_stored_and_recomputed() {
     .await;
     assert_eq!(error.status, 409, "{error:?}");
     assert_eq!(error.code, "recommendation_stale", "{error:?}");
-    let (status, _, _, after_fp, _, _) =
+    let (status, _, _, after_fp, _, _, _) =
         recommendation_row(&pg.super_pool, seeded.tenant_id, duplicate_uuid).await;
     assert_eq!(status, "dismissed");
     assert_eq!(after_fp.as_deref(), Some(before_fp.as_str()));
@@ -1336,7 +1338,7 @@ async fn concurrent_accept_is_version_guarded() {
         errors[0]
     );
 
-    let (status, version, accepted_ref, _, _, _) =
+    let (status, version, accepted_ref, _, _, _, _) =
         recommendation_row(&pg.super_pool, seeded.tenant_id, id).await;
     assert_eq!(status, "accepted");
     assert_eq!(version, 2, "the version advanced exactly once");
@@ -1415,7 +1417,7 @@ async fn accepted_ref_kind_check_and_attribution_recorded() {
     assert_eq!(accepted_body["accepted_by"], seeded.user_id.to_string());
     assert!(accepted_body["accepted_at"].is_string());
 
-    let (status, version, accepted_ref, _, accepted_by, accepted_at) = recommendation_row(
+    let (status, version, accepted_ref, _, accepted_by, accepted_at, _) = recommendation_row(
         &pg.super_pool,
         seeded.tenant_id,
         Uuid::parse_str(&combine_id).expect("id"),
@@ -1460,7 +1462,7 @@ async fn wrong_kind_accepted_ref_is_refused() {
     .await;
     assert_eq!(error.status, 422, "{error:?}");
     assert_eq!(error.code, "accepted_ref_unresolvable", "{error:?}");
-    let (status, version, _, _, _, _) = recommendation_row(
+    let (status, version, _, _, _, _, _) = recommendation_row(
         &pg.super_pool,
         seeded.tenant_id,
         Uuid::parse_str(&combine_id).expect("id"),
@@ -1572,14 +1574,14 @@ async fn stale_and_suppressed_counts_are_reported() {
     assert_eq!(body["suppressed"], 1, "{body}");
     assert_eq!(body["dismissed"], 2, "{body}");
     assert_eq!(body["open"], 0, "{body}");
-    let (status, _, _, _, _, _) = recommendation_row(
+    let (status, _, _, _, _, _, _) = recommendation_row(
         &pg.super_pool,
         seeded.tenant_id,
         Uuid::parse_str(&duplicate_id).expect("id"),
     )
     .await;
     assert_eq!(status, "dismissed");
-    let (status, _, _, _, _, _) =
+    let (status, _, _, _, _, _, _) =
         recommendation_row(&pg.super_pool, seeded.tenant_id, unactionable).await;
     assert_eq!(status, "dismissed");
 }
@@ -1680,7 +1682,7 @@ async fn accepted_recommendation_cannot_be_redecided() {
     assert_eq!(dismiss.status, 409, "{dismiss:?}");
     assert_eq!(dismiss.code, "recommendation_already_decided");
 
-    let (status, version, accepted_ref, _, _, _) = recommendation_row(
+    let (status, version, accepted_ref, _, _, _, _) = recommendation_row(
         &pg.super_pool,
         seeded.tenant_id,
         Uuid::parse_str(&combine_id).expect("id"),
@@ -1770,7 +1772,7 @@ async fn legacy_recommendation_without_fingerprint_is_handled() {
     .execute(&pg.super_pool)
     .await
     .expect("null fingerprint");
-    let (_, _, _, null_fp, _, _) =
+    let (_, _, _, null_fp, _, _, _) =
         recommendation_row(&pg.super_pool, seeded.tenant_id, combine_uuid).await;
     assert!(null_fp.is_none());
 
@@ -1786,7 +1788,7 @@ async fn legacy_recommendation_without_fingerprint_is_handled() {
     )
     .await;
     assert_eq!(accepted.status, 200, "{}", accepted.body);
-    let (status, version, _, fp, _, computed_at) =
+    let (status, version, _, fp, _, _, computed_at) =
         recommendation_row(&pg.super_pool, seeded.tenant_id, combine_uuid).await;
     assert_eq!(status, "accepted");
     assert_eq!(version, 2);
@@ -1830,7 +1832,7 @@ async fn legacy_recommendation_without_fingerprint_is_handled() {
     .await;
     assert_eq!(error.status, 409, "{error:?}");
     assert_eq!(error.code, "recommendation_stale");
-    let (status, _, _, fp, _, _) =
+    let (status, _, _, fp, _, _, _) =
         recommendation_row(&pg.super_pool, seeded.tenant_id, duplicate_uuid).await;
     assert_eq!(status, "dismissed");
     assert!(fp.is_none(), "stale legacy row was never accepted");
@@ -2033,7 +2035,7 @@ async fn archived_project_runs_and_deliverables_do_not_count() {
         "{body}"
     );
     assert_eq!(body["open"], 0, "{body}");
-    let (status, _, _, _, _, _) =
+    let (status, _, _, _, _, _, _) =
         recommendation_row(&pg.super_pool, seeded.tenant_id, duplicate_uuid).await;
     assert_eq!(status, "dismissed");
 
