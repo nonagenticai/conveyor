@@ -16,7 +16,10 @@ This script is the record and the gate:
   * `--build` enumerates every claim into `docs/evidence/claims.json` (schema `claims/v1`) and
     keeps an existing row's verdict and evidence when the claim is unchanged;
   * `--check` refuses a claim with no row, a `PROVEN` with no evidence, a `FALSE` with no
-    remediation unit, and (with `--staleness`) a proof older than its window;
+    remediation unit, and (with `--staleness`) a proof older than its window; a PROVEN project
+    receipt is refused when the design-pack snapshot is absent, unless the explicit opt-in
+    `--allow-absent-snapshot` is given for a bare checkout (which skips ONLY that refusal and
+    still validates the receipt's basics, manifest and behavioural evidence);
   * `--record` writes one agent's observation: the verdict, the evidence file and who observed it,
     refreshing an action row's `detail.effect` from its source declaration and clearing stale
     write-run fields (run id, revision, test, hash, status, target) when the row is re-recorded;
@@ -72,6 +75,7 @@ observation (`detail.page_proven`) and never upgrades the claim to `PROVEN`.
 
     python3 -I scripts/verify-claims.py --build
     python3 -I scripts/verify-claims.py --check
+    python3 -I scripts/verify-claims.py --check --allow-absent-snapshot
     python3 -I scripts/verify-claims.py --intake-missing-outputs
     python3 -I scripts/verify-claims.py --record screen:portfolio --verdict UNPROVEN \
         --reason "the probe did not reach the surface" --verified-by browser-tester
@@ -1272,12 +1276,15 @@ def check_rows(
     declared_effects: dict[str, str] | None = None,
     write_runs: object = None,
     bindings: dict | None = None,
+    require_snapshot: bool = True,
 ) -> list[str]:
     """Every rule the ledger must satisfy. Pure, so the self-test drives it with fixtures.
 
     With a `root`, action declarations under `crates/actions/src` and the write-run register under
     `scripts/claims/write-runs.json` are read from it; callers testing fixtures may pass both
     explicitly, and a call with no root and no `write_runs` skips the run-provenance rule.
+    `require_snapshot=False` (the `--allow-absent-snapshot` opt-in) skips ONLY the design-pack
+    snapshot-absent refusal for a PROVEN project receipt; every other project proof rule still runs.
     """
     failures: list[str] = []
     if declared_effects is None:
@@ -1374,7 +1381,12 @@ def check_rows(
                         failures.append(f"{row_id}: PROVEN project receipt is unreadable: {error}")
                     else:
                         for problem in load_claim_truth().project_proof_problems(
-                            root, key, receipt, now, window
+                            root,
+                            key,
+                            receipt,
+                            now,
+                            window,
+                            require_snapshot=require_snapshot,
                         ):
                             failures.append(
                                 f"{row_id}: PROVEN project receipt is not proof: {problem}"
@@ -6183,6 +6195,13 @@ def main() -> None:
         "(build-time self-heal; never rewrites an existing row)",
     )
     parser.add_argument("--staleness", action="store_true", help="with --check: refuse an old proof")
+    parser.add_argument(
+        "--allow-absent-snapshot",
+        action="store_true",
+        help="with --check: in a bare checkout with no design pack, skip ONLY the snapshot-absent "
+        "refusal for a PROVEN project receipt (still validates receipt basics, manifest and "
+        "behavioural evidence); default stays fail-closed",
+    )
     parser.add_argument("--summary", action="store_true", help="print the truth table")
     parser.add_argument("--record", metavar="ID", help="write one agent observation")
     parser.add_argument("--verdict", choices=VERDICTS, help="with --record")
@@ -6670,7 +6689,12 @@ def main() -> None:
                 for name in live_probes:
                     write_rows.pop(f"action:{name}", None)
         failures = check_rows(
-            ledger, staleness=args.staleness, write_rows=write_rows, root=ROOT, bindings=document
+            ledger,
+            staleness=args.staleness,
+            write_rows=write_rows,
+            root=ROOT,
+            bindings=document,
+            require_snapshot=not args.allow_absent_snapshot,
         )
         # #2549: a silent prune is not an internal inconsistency. The published index is the
         # source of the output claim set; when it is available (the design pack, or

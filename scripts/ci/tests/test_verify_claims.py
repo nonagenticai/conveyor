@@ -1574,11 +1574,10 @@ class WriteProofs(unittest.TestCase):
             # set (approvals.escalate, benefits.realization_plan, decks.slide_preview,
             # development_projects.deploy, development_projects.live_verify, pm.baseline):
             # 672 writes, one publish, 47 destructive, 32 spend, two send.
-            # Re-measured at the batch merge with #3758 (content.build_verify, content.qa_record,
-            # erp.invoice_from_acceptance, media.qa_page): 676 writes, one publish, 47
-            # destructive, 32 spend, two send.
+            # Re-measured on the wave-2 acceptance-truth branch (no batch #3758/#3780 content
+            # actions carried): 672 writes, one publish, 47 destructive, 32 spend, two send.
             # @verify=WRITEPROOF.1 — the write-run proofs promote the measured write set.
-            {"write": 676, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
+            {"write": 672, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1717,13 +1716,13 @@ class WriteProofs(unittest.TestCase):
         # write actions to their execution tests and classifies 14 parity-sample-only research
         # writes as residuals:
         # 653 bindings and 223 residuals reproduce.
-        # Re-measured 2026-12-26 after merging batch-3 (#3780) with the research-capability lane:
-        # 657 bindings and 224 residuals reproduce.
+        # Re-measured on the wave-2 acceptance-truth branch (research-capability lane, no
+        # batch #3780 content actions): 653 bindings and 223 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("657 bindings and 224 residuals reproduce", generated.stdout)
+        self.assertIn("653 bindings and 223 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
