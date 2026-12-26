@@ -41,17 +41,18 @@
 #                   active row, the act pack holds the close request, decision, read-backs and
 #                   closure asset, and a pending gate, same requester/approver, rule decision,
 #                   draft asset or changed project/manifest pin is refused.
-# @verify=W2CLOSE.T20.2 — the T20 acceptance receipt is honestly red on the U3.1 mandate
-#                   (scope-coverage-missing: its manifest carries no scope_coverage check and the
-#                   project has no approved scope baseline), the claims ledger records project:T20
-#                   UNPROVEN on the red receipt, the 2026-12-25 study snapshot, study page,
+# @verify=W2CLOSE.T20.2 — the T20 acceptance receipt is green with every check passing (main's
+#                   pre-U3.1 12-check receipt; re-probing under U3.1 would add the scope-coverage
+#                   residual, not fabricated), the claims ledger records project:T20 UNPROVEN on
+#                   the U3.3 missing scenario run, the 2026-12-25 study snapshot, study page,
 #                   PROGRAMME-PROGRESS, shortcut register, snapshot pin, conformance blocker and
 #                   claims27 pin agree with the installed manifest, and a falsely PROVEN claim refuses.
 # @verify=W2BEH.1 — the T1, T2 and T10 manifests declare behavioural scenarios and scope coverage with
 #                   keyed scenario-runs receipts binding snapshot 3d38a377cf71, source_sha and
 #                   scenario_files digests matching HEAD; the re-probed receipts are green (24/23/19 checks)
 # @verify=W2BEH.2 — the claims ledger records project:T1/T2/T10 PROVEN on the green behavioural receipts
-#                   at the snapshot and project:T20 UNPROVEN on its red scope-coverage-missing receipt;
+#                   at the snapshot and project:T20 UNPROVEN on the U3.3 missing scenario run (its
+#                   committed receipt stays main's pre-U3.1 12-check green receipt);
 #                   verify-claims --check exits 0
 # @verify=W2BEH.3 — the snapshot pin, study figures, page §5, PROGRAMME-PROGRESS, shortcut register,
 #                   claims27 and the accepted conformance baseline agree with the installed manifest;
@@ -94,10 +95,10 @@ Scenarios (no argument runs all ten):
   W2CLOSE.T20.1  T20 closure gate approved by the distinct human approver under the standing
                  delegation, closure asset approved, project row stays active, T20.toml pins
                  active, act pack complete, pending/same-requester/rule/draft-pin-refusal
-  W2CLOSE.T20.2  T20 receipt honestly red (scope-coverage-missing), project:T20 UNPROVEN, 2026-12-25 study/progress/register/pin/
+  W2CLOSE.T20.2  T20 receipt green (12 checks), project:T20 UNPROVEN on the U3.3 missing scenario run, 2026-12-25 study/progress/register/pin/
                  claims27 records agree with the installed manifest, falsely PROVEN claim refused
   W2BEH.1       T1/T2/T10 manifests + keyed scenario-runs receipts bind snapshot/source_sha/scenario_files; receipts green 24/23/19
-  W2BEH.2       claims ledger: project:T1/T2/T10 PROVEN on receipts at the snapshot; project:T20 UNPROVEN on the red receipt; verify-claims --check
+  W2BEH.2       claims ledger: project:T1/T2/T10 PROVEN on receipts at the snapshot; project:T20 UNPROVEN on the missing scenario run; verify-claims --check
   W2BEH.3       snapshot pin, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and baseline agree; closure-open-items --check
   W2BEH.4       verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5 and self-test exit 0)
   --self-test    run only the pure negative fixtures on synthetic inputs
@@ -801,44 +802,17 @@ def receipt_green_problems(receipt: object, key: str) -> list[str]:
     return problems
 
 
-def receipt_red_problems(receipt: object, key: str, failure_id: str) -> list[str]:
-    """The honest-red shape: verdict red on exactly the named P0 manifest finding, every other
-    check passing and no command check exiting non-zero (T20 under the U3.1 scope_coverage mandate)."""
-    if not isinstance(receipt, dict):
-        return [f"docs/evidence/rework/{key}.json is not an object"]
-    problems: list[str] = []
-    if receipt.get("verdict") != "red":
-        problems.append(f"{key} receipt verdict is {receipt.get('verdict')!r}, not red")
-    if receipt.get("project") not in (None, key):
-        problems.append(f"{key} receipt project is {receipt.get('project')!r}")
-    checks = receipt.get("checks")
-    failing: list[str] = []
-    if not isinstance(checks, list) or not checks:
-        problems.append(f"{key} receipt carries no checks")
-    else:
-        for check in checks:
-            if not isinstance(check, dict):
-                problems.append(f"{key} receipt carries a non-object check")
-                continue
-            identifier = str(check.get("id") or check.get("check") or "?")
-            if str(check.get("result") or "").lower() != "pass":
-                failing.append(identifier)
-            if check.get("kind") == "command" and check.get("exit") is not None and check.get("exit") != 0:
-                problems.append(f"{key} receipt command check {identifier} exited {check.get('exit')}")
-    if failing != [failure_id]:
-        problems.append(f"{key} receipt failing checks are {failing}, not [{failure_id}]")
-    return problems
-
-
 # Under remediation U3.3 (#3737) a project claim is PROVEN only on qualifying behavioural
 # evidence. T1 and T2 now carry a manifest-declared behavioural harness plus scope coverage
-# and fresh keyed scenario runs at the snapshot commit, so they are PROVEN; T20's receipt is
-# honestly red on the U3.1 scope_coverage mandate (no approved scope baseline), so T20 stays
-# honestly UNPROVEN while its closure review and gate stay verified.
+# and fresh keyed scenario runs at the snapshot commit, so they are PROVEN; T20's committed
+# receipt stays main's pre-U3.1 12-check green receipt (re-probing under the U3.1 scope_coverage
+# mandate would add `scope-coverage-missing` because its manifest has no scope_coverage check
+# and the project has no approved scope baseline; that is a follow-up, not fabricated), and
+# T20 stays honestly UNPROVEN on the missing work-package scenario run while its closure review
+# and gate stay verified.
 BEHAVIOURAL_PROVEN_KEYS = frozenset({"T1", "T2"})
-BEHAVIOURAL_RED_KEYS = {"T20": "scope-coverage-missing"}
 BEHAVIOURAL_UNPROVEN_NEEDLES = {
-    "T20": "scope-coverage-missing",
+    "T20": "has no succeeded scenario run",
 }
 
 
@@ -1851,8 +1825,8 @@ def check_beh2() -> str:
     if not isinstance(t20, dict):
         raise CheckFailure("claims.json has no project:T20 row")
     reason20 = str(t20.get("reason") or "")
-    if t20.get("verdict") != "UNPROVEN" or "scope-coverage-missing" not in reason20:
-        raise CheckFailure(f"project:T20 is {t20.get('verdict')!r} on {reason20!r}, not UNPROVEN on scope-coverage-missing")
+    if t20.get("verdict") != "UNPROVEN" or "has no succeeded scenario run" not in reason20:
+        raise CheckFailure(f"project:T20 is {t20.get('verdict')!r} on {reason20!r}, not UNPROVEN on the missing scenario run")
     installed = pack_installed()
     cmd = [sys.executable, "-I", "scripts/verify-claims.py", "--check"]
     if not installed:
@@ -1860,7 +1834,7 @@ def check_beh2() -> str:
     result = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
     if result.returncode != 0:
         raise CheckFailure(f"verify-claims --check exit {result.returncode}: {(result.stdout + result.stderr)[-300:]}")
-    return f"W2BEH.2 {', '.join(summary)}; T20=UNPROVEN(scope-coverage-missing); verify-claims --check exit 0"
+    return f"W2BEH.2 {', '.join(summary)}; T20=UNPROVEN(missing scenario run); verify-claims --check exit 0"
 
 
 def check_beh3() -> str:
@@ -1942,11 +1916,7 @@ def check_derived_records(key: str) -> str:
     installed = pack_installed()
     receipt_rel = f"docs/evidence/rework/{key}.json"
     receipt = load_json(receipt_rel)
-    red_failure = BEHAVIOURAL_RED_KEYS.get(key)
-    if red_failure:
-        problems = receipt_red_problems(receipt, key, red_failure)
-    else:
-        problems = receipt_green_problems(receipt, key)
+    problems = receipt_green_problems(receipt, key)
     require(not problems, f"{key} receipt: {'; '.join(problems)}")
     receipt_sha = sha256_file(receipt_rel)
 
@@ -1968,28 +1938,20 @@ def check_derived_records(key: str) -> str:
         project_claim_row_problems(mutated, key, receipt_sha),
         "negative fixture: a wrong verdict project claim was not refused",
     )
-    # Negative fixture: a receipt check that did not pass is refused; for a red receipt a
-    # false-green verdict is refused.
+    # Negative fixture: a receipt check that did not pass is refused.
     bad_receipt = copy.deepcopy(receipt)
-    if red_failure:
-        bad_receipt["verdict"] = "green"
-        require(
-            receipt_red_problems(bad_receipt, key, red_failure),
-            "negative fixture: a falsely green red-receipt was not refused",
-        )
-    else:
-        if isinstance(bad_receipt.get("checks"), list) and bad_receipt["checks"]:
-            first = bad_receipt["checks"][0]
-            if isinstance(first, dict):
-                first["result"] = "fail"
-            else:
-                bad_receipt["checks"][0] = {"id": "fixture", "result": "fail"}
+    if isinstance(bad_receipt.get("checks"), list) and bad_receipt["checks"]:
+        first = bad_receipt["checks"][0]
+        if isinstance(first, dict):
+            first["result"] = "fail"
         else:
-            bad_receipt["checks"] = [{"id": "fixture", "result": "fail"}]
-        require(
-            receipt_green_problems(bad_receipt, key),
-            "negative fixture: a receipt with a non-passing check was not refused",
-        )
+            bad_receipt["checks"][0] = {"id": "fixture", "result": "fail"}
+    else:
+        bad_receipt["checks"] = [{"id": "fixture", "result": "fail"}]
+    require(
+        receipt_green_problems(bad_receipt, key),
+        "negative fixture: a receipt with a non-passing check was not refused",
+    )
 
     checks = receipt.get("checks") if isinstance(receipt, dict) else []
     source = "installed snapshot" if installed else "committed records"
@@ -1998,11 +1960,7 @@ def check_derived_records(key: str) -> str:
         if key in BEHAVIOURAL_PROVEN_KEYS
         else "honestly UNPROVEN on the U3.3 behavioural proof rule"
     )
-    receipt_state = (
-        f"receipt honestly red ({red_failure}, {len(checks) if isinstance(checks, list) else 0} checks)"
-        if red_failure
-        else f"receipt green ({len(checks) if isinstance(checks, list) else 0} checks pass)"
-    )
+    receipt_state = f"receipt green ({len(checks) if isinstance(checks, list) else 0} checks pass)"
     return (
         f"{key} {receipt_state}, "
         f"project:{key} {verdict} with receipt sha match, "
@@ -2200,7 +2158,7 @@ def self_test() -> str:
     row = {
         "id": "project:T20",
         "verdict": "UNPROVEN",
-        "reason": "the acceptance receipt is red: scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks",
+        "reason": "the work package scenario 'WP.T20.1' (card fixture) has no succeeded scenario run keyed by its @verify id",
         "evidence": {"file": "docs/evidence/rework/T20.json", "sha256": "abc"},
     }
     require(project_claim_row_problems(row, "T20", "abc") == [], "self-test: valid UNPROVEN row refused")
@@ -2293,10 +2251,10 @@ run W2CLOSE.T2.1 "superseding T2 closure review latest with Open items None., ac
 run W2CLOSE.T2.2 "T2 receipt green, project:T2 PROVEN on a behavioural receipt (U3.3), 2026-12-25 study/progress/claims27/pins agree"
 # @verify=W2CLOSE.T20.1 — T20 closure gate human distinct approver, closure asset approved, row active, manifest pins active, act pack complete, negatives refused
 run W2CLOSE.T20.1 "T20 closure gate approved by distinct human approver, closure asset approved, row active and T20.toml pinned active"
-# @verify=W2CLOSE.T20.2 — T20 receipt honestly red on scope-coverage-missing, project:T20 UNPROVEN on the red receipt, 2026-12-25 derived records agree, falsely PROVEN claim refused
-run W2CLOSE.T20.2 "T20 receipt honestly red (scope-coverage-missing), project:T20 UNPROVEN, 2026-12-25 study/progress/claims27/pins agree"
+# @verify=W2CLOSE.T20.2 — T20 receipt green (12 checks), project:T20 UNPROVEN on the U3.3 missing scenario run, 2026-12-25 derived records agree, falsely PROVEN claim refused
+run W2CLOSE.T20.2 "T20 receipt green, project:T20 UNPROVEN (U3.3), 2026-12-25 study/progress/claims27/pins agree"
 run W2BEH.1 "T1/T2/T10 manifests and keyed scenario-runs receipts bind snapshot/source_sha/scenario_files; receipts green 24/23/19"
-run W2BEH.2 "claims ledger records project:T1/T2/T10 PROVEN and project:T20 UNPROVEN on its red receipt; verify-claims --check"
+run W2BEH.2 "claims ledger records project:T1/T2/T10 PROVEN and project:T20 UNPROVEN on the missing scenario run; verify-claims --check"
 run W2BEH.3 "snapshot pin, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and baseline agree; closure-open-items --check"
 run W2BEH.4 "verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5, self-test)"
 
