@@ -1478,7 +1478,13 @@ class WriteProofs(unittest.TestCase):
             # prompt_recipes.update write) with the architecture buildout lane (WP-2 #3154
             # architecture.assessments_remove destructive, #3530/#3361): 666 writes, one
             # publish, 47 destructive, 32 spend, two send.
-            {"write": 666, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
+            # Re-measured 2026-12-25: 124 bound write-run proofs were recorded from the green
+            # merge_group run 51771646340, promoting six write-class actions into the measured
+            # set (approvals.escalate, benefits.realization_plan, decks.slide_preview,
+            # development_projects.deploy, development_projects.live_verify, pm.baseline):
+            # 672 writes, one publish, 47 destructive, 32 spend, two send.
+            # @verify=WRITEPROOF.1 — the 128 write-run proofs promote the measured write set.
+            {"write": 672, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -2524,6 +2530,63 @@ class ProjectProbe(unittest.TestCase):
         self.assertEqual(added, 1)
         self.assertEqual([row["id"] for row in fixture["rows"]], ["project:M5V"])
         self.assertEqual(fixture["rows"][0]["verdict"], "UNPROVEN")
+
+    # @verify=ciflow.registry.3
+    def test_claimed_status_only_preserves_the_reconciled_project_verdicts(self) -> None:
+        import copy
+
+        module = load_verify_claims()
+        original = copy.deepcopy(ledger())
+        refreshed = copy.deepcopy(original)
+        module.refresh_project_claims(refreshed, ROOT, probe=False)
+        before = {r["id"]: r for r in original["rows"] if r["kind"] == "project"}
+        after = {r["id"]: r for r in refreshed["rows"] if r["kind"] == "project"}
+        self.assertEqual(set(before), set(after))
+        for row_id, row in before.items():
+            self.assertEqual(after[row_id]["verdict"], row["verdict"], row_id)
+            self.assertEqual(after[row_id].get("reason"), row.get("reason"), row_id)
+            self.assertEqual(after[row_id].get("evidence"), row.get("evidence"), row_id)
+        for key in ("T6", "T7", "T13", "T14", "T15", "T16"):
+            self.assertEqual(after[f"project:{key}"]["verdict"], "PROVEN", key)
+        for key in ("T12", "T20"):
+            self.assertEqual(after[f"project:{key}"]["verdict"], "UNPROVEN", key)
+
+    # @verify=ciflow.registry.1
+    def test_claimed_status_only_skips_the_probe_and_keeps_verdicts(self) -> None:
+        module = load_verify_claims()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            document = project_ledger()
+            row = document["rows"][0]
+            row.update(
+                verdict="PROVEN",
+                reason="proved by its receipt",
+                evidence={"sha256": "a" * 64},
+                verified_by="project probe",
+            )
+            from unittest import mock
+
+            def fake_refresh(ledger_doc, _root, kinds):
+                self.assertEqual(kinds, ("project",))
+                ledger_doc["rows"][0]["claimed_status"] = "planned"
+
+            with mock.patch.object(
+                module, "enumerate_project_claims", return_value=1
+            ), mock.patch.object(
+                module, "probe_projects", side_effect=AssertionError("probe_projects ran")
+            ), mock.patch.object(module, "refresh_claims", side_effect=fake_refresh):
+                added, unproven = module.refresh_project_claims(document, root, probe=False)
+        self.assertEqual((added, unproven), (1, None))
+        self.assertEqual(row["claimed_status"], "planned")
+        self.assertEqual(row["verdict"], "PROVEN")
+        self.assertEqual(row["reason"], "proved by its receipt")
+        self.assertEqual(row["evidence"], {"sha256": "a" * 64})
+
+    # @verify=ciflow.registry.1
+    def test_claimed_status_only_flag_is_parsed(self) -> None:
+        result = run(sys.executable, "-I", "scripts/verify-claims.py", "--help")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("--claimed-status-only", result.stdout)
 
     # @verify=PRJ.5
     def test_a_recorded_claim_keeps_the_probes_time(self) -> None:

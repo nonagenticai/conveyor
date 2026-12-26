@@ -60,8 +60,10 @@ PY
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/issue-registry-fresh.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
+# @verify=ciflow.registry.2
 claims_wf_ok() { # <workflow file> — the #3125 claims refresh is in the refresh step
   grep -qF 'verify-claims.py --projects' "$1" &&
+    grep -qF -- '--claimed-status-only' "$1" &&
     grep -qF 'docs/evidence/claims.json' "$1"
 }
 
@@ -87,6 +89,7 @@ else
   fi
   if claims_wf_ok "$wf"; then
     ok "REGC.1 $wf runs verify-claims.py --projects and stages docs/evidence/claims.json"
+    ok "ciflow.registry.2 $wf runs the non-probing claims refresh and stages docs/evidence/claims.json"
   else
     bad "REGC.1 $wf does not refresh docs/evidence/claims.json with the registry"
   fi
@@ -255,6 +258,52 @@ for file in scripts/fetch-issues.sh .github/workflows/delivery.yml; do
 done
 if [ "$found" -eq 0 ]; then
   bad "REG.3 no workflow reference was read from the headers"
+fi
+
+# @verify=ciflow.refresh.2
+# ── REG.6 — a stale-red open refresh PR is superseded, not blocking forever (#3674) ──────────
+stuck_guard_ok() { # <workflow file> — the hard-age throttle input and the supersede path exist
+  python3 -I - "$1" <<'PY'
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8") if path.is_file() else ""
+errors = []
+if "created_epoch" not in text or "7200" not in text:
+    errors.append("the throttle lacks the hard-age created epoch or the 7200 s cap")
+if "gh pr close" not in text:
+    errors.append("the open-PR guard never supersedes a stale-red refresh PR")
+if "statusCheckRollup" not in text:
+    errors.append("the open-PR guard does not read the PR's check conclusions")
+if "a fresh refresh PR is already open; nothing to do" not in text:
+    errors.append("the guard lost its leave-a-healthy-PR branch")
+if errors:
+    print("; ".join(errors), file=sys.stderr)
+    sys.exit(1)
+PY
+}
+if [ -f "$wf" ]; then
+  if stuck_guard_ok "$wf"; then
+    ok "REG.6 $wf supersedes a stale-red refresh PR and leaves a fresh healthy one"
+    ok "ciflow.refresh.2 $wf supersedes a stale-red refresh PR and leaves a fresh healthy one"
+  else
+    bad "REG.6 $wf still lets a stale-red refresh PR block later refreshes"
+  fi
+  no_close_fixture="$tmp/workflow-no-close.yml"
+  grep -vF 'gh pr close' "$wf" > "$no_close_fixture" || true
+  if stuck_guard_ok "$no_close_fixture"; then
+    bad "REG.6 the harness accepted a workflow that never supersedes a stale-red refresh PR"
+  else
+    ok "REG.6 the harness refuses a workflow that never supersedes a stale-red refresh PR"
+  fi
+  no_age_fixture="$tmp/workflow-no-age.yml"
+  sed 's/7200/999999/g' "$wf" > "$no_age_fixture"
+  if stuck_guard_ok "$no_age_fixture"; then
+    bad "REG.6 the harness accepted a workflow with the hard-age cap changed"
+  else
+    ok "REG.6 the harness refuses a workflow whose hard-age cap drifted"
+  fi
 fi
 
 # ── REG.FETCH.1 — the transform carries stateReason and linked PR facts ───────────────────────────
