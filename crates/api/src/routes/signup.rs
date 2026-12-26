@@ -4,18 +4,23 @@
 //!
 //!   POST /api/signup-approvals/intake                 service token (`fr-signup-intake`)
 //!   POST /api/signup-approvals/{id}/telegram-decision service token (`chat-bridge-signup-decider-fr`)
-//!   GET  /api/signup-approvals                        super-admin queue (`?status=`)
-//!   GET  /api/signup-approvals/{id}                   super-admin detail
-//!   POST /api/signup-approvals/{id}/approve           super-admin (optional `tenantName`)
-//!   POST /api/signup-approvals/{id}/reject            super-admin
-//!   POST /api/signup-approvals/{id}/retry             super-admin (unfinished provisioning steps)
-//!   POST /api/signup-approvals/{id}/removal           super-admin (approve + execute removal)
-//!   POST /api/signup-approvals/{id}/removal-retry     super-admin (resume a failed removal)
-//!   POST /api/signup-approvals/{id}/resolve           super-admin (resolve a stuck request)
+//!   GET  /api/signup-approvals                        operator queue (`?status=`)
+//!   GET  /api/signup-approvals/{id}                   operator detail
+//!   POST /api/signup-approvals/{id}/approve           operator (optional `tenantName`)
+//!   POST /api/signup-approvals/{id}/reject            operator
+//!   POST /api/signup-approvals/{id}/retry             operator (unfinished provisioning steps)
+//!   POST /api/signup-approvals/{id}/removal           operator (approve + execute removal)
+//!   POST /api/signup-approvals/{id}/removal-retry     operator (resume a failed removal)
+//!   POST /api/signup-approvals/{id}/resolve           operator (resolve a stuck request)
 //!
 //! Every route answers 503 `signup_not_configured` unless `CONVEYOR_SIGNUP_ENABLED` is true.
 //! The two service doors verify their own Bearer JWT against the pinned realm JWKS; the
-//! super-admin routes use the existing [`CallerIdentity`] super-admin pattern.
+//! operator routes take [`SignupOperator`] — the conveyor super-admin session (the `/platform`
+//! screen) OR the portal-admin service door (the portal console's signups queue: the
+//! allowlisted secure-apps service token plus the forwarded portal administrator JWT, the same
+//! door [`crate::routes::platform::PlatformOperator`] admits, conveyor#3656). A request
+//! carrying the forwarded-user header selects the portal door and fails closed while the door
+//! is unconfigured; a request without it keeps the super-admin session path unchanged.
 //!
 //! Approving reuses the shared provisioning sequence in [`crate::provisioning`] — the same
 //! Keycloak ensure-user → deterministic `POST /api/provision` → local rows → sealed licence
@@ -26,10 +31,12 @@ use std::time::Duration;
 
 use axum::Json;
 use axum::body::Bytes;
-use axum::extract::{Path, Query, State};
+use axum::extract::{FromRequestParts, Path, Query, State};
+use axum::http::request::Parts;
 use axum::http::{HeaderMap, StatusCode};
 use chrono::{DateTime, Utc};
 use conveyor_auth::jwks::TrustedIssuer;
+use conveyor_auth::portal_admin::USER_HEADER;
 use conveyor_auth::{
     JwksCache, JwksSource, ServiceCaller, ServiceTokenError, verify_service_token,
 };
@@ -570,20 +577,87 @@ fn approval_steps(existing: &Value, provisioned: &Provisioned) -> Value {
     Value::Object(map)
 }
 
-// ── signup core ─────────────────────────────────────────────────────────────────────────────
+// ── operator authorisation ──────────────────────────────────────────────────────────────────
 
-struct SignupActor {
-    decided_by: Option<String>,
-    decided_via: &'static str,
-    decider_actor: String,
+/// The operator admitted to the signup-approval routes: a conveyor super-admin session (the
+/// `/platform` screen) or the portal-admin service door (the portal console's signups queue).
+///
+/// The forwarded-user header is the portal door's half of the two-token pair: its presence
+/// selects the door, which verifies BOTH tokens and fails closed (503) while unconfigured. A
+/// conveyor session never sends it. The session path is unchanged — `CallerIdentity` plus the
+/// super-admin rule. This mirrors [`crate::routes::platform::PlatformOperator`] (conveyor#3571).
+pub enum SignupOperator {
+    /// A conveyor super-admin session; the acting `app_user.id` for the decision row.
+    Session {
+        /// The super-admin's `app_user.id`.
+        actor: Uuid,
+    },
+    /// The portal-admin service door; the forwarded human is identified only by the hashed
+    /// `actor_ref`, which is not a conveyor `app_user.id`, so the decision records the service
+    /// actor with the hashed reference and no `decided_by` user id.
+    Portal {
+        /// `sha256("iss|sub")` of the forwarded portal administrator.
+        actor_ref: String,
+    },
 }
 
-fn super_admin_actor(identity: &conveyor_auth::IdentitySession) -> SignupActor {
-    let id = identity.principal.user_id.as_uuid().to_string();
-    SignupActor {
-        decided_by: Some(id.clone()),
-        decided_via: "onboarding",
-        decider_actor: format!("super_admin:{id}"),
+impl FromRequestParts<AppState> for SignupOperator {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        if parts.headers.contains_key(USER_HEADER) {
+            let principal = state.tenant_services.authenticate(&parts.headers).await?;
+            return Ok(Self::Portal {
+                actor_ref: principal.actor_ref,
+            });
+        }
+        let CallerIdentity(identity, _active) =
+            CallerIdentity::from_request_parts(parts, state).await?;
+        require_super_admin(&identity)?;
+        Ok(Self::Session {
+            actor: identity.principal.user_id.as_uuid(),
+        })
+    }
+}
+
+// ── signup core ─────────────────────────────────────────────────────────────────────────────
+
+/// The decision actor recorded on the signup row and its audit/notification evidence.
+pub struct SignupActor {
+    /// The acting conveyor `app_user.id`; `None` for the portal-admin service door.
+    pub decided_by: Option<String>,
+    /// The decision channel; the column CHECK admits `onboarding` and `telegram`.
+    pub decided_via: &'static str,
+    /// The door-prefixed actor (`super_admin:<uuid>` or `portal_admin:<actor_ref>`).
+    pub decider_actor: String,
+}
+
+impl SignupOperator {
+    /// The decision actor recorded on the signup row and its audit/notification evidence.
+    ///
+    /// `decided_via` stays `onboarding` for both doors: the column's CHECK admits only
+    /// `onboarding` and `telegram`, and the portal console is an onboarding surface. The
+    /// `decider_actor` prefix names the door (`super_admin:<uuid>` / `portal_admin:<actor_ref>`),
+    /// and only a conveyor session carries a `decided_by` app_user id.
+    pub fn actor(&self) -> SignupActor {
+        match self {
+            Self::Session { actor } => {
+                let id = actor.to_string();
+                SignupActor {
+                    decided_by: Some(id.clone()),
+                    decided_via: "onboarding",
+                    decider_actor: format!("super_admin:{id}"),
+                }
+            }
+            Self::Portal { actor_ref } => SignupActor {
+                decided_by: None,
+                decided_via: "onboarding",
+                decider_actor: format!("portal_admin:{actor_ref}"),
+            },
+        }
     }
 }
 
@@ -2410,11 +2484,10 @@ pub async fn telegram_decision(
 )]
 pub async fn list(
     State(state): State<AppState>,
-    CallerIdentity(identity, _active): CallerIdentity,
+    _operator: SignupOperator,
     Query(query): Query<ListQuery>,
 ) -> Result<Json<SignupListResponse>, ApiError> {
     ensure_signup_enabled(&state.config)?;
-    require_super_admin(&identity)?;
     let filter = match query.status.as_deref() {
         None => None,
         Some(status) if LIST_FILTERS.contains(&status) => Some(status),
@@ -2447,11 +2520,10 @@ pub async fn list(
 )]
 pub async fn detail(
     State(state): State<AppState>,
-    CallerIdentity(identity, _active): CallerIdentity,
+    _operator: SignupOperator,
     Path(id): Path<Uuid>,
 ) -> Result<Json<SignupDetailResponse>, ApiError> {
     ensure_signup_enabled(&state.config)?;
-    require_super_admin(&identity)?;
     let row = signup::load(&state.pool, id)
         .await?
         .ok_or_else(|| approval_not_found(id))?;
@@ -2479,14 +2551,13 @@ pub async fn detail(
 )]
 pub async fn approve(
     State(state): State<AppState>,
-    CallerIdentity(identity, _active): CallerIdentity,
+    operator: SignupOperator,
     Path(id): Path<Uuid>,
     body: Bytes,
 ) -> Result<Json<ApprovalResponse>, ApiError> {
     ensure_signup_enabled(&state.config)?;
-    require_super_admin(&identity)?;
     let parsed: ApproveBody = parse_json_body(&body)?;
-    let actor = super_admin_actor(&identity);
+    let actor = operator.actor();
     let row = approve_signup_core(&state, id, parsed.tenant_name.as_deref(), &actor).await?;
     let tenant_id = row
         .tenant_id
@@ -2525,12 +2596,11 @@ pub async fn approve(
 )]
 pub async fn reject(
     State(state): State<AppState>,
-    CallerIdentity(identity, _active): CallerIdentity,
+    operator: SignupOperator,
     Path(id): Path<Uuid>,
 ) -> Result<Json<ApprovalOnlyResponse>, ApiError> {
     ensure_signup_enabled(&state.config)?;
-    require_super_admin(&identity)?;
-    let actor = super_admin_actor(&identity);
+    let actor = operator.actor();
     let row = reject_signup_core(&state, id, &actor).await?;
     Ok(Json(ApprovalOnlyResponse {
         approval: signup_view(&row),
@@ -2555,11 +2625,10 @@ pub async fn reject(
 )]
 pub async fn retry(
     State(state): State<AppState>,
-    CallerIdentity(identity, _active): CallerIdentity,
+    _operator: SignupOperator,
     Path(id): Path<Uuid>,
 ) -> Result<Json<ApprovalOnlyResponse>, ApiError> {
     ensure_signup_enabled(&state.config)?;
-    require_super_admin(&identity)?;
     let row = retry_signup_core(&state, id).await?;
     Ok(Json(ApprovalOnlyResponse {
         approval: signup_view(&row),
@@ -2585,12 +2654,11 @@ pub async fn retry(
 )]
 pub async fn removal(
     State(state): State<AppState>,
-    CallerIdentity(identity, _active): CallerIdentity,
+    operator: SignupOperator,
     Path(id): Path<Uuid>,
     body: Bytes,
 ) -> Result<Json<ApprovalOnlyResponse>, ApiError> {
     ensure_signup_enabled(&state.config)?;
-    require_super_admin(&identity)?;
     let parsed: RemovalBody = parse_json_body(&body)?;
     let reason = validate_single_line(
         parsed.reason.as_deref(),
@@ -2599,7 +2667,7 @@ pub async fn removal(
         false,
         2000,
     )?;
-    let actor = super_admin_actor(&identity);
+    let actor = operator.actor();
     let row = start_removal(&state, id, reason.as_deref(), &actor).await?;
     Ok(Json(ApprovalOnlyResponse {
         approval: signup_view(&row),
@@ -2623,12 +2691,11 @@ pub async fn removal(
 )]
 pub async fn removal_retry(
     State(state): State<AppState>,
-    CallerIdentity(identity, _active): CallerIdentity,
+    operator: SignupOperator,
     Path(id): Path<Uuid>,
 ) -> Result<Json<ApprovalOnlyResponse>, ApiError> {
     ensure_signup_enabled(&state.config)?;
-    require_super_admin(&identity)?;
-    let actor = super_admin_actor(&identity);
+    let actor = operator.actor();
     let row = retry_removal_core(&state, id, &actor).await?;
     Ok(Json(ApprovalOnlyResponse {
         approval: signup_view(&row),
@@ -2655,12 +2722,11 @@ pub async fn removal_retry(
 )]
 pub async fn resolve(
     State(state): State<AppState>,
-    CallerIdentity(identity, _active): CallerIdentity,
+    operator: SignupOperator,
     Path(id): Path<Uuid>,
     body: Bytes,
 ) -> Result<Json<ApprovalOnlyResponse>, ApiError> {
     ensure_signup_enabled(&state.config)?;
-    require_super_admin(&identity)?;
     let parsed: ResolveBody = parse_json_body(&body)?;
     let outcome = single_line(&parsed.outcome);
     if !RESOLVE_OUTCOMES.contains(&outcome.as_str()) {
@@ -2677,7 +2743,7 @@ pub async fn resolve(
         2000,
     )?;
     let evidence = validate_evidence_refs(&parsed.evidence)?;
-    let actor = super_admin_actor(&identity);
+    let actor = operator.actor();
     let row =
         resolve_stuck_core(&state, id, &outcome, reason.as_deref(), &evidence, &actor).await?;
     Ok(Json(ApprovalOnlyResponse {

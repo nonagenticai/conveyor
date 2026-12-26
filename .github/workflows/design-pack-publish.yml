@@ -89,9 +89,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          # origin/main~1 is the bootstrap source on the merge that removes the pack from the tree
-          # (fetch-design-pack.sh walks back to the commit that still carries it).
-          fetch-depth: 2
+          # Full history: origin/main~1 is the bootstrap source on the merge that removes the pack
+          # from the tree (fetch-design-pack.sh walks back to the commit that still carries it),
+          # and the publish fence runs db_not_seed_refactor.sh DBT.2, whose `git log --diff-filter=D`
+          # asserts the deletion commit of the retired scripts/build-programme-seed.py. A shallow
+          # clone (fetch-depth: 2) lacked that commit and redded main (run 51713154865, 2026-12-25).
+          fetch-depth: 0
       - name: mint the ci-bot App token (the machine-refs ruleset bypasses only this app)
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
