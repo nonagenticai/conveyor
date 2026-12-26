@@ -298,7 +298,7 @@ fn strip_secret_tokens(chars: &[char]) -> Vec<char> {
                 while k < chars.len() && token_char(chars[k]) {
                     k += 1;
                 }
-                if k - i >= prefix_end - i + 4 {
+                if k >= prefix_end + 4 {
                     out.extend("[redacted]".chars());
                     i = k;
                     continue;

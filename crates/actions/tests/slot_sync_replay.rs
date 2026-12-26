@@ -1106,8 +1106,8 @@ async fn list_filters_paginates_and_counts_beyond_bound() {
     clear_outbox(&pg, alice.tenant).await;
     sqlx::query(
         "INSERT INTO slot_sync_outbox (tenant_id, service, status, attempts, created_at)
-         SELECT $1, 'embedding', 'failed', 1, now() + (g::text || ' milliseconds')::interval
-           FROM generate_series(1, 205) AS g",
+         SELECT $1, 'embedding', 'failed', 1, now() + (n::text || ' milliseconds')::interval
+           FROM generate_series(1, 205) AS g(n)",
     )
     .bind(alice.tenant_id)
     .execute(&pg.super_pool)
@@ -1116,7 +1116,7 @@ async fn list_filters_paginates_and_counts_beyond_bound() {
     sqlx::query(
         "INSERT INTO slot_sync_outbox (tenant_id, service, status, attempts)
          SELECT $1, 'embedding', 'succeeded', 1
-           FROM generate_series(1, 25) AS g",
+           FROM generate_series(1, 25) AS g(n)",
     )
     .bind(alice.tenant_id)
     .execute(&pg.super_pool)
@@ -1124,8 +1124,8 @@ async fn list_filters_paginates_and_counts_beyond_bound() {
     .expect("insert 25 succeeded embedding rows");
     sqlx::query(
         "INSERT INTO slot_sync_outbox (tenant_id, service, status, attempts, created_at)
-         SELECT $1, 'asr', 'failed', 1, now() + (g::text || ' milliseconds')::interval
-           FROM generate_series(1, 205) AS g",
+         SELECT $1, 'asr', 'failed', 1, now() + (n::text || ' milliseconds')::interval
+           FROM generate_series(1, 205) AS g(n)",
     )
     .bind(alice.tenant_id)
     .execute(&pg.super_pool)
