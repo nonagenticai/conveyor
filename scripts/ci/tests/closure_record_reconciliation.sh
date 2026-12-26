@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Closure record reconciliation — issues #3479, #3570, #3590 and #3610.
+# Closure record reconciliation — issues #3479, #3570, #3590, #3610 and the 2026-12-25 snapshot refresh.
 #
 # Offline verifier for the 2026-12-23 (#3479), 2026-12-24 (#3570) and superseding snapshot
 # refresh (#3590, #3610) reconciliation of the SPEC_V2 wave-2 closure records: the published
@@ -25,11 +25,11 @@
 # @verify=RECON.13 T7's active manifest no longer gates on closure, the receipt is green and project:T7 is PROVEN
 # @verify=RECON.14 the repo records stay consistent with the refreshed snapshot and its derived records
 # @verify=RECON.15 the refreshed snapshot, claims, 2026-12-24 review rows and receipts agree; project:T16 is PROVEN
-# @verify=RECON.16 the 2026-12-24 study snapshot, page figures, dossier, shortcut register and count/date pins agree
+# @verify=RECON.16 the 2026-12-26 study snapshot, page figures, dossier, shortcut register and count/date pins agree
 # @verify=RECON.17 the snapshot-refresh residual is recorded resolved with its bundle and evidence pack
 # @verify=RECON.18 the superseding T14 closure review is published and read back: 16 published / 1 draft (`youtube`) toolkits, 438 rows / 324 zero-use, Open items None.
 # @verify=RECON.19 the T14 and T15 content-bound receipts pass `--check`; project:T14/T15 are PROVEN; a stale receipt and a non-PROVEN verdict are refused
-# @verify=RECON.20 the second snapshot refresh pin, bundle, claims, study figures, page §5, progress dossier, shortcut register and count/date pins agree; T16/T14/T15 PROVEN and T12/T20 UNPROVEN
+# @verify=RECON.20 the third snapshot refresh pin, bundle, claims, study figures, page §5, progress dossier, shortcut register and count/date pins agree; T1/T2/T16/T14/T15/T20 PROVEN and T12 UNPROVEN
 #
 # Usage: bash scripts/ci/tests/closure_record_reconciliation.sh [RECON.1 .. RECON.20]
 set -uo pipefail
@@ -219,7 +219,9 @@ def check_recon5():
         assert r.get("verdict") == "UNPROVEN" and r.get("reason"), f"project:{k} is not honestly red"
     for k in ("T13", "T14", "T15", "T6", "T7"):
         assert (rows.get(f"project:{k}") or {}).get("verdict") == "PROVEN", f"project:{k} is not PROVEN"
-    assert "no approved closure gate" in str((rows.get("project:T20") or {}).get("reason") or ""), "project:T20"
+    t20 = rows.get("project:T20") or {}
+    assert t20.get("verdict") == "PROVEN", f"project:T20 is {t20.get('verdict')}: {t20.get('reason')}"
+    assert "acceptance receipt green" in str(t20.get("reason") or ""), "project:T20 reason is not the green receipt"
     # Negative: inserting an open item into a published review body is caught.
     d = doc("docs/evidence/rework/T14/2026-12-23-reconcile/documents-get.json")
     mutated = str(d["body"]).replace("## Open items\n\nNone.", "## Open items\n\n- an open item")
@@ -307,7 +309,10 @@ def check_recon7():
     for k in ("T13", "T14", "T15", "T6", "T7"):
         assert rows[f"project:{k}"]["verdict"] == "PROVEN", f"project:{k}"
     t20 = rows["project:T20"]
-    assert t20["verdict"] == "UNPROVEN" and "lists an open item" not in str(t20.get("reason") or ""), "project:T20"
+    assert t20["verdict"] == "PROVEN" and "acceptance receipt green" in str(t20.get("reason") or ""), "project:T20"
+    for k in ("T1", "T2", "T20"):
+        assert rows[f"project:{k}"]["verdict"] == "PROVEN", f"project:{k}"
+        assert "acceptance receipt green" in str(rows[f"project:{k}"].get("reason") or ""), f"project:{k} reason"
     for k in ("T12",):
         assert rows[f"project:{k}"]["verdict"] == "UNPROVEN", f"project:{k}"
     for k in ("T12", "T13", "T14", "T15", "T20", "T6", "T7"):
@@ -515,10 +520,10 @@ def output_count_problems(rows, figures):
     return problems
 
 
-STUDY_DIR_2026_12_24 = "docs/evidence/study-snapshot-2026-12-24"  # regenerated in place by #3610
-REFRESH_EVIDENCE = "docs/evidence/rework/3610/snapshot-refresh"
+STUDY_DIR_2026_12_24 = "docs/evidence/study-snapshot-2026-12-26"  # the 2026-12-25 snapshot refresh measure
+REFRESH_EVIDENCE = "docs/evidence/rework/3802/snapshot-refresh"
 REFRESH_PIN = "docs/evidence/design-pack-snapshot-pin.json"
-PRIOR_REFRESH_OUTPUTS = 2219  # the #3590 bundle's outputs; the #3610 refresh moves past it
+PRIOR_REFRESH_OUTPUTS = 2220  # the #3610 bundle's outputs; the 2026-12-25 refresh moves past it
 
 
 def newest_study_dir():
@@ -554,9 +559,10 @@ def check_recon14():
     assert (reg.get("metrics") or {}).get("documents") == len(outs), "shortcut register documents != claims outputs"
     for doc_id in live_review_docs():
         assert f"output:{doc_id}" in rows, f"2026-12-24 output {doc_id} is absent from the refreshed ledger"
-    for k in ("T6", "T7", "T13", "T14", "T15", "T16"):
+    for k in ("T1", "T2", "T6", "T7", "T13", "T14", "T15", "T16", "T20"):
         assert project_row(rows, k).get("verdict") == "PROVEN", f"project:{k} is not PROVEN on the refreshed snapshot"
-    for k in ("T12", "T20"):
+        assert "acceptance receipt green" in str(project_row(rows, k).get("reason") or ""), f"project:{k} reason is not the green receipt"
+    for k in ("T10", "T12"):
         assert project_row(rows, k).get("verdict") == "UNPROVEN", f"project:{k} is not honestly UNPROVEN"
     for k in ("T6", "T7", "T13", "T14", "T16"):
         assert (ROOT / f"docs/evidence/rework/{k}.json").is_file(), f"receipt {k}.json absent"
@@ -593,10 +599,10 @@ def refreshed_ledger_problems(rows, figures):
             problems.append(f"2026-12-24 output {doc_id} absent from the ledger")
         elif row.get("verdict") != "UNPROVEN" or row.get("remediation_issue") != "#2997":
             problems.append(f"output:{doc_id} is {row.get('verdict')} owned by {row.get('remediation_issue')}")
-    for k in ("T6", "T7", "T13", "T14", "T15", "T16"):
+    for k in ("T1", "T2", "T6", "T7", "T13", "T14", "T15", "T16", "T20"):
         if project_row(rows, k).get("verdict") != "PROVEN":
             problems.append(f"project:{k} is not PROVEN")
-    for k in ("T12", "T20"):
+    for k in ("T10", "T12"):
         if project_row(rows, k).get("verdict") != "UNPROVEN":
             problems.append(f"project:{k} is not honestly UNPROVEN")
     return problems
@@ -625,7 +631,7 @@ def check_recon15():
         assert r.returncode == 0, f"{script} --check exit {r.returncode}: {r.stderr[-200:]}"
     bundle = refresh_bundle_commit()
     pack = text(f"{REFRESH_EVIDENCE}/README.md")
-    assert bundle in pack and "2026-12-24" in pack, "snapshot-refresh evidence README lacks the bundle or date"
+    assert bundle in pack and "2026-12-26" in pack, "snapshot-refresh evidence README lacks the bundle or date"
     # Negative: dropping a 2026-12-24 output row is refused by the same predicate.
     mutated = {k: v for k, v in rows.items() if k != f"output:{LIVE_REVIEW_DOCS[0]}"}
     assert refreshed_ledger_problems(mutated, figures) != [], (
@@ -676,7 +682,7 @@ def check_recon16():
     for needle in ("architecture.iterations", "msp.benefit_dependencies", "msp.plan_bindings"):
         assert needle in readme, f"study README lacks {needle}"
     page = text("docs/design/Program_Architecture_and_Benefits_Realization.md")
-    assert "2026-12-24" in page, "study page is not dated 2026-12-24"
+    assert "2026-12-26" in page, "study page is not dated 2026-12-26"
     progress = text("docs/plans/PROGRAMME-PROGRESS.md")
     reg = json.loads(text("docs/evidence/choice-analysis/shortcut-register.json"))
     claims = json.loads(text("docs/evidence/claims.json"))
@@ -1077,8 +1083,8 @@ def second_refresh_problems(rows, figures, reg, page, progress, claims27, prog_t
         problems.append(
             f"snapshot pin bundle_commit {pin.get('bundle_commit')!r} != bundle.txt {bundle!r}"
         )
-    if pin.get("issue") not in (None, "#3610"):
-        problems.append(f"snapshot pin issue {pin.get('issue')!r} is not #3610")
+    if pin.get("issue") not in (None, "#3802"):
+        problems.append(f"snapshot pin issue {pin.get('issue')!r} is not #3802")
     if pack_manifest.get("bundle_commit") != bundle:
         problems.append(
             f"refresh manifest bundle_commit {pack_manifest.get('bundle_commit')!r} "
@@ -1132,12 +1138,12 @@ def second_refresh_problems(rows, figures, reg, page, progress, claims27, prog_t
             "nor the refresh pack records the superseding T14 review"
         )
     problems.extend(study_record_problems(figures, reg, page, progress, claims27, prog_test))
-    for k in ("T16", "T14", "T15"):
+    for k in ("T1", "T2", "T16", "T14", "T15", "T20"):
         if project_row(rows, k).get("verdict") != "PROVEN":
             problems.append(
                 f"project:{k} is {project_row(rows, k).get('verdict')!r}, not PROVEN"
             )
-    for k in ("T12", "T20"):
+    for k in ("T10", "T12"):
         if project_row(rows, k).get("verdict") != "UNPROVEN":
             problems.append(
                 f"project:{k} is {project_row(rows, k).get('verdict')!r}, not honestly UNPROVEN"

@@ -1,0 +1,17 @@
+{
+  "built_at": "2026-12-25T18:27:46Z",
+  "bundle_commit": "d0281e071a0f952bd9614591fa7037cedd72e26e",
+  "docs_pages": 2228,
+  "generated_at": "2026-12-25T18:25:06.822182+00:00",
+  "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+  "governed_assets": 316,
+  "manifest_sha256": "81ca85c557c95ad5e6aca5474c306fbee12c4af9c593c212f3e10e680dbb026b",
+  "migration": {
+    "description": "research output guard publication fix",
+    "version": 328
+  },
+  "note": "staged design-pack-data bundle pushed by the live-record refresh session; installed read-only in this refresh PR from the immutable commit",
+  "outputs": 2227,
+  "projects": 83,
+  "schema": "design-pack-snapshot-refresh/v1"
+}
