@@ -9,9 +9,12 @@
 # measured on an older head must never label and must clear a stale queue-red — in dry-run and
 # in acting mode — while a run measured on the current head labels as before. No network and no
 # repository state: the alarm runs from a throwaway fixture root.
-# @verify=ci-followup.queue-alarm.2 — workflow_run covers ci/web/walk for the restored sweep;
+# @verify=ci-followup.queue-alarm.2 — workflow_run covers ci completions for the restored sweep;
 #                                      pull_request synchronize, workflow_dispatch and the alarm
 #                                      job remain
+# @verify=QATRIG.1.1 — workflow_run trigger is ci completions only (workflows [ci], types [completed])
+# @verify=QATRIG.1.2 — the alarm job keeps the ci merge_group failure/success and ci pull_request failure conditions
+# @verify=QATRIG.1.3 — widened workflow_run triggers (requested/in_progress types, web/walk workflows) are refused
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
@@ -158,8 +161,8 @@ import re
 import sys
 
 workflow = Path(".github/workflows/queue-alarm.yml").read_text(encoding="utf-8")
-WANT_WORKFLOWS = ["ci", "web", "walk"]
-WANT_TYPES = ["requested", "in_progress", "completed"]
+WANT_WORKFLOWS = ["ci"]
+WANT_TYPES = ["completed"]
 
 
 def job_text(text: str, name: str) -> str | None:
@@ -231,8 +234,6 @@ def gaps(text: str) -> list[str]:
             "github.event_name == 'workflow_run'",
             "github.event.workflow_run.event == 'merge_group'",
             "github.event.workflow_run.name == 'ci'",
-            "github.event.workflow_run.name == 'web'",
-            "github.event.workflow_run.name == 'walk'",
             "group: queue-sweep",
             "cancel-in-progress: false",
             "actions: write",
@@ -245,6 +246,10 @@ def gaps(text: str) -> list[str]:
         ):
             if token not in sweep:
                 problems.append(f"sweep job missing {token!r}")
+        if "workflow_run.name == 'web'" in sweep or "workflow_run.name == 'walk'" in sweep:
+            problems.append(
+                "sweep job still conditions on web/walk, which the ci-completed trigger never delivers"
+            )
         if "contents: write" in sweep or "issues: write" in sweep or "pull-requests: write" in sweep:
             problems.append("sweep job carries a write permission beyond actions: write")
         if "queue-sweep-${{" in sweep:
@@ -299,12 +304,16 @@ def drop_sweep_merge_guard(text: str) -> str:
     return head + marker + tail
 
 
-# Mutation controls: narrowing the triggers, removing the sweep job, dropping its merge_group
-# guard, or adding a direct push trigger must each be refused.
+# Mutation controls: widening the workflow_run trigger (web/walk workflows, non-completed
+# activity types), removing the sweep job, dropping its merge_group guard, or adding a direct
+# push trigger must each be refused.
 mutants = {
-    "narrowed workflow_run triggers": workflow.replace(
-        'workflows: ["ci", "web", "walk"]', 'workflows: ["ci"]', 1
-    ).replace("types: [requested, in_progress, completed]", "types: [completed]", 1),
+    "widened workflow_run activity types": workflow.replace(
+        "types: [completed]", "types: [requested, in_progress, completed]", 1
+    ),
+    "web/walk workflows restored": workflow.replace(
+        'workflows: ["ci"]', 'workflows: ["ci", "web", "walk"]', 1
+    ),
     "missing sweep job": drop_sweep_job(workflow),
     "sweep without merge_group guard": drop_sweep_merge_guard(workflow),
     "direct push trigger": workflow.replace(
@@ -320,5 +329,8 @@ for name, mutant in mutants.items():
     if not gaps(mutant):
         print(f"FAIL: mutation control did not refuse {name}", file=sys.stderr)
         raise SystemExit(1)
-print("ok: ci-followup.queue-alarm.2 workflow_run covers ci/web/walk for the restored sweep; alarm job, synchronize and dispatch remain")
+print("ok: QATRIG.1.1 workflow_run trigger is ci completions only; pull_request synchronize and workflow_dispatch remain")
+print("ok: QATRIG.1.2 the alarm job keeps the ci merge_group failure/success and ci pull_request failure conditions")
+print("ok: QATRIG.1.3 widened workflow_run triggers (requested/in_progress types, web/walk workflows) are refused")
+print("ok: ci-followup.queue-alarm.2 workflow_run covers ci completions for the sweep; alarm job, synchronize and dispatch remain")
 PY
