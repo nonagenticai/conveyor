@@ -100,7 +100,7 @@ async fn drain_jobs(pg: &copilot::support::Pg, turn_id: &str) -> i64 {
 
 async fn dedupe_event_payloads(pg: &copilot::support::Pg) -> Vec<String> {
     sqlx::query_scalar(
-        "SELECT payload::text FROM event WHERE event_type = 'copilot.turn.dedupe_hit'",
+        "SELECT payload::text FROM event WHERE type = 'conversation_turn.dedupe_recorded'",
     )
     .fetch_all(&pg.super_pool)
     .await
@@ -392,7 +392,7 @@ async fn surface_submit_retry_reuses_turn() {
     let action = json!({
         "surface_id": surface_id,
         "name": "feedback",
-        "source_component_id": "feedback",
+        "source_component_id": "feedback-send",
         "context": {"feedback": "looks good"},
         "client_turn_id": "c-8"
     });

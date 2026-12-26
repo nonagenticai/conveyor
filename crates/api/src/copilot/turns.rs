@@ -517,7 +517,7 @@ async fn record_dedupe_hit(
         tenant,
         &NewEvent {
             topic: format!("conversation:{conversation_id}"),
-            event_type: "copilot.turn.dedupe_hit".to_owned(),
+            event_type: "conversation_turn.dedupe_recorded".to_owned(),
             aggregate_type: "conversation_turn".to_owned(),
             aggregate_id: turn_id,
             payload: json!({
