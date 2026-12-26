@@ -71,6 +71,17 @@ fn run_ok(program: &str, args: &[&str], label: &str) -> String {
     assert_ok(&run(program, args), label)
 }
 
+/// `verify-claims --check` for the bare-checkout tests: the design-pack snapshot is gitignored,
+/// so a checkout without it opts in to skipping ONLY the snapshot-absent refusal; wherever
+/// `docs/design/data/manifest.json` is installed the strict fail-closed default stands.
+fn verify_claims_check() -> String {
+    let mut args = vec!["-I", "scripts/verify-claims.py", "--check"];
+    if !repo_root().join("docs/design/data/manifest.json").is_file() {
+        args.push("--allow-absent-snapshot");
+    }
+    run_ok("python3", &args, "verify-claims --check")
+}
+
 fn run_ok_both(program: &str, args: &[&str], label: &str) -> String {
     let output = run(program, args);
     assert!(
@@ -1057,11 +1068,7 @@ fn rup_record_4_reauthor_path_suites_green() {
 /// @verify=RUP-RECORD.5 — the claims ledger covers the published output set after rebase.
 #[test]
 fn rup_record_5_claims_ledger_covers_published_outputs() {
-    let out = run_ok(
-        "python3",
-        &["-I", "scripts/verify-claims.py", "--check"],
-        "verify-claims --check",
-    );
+    let out = verify_claims_check();
     assert!(out.contains("every verdict has its evidence"), "{out}");
 
     let ledger = read_json("docs/evidence/claims.json");
@@ -1521,11 +1528,7 @@ fn clm_r4_probed_screens_cite_shipped_probe_file() {
 #[test]
 fn consist_1_screen_rows_and_coverage_consistent() {
     assert_screen_rows_cite_shipped_probe();
-    let check = run_ok(
-        "python3",
-        &["-I", "scripts/verify-claims.py", "--check"],
-        "verify-claims --check",
-    );
+    let check = verify_claims_check();
     assert!(check.contains("every verdict has its evidence"), "{check}");
     let combined = run_ok_both(
         "python3",

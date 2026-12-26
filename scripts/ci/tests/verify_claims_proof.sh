@@ -962,7 +962,11 @@ fi
 
 # ---------------------------------------------------------------- CLAIMPROOF.4
 if runs CLAIMPROOF.4; then
-  out="$(python3 -I scripts/verify-claims.py --check 2>&1)"
+  # A bare checkout has no design-pack snapshot (it is gitignored); opt in to skipping ONLY
+  # the snapshot-absent refusal there. With the snapshot installed the strict default stands.
+  check_args=(--check)
+  [ -f docs/design/data/manifest.json ] || check_args+=(--allow-absent-snapshot)
+  out="$(python3 -I scripts/verify-claims.py "${check_args[@]}" 2>&1)"
   rc=$?
   if [ "$rc" -ne 0 ]; then
     printf '%s\n' "$out" | tail -20 >&2

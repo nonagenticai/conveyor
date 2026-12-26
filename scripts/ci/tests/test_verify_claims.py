@@ -45,6 +45,19 @@ def run(*command: str) -> subprocess.CompletedProcess:
     return subprocess.run(list(command), cwd=ROOT, capture_output=True, text=True)
 
 
+def verify_claims_check_args() -> list[str]:
+    """`verify-claims --check` for the repo-level tests.
+
+    The design-pack snapshot is gitignored, so a bare checkout opts in to skipping ONLY the
+    snapshot-absent refusal; wherever `docs/design/data/manifest.json` is installed, the strict
+    fail-closed default stands.
+    """
+    args = ["-I", "scripts/verify-claims.py", "--check"]
+    if not (ROOT / "docs" / "design" / "data" / "manifest.json").is_file():
+        args.append("--allow-absent-snapshot")
+    return args
+
+
 def ledger() -> dict:
     return json.loads(LEDGER.read_text(encoding="utf-8"))
 
@@ -336,7 +349,7 @@ class Claims(unittest.TestCase):
     def test_every_source_claim_has_one_row(self) -> None:
         # The observation file is checked; the source set is enumerated at read time, so a merge
         # that adds an action reports it as awaiting intake rather than failing this record.
-        result = run(sys.executable, "-I", "scripts/verify-claims.py", "--check")
+        result = run(sys.executable, *verify_claims_check_args())
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("every verdict has its evidence", result.stdout)
         ids = [row["id"] for row in ledger()["rows"]]
@@ -1957,7 +1970,7 @@ class WriteProofs(unittest.TestCase):
             (ROOT / "scripts" / "claims" / "write-bindings.json").read_text(encoding="utf-8")
         )
         self.assertEqual(bindings["bindings"]["blog.publish"]["class"], "publish")
-        result = run(sys.executable, "-I", "scripts/verify-claims.py", "--check")
+        result = run(sys.executable, *verify_claims_check_args())
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     # @verify=PFG.2
@@ -3080,6 +3093,40 @@ class ProjectProbe(unittest.TestCase):
         row = ledger["rows"][0]
         self.assertEqual(row["verdict"], "UNPROVEN")
         self.assertIn("snapshot is absent", row["reason"])
+
+    def test_the_absent_snapshot_opt_in_skips_only_the_snapshot_refusal(self) -> None:
+        module = load_verify_claims()
+        truth = module.load_claim_truth()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            receipt(root)
+            for relative in (
+                "docs/design/data/manifest.json",
+                "docs/design/data/programme.json",
+                "docs/design/data/work.json",
+                "docs/design/docs/outputs.js",
+            ):
+                (root / relative).unlink()
+            document = json.loads(
+                (root / "docs" / "evidence" / "rework" / "FIXTURE.json").read_text(encoding="utf-8")
+            )
+            # Default stays fail-closed on the absent snapshot.
+            default = truth.project_proof_problems(root, "FIXTURE", document, NOW, 30)
+            self.assertTrue(any("snapshot is absent" in p for p in default), default)
+            # The explicit opt-in skips ONLY the snapshot-absent refusal.
+            self.assertEqual(
+                truth.project_proof_problems(
+                    root, "FIXTURE", document, NOW, 30, require_snapshot=False
+                ),
+                [],
+            )
+            # Receipt basics are still enforced under the opt-in.
+            stale = dict(document, generated_at="2020-01-01T00:00:00+00:00")
+            opted = truth.project_proof_problems(
+                root, "FIXTURE", stale, NOW, 30, require_snapshot=False
+            )
+            self.assertTrue(opted, opted)
+            self.assertFalse(any("snapshot is absent" in p for p in opted), opted)
 
     def test_a_proven_project_without_a_receipt_file_is_refused(self) -> None:
         module = load_verify_claims()

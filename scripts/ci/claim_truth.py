@@ -1655,6 +1655,8 @@ def project_proof_problems(
     receipt: object,
     now: dt.datetime,
     window: int,
+    *,
+    require_snapshot: bool = True,
 ) -> list[str]:
     """Every reason a project claim is not PROVEN under the corrected receipt rule.
 
@@ -1665,6 +1667,11 @@ def project_proof_problems(
     probe receipt, manifest-declared behavioural command receipt, or CI at the merge SHA) and
     fresh at the snapshot `git_sha`; the manifest must declare no open acceptance; closure truth
     must hold; and every declared scenario must have a succeeded scenario run.
+
+    `require_snapshot=False` is the explicit opt-in for a bare checkout with no design pack: it
+    skips ONLY the snapshot-absent refusal, and still validates the receipt basics, the manifest's
+    open acceptance and the receipt's behavioural evidence. When the snapshot is installed the
+    full check runs regardless.
     """
     problems: list[str] = []
     manifest: dict | None = None
@@ -1680,10 +1687,11 @@ def project_proof_problems(
     snapshot_installed = snapshot_sha is not None and not missing_snapshot
     if not snapshot_installed:
         named = ", ".join(missing_snapshot) or "docs/design/data/manifest.json"
-        problems.append(
-            f"the design-pack snapshot is absent ({named}); a project claim is not PROVEN "
-            "without the snapshot's commit freshness, closure truth and scenario runs"
-        )
+        if require_snapshot:
+            problems.append(
+                f"the design-pack snapshot is absent ({named}); a project claim is not PROVEN "
+                "without the snapshot's commit freshness, closure truth and scenario runs"
+            )
     basic = receipt_problem(receipt, key, now, window)
     if basic:
         problems.append(basic)
