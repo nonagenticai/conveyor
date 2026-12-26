@@ -1136,6 +1136,68 @@
         "kind": "registry",
         "name": "project_decision_record"
       }
+    },
+    "tranche_closed_with_open_projects": {
+      "categories": [
+        "tranche-review"
+      ],
+      "source": {
+        "file": "msp.json",
+        "pointer": "/tranches"
+      },
+      "spec": "§8.3",
+      "standard": "MSP",
+      "verifier": {
+        "kind": "registry",
+        "name": "tranche_closed_with_open_projects"
+      }
+    },
+    "task_before_prerequisite_done": {
+      "categories": [
+        "project-wbs"
+      ],
+      "source": {
+        "file": "msp.json",
+        "pointer": "/wbs_nodes"
+      },
+      "spec": "§5.1",
+      "standard": "SPEC",
+      "verifier": {
+        "kind": "registry",
+        "name": "task_before_prerequisite_done"
+      }
+    },
+    "wbs_accepted_without_verified_dod": {
+      "categories": [
+        "project-wbs",
+        "definition-of-done",
+        "work-package-spec"
+      ],
+      "source": {
+        "file": "msp.json",
+        "pointer": "/wbs_nodes"
+      },
+      "spec": "§5.8",
+      "standard": "SPEC",
+      "verifier": {
+        "kind": "registry",
+        "name": "wbs_accepted_without_verified_dod"
+      }
+    },
+    "unsequenced_pr": {
+      "categories": [
+        "projects-dossier"
+      ],
+      "source": {
+        "file": "issues.json",
+        "pointer": "/issues"
+      },
+      "spec": "§5.1",
+      "standard": "SPEC",
+      "verifier": {
+        "kind": "registry",
+        "name": "unsequenced_pr"
+      }
     }
   },
   "output_standard": "seed/output-standard.json",
