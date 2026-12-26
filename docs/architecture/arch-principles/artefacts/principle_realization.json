@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "ARCH-PRINCIPLES",
+  "artifact_type_key": "principle_realization",
+  "authoring_key": "arch-principles-principle_realization-v1",
+  "model": "models/preliminary_psa.archimate.json",
+  "view": "view-principle-realization",
+  "title": "Conveyor — Principle Realization Diagram (Preliminary, PSA)",
+  "purpose": "Prepared principle realization content: the PF-1 v5 catalogue realization evidence for AP-01…AP-33 and the existing authored P0 preliminary example view view-principle-realization (docs/architecture/p0/models/preliminary_psa.archimate.json; artefact docs/architecture/p0/artefacts/principle_realization.json), with a second authored instance in the GEMBA-WALK preliminary model (docs/architecture/gemba-walk/models/preliminary_psa.archimate.json); prepared package content, not a live architecture_artifact.",
+  "scope": "Preliminary phase, plateau PSA; seeded mandatory type principle_realization (diagram); 33 entries AP-01…AP-33 from the PF-1 v5 catalogue realization evidence citing the P0 preliminary realization view; prepared package content only, no live artefact row claimed",
+  "stakeholders": [
+    "The Architecture Board",
+    "the programme office",
+    "the delivery team"
+  ],
+  "building_block": "implementation",
+  "viewpoint": "Motivation",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

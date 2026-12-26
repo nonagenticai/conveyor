@@ -1,0 +1,24 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "ARCH-BIZ",
+  "artifact_type_key": "value_stream_stages",
+  "authoring_key": "arch-biz-value_stream_stages-v1",
+  "model": "models/business_hld.archimate.json",
+  "view": "view-value-stream-process",
+  "title": "Conveyor — Value Stream Stages (Phase B, HLD)",
+  "purpose": "Phase B value stream stages view binding: the DRAFT CONVEYOR-STRATEGY view view-value-stream-process, bound to the seeded value_stream_stages artifact_type_key by artefacts/value_stream_stages.json; prepared package content, not a live architecture_artifact.",
+  "scope": "Phase B (Business Architecture), plateau HLD; seeded optional type value_stream_stages (diagram/b/hld); one view binding citing docs/architecture/conveyor-strategy/ and BUSINESS-VIEWPOINTS.md; ST-14 Sales stays deferred; no live row or publish claimed",
+  "stakeholders": [
+    "Owner / sponsoring group",
+    "Architecture Board",
+    "programme architect"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Value Stream",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "entries_from_view": true,
+  "links": []
+}

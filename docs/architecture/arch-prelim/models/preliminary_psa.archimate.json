@@ -1,0 +1,157 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "ARCH-PRELIM",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "arch-prelim-archimate-preliminary-psa-v1",
+  "title": "ARCH-PRELIM — Solution concept (Phase A / PSA)",
+  "description": "Authored companion for the ARCH-PRELIM solution_concept approved row: the eight concept entries SC-01…SC-08 drawn as ArchiMate capability elements; prepared offline 2026-12-25, no live publish claimed.",
+  "elements": [
+    {
+      "key": "sc-sc01",
+      "kind": "capability",
+      "name": "One record: one Postgres record database, one models.* graph, one action registry",
+      "documentation": "The solution concept anchors on one Postgres record database (one service = one database = one database user), one models.* Motivation/Strategy graph and the architecture_artifact deliverable layer (ARCHITECTURE-VISION.md §4; ADM-PHASES.md §1.2 TECH-T-01/TECH-T-02)."
+    },
+    {
+      "key": "sc-sc02",
+      "kind": "capability",
+      "name": "Three interaction surfaces: apps/web, apps/walk, /mcp",
+      "documentation": "The other systems touch conveyor only through the Leptos web UI (apps/web), the Bevy Gemba Walk (apps/walk) and MCP (/mcp); the agent platform is an MCP client, not a fourth surface (ARCHITECTURE-VISION.md §4; GO-11; RQ-11)."
+    },
+    {
+      "key": "sc-sc03",
+      "kind": "capability",
+      "name": "The chain: Strategy -> Tactical -> Project -> Work package",
+      "documentation": "One record and one gate set carry Strategy -> Tactical architecture -> Project execution -> Work-package completion (GO-09; VS-01 VS-02 VS-03 with stages ST-01…ST-14 in the DRAFT model)."
+    },
+    {
+      "key": "sc-sc04",
+      "kind": "capability",
+      "name": "The capability catalogue: 21 active capabilities, 3 value streams, 7 courses of action",
+      "documentation": "The planning unit is the capability catalogue C-01…C-22 (21 active; C-11 DEFERRED), VS-01…VS-03 with ST-01…ST-14, and COA-01…COA-07 (00-decisions/02 §3a–§3b; BUSINESS-ARCHITECTURE.md)."
+    },
+    {
+      "key": "sc-sc05",
+      "kind": "capability",
+      "name": "Governance: Architecture Board, contracts and phase gates",
+      "documentation": "Decisions are auditable (GO-01): Architecture Board, the 4 contract kinds, 6 compliance levels, waivers and the phase gate (governance-baseline.md; AP-01/AP-03/AP-17)."
+    },
+    {
+      "key": "sc-sc06",
+      "kind": "capability",
+      "name": "Benefits: benefit profiles, baselines, transitions and benefits.trace",
+      "documentation": "Benefit profiles with baseline, target, method and owner; benefits.trace returns the outcome->goal->driver->principle->capability->value-stream->campaign path or states unlinked (C-21; C-U5; GO-04)."
+    },
+    {
+      "key": "sc-sc07",
+      "kind": "capability",
+      "name": "Delivery: 14 canonical units in four waves",
+      "documentation": "The buildout is the 14 canonical units P-U1, C-U0…C-U9, P-U2, P-U3, C-U6, DU4 in four waves with parallel programme tracks PT-1 and PT-2 (UNITS.md; ADM-PHASES.md §2.5)."
+    },
+    {
+      "key": "sc-sc08",
+      "kind": "capability",
+      "name": "Governed tool estate and one MCP boundary",
+      "documentation": "Every service is a versioned toolkit behind one governed tool boundary (broker and MCP); zero-call toolkits retired or justified; agent platform via /mcp only (GO-07; GO-11; COA-07)."
+    }
+  ],
+  "relationships": [],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "Solution Concept",
+      "meta": {
+        "viewpoint": "Solution Concept",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "sc-sc01",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "sc-sc02",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "sc-sc03",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "sc-sc04",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "sc-sc05",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "sc-sc06",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "sc-sc07",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "sc-sc08",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        }
+      ],
+      "connections": []
+    }
+  ]
+}
