@@ -1266,6 +1266,9 @@ mod tests {
                 // publication fields in the immutable snapshot tuple
                 // (0328_research_output_guard_publication_fix.sql).
                 (328, "research output guard publication fix".to_owned()),
+                // #3771 P8: queued-media promotion provenance and claim/lease columns
+                // (0333_authoring_promote_provenance.sql).
+                (333, "authoring promote provenance".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

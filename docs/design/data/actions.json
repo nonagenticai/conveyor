@@ -99,6 +99,7 @@
     "authoring.draft_catalogue",
     "authoring.intake",
     "authoring.intakes",
+    "authoring.promote_source",
     "authoring.proposal_accept",
     "authoring.publish",
     "authoring.questions",

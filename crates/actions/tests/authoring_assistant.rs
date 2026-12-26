@@ -8,7 +8,7 @@ use crate::support;
 
 use std::sync::Arc;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU16, AtomicU64, AtomicUsize, Ordering};
 
 use axum::Json;
 use axum::Router;
@@ -114,6 +114,8 @@ struct IngestSeen {
 struct IngestState {
     hits: Arc<AtomicUsize>,
     seen: Arc<Mutex<Option<IngestSeen>>>,
+    status: Arc<AtomicU16>,
+    delay_ms: Arc<AtomicU64>,
 }
 
 struct IngestStub {
@@ -127,6 +129,8 @@ impl IngestStub {
         let state = IngestState {
             hits: Arc::new(AtomicUsize::new(0)),
             seen: Arc::new(Mutex::new(None)),
+            status: Arc::new(AtomicU16::new(202)),
+            delay_ms: Arc::new(AtomicU64::new(0)),
         };
         let app = Router::new()
             .route("/api/ingest/jobs", post(ingest_answer))
@@ -157,6 +161,16 @@ impl IngestStub {
             .clone()
             .unwrap_or_default()
     }
+
+    /// Configure the HTTP status the stub answers (202 accepted by default).
+    fn set_status(&self, status: u16) {
+        self.state.status.store(status, Ordering::SeqCst);
+    }
+
+    /// Configure a response delay in milliseconds (0 by default).
+    fn set_delay_ms(&self, delay_ms: u64) {
+        self.state.delay_ms.store(delay_ms, Ordering::SeqCst);
+    }
 }
 
 impl Drop for IngestStub {
@@ -185,9 +199,22 @@ async fn ingest_answer(
         content_type,
         body: String::from_utf8_lossy(&body).into_owned(),
     });
+    let delay_ms = state.delay_ms.load(Ordering::SeqCst);
+    if delay_ms > 0 {
+        tokio::time::sleep(std::time::Duration::from_millis(delay_ms)).await;
+    }
+    let status = state.status.load(Ordering::SeqCst);
+    if status == 202 {
+        return (
+            StatusCode::ACCEPTED,
+            Json(json!({"jobs": [{"job_id": JOB, "status": "queued"}]})),
+        )
+            .into_response();
+    }
+    let code = StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
     (
-        StatusCode::ACCEPTED,
-        Json(json!({"jobs": [{"job_id": JOB, "status": "queued"}]})),
+        code,
+        Json(json!({"error": {"code": "stub", "status": status}})),
     )
         .into_response()
 }
@@ -1205,4 +1232,1144 @@ async fn unconfigured_model_endpoint_is_typed_refusal() {
         .await
         .expect("count inference calls");
     assert_eq!(calls, 0, "no model request was made");
+}
+
+// ── #3771: queued-media promotion (MEDIA-PROMOTE.1.1–9.1) ──────────────────────────────────
+
+async fn upload_queued_audio(running: &support::Running, intake: Uuid, filename: &str) -> Uuid {
+    let bytes = b"ID3\x04\x00\x00\x00\x00 audio bytes".to_vec();
+    let (status, uploaded) =
+        upload(running, intake, filename, "audio/mpeg", bytes, None, None).await;
+    assert_eq!(status, 201, "{uploaded}");
+    assert_eq!(uploaded["state"], "queued", "{uploaded}");
+    assert!(uploaded["ingest_job_id"].is_null(), "{uploaded}");
+    uploaded["id"]
+        .as_str()
+        .expect("artifact id")
+        .parse()
+        .expect("artifact uuid")
+}
+
+async fn set_tenant_store(pg: &support::Pg, tenant: conveyor_store::TenantId, store_id: Uuid) {
+    let mut tx = conveyor_store::begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scope the tenant store write");
+    conveyor_store::memory::set_tenant_memory_store_tx(&mut tx, tenant, store_id)
+        .await
+        .expect("set the tenant memory store");
+    tx.commit().await.expect("commit the tenant store");
+}
+
+async fn promote_call(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    artifact: Uuid,
+) -> Result<InvokeOutcome, ActionError> {
+    call(
+        pg,
+        seeded,
+        "authoring.promote_source",
+        json!({"artifact_id": artifact}),
+    )
+    .await
+}
+
+async fn promote_route(
+    running: &support::Running,
+    token: &str,
+    intake: Uuid,
+    artifact: Uuid,
+    body: Option<Value>,
+) -> (u16, Value) {
+    running
+        .http(
+            reqwest::Method::POST,
+            &format!("/api/authoring/intakes/{intake}/sources/{artifact}/promote"),
+            Some(token),
+            &[],
+            body,
+        )
+        .await
+}
+
+async fn artifact_state(
+    pg: &support::Pg,
+    tenant_id: Uuid,
+    artifact: Uuid,
+) -> (String, Option<Uuid>, Option<String>) {
+    sqlx::query_as(
+        "SELECT state, ingest_job_id, error FROM authoring_artifact
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant_id)
+    .bind(artifact)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the authoring artifact")
+}
+
+async fn document_external_ref(
+    pg: &support::Pg,
+    tenant_id: Uuid,
+    document_id: Uuid,
+) -> Option<String> {
+    sqlx::query_scalar("SELECT external_ref FROM document WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant_id)
+        .bind(document_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read document.external_ref")
+}
+
+async fn ingest_invocations(pg: &support::Pg, tenant_id: Uuid) -> i64 {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM action_invocation
+          WHERE tenant_id = $1 AND action = 'documents.ingest'",
+    )
+    .bind(tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count documents.ingest invocations")
+}
+
+// @verify=MEDIA-PROMOTE.1.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn promote_queued_media_submits_to_documents_ingest() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let stub = IngestStub::start().await;
+    configure_ingest(&pg, &seeded, &stub.base).await;
+    let store_id = Uuid::parse_str("0197a0c0-7000-7000-8000-000000000061").expect("store uuid");
+    set_tenant_store(&pg, seeded.tenant, store_id).await;
+    let intake = create_intake(&pg, &seeded, "We need a health assessment business").await;
+    let artifact = upload_queued_audio(&running, intake, "clip.mp3").await;
+
+    let outcome = promote_call(&pg, &seeded, artifact)
+        .await
+        .expect("authoring.promote_source");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let output = &outcome.body["output"];
+    assert_eq!(output["state"], "ingesting", "{output}");
+    assert_eq!(output["ingest_job_id"], JOB, "{output}");
+    assert_eq!(
+        output["promoted_by"],
+        seeded.user_id.to_string(),
+        "{output}"
+    );
+    assert!(output["promoted_at"].is_string(), "{output}");
+    assert_eq!(output["promote_eligible"], false, "{output}");
+    assert_eq!(
+        output["promote_action"], "authoring.promote_source",
+        "{output}"
+    );
+
+    assert_eq!(stub.hits(), 1, "documents.ingest was called once");
+    let seen = stub.seen();
+    assert_eq!(seen.bearer.as_deref(), Some("Bearer tok-dev-a"));
+    assert!(
+        seen.body.contains(&store_id.to_string()),
+        "documents.ingest targeted the tenant's store: {}",
+        seen.body
+    );
+    let document_id: Uuid = output["document_id"]
+        .as_str()
+        .expect("document id")
+        .parse()
+        .expect("document uuid");
+    assert_eq!(
+        document_external_ref(&pg, seeded.tenant_id, document_id)
+            .await
+            .as_deref(),
+        Some(JOB)
+    );
+    let (state, job, error) = artifact_state(&pg, seeded.tenant_id, artifact).await;
+    assert_eq!(state, "ingesting");
+    assert_eq!(job.map(|id| id.to_string()).as_deref(), Some(JOB));
+    assert!(error.is_none(), "{error:?}");
+    assert_eq!(ingest_invocations(&pg, seeded.tenant_id).await, 1);
+    let key: Option<String> = sqlx::query_scalar(
+        "SELECT idempotency_key FROM action_invocation
+          WHERE tenant_id = $1 AND action = 'documents.ingest' LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the documents.ingest idempotency key");
+    let expected_key = conveyor_actions::authoring::sources::promote_idempotency_key(artifact);
+    assert_eq!(key.as_deref(), Some(expected_key.as_str()));
+}
+
+// @verify=MEDIA-PROMOTE.1.2
+#[allow(clippy::await_holding_lock)] // ENV_LOCK serialises the process env while the call runs
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn promote_without_store_stays_queued() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let stub = IngestStub::start().await;
+    let intake = create_intake(&pg, &seeded, "We need a health assessment business").await;
+    let artifact = upload_queued_audio(&running, intake, "clip.mp3").await;
+
+    // No ingest endpoint and no credential deployment-wide.
+    let refused = {
+        let mut env = support::EnvGuard::new();
+        env.unset("CONVEYOR_EXTERNAL_STRATA_INGEST_URL")
+            .unset("CONVEYOR_STRATA_INGEST_URL")
+            .unset("STRATA_INGEST_URL");
+        promote_call(&pg, &seeded, artifact).await
+    };
+    let refused = refused.expect_err("an unconfigured ingest endpoint is refused");
+    assert_eq!(refused.status, 503, "{}", refused.detail);
+    assert_eq!(refused.code, "ingest_unavailable", "{}", refused.detail);
+    assert!(
+        refused.detail.contains("strata_ingest") || refused.detail.contains("not configured"),
+        "{}",
+        refused.detail
+    );
+    let (state, job, error) = artifact_state(&pg, seeded.tenant_id, artifact).await;
+    assert_eq!(state, "queued", "the artifact stays queued");
+    assert!(job.is_none(), "no ingest job is recorded");
+    assert!(error.is_some(), "the refusal is recorded on the queued row");
+    assert_eq!(stub.hits(), 0);
+
+    // Endpoint registered (the loopback stub) but no tenant credential sealed.
+    support::register_service_endpoint(&pg, seeded.tenant, "strata_ingest", &stub.base, None).await;
+    let refused = promote_call(&pg, &seeded, artifact)
+        .await
+        .expect_err("a missing tenant credential is refused");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "ingest_not_configured", "{}", refused.detail);
+    assert!(
+        refused.detail.contains("strata_ingest.token") || refused.detail.contains("token"),
+        "{}",
+        refused.detail
+    );
+    let (state, job, error) = artifact_state(&pg, seeded.tenant_id, artifact).await;
+    assert_eq!(state, "queued", "the artifact stays queued");
+    assert!(job.is_none(), "no ingest job is recorded");
+    assert!(error.is_some(), "the refusal is recorded on the queued row");
+    assert_eq!(stub.hits(), 0);
+}
+
+// @verify=MEDIA-PROMOTE.2.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn promote_refuses_non_queued_artifact() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let stub = IngestStub::start().await;
+    configure_ingest(&pg, &seeded, &stub.base).await;
+    let intake = create_intake(&pg, &seeded, "We need a health assessment business").await;
+    let ingesting = upload_queued_audio(&running, intake, "ingesting.mp3").await;
+    let ingested = upload_queued_audio(&running, intake, "ingested.mp3").await;
+    sqlx::query(
+        "UPDATE authoring_artifact SET state = 'ingesting'
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(ingesting)
+    .execute(&pg.super_pool)
+    .await
+    .expect("set ingesting state");
+    sqlx::query(
+        "UPDATE authoring_artifact SET state = 'ingested'
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(ingested)
+    .execute(&pg.super_pool)
+    .await
+    .expect("set ingested state");
+
+    for id in [ingesting, ingested] {
+        let error = promote_call(&pg, &seeded, id)
+            .await
+            .expect_err("a non-queued artifact is refused");
+        assert_eq!(error.status, 409, "{}", error.detail);
+        assert_eq!(error.code, "artifact_not_queued", "{}", error.detail);
+    }
+    assert_eq!(stub.hits(), 0, "no documents.ingest call is made");
+    assert_eq!(ingest_invocations(&pg, seeded.tenant_id).await, 0);
+    assert_eq!(
+        artifact_state(&pg, seeded.tenant_id, ingesting).await.0,
+        "ingesting"
+    );
+    assert_eq!(
+        artifact_state(&pg, seeded.tenant_id, ingested).await.0,
+        "ingested"
+    );
+}
+
+// @verify=MEDIA-PROMOTE.2.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn concurrent_promote_creates_one_ingest_job() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let stub = IngestStub::start().await;
+    configure_ingest(&pg, &seeded, &stub.base).await;
+    stub.set_delay_ms(150);
+    let intake = create_intake(&pg, &seeded, "We need a health assessment business").await;
+    let artifact = upload_queued_audio(&running, intake, "race.mp3").await;
+
+    let (first, second) = tokio::join!(
+        promote_call(&pg, &seeded, artifact),
+        promote_call(&pg, &seeded, artifact)
+    );
+    let results = [first, second];
+    let winners = results.iter().filter(|result| result.is_ok()).count();
+    assert_eq!(winners, 1, "exactly one promotion claims the artifact");
+    let loser = results
+        .iter()
+        .find_map(|result| result.as_ref().err())
+        .expect("the loser is refused");
+    assert_eq!(loser.status, 409, "{}", loser.detail);
+    assert_eq!(loser.code, "artifact_not_queued", "{}", loser.detail);
+
+    assert_eq!(stub.hits(), 1, "exactly one upstream documents.ingest job");
+    assert_eq!(ingest_invocations(&pg, seeded.tenant_id).await, 1);
+    let (state, job, error) = artifact_state(&pg, seeded.tenant_id, artifact).await;
+    assert_eq!(state, "ingesting");
+    assert_eq!(job.map(|id| id.to_string()).as_deref(), Some(JOB));
+    assert!(error.is_none(), "{error:?}");
+
+    // The second caller reads the artifact as ingesting with that job id.
+    let (status, listed) = running
+        .http(
+            reqwest::Method::GET,
+            &format!("/api/authoring/intakes/{intake}/sources"),
+            Some("dev:alice"),
+            &[],
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{listed}");
+    let row = listed["items"]
+        .as_array()
+        .expect("items array")
+        .iter()
+        .find(|row| row["id"] == artifact.to_string())
+        .expect("the promoted artifact is listed");
+    assert_eq!(row["state"], "ingesting", "{row}");
+    assert_eq!(row["ingest_job_id"], JOB, "{row}");
+}
+
+// @verify=MEDIA-PROMOTE.3.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn listing_sources_does_not_promote_queued_media() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let stub = IngestStub::start().await;
+    configure_ingest(&pg, &seeded, &stub.base).await;
+    let intake = create_intake(&pg, &seeded, "We need a health assessment business").await;
+    let artifact = upload_queued_audio(&running, intake, "queued.mp3").await;
+
+    for _ in 0..3 {
+        let (status, listed) = running
+            .http(
+                reqwest::Method::GET,
+                &format!("/api/authoring/intakes/{intake}/sources"),
+                Some("dev:alice"),
+                &[],
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "{listed}");
+        let items = listed["items"].as_array().expect("items array");
+        assert_eq!(items.len(), 1, "{listed}");
+        assert_eq!(items[0]["state"], "queued", "{listed}");
+        assert!(items[0]["ingest_job_id"].is_null(), "{listed}");
+    }
+    let (state, job, error) = artifact_state(&pg, seeded.tenant_id, artifact).await;
+    assert_eq!(state, "queued");
+    assert!(job.is_none());
+    assert!(error.is_none());
+    assert_eq!(stub.hits(), 0, "reading the list never triggers ingest");
+    assert_eq!(ingest_invocations(&pg, seeded.tenant_id).await, 0);
+}
+
+// @verify=MEDIA-PROMOTE.4.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn promote_route_and_explicit_store_id_validate() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let seeded_b = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    let running = support::Running::start(&pg).await;
+    let stub = IngestStub::start().await;
+    configure_ingest(&pg, &seeded, &stub.base).await;
+    let store_a = Uuid::parse_str("0197a0c0-7000-7000-8000-0000000000a1").expect("store uuid");
+    let store_b = Uuid::parse_str("0197a0c0-7000-7000-8000-0000000000a2").expect("store uuid");
+    set_tenant_store(&pg, seeded.tenant, store_a).await;
+    set_tenant_store(&pg, seeded_b.tenant, store_b).await;
+    let intake = create_intake(&pg, &seeded, "We need a health assessment business").await;
+    let artifact = upload_queued_audio(&running, intake, "clip.mp3").await;
+
+    // The REST route refuses another tenant's store as invalid input.
+    let (status, body) = promote_route(
+        &running,
+        "dev:alice",
+        intake,
+        artifact,
+        Some(json!({"store_id": store_b.to_string()})),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "action-invalid-input", "{body}");
+    assert!(
+        body["errors"]
+            .as_array()
+            .expect("errors array")
+            .iter()
+            .any(|field| field["field"] == "store_id"),
+        "{body}"
+    );
+    // The action surface refuses the same foreign store_id.
+    let error = call(
+        &pg,
+        &seeded,
+        "authoring.promote_source",
+        json!({"artifact_id": artifact, "store_id": store_b.to_string()}),
+    )
+    .await
+    .expect_err("foreign store_id refused");
+    assert_eq!(error.status, 422, "{}", error.detail);
+    assert_eq!(error.code, "action-invalid-input", "{}", error.detail);
+    assert!(
+        error.errors.iter().any(|field| field.field == "store_id"),
+        "{:?}",
+        error.errors
+    );
+    // A malformed identifier is also refused as invalid input.
+    let malformed = call(
+        &pg,
+        &seeded,
+        "authoring.promote_source",
+        json!({"artifact_id": artifact, "store_id": "not a store"}),
+    )
+    .await
+    .expect_err("malformed store_id refused");
+    assert_eq!(malformed.status, 422, "{}", malformed.detail);
+    assert_eq!(
+        malformed.code, "action-invalid-input",
+        "{}",
+        malformed.detail
+    );
+    let (state, job, error) = artifact_state(&pg, seeded.tenant_id, artifact).await;
+    assert_eq!(state, "queued", "a refused store_id changes nothing");
+    assert!(job.is_none());
+    assert!(error.is_none());
+    assert_eq!(stub.hits(), 0);
+
+    // The tenant-owned store succeeds through the REST route.
+    let (status, body) = promote_route(
+        &running,
+        "dev:alice",
+        intake,
+        artifact,
+        Some(json!({"store_id": store_a.to_string()})),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["state"], "ingesting", "{body}");
+    assert_eq!(body["ingest_job_id"], JOB, "{body}");
+    assert_eq!(stub.hits(), 1);
+    let seen = stub.seen();
+    assert!(
+        seen.body.contains(&store_a.to_string()),
+        "the tenant-owned store reached documents.ingest: {}",
+        seen.body
+    );
+
+    // And the same tenant-owned store succeeds through the action surface.
+    let artifact_two = upload_queued_audio(&running, intake, "clip2.mp3").await;
+    let outcome = call(
+        &pg,
+        &seeded,
+        "authoring.promote_source",
+        json!({"artifact_id": artifact_two, "store_id": store_a.to_string()}),
+    )
+    .await
+    .expect("action promotion with tenant store");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    assert_eq!(
+        outcome.body["output"]["state"], "ingesting",
+        "{}",
+        outcome.body
+    );
+    assert_eq!(
+        outcome.body["output"]["ingest_job_id"], JOB,
+        "{}",
+        outcome.body
+    );
+    assert_eq!(stub.hits(), 2);
+}
+
+// @verify=MEDIA-PROMOTE.4.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn promote_retry_reuses_job_idempotency_key() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let stub = IngestStub::start().await;
+    configure_ingest(&pg, &seeded, &stub.base).await;
+    let intake = create_intake(&pg, &seeded, "We need a health assessment business").await;
+    let artifact = upload_queued_audio(&running, intake, "retry.mp3").await;
+    let expected_key = conveyor_actions::authoring::sources::promote_idempotency_key(artifact);
+
+    let first = promote_call(&pg, &seeded, artifact)
+        .await
+        .expect("first promote");
+    assert_eq!(first.status, 200, "{}", first.body);
+    assert_eq!(first.body["output"]["state"], "ingesting", "{}", first.body);
+    assert_eq!(first.body["output"]["ingest_job_id"], JOB, "{}", first.body);
+    let stored_key: Option<String> = sqlx::query_scalar(
+        "SELECT idempotency_key FROM action_invocation
+          WHERE tenant_id = $1 AND action = 'documents.ingest' LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read documents.ingest idempotency key");
+    assert_eq!(stored_key.as_deref(), Some(expected_key.as_str()));
+    let keys: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM idempotency_key
+          WHERE tenant_id = $1 AND scope = 'documents.ingest' AND key = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&expected_key)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count idempotency keys");
+    assert_eq!(keys, 1);
+    assert_eq!(stub.hits(), 1);
+    assert_eq!(ingest_invocations(&pg, seeded.tenant_id).await, 1);
+
+    // Retrying on the ingesting row is refused and starts no second job.
+    let retry = promote_call(&pg, &seeded, artifact)
+        .await
+        .expect_err("retry on ingesting refused");
+    assert_eq!(retry.status, 409, "{}", retry.detail);
+    assert_eq!(retry.code, "artifact_not_queued", "{}", retry.detail);
+    let (state, job, _) = artifact_state(&pg, seeded.tenant_id, artifact).await;
+    assert_eq!(state, "ingesting");
+    assert_eq!(job.map(|id| id.to_string()).as_deref(), Some(JOB));
+    assert_eq!(stub.hits(), 1);
+    assert_eq!(ingest_invocations(&pg, seeded.tenant_id).await, 1);
+
+    // Simulate a lost artifact state after the job was created: the retry replays the stored
+    // documents.ingest response through the same artifact-derived idempotency key.
+    sqlx::query(
+        "UPDATE authoring_artifact
+            SET state = 'queued', ingest_job_id = NULL, error = NULL
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(artifact)
+    .execute(&pg.super_pool)
+    .await
+    .expect("reset artifact state to queued");
+    let replay = promote_call(&pg, &seeded, artifact)
+        .await
+        .expect("replayed promote");
+    assert_eq!(replay.status, 200, "{}", replay.body);
+    assert_eq!(
+        replay.body["output"]["state"], "ingesting",
+        "{}",
+        replay.body
+    );
+    assert_eq!(
+        replay.body["output"]["ingest_job_id"], JOB,
+        "{}",
+        replay.body
+    );
+    let (state, job, error) = artifact_state(&pg, seeded.tenant_id, artifact).await;
+    assert_eq!(state, "ingesting");
+    assert_eq!(job.map(|id| id.to_string()).as_deref(), Some(JOB));
+    assert!(error.is_none());
+    assert_eq!(
+        stub.hits(),
+        1,
+        "the idempotency replay hit no second upstream job"
+    );
+    assert_eq!(
+        ingest_invocations(&pg, seeded.tenant_id).await,
+        1,
+        "the replay wrote no second documents.ingest invocation"
+    );
+}
+
+// @verify=MEDIA-PROMOTE.5.1
+#[allow(clippy::await_holding_lock)] // ENV_LOCK serialises the ingest timeout while the call runs
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn promote_classifies_terminal_and_transient_failures() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let stub = IngestStub::start().await;
+    configure_ingest(&pg, &seeded, &stub.base).await;
+    let intake = create_intake(&pg, &seeded, "We need a health assessment business").await;
+    let terminal = upload_queued_audio(&running, intake, "terminal.mp3").await;
+    let transient = upload_queued_audio(&running, intake, "transient.mp3").await;
+
+    // Unsupported content type: terminal refusal -> failed with the error, no job id.
+    stub.set_status(422);
+    let error = promote_call(&pg, &seeded, terminal)
+        .await
+        .expect_err("unsupported content type is terminal");
+    assert_eq!(error.status, 422, "{}", error.detail);
+    assert_eq!(error.code, "ingest_rejected", "{}", error.detail);
+    let (state, job, recorded) = artifact_state(&pg, seeded.tenant_id, terminal).await;
+    assert_eq!(state, "failed");
+    assert!(job.is_none(), "a terminal failure records no job id");
+    let recorded = recorded.expect("the terminal refusal is recorded");
+    assert!(
+        recorded.contains("refused the document") || recorded.contains("422"),
+        "{recorded}"
+    );
+
+    // Timeout: transient failure -> back to queued with the error recorded, no job id.
+    stub.set_status(202);
+    stub.set_delay_ms(1500);
+    let outcome = {
+        let mut env = support::EnvGuard::new();
+        env.set("CONVEYOR_STRATA_INGEST_TIMEOUT_MS", "1000");
+        promote_call(&pg, &seeded, transient).await
+    };
+    let error = outcome.expect_err("a timeout is transient");
+    assert_eq!(error.status, 503, "{}", error.detail);
+    assert_eq!(error.code, "ingest_unavailable", "{}", error.detail);
+    let (state, job, recorded) = artifact_state(&pg, seeded.tenant_id, transient).await;
+    assert_eq!(state, "queued");
+    assert!(job.is_none(), "a transient failure records no job id");
+    let recorded = recorded.expect("the transient refusal is recorded");
+    assert!(
+        recorded.contains("could not be reached") || recorded.contains("timed out"),
+        "{recorded}"
+    );
+    assert_eq!(stub.hits(), 2, "each artifact reached the stub once");
+}
+
+// @verify=MEDIA-PROMOTE.5.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn failed_artifact_can_be_promoted_and_hint_exposed() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let stub = IngestStub::start().await;
+    configure_ingest(&pg, &seeded, &stub.base).await;
+    let intake = create_intake(&pg, &seeded, "We need a health assessment business").await;
+    let artifact = upload_queued_audio(&running, intake, "failed.mp3").await;
+    sqlx::query(
+        "UPDATE authoring_artifact SET state = 'failed', error = 'unsupported content type'
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(artifact)
+    .execute(&pg.super_pool)
+    .await
+    .expect("seed a failed artifact");
+
+    // The read-back exposes the promotion hints on the failed row.
+    let (status, listed) = running
+        .http(
+            reqwest::Method::GET,
+            &format!("/api/authoring/intakes/{intake}/sources"),
+            Some("dev:alice"),
+            &[],
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{listed}");
+    let row = listed["items"]
+        .as_array()
+        .expect("items array")
+        .iter()
+        .find(|row| row["id"] == artifact.to_string())
+        .expect("the failed artifact is listed")
+        .clone();
+    assert_eq!(row["promote_eligible"], true, "{row}");
+    assert_eq!(row["promote_action"], "authoring.promote_source", "{row}");
+
+    let outcome = promote_call(&pg, &seeded, artifact)
+        .await
+        .expect("a failed artifact can be promoted again");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let output = &outcome.body["output"];
+    assert_eq!(output["state"], "ingesting", "{output}");
+    assert_eq!(output["ingest_job_id"], JOB, "{output}");
+    assert!(output["error"].is_null(), "the error is cleared: {output}");
+    assert!(
+        output.get("promote_eligible").is_some(),
+        "the output carries promote_eligible: {output}"
+    );
+    assert_eq!(
+        output["promote_action"], "authoring.promote_source",
+        "the output carries promote_action: {output}"
+    );
+    let (state, job, error) = artifact_state(&pg, seeded.tenant_id, artifact).await;
+    assert_eq!(state, "ingesting");
+    assert_eq!(job.map(|id| id.to_string()).as_deref(), Some(JOB));
+    assert!(
+        error.is_none(),
+        "the error is cleared on the row: {error:?}"
+    );
+}
+
+// @verify=MEDIA-PROMOTE.6.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn promotion_records_actor_job_id_and_audit() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let stub = IngestStub::start().await;
+    configure_ingest(&pg, &seeded, &stub.base).await;
+    let intake = create_intake(&pg, &seeded, "We need a health assessment business").await;
+    let artifact = upload_queued_audio(&running, intake, "audit.mp3").await;
+
+    let outcome = promote_call(&pg, &seeded, artifact)
+        .await
+        .expect("authoring.promote_source");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let document_id: Uuid = outcome.body["output"]["document_id"]
+        .as_str()
+        .expect("document id")
+        .parse()
+        .expect("document uuid");
+
+    let (state, job, error, promoted_by, promoted_at): (
+        String,
+        Option<Uuid>,
+        Option<String>,
+        Option<Uuid>,
+        Option<chrono::DateTime<chrono::Utc>>,
+    ) = sqlx::query_as(
+        "SELECT state, ingest_job_id, error, promoted_by, promoted_at
+           FROM authoring_artifact WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(artifact)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the promoted artifact");
+    assert_eq!(state, "ingesting");
+    assert_eq!(job.map(|id| id.to_string()).as_deref(), Some(JOB));
+    assert!(error.is_none());
+    assert_eq!(
+        promoted_by,
+        Some(seeded.user_id),
+        "the acting user is recorded"
+    );
+    assert!(promoted_at.is_some(), "the promotion time is recorded");
+
+    let audit: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit_event
+          WHERE tenant_id = $1 AND action = 'authoring.promote_source'
+            AND resource_type = 'document' AND resource_id = $2
+            AND details->>'artifact_id' = $3 AND details->>'job_id' = $4
+            AND actor_id = $5",
+    )
+    .bind(seeded.tenant_id)
+    .bind(document_id)
+    .bind(artifact.to_string())
+    .bind(JOB)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the promotion audit events");
+    assert_eq!(
+        audit, 1,
+        "one audit event names the artifact and the job id"
+    );
+}
+
+// @verify=MEDIA-PROMOTE.6.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn concurrent_promotion_creates_one_job() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let stub = IngestStub::start().await;
+    configure_ingest(&pg, &seeded, &stub.base).await;
+    stub.set_delay_ms(150);
+    let intake = create_intake(&pg, &seeded, "We need a health assessment business").await;
+    let artifact = upload_queued_audio(&running, intake, "race-failed.mp3").await;
+    sqlx::query(
+        "UPDATE authoring_artifact SET state = 'failed', error = 'transient outage'
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(artifact)
+    .execute(&pg.super_pool)
+    .await
+    .expect("seed a failed artifact");
+
+    let (first, second) = tokio::join!(
+        promote_call(&pg, &seeded, artifact),
+        promote_call(&pg, &seeded, artifact)
+    );
+    let results = [first, second];
+    assert_eq!(
+        results.iter().filter(|result| result.is_ok()).count(),
+        1,
+        "exactly one promotion claims the failed artifact"
+    );
+    let loser = results
+        .iter()
+        .find_map(|result| result.as_ref().err())
+        .expect("the loser is refused");
+    assert_eq!(loser.status, 409, "{}", loser.detail);
+    assert_eq!(loser.code, "artifact_not_queued", "{}", loser.detail);
+    assert_eq!(
+        stub.hits(),
+        1,
+        "exactly one documents.ingest job is created"
+    );
+    assert_eq!(ingest_invocations(&pg, seeded.tenant_id).await, 1);
+    let (state, job, error) = artifact_state(&pg, seeded.tenant_id, artifact).await;
+    assert_eq!(state, "ingesting");
+    assert_eq!(job.map(|id| id.to_string()).as_deref(), Some(JOB));
+    assert!(error.is_none(), "the previous error is cleared: {error:?}");
+}
+
+// @verify=MEDIA-PROMOTE.7.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn promote_recovers_ingesting_row_from_document_external_ref() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let stub = IngestStub::start().await;
+    configure_ingest(&pg, &seeded, &stub.base).await;
+    let intake = create_intake(&pg, &seeded, "We need a health assessment business").await;
+    let artifact = upload_queued_audio(&running, intake, "stuck.mp3").await;
+    let (state, job, error) = artifact_state(&pg, seeded.tenant_id, artifact).await;
+    assert_eq!(state, "queued");
+    assert!(job.is_none());
+    assert!(error.is_none());
+    let document_id: Uuid = sqlx::query_scalar(
+        "SELECT document_id FROM authoring_artifact WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(artifact)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the artifact document id");
+    // A crashed promote: documents.ingest committed document.external_ref, the artifact row
+    // stayed stuck in ingesting without the job id.
+    sqlx::query("UPDATE document SET external_ref = $3 WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(document_id)
+        .bind(JOB)
+        .execute(&pg.super_pool)
+        .await
+        .expect("set the document external_ref");
+    sqlx::query(
+        "UPDATE authoring_artifact
+            SET state = 'ingesting', ingest_job_id = NULL, error = NULL,
+                claimed_at = now(), claim_expires_at = now() - interval '1 minute'
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(artifact)
+    .execute(&pg.super_pool)
+    .await
+    .expect("seed a stale ingesting artifact");
+
+    let outcome = promote_call(&pg, &seeded, artifact)
+        .await
+        .expect("the stale ingesting row reconciles");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    assert_eq!(
+        outcome.body["output"]["state"], "ingested",
+        "{}",
+        outcome.body
+    );
+    assert_eq!(
+        outcome.body["output"]["ingest_job_id"], JOB,
+        "{}",
+        outcome.body
+    );
+    let (state, job, error) = artifact_state(&pg, seeded.tenant_id, artifact).await;
+    assert_eq!(state, "ingested", "reconciled from document.external_ref");
+    assert_eq!(job.map(|id| id.to_string()).as_deref(), Some(JOB));
+    assert!(error.is_none());
+    assert_eq!(stub.hits(), 0, "no second documents.ingest job / stub hit");
+    assert_eq!(
+        ingest_invocations(&pg, seeded.tenant_id).await,
+        1,
+        "promote hit documents.ingest once; it answered 409 conflict"
+    );
+}
+
+// @verify=MEDIA-PROMOTE.7.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn promote_slow_ingest_completes_without_timeout() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let stub = IngestStub::start().await;
+    configure_ingest(&pg, &seeded, &stub.base).await;
+    stub.set_delay_ms(1200);
+    let spec = registry()
+        .get("authoring.promote_source")
+        .expect("authoring.promote_source is registered");
+    assert!(
+        spec.timeout_ms >= 90_000,
+        "promote declares an ingest-sized timeout bound, not the default 30 s: {}",
+        spec.timeout_ms
+    );
+    let intake = create_intake(&pg, &seeded, "We need a health assessment business").await;
+    let first = upload_queued_audio(&running, intake, "slow-a.mp3").await;
+    let second = upload_queued_audio(&running, intake, "slow-b.mp3").await;
+
+    let started = std::time::Instant::now();
+    let (first_result, second_result) = tokio::join!(
+        promote_call(&pg, &seeded, first),
+        promote_call(&pg, &seeded, second)
+    );
+    let elapsed = started.elapsed();
+    for (artifact, result) in [(first, first_result), (second, second_result)] {
+        let outcome = result.unwrap_or_else(|error| {
+            panic!("artifact {artifact}: {} ({})", error.detail, error.code)
+        });
+        assert_eq!(outcome.status, 200, "{}", outcome.body);
+        assert_eq!(
+            outcome.body["output"]["state"], "ingesting",
+            "{}",
+            outcome.body
+        );
+        assert_eq!(
+            outcome.body["output"]["ingest_job_id"], JOB,
+            "{}",
+            outcome.body
+        );
+        let (state, job, _) = artifact_state(&pg, seeded.tenant_id, artifact).await;
+        assert_eq!(state, "ingesting");
+        assert_eq!(job.map(|id| id.to_string()).as_deref(), Some(JOB));
+    }
+    assert_eq!(
+        stub.hits(),
+        2,
+        "each artifact got its own documents.ingest call"
+    );
+    assert!(
+        elapsed < std::time::Duration::from_secs(20),
+        "both slow promotes completed inside the declared bound: {elapsed:?}"
+    );
+}
+
+// @verify=MEDIA-PROMOTE.8.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn promote_wrong_intake_or_foreign_tenant_artifact_is_404() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let seeded_b = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    let running = support::Running::start(&pg).await;
+    let stub = IngestStub::start().await;
+    configure_ingest(&pg, &seeded, &stub.base).await;
+    let intake_a = create_intake(&pg, &seeded, "Intake A").await;
+    let intake_b = create_intake(&pg, &seeded, "Intake B").await;
+    let artifact = upload_queued_audio(&running, intake_a, "scoped.mp3").await;
+
+    // Wrong intake through the REST route.
+    let (status, body) = promote_route(&running, "dev:alice", intake_b, artifact, None).await;
+    assert_eq!(status, 404, "{body}");
+    // Foreign tenant through the REST route.
+    let (status, body) = promote_route(&running, "dev:bob", intake_a, artifact, None).await;
+    assert_eq!(status, 404, "{body}");
+    // Wrong intake through the action.
+    let error = call(
+        &pg,
+        &seeded,
+        "authoring.promote_source",
+        json!({"artifact_id": artifact, "intake_id": intake_b}),
+    )
+    .await
+    .expect_err("wrong intake refused");
+    assert_eq!(error.status, 404, "{}", error.detail);
+    // Foreign tenant through the action.
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded_b.tenant,
+        request_as(
+            seeded_b.user_id,
+            "user",
+            "authoring.promote_source",
+            json!({"artifact_id": artifact, "intake_id": intake_a}),
+        ),
+    )
+    .await
+    .expect_err("foreign tenant refused");
+    assert_eq!(error.status, 404, "{}", error.detail);
+
+    let (state, job, error) = artifact_state(&pg, seeded.tenant_id, artifact).await;
+    assert_eq!(state, "queued");
+    assert!(job.is_none());
+    assert!(error.is_none());
+    assert_eq!(stub.hits(), 0);
+    assert_eq!(ingest_invocations(&pg, seeded.tenant_id).await, 0);
+}
+
+// @verify=MEDIA-PROMOTE.8.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn promotion_provenance_columns_and_ledger() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let stub = IngestStub::start().await;
+    configure_ingest(&pg, &seeded, &stub.base).await;
+    let intake = create_intake(&pg, &seeded, "We need a health assessment business").await;
+    let artifact = upload_queued_audio(&running, intake, "provenance.mp3").await;
+
+    let outcome = promote_call(&pg, &seeded, artifact)
+        .await
+        .expect("authoring.promote_source");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let (promoted_by, promoted_at): (Option<Uuid>, Option<chrono::DateTime<chrono::Utc>>) =
+        sqlx::query_as(
+            "SELECT promoted_by, promoted_at FROM authoring_artifact
+              WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(seeded.tenant_id)
+        .bind(artifact)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the provenance columns");
+    assert_eq!(promoted_by, Some(seeded.user_id));
+    assert!(promoted_at.is_some(), "promoted_at is stored");
+
+    let columns: Vec<(String, String)> = sqlx::query_as(
+        "SELECT column_name, is_nullable FROM information_schema.columns
+          WHERE table_name = 'authoring_artifact'
+            AND column_name IN ('promoted_by', 'promoted_at', 'claimed_at', 'claim_expires_at')
+          ORDER BY column_name",
+    )
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read the provenance columns metadata");
+    assert_eq!(columns.len(), 4, "{columns:?}");
+    assert!(
+        columns.iter().all(|(_, nullable)| nullable == "YES"),
+        "the expand-only columns are nullable: {columns:?}"
+    );
+
+    let applied: Vec<(i64, String)> =
+        sqlx::query_as("SELECT version, description FROM _sqlx_migrations WHERE version = 333")
+            .fetch_all(&pg.super_pool)
+            .await
+            .expect("read the applied migration 0333");
+    assert_eq!(
+        applied,
+        vec![(333, "authoring promote provenance".to_owned())],
+        "the embedded migration set applied 0333"
+    );
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let output = std::process::Command::new("python3")
+        .arg(root.join("scripts/check-migration-ledger.py"))
+        .arg("--check")
+        .current_dir(&root)
+        .output()
+        .expect("run scripts/check-migration-ledger.py --check");
+    assert!(
+        output.status.success(),
+        "migration ledger check failed: {}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let migrate_rs = std::fs::read_to_string(root.join("crates/store/src/migrate.rs"))
+        .expect("read crates/store/src/migrate.rs");
+    assert!(
+        migrate_rs.contains("(333, \"authoring promote provenance\".to_owned())"),
+        "the embedded migration vector carries 0333"
+    );
+    let remainder = std::fs::read_to_string(
+        root.join("docs/evidence/architecture-preliminary/db-truth-remainder-prepared.md"),
+    )
+    .expect("read the DB-truth remainder doc");
+    assert!(
+        remainder.contains("0333_authoring_promote_provenance.sql"),
+        "the DB-truth remainder doc names the highest migration 0333"
+    );
+    assert!(
+        remainder.contains("0334"),
+        "the DB-truth remainder doc states the next free id 0334"
+    );
+    let readme = std::fs::read_to_string(root.join("migrations/README.md"))
+        .expect("read migrations/README.md");
+    assert!(
+        readme.contains("0333_authoring_promote_provenance.sql"),
+        "migrations/README.md records the 0333 reserved block"
+    );
+    assert!(
+        readme.contains("0334"),
+        "migrations/README.md states next free 0334"
+    );
+}
+
+// @verify=MEDIA-PROMOTE.9.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn promote_classifies_401_terminal_502_queued() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let stub = IngestStub::start().await;
+    configure_ingest(&pg, &seeded, &stub.base).await;
+    let intake = create_intake(&pg, &seeded, "We need a health assessment business").await;
+    let artifact = upload_queued_audio(&running, intake, "status.mp3").await;
+
+    // 401: the tenant credential was refused -> terminal failed.
+    stub.set_status(401);
+    let error = promote_call(&pg, &seeded, artifact)
+        .await
+        .expect_err("401 is terminal");
+    assert_eq!(error.status, 401, "{}", error.detail);
+    assert_eq!(error.code, "ingest_unauthorized", "{}", error.detail);
+    let (state, job, recorded) = artifact_state(&pg, seeded.tenant_id, artifact).await;
+    assert_eq!(state, "failed");
+    assert!(job.is_none());
+    let recorded = recorded.expect("the 401 refusal is recorded");
+    assert!(
+        recorded.contains("rejected this tenant's token") || recorded.contains("401"),
+        "{recorded}"
+    );
+
+    // 502: transient upstream outage -> queued with the error recorded.
+    stub.set_status(502);
+    let error = promote_call(&pg, &seeded, artifact)
+        .await
+        .expect_err("502 is transient");
+    assert_eq!(error.status, 502, "{}", error.detail);
+    assert_eq!(error.code, "ingest_upstream_failed", "{}", error.detail);
+    let (state, job, recorded) = artifact_state(&pg, seeded.tenant_id, artifact).await;
+    assert_eq!(state, "queued");
+    assert!(job.is_none());
+    let recorded = recorded.expect("the 502 refusal is recorded");
+    assert!(
+        recorded.contains("failed (502)") || recorded.contains("502"),
+        "{recorded}"
+    );
+
+    // 503: not ready -> queued with the error recorded.
+    stub.set_status(503);
+    let error = promote_call(&pg, &seeded, artifact)
+        .await
+        .expect_err("503 is transient");
+    assert_eq!(error.status, 503, "{}", error.detail);
+    assert_eq!(error.code, "ingest_unavailable", "{}", error.detail);
+    let (state, job, recorded) = artifact_state(&pg, seeded.tenant_id, artifact).await;
+    assert_eq!(state, "queued");
+    assert!(job.is_none());
+    let recorded = recorded.expect("the 503 refusal is recorded");
+    assert!(
+        recorded.contains("not ready") || recorded.contains("unavailable"),
+        "{recorded}"
+    );
+    assert_eq!(
+        stub.hits(),
+        3,
+        "each of the three attempts reached the stub once"
+    );
 }

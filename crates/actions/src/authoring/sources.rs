@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! Uploaded authoring sources (issue #3353 P1).
+//! Uploaded authoring sources (issue #3353 P1) and queued-media promotion (#3771).
 //!
 //! One upload stores the bytes through the existing document writer
 //! ([`crate::documents::actions::create_from_bytes`]) and records one `authoring_artifact` row.
@@ -8,18 +8,26 @@
 //! own token, while audio/video uploads are recorded `queued` with no ingest job and reported
 //! queued. Passages extracted from text uploads are untrusted tenant data; [`fence_passage`]
 //! wraps them with markers neutralised before any model sees them.
+//!
+//! [`PROMOTE_ACTION`] (`authoring.promote_source`) explicitly promotes one `queued`/`failed`
+//! audio/video artifact to the same `documents.ingest` path. The transition is a state-guarded
+//! claim committed before the upstream call, the nested `documents.ingest` dispatch runs on the
+//! pool at `depth + 1` with an artifact-derived idempotency key, and every upstream refusal is
+//! classified (terminal `failed` vs transient back to `queued`). Nothing promotes automatically.
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
+use conveyor_domain::inference::CallerKind;
 use conveyor_store as store;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use sqlx::PgConnection;
+use sqlx::{PgConnection, PgPool};
 use std::collections::BTreeMap;
 use uuid::Uuid;
 
-use crate::invoke::{ActionError, CallContext};
+use crate::invoke::{ActionError, Authority, CallContext, HandlerCtx, InvokeRequest, UsageContext};
+use crate::spec::HandlerOutput;
 
 use super::authoring_error;
 
@@ -53,6 +61,23 @@ pub const INGESTIBLE_CONTENT_TYPES: [&str; 19] = [
 pub const UNTRUSTED_OPEN: &str = "<<<UNTRUSTED_PASSAGE>>>";
 /// The marker closing an untrusted passage in a model prompt.
 pub const UNTRUSTED_CLOSE: &str = "<<<END_UNTRUSTED_PASSAGE>>>";
+
+/// The action name that promotes a queued/failed artifact to `documents.ingest`.
+pub const PROMOTE_ACTION: &str = "authoring.promote_source";
+
+/// The declared promote action budget: documents.ingest's own 60 s plus dispatch overhead.
+pub const PROMOTE_TIMEOUT_MS: u32 = 120_000;
+
+/// The claim lease a promotion holds on an `ingesting` row.
+pub const PROMOTE_LEASE_SECS: i64 = 300;
+
+/// The idempotency key the nested `documents.ingest` dispatch carries.
+///
+/// Derived from the artifact id so a retried promote replays the one job the artifact's first
+/// promote created instead of starting a second upstream job.
+pub fn promote_idempotency_key(artifact_id: Uuid) -> String {
+    format!("authoring.promote_source:{artifact_id}")
+}
 
 /// Whether `content_type` is on the ingestible allowlist (normalised, lower-case).
 pub fn is_ingestible(content_type: &str) -> bool {
@@ -125,6 +150,14 @@ pub struct ArtifactOut {
     pub created_at: DateTime<Utc>,
     /// Last change.
     pub updated_at: DateTime<Utc>,
+    /// Who last promoted this artifact (#3771 P8).
+    pub promoted_by: Option<Uuid>,
+    /// When the artifact was last promoted (#3771 P8).
+    pub promoted_at: Option<DateTime<Utc>>,
+    /// Whether the artifact can be promoted now (state `queued` or `failed`).
+    pub promote_eligible: bool,
+    /// The action that promotes a queued or failed source.
+    pub promote_action: String,
 }
 
 /// The wire shape of one stored artifact.
@@ -144,6 +177,193 @@ pub fn artifact_out(record: &store::authoring::sources::ArtifactRecord) -> Artif
         version: record.version,
         created_at: record.created_at,
         updated_at: record.updated_at,
+        promoted_by: record.promoted_by,
+        promoted_at: record.promoted_at,
+        promote_eligible: matches!(record.state.as_str(), "queued" | "failed"),
+        promote_action: PROMOTE_ACTION.to_owned(),
+    }
+}
+
+/// `authoring.promote_source` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PromoteSourceIn {
+    /// The queued or failed artifact to promote.
+    #[serde(alias = "id")]
+    pub artifact_id: Uuid,
+    /// The intake the artifact must belong to, when the caller scopes the request.
+    pub intake_id: Option<Uuid>,
+    /// An explicit strata store handle; must be the tenant's own store.
+    pub store_id: Option<String>,
+}
+
+/// Promote one queued/failed audio/video artifact to the existing `documents.ingest` path.
+///
+/// The claim is committed on the pool before the upstream call and the nested dispatch runs at
+/// `depth + 1` with an artifact-derived idempotency key; no artifact row lock is held across
+/// the network call. Terminal refusals (401, unsupported content type) mark the row `failed`,
+/// transient refusals (502/503/transport/unconfigured) return it to `queued`, and a 409 naming
+/// an existing `document.external_ref` reconciles the row to `ingested` with that job id.
+#[crate::action(
+    name = "authoring.promote_source",
+    version = 1,
+    kind = "internal",
+    scopes = ["organisation:write"],
+    idempotent = false,
+    timeout_ms = 120000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn authoring_promote_source(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: PromoteSourceIn,
+) -> Result<HandlerOutput<ArtifactOut>, ActionError> {
+    let action = ctx.action;
+    let pool = ctx.pool.as_ref().ok_or_else(ActionError::internal)?.clone();
+
+    // 1. Scope reads (no row locks): the optional intake and the artifact belong to this tenant.
+    if let Some(intake_id) = input.intake_id {
+        let intake = store::authoring::intake_get_tx(&mut *tx, ctx.tenant, intake_id)
+            .await
+            .map_err(|error| authoring_error(error, action))?
+            .ok_or_else(|| ActionError::resource_not_found("authoring intake"))?;
+        let _ = intake;
+    }
+    let artifact = match input.intake_id {
+        Some(intake_id) => {
+            store::authoring::sources::artifact_get_for_intake_tx(
+                &mut *tx,
+                ctx.tenant,
+                intake_id,
+                input.artifact_id,
+            )
+            .await
+        }
+        None => {
+            store::authoring::sources::artifact_get_tx(&mut *tx, ctx.tenant, input.artifact_id)
+                .await
+        }
+    }
+    .map_err(|error| authoring_error(error, action))?
+    .ok_or_else(|| ActionError::resource_not_found("authoring artifact"))?;
+
+    // 2. Validate the explicit store_id before any state change: a foreign or malformed handle
+    // is invalid input and leaves the artifact untouched.
+    let store_id =
+        resolve_promote_store_tx(&mut *tx, ctx.tenant, input.store_id.as_deref()).await?;
+
+    // 3. State machine.
+    match artifact.state.as_str() {
+        "queued" | "failed" => {}
+        "ingesting" => {
+            if artifact.ingest_job_id.is_some() {
+                return Err(artifact_not_queued(&artifact));
+            }
+            // An unexpired claim lease is a promote in flight: refuse (P2) even if the job
+            // already landed in document.external_ref. A crashed promote leaves `ingesting`
+            // with no recorded job and an expired/absent lease while the committed
+            // documents.ingest call wrote document.external_ref; only that stale row recovers.
+            let lease_active = artifact
+                .claim_expires_at
+                .is_some_and(|expires_at| expires_at > Utc::now());
+            if lease_active {
+                return Err(artifact_not_queued(&artifact));
+            }
+            let existing =
+                document_external_job_tx(&mut *tx, ctx.tenant, artifact.document_id).await?;
+            if existing.is_none() {
+                return Err(artifact_not_queued(&artifact));
+            }
+            return recover_stuck_ingesting(&pool, &ctx, &artifact, store_id).await;
+        }
+        "ingested" => return Err(artifact_not_queued(&artifact)),
+        other => {
+            return Err(ActionError::new(
+                409,
+                "artifact_not_queued",
+                format!("{action}: artifact {} is {other}, not queued", artifact.id),
+            ));
+        }
+    }
+
+    // 4. Claim the row on the pool in its own committed transaction, so no artifact row lock is
+    // held across the upstream documents.ingest call (P7).
+    let claimed = {
+        let mut claim_tx = begin_promote_tx(&pool, ctx.tenant).await?;
+        let row = store::authoring::sources::artifact_claim_tx(
+            &mut claim_tx,
+            ctx.tenant,
+            artifact.intake_id,
+            artifact.id,
+            actor_of(&ctx),
+            PROMOTE_LEASE_SECS,
+        )
+        .await
+        .map_err(|error| authoring_error(error, action))?;
+        claim_tx
+            .commit()
+            .await
+            .map_err(|error| crate::control::store_error(error, action))?;
+        row
+    };
+    let Some(claimed) = claimed else {
+        // Another promoter won the claim between the read and the guarded UPDATE.
+        let current = load_artifact_pool(&pool, ctx.tenant, artifact.id, action).await?;
+        return Err(artifact_not_queued(&current));
+    };
+
+    // 5. Dispatch documents.ingest through the engine on the pool at depth + 1 with the
+    // artifact-derived idempotency key.
+    let outcome = dispatch_ingest(&pool, &ctx, &claimed, store_id).await;
+    match outcome {
+        Ok(outcome) => {
+            let job_id = outcome.body["output"]["external_ref"]
+                .as_str()
+                .and_then(|raw| Uuid::parse_str(raw.trim()).ok());
+            match job_id {
+                Some(job_id) => {
+                    let updated = finish_promote_ingesting(&pool, &ctx, claimed.id, job_id).await?;
+                    Ok(HandlerOutput::ok(artifact_out(&updated)))
+                }
+                None => {
+                    let detail = format!("{action}: documents.ingest answered with no job id");
+                    record_state_update(
+                        finish_promote_requeued(&pool, &ctx, claimed.id, &detail).await,
+                    );
+                    Err(ActionError::new(502, "ingest_upstream_failed", detail))
+                }
+            }
+        }
+        Err(error) if error.status == 409 => {
+            // The document already carries an upstream job id: reconcile the row to `ingested`
+            // with that same id and start no second job (P7).
+            match job_id_from_external_ref(&pool, ctx.tenant, claimed.document_id).await? {
+                Some(job_id) => {
+                    let updated =
+                        finish_reconciled_ingested(&pool, &ctx, claimed.id, job_id).await?;
+                    Ok(HandlerOutput::ok(artifact_out(&updated)))
+                }
+                None => {
+                    let detail = error.detail.clone();
+                    record_state_update(
+                        finish_promote_requeued(&pool, &ctx, claimed.id, &detail).await,
+                    );
+                    Err(error)
+                }
+            }
+        }
+        Err(error) => {
+            let detail = error.detail.clone();
+            if is_terminal_ingest_failure(&error) {
+                record_state_update(finish_promote_failed(&pool, &ctx, claimed.id, &detail).await);
+            } else {
+                record_state_update(
+                    finish_promote_requeued(&pool, &ctx, claimed.id, &detail).await,
+                );
+            }
+            Err(error)
+        }
     }
 }
 
@@ -274,6 +494,336 @@ pub async fn list_artifacts_tx(
         .await
         .map_err(|error| authoring_error(error, "authoring.sources"))?;
     Ok(records.iter().map(artifact_out).collect())
+}
+
+// ── queued-media promotion helpers (#3771) ──────────────────────────────────────────────────
+
+fn actor_of(ctx: &HandlerCtx) -> Option<Uuid> {
+    (!ctx.actor_id.is_nil()).then_some(ctx.actor_id)
+}
+
+fn artifact_not_queued(artifact: &store::authoring::sources::ArtifactRecord) -> ActionError {
+    ActionError::new(
+        409,
+        "artifact_not_queued",
+        format!(
+            "{PROMOTE_ACTION}: artifact {} is {}, not queued",
+            artifact.id, artifact.state
+        ),
+    )
+}
+
+/// Open one short pool transaction scoped to the tenant.
+async fn begin_promote_tx(
+    pool: &PgPool,
+    tenant: TenantId,
+) -> Result<sqlx::Transaction<'static, sqlx::Postgres>, ActionError> {
+    store::begin_scoped(pool, tenant)
+        .await
+        .map_err(|error| crate::control::store_error(error, PROMOTE_ACTION))
+}
+
+/// Re-read one artifact from a fresh pool transaction (used after a lost claim race).
+async fn load_artifact_pool(
+    pool: &PgPool,
+    tenant: TenantId,
+    id: Uuid,
+    action: &str,
+) -> Result<store::authoring::sources::ArtifactRecord, ActionError> {
+    let mut tx = begin_promote_tx(pool, tenant).await?;
+    let record = store::authoring::sources::artifact_get_tx(&mut tx, tenant, id)
+        .await
+        .map_err(|error| authoring_error(error, action))?;
+    let _ = tx.rollback().await;
+    record.ok_or_else(|| ActionError::resource_not_found("authoring artifact"))
+}
+
+/// Resolve and validate the store a promotion targets.
+///
+/// The optional `store_id` must be a bounded, non-empty UUID identifier and the tenant's own
+/// store (its cached `tenant_memory_store` id, or the tenant uuid when none is cached).
+async fn resolve_promote_store_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    explicit: Option<&str>,
+) -> Result<Uuid, ActionError> {
+    let cached = store::memory::tenant_memory_store_tx(&mut *conn, tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "read the tenant memory store");
+            ActionError::internal()
+        })?;
+    let owned = cached.unwrap_or_else(|| tenant.as_uuid());
+    match explicit {
+        None => Ok(owned),
+        Some(raw) => {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() || trimmed.len() > 128 {
+                return Err(super::invalid(
+                    "store_id",
+                    "invalid_identifier",
+                    "store_id must be a non-empty identifier of at most 128 characters",
+                ));
+            }
+            let parsed = Uuid::parse_str(trimmed).map_err(|_| {
+                super::invalid(
+                    "store_id",
+                    "invalid_identifier",
+                    "store_id must be a uuid identifier",
+                )
+            })?;
+            if parsed != owned {
+                return Err(super::invalid(
+                    "store_id",
+                    "foreign_store",
+                    "store_id does not belong to this tenant",
+                ));
+            }
+            Ok(parsed)
+        }
+    }
+}
+
+/// Read the upstream job id a document already carries, when it parses as a UUID.
+async fn document_external_job_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    document_id: Uuid,
+) -> Result<Option<Uuid>, ActionError> {
+    let document = store::document::get_document_tx(&mut *conn, tenant, document_id)
+        .await
+        .map_err(|error| crate::documents::document_error(error, PROMOTE_ACTION))?
+        .ok_or_else(ActionError::internal)?;
+    Ok(document
+        .external_ref
+        .as_deref()
+        .and_then(|raw| Uuid::parse_str(raw.trim()).ok()))
+}
+
+async fn job_id_from_external_ref(
+    pool: &PgPool,
+    tenant: TenantId,
+    document_id: Uuid,
+) -> Result<Option<Uuid>, ActionError> {
+    let mut tx = begin_promote_tx(pool, tenant).await?;
+    let job = document_external_job_tx(&mut tx, tenant, document_id).await?;
+    let _ = tx.rollback().await;
+    Ok(job)
+}
+
+/// Dispatch `documents.ingest` through the engine on the pool at `depth + 1`.
+///
+/// The nested request carries the artifact-derived idempotency key; the handler's transaction
+/// holds no artifact row lock while this call runs.
+async fn dispatch_ingest(
+    pool: &PgPool,
+    ctx: &HandlerCtx,
+    artifact: &store::authoring::sources::ArtifactRecord,
+    store_id: Uuid,
+) -> Result<crate::invoke::InvokeOutcome, ActionError> {
+    let request = InvokeRequest {
+        credential_alias: None,
+        action: "documents.ingest".to_owned(),
+        input: json!({"id": artifact.document_id, "store_id": store_id}),
+        precondition: None,
+        idempotency_key: Some(promote_idempotency_key(artifact.id)),
+        approval_id: None,
+        actor_id: ctx.actor_id,
+        actor_kind: ctx.actor_kind.clone(),
+        role: ctx.role,
+        policy: ctx.policy.clone(),
+        authority: Authority::Internal,
+        request_id: ctx.request_id.clone(),
+        trace_id: None,
+        depth: ctx.depth.saturating_add(1),
+        app_key: ctx.app_key.clone(),
+        usage: Some(UsageContext {
+            caller_kind: CallerKind::Other,
+            run_id: None,
+            run_step_id: None,
+            conversation_turn_id: None,
+            eval_run_id: None,
+            prompt_ref: None,
+            prompt_version: None,
+            prompt_sha256: None,
+            call_role: None,
+            correlation_id: ctx
+                .request_id
+                .clone()
+                .or_else(|| Some(format!("{PROMOTE_ACTION}:{}", artifact.id))),
+            benchmark_case_id: None,
+        }),
+    };
+    crate::invoke::invoke(pool, crate::registry::registry(), ctx.tenant, request).await
+}
+
+/// Terminal vs transient `documents.ingest` refusal classification.
+///
+/// 401 (the tenant credential was refused) and 422 unsupported content/refusal are terminal;
+/// 502/503/transport, and the 422 `ingest_not_configured` credential/unconfigured case, are
+/// transient and return the row to `queued`.
+fn is_terminal_ingest_failure(error: &ActionError) -> bool {
+    match (error.status, error.code) {
+        (401, _) => true,
+        (422, "ingest_not_configured") => false,
+        (422, _) => true,
+        _ => false,
+    }
+}
+
+fn record_state_update(result: Result<store::authoring::sources::ArtifactRecord, ActionError>) {
+    if let Err(error) = result {
+        tracing::error!(%error, "record the authoring.promote_source outcome state");
+    }
+}
+
+/// Recover a stale `ingesting` row whose document already carries `external_ref`.
+///
+/// The dispatch runs with the same idempotency key: it replays the earlier 200 or answers 409
+/// naming the existing reference, never starting a second upstream job; the row is reconciled
+/// to `ingested` with that job id.
+async fn recover_stuck_ingesting(
+    pool: &PgPool,
+    ctx: &HandlerCtx,
+    artifact: &store::authoring::sources::ArtifactRecord,
+    store_id: Uuid,
+) -> Result<HandlerOutput<ArtifactOut>, ActionError> {
+    let outcome = dispatch_ingest(pool, ctx, artifact, store_id).await;
+    let job_id = match outcome {
+        Ok(outcome) => outcome.body["output"]["external_ref"]
+            .as_str()
+            .and_then(|raw| Uuid::parse_str(raw.trim()).ok()),
+        Err(error) if error.status == 409 => {
+            job_id_from_external_ref(pool, ctx.tenant, artifact.document_id).await?
+        }
+        Err(error) => return Err(error),
+    };
+    let Some(job_id) = job_id else {
+        return Err(ActionError::new(
+            502,
+            "ingest_upstream_failed",
+            format!("{PROMOTE_ACTION}: documents.ingest answered with no job id"),
+        ));
+    };
+    let updated = finish_reconciled_ingested(pool, ctx, artifact.id, job_id).await?;
+    Ok(HandlerOutput::ok(artifact_out(&updated)))
+}
+
+/// Record one successful promotion audit row: the artifact and the documents.ingest job id.
+async fn record_promote_audit(
+    conn: &mut PgConnection,
+    ctx: &HandlerCtx,
+    artifact: &store::authoring::sources::ArtifactRecord,
+    job_id: Uuid,
+    state: &str,
+) -> Result<(), ActionError> {
+    let mut entry = store::AuditEntry::service(PROMOTE_ACTION, "ok");
+    entry.actor_id = actor_of(ctx);
+    entry.actor_kind = match ctx.actor_kind.as_str() {
+        "agent" => "agent".to_owned(),
+        "service" => "service".to_owned(),
+        _ => "user".to_owned(),
+    };
+    entry.request_id = ctx.request_id.clone();
+    entry.resource_type = Some("document".to_owned());
+    entry.resource_id = Some(artifact.document_id);
+    entry.details = json!({
+        "artifact_id": artifact.id.to_string(),
+        "intake_id": artifact.intake_id.to_string(),
+        "document_id": artifact.document_id.to_string(),
+        "job_id": job_id.to_string(),
+        "state": state,
+    });
+    store::audit::record(&mut *conn, ctx.tenant, &entry)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "record authoring.promote_source audit_event");
+            ActionError::internal()
+        })?;
+    Ok(())
+}
+
+async fn finish_promote_ingesting(
+    pool: &PgPool,
+    ctx: &HandlerCtx,
+    artifact_id: Uuid,
+    job_id: Uuid,
+) -> Result<store::authoring::sources::ArtifactRecord, ActionError> {
+    let mut tx = begin_promote_tx(pool, ctx.tenant).await?;
+    let record = store::authoring::sources::artifact_mark_promoted_tx(
+        &mut tx,
+        ctx.tenant,
+        artifact_id,
+        job_id,
+    )
+    .await
+    .map_err(|error| authoring_error(error, PROMOTE_ACTION))?;
+    record_promote_audit(&mut tx, ctx, &record, job_id, "ingesting").await?;
+    tx.commit()
+        .await
+        .map_err(|error| crate::control::store_error(error, PROMOTE_ACTION))?;
+    Ok(record)
+}
+
+async fn finish_reconciled_ingested(
+    pool: &PgPool,
+    ctx: &HandlerCtx,
+    artifact_id: Uuid,
+    job_id: Uuid,
+) -> Result<store::authoring::sources::ArtifactRecord, ActionError> {
+    let mut tx = begin_promote_tx(pool, ctx.tenant).await?;
+    let record = store::authoring::sources::artifact_reconcile_ingested_tx(
+        &mut tx,
+        ctx.tenant,
+        artifact_id,
+        job_id,
+        actor_of(ctx),
+    )
+    .await
+    .map_err(|error| authoring_error(error, PROMOTE_ACTION))?;
+    record_promote_audit(&mut tx, ctx, &record, job_id, "ingested").await?;
+    tx.commit()
+        .await
+        .map_err(|error| crate::control::store_error(error, PROMOTE_ACTION))?;
+    Ok(record)
+}
+
+async fn finish_promote_requeued(
+    pool: &PgPool,
+    ctx: &HandlerCtx,
+    artifact_id: Uuid,
+    detail: &str,
+) -> Result<store::authoring::sources::ArtifactRecord, ActionError> {
+    let mut tx = begin_promote_tx(pool, ctx.tenant).await?;
+    let record =
+        store::authoring::sources::artifact_requeue_tx(&mut tx, ctx.tenant, artifact_id, detail)
+            .await
+            .map_err(|error| authoring_error(error, PROMOTE_ACTION))?;
+    tx.commit()
+        .await
+        .map_err(|error| crate::control::store_error(error, PROMOTE_ACTION))?;
+    Ok(record)
+}
+
+async fn finish_promote_failed(
+    pool: &PgPool,
+    ctx: &HandlerCtx,
+    artifact_id: Uuid,
+    detail: &str,
+) -> Result<store::authoring::sources::ArtifactRecord, ActionError> {
+    let mut tx = begin_promote_tx(pool, ctx.tenant).await?;
+    let record = store::authoring::sources::artifact_mark_failed_tx(
+        &mut tx,
+        ctx.tenant,
+        artifact_id,
+        detail,
+    )
+    .await
+    .map_err(|error| authoring_error(error, PROMOTE_ACTION))?;
+    tx.commit()
+        .await
+        .map_err(|error| crate::control::store_error(error, PROMOTE_ACTION))?;
+    Ok(record)
 }
 
 /// Strip any path from an uploaded filename; never empty.

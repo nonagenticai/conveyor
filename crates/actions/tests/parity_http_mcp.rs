@@ -10681,6 +10681,16 @@ fn authoring_samples() -> Vec<Sample> {
             });
             expecting(sample, 201)
         },
+        // #3771: an unknown artifact is refused 404 on both transports; the promotion branches
+        // live in `authoring_assistant.rs`.
+        expecting(
+            plain(
+                "authoring.promote_source",
+                json!({"artifact_id": Uuid::now_v7()}),
+                None,
+            ),
+            404,
+        ),
     ]
 }
 
