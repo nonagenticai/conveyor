@@ -93,7 +93,7 @@ fn byte_cap_boundary_is_enforced() {
     );
     let error = validate(&oversized).expect_err("over 64 KiB is refused");
     assert!(
-        matches!(error, ValidationError::DocumentTooLarge { .. }),
+        matches!(&error, ValidationError::DocumentTooLarge { .. }),
         "typed byte-cap error, got {error:?}"
     );
     let message = error.to_string();
@@ -134,7 +134,7 @@ fn update_components_over_cap_is_refused() {
     let oversized = catalog::update_components("surface-1", vec![catalog::text("big", big_text)]);
     let error = validate(&oversized).expect_err("over 64 KiB update is refused");
     assert!(
-        matches!(error, ValidationError::DocumentTooLarge { .. }),
+        matches!(&error, ValidationError::DocumentTooLarge { .. }),
         "{error:?}"
     );
     assert!(
@@ -160,7 +160,7 @@ fn operation_cap_and_delete_surface_are_refused() {
     );
     let error = validate(&oversized).expect_err("over 64 KiB updateDataModel is refused");
     assert!(
-        matches!(error, ValidationError::DocumentTooLarge { .. }),
+        matches!(&error, ValidationError::DocumentTooLarge { .. }),
         "typed byte-cap error, got {error:?}"
     );
     assert!(
@@ -205,7 +205,7 @@ fn unrooted_or_cyclic_component_graph_is_refused() {
     );
     let error = validate(&cyclic).expect_err("a cycle is refused");
     assert!(
-        matches!(error, ValidationError::Cycle(_)),
+        matches!(&error, ValidationError::Cycle(_)),
         "typed cycle error, got {error:?}"
     );
     assert!(error.to_string().contains("cycle"), "{error}");

@@ -163,7 +163,7 @@ pub async fn prune_surface_action_nonces_tx(
         "DELETE FROM surface_action_nonce
           WHERE tenant_id = $1
             AND conversation_id = $2
-            AND created_at <= now() - ($3::double precision * interval '1 second')",
+            AND created_at <= now() - make_interval(secs => $3::double precision)",
     )
     .bind(tenant.as_uuid())
     .bind(conversation_id)

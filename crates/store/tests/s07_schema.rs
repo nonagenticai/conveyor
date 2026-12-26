@@ -402,8 +402,9 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_gaps() {
 /// 2026-12-22 session-23 migration allocation and never shipped (0261 is followed by 0263);
 /// it stays reserved so the shipped numbers 0263–0266 keep matching the lane's pins and docs.
 /// Reserved numbers stay allowed whether or not the owning lane has landed, so this test is
-/// green before and after it.
-const RESERVED_GAPS: [i64; 10] = [6, 84, 87, 217, 218, 219, 220, 221, 222, 262];
+/// green before and after it. 329 and 330 are reserved for the parallel turn-idempotency
+/// (#3765) and adjacent lanes; the surface-hardening lane's migration is 0331.
+const RESERVED_GAPS: [i64; 12] = [6, 84, 87, 217, 218, 219, 220, 221, 222, 262, 329, 330];
 
 /// Numbers held by another in-flight lane on this branch alone: none. Main's `0267`–`0272`
 /// (self-development, #3501, #3532 and #3538, plus the 0272 slot sync secret trigger) were kept
