@@ -1749,7 +1749,9 @@ def wp_needs_edges(sequencing_table) -> dict[str, list[str]]:
 
     Read from an optional top-level `wbs_dependencies` array (`{from, to, kind}`, kind `needs`)
     and from each WBS node's `meta.depends_on`/`depends_on` (`{to, kind: needs}`) or `needs` list.
-    Untyped `depends_on` strings are not `needs` edges; a string in a `needs` list is.
+    Every edge object must carry an explicit `needs` kind (a missing/null kind is ignored, never
+    defaulted — the same rule project/meta edges follow); a bare string in a `needs` list is
+    typed by its field name, while an untyped `depends_on` string is not a `needs` edge.
     """
     edges: dict[str, list[str]] = {}
 
@@ -1768,7 +1770,7 @@ def wp_needs_edges(sequencing_table) -> dict[str, list[str]]:
     for edge in table.get("wbs_dependencies") or []:
         if not isinstance(edge, dict):
             continue
-        kind = str(edge.get("kind") or "needs").strip().lower()
+        kind = str(edge.get("kind") or "").strip().lower()
         if kind != "needs":
             continue
         add(
@@ -1789,7 +1791,7 @@ def wp_needs_edges(sequencing_table) -> dict[str, list[str]]:
                         kind = field if field == "needs" else None
                         target = item
                     elif isinstance(item, dict):
-                        kind = str(item.get("kind") or field or "").strip().lower()
+                        kind = str(item.get("kind") or "").strip().lower()
                         target = (
                             item.get("to")
                             or item.get("project")

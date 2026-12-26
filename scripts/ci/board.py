@@ -5289,11 +5289,19 @@ def main() -> int:
                 seq_kwargs = {}
                 sequencing_on = bool(args.labels or args.sequencing_table)
                 if sequencing_on:
-                    seq_kwargs = explicit_sequencing or {
-                        "sequencing_table": None,
-                        "sequencing_source": "--sequencing-table",
-                        "sequencing_error": "no sequencing table supplied to --contract-body",
-                    }
+                    if explicit_sequencing is not None:
+                        seq_kwargs = explicit_sequencing
+                    elif online_sequencing:
+                        # The resolved online context applies here too: `--contract-body` with
+                        # `--tranche-table .../msp.json` (the real snapshot) reads its sibling
+                        # programme.json, exactly as the online modes do.
+                        seq_kwargs = online_sequencing
+                    else:
+                        seq_kwargs = {
+                            "sequencing_table": None,
+                            "sequencing_source": "--sequencing-table",
+                            "sequencing_error": "no sequencing table supplied to --contract-body",
+                        }
                 gaps = contract_gaps(
                     handle.read(),
                     require_invest=True,

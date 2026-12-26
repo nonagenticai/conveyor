@@ -955,7 +955,11 @@ class Audit:
     # that branch adds `tranche_closed_with_open_projects` and `wbs_accepted_without_verified_dod`
     # under the same rule ids. These implementations are gated on the sequencing record being in
     # force (one authorised active tranche), which keeps the base-pinned strict conformance gate
-    # green; at rebase keep exactly one implementation of each shared rule.
+    # green; at rebase keep exactly one implementation of each shared rule. For
+    # `wbs_accepted_without_verified_dod` this branch narrows to `kind == work_package`
+    # ("accepted WP without verified DoD"): the merge keeps this narrowing and drops U3.2's
+    # non-WP deliverable variant (if the owner later wants deliverables audited, that is a
+    # separate rule id, e.g. `wbs_node_accepted_without_verified_dod`).
     def tranche_closed_with_open_projects(self) -> None:
         """A closed tranche carrying projects that are not closed is a sequencing drift."""
         table = self.sequencing_table()

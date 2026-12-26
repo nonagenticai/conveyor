@@ -1,6 +1,15 @@
 {
   "tranches": [
     {
+      "id": "tr0",
+      "number": 0,
+      "state": "closed",
+      "authorised_at": "2026-11-18T00:00:00+00:00",
+      "authorisation_review_id": "rev0",
+      "entry_criteria": "x",
+      "exit_criteria": "y"
+    },
+    {
       "id": "tr2",
       "number": 2,
       "state": "authorised",
@@ -11,6 +20,17 @@
     }
   ],
   "tranche_reviews": [
+    {
+      "id": "rev0",
+      "tranche_id": "tr0",
+      "decision": "continue",
+      "reviewed_at": "2026-11-18T00:00:00+00:00",
+      "evidence": {
+        "baselines": {},
+        "benefit_status": {},
+        "risk_register": {}
+      }
+    },
     {
       "id": "rev2",
       "tranche_id": "tr2",

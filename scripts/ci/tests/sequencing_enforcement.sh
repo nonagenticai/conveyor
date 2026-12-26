@@ -182,11 +182,38 @@ if runs SEQ.1; then
   check_refused T1 wp:wp-needs-open 'of prerequisite project OPENPRE'
   check_refused T1 '' 'no `wp:<uuid>` work-package label'
 
+  # The Programme-Tranche equality block (`issue_contract.sequencing_gaps`): a body tranche that
+  # resolves via the tranche table but is NOT the authorised active tranche, or a value that
+  # does not resolve to one, is refused even when the WP is in the active baseline.
+  labels_file "$tmp/labels.json" unit T1 wp:wp-ok
+  for spec in "0:Tranche 0 is not the authorised active tranche 2" \
+              "pending #3721:Tranche 'pending #3721' does not resolve to the authorised active tranche 2"; do
+    tr_value="${spec%%:*}"; needle="${spec#*:}"
+    tb="$tmp/tranche-mismatch.md"
+    write_claim_body "$tr_value" "$tb"
+    rc=0
+    out=$($B --contract-body "$tb" --tranche-table "$SEQ_JSON" \
+      --sequencing-table "$SEQ_JSON" --labels "$tmp/labels.json" \
+      --issue-number 9001 --json 2>&1) || rc=$?
+    if [ "$rc" -ne 1 ] || [[ "$out" != *'"ready": false'* ]] || [[ "$out" != *"$needle"* ]]; then
+      ok1=0
+      bad "SEQ.1 wrong Programme Tranche '$tr_value' was not refused naming '$needle' (rc=$rc): $out"
+    fi
+  done
+
   # The online claim path: `--tranche-table` naming the real snapshot shape (.../msp.json)
   # loads its sibling programme.json and applies sequencing, including on the issue-dor path.
   snap="$tmp/snap"
   write_snapshot_dir "$SEQ_JSON" "$snap"
   labels_file "$tmp/labels.json" unit T0 wp:wp-other
+  rc=0
+  out=$($B --contract-body "$body" --tranche-table "$snap/msp.json" \
+    --labels "$tmp/labels.json" --issue-number 9001 --json 2>&1) || rc=$?
+  if [ "$rc" -ne 1 ] || [[ "$out" != *'"ready": false'* ]] \
+    || [[ "$out" != *"not the authorised active tranche 2"* ]]; then
+    ok1=0
+    bad "SEQ.1 --contract-body with the real snapshot --tranche-table did not apply sequencing (rc=$rc): $out"
+  fi
   write_pinned_issue "$body" "$tmp/labels.json" "$tmp/claim-red.json" 9101
   rc=0
   out=$(BOARD_CLAIM_ISSUE_JSON="$(cat "$tmp/claim-red.json")" \
@@ -254,6 +281,13 @@ if runs SEQ.2; then
   snap="$tmp/snap"
   write_snapshot_dir "$SEQ_JSON" "$snap"
   labels_file "$tmp/labels.json" unit T1 wp:wp-dep
+  rc=0
+  out=$($B --contract-body "$body" --tranche-table "$snap/msp.json" \
+    --labels "$tmp/labels.json" --issue-number 9001 --json 2>&1) || rc=$?
+  if [ "$rc" -ne 0 ] || [[ "$out" != *'"ready": true'* ]]; then
+    ok2=0
+    bad "SEQ.2 --contract-body with the real snapshot --tranche-table refused the in-sequence unit (rc=$rc): $out"
+  fi
   write_pinned_issue "$body" "$tmp/labels.json" "$tmp/claim-green.json" 9102
   rc=0
   out=$(BOARD_CLAIM_ISSUE_JSON="$(cat "$tmp/claim-green.json")" \
@@ -579,6 +613,30 @@ for path in sys.argv[1:]:
     assert state["in_force"] is expect_in_force, (path, state)
     if expect_in_force:
         assert state["active_tranche"] == 2, state
+
+# Untyped `needs`-less edge objects are ignored, never defaulted to `needs`.
+loose = {
+    "projects": [],
+    "wbs_nodes": [
+        {
+            "id": "n1",
+            "meta": {
+                "depends_on": [{"to": "x"}, {"to": "y", "kind": "needs"}],
+                "needs": [{"to": "z"}, {"to": "w", "kind": "needs"}, "s"],
+            },
+        }
+    ],
+    "wbs_dependencies": [
+        {"from": "a", "to": "b"},
+        {"from": "c", "to": "d", "kind": None},
+        {"from": "e", "to": "f", "kind": "blocks"},
+        {"from": "g", "to": "h", "kind": "needs"},
+    ],
+    "dependencies": {"edges": [{"from": "P", "to": "Q"}, {"from": "P", "to": "R", "kind": None}]},
+}
+wp_edges = {key: sorted(value) for key, value in issue_contract.wp_needs_edges(loose).items()}
+assert wp_edges == {"n1": ["s", "w", "y"], "g": ["h"]}, wp_edges
+assert issue_contract.project_needs_edges(loose) == {}, issue_contract.project_needs_edges(loose)
 sys.exit(0)
 PY
   then
