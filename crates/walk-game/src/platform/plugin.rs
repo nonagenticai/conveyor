@@ -57,6 +57,7 @@ fn apply_pop(
         runtime::settle_route(Route {
             level: Some(active.level),
             room: selection.room.clone(),
+            scope: route.scope,
             dest: None,
         });
         return;
@@ -88,6 +89,7 @@ fn history_sync(active: Res<ActiveFloor>, selection: Res<Selection>) {
     let current = Route {
         level: Some(active.level),
         room: selection.room.clone(),
+        scope: runtime::route_now().scope.clone(),
         dest: runtime::route_now().dest.clone(),
     };
     if runtime::route_pending() {

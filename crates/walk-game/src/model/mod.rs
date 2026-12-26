@@ -29,6 +29,7 @@ pub mod sky;
 pub mod skycube;
 pub mod targeting;
 pub mod traversal;
+pub mod walls;
 pub mod work_package;
 
 /// The id of the canvas element the host page provides for the game.

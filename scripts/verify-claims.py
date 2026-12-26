@@ -682,6 +682,24 @@ def enumerate_project_claims(ledger: dict, root: pathlib.Path) -> int:
     return added
 
 
+def refresh_project_claims(
+    ledger: dict, root: pathlib.Path, *, probe: bool = True
+) -> tuple[int, int | None]:
+    """Enumerate seed projects, optionally probe receipts, and refresh claimed_status.
+
+    #3674: the registry refresh runs in a bare checkout with no design pack, so probe_projects()
+    cannot see outputs.js/work.json and rewrites PROVEN verdicts to UNPROVEN. With probe=False the
+    refresh only enumerates seed rows and refreshes claimed_status from the static measurement;
+    verdicts, reasons and evidence stay untouched.
+    """
+    added = enumerate_project_claims(ledger, root)
+    unproven = probe_projects(ledger, root) if probe else None
+    # The probe owns the rows it observed: its declaration (the manifest and receipt, not a
+    # SPEC_V2 prose command) and the static status the downgrade is measured against.
+    refresh_claims(ledger, root, ("project",))
+    return added, unproven
+
+
 def refresh_claims(ledger: dict, root: pathlib.Path, kinds: tuple[str, ...]) -> None:
     """Refresh each existing row's declaration and static status, in place.
 
@@ -6250,6 +6268,11 @@ def main() -> None:
         action="store_true",
         help="read every project's committed acceptance receipt into the ledger",
     )
+    parser.add_argument(
+        "--claimed-status-only",
+        action="store_true",
+        help="with --projects: refresh claimed_status only; never re-probe project verdicts",
+    )
     parser.add_argument("--screens", action="store_true", help="emit one browser card per screen claim")
     parser.add_argument(
         "--screens-record-only",
@@ -6550,17 +6573,21 @@ def main() -> None:
         return
 
     if args.projects:
-        added = enumerate_project_claims(ledger, ROOT)
-        unproven = probe_projects(ledger, ROOT)
-        # The probe owns the rows it observed: its declaration (the manifest and receipt, not a
-        # SPEC_V2 prose command) and the static status the downgrade is measured against.
-        refresh_claims(ledger, ROOT, ("project",))
+        added, unproven = refresh_project_claims(
+            ledger, ROOT, probe=not args.claimed_status_only
+        )
         written = sum(1 for row in ledger["rows"] if row["kind"] == "project")
         write_ledger(ledger)
-        print(
-            f"claims: project probe read {written} receipts ({added} added); "
-            f"{unproven} unproven"
-        )
+        if args.claimed_status_only:
+            print(
+                f"claims: project claimed_status refreshed for {written} rows ({added} added); "
+                "verdicts untouched"
+            )
+        else:
+            print(
+                f"claims: project probe read {written} receipts ({added} added); "
+                f"{unproven} unproven"
+            )
         return
 
     if args.remediate_screens:

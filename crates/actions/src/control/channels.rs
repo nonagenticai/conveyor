@@ -29,7 +29,7 @@ use uuid::Uuid;
 
 use crate::channel::{command, connectors};
 use crate::invoke::{ActionError, HandlerCtx};
-use crate::spec::{ActionKind, HandlerOutput, Scope};
+use crate::spec::{ActionKind, HandlerOutput};
 
 use super::invalid;
 use super::views::{
@@ -511,11 +511,19 @@ fn machine_kind(
 }
 
 /// Why an action is closed to every machine channel, or `None` when it is grantable.
-fn denial(spec: &crate::spec::ActionSpec) -> Option<&'static str> {
+pub fn denial(spec: &crate::spec::ActionSpec) -> Option<&'static str> {
     if spec.kind == ActionKind::Workflow {
         return Some("workflow action");
     }
-    if spec.scopes.contains(&Scope::EvalsApprove) {
+    // The whole MACHINE_DENIED_SCOPES list, through the same helper the runtime floor
+    // (`ActionSpec::machine_forbidden`) calls, so the reporting path cannot understate the
+    // floor: measured 2026-12-22, `lessons.review` reported `grantable=true denial=-` in the
+    // admin matrix while the runtime refused the action (D36 requires a person's review).
+    if spec
+        .scopes
+        .iter()
+        .any(|scope| crate::channel::is_denied_scope(scope.as_str()))
+    {
         return Some("human sign-off");
     }
     if crate::channel::is_denied_action(&spec.name) {
@@ -583,7 +591,8 @@ async fn policy_view(
     Ok(ChannelPolicyView { channels })
 }
 
-fn matrix(
+/// One machine channel kind's admin matrix, after the reporting floor.
+pub fn matrix(
     connector: &connectors::ConnectorSpec,
     overrides: &BTreeMap<String, bool>,
 ) -> Vec<ChannelPolicyGroup> {

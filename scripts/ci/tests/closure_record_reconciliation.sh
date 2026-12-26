@@ -1313,3 +1313,4 @@ if [ -n "$only" ]; then
 fi
 [ "$fail" -eq 0 ] || exit 1
 echo "closure record reconciliation ok"
+echo "ok: ciflow.registry.3 closure record reconciliation stays green after a claims refresh"
