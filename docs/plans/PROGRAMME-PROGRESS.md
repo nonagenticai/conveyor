@@ -35,7 +35,7 @@ from an older baseline.
 | Benefits | **13 registered benefit profiles** — `B1`, `B2`, `B3`, `B4`, `B5`, `B6`, `B7`, `B8`, `B9`, `B10`, `B11`, `B12`, `B-LOOP` (4 active · 4 draft · 5 realized) · **35 measurements** (23 baseline · 3 interim · 9 post) · **13 transitions** · **13 realisation rows** (5 baselined · 8 realised) | `msp.json`, `programme_health` |
 | Typed dependencies | **203** project dependency rows · **175 typed dependencies** (`needs` edges) · **28** untyped edges · 0 cycles | `msp.json` |
 | Closure debt | **135 closure reviews / 157 open items** (152 carried by issue, 5 historical, 0 by decision) | `docs/evidence/closure-open-items.json` |
-| Claims ledger | **3,940 rows**: 3,252 PROVEN · 685 UNPROVEN · 2 HONEST-EMPTY · 1 MISSING · 0 FALSE | `docs/evidence/claims.json` |
+| Claims ledger | **3,940 rows**: 3,253 PROVEN · 684 UNPROVEN · 2 HONEST-EMPTY · 1 MISSING · 0 FALSE | `docs/evidence/claims.json` |
 | Project status (snapshot) | active 68 · closed 10 · paused 2 · draft 2 · archived 1 | `programme.json` |
 | Work record | 626 runs · 1,810 approvals · 1,056 approval decisions · 695 cards · 781 comments | `work.json` |
 | Governed assets | 317 (122 ADR-kind rows) | `artefacts.json` |
@@ -398,8 +398,8 @@ Architecture and plateau documents: [`current-state.md`](architecture/current-st
 
 | Verdict | Rows | Share |
 |---|---|---|
-| PROVEN | 3,252 | 82.60% |
-| UNPROVEN | 682 | 17.32% |
+| PROVEN | 3,253 | 82.63% |
+| UNPROVEN | 681 | 17.30% |
 | HONEST-EMPTY | 2 | 0.05% |
 | MISSING | 1 | 0.03% |
 | FALSE | 0 | 0.00% |
@@ -411,7 +411,7 @@ Architecture and plateau documents: [`current-state.md`](architecture/current-st
 | instrument | 3 | 3 | 0 | 0 | 0 | 0 |
 | output | 2,227 | 2,167 | 60 | 0 | 0 | 0 |
 | output-category | 72 | 72 | 0 | 0 | 0 | 0 |
-| project | 75 | 22 | 53 | 0 | 0 | 0 |
+| project | 75 | 23 | 52 | 0 | 0 | 0 |
 | screen | 34 | 34 | 0 | 0 | 0 | 0 |
 
 **Closure debt.** `docs/evidence/closure-open-items.json` (generated from the published closure-review outputs, 2026-12-25) carries **135 closure reviews and 157 open items**: 152 carried by a GitHub issue, 5 marked historical and 0 by decision. 80 reviews record no open item (explicit None./no-open-items sections are kept with an empty item list).

@@ -58,7 +58,7 @@ declare global {
 }
 
 /** The per-level room counts (the mock's seed, in this crate's top-down level order). */
-const ROOMS: number[] = [5, 3, 15, 10, 10, 17, 4, 4, 4];
+const ROOMS: number[] = [5, 3, 15, 11, 10, 17, 4, 4, 4];
 
 async function openGame(page: Page): Promise<void> {
   await page.goto("/");
