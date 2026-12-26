@@ -560,11 +560,8 @@ async fn transcription_uses_the_tenants_asr_destination_and_stores_the_cues() {
     assert_eq!(fx.asr.hits(), 1, "exactly one transcription");
     assert_eq!(
         fx.asr.recorder.paths(),
-        vec![
-            "POST /v1/jobs".to_owned(),
-            "POST /api/transcribe".to_owned(),
-        ],
-        "a destination with no job surface (404) falls back to the word-timing sync route"
+        vec!["POST /api/transcribe".to_owned()],
+        "a destination with no /v1/jobs route (404) falls back to the word-timing sync route"
     );
 
     // The tenant's sealed credential, in both headers the licence gate reads.
