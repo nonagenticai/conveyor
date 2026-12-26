@@ -46,9 +46,10 @@ by design (R-16); `scripts/**` contains 0 references to it and no script runs on
   2026-12-24 third merge the architecture-buildout lane's block became `0280`–`0289`; session 31
   added the sales acceptance to ERP invoice bridge, and the 2026-12-25 merge brought the
   research-capability lane's block `0290`–`0328`. At the 2026-12-26 batch-3 merge the lane's
-  migrations 0290/0291 were renumbered to `0329_tranche_reopen.sql` and
-  `0330_sales_acceptance_invoice_bridge.sql`. At HEAD the highest migration id is
-  `0330_sales_acceptance_invoice_bridge.sql` (325 migrations), so the next free migration id is **0331**.
+  migrations 0290/0291 were renumbered to `0330_sales_acceptance_invoice_bridge.sql` and
+  `0331_tranche_reopen.sql` over the research lane's 0290–0328, and main's turn-idempotency lane
+  added `0329_turn_client_key.sql`. At HEAD the highest migration id is
+  `0331_tranche_reopen.sql` (326 migrations), so the next free migration id is **0332**.
 - **Not executed here:** the #3117 remainder did not drop the table (the drop is not dropped here;
   it lives in DU4 #3165's `migrations/0284_drop_business_capability.sql`, prepared locally and
   **live-pending** — no live migration, deploy or restore ran on this lane);

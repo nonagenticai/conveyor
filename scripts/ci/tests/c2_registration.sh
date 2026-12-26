@@ -153,7 +153,7 @@ assert "the 5 projects" in plat
 assert "75 project rows" in plat
 assert "82 rows" in plat
 assert any(l.startswith("| C2 | maturity | 15 |") for l in plat.splitlines())
-assert "325 migration files" in plat
+assert "326 migration files" in plat
 assert "444 action declarations" in plat
 assert "37 zero-measured rows" in plat
 assert "19 are `PROVEN`" in plat and "39 are `UNPROVEN`" in plat and "24 `NONE`" in plat

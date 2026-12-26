@@ -231,12 +231,12 @@ The spec also names reused-not-created rows: `programme`, `project`, `card`, `ru
 are **computed, never stored** (§10.3, §4.7).
 
 Measured footprint (2026-12-26, HEAD `68cb69f25a`; `python3 -I scripts/check-data-architecture.py --root . --check` and
-`ls migrations/*.sql | wc -l`): **325 migration files** under `migrations/` through `0330_sales_acceptance_invoice_bridge.sql` (main's `0267`–`0279` keep their numbers; the research lane's block is `0290`–`0328`; the lane's block is `0280`–`0289` with `0329_tranche_reopen.sql` and `0330_sales_acceptance_invoice_bridge.sql` renumbered at the 2026-12-26 merge; `0289_produce_qc_result.sql` adds the direct `produce.qc` result read model and `0330_sales_acceptance_invoice_bridge.sql` links `erp_invoice` to `sales_contract_acceptance`); the catalogue
+`ls migrations/*.sql | wc -l`): **326 migration files** under `migrations/` through `0331_tranche_reopen.sql` (main's `0267`–`0279` keep their numbers; the research lane's block is `0290`–`0328`; the lane's block is `0280`–`0289` with `0331_tranche_reopen.sql` and `0331_tranche_reopen.sql` renumbered at the 2026-12-26 merges over main's `0329_turn_client_key.sql`; `0289_produce_qc_result.sql` adds the direct `produce.qc` result read model, `0331_tranche_reopen.sql` links `erp_invoice` to `sales_contract_acceptance` and `0331_tranche_reopen.sql` adds `programme_tranche.authorisation_approval_id`); the catalogue
 `docs/design/architecture/data-entities.json` derives **419 tables in 13 bounded contexts**, 28 core entities, **406 force-RLS tables and 13 globally allowlisted tables** (`app_user`,
 `commercial_price`, `data_classification_class`, `data_retention_class`, `dependency_registry`,
 `gate_kind`, `host_registry`, `master_entity`, `platform_admin`, `signup_approvals`,
 `source_of_truth_matrix`, `tenant`, `worker_heartbeat`), 1121 foreign-key relationships across 381
-entities, 1999 glossary terms (a non-empty `glossary_term` on all 419 rows), and a lifecycle split of 262 mutable-in-place / 146 append-only / 11 configuration with
+entities, 2000 glossary terms (a non-empty `glossary_term` on all 419 rows), and a lifecycle split of 262 mutable-in-place / 146 append-only / 11 configuration with
 zero soft-delete tables. `coverage.json` attributes **151 table sightings across 32 projects**,
 **444 action declarations across 34 projects** and **57 module sightings across 34 projects**; a
 table sighting is a per-project attribution, not a deduplicated schema count. The full-scope review is
@@ -439,7 +439,7 @@ measurement in §5.3 is `to measure`.
    fresh live probe by this document remains `to measure`.
 2. Which seeded jobs are bound to a published immutable release, and which of the 21 `active` jobs
    have live runs.
-3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 419 tables from the migrations (`docs/design/architecture/data-entities.json`, 2026-12-26; `419 tables in 13 bounded contexts; 5262 columns; 28 core entities` per `docs/design/architecture/data-architecture.md` §10, checked by `python3 -I scripts/check-data-architecture.py --root . --check` over the tree — (419 tables; 325 migrations) — the `6b56c67aa7` baseline held 269; migrations through `0330_sales_acceptance_invoice_bridge.sql`), while the **live** table count remains to measure.
+3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 419 tables from the migrations (`docs/design/architecture/data-entities.json`, 2026-12-26; `419 tables in 13 bounded contexts; 5264 columns; 28 core entities` per `docs/design/architecture/data-architecture.md` §10, checked by `python3 -I scripts/check-data-architecture.py --root . --check` over the tree — (419 tables; 326 migrations) — the `6b56c67aa7` baseline held 269; migrations through `0331_tranche_reopen.sql`), while the **live** table count remains to measure.
 4. Whether the 1537 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
 5. MinIO bucket and tenant-prefix inventory, and the bucket-lifecycle owner.
 6. `ops.host_*` mechanism and its owner (absent until T7, §10.4.1).
@@ -447,7 +447,7 @@ measurement in §5.3 is `to measure`.
    retention.
 8. ~~The §10.3 table-name-to-migration mapping~~ — enumerated at HEAD: every catalogued
    table carries its `created_in` migration in `docs/design/architecture/data-entities.json`
-   (419 tables; 325 migrations through `0330_sales_acceptance_invoice_bridge.sql`; 269 at `6b56c67aa7`).
+   (419 tables; 326 migrations through `0331_tranche_reopen.sql`; 269 at `6b56c67aa7`).
 9. The measured architecture maturity score (the capability model's column is a target, not a
    measured value). The recorded baseline assessment exists — 2026-11-19, nine dimensions,
    `docs/plans/architecture/preliminary/architecture-maturity-model.md` §3 and

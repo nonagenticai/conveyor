@@ -1617,6 +1617,12 @@
       "steward": "conveyor-work-data-steward"
     },
     {
+      "term": "client_turn_id",
+      "definition": "Client-supplied idempotency key for a copilot conversation turn, unique within the conversation while the accepted turn holds it; cleared when the turn fails or is interrupted and by the retention sweep.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "closed_at",
       "definition": "Timestamp recorded for Closed at on a row.",
       "owner": "conveyor-data-owner",
@@ -30667,6 +30673,30 @@
           "constraints": [],
           "definition": "Client-supplied idempotency identifier for a conversation turn.",
           "glossary_term": "client_msg_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "client_turn_id",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Client-supplied idempotency key of an accepted conversation turn; unique within the conversation while present and cleared when the turn fails, is refused, is interrupted or ages out.",
+          "glossary_term": "client_turn_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "request_hash",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "SHA-256 digest of the prefixed turn body (`copilot-turn:v1:{body}`) stored beside `client_turn_id` to refuse a retried key with a different body.",
+          "glossary_term": "request_hash",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
