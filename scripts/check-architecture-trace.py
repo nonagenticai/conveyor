@@ -38,6 +38,8 @@ import hashlib
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -86,6 +88,15 @@ PENDING_DIRECTIONS = {
     "OD-01", "OD-14", "OD-22", "OD-27", "OD-33", "OD-34", "OD-35", "OD-36",
     "OD-37", "OD-38", "OD-39", "OD-40", "OD-41", "OD-42", "OD-43", "OD-44",
 }
+OWNER_DISPOSITIONS = {
+    "in-scope-architected", "in-scope-unarchitected", "new-requirement",
+    "supersedes", "retire",
+}
+REALIZATION_PLAN = "docs/plans/benefits/REALIZATION-PLAN.md"
+BENEFITS_DIR = "docs/plans/benefits"
+MEASURED_SEED_BENEFITS = ["B1", "B2", "B3", "B4", "B5", "B6", "B7", "B9", "B10", "B11", "B12"]
+UNMEASURED_SEED_BENEFITS = ["B8"]
+BENEFIT_PROFILE_DOCS = ["B9", "B10", "B11", "B12"]
 AS_IDS = [f"AS-{n:02d}" for n in range(1, 45)]
 BS_IDS = [f"BS-{n:02d}" for n in range(1, 18)]
 RA_IDS = [f"R-A{n:02d}" for n in range(1, 7)]
@@ -328,6 +339,8 @@ def check_matrix(matrix: object, root: Path) -> list[str]:
             gaps.append(f"trace row names unknown capability {c!r}")
         if r not in reqs:
             gaps.append(f"trace row names unknown requirement {r!r}")
+        if c in caps and r in reqs and r not in (caps.get(c, {}) or {}).get("requirements", []):
+            gaps.append(f"trace row {c}/{r}: requirement {r!r} is not linked to capability {c}")
         rows_by_cap.setdefault(c, []).append(row)
         expected_projects = set(caps.get(c, {}).get("projects") or [])
         row_projects = set(row.get("projects") or [])
@@ -340,9 +353,6 @@ def check_matrix(matrix: object, root: Path) -> list[str]:
                 gaps.append(f"trace row {c}/{r}: unknown project {p!r}")
             else:
                 trace_projects.add(p)
-                if r not in (caps.get(projects[p].get("capability"), {}) or {}).get("requirements", []) and projects[p].get("capability") != c:
-                    # a delivering project's own primary capability need not carry the row's requirement
-                    pass
         for b in row.get("benefits") or []:
             if b not in benefits:
                 gaps.append(f"trace row {c}/{r}: unknown benefit {b!r}")
@@ -647,12 +657,15 @@ def check_capability_model(root: Path) -> list[str]:
     return gaps
 
 
-def parse_truth_directions(text: str) -> tuple[list[tuple[str, str]], list[str]]:
-    rows: list[tuple[str, str]] = []
+def parse_truth_directions(text: str) -> tuple[list[tuple[str, str, str, str]], list[str]]:
+    rows: list[tuple[str, str, str, str]] = []
     for line in text.splitlines():
-        m = re.match(r"^\|\s*(OD-\d\d)\s*\|\s*(folded|pending-owner)\s*\|", line)
+        m = re.match(
+            r"^\|\s*(OD-\d\d)\s*\|\s*(folded|pending-owner)\s*\|\s*([A-Za-z0-9-]+)\s*\|\s*(owner|-)\s*\|",
+            line,
+        )
         if m:
-            rows.append((m.group(1), m.group(2)))
+            rows.append((m.group(1), m.group(2), m.group(3), m.group(4)))
     gaps: list[str] = []
     if len(rows) != 48:
         gaps.append(f"truth-pass owner-direction table has {len(rows)} rows, expected 48")
@@ -661,6 +674,12 @@ def parse_truth_directions(text: str) -> tuple[list[tuple[str, str]], list[str]]
         gaps.append(f"truth-pass pending-owner set differs: {sorted(pending ^ PENDING_DIRECTIONS)}")
     if len({r[0] for r in rows}) != len(rows):
         gaps.append("truth-pass owner-direction table repeats an id")
+    for oid, state, disposition, confirm in rows:
+        if disposition not in OWNER_DISPOSITIONS:
+            gaps.append(f"truth-pass owner direction {oid}: disposition {disposition!r} is not in the closed set")
+        want_state = "pending-owner" if confirm == "owner" else "folded"
+        if state != want_state:
+            gaps.append(f"truth-pass owner direction {oid}: state {state!r} disagrees with confirm {confirm!r}")
     return rows, gaps
 
 
@@ -677,35 +696,359 @@ def check_truth_pass(root: Path) -> list[str]:
         gaps.append("truth pass does not name the B8 collision")
     rows, dgaps = parse_truth_directions(text)
     gaps.extend(dgaps)
-    # cross-check against the committed matrix owner_directions
+    truth_by_id = {r[0]: r for r in rows}
+    # cross-check against the committed matrix owner_directions (id, state, disposition, confirm)
     matrix_path = root / MATRIX
-    if matrix_path.is_file():
+    matrix = None
+    if not matrix_path.is_file():
+        gaps.append(f"trace matrix missing: {MATRIX}")
+    else:
         matrix = read_json(matrix_path)
         if isinstance(matrix, dict):
-            mrows = [(o.get("id"), o.get("state")) for o in (matrix.get("owner_directions") or []) if isinstance(o, dict)]
+            mrows: list[tuple] = []
+            for o in matrix.get("owner_directions") or []:
+                if not isinstance(o, dict):
+                    continue
+                oid = o.get("id")
+                mrows.append((oid, o.get("state"), o.get("disposition"), o.get("confirm")))
+                if o.get("disposition") not in OWNER_DISPOSITIONS:
+                    gaps.append(
+                        f"matrix owner_directions {oid}: disposition {o.get('disposition')!r} is not in the closed set"
+                    )
+                if not isinstance(o.get("requirement"), str) or not o.get("requirement").strip():
+                    gaps.append(f"matrix owner_directions {oid}: empty requirement")
             if mrows != rows:
                 diff = sorted(set(mrows) ^ set(rows))
                 gaps.append(f"truth-pass owner directions differ from the matrix owner_directions: {diff[:6]}")
-    # the A1 register, when present on the branch, must agree; its absence is covered by the
-    # pinned source digest in the matrix (checked in check_matrix)
+    # the A1 register is FAIL-CLOSED: the file must exist at the pinned path, its sha256 must equal
+    # the pinned source digest, and every row's requirement, disposition, confirm and derived state
+    # must agree with the matrix and the truth-pass table.
     reg = root / OWNER_REGISTER
-    if reg.is_file():
-        reg_rows: dict[str, tuple[str, str]] = {}
-        for line in reg.read_text(encoding="utf-8").splitlines():
-            if line.startswith("| OD-"):
+    if not reg.is_file():
+        gaps.append(f"owner-direction register is missing: {OWNER_REGISTER}")
+        return gaps
+    digest = hashlib.sha256(reg.read_bytes()).hexdigest()
+    if digest != A1_REGISTER_SHA256:
+        gaps.append(
+            f"owner-direction register sha256 {digest} differs from the pinned A1 source digest {A1_REGISTER_SHA256}"
+        )
+    reg_rows: dict[str, tuple[str, str, str]] = {}
+    for line in reg.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("| OD-"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) != 9:
+            gaps.append(f"owner-direction register row has {len(cells)} cells, expected 9: {line[:60]}")
+            continue
+        oid = cells[0]
+        if oid in reg_rows:
+            gaps.append(f"owner-direction register repeats {oid}")
+        requirement, disposition, confirm = cells[2], cells[3], cells[8]
+        if not requirement:
+            gaps.append(f"owner-direction register {oid}: empty requirement")
+        if disposition not in OWNER_DISPOSITIONS:
+            gaps.append(
+                f"owner-direction register {oid}: disposition {disposition!r} is not in the closed set"
+            )
+        if confirm not in ("-", "owner"):
+            gaps.append(f"owner-direction register {oid}: confirm {confirm!r} is not '-' or 'owner'")
+        reg_rows[oid] = (requirement, disposition, confirm)
+    if len(reg_rows) != 48:
+        gaps.append(f"owner-direction register has {len(reg_rows)} rows, expected 48")
+    expected_ids = {f"OD-{n:02d}" for n in range(1, 49)}
+    if set(reg_rows) != expected_ids:
+        gaps.append(f"owner-direction register ids differ: {sorted(set(reg_rows) ^ expected_ids)[:6]}")
+    matrix_ods = {}
+    if isinstance(matrix, dict):
+        matrix_ods = {
+            o.get("id"): o
+            for o in (matrix.get("owner_directions") or [])
+            if isinstance(o, dict) and o.get("id")
+        }
+    for oid, (requirement, disposition, confirm) in sorted(reg_rows.items()):
+        want_state = "pending-owner" if confirm == "owner" else "folded"
+        trow = truth_by_id.get(oid)
+        if trow is None:
+            gaps.append(f"owner-direction register {oid}: missing from the truth-pass table")
+        else:
+            if trow[1] != want_state:
+                gaps.append(
+                    f"owner-direction register {oid}: truth-pass state {trow[1]!r} disagrees with register confirm {confirm!r}"
+                )
+            if trow[2] != disposition:
+                gaps.append(
+                    f"owner-direction register {oid}: truth-pass disposition {trow[2]!r} disagrees with register {disposition!r}"
+                )
+            if trow[3] != confirm:
+                gaps.append(
+                    f"owner-direction register {oid}: truth-pass confirm {trow[3]!r} disagrees with register {confirm!r}"
+                )
+        mrow = matrix_ods.get(oid)
+        if mrow is None:
+            gaps.append(f"owner-direction register {oid}: missing from the matrix owner_directions")
+        else:
+            if mrow.get("state") != want_state:
+                gaps.append(
+                    f"owner-direction register {oid}: matrix state {mrow.get('state')!r} disagrees with register confirm {confirm!r}"
+                )
+            if mrow.get("disposition") != disposition:
+                gaps.append(
+                    f"owner-direction register {oid}: matrix disposition {mrow.get('disposition')!r} disagrees with register {disposition!r}"
+                )
+            if mrow.get("confirm") != confirm:
+                gaps.append(
+                    f"owner-direction register {oid}: matrix confirm {mrow.get('confirm')!r} disagrees with register {confirm!r}"
+                )
+            if mrow.get("requirement") != requirement:
+                gaps.append(f"owner-direction register {oid}: matrix requirement disagrees with the register requirement")
+    missing = sorted(set(reg_rows) ^ set(truth_by_id))
+    if missing:
+        gaps.append(f"owner-direction register and truth pass differ in ids: {missing[:6]}")
+    return gaps
+
+
+def baseline_model_named(text: str, universe: set[str]) -> tuple[set[str], set[str], set[str]]:
+    """The baseline capability-model §2 Delivered-by literal tokens and range-expanded keys."""
+    section = text.split("## 2. Capability catalogue", 1)[1].split("## 3.", 1)[0]
+    literal: set[str] = set()
+    expanded: set[str] = set()
+    endpoints: set[str] = set()
+    for line in section.splitlines():
+        match = re.match(
+            r"^\|\s*\*\*(C-\d\d)\*\*\s*\|\s*([^|]+?)\s*\|[^|]*\|[^|]*\|\s*([^|]*?)\s*\|", line
+        )
+        if not match:
+            continue
+        raw = match.group(3)
+        tokens = {t for t in re.findall(r"[A-Za-z][A-Za-z0-9-]*", raw) if t in universe}
+        literal |= tokens
+        expanded |= tokens
+        for a, b in re.findall(r"\b(S\d+)\s*[–-]\s*(S\d+)\b", raw):
+            endpoints |= {a, b}
+            for n in range(int(a[1:]), int(b[1:]) + 1):
+                key = f"S{n}"
+                if key in universe:
+                    expanded.add(key)
+    return literal, expanded, endpoints
+
+
+def check_trace_coverage(root: Path) -> list[str]:
+    """Verify the F-01 baseline coverage numbers and the finding/truth-pass text against them."""
+    gaps: list[str] = []
+    matrix_path = root / MATRIX
+    if not matrix_path.is_file():
+        return [f"trace matrix missing: {MATRIX}"]
+    matrix = read_json(matrix_path)
+    cov = matrix.get("baseline_trace_coverage") if isinstance(matrix, dict) else None
+    if not isinstance(cov, dict):
+        return ["baseline_trace_coverage is missing from the trace matrix"]
+    seed = (read_json(root / SEED_PROGRAMME) or {}).get("projects") or []
+    universe = {p.get("key") for p in seed if isinstance(p, dict) and p.get("key")}
+    named = set(cov.get("named") or [])
+    absent = set(cov.get("absent") or [])
+    endpoints = set(cov.get("range_endpoints") or [])
+    expanded_keys = set(cov.get("range_expanded_keys") or [])
+    if cov.get("seed_projects") != len(universe):
+        gaps.append(
+            f"baseline_trace_coverage.seed_projects {cov.get('seed_projects')!r} differs from seed/programme.json {len(universe)}"
+        )
+    if named & absent:
+        gaps.append(f"baseline_trace_coverage named and absent overlap: {sorted(named & absent)[:6]}")
+    if named | absent != universe:
+        gaps.append(
+            f"baseline_trace_coverage named∪absent differs from the seed projects: {sorted((named | absent) ^ universe)[:6]}"
+        )
+    if cov.get("range_expanded_named") != len(named):
+        gaps.append(
+            f"baseline_trace_coverage.range_expanded_named {cov.get('range_expanded_named')!r} differs from len(named) {len(named)}"
+        )
+    if cov.get("absent_range_expanded") != len(absent):
+        gaps.append(
+            f"baseline_trace_coverage.absent_range_expanded {cov.get('absent_range_expanded')!r} differs from len(absent) {len(absent)}"
+        )
+    if len(named) + len(absent) != len(universe):
+        gaps.append(f"baseline_trace_coverage named {len(named)} + absent {len(absent)} != {len(universe)} seed projects")
+    rng = re.fullmatch(r"S(\d+)[–-]S(\d+)", str(cov.get("range") or ""))
+    if not rng:
+        gaps.append(f"baseline_trace_coverage.range {cov.get('range')!r} is not an S-a–S-b range")
+    else:
+        lo, hi = int(rng.group(1)), int(rng.group(2))
+        full = {f"S{n}" for n in range(lo, hi + 1)}
+        expected_endpoints = {f"S{lo}", f"S{hi}"}
+        if endpoints != expected_endpoints:
+            gaps.append(
+                f"baseline_trace_coverage.range_endpoints {sorted(endpoints)} != {sorted(expected_endpoints)}"
+            )
+        if expanded_keys != full - endpoints:
+            gaps.append(f"baseline_trace_coverage.range_expanded_keys {sorted(expanded_keys)} != {sorted(full - endpoints)}")
+        if not endpoints <= named:
+            gaps.append(f"baseline_trace_coverage range endpoints missing from named: {sorted(endpoints - named)}")
+        if not expanded_keys <= named:
+            gaps.append(f"baseline_trace_coverage expanded keys missing from named: {sorted(expanded_keys - named)}")
+        if cov.get("literal_tokens_named") != len(named) - len(expanded_keys):
+            gaps.append(
+                f"baseline_trace_coverage.literal_tokens_named {cov.get('literal_tokens_named')!r} != named {len(named)} - expanded {len(expanded_keys)}"
+            )
+        literal_set = named - expanded_keys
+        hyphenated = sorted(k for k in literal_set if "-" in k)
+        if hyphenated != ["BLOG-PROGRAMME"]:
+            gaps.append(f"baseline_trace_coverage hyphenated literal names {hyphenated} != ['BLOG-PROGRAMME']")
+        simple = len(literal_set) - len(hyphenated) - len(endpoints)
+        if cov.get("simple_key_literal_named") != simple:
+            gaps.append(
+                f"baseline_trace_coverage.simple_key_literal_named {cov.get('simple_key_literal_named')!r} != {simple}"
+            )
+        if cov.get("literal_names_uncredited_range") != len(literal_set) - len(endpoints):
+            gaps.append(
+                f"baseline_trace_coverage.literal_names_uncredited_range {cov.get('literal_names_uncredited_range')!r} != {len(literal_set) - len(endpoints)}"
+            )
+        if cov.get("absent_uncredited_range") != len(absent) + len(full):
+            gaps.append(
+                f"baseline_trace_coverage.absent_uncredited_range {cov.get('absent_uncredited_range')!r} != {len(absent) + len(full)}"
+            )
+    # recompute from the baseline capability-model blob when the git object is available
+    blob = cov.get("capability_model_blob")
+    if isinstance(blob, str) and re.fullmatch(r"[0-9a-f]{40}", blob):
+        try:
+            proc = subprocess.run(
+                ["git", "-C", str(root), "cat-file", "-p", blob],
+                capture_output=True, text=True, timeout=30,
+            )
+        except Exception:
+            proc = None
+        if proc is not None and proc.returncode == 0:
+            lit, exp, ends = baseline_model_named(proc.stdout, universe)
+            if exp != named:
+                gaps.append(
+                    f"baseline_trace_coverage.named differs from baseline blob {blob}: {sorted(exp ^ named)[:6]}"
+                )
+            if universe - exp != absent:
+                gaps.append(
+                    f"baseline_trace_coverage.absent differs from baseline blob {blob}: {sorted((universe - exp) ^ absent)[:6]}"
+                )
+            if len(lit) != cov.get("literal_tokens_named"):
+                gaps.append(
+                    f"baseline_trace_coverage.literal_tokens_named {cov.get('literal_tokens_named')!r} differs from baseline blob {len(lit)}"
+                )
+            if ends != endpoints:
+                gaps.append(
+                    f"baseline_trace_coverage.range_endpoints {sorted(endpoints)} differ from baseline blob {sorted(ends)}"
+                )
+    # the finding row itself must state the measured numbers
+    findings_path = root / FINDINGS
+    if not findings_path.is_file():
+        gaps.append("findings register is missing")
+    else:
+        f01 = None
+        for line in findings_path.read_text(encoding="utf-8").splitlines():
+            if line.startswith("| A2-F-01 |"):
                 cells = [c.strip() for c in line.strip().strip("|").split("|")]
-                if len(cells) == 9:
-                    reg_rows[cells[0]] = (cells[3], cells[8])
-        if len(reg_rows) != 48:
-            gaps.append(f"owner-direction register has {len(reg_rows)} rows, expected 48")
-        state_by_id = dict(rows)
-        for oid, (_disp, confirm) in reg_rows.items():
-            want = "pending-owner" if confirm == "owner" else "folded"
-            if state_by_id.get(oid) != want:
-                gaps.append(f"truth-pass state for {oid} disagrees with the register confirm cell {confirm!r}")
-        missing = sorted(set(reg_rows) ^ set(state_by_id))
-        if missing:
-            gaps.append(f"owner-direction register and truth pass differ in ids: {missing[:6]}")
+                if len(cells) >= 7:
+                    f01 = (cells[2], cells[3])
+                break
+        if f01 is None:
+            gaps.append("findings register has no A2-F-01 row")
+        else:
+            subject, evidence = f01
+            if f"{len(absent)} of {len(universe)} seed projects absent" not in subject:
+                gaps.append(
+                    f"A2-F-01 subject does not state '{len(absent)} of {len(universe)} seed projects absent'"
+                )
+            for fragment in (
+                f"{cov.get('literal_tokens_named')} literal seed-key tokens",
+                f"{cov.get('simple_key_literal_named')} simple-key",
+                "BLOG-PROGRAMME",
+                f"{cov.get('range_expanded_named')} named after expanding",
+                f"{cov.get('absent_range_expanded')} absent",
+                f"{cov.get('literal_names_uncredited_range')} literal names",
+                f"{cov.get('absent_uncredited_range')}-item absent list",
+            ):
+                if fragment not in evidence:
+                    gaps.append(f"A2-F-01 evidence does not state {fragment!r}")
+            if "36 simple-key project tokens named and 39 seed projects absent" in evidence:
+                gaps.append("A2-F-01 evidence still carries the contradictory 36+1+39 count")
+    truth_path = root / TRUTH_PASS
+    if not truth_path.is_file():
+        gaps.append("truth-pass document is missing")
+    else:
+        truth = truth_path.read_text(encoding="utf-8")
+        if f"{cov.get('range_expanded_named')} of the {len(universe)} seed projects" not in truth:
+            gaps.append(
+                f"truth pass does not state '{cov.get('range_expanded_named')} of the {len(universe)} seed projects'"
+            )
+        if f"{cov.get('absent_range_expanded')} absent" not in truth:
+            gaps.append(f"truth pass does not state '{cov.get('absent_range_expanded')} absent'")
+        if "39 seed projects absent" in truth:
+            gaps.append("truth pass still states the stale '39 seed projects absent'")
+    return gaps
+
+
+def check_benefits_statements(root: Path) -> list[str]:
+    """The benefit docs state the measured record (11 of 12 measured; only seed B8 unmeasured)."""
+    gaps: list[str] = []
+    rp = root / REALIZATION_PLAN
+    if not rp.is_file():
+        return ["benefits realization plan is missing"]
+    rows: dict[str, str] = {}
+    in_transition = False
+    for line in rp.read_text(encoding="utf-8").splitlines():
+        if line.strip().lower() == "## transition":
+            in_transition = True
+            continue
+        if in_transition and line.startswith("## "):
+            break
+        if not in_transition:
+            continue
+        m = re.match(r"^\|\s*(B\d{1,2})\s+", line)
+        if not m:
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) >= 2:
+            rows[m.group(1)] = cells[1]
+    for b in MEASURED_SEED_BENEFITS:
+        if b not in rows:
+            gaps.append(f"REALIZATION-PLAN has no baseline row for {b}")
+            continue
+        baseline = rows[b].lower()
+        if "not measured" in baseline:
+            gaps.append(f"REALIZATION-PLAN {b}: baseline still states not measured")
+        if not re.search(r"\bmeasured\b", baseline):
+            gaps.append(f"REALIZATION-PLAN {b}: baseline does not state a measured baseline")
+    for b in UNMEASURED_SEED_BENEFITS:
+        if b not in rows:
+            gaps.append(f"REALIZATION-PLAN has no baseline row for {b}")
+        elif "unmeasured" not in rows[b].lower() and "not measured" not in rows[b].lower():
+            gaps.append(f"REALIZATION-PLAN {b}: the unmeasured seed baseline is not reported unmeasured")
+    for b in BENEFIT_PROFILE_DOCS:
+        path = root / BENEFITS_DIR / f"{b}.md"
+        if not path.is_file():
+            gaps.append(f"benefit profile document missing: {BENEFITS_DIR}/{b}.md")
+            continue
+        lines = path.read_text(encoding="utf-8").splitlines()
+        start = next((i for i, line in enumerate(lines) if line.strip().startswith("- **Baseline:**")), None)
+        if start is None:
+            gaps.append(f"{b}.md: no Baseline bullet")
+            continue
+        block_lines = [lines[start]]
+        for following in lines[start + 1:]:
+            if following.strip().startswith("- **"):
+                break
+            block_lines.append(following)
+        block = " ".join(block_lines).lower()
+        if "not measured" in block:
+            gaps.append(f"{b}.md: baseline still states not measured")
+        if not re.search(r"measured\s+0", block):
+            gaps.append(f"{b}.md: baseline does not state the measured 0 baseline")
+        if "2026-12-16" not in block:
+            gaps.append(f"{b}.md: baseline does not state the 2026-12-16 measurement date")
+    b8 = root / BENEFITS_DIR / "B8.md"
+    if not b8.is_file():
+        gaps.append(f"benefit profile document missing: {BENEFITS_DIR}/B8.md")
+    else:
+        lines = b8.read_text(encoding="utf-8").splitlines()
+        start = next((i for i, line in enumerate(lines) if line.strip().startswith("- **Baseline:**")), None)
+        if start is None or "not measured" not in " ".join(lines[start:start + 3]).lower():
+            gaps.append("B8.md: seed B8 must remain reported as not measured")
     return gaps
 
 
@@ -779,6 +1122,8 @@ def check_repo(root: Path) -> tuple[list[str], dict]:
     gaps += check_capability_model(root)
     gaps += check_findings(root)
     gaps += check_truth_pass(root)
+    gaps += check_trace_coverage(root)
+    gaps += check_benefits_statements(root)
     gaps += check_stale_outputs(root)
     summary = {
         "capabilities": len(matrix.get("capabilities") or {}) if isinstance(matrix, dict) else 0,
@@ -833,6 +1178,12 @@ def self_test() -> int:
     m = json.loads(json.dumps(matrix))
     m["capability_owners"]["C-19"] = "ARCH-PRINCIPLES"
     expect("capability owner off-set", m, "C-19: capability.canonical_owner")
+    m = json.loads(json.dumps(matrix))
+    row = m["trace"][0]
+    cap_reqs = set(m["capabilities"][row["capability"]].get("requirements") or [])
+    other_req = next(r for r in REQUIREMENT_IDS if r not in cap_reqs)
+    row["requirement"] = other_req
+    expect("unlinked trace requirement", m, f"trace row {row['capability']}/{other_req}: requirement {other_req!r} is not linked")
     with tempfile.TemporaryDirectory() as tmp:
         tmp_root = Path(tmp)
         copy_names = (SEED_PROGRAMME, SEED_DEFINITION, CAPABILITY_MODEL, PROGRAMME_MANIFEST, ACTIONS)
@@ -840,7 +1191,6 @@ def self_test() -> int:
             target = tmp_root / rel
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text((root / rel).read_text(encoding="utf-8"), encoding="utf-8")
-        import shutil
         for rel in ("programme/p0",):
             dst = tmp_root / rel
             if dst.exists():
@@ -853,6 +1203,73 @@ def self_test() -> int:
         if not any("states a stale count as current" in g for g in gaps):
             print("FAIL: self-test stale count was not refused:", gaps[:3])
             failures += 1
+    # --- F-01 numbers, fail-closed register, benefit statements, requirement link ----------
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_root = Path(tmp)
+        for rel in (FINDINGS, TRUTH_PASS, MATRIX, OWNER_REGISTER, SEED_PROGRAMME):
+            target = tmp_root / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(root / rel, target)
+        shutil.copytree(root / BENEFITS_DIR, tmp_root / BENEFITS_DIR)
+
+        def expect_gaps(label: str, found: list[str], needle: str) -> None:
+            nonlocal failures
+            if not any(needle in g for g in found):
+                print(f"FAIL: self-test {label}: {needle!r} not named in {found[:3]}")
+                failures += 1
+
+        clean = check_truth_pass(tmp_root) + check_trace_coverage(tmp_root) + check_benefits_statements(tmp_root)
+        if clean:
+            print("FAIL: self-test clean fixture is not clean:", clean[:3])
+            failures += 1
+        # F-01 drift
+        fpath = tmp_root / FINDINGS
+        original = fpath.read_text(encoding="utf-8")
+        fpath.write_text(original.replace("42 named after expanding", "41 named after expanding", 1), encoding="utf-8")
+        expect_gaps("F-01 drift", check_trace_coverage(tmp_root), "A2-F-01 evidence")
+        fpath.write_text(original, encoding="utf-8")
+        # deleted register
+        reg = tmp_root / OWNER_REGISTER
+        reg_text = reg.read_text(encoding="utf-8")
+        reg.unlink()
+        expect_gaps("deleted register", check_truth_pass(tmp_root), "owner-direction register is missing")
+        # tampered register row (sha differs)
+        reg.write_text(reg_text.replace("The real V2 UI is the app", "The real V2 UI is a mock", 1), encoding="utf-8")
+        expect_gaps("tampered register", check_truth_pass(tmp_root), "sha256")
+        reg.write_text(reg_text, encoding="utf-8")
+        # tampered matrix requirement/disposition
+        mpath = tmp_root / MATRIX
+        mdata = read_json(mpath)
+        mdata["owner_directions"][0]["disposition"] = "retire"
+        mpath.write_text(json.dumps(mdata, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        expect_gaps("matrix disposition", check_truth_pass(tmp_root), "OD-01")
+        mdata = read_json(root / MATRIX)
+        mdata["owner_directions"][0]["requirement"] = "tampered"
+        mpath.write_text(json.dumps(mdata, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        expect_gaps("matrix requirement", check_truth_pass(tmp_root), "OD-01")
+        mpath.write_text((root / MATRIX).read_text(encoding="utf-8"), encoding="utf-8")
+        # tampered truth-pass disposition
+        tpath = tmp_root / TRUTH_PASS
+        truth_text = tpath.read_text(encoding="utf-8")
+        tpath.write_text(truth_text.replace("| OD-02 | folded | in-scope-architected | - |", "| OD-02 | folded | retire | - |", 1), encoding="utf-8")
+        expect_gaps("truth-pass disposition", check_truth_pass(tmp_root), "OD-02")
+        tpath.write_text(truth_text, encoding="utf-8")
+        # benefit statements reverted to not measured
+        rpath = tmp_root / REALIZATION_PLAN
+        rtext = rpath.read_text(encoding="utf-8")
+        rpath.write_text(
+            re.sub(r"\| B1 Auditable decisions \|[^|]*\|", "| B1 Auditable decisions | not measured - no instrument exists |", rtext, count=1),
+            encoding="utf-8",
+        )
+        expect_gaps("REALIZATION-PLAN stale", check_benefits_statements(tmp_root), "REALIZATION-PLAN B1")
+        rpath.write_text(rtext, encoding="utf-8")
+        b9 = tmp_root / BENEFITS_DIR / "B9.md"
+        b9text = b9.read_text(encoding="utf-8")
+        b9.write_text(
+            re.sub(r"- \*\*Baseline:\*\*[^\n]*\n(?:  [^\n]*\n)*", "- **Baseline:** not measured - no instrument exists\n", b9text, count=1),
+            encoding="utf-8",
+        )
+        expect_gaps("B9 stale", check_benefits_statements(tmp_root), "B9.md")
     print("ok: self-test" if failures == 0 else f"FAIL: self-test ({failures} failures)")
     return 1 if failures else 0
 

@@ -13,8 +13,10 @@ failure. Offline: reads committed files only; no network, no clock, no database.
 from __future__ import annotations
 
 import copy
+import hashlib
 import importlib.util
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -36,7 +38,7 @@ def load_checker():
 
 chk = load_checker()
 MATRIX = json.loads((ROOT / chk.MATRIX).read_text(encoding="utf-8"))
-SCENARIOS = [f"ARCHTRACE.{n}" for n in range(1, 8)]
+SCENARIOS = [f"ARCHTRACE.{n}" for n in range(1, 8)] + [f"A2FIX.{n}" for n in range(1, 5)]
 
 
 def ok(condition: bool, message: str, gaps: list[str]) -> None:
@@ -282,26 +284,200 @@ def scenario_7() -> list[str]:
             break
     if not any("pending set differs" in g for g in chk.check_matrix(m, ROOT)):
         gaps.append("negative fixture: flipping OD-01 to folded passed")
-    # negative fixture: the register cross-check when an A1 register file is present
+    # negative fixtures: the fail-closed register cross-check (presence, digest, row content)
     with tempfile.TemporaryDirectory() as tmp:
         t = Path(tmp)
-        copy_inputs(t, [chk.TRUTH_PASS, chk.MATRIX])
-        reg = t / chk.OWNER_REGISTER
-        reg.parent.mkdir(parents=True, exist_ok=True)
-        lines = ["| ID | Source | Requirement | Disposition | Capability | Target project / WP | Benefit | Slot | Confirm |",
-                 "|---|---|---|---|---|---|---|---|---|"]
-        for n in range(1, 49):
-            oid = f"OD-{n:02d}"
-            confirm = "owner" if oid in chk.PENDING_DIRECTIONS else "-"
-            lines.append(f"| {oid} | s | r | d | c | p | b | slot | {confirm} |")
-        reg.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        copy_inputs(t, [chk.TRUTH_PASS, chk.MATRIX, chk.OWNER_REGISTER])
         if chk.check_truth_pass(t):
             gaps.append("negative fixture: a matching A1 register was refused")
-        good = reg.read_text(encoding="utf-8")
-        reg.write_text(good.replace("| OD-01 | s | r | d | c | p | b | slot | owner |",
-                                    "| OD-01 | s | r | d | c | p | b | slot | - |", 1), encoding="utf-8")
+        reg = t / chk.OWNER_REGISTER
+        reg_text = reg.read_text(encoding="utf-8")
+        reg.unlink()
+        if not any("owner-direction register is missing" in g for g in chk.check_truth_pass(t)):
+            gaps.append("negative fixture: a deleted A1 register passed")
+        reg.write_text(reg_text.replace("The real V2 UI is the app", "The real V2 UI is a mock", 1), encoding="utf-8")
+        if not any("sha256" in g for g in chk.check_truth_pass(t)):
+            gaps.append("negative fixture: a tampered A1 register digest was not refused")
+        reg.write_text(reg_text, encoding="utf-8")
+        truth = t / chk.TRUTH_PASS
+        truth_text = truth.read_text(encoding="utf-8")
+        truth.write_text(
+            truth_text.replace(
+                "| OD-01 | pending-owner | in-scope-unarchitected | owner |",
+                "| OD-01 | pending-owner | retire | owner |", 1),
+            encoding="utf-8",
+        )
         if not any("OD-01" in g for g in chk.check_truth_pass(t)):
-            gaps.append("negative fixture: a disagreeing A1 register was not refused")
+            gaps.append("negative fixture: a tampered truth-pass disposition was not refused")
+    return gaps
+
+
+def scenario_8() -> list[str]:
+    """A2FIX.1 — F-01 counts corrected and machine-checked."""
+    gaps: list[str] = []
+    gaps.extend(chk.check_trace_coverage(ROOT))
+    cov = copy.deepcopy(MATRIX.get("baseline_trace_coverage") or {})
+    ok(cov.get("seed_projects") == 75, f"seed_projects is {cov.get('seed_projects')!r}", gaps)
+    ok(len(cov.get("named") or []) == 42, f"named count is {len(cov.get('named') or [])}", gaps)
+    ok(len(cov.get("absent") or []) == 33, f"absent count is {len(cov.get('absent') or [])}", gaps)
+    ok(cov.get("literal_tokens_named") == 39, "literal tokens != 39", gaps)
+    ok(cov.get("simple_key_literal_named") == 36, "simple-key literal != 36", gaps)
+    ok(cov.get("range_expanded_named") == 42, "range-expanded named != 42", gaps)
+    ok(cov.get("absent_range_expanded") == 33, "absent range-expanded != 33", gaps)
+    ok(cov.get("literal_names_uncredited_range") == 37, "literal names uncredited != 37", gaps)
+    ok(cov.get("absent_uncredited_range") == 38, "absent uncredited != 38", gaps)
+    ok(42 + 33 == 75 and 37 + 38 == 75, "F-01 counts do not sum to 75", gaps)
+    findings = (ROOT / chk.FINDINGS).read_text(encoding="utf-8")
+    f01 = [line for line in findings.splitlines() if line.startswith("| A2-F-01 |")]
+    ok(len(f01) == 1 and "33 of 75 seed projects absent" in f01[0],
+       "A2-F-01 does not state 33 of 75 seed projects absent", gaps)
+    ok("36 simple-key project tokens named and 39 seed projects absent" not in findings,
+       "A2-F-01 still carries the contradictory 36+1+39 count", gaps)
+    truth = (ROOT / chk.TRUTH_PASS).read_text(encoding="utf-8")
+    ok("42 of the 75 seed projects" in truth and "33 absent" in truth,
+       "truth pass does not state 42 of the 75 named / 33 absent", gaps)
+    ok("39 seed projects absent" not in truth, "truth pass still states 39 seed projects absent", gaps)
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        copy_inputs(t, [chk.FINDINGS, chk.TRUTH_PASS, chk.MATRIX, chk.SEED_PROGRAMME])
+        f = t / chk.FINDINGS
+        original = f.read_text(encoding="utf-8")
+        f.write_text(original.replace("42 named after expanding", "41 named after expanding", 1), encoding="utf-8")
+        if not any("A2-F-01" in g for g in chk.check_trace_coverage(t)):
+            gaps.append("negative fixture: F-01 count drift passed")
+        f.write_text(original, encoding="utf-8")
+        mpath = t / chk.MATRIX
+        data = json.loads(mpath.read_text(encoding="utf-8"))
+        data["baseline_trace_coverage"]["named"] = [
+            k for k in data["baseline_trace_coverage"]["named"] if k != "T1"
+        ]
+        mpath.write_text(json.dumps(data), encoding="utf-8")
+        if not any("baseline_trace_coverage" in g for g in chk.check_trace_coverage(t)):
+            gaps.append("negative fixture: a truncated baseline named set passed")
+    return gaps
+
+
+def scenario_9() -> list[str]:
+    """A2FIX.2 — the A1 owner-direction cross-check is fail-closed on presence, digest and content."""
+    gaps: list[str] = []
+    gaps.extend(chk.check_truth_pass(ROOT))
+    reg = ROOT / chk.OWNER_REGISTER
+    ok(reg.is_file(), "the pinned A1 register file is missing", gaps)
+    if reg.is_file():
+        ok(hashlib.sha256(reg.read_bytes()).hexdigest() == chk.A1_REGISTER_SHA256,
+           "the pinned A1 register digest does not match", gaps)
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        copy_inputs(t, [chk.TRUTH_PASS, chk.MATRIX, chk.OWNER_REGISTER])
+        if chk.check_truth_pass(t):
+            gaps.append("a matching register/truth-pass/matrix fixture was refused")
+        reg_t = t / chk.OWNER_REGISTER
+        original = reg_t.read_text(encoding="utf-8")
+        reg_t.unlink()
+        if not any("owner-direction register is missing" in g for g in chk.check_truth_pass(t)):
+            gaps.append("deleted register passed")
+        reg_t.write_text(original.replace("The real V2 UI is the app", "The real V2 UI is a mock", 1),
+                         encoding="utf-8")
+        if not any("sha256" in g for g in chk.check_truth_pass(t)):
+            gaps.append("tampered register row passed")
+        reg_t.write_text(original, encoding="utf-8")
+        mpath = t / chk.MATRIX
+        mdata = json.loads((ROOT / chk.MATRIX).read_text(encoding="utf-8"))
+        mdata["owner_directions"][0]["requirement"] = "tampered requirement"
+        mpath.write_text(json.dumps(mdata), encoding="utf-8")
+        if not any("OD-01" in g for g in chk.check_truth_pass(t)):
+            gaps.append("tampered matrix requirement passed")
+        mdata = json.loads((ROOT / chk.MATRIX).read_text(encoding="utf-8"))
+        mdata["owner_directions"][0]["disposition"] = "retire"
+        mpath.write_text(json.dumps(mdata), encoding="utf-8")
+        if not any("OD-01" in g for g in chk.check_truth_pass(t)):
+            gaps.append("tampered matrix disposition passed")
+        mpath.write_text((ROOT / chk.MATRIX).read_text(encoding="utf-8"), encoding="utf-8")
+        tp = t / chk.TRUTH_PASS
+        ttext = tp.read_text(encoding="utf-8")
+        tp.write_text(
+            ttext.replace(
+                "| OD-01 | pending-owner | in-scope-unarchitected | owner |",
+                "| OD-01 | pending-owner | retire | owner |", 1),
+            encoding="utf-8",
+        )
+        if not any("OD-01" in g for g in chk.check_truth_pass(t)):
+            gaps.append("tampered truth-pass disposition passed")
+    return gaps
+
+
+def scenario_10() -> list[str]:
+    """A2FIX.3 — benefit docs state the measured record (11 of 12; only seed B8 unmeasured)."""
+    gaps: list[str] = []
+    gaps.extend(chk.check_benefits_statements(ROOT))
+    rp = (ROOT / chk.REALIZATION_PLAN).read_text(encoding="utf-8")
+    transition: dict[str, str] = {}
+    in_transition = False
+    for line in rp.splitlines():
+        if line.strip().lower() == "## transition":
+            in_transition = True
+            continue
+        if in_transition and line.startswith("## "):
+            break
+        if in_transition and line.startswith("| B") and " | " in line:
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) == 5:
+                transition[cells[0].split()[0]] = cells[1]
+    for b in chk.MEASURED_SEED_BENEFITS:
+        ok(b in transition and "not measured" not in transition[b].lower()
+           and "measured" in transition[b].lower(),
+           f"REALIZATION-PLAN {b} baseline is not a measured record", gaps)
+    ok("B8" in transition and "unmeasured" in transition["B8"].lower(),
+       "REALIZATION-PLAN B8 baseline is not reported unmeasured", gaps)
+    for b in chk.BENEFIT_PROFILE_DOCS:
+        text = (ROOT / chk.BENEFITS_DIR / f"{b}.md").read_text(encoding="utf-8")
+        ok("2026-12-16" in text and re.search(r"measured\s+0", text),
+           f"{b}.md does not state the measured 0 baseline at 2026-12-16", gaps)
+    b8 = (ROOT / chk.BENEFITS_DIR / "B8.md").read_text(encoding="utf-8")
+    ok("not measured" in b8, "B8.md does not keep the seed B8 baseline unmeasured", gaps)
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        shutil.copytree(ROOT / chk.BENEFITS_DIR, t / chk.BENEFITS_DIR)
+        rp_t = t / chk.REALIZATION_PLAN
+        original = rp_t.read_text(encoding="utf-8")
+        rp_t.write_text(
+            original.replace("| B1 Auditable decisions | measured 0.15861",
+                             "| B1 Auditable decisions | not measured", 1),
+            encoding="utf-8",
+        )
+        if not any("REALIZATION-PLAN B1" in g for g in chk.check_benefits_statements(t)):
+            gaps.append("negative fixture: a stale REALIZATION-PLAN B1 row passed")
+        rp_t.write_text(original, encoding="utf-8")
+        b9 = t / chk.BENEFITS_DIR / "B9.md"
+        b9_original = b9.read_text(encoding="utf-8")
+        b9.write_text(
+            re.sub(r"- \*\*Baseline:\*\*[^\n]*\n(?:  [^\n]*\n)*",
+                   "- **Baseline:** not measured - no instrument exists\n", b9_original, count=1),
+            encoding="utf-8",
+        )
+        if not any("B9.md" in g for g in chk.check_benefits_statements(t)):
+            gaps.append("negative fixture: a stale B9 baseline passed")
+    return gaps
+
+
+def scenario_11() -> list[str]:
+    """A2FIX.4 — the dead no-op is gone and an unlinked trace-row requirement fails."""
+    gaps: list[str] = []
+    source = (ROOT / "scripts" / "check-architecture-trace.py").read_text(encoding="utf-8")
+    ok("need not carry the row's requirement" not in source,
+       "the dead no-op comment remains in the checker", gaps)
+    ok('if r not in (caps.get(projects[p].get("capability")' not in source,
+       "the dead no-op conditional remains in the checker", gaps)
+    gaps.extend(chk.check_matrix(copy.deepcopy(MATRIX), ROOT))
+    m = copy.deepcopy(MATRIX)
+    row = m["trace"][0]
+    cap_reqs = set(m["capabilities"][row["capability"]].get("requirements") or [])
+    other = next(r for r in chk.REQUIREMENT_IDS if r not in cap_reqs)
+    row["requirement"] = other
+    needle = f"trace row {row['capability']}/{other}: requirement {other!r} is not linked to capability {row['capability']}"
+    found = chk.check_matrix(m, ROOT)
+    ok(any(needle in g for g in found),
+       f"negative fixture: an unlinked trace-row requirement passed ({needle!r})", gaps)
     return gaps
 
 
@@ -313,6 +489,10 @@ CHECKS = {
     "ARCHTRACE.5": scenario_5,
     "ARCHTRACE.6": scenario_6,
     "ARCHTRACE.7": scenario_7,
+    "A2FIX.1": scenario_8,
+    "A2FIX.2": scenario_9,
+    "A2FIX.3": scenario_10,
+    "A2FIX.4": scenario_11,
 }
 
 
