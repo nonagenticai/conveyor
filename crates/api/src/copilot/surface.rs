@@ -70,6 +70,9 @@ pub struct SurfaceActionIn {
     #[serde(default)]
     #[schema(value_type = Option<Object>)]
     pub context: Option<Value>,
+    /// Optional client turn key for a `submit`/`feedback` turn (#3765 P5).
+    #[serde(default)]
+    pub client_turn_id: Option<String>,
 }
 
 fn surface_store_error(error: surface_store::SurfaceStoreError) -> ApiError {
@@ -804,7 +807,28 @@ pub async fn surface_action(
 
     match dispatch {
         Dispatch::Turn { body } => {
-            let accepted = turns::append_user_turn(&state, &caller, id, &body, false).await?;
+            let key = turns::normalise_client_key(input.client_turn_id.as_deref())?;
+            let accepted =
+                match turns::append_user_turn(&state, &caller, id, &body, false, key.as_deref())
+                    .await?
+                {
+                    turns::Admission::Accepted(accepted) => accepted,
+                    turns::Admission::Replay(turn) => {
+                        let proposal_id = turn
+                            .meta
+                            .get("approval_id")
+                            .and_then(Value::as_str)
+                            .and_then(|raw| Uuid::parse_str(raw).ok());
+                        return Ok(Json(json!({
+                            "surface_id": input.surface_id,
+                            "action": input.name,
+                            "result": "turn",
+                            "conversation": id,
+                            "turn": turn_out(&turn),
+                            "proposal_id": proposal_id,
+                        })));
+                    }
+                };
             let finished = turns::run_accepted_turn(&state, &caller, id, &accepted).await?;
             if let Some((code, status, detail)) = finished.failure {
                 let status =

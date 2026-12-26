@@ -50,6 +50,7 @@ use crate::extract::{Caller, RequireLicence};
 use crate::state::AppState;
 
 use super::begin;
+use super::turns;
 
 /// The ask request body.
 #[derive(Clone, Debug, Deserialize, utoipa::ToSchema)]
@@ -67,6 +68,9 @@ pub struct AskIn {
     /// An explicit seat override; defaults to the conversation's own `position_id`.
     #[serde(default)]
     pub position_id: Option<Uuid>,
+    /// Optional client turn key for a retried question (#3765 P5).
+    #[serde(default)]
+    pub client_turn_id: Option<String>,
 }
 
 /// The first non-empty line of the question, shortened to `max_chars` characters.
@@ -267,6 +271,7 @@ async fn finalize_ask_tx(
     run_id: Uuid,
     position_id: Uuid,
     body: &str,
+    client_key: Option<(&str, &str)>,
 ) -> Result<(), ApiError> {
     let mut tx = begin(state, tenant).await?;
     let Some(turn) =
@@ -275,6 +280,9 @@ async fn finalize_ask_tx(
         tx.commit().await?;
         return Ok(());
     };
+    if let Some((key, hash)) = client_key {
+        copilot::set_turn_client_key_tx(&mut tx, tenant, turn.id, key, hash).await?;
+    }
     copilot::record_ask_link_tx(
         &mut tx,
         tenant,
@@ -347,6 +355,9 @@ pub async fn ask(
     let body = trimmed.to_owned();
     let tenant = caller.tenant;
     let caller_user = caller.principal.user_id.as_uuid();
+    let client_key = turns::normalise_client_key(input.client_turn_id.as_deref())?;
+    let request_hash = turns::request_hash(&body);
+    let client_key = client_key.as_deref();
 
     // ── (1) read-only validation: ownership 404, archived 409, seat 403, lane/card-type 422 ──
     let (seat, lane, card_type_installed) = {
@@ -432,6 +443,51 @@ pub async fn ask(
         tx.rollback().await?;
         (seat, lane, card_type_installed)
     };
+
+    // #3765 P5: a retried ask carrying the same client turn key replays the accepted question
+    // before the quota check and before any card or run write.
+    if let Some(key) = client_key {
+        let mut tx = begin(&state, tenant).await?;
+        let conversation = copilot::conversation(&mut tx, tenant, conversation_id)
+            .await?
+            .ok_or_else(|| ApiError::not_found("no such conversation in this tenant"))?;
+        if let Some(existing) =
+            copilot::find_turn_by_client_key_tx(&mut tx, tenant, conversation_id, key).await?
+        {
+            let stored = copilot::turn_request_hash_tx(&mut tx, tenant, existing.id).await?;
+            if stored.as_deref() != Some(request_hash.as_str()) {
+                tx.rollback().await?;
+                return Err(turns::idempotency_conflict(key));
+            }
+            let run_id = existing
+                .meta
+                .get("ask_run_id")
+                .and_then(Value::as_str)
+                .and_then(|raw| Uuid::parse_str(raw).ok());
+            let card_id = run_id.and_then(|run_id| {
+                conversation
+                    .meta
+                    .get("asks")
+                    .and_then(|asks| asks.get(run_id.to_string()))
+                    .and_then(|ask| ask.get("card_id"))
+                    .and_then(Value::as_str)
+                    .and_then(|raw| Uuid::parse_str(raw).ok())
+            });
+            tx.commit().await?;
+            return Ok((
+                StatusCode::ACCEPTED,
+                Json(json!({
+                    "conversation_id": conversation_id,
+                    "card_id": card_id,
+                    "run_id": run_id,
+                    "status": "queued",
+                    "turn_id": existing.id,
+                    "replay": true,
+                })),
+            ));
+        }
+        tx.rollback().await?;
+    }
 
     // #2443 P2: the tenant-wide `turn` cap holds BEFORE the user turn append (and before any
     // card or run write), exactly as `append_user_turn` checks it on the turns route. It sits
@@ -584,6 +640,7 @@ pub async fn ask(
         run_id,
         seat.position_id,
         &body,
+        client_key.map(|key| (key, request_hash.as_str())),
     )
     .await
     {
@@ -602,6 +659,7 @@ pub async fn ask(
             run_id,
             seat.position_id,
             &body,
+            client_key.map(|key| (key, request_hash.as_str())),
         )
         .await
         {
