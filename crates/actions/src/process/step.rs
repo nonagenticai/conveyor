@@ -1954,7 +1954,7 @@ async fn router_verdict(
     let request_body =
         judge::router_request(judge_model, output, acceptance_criteria, Some(&case_input));
     let prompt_sha = conveyor_domain::compare::content_hash(&request_body["messages"]);
-    let request_sha = store::idempotency::request_hash(&request_body);
+    let request_sha = conveyor_domain::compare::content_hash(&request_body);
     let deadline =
         tokio::time::Instant::now() + std::time::Duration::from_millis(u64::from(deadline_ms));
     let mut attempt = 1_u32;
@@ -1993,8 +1993,8 @@ async fn router_verdict(
                 run_step_id: Some(row.id),
                 conversation_turn_id: None,
                 eval_run_id: None,
-                prompt_ref: Some("process.judge.router".to_owned()),
-                prompt_version: Some("v1".to_owned()),
+                prompt_ref: Some("process_judge_router@1".to_owned()),
+                prompt_version: Some("1".to_owned()),
                 prompt_sha256: Some(prompt_sha.clone()),
                 call_role: Some("judge".to_owned()),
                 correlation_id: Some(format!("run:{}", row.run_id)),

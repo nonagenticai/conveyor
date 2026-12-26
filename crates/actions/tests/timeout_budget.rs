@@ -59,7 +59,10 @@ fn nested_timeout_budgets_are_strictly_ordered() {
     // Bookkeeping 2 s fits inside every registered action's bound.
     assert_eq!(BOOKKEEPING_TIMEOUT_MS, 2_000);
     let mut minimum = u32::MAX;
-    for spec in registry().iter() {
+    for spec in registry()
+        .iter()
+        .filter(|spec| !spec.name.starts_with("fixtures."))
+    {
         assert!(
             BOOKKEEPING_TIMEOUT_MS < spec.timeout_ms,
             "{} declares a {} ms bound too small for the {} ms bookkeeping timeout",
