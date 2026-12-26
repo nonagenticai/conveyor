@@ -46,7 +46,7 @@ use std::collections::HashSet;
 
 use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use chrono::{DateTime, Duration, Utc};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
@@ -1166,10 +1166,18 @@ pub async fn surface_action(
     _licence: RequireLicence,
     Path(id): Path<Uuid>,
     request_id: axum::Extension<RequestId>,
+    headers: HeaderMap,
     Json(input): Json<SurfaceActionIn>,
 ) -> Result<Json<Value>, ApiError> {
     let request_id = request_id.0.0.clone();
-    match run_surface_action(&state, &caller, id, &request_id, &input).await {
+    // The caller's trace id: the W3C `traceparent` trace-id when supplied, else the request id.
+    let trace_id = headers
+        .get("traceparent")
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.split('-').nth(1))
+        .map(str::to_owned)
+        .unwrap_or_else(|| request_id.clone());
+    match run_surface_action(&state, &caller, id, &request_id, &trace_id, &input).await {
         Ok(response) => Ok(Json(response)),
         Err(error) => {
             audit_surface_outcome(
@@ -1194,6 +1202,7 @@ async fn run_surface_action(
     caller: &Caller,
     id: Uuid,
     request_id: &str,
+    trace_id: &str,
     input: &SurfaceActionIn,
 ) -> Result<Value, ApiError> {
     validate_action_timestamp(input.timestamp.as_deref())?;
@@ -1319,14 +1328,19 @@ async fn run_surface_action(
         dispatch
     };
 
-    let trace_id = Some(request_id.to_owned());
+    let trace_id = Some(trace_id.to_owned());
     let idempotency_key = action_nonce;
     match dispatch {
         Dispatch::Turn { body } => {
             let accepted = turns::append_user_turn(state, caller, id, &body, false).await?;
-            let finished =
-                turns::run_accepted_turn_with_trace(state, caller, id, &accepted, Some(request_id))
-                    .await?;
+            let finished = turns::run_accepted_turn_with_trace(
+                state,
+                caller,
+                id,
+                &accepted,
+                trace_id.as_deref(),
+            )
+            .await?;
             if let Some((code, status, detail)) = finished.failure {
                 let status =
                     StatusCode::from_u16(status).unwrap_or(StatusCode::SERVICE_UNAVAILABLE);
@@ -1373,7 +1387,7 @@ async fn run_surface_action(
                 role: caller.role,
                 policy: caller.policy.clone(),
                 authority: Authority::of(caller),
-                request_id: None,
+                request_id: Some(request_id.to_owned()),
                 trace_id: trace_id.clone(),
                 depth: 0,
                 app_key: state.config.app_key.clone(),
@@ -1403,7 +1417,7 @@ async fn run_surface_action(
                 role: caller.role,
                 policy: caller.policy.clone(),
                 authority: Authority::of(caller),
-                request_id: None,
+                request_id: Some(request_id.to_owned()),
                 trace_id: trace_id.clone(),
                 depth: 0,
                 app_key: state.config.app_key.clone(),
