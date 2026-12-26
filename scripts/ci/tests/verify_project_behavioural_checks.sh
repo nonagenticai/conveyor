@@ -163,6 +163,11 @@ def build_fixture(base: pathlib.Path, *, manifest: str, runs=None, probe=None, e
     design_evidence = design_docs / "evidence"
     design_evidence.mkdir(parents=True, exist_ok=True)
     (design_evidence / "design-page.html").write_text("<p>design</p>\n", encoding="utf-8")
+    # The built design pack renders its own evidence tree, including rework/ pages; the
+    # repo evidence root must still be the tree with acceptance/programme manifests.
+    design_rework = design_evidence / "rework"
+    design_rework.mkdir(parents=True, exist_ok=True)
+    (design_rework / "design-page.html").write_text("<p>design</p>\n", encoding="utf-8")
     evidence = base / "docs" / "evidence" / "rework" / KEY
     evidence.mkdir(parents=True, exist_ok=True)
     manifest_path = base / "acceptance" / "programme" / f"{KEY}.toml"

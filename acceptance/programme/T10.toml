@@ -189,6 +189,16 @@ surface = "code"
 purpose = "five PI outputs published (PI plan tranche-16/17, PI objectives tranche-15/16/17) and tranche 15-17 conformance gaps absent"
 
 [[scenario]]
+verify = "T10SAFE.3"
+surface = "code"
+purpose = "superseding T10 closure review latest with Open items None., act pack present, successor pointer and no open T10 SAFe rework package"
+
+[[scenario]]
+verify = "T10SAFE.4"
+surface = "code"
+purpose = "T10 receipt green, project:T10 PROVEN, study snapshot and derived count/pin records agree, P0 only A1/M1"
+
+[[scenario]]
 verify = "T10SAFE.5"
 surface = "code"
 purpose = "live-governance harness passes under T10_REQUIRE_LIVE, claims27 states the snapshot count and the four negative fixtures refuse"
@@ -196,4 +206,4 @@ purpose = "live-governance harness passes under T10_REQUIRE_LIVE, claims27 state
 [[scope]]
 kind = "output"
 id = "01a20289-78c8-70b5-98ce-784f39be9408"
-scenarios = ["T10P1.1", "T10P1.2", "T10P1.3", "T10P1.4", "T10P1.5", "T10P2.1", "T10P2.2", "T10P2.3", "T10P2.4", "T10P2.5", "T10SAFE.1", "T10SAFE.2", "T10SAFE.5"]
+scenarios = ["T10P1.1", "T10P1.2", "T10P1.3", "T10P1.4", "T10P1.5", "T10P2.1", "T10P2.2", "T10P2.3", "T10P2.4", "T10P2.5", "T10SAFE.1", "T10SAFE.2", "T10SAFE.3", "T10SAFE.4", "T10SAFE.5"]

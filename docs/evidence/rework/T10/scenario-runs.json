@@ -4,7 +4,7 @@
   "snapshot": {
     "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
   },
-  "recorded_at": "2026-12-26T13:52:49Z",
+  "recorded_at": "2026-12-26T17:20:00Z",
   "runs": [
     {
       "id": "T10P1.1",
@@ -112,6 +112,24 @@
       "exit": 0,
       "scenario_keys": [
         "T10SAFE.2"
+      ]
+    },
+    {
+      "id": "T10SAFE.3",
+      "command": "bash scripts/ci/tests/safet_tranches_15_17.sh T10SAFE.3",
+      "status": "passed",
+      "exit": 0,
+      "scenario_keys": [
+        "T10SAFE.3"
+      ]
+    },
+    {
+      "id": "T10SAFE.4",
+      "command": "bash scripts/ci/tests/safet_tranches_15_17.sh T10SAFE.4",
+      "status": "passed",
+      "exit": 0,
+      "scenario_keys": [
+        "T10SAFE.4"
       ]
     },
     {
