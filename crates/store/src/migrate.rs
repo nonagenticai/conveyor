@@ -1273,6 +1273,10 @@ mod tests {
                 // store with its composite unique key and RLS
                 // (0331_surface_action_nonce.sql).
                 (331, "surface action nonce".to_owned()),
+                // conveyor#3770: the recommendation evidence fingerprint, computed time and
+                // acceptance attribution columns on portfolio_recommendation
+                // (0332_portfolio_recommendation_truth.sql).
+                (332, "portfolio recommendation truth".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

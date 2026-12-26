@@ -18,11 +18,19 @@
 //! authoring_asset rows of the same kind produce one open recommendation naming both assets
 //! and their shared fields; accepting it leaves both asset rows byte-for-byte unchanged and
 //! records only the status/link on the recommendation.
+//!
+//! #3770 truth scenarios (REC-TRUTH.1.1–9.2): accept-time evidence check, kind-aware
+//! accepted_ref resolution, registered follow-up annotations, live-only signals, fixed
+//! recommendation rows, terminal acceptance, pagination truth and stale audit events.
 
 use crate::support;
 
-use conveyor_actions::{Authority, InvokeOutcome, InvokeRequest, invoke, registry};
+use conveyor_actions::portfolio_recommend::annotate_and_filter;
+use conveyor_actions::{
+    ActionError, Authority, InvokeOutcome, InvokeRequest, Registry, invoke, registry,
+};
 use conveyor_auth::Role;
+use conveyor_store::portfolio_recommend::NewRecommendation;
 use serde_json::{Value, json};
 use sqlx::{AssertSqlSafe, PgPool};
 use uuid::Uuid;
@@ -752,4 +760,1333 @@ async fn near_duplicate_catalogue_assets_unchanged() {
         items[0]["version"], 2,
         "accepted decision untouched by the rerun"
     );
+}
+
+// ── #3770 truth test helpers ────────────────────────────────────────────────────────────
+
+async fn call_err(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    action: &str,
+    input: Value,
+) -> ActionError {
+    match invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(action, input, seeded.user_id),
+    )
+    .await
+    {
+        Ok(outcome) => panic!(
+            "{action} unexpectedly succeeded: status {} body {}",
+            outcome.status, outcome.body
+        ),
+        Err(error) => error,
+    }
+}
+
+async fn recommend(pg: &support::Pg, seeded: &support::Seeded) -> Value {
+    let outcome = call(pg, seeded, "portfolio.recommend", json!({})).await;
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    output(&outcome.body).clone()
+}
+
+async fn insert_run(pool: &PgPool, tenant_id: Uuid, project_id: Uuid) {
+    sqlx::query("INSERT INTO run (tenant_id, project_id, status) VALUES ($1, $2, 'succeeded')")
+        .bind(tenant_id)
+        .bind(project_id)
+        .execute(pool)
+        .await
+        .expect("insert run");
+}
+
+/// Two live programmes whose projects share four deliverable kinds and one capability domain,
+/// with distinct project type codes so no low_value_duplicate signal fires.
+async fn seed_combine_pair(pg: &support::Pg, tenant_id: Uuid) -> (Uuid, Uuid, Uuid, Uuid) {
+    let suffix = Uuid::now_v7().simple().to_string();
+    let programme_a = insert_programme(&pg.super_pool, tenant_id, &format!("Alpha {suffix}")).await;
+    let programme_b = insert_programme(&pg.super_pool, tenant_id, &format!("Beta {suffix}")).await;
+    let project_a = insert_project(
+        &pg.super_pool,
+        tenant_id,
+        &format!("PA-{suffix}"),
+        "Project A",
+        Some(programme_a),
+        Some(&format!("type_a_{suffix}")),
+    )
+    .await;
+    let project_b = insert_project(
+        &pg.super_pool,
+        tenant_id,
+        &format!("PB-{suffix}"),
+        "Project B",
+        Some(programme_b),
+        Some(&format!("type_b_{suffix}")),
+    )
+    .await;
+    let cap_a = insert_capability(
+        &pg.super_pool,
+        tenant_id,
+        &format!("cap-a-{suffix}"),
+        "active",
+        None,
+    )
+    .await;
+    let cap_b = insert_capability(
+        &pg.super_pool,
+        tenant_id,
+        &format!("cap-b-{suffix}"),
+        "active",
+        None,
+    )
+    .await;
+    for (project, capability) in [(project_a, cap_a), (project_b, cap_b)] {
+        sqlx::query(
+            "INSERT INTO run (tenant_id, project_id, capability_id, status)
+             VALUES ($1, $2, $3, 'succeeded')",
+        )
+        .bind(tenant_id)
+        .bind(project)
+        .bind(capability)
+        .execute(&pg.super_pool)
+        .await
+        .expect("insert run link");
+    }
+    for (index, kind) in ["api", "docs", "portal", "cli", "ops"].iter().enumerate() {
+        insert_deliverable(
+            &pg.super_pool,
+            tenant_id,
+            project_a,
+            &format!("A-{index}"),
+            kind,
+            "planned",
+            json!({}),
+        )
+        .await;
+    }
+    for (index, kind) in ["api", "docs", "portal", "cli", "mobile"]
+        .iter()
+        .enumerate()
+    {
+        insert_deliverable(
+            &pg.super_pool,
+            tenant_id,
+            project_b,
+            &format!("B-{index}"),
+            kind,
+            "planned",
+            json!({}),
+        )
+        .await;
+    }
+    (programme_a, programme_b, project_a, project_b)
+}
+
+/// Two same-type live projects with identical deliverable kinds where one is planned
+/// (near-zero progress) and one completed.
+async fn seed_low_value_pair(pg: &support::Pg, tenant_id: Uuid, type_code: &str) -> (Uuid, Uuid) {
+    let suffix = Uuid::now_v7().simple().to_string();
+    let low = insert_project(
+        &pg.super_pool,
+        tenant_id,
+        &format!("LOW-{suffix}"),
+        "Near-zero project",
+        None,
+        Some(type_code),
+    )
+    .await;
+    let busy = insert_project(
+        &pg.super_pool,
+        tenant_id,
+        &format!("BUSY-{suffix}"),
+        "Progressing project",
+        None,
+        Some(type_code),
+    )
+    .await;
+    for (index, kind) in ["api", "docs", "portal"].iter().enumerate() {
+        insert_deliverable(
+            &pg.super_pool,
+            tenant_id,
+            low,
+            &format!("low-{index}"),
+            kind,
+            "planned",
+            json!({}),
+        )
+        .await;
+        insert_deliverable(
+            &pg.super_pool,
+            tenant_id,
+            busy,
+            &format!("busy-{index}"),
+            kind,
+            "completed",
+            json!({}),
+        )
+        .await;
+    }
+    (low, busy)
+}
+
+async fn insert_open_recommendation(
+    pool: &PgPool,
+    tenant_id: Uuid,
+    kind: &str,
+    subject_kind: &str,
+    subject_ids: &[Uuid],
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO portfolio_recommendation
+             (tenant_id, kind, subject_kind, subject_ids, evidence, status)
+         VALUES ($1, $2, $3, $4, '{}'::jsonb, 'open')
+         RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(kind)
+    .bind(subject_kind)
+    .bind(subject_ids)
+    .fetch_one(pool)
+    .await
+    .expect("insert open recommendation")
+}
+
+async fn recommendation_row(
+    pool: &PgPool,
+    tenant_id: Uuid,
+    id: Uuid,
+) -> (
+    String,
+    i64,
+    Option<String>,
+    Option<String>,
+    Option<Uuid>,
+    Option<chrono::DateTime<chrono::Utc>>,
+    Option<chrono::DateTime<chrono::Utc>>,
+) {
+    sqlx::query_as(
+        "SELECT status, version, accepted_ref, evidence_fingerprint, accepted_by, accepted_at,
+                computed_at
+           FROM portfolio_recommendation WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant_id)
+    .bind(id)
+    .fetch_one(pool)
+    .await
+    .expect("read recommendation row")
+}
+
+fn open_id(item: &Value) -> String {
+    item["id"].as_str().expect("recommendation id").to_owned()
+}
+
+fn item_subject_ids(item: &Value) -> Vec<String> {
+    item["subject_ids"]
+        .as_array()
+        .expect("subject_ids")
+        .iter()
+        .map(|value| value.as_str().expect("subject id").to_owned())
+        .collect()
+}
+
+/// REC-TRUTH.1.1 — accepting a stale recommendation is refused 409 and the row is dismissed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn accepting_a_stale_recommendation_is_refused() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let (low, busy) = seed_low_value_pair(&pg, seeded.tenant_id, "delivery").await;
+
+    let body = recommend(&pg, &seeded).await;
+    let duplicates = find_open(&body, "low_value_duplicate", "project");
+    assert_eq!(duplicates.len(), 1, "one low_value_duplicate: {body}");
+    let recommendation_id = open_id(duplicates[0]);
+
+    // Change the live evidence without removing the signal: a run bumps the stored run_count.
+    insert_run(&pg.super_pool, seeded.tenant_id, low).await;
+
+    let error = call_err(
+        &pg,
+        &seeded,
+        "portfolio.recommendation_set_status",
+        json!({
+            "id": recommendation_id,
+            "status": "accepted",
+            "accepted_ref": busy.to_string(),
+        }),
+    )
+    .await;
+    assert_eq!(error.status, 409, "{error:?}");
+    assert_eq!(error.code, "recommendation_stale", "{error:?}");
+
+    let id = Uuid::parse_str(&recommendation_id).expect("id");
+    let (status, version, _, _, _, _, _) =
+        recommendation_row(&pg.super_pool, seeded.tenant_id, id).await;
+    assert_eq!(status, "dismissed", "stale row is dismissed, not accepted");
+    assert_eq!(version, 2, "the dismissal advanced the version");
+}
+
+/// REC-TRUTH.1.2 — accepting an up-to-date recommendation succeeds and advances its version.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn accepting_an_up_to_date_recommendation_succeeds() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let (programme_a, _, _, _) = seed_combine_pair(&pg, seeded.tenant_id).await;
+
+    let body = recommend(&pg, &seeded).await;
+    let combines = find_open(&body, "combine", "programme");
+    assert_eq!(combines.len(), 1, "one open combine: {body}");
+    let recommendation_id = open_id(combines[0]);
+
+    let accepted = call(
+        &pg,
+        &seeded,
+        "portfolio.recommendation_set_status",
+        json!({
+            "id": recommendation_id,
+            "status": "accepted",
+            "accepted_ref": programme_a.to_string(),
+            "note": "owner accepts the combine",
+        }),
+    )
+    .await;
+    assert_eq!(accepted.status, 200, "{}", accepted.body);
+    let accepted_body = output(&accepted.body);
+    assert_eq!(accepted_body["status"], "accepted", "{accepted_body}");
+    assert_eq!(accepted_body["version"], 2, "{accepted_body}");
+    assert_eq!(accepted_body["accepted_ref"], programme_a.to_string());
+}
+
+/// REC-TRUTH.2.1 — an accepted_ref naming no live record is refused 422 and nothing changes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn unresolvable_accepted_ref_is_refused() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    seed_combine_pair(&pg, seeded.tenant_id).await;
+    let body = recommend(&pg, &seeded).await;
+    let recommendation_id = open_id(find_open(&body, "combine", "programme")[0]);
+
+    let error = call_err(
+        &pg,
+        &seeded,
+        "portfolio.recommendation_set_status",
+        json!({
+            "id": recommendation_id,
+            "status": "accepted",
+            "accepted_ref": "not-a-record",
+        }),
+    )
+    .await;
+    assert_eq!(error.status, 422, "{error:?}");
+    assert_eq!(error.code, "accepted_ref_unresolvable", "{error:?}");
+    let id = Uuid::parse_str(&recommendation_id).expect("id");
+    let (status, version, _, _, _, _, _) =
+        recommendation_row(&pg.super_pool, seeded.tenant_id, id).await;
+    assert_eq!((status.as_str(), version), ("open", 1));
+}
+
+/// REC-TRUTH.2.2 — an accepted_ref naming a live record is accepted.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn live_accepted_ref_is_accepted() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    seed_combine_pair(&pg, seeded.tenant_id).await;
+    let body = recommend(&pg, &seeded).await;
+    let recommendation_id = open_id(find_open(&body, "combine", "programme")[0]);
+    let live = insert_programme(&pg.super_pool, seeded.tenant_id, "Combined programme").await;
+
+    let accepted = call(
+        &pg,
+        &seeded,
+        "portfolio.recommendation_set_status",
+        json!({
+            "id": recommendation_id,
+            "status": "accepted",
+            "accepted_ref": live.to_string(),
+        }),
+    )
+    .await;
+    assert_eq!(accepted.status, 200, "{}", accepted.body);
+    let accepted_body = output(&accepted.body);
+    assert_eq!(accepted_body["status"], "accepted", "{accepted_body}");
+    assert_eq!(accepted_body["accepted_ref"], live.to_string());
+}
+
+/// REC-TRUTH.3.1 — a signal whose follow-up action is not registered is suppressed, and any
+/// previously open row for it is dismissed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn recommendation_without_registered_followup_is_suppressed() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    // The guard itself: a combine signal whose follow-up action is absent from the registry.
+    let reduced = Registry::new(
+        registry()
+            .iter()
+            .filter(|spec| spec.name.as_ref() != "programmes.update")
+            .cloned()
+            .collect(),
+    );
+    let signal = NewRecommendation::new(
+        "combine",
+        "programme",
+        vec![Uuid::now_v7(), Uuid::now_v7()],
+        json!({"shared_kinds": ["api"]}),
+        json!({}),
+    );
+    let (emitted, suppressed) = annotate_and_filter(vec![signal], &reduced);
+    assert!(
+        emitted.is_empty(),
+        "an unregistered follow-up action must suppress the signal"
+    );
+    assert_eq!(suppressed, 1);
+
+    // And an open row whose follow-up cannot be resolved is dismissed, never left open.
+    let orphan = insert_open_recommendation(
+        &pg.super_pool,
+        seeded.tenant_id,
+        "combine",
+        "asset",
+        &[Uuid::now_v7()],
+    )
+    .await;
+    let body = recommend(&pg, &seeded).await;
+    assert_eq!(body["open"], 0, "{body}");
+    assert!(body["suppressed"].as_u64().unwrap_or(0) >= 1, "{body}");
+    let (status, _, _, _, _, _, _) =
+        recommendation_row(&pg.super_pool, seeded.tenant_id, orphan).await;
+    assert_eq!(status, "dismissed", "unactionable open row dismissed");
+}
+
+/// REC-TRUTH.3.2 — archived or deleted subjects are not counted and stale open rows dismissed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn archived_subjects_are_dismissed_not_recommended() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    // Archived project: the combine pair loses one project's deliverables.
+    let (_, _, project_a, _) = seed_combine_pair(&pg, seeded.tenant_id).await;
+    let body = recommend(&pg, &seeded).await;
+    let combine_id = open_id(find_open(&body, "combine", "programme")[0]);
+    sqlx::query("UPDATE project SET status = 'archived' WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(project_a)
+        .execute(&pg.super_pool)
+        .await
+        .expect("archive project");
+    let after_archive = recommend(&pg, &seeded).await;
+    assert_eq!(after_archive["open"], 0, "{after_archive}");
+    let (status, _, _, _, _, _, _) = recommendation_row(
+        &pg.super_pool,
+        seeded.tenant_id,
+        Uuid::parse_str(&combine_id).expect("id"),
+    )
+    .await;
+    assert_eq!(status, "dismissed");
+
+    // Deleted project: the low_value_duplicate pair's subject row is gone.
+    let (low, _) = seed_low_value_pair(&pg, seeded.tenant_id, "delivery-delete").await;
+    let body = recommend(&pg, &seeded).await;
+    let duplicates = find_open(&body, "low_value_duplicate", "project");
+    assert_eq!(duplicates.len(), 1, "{body}");
+    let duplicate_id = open_id(duplicates[0]);
+    sqlx::query("DELETE FROM project_deliverable WHERE tenant_id = $1 AND project_id = $2")
+        .bind(seeded.tenant_id)
+        .bind(low)
+        .execute(&pg.super_pool)
+        .await
+        .expect("delete deliverables");
+    sqlx::query("DELETE FROM project WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(low)
+        .execute(&pg.super_pool)
+        .await
+        .expect("delete project");
+    let after_delete = recommend(&pg, &seeded).await;
+    assert_eq!(after_delete["open"], 0, "{after_delete}");
+    let (status, _, _, _, _, _, _) = recommendation_row(
+        &pg.super_pool,
+        seeded.tenant_id,
+        Uuid::parse_str(&duplicate_id).expect("id"),
+    )
+    .await;
+    assert_eq!(status, "dismissed");
+}
+
+/// REC-TRUTH.4.1 — the evidence fingerprint is stored at emission and recomputed at accept.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn evidence_fingerprint_is_stored_and_recomputed() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let (programme_a, _, _, _) = seed_combine_pair(&pg, seeded.tenant_id).await;
+    let body = recommend(&pg, &seeded).await;
+    let combine_id = open_id(find_open(&body, "combine", "programme")[0]);
+    let combine_uuid = Uuid::parse_str(&combine_id).expect("id");
+    let (status, _, _, stored_fp, _, _, computed_at) =
+        recommendation_row(&pg.super_pool, seeded.tenant_id, combine_uuid).await;
+    assert_eq!(status, "open");
+    let stored_fp = stored_fp.expect("emission stored an evidence fingerprint");
+    assert!(!stored_fp.is_empty());
+    assert!(computed_at.is_some(), "emission stored computed_at");
+
+    // Unchanged live evidence: accept succeeds with the same fingerprint.
+    let accepted = call(
+        &pg,
+        &seeded,
+        "portfolio.recommendation_set_status",
+        json!({
+            "id": combine_id,
+            "status": "accepted",
+            "accepted_ref": programme_a.to_string(),
+        }),
+    )
+    .await;
+    assert_eq!(accepted.status, 200, "{}", accepted.body);
+    let accepted_body = output(&accepted.body);
+    assert_eq!(accepted_body["evidence_fingerprint"], stored_fp.as_str());
+    let (_, _, _, after_fp, _, _, _) =
+        recommendation_row(&pg.super_pool, seeded.tenant_id, combine_uuid).await;
+    assert_eq!(after_fp.as_deref(), Some(stored_fp.as_str()));
+
+    // Changed live evidence: the recomputed fingerprint differs and the accept is refused stale.
+    let (low, busy) = seed_low_value_pair(&pg, seeded.tenant_id, "delivery-fp").await;
+    let body = recommend(&pg, &seeded).await;
+    let duplicates = find_open(&body, "low_value_duplicate", "project");
+    assert_eq!(duplicates.len(), 1, "{body}");
+    let duplicate_id = open_id(duplicates[0]);
+    let duplicate_uuid = Uuid::parse_str(&duplicate_id).expect("id");
+    let (_, _, _, before_fp, _, _, _) =
+        recommendation_row(&pg.super_pool, seeded.tenant_id, duplicate_uuid).await;
+    let before_fp = before_fp.expect("fingerprint");
+    insert_run(&pg.super_pool, seeded.tenant_id, low).await;
+    let error = call_err(
+        &pg,
+        &seeded,
+        "portfolio.recommendation_set_status",
+        json!({
+            "id": duplicate_id,
+            "status": "accepted",
+            "accepted_ref": busy.to_string(),
+        }),
+    )
+    .await;
+    assert_eq!(error.status, 409, "{error:?}");
+    assert_eq!(error.code, "recommendation_stale", "{error:?}");
+    let (status, _, _, after_fp, _, _, _) =
+        recommendation_row(&pg.super_pool, seeded.tenant_id, duplicate_uuid).await;
+    assert_eq!(status, "dismissed");
+    assert_eq!(after_fp.as_deref(), Some(before_fp.as_str()));
+}
+
+/// REC-TRUTH.4.2 — a concurrent accept is version-guarded and never double-accepted.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn concurrent_accept_is_version_guarded() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let (programme_a, _, _, _) = seed_combine_pair(&pg, seeded.tenant_id).await;
+    let body = recommend(&pg, &seeded).await;
+    let combine = find_open(&body, "combine", "programme");
+    assert_eq!(combine.len(), 1, "{body}");
+    let recommendation_id = open_id(combine[0]);
+    let id = Uuid::parse_str(&recommendation_id).expect("id");
+    let input = json!({
+        "id": recommendation_id,
+        "status": "accepted",
+        "accepted_ref": programme_a.to_string(),
+    });
+
+    let pool_one = pg.runtime.clone();
+    let pool_two = pg.runtime.clone();
+    let tenant = seeded.tenant;
+    let user = seeded.user_id;
+    let first_input = input.clone();
+    let second_input = input.clone();
+    let first = tokio::spawn(async move {
+        invoke(
+            &pool_one,
+            registry(),
+            tenant,
+            request("portfolio.recommendation_set_status", first_input, user),
+        )
+        .await
+    });
+    let second = tokio::spawn(async move {
+        invoke(
+            &pool_two,
+            registry(),
+            tenant,
+            request("portfolio.recommendation_set_status", second_input, user),
+        )
+        .await
+    });
+    let (first, second) = tokio::join!(first, second);
+    let first = first.expect("first task joined");
+    let second = second.expect("second task joined");
+    let outcomes = [first, second];
+    let successes = outcomes.iter().filter(|result| result.is_ok()).count();
+    let errors: Vec<&ActionError> = outcomes
+        .iter()
+        .filter_map(|result| result.as_ref().err())
+        .collect();
+    assert_eq!(successes, 1, "exactly one acceptance is stored");
+    assert_eq!(errors.len(), 1, "the loser is refused");
+    assert_eq!(errors[0].status, 409, "{:?}", errors[0]);
+    assert!(
+        errors[0].code == "recommendation_stale"
+            || errors[0].code == "recommendation_already_decided",
+        "loser refused with a terminal-accept conflict: {:?}",
+        errors[0]
+    );
+
+    let (status, version, accepted_ref, _, _, _, _) =
+        recommendation_row(&pg.super_pool, seeded.tenant_id, id).await;
+    assert_eq!(status, "accepted");
+    assert_eq!(version, 2, "the version advanced exactly once");
+    assert_eq!(accepted_ref, Some(programme_a.to_string()));
+}
+
+/// REC-TRUTH.5.1 — the recommendation output names a registered follow-up action and hint.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn recommendation_output_names_registered_followup_and_hint() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    seed_combine_pair(&pg, seeded.tenant_id).await;
+    let body = recommend(&pg, &seeded).await;
+    let combine = find_open(&body, "combine", "programme");
+    assert_eq!(combine.len(), 1, "{body}");
+    let action = combine[0]["follow_up_action"]
+        .as_str()
+        .expect("follow_up_action");
+    let hint = combine[0]["follow_up_hint"]
+        .as_str()
+        .expect("follow_up_hint");
+    assert!(!hint.is_empty(), "a route hint is named");
+    assert!(
+        registry().get(action).is_some(),
+        "follow-up action {action:?} must be registered"
+    );
+    assert_eq!(
+        combine[0]["evidence"]["follow_up_action"], action,
+        "the evidence carries the named follow-up action"
+    );
+
+    let listed = call(
+        &pg,
+        &seeded,
+        "portfolio.recommendations",
+        json!({"status": "open"}),
+    )
+    .await;
+    assert_eq!(listed.status, 200, "{}", listed.body);
+    let items = output(&listed.body)["items"].as_array().expect("items");
+    assert_eq!(items.len(), 1, "{}", listed.body);
+    assert_eq!(items[0]["follow_up_action"], action);
+    assert_eq!(items[0]["follow_up_hint"], hint);
+    assert!(
+        registry()
+            .get(items[0]["follow_up_action"].as_str().expect("action"))
+            .is_some()
+    );
+}
+
+/// REC-TRUTH.5.2 — an accepted_ref of the expected kind resolves and records attribution.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn accepted_ref_kind_check_and_attribution_recorded() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    seed_combine_pair(&pg, seeded.tenant_id).await;
+    let body = recommend(&pg, &seeded).await;
+    let combine_id = open_id(find_open(&body, "combine", "programme")[0]);
+    let live = insert_programme(&pg.super_pool, seeded.tenant_id, "Target programme").await;
+
+    let accepted = call(
+        &pg,
+        &seeded,
+        "portfolio.recommendation_set_status",
+        json!({
+            "id": combine_id,
+            "status": "accepted",
+            "accepted_ref": live.to_string(),
+        }),
+    )
+    .await;
+    assert_eq!(accepted.status, 200, "{}", accepted.body);
+    let accepted_body = output(&accepted.body);
+    assert_eq!(accepted_body["accepted_ref"], live.to_string());
+    assert_eq!(accepted_body["follow_up_action"], "programmes.update");
+    assert_eq!(accepted_body["accepted_by"], seeded.user_id.to_string());
+    assert!(accepted_body["accepted_at"].is_string());
+
+    let (status, version, accepted_ref, _, accepted_by, accepted_at, _) = recommendation_row(
+        &pg.super_pool,
+        seeded.tenant_id,
+        Uuid::parse_str(&combine_id).expect("id"),
+    )
+    .await;
+    assert_eq!(status, "accepted");
+    assert_eq!(version, 2);
+    assert_eq!(accepted_ref, Some(live.to_string()));
+    assert_eq!(accepted_by, Some(seeded.user_id));
+    assert!(accepted_at.is_some());
+}
+
+/// REC-TRUTH.5.3 — an accepted_ref of the wrong kind is refused 422 and nothing changes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wrong_kind_accepted_ref_is_refused() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    seed_combine_pair(&pg, seeded.tenant_id).await;
+    let body = recommend(&pg, &seeded).await;
+    let combine_id = open_id(find_open(&body, "combine", "programme")[0]);
+    let suffix = Uuid::now_v7().simple().to_string();
+    let project = insert_project(
+        &pg.super_pool,
+        seeded.tenant_id,
+        &format!("WRONG-{suffix}"),
+        "Not a programme",
+        None,
+        Some("delivery"),
+    )
+    .await;
+
+    let error = call_err(
+        &pg,
+        &seeded,
+        "portfolio.recommendation_set_status",
+        json!({
+            "id": combine_id,
+            "status": "accepted",
+            "accepted_ref": project.to_string(),
+        }),
+    )
+    .await;
+    assert_eq!(error.status, 422, "{error:?}");
+    assert_eq!(error.code, "accepted_ref_unresolvable", "{error:?}");
+    let (status, version, _, _, _, _, _) = recommendation_row(
+        &pg.super_pool,
+        seeded.tenant_id,
+        Uuid::parse_str(&combine_id).expect("id"),
+    )
+    .await;
+    assert_eq!((status.as_str(), version), ("open", 1));
+}
+
+/// REC-TRUTH.6.1 — archived, deleted and closed subjects are excluded from signals and their
+/// open rows dismissed on re-run.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn archived_closed_subjects_excluded_from_all_signals() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    // Closed programme.
+    let (_, programme_b, _, _) = seed_combine_pair(&pg, seeded.tenant_id).await;
+    let body = recommend(&pg, &seeded).await;
+    assert_eq!(find_open(&body, "combine", "programme").len(), 1, "{body}");
+    sqlx::query("UPDATE programme SET status = 'closed' WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(programme_b)
+        .execute(&pg.super_pool)
+        .await
+        .expect("close programme");
+    let body = recommend(&pg, &seeded).await;
+    assert_eq!(find_open(&body, "combine", "programme").len(), 0, "{body}");
+    assert_eq!(body["open"], 0, "{body}");
+
+    // Archived project.
+    let (low, _) = seed_low_value_pair(&pg, seeded.tenant_id, "delivery-archived").await;
+    let body = recommend(&pg, &seeded).await;
+    assert_eq!(
+        find_open(&body, "low_value_duplicate", "project").len(),
+        1,
+        "{body}"
+    );
+    sqlx::query("UPDATE project SET status = 'archived' WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(low)
+        .execute(&pg.super_pool)
+        .await
+        .expect("archive project");
+    let body = recommend(&pg, &seeded).await;
+    assert_eq!(body["open"], 0, "{body}");
+
+    // Deleted project.
+    let (deleted, _) = seed_low_value_pair(&pg, seeded.tenant_id, "delivery-deleted").await;
+    let body = recommend(&pg, &seeded).await;
+    assert_eq!(
+        find_open(&body, "low_value_duplicate", "project").len(),
+        1,
+        "{body}"
+    );
+    sqlx::query("DELETE FROM project_deliverable WHERE tenant_id = $1 AND project_id = $2")
+        .bind(seeded.tenant_id)
+        .bind(deleted)
+        .execute(&pg.super_pool)
+        .await
+        .expect("delete deliverables");
+    sqlx::query("DELETE FROM project WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(deleted)
+        .execute(&pg.super_pool)
+        .await
+        .expect("delete project");
+    let body = recommend(&pg, &seeded).await;
+    assert_eq!(body["open"], 0, "{body}");
+    let remaining: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM portfolio_recommendation
+          WHERE tenant_id = $1 AND status = 'open'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count open");
+    assert_eq!(remaining, 0);
+}
+
+/// REC-TRUTH.6.2 — the emit reports stale-dismissed and suppressed counts for the run.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn stale_and_suppressed_counts_are_reported() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let (low, _) = seed_low_value_pair(&pg, seeded.tenant_id, "delivery-counts").await;
+    let body = recommend(&pg, &seeded).await;
+    let duplicate_id = open_id(find_open(&body, "low_value_duplicate", "project")[0]);
+
+    // One unactionable open row (no follow-up entry for combine/asset).
+    let unactionable = insert_open_recommendation(
+        &pg.super_pool,
+        seeded.tenant_id,
+        "combine",
+        "asset",
+        &[Uuid::now_v7()],
+    )
+    .await;
+
+    // The stale row's subject goes non-live so its evidence disappears on the next run.
+    sqlx::query("UPDATE project SET status = 'archived' WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(low)
+        .execute(&pg.super_pool)
+        .await
+        .expect("archive project");
+
+    let body = recommend(&pg, &seeded).await;
+    assert_eq!(body["stale_dismissed"], 1, "{body}");
+    assert_eq!(body["suppressed"], 1, "{body}");
+    assert_eq!(body["dismissed"], 2, "{body}");
+    assert_eq!(body["open"], 0, "{body}");
+    let (status, _, _, _, _, _, _) = recommendation_row(
+        &pg.super_pool,
+        seeded.tenant_id,
+        Uuid::parse_str(&duplicate_id).expect("id"),
+    )
+    .await;
+    assert_eq!(status, "dismissed");
+    let (status, _, _, _, _, _, _) =
+        recommendation_row(&pg.super_pool, seeded.tenant_id, unactionable).await;
+    assert_eq!(status, "dismissed");
+}
+
+/// REC-TRUTH.7.1 — concurrent recommend passes upsert without a unique violation.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn concurrent_recommend_passes_upsert_without_unique_violation() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    seed_combine_pair(&pg, seeded.tenant_id).await;
+
+    let pool_one = pg.runtime.clone();
+    let pool_two = pg.runtime.clone();
+    let tenant = seeded.tenant;
+    let user = seeded.user_id;
+    let first = tokio::spawn(async move {
+        invoke(
+            &pool_one,
+            registry(),
+            tenant,
+            request("portfolio.recommend", json!({}), user),
+        )
+        .await
+    });
+    let second = tokio::spawn(async move {
+        invoke(
+            &pool_two,
+            registry(),
+            tenant,
+            request("portfolio.recommend", json!({}), user),
+        )
+        .await
+    });
+    let (first, second) = tokio::join!(first, second);
+    let first = first.expect("first joined");
+    let second = second.expect("second joined");
+    assert!(first.is_ok(), "first recommend failed: {first:?}");
+    assert!(second.is_ok(), "second recommend failed: {second:?}");
+    for outcome in [first, second] {
+        let outcome = outcome.expect("outcome");
+        assert_eq!(outcome.status, 200, "{}", outcome.body);
+    }
+
+    let open_combines: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM portfolio_recommendation
+          WHERE tenant_id = $1 AND kind = 'combine' AND status = 'open'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count open combines");
+    assert_eq!(open_combines, 1, "exactly one open row per subject set");
+}
+
+/// REC-TRUTH.7.2 — an accepted recommendation cannot be re-decided.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn accepted_recommendation_cannot_be_redecided() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let (programme_a, _, _, _) = seed_combine_pair(&pg, seeded.tenant_id).await;
+    let body = recommend(&pg, &seeded).await;
+    let combine_id = open_id(find_open(&body, "combine", "programme")[0]);
+
+    let accepted = call(
+        &pg,
+        &seeded,
+        "portfolio.recommendation_set_status",
+        json!({
+            "id": combine_id,
+            "status": "accepted",
+            "accepted_ref": programme_a.to_string(),
+        }),
+    )
+    .await;
+    assert_eq!(accepted.status, 200, "{}", accepted.body);
+
+    let second_accept = call_err(
+        &pg,
+        &seeded,
+        "portfolio.recommendation_set_status",
+        json!({
+            "id": combine_id,
+            "status": "accepted",
+            "accepted_ref": programme_a.to_string(),
+        }),
+    )
+    .await;
+    assert_eq!(second_accept.status, 409, "{second_accept:?}");
+    assert_eq!(second_accept.code, "recommendation_already_decided");
+
+    let dismiss = call_err(
+        &pg,
+        &seeded,
+        "portfolio.recommendation_set_status",
+        json!({"id": combine_id, "status": "dismissed"}),
+    )
+    .await;
+    assert_eq!(dismiss.status, 409, "{dismiss:?}");
+    assert_eq!(dismiss.code, "recommendation_already_decided");
+
+    let (status, version, accepted_ref, _, _, _, _) = recommendation_row(
+        &pg.super_pool,
+        seeded.tenant_id,
+        Uuid::parse_str(&combine_id).expect("id"),
+    )
+    .await;
+    assert_eq!(status, "accepted");
+    assert_eq!(version, 2);
+    assert_eq!(accepted_ref, Some(programme_a.to_string()));
+}
+
+/// REC-TRUTH.8.1 — recommendations page reports truncation, a cursor and the open count.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn recommendations_page_reports_truncation() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    for _ in 0..5 {
+        insert_open_recommendation(
+            &pg.super_pool,
+            seeded.tenant_id,
+            "combine",
+            "programme",
+            &[Uuid::now_v7()],
+        )
+        .await;
+    }
+
+    let first = call(
+        &pg,
+        &seeded,
+        "portfolio.recommendations",
+        json!({"limit": 2}),
+    )
+    .await;
+    assert_eq!(first.status, 200, "{}", first.body);
+    let first_body = output(&first.body);
+    assert_eq!(
+        first_body["items"].as_array().expect("items").len(),
+        2,
+        "{first_body}"
+    );
+    assert_eq!(first_body["truncated"], true, "{first_body}");
+    assert_eq!(first_body["open_count"], 5, "{first_body}");
+    assert!(
+        first_body["open_count"].as_u64().expect("open_count")
+            > first_body["items"].as_array().expect("items").len() as u64
+    );
+    let cursor = first_body["next_cursor"]
+        .as_str()
+        .expect("next_cursor when truncated");
+
+    let second = call(
+        &pg,
+        &seeded,
+        "portfolio.recommendations",
+        json!({"limit": 2, "cursor": cursor}),
+    )
+    .await;
+    assert_eq!(second.status, 200, "{}", second.body);
+    let second_body = output(&second.body);
+    assert_eq!(
+        second_body["items"].as_array().expect("items").len(),
+        2,
+        "{second_body}"
+    );
+    assert_eq!(second_body["truncated"], true, "{second_body}");
+    assert_eq!(second_body["open_count"], 5, "{second_body}");
+}
+
+/// REC-TRUTH.8.2 — a legacy row with a NULL fingerprint is recomputed-and-stored once then
+/// accepted; a stale legacy row is dismissed and never accepted with a NULL fingerprint.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn legacy_recommendation_without_fingerprint_is_handled() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let (programme_a, _, _, _) = seed_combine_pair(&pg, seeded.tenant_id).await;
+    let body = recommend(&pg, &seeded).await;
+    let combine_id = open_id(find_open(&body, "combine", "programme")[0]);
+    let combine_uuid = Uuid::parse_str(&combine_id).expect("id");
+    // Simulate a pre-0332 row: no stored fingerprint, no computed_at.
+    sqlx::query(
+        "UPDATE portfolio_recommendation
+            SET evidence_fingerprint = NULL, computed_at = NULL
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(combine_uuid)
+    .execute(&pg.super_pool)
+    .await
+    .expect("null fingerprint");
+    let (_, _, _, null_fp, _, _, _) =
+        recommendation_row(&pg.super_pool, seeded.tenant_id, combine_uuid).await;
+    assert!(null_fp.is_none());
+
+    let accepted = call(
+        &pg,
+        &seeded,
+        "portfolio.recommendation_set_status",
+        json!({
+            "id": combine_id,
+            "status": "accepted",
+            "accepted_ref": programme_a.to_string(),
+        }),
+    )
+    .await;
+    assert_eq!(accepted.status, 200, "{}", accepted.body);
+    let (status, version, _, fp, _, _, computed_at) =
+        recommendation_row(&pg.super_pool, seeded.tenant_id, combine_uuid).await;
+    assert_eq!(status, "accepted");
+    assert_eq!(version, 2);
+    assert!(
+        fp.is_some(),
+        "no row is accepted with an unverified NULL fingerprint"
+    );
+    assert!(computed_at.is_some());
+
+    // A stale legacy row is dismissed, never accepted with a NULL fingerprint.
+    let (low, busy) = seed_low_value_pair(&pg, seeded.tenant_id, "delivery-legacy").await;
+    let body = recommend(&pg, &seeded).await;
+    let duplicate_id = open_id(find_open(&body, "low_value_duplicate", "project")[0]);
+    let duplicate_uuid = Uuid::parse_str(&duplicate_id).expect("id");
+    sqlx::query(
+        "UPDATE portfolio_recommendation
+            SET evidence_fingerprint = NULL, computed_at = NULL
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(duplicate_uuid)
+    .execute(&pg.super_pool)
+    .await
+    .expect("null fingerprint");
+    sqlx::query("UPDATE project SET status = 'archived' WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(low)
+        .execute(&pg.super_pool)
+        .await
+        .expect("archive project");
+    let error = call_err(
+        &pg,
+        &seeded,
+        "portfolio.recommendation_set_status",
+        json!({
+            "id": duplicate_id,
+            "status": "accepted",
+            "accepted_ref": busy.to_string(),
+        }),
+    )
+    .await;
+    assert_eq!(error.status, 409, "{error:?}");
+    assert_eq!(error.code, "recommendation_stale");
+    let (status, _, _, fp, _, _, _) =
+        recommendation_row(&pg.super_pool, seeded.tenant_id, duplicate_uuid).await;
+    assert_eq!(status, "dismissed");
+    assert!(fp.is_none(), "stale legacy row was never accepted");
+}
+
+/// REC-TRUTH.8.3 — a stale accept refusal is audited with the recommendation id and no raw
+/// evidence values.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn stale_accept_emits_recommendation_stale_event() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let (low, busy) = seed_low_value_pair(&pg, seeded.tenant_id, "delivery-event").await;
+    let body = recommend(&pg, &seeded).await;
+    let duplicate_id = open_id(find_open(&body, "low_value_duplicate", "project")[0]);
+    insert_run(&pg.super_pool, seeded.tenant_id, low).await;
+
+    let error = call_err(
+        &pg,
+        &seeded,
+        "portfolio.recommendation_set_status",
+        json!({
+            "id": duplicate_id,
+            "status": "accepted",
+            "accepted_ref": busy.to_string(),
+        }),
+    )
+    .await;
+    assert_eq!(error.status, 409, "{error:?}");
+    assert_eq!(error.code, "recommendation_stale");
+
+    let id = Uuid::parse_str(&duplicate_id).expect("id");
+    let row: (String, String, Value) = sqlx::query_as(
+        "SELECT topic, type, payload FROM event
+          WHERE tenant_id = $1 AND aggregate_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("stale refusal event row");
+    assert_eq!(row.0, format!("portfolio_recommendation:{id}"));
+    assert_eq!(row.1, "portfolio_recommendation.stale_refused");
+    assert_eq!(row.2, json!({"recommendation_id": duplicate_id}));
+    assert!(
+        row.2.get("evidence").is_none() && row.2.get("shared_kinds").is_none(),
+        "no raw evidence values in the event payload: {}",
+        row.2
+    );
+}
+
+/// REC-TRUTH.9.1 — retired/draft capabilities and closed programmes are excluded from signals
+/// and their existing open rows are dismissed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn retired_and_draft_capabilities_and_closed_programmes_excluded() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let suffix = Uuid::now_v7().simple().to_string();
+
+    // Retired capability with a required knowledge pin that would emit unbound_knowledge.
+    let retired = insert_capability(
+        &pg.super_pool,
+        seeded.tenant_id,
+        &format!("retired-{suffix}"),
+        "active",
+        None,
+    )
+    .await;
+    sqlx::query(
+        "INSERT INTO capability_knowledge
+             (tenant_id, capability_id, pack_key, pack_version, required)
+         VALUES ($1, $2, 'missing-pack', 1, true)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(retired)
+    .execute(&pg.super_pool)
+    .await
+    .expect("bind knowledge");
+    let body = recommend(&pg, &seeded).await;
+    assert_eq!(
+        find_open(&body, "unbound_knowledge", "capability").len(),
+        1,
+        "{body}"
+    );
+    sqlx::query("UPDATE capability SET status = 'retired' WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(retired)
+        .execute(&pg.super_pool)
+        .await
+        .expect("retire capability");
+    let body = recommend(&pg, &seeded).await;
+    assert_eq!(
+        find_open(&body, "unbound_knowledge", "capability").len(),
+        0,
+        "{body}"
+    );
+
+    // Draft capability with the same evidence.
+    let draft = insert_capability(
+        &pg.super_pool,
+        seeded.tenant_id,
+        &format!("draft-{suffix}"),
+        "active",
+        None,
+    )
+    .await;
+    sqlx::query(
+        "INSERT INTO capability_knowledge
+             (tenant_id, capability_id, pack_key, pack_version, required)
+         VALUES ($1, $2, 'missing-pack', 1, true)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(draft)
+    .execute(&pg.super_pool)
+    .await
+    .expect("bind knowledge");
+    let body = recommend(&pg, &seeded).await;
+    assert_eq!(
+        find_open(&body, "unbound_knowledge", "capability").len(),
+        1,
+        "{body}"
+    );
+    sqlx::query("UPDATE capability SET status = 'draft' WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(draft)
+        .execute(&pg.super_pool)
+        .await
+        .expect("draft capability");
+    let body = recommend(&pg, &seeded).await;
+    assert_eq!(
+        find_open(&body, "unbound_knowledge", "capability").len(),
+        0,
+        "{body}"
+    );
+
+    // Closed programme pair.
+    let (_, programme_b, _, _) = seed_combine_pair(&pg, seeded.tenant_id).await;
+    let body = recommend(&pg, &seeded).await;
+    assert_eq!(find_open(&body, "combine", "programme").len(), 1, "{body}");
+    sqlx::query("UPDATE programme SET status = 'closed' WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(programme_b)
+        .execute(&pg.super_pool)
+        .await
+        .expect("close programme");
+    let body = recommend(&pg, &seeded).await;
+    assert_eq!(find_open(&body, "combine", "programme").len(), 0, "{body}");
+    let open: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM portfolio_recommendation WHERE tenant_id = $1 AND status = 'open'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count open");
+    assert_eq!(open, 0);
+}
+
+/// REC-TRUTH.9.2 — runs and deliverables of archived projects do not count toward signals and
+/// the archived project's open recommendation is dismissed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn archived_project_runs_and_deliverables_do_not_count() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let (low, busy) = seed_low_value_pair(&pg, seeded.tenant_id, "delivery-liveness").await;
+    let body = recommend(&pg, &seeded).await;
+    let duplicate_id = open_id(find_open(&body, "low_value_duplicate", "project")[0]);
+    let duplicate_uuid = Uuid::parse_str(&duplicate_id).expect("id");
+
+    // Live project runs count (3 on low, 1 on busy).
+    for _ in 0..3 {
+        insert_run(&pg.super_pool, seeded.tenant_id, low).await;
+    }
+    insert_run(&pg.super_pool, seeded.tenant_id, busy).await;
+    let body = recommend(&pg, &seeded).await;
+    let duplicates = find_open(&body, "low_value_duplicate", "project");
+    assert_eq!(duplicates.len(), 1, "{body}");
+    let progress = duplicates[0]["evidence"]["progress"]
+        .as_array()
+        .expect("progress");
+    for row in progress {
+        let id = row["project_id"].as_str().expect("project id");
+        if id == low.to_string() {
+            assert_eq!(row["run_count"], 3, "{row}");
+        } else if id == busy.to_string() {
+            assert_eq!(row["run_count"], 1, "{row}");
+        }
+    }
+
+    // Archive the low-value project: its uncancelled deliverables and runs no longer count,
+    // and its open recommendation is dismissed.
+    sqlx::query("UPDATE project SET status = 'archived' WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(low)
+        .execute(&pg.super_pool)
+        .await
+        .expect("archive project");
+    let body = recommend(&pg, &seeded).await;
+    assert_eq!(
+        find_open(&body, "low_value_duplicate", "project").len(),
+        0,
+        "{body}"
+    );
+    assert_eq!(body["open"], 0, "{body}");
+    let (status, _, _, _, _, _, _) =
+        recommendation_row(&pg.super_pool, seeded.tenant_id, duplicate_uuid).await;
+    assert_eq!(status, "dismissed");
+
+    // A new live project with the same shape pairs with `busy`; the archived project and its
+    // runs/deliverables are absent from the emitted subjects and evidence.
+    let suffix = Uuid::now_v7().simple().to_string();
+    let fresh = insert_project(
+        &pg.super_pool,
+        seeded.tenant_id,
+        &format!("FRESH-{suffix}"),
+        "Fresh near-zero project",
+        None,
+        Some("delivery-liveness"),
+    )
+    .await;
+    for (index, kind) in ["api", "docs", "portal"].iter().enumerate() {
+        insert_deliverable(
+            &pg.super_pool,
+            seeded.tenant_id,
+            fresh,
+            &format!("fresh-{index}"),
+            kind,
+            "planned",
+            json!({}),
+        )
+        .await;
+    }
+    let body = recommend(&pg, &seeded).await;
+    let duplicates = find_open(&body, "low_value_duplicate", "project");
+    assert_eq!(duplicates.len(), 1, "{body}");
+    let ids = item_subject_ids(duplicates[0]);
+    let mut expected = vec![busy.to_string(), fresh.to_string()];
+    expected.sort();
+    assert_eq!(
+        ids, expected,
+        "only the live pair is recommended: {}",
+        duplicates[0]
+    );
+    assert!(
+        !ids.contains(&low.to_string()),
+        "archived project excluded from subjects"
+    );
+    for row in duplicates[0]["evidence"]["progress"]
+        .as_array()
+        .expect("progress")
+    {
+        if row["project_id"] == busy.to_string() {
+            assert_eq!(row["run_count"], 1, "busy's live run counted: {row}");
+        }
+        if row["project_id"] == fresh.to_string() {
+            assert_eq!(row["run_count"], 0, "fresh has no runs: {row}");
+        }
+    }
 }
