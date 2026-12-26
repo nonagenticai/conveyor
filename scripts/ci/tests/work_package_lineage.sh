@@ -1164,7 +1164,7 @@ PY
   then
     wpl1=0; bad "WPL.1 design section 6 implemented/deferred is not current"
   fi
-  [ "$wpl1" -eq 1 ] && ok "WPL.1 ADR 0043 is Accepted with the owner direction and five decisions; design section 6 implemented/deferred is current"
+  [ "$wpl1" -eq 1 ] && ok "WPL.1 ADR 0043 is Accepted with the owner direction and five adoption choices; design section 6 implemented/deferred is current"
 fi
 
 # ---------------------------------------------------------------- WPL.2
