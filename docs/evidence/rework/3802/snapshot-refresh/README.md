@@ -30,9 +30,12 @@ It carries 2227 published outputs (83 projects, 316 governed assets) and superse
   `bundle-manifest.json` is the bundle's own manifest (sha256 `81ca85c557c95ad5e6aca5474c306fbee12c4af9c593c212f3e10e680dbb026b`,
   matching the pin).
 
-## Out of scope (measured, peer-owned)
+## Architecture rows (included in commit 89991022)
 
-- `scripts/model-artefacts.py --coverage --complete` still fails for `ARCH-BIZ`, `ARCH-DATA`,
-  `ARCH-PRELIM` and `ARCH-PRINCIPLES` because bundle `d0281e071a0f` adds 31 approved architecture
-  diagram rows for them; their authored manifests/models live on the architecture-buildout lane
-  (peer PR #3780), not this refresh.
+- Bundle `d0281e071a0f` adds 31 approved architecture rows for `ARCH-BIZ`, `ARCH-DATA`,
+  `ARCH-PRELIM` and `ARCH-PRINCIPLES` (15 diagram, 12 catalog, 4 matrix). The authored
+  manifests, artefact bindings, models and asset-authoring evidence for those four projects
+  (34 files, byte-identical to the architecture-buildout lane's set carried by peer PR #3780)
+  are included in commit 89991022 of this refresh; `scripts/model-artefacts.py --coverage --complete`
+  passes at this head (`162 typed rows satisfied; 0 null-type and 0 project-less rows named;
+  61 determinations`) and `--coverage --check` passes after the build (162 typed, 148 backed).
