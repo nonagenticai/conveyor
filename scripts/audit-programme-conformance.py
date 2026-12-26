@@ -112,6 +112,25 @@ DEFAULT_SNAPSHOT = ROOT / "docs" / "design" / "data"
 DEFAULT_STANDARD = ROOT / "governance" / "conformance.json"
 DEFAULT_BASELINE = ROOT / "docs" / "evidence" / "conformance-baseline.json"
 DEFAULT_OUT = ROOT / "docs" / "evidence"
+DEFAULT_EVIDENCE = ROOT / "docs" / "evidence" / "rework"
+
+# The tranche-exit gate's shared implementation lives in `scripts/tranche_exit_gate.py`; it is
+# loaded lazily because fixture trees copy this audit script alone and carry no tranche reviews.
+_TRANCHE_EXIT_MODULE: Any = None
+
+
+def tranche_exit_module() -> Any:
+    global _TRANCHE_EXIT_MODULE
+    if _TRANCHE_EXIT_MODULE is None:
+        path = ROOT / "scripts" / "tranche_exit_gate.py"
+        spec = importlib.util.spec_from_file_location("tranche_exit_gate", path)
+        if spec is None or spec.loader is None:
+            raise ImportError(f"cannot load {path}")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        _TRANCHE_EXIT_MODULE = module
+    return _TRANCHE_EXIT_MODULE
 # The two findings ledgers are part of the register's provenance: a --rework-check that omits
 # one proves nothing about the findings it carries. They are the default inputs when the caller
 # passes no --findings at all.
@@ -344,6 +363,7 @@ class Dataset:
         output_standard: dict[str, Any],
         standard: dict[str, Any],
         repo_root: Path,
+        evidence_dir: Path | None = None,
         work: dict[str, Any] | None = None,
     ) -> None:
         self.programme = programme
@@ -367,6 +387,9 @@ class Dataset:
         self.output_standard = output_standard
         self.standard = standard
         self.repo_root = repo_root
+        self.evidence_dir = (
+            Path(evidence_dir) if evidence_dir is not None else ROOT / "docs" / "evidence" / "rework"
+        )
         # The work projection carries the BDD work-package specs, runs and run steps the
         # accepted-WBS DoD rule verifies against; a snapshot without it is reported, not guessed.
         self.work_projection = work is not None
@@ -1248,6 +1271,7 @@ class Audit:
         self.project_decision_record()
         self.tranche_plan()
         self.tranche_authorisation()
+        self.tranche_exit()
         self.project_tranche()
         self.closure()
         self.declared_outputs()
@@ -1575,6 +1599,59 @@ class Audit:
                     "tranche_review_without_authorisation",
                     subject,
                     "the snapshot does not carry the authorisation link",
+                )
+
+    def tranche_exit(self) -> None:
+        """A recorded passing tranche review (`continue`/`close`) must exit 0 at this snapshot.
+
+        The shared gate (`scripts/tranche_exit_gate.py`, also run by
+        `scripts/check-tranche-exit.py` and `scripts/programme-record.py`) resolves the
+        tranche's member projects from programme.json (`meta.tranche`) and reads each member's
+        acceptance receipt from `self.data.evidence_dir`. The snapshot manifest must carry a
+        non-empty `git_sha` and `generated_at`; every member must have a receipt whose
+        `snapshot.git_sha` equals the manifest `git_sha`, whose `verdict` is green and whose
+        `checks` carry at least one passing check. A red, stale, malformed, checkless or
+        missing receipt fires P0 `tranche_exit_unmet` on the review's tranche; malformed shapes
+        are named members, never a crash. A `pause`/`stop` review authorises nothing and is not
+        bound.
+        """
+        manifest = self.data.manifest if isinstance(self.data.manifest, dict) else {}
+        head = str(manifest.get("git_sha") or "").strip()
+        seen: set[Any] = set()
+        for review in self.data.reviews:
+            if review.get("decision") not in ("continue", "close"):
+                continue
+            tranche = self.data.tranche_by_id.get(review.get("tranche_id"))
+            if tranche is None:
+                continue  # tranche_review_without_authorisation names the unregistered tranche
+            number = tranche.get("number")
+            if number is None or number in seen:
+                continue
+            seen.add(number)
+            # Lazy: fixture trees copy this audit script alone and carry no tranche reviews.
+            gate = tranche_exit_module()
+            problems = gate.manifest_problems(manifest)
+            evidence = self.data.evidence_dir
+
+            def receipt_for(key: str, evidence: Path = evidence) -> dict[str, Any] | None:
+                path = evidence / f"{key}.json"
+                if not path.exists():
+                    return None
+                return json.loads(path.read_text(encoding="utf-8"))
+
+            report = gate.judge_members(
+                gate.members(self.data.projects, number),
+                head,
+                receipt_for,
+                lambda key, evidence=evidence: f"no receipt at {evidence / (key + '.json')}",
+                problems,
+            )
+            if not report["ready"]:
+                self.add(
+                    "tranche_exit_unmet",
+                    "P0",
+                    f"tranche {number} review",
+                    f"tranche {number} exit unmet: " + "; ".join(report["blocking"]),
                 )
 
     def project_tranche(self) -> None:
@@ -2179,6 +2256,7 @@ def load_dataset(
     standard: dict[str, Any],
     repo_root: Path,
     outputs_path: Path | None,
+    evidence_dir: Path | None = None,
 ) -> Dataset:
     data_dir = snapshot
     programme_doc = read_json(data_dir / "programme.json")
@@ -2210,6 +2288,7 @@ def load_dataset(
         ),
         standard=standard,
         repo_root=repo_root,
+        evidence_dir=evidence_dir,
         work=read_json(data_dir / "work.json")
         if (data_dir / "work.json").exists()
         else None,
@@ -2482,6 +2561,7 @@ def standard_checks(standard: dict[str, Any], seed_dir: Path) -> None:
         "project_decision_record",
         "tranche_plan",
         "tranche_review_without_authorisation",
+        "tranche_exit_unmet",
         "project_in_unauthorised_tranche",
         "closed_without_closure_review",
         "unpublished_declared_output",
@@ -3418,6 +3498,21 @@ def self_test() -> None:
     standard = read_json(DEFAULT_STANDARD)
     standard_checks(standard, ROOT / "seed")
     output_standard = read_json(ROOT / standard["sources"]["output_standard"])
+    # The base fixture's snapshot is at git_sha "test"; its recorded continue review (rev0,
+    # tranche 0, member P0) needs a green fresh receipt so the conformant base stays clean.
+    receipts_dir = Path(tempfile.mkdtemp(prefix="conformance-selftest-receipts-"))
+    for key in ("P0", "T1"):
+        (receipts_dir / f"{key}.json").write_text(
+            json.dumps(
+                {
+                    "project": key,
+                    "verdict": "green",
+                    "snapshot": {"git_sha": "test"},
+                    "checks": [{"id": f"{key}-project", "result": "pass"}],
+                }
+            ),
+            encoding="utf-8",
+        )
 
     def base() -> Dataset:
         profile = {
@@ -3630,6 +3725,7 @@ def self_test() -> None:
             output_standard=output_standard,
             standard=local_standard,
             repo_root=ROOT,
+            evidence_dir=receipts_dir,
             work={"cards": [], "runs": [], "run_steps": []},
         )
 
@@ -3736,6 +3832,89 @@ def self_test() -> None:
 
     expect(drop_authorisation, "tranche_review_without_authorisation")
     expect(drop_authorisation, "project_in_unauthorised_tranche")
+
+    # Tranche exit gate (U3.5): a recorded passing tranche review (continue|close) needs every
+    # member project's receipt green and fresh at the snapshot manifest git_sha; a stale, red
+    # or missing receipt fires P0 tranche_exit_unmet on the review's tranche.
+    def stale_receipt(data: Dataset) -> None:
+        tmp = Path(tempfile.mkdtemp(prefix="conformance-tranche-exit-stale-"))
+        (tmp / "P0.json").write_text(
+            json.dumps(
+                {
+                    "project": "P0",
+                    "verdict": "green",
+                    "snapshot": {"git_sha": "older-head"},
+                    "checks": [],
+                }
+            ),
+            encoding="utf-8",
+        )
+        data.evidence_dir = tmp
+
+    expect(stale_receipt, "tranche_exit_unmet", "P0")
+
+    def red_receipt(data: Dataset) -> None:
+        tmp = Path(tempfile.mkdtemp(prefix="conformance-tranche-exit-red-"))
+        (tmp / "P0.json").write_text(
+            json.dumps(
+                {
+                    "project": "P0",
+                    "verdict": "red",
+                    "snapshot": {"git_sha": "test"},
+                    "checks": [],
+                }
+            ),
+            encoding="utf-8",
+        )
+        data.evidence_dir = tmp
+
+    expect(red_receipt, "tranche_exit_unmet", "P0")
+
+    def missing_receipt(data: Dataset) -> None:
+        data.evidence_dir = Path(tempfile.mkdtemp(prefix="conformance-tranche-exit-missing-"))
+
+    expect(missing_receipt, "tranche_exit_unmet", "P0")
+
+    def malformed_receipt(data: Dataset) -> None:
+        tmp = Path(tempfile.mkdtemp(prefix="conformance-tranche-exit-malformed-"))
+        (tmp / "P0.json").write_text(
+            json.dumps({"verdict": "green", "snapshot": "head-1", "checks": []}),
+            encoding="utf-8",
+        )
+        data.evidence_dir = tmp
+
+    expect(malformed_receipt, "tranche_exit_unmet", "P0")
+
+    def checkless_receipt(data: Dataset) -> None:
+        tmp = Path(tempfile.mkdtemp(prefix="conformance-tranche-exit-checkless-"))
+        (tmp / "P0.json").write_text(
+            json.dumps(
+                {
+                    "project": "P0",
+                    "verdict": "green",
+                    "snapshot": {"git_sha": "test"},
+                    "checks": [],
+                }
+            ),
+            encoding="utf-8",
+        )
+        data.evidence_dir = tmp
+
+    expect(checkless_receipt, "tranche_exit_unmet", "P0")
+
+    def missing_generated_at(data: Dataset) -> None:
+        data.manifest.pop("generated_at", None)
+
+    expect(missing_generated_at, "tranche_exit_unmet", "P0")
+
+    # A pause/stop review authorises nothing and does not bind the exit gate.
+    def paused_review_with_stale_receipt(data: Dataset) -> None:
+        stale_receipt(data)
+        data.reviews[:] = [
+            dict(review, decision="pause") for review in data.reviews
+        ]
+
+    expect_absent(paused_review_with_stale_receipt, "tranche_exit_unmet")
 
     # Phase C sequencing drift detectors (2026-12-25 remediation R2): the fixture base has
     # tranche 1 as the single authorised active tranche, so the sequencing gate is in force.
@@ -4994,6 +5173,15 @@ def main() -> None:
     parser.add_argument("--seed-dir", type=Path, default=ROOT / "seed")
     parser.add_argument("--standard", type=Path, default=DEFAULT_STANDARD)
     parser.add_argument("--repo-root", type=Path, default=ROOT)
+    parser.add_argument(
+        "--evidence-dir",
+        type=Path,
+        default=DEFAULT_EVIDENCE,
+        help=(
+            "acceptance receipts directory for the tranche-exit rule (default "
+            "docs/evidence/rework)"
+        ),
+    )
     parser.add_argument("--baseline", type=Path, default=DEFAULT_BASELINE)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--report", action="store_true")
@@ -5108,7 +5296,12 @@ def main() -> None:
         return
 
     dataset = load_dataset(
-        args.snapshot.resolve(), args.seed_dir.resolve(), standard, args.repo_root.resolve(), args.outputs
+        args.snapshot.resolve(),
+        args.seed_dir.resolve(),
+        standard,
+        args.repo_root.resolve(),
+        args.outputs,
+        args.evidence_dir.resolve(),
     )
     gaps = Audit(dataset, standard).run()
 

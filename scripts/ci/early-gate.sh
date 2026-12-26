@@ -30,8 +30,8 @@
 #   - the preflight reusable-workflow SHA pin against scripts/ci/workflow-pins.json
 #   - the offline fixtures merge_proven.sh, commit_msg_signoff.sh, board.sh, lane_truth.sh, install_hooks.sh,
 #     hook_lib_link.sh, install_hooks_libs.sh, push_check.sh, gate_remediation_wiring.sh,
-#     gate_affected_fixes.sh, architecture_trace_matrix.sh, sequencing_enforcement.sh, principles
-#     (check-principles.sh) and the
+#     gate_affected_fixes.sh, architecture_trace_matrix.sh, tranche_exit_gate.sh, sequencing_enforcement.sh,
+#     principles (check-principles.sh) and the
 #     hook suites test-unfinished-push-range.py and test-foreign-claim.py (each path-gated)
 #
 # Prints ok: <check>, FAIL: <check> and SKIP: <check> (missing optional tool, exit 0).
@@ -85,7 +85,7 @@ print("ok")
 PY
   }
   write_clean_fixtures() {
-    for fx in merge_proven commit_msg_signoff board lane_truth install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring gate_affected_fixes architecture_trace_matrix sequencing_enforcement; do
+    for fx in merge_proven commit_msg_signoff board lane_truth install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring gate_affected_fixes architecture_trace_matrix tranche_exit_gate sequencing_enforcement; do
       cat >"$tmp/scripts/ci/tests/$fx.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -622,6 +622,16 @@ fixture_runs() {
       any_changed \
         'scripts/ci/gate-affected.sh' \
         'scripts/ci/tests/gate_affected_fixes.sh' ;;
+    tranche_exit_gate)
+      any_changed \
+        'scripts/check-tranche-exit.py' \
+        'scripts/tranche_exit_gate.py' \
+        'scripts/programme-record.py' \
+        'scripts/audit-programme-conformance.py' \
+        'governance/conformance.json' \
+        'governance/standards-coverage.json' \
+        '.claude/skills/programme-manager/*' \
+        'scripts/ci/tests/tranche_exit_gate.sh' ;;
     unfinished_push_range)
       any_changed \
         '.claude/hooks/*' \
@@ -696,8 +706,9 @@ run_job() {
     14) job_py_fixture unfinished_push_range .claude/hooks/tests/test-unfinished-push-range.py ;;
     15) job_py_fixture foreign_claim .claude/hooks/tests/test-foreign-claim.py ;;
     16) job_fixture principles scripts/ci/tests/check-principles.sh ;;
-    17) job_fixture architecture_trace scripts/ci/tests/architecture_trace_matrix.sh ;;
-    18) job_fixture sequencing_enforcement scripts/ci/tests/sequencing_enforcement.sh ;;
+    17) job_fixture tranche_exit_gate scripts/ci/tests/tranche_exit_gate.sh ;;
+    18) job_fixture architecture_trace scripts/ci/tests/architecture_trace_matrix.sh ;;
+    19) job_fixture sequencing_enforcement scripts/ci/tests/sequencing_enforcement.sh ;;
   esac
 }
 
@@ -763,12 +774,13 @@ set_fixture_run 13 gate_affected_fixes
 set_fixture_run 14 unfinished_push_range
 set_fixture_run 15 foreign_claim
 set_fixture_run 16 principles
-set_fixture_run 17 architecture_trace
-set_fixture_run 18 sequencing_enforcement
+set_fixture_run 17 tranche_exit_gate
+set_fixture_run 18 architecture_trace
+set_fixture_run 19 sequencing_enforcement
 
 # Launch slowest first so the oldest-pid wait does not stall idle slots; output order is fixed
 # by the canonical index below, not by completion order.
-for idx in 8 14 4 11 15 16 17 18 7 9 10 5 6 12 13 0 1 2 3; do
+for idx in 8 14 4 11 15 16 17 18 19 7 9 10 5 6 12 13 0 1 2 3; do
   [ "${is_run[$idx]:-0}" = "1" ] || continue
   while [ "$active" -ge "$MAX_JOBS" ]; do
     wait_one
@@ -786,7 +798,7 @@ done
 # Print in canonical order: shell syntax, python syntax, workflow lint, workflow pin, fixtures.
 fail=0
 idx=0
-while [ "$idx" -le 18 ]; do
+while [ "$idx" -le 19 ]; do
   if [ -f "$TMP_WORK/rc.$idx" ]; then
     rc="$(cat "$TMP_WORK/rc.$idx")"
     if [ "$rc" != "0" ]; then
