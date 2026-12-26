@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>A2 architecture truth pass — 2026-12-26 · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/a2-truth-pass-2026-12-26.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="a2-architecture-truth-pass--2026-12-26">A2 architecture truth pass — 2026-12-26</h1>
+<p>Phase A, unit A2 of the approved 2026-12-25 remediation plan. <strong>Baseline:</strong> <code>origin/main@2546fb7273fe9d1bac4915834cae18fdc2582eb2</code>, measured 2026-12-26; 2026-12-25 design-pack snapshot <code>generated_at</code> <code>2026-12-25T10:10:40.957342+00:00</code>; <code>seed/programme.json</code> blob <code>c382eff3b2006de1169caa9b80b54e8abd20450a</code> (75 projects); <code>seed/programme-definition.json</code> blob <code>d61d43f391d80247853fb0ea007825d611fd6d59</code> (12 benefits, 16 links, 17 tranches, 75 projects).</p>
+<p><strong>What this pass did.</strong> It treated the existing architecture set and the T17 architecture outputs as draft salvage: each ADM phase deliverable was checked against the committed seed, the measured record, the capability model, the service catalogue and the ADM package; stale statements were corrected in the named document; every correction and every inconsistency is recorded in <a href="a2-findings-register.html"><code>a2-findings-register.md</code></a>. It fed the machine-readable <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/a2-trace-matrix.json"><code>a2-trace-matrix.json</code></a> (capability → requirement → output → project(s) → benefit/objective plus one canonical owner per component/service/interface) whose check is <code>python3 -I scripts/check-architecture-trace.py --check</code>. No live programme or governed record was modified; governed writes stay in A4.</p>
+<h2 id="preliminary">Preliminary</h2>
+<ul>
+<li><strong>Principles.</strong> PF-1 v5 is one catalogue of <strong>33 entries AP-01…AP-33</strong> (20 core + 13 data), snapshot <code>docs/architecture/principles/catalogue.v5.json</code> (33 entries), re-authored by #3146 and projected into <code>docs/plans/architecture/programme-architecture.md</code> §2. The 2026-12-19 package text citing AP-01…AP-20 is dated history and is superseded (A2-F-11).</li>
+<li><strong>Tailored ADM profile.</strong> <code>conveyor-software-delivery</code> v3, adopted 2026-11-19, phase set Preliminary…H, contract kinds a→SoAW, f→delivery_contract, g→statement_of_intent, h→request_for_architecture (<code>docs/evidence/t9-live/</code>, snapshot <code>architecture.json</code> profiles[0]).</li>
+<li><strong>Artefact standard.</strong> 64 seeded <code>artifact_type</code> rows (<code>crates/store/src/architecture.rs</code> <code>seed_standard_tx</code>; migrations 0282, 0285, 0286), taxonomy and metadata standard adopted (<code>docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md</code>).</li>
+<li><strong>Architecture Board.</strong> The Architecture Board row and charter are live; the Design Board charter is prepared and live-pending (<code>preliminary/design-board-charter.md</code>, <code>preliminary/governance-baseline.md</code>).</li>
+<li><strong>Maturity and skills.</strong> 9 maturity dimensions (0–5) and 7 skills categories; the recorded baseline is 2026-11-19 with scores 1–3; the live duplicate maturity group ART.16 is still recorded as present, with the approval-gated removal path added by #3154 (<code>preliminary/architecture-maturity-model.md</code>).</li>
+<li><strong>Correction applied:</strong> the Preliminary phase text carries no unverified claim; the stale AP-01…AP-20 reading is recorded in A2-F-11.</li>
+</ul>
+<h2 id="a--architecture-vision">A — Architecture Vision</h2>
+<ul>
+<li><strong>Stakeholder map.</strong> <code>SH-01…SH-08</code> with definitions and concern→view framing (<a href="../../conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.html"><code>ARCHITECTURE-VISION.md</code></a> §2); 11 <code>stakeholder -[influence]-&gt; goal</code> edges authored 2026-12-22 (ADM-A-GAP-02 closed).</li>
+<li><strong>Requirements catalogue.</strong> 22 entries: <code>RQ-01…RQ-14</code> and <code>CON-01…CON-08</code> (<code>docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md</code> §4.3); types are 11 <code>constraint</code>, 2 <code>condition</code> (RQ-07, RQ-09), 1 <code>delta</code> (RQ-13), and the 8 constraints typed <code>constraint</code>. Every requirement is in the trace matrix with a capability, project and objective chain.</li>
+<li><strong>Statement of Architecture Work and vision.</strong> The SoAW is prepared and live-pending (<code>ADM-PHASES.md</code> §4.1); the vision consolidation is <code>ARCHITECTURE-VISION.md</code> (dated package). The stale AP namespace in that package is recorded in A2-F-11; the current catalogue is AP-01…AP-33.</li>
+<li><strong>A1 owner directions folded in.</strong> The 48 rows of <code>docs/plans/owner-direction-register-2026-12-26.md</code> (PR #3776 head <code>ba0e529f96</code>): <strong>32 record-derived rows are folded</strong> into the trace matrix (their target projects are all mapped to capabilities: e.g. OD-10 CODING-DRILL → C-09; OD-11 CONTENT → C-12; OD-12 M0 → C-01; OD-23 M7 → C-09; OD-26 WEBSITE-PROSPECTS → C-10), and the <strong>16 owner-confirmation rows are recorded <code>pending-owner</code> only</strong> — no owner decision is invented (A2-F-21). The ARCH-* project placement (OD-27) is pending-owner scope; the five ARCH-* projects are mapped as contributing projects in the trace matrix without an owner decision. The matrix records the source digest of the A1 register at head <code>ba0e529f96</code> (<code>owner_directions_source.sha256</code> = <code>f02cc99cb7123550d6453583f485e7a175e9e595df14b4b57ee6e98a41db475f</code>); the checker is fail-closed: it requires the register file present at the pinned path with exactly that sha256 and compares every row's requirement, disposition, confirm and derived state against the matrix and the truth-pass table. The per-row state table follows in § Owner-direction fold.</li>
+</ul>
+<h2 id="b--business">B — Business</h2>
+<ul>
+<li><strong>Capability catalogue.</strong> 22 defined <code>C-01…C-22</code>, <strong>21 active</strong> (<code>C-01…C-10</code>, <code>C-12…C-22</code>), <strong><code>C-11</code> DEFERRED</strong> until M3 opens; seven L1 default domains (<code>capability-model.md</code> §2; C-U1 #3147 / migration 0288). Capability labels agree with the capability-model projection and <code>crates/actions/tests/capability_catalogue.rs</code>.</li>
+<li><strong>Value streams and outcomes.</strong> <code>VS-01…VS-03</code> with stages <code>ST-01…ST-14</code>; courses of action <code>COA-01…COA-07</code>; confirmed outcome catalogue <code>OUT-04</code>, <code>OUT-05</code>, <code>OUT-07</code>, <code>OUT-10</code> (<code>05-model/OUT-CATALOGUE.md</code>); goals <code>GO-01…GO-12</code>. Every capability carries its objective (<code>GO-*</code>) and outcome (<code>OUT-*</code>) in the trace matrix.</li>
+<li><strong>Value-stream stages and goals</strong> come from the traceability matrix (b) of <code>docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md</code>; no new goal is invented.</li>
+<li><strong>Organisation seats and jobs.</strong> Human seats <code>R-H01…R-H12</code> (<code>capability-model.md</code> §3.4); <code>seed/organisation.json</code> 3 industries, 14 departments, 61 jobs (21 active, 40 draft) (<code>current-state.md</code> §2.1). Owner-seat cells that named project keys were normalised to the human seats (A2-F-13).</li>
+<li><strong>Corrections applied to <code>capability-model.md</code> §2:</strong> C-08 lists M5T; C-10 and C-11 no longer list the paused M6; C-12 no longer produces website content and no longer lists M5T or ASSET; C-14 no longer lists W1; the C-12 definition names website content as C-15's (A2-F-12).</li>
+<li><strong>Trace coverage:</strong> all 75 seed projects and the five <code>ARCH-*</code> projects carry one primary capability (at baseline 2546fb7273, 42 of the 75 seed projects were named in the model's Delivered-by column after expanding S17–S21 — 39 literal seed-key tokens: 36 simple-key + <code>BLOG-PROGRAMME</code> + the range endpoints — leaving 33 absent; reading the range as uncredited gives 37 literal names and 38 absent; the absent projects are mapped, A2-F-01/A2-F-02/A2-F-16); every capability's <code>projects</code> is <code>Delivered-by ∪ primary_projects</code>.</li>
+<li><strong>M6</strong> remains a paused project in tranche 15; it is mapped to C-10 but is not a delivering project of C-10 or C-11 (A2-F-12).</li>
+</ul>
+<h2 id="c--data--application">C — Data + Application</h2>
+<ul>
+<li><strong>Data entities.</strong> <code>docs/design/architecture/data-entities.json</code> (<code>data-entities/v2</code>): 370 tables in 13 bounded contexts, 4,612 columns, 28 core entities, 1,753 glossary terms, 357 force-RLS tables with 13 tenancy-allowlist tables, 912 FK relationships on 332 entities (re-measured 2026-12-23, <code>data-architecture-review.md</code> §1). 13 data contexts mapped to one canonical owner project each in the owners map (e.g. delivery → T1, spine → T0, architecture → T9, knowledge → T8, benefits → T10, licensing → T11).</li>
+<li><strong>Data objects.</strong> <code>R-D01…R-D12</code> each mapped to one canonical owner project (e.g. R-D04 plan rows → T1, R-D05 benefit rows → T10, R-D07 position rows → T20, R-D11 tool estate → T13).</li>
+<li><strong>Application and service catalogue.</strong> 44 application services <code>AS-01…AS-44</code>, 17 business services <code>BS-01…BS-17</code>, 44 service-level BDDs with 177 <code>@verify</code> scenarios (<code>service-catalogue.md</code> §3.1; <code>scripts/ci/tests/arch_service_bdd.sh</code>); action families counted from <code>docs/design/data/actions.json</code> (1,413 actions); <code>campaign.*</code> is 27 actions (A2-F-09).</li>
+<li><strong>Components.</strong> <code>R-A01…R-A06</code> each mapped to one canonical owner project (R-A01 server → T0, R-A02 web UI → T18, R-A03 walk → GEMBA-WALK, R-A04 media → M5V, R-A05 actions → T0, R-A06 bus → T0). R-A04 is restated as the application-component provider, not a technology service (A2-F-15).</li>
+<li><strong>Interfaces.</strong> Three interaction surfaces (web UI → T18, GEMBA Walk → GEMBA-WALK, MCP → A1) and nine external seams (publish → W1, inference → T13, laya → T2, strata → T8, identity → PLATFORM, licensing → T11, storage → T0, event bus → T0, k8s ops → PLATFORM) each have one canonical owner project.</li>
+<li><strong>Canonical owner map.</strong> <code>a2-trace-matrix.json</code> <code>owners</code> has <strong>138 entries</strong>: 44 AS, 17 BS, 6 R-A, 9 R-T, 12 R-D, 5 R-E, 13 data contexts, 20 technology standards and 12 interfaces; each subject appears once with one owner project and optional supporting projects; R-E04 is reference-only (no owner, with its reason). <code>service-catalogue.md</code> §9 points at this map.</li>
+<li><strong>Duplicates and incompatible outputs resolved to one owner:</strong>
+<ul>
+<li>T13's duplicate WBS deliverable titles → accepted <code>01a20277-...</code> canonical (A2-F-07);</li>
+<li>the B8 reference collision → <code>B8</code> (seed, M3/M4) and <code>B8-LIVE-GEMBA</code> (GEMBA-WALK) are separate benefit records (A2-F-04);</li>
+<li>the B7 mis-filed inference-ledger link → excluded from B7 (A2-F-05);</li>
+<li>the TS-nn namespace collision → technology standards namespaced <code>TECH-STD-nn</code> (A2-F-10);</li>
+<li>T9 vs the five ARCH-* projects → <code>capability_owners</code> names <strong>T9</strong> as canonical owner of C-02, C-18 and C-19; C-19's project set is T9, T19F, T20 plus primary ARCH-PRINCIPLES (A2-F-24);</li>
+<li>multi-project delivering sets → one canonical owner per subject (A2-F-19).</li>
+</ul></li>
+</ul>
+<h2 id="d--technology">D — Technology</h2>
+<ul>
+<li><strong>Nodes and services.</strong> Technology nodes/services <code>R-T01…R-T09</code> (PostgreSQL, MinIO, Redis, inference-router, laya, strata, Keycloak, Kubernetes, licenses/billing) and technology services <code>TS-01…TS-09</code> (<code>capability-model.md</code> §3.2, §5); each has one canonical owner (R-T01 PLATFORM, R-T02 T0, R-T03 PLATFORM, R-T04 T13, R-T05 T2, R-T06 T8, R-T07 PLATFORM, R-T08 PLATFORM, R-T09 T11).</li>
+<li><strong>Technology standards.</strong> <code>ADM-PHASES.md</code> §1.3 lists 20 standards (TS-01…TS-20 there), namespaced in the trace matrix as <code>TECH-STD-01…TECH-STD-20</code> to remove the service collision (A2-F-10); owner T9 for the architecture standard set and PLATFORM for TECH-STD-20 (<code>preflight.yml</code>).</li>
+<li><strong>Deployment estate.</strong> One binary <code>conveyor-server</code> (<code>serve | migrate | worker | admin</code>) on port 8930, PostgreSQL 19 + pgvector, PgBouncer transaction pooler, Redis nudge bus, MinIO object storage, Kubernetes <code>conveyor</code> namespace, static web bundle (<code>apps/web</code>), Gemba Walk static sub-site (<code>apps/walk</code>), MCP <code>/mcp</code>; the auxiliary binaries <code>apps/licenses</code>, <code>billing-shim</code>, <code>host-agent</code>, <code>media</code>, <code>research</code>, <code>scientific</code> (<code>ADM-PHASES.md</code> §1.1–§1.2; <code>current-state.md</code>).</li>
+<li><strong>Phase D model.</strong> <code>docs/architecture/conveyor-technology/model</code> 37 elements / 17 relationships / 3 views (prepared, live-pending); 18 baseline and 12 target technology items (<code>ADM-PHASES.md</code> §1.1–§1.2).</li>
+<li><strong>Correction recorded:</strong> the earlier claim that R-T05 laya served no capability is closed by the serving statement in <code>capability-model.md</code> §4 (A2-F-14); R-A04 layer restated (A2-F-15).</li>
+</ul>
+<h2 id="trace-matrix">Trace matrix</h2>
+<p><code>docs/plans/architecture/a2-trace-matrix.json</code> (schema <code>conveyor-architecture-trace/v1</code>, measured 2026-12-26): <strong>22 capabilities with 22 canonical owners, 22 requirements, 80 traced projects (75 seed + 5 ARCH-*), 14 benefit records (12 seed profiles + B-LOOP + B8-LIVE-GEMBA), 13 recorded WBS outputs referenced by the benefit links as a list (out of 125 WBS nodes recorded in the 2026-12-25 snapshot), 138 owners, 40 trace rows.</strong><code>projects</code> for each capability is the capability-model §2 Delivered-by set ∪ the projects whose primary capability it is; <code>capability_owners</code> names one canonical owner project per capability. The chain is capability → requirement → project → declared output <code>&lt;KEY&gt;:&lt;category&gt;</code> (and recorded <code>wbs:&lt;id&gt;</code> outputs) → benefit/objective. The check <code>python3 -I scripts/check-architecture-trace.py --check</code> exits 0 and reports <strong>0 orphan requirement, 0 orphan output, 0 orphan benefit, 0 orphan project, 0 duplicate owner</strong>. Negative fixtures (<code>--self-test</code>) fail each orphan class and a duplicate owner naming the subject.</p>
+<h2 id="findings-register">Findings register</h2>
+<p><code>docs/plans/architecture/a2-findings-register.md</code>: <strong>24 findings</strong> (A2-F-01…A2-F-24), every one dispositioned in the closed class/status set. Orphan-class findings are all closed; open items are only the 16 A1 owner-confirmation rows recorded pending (A2-F-21) and the routed A3/A4 follow-ons recorded closed-routed in the same register. <strong>Zero orphans at exit.</strong></p>
+<h2 id="stale-published-programme-outputs">Stale published programme outputs</h2>
+<p>The three published P0 outputs under <code>programme/p0/</code> (projects-dossier, tranche-plan, benefits-registry) stated the historical 48-project / 14-tranche / 7-profile baseline. They now state the measured 2026-12-25 record — <strong>83 projects, 18 tranches, 13 benefit profiles</strong> — with the 2026-12-16 73/17/13 baseline recorded as history (A2-F-08); <code>programme/manifest.json</code> carries the new sha256 for each and still matches all 2083 rows / 2085 files. <code>docs/plans/P0-programme-definition.md</code> records that reconciliation.</p>
+<h2 id="benefits-re-link">Benefits re-link</h2>
+<p><code>docs/plans/benefits/benefits-map-2026-12-26.md</code> and the matrix <code>benefits</code>: the 12 seed benefit profiles (plus the live B-LOOP and the B8 live collision record) are linked to real outputs of traced projects; every measured baseline is recorded with its <code>measured_at</code> and the transition <code>enacted_at</code>, and the checker asserts <code>baseline_measured_at &lt;= enacted_at</code> for every transition (the 8 measured baseline dates 2026-11-22…2026-11-27 and B-LOOP 2026-12-04 all precede their transitions). B8 (marketing/sales) is explicitly <code>unmeasured</code> — no instrument has read the M1 baseline stores yet.</p>
+<h2 id="owner-direction-fold">Owner-direction fold</h2>
+<p>State and register disposition of the 48 rows of <code>docs/plans/owner-direction-register-2026-12-26.md</code>: 32 <code>folded</code> (record-derived; their target projects are mapped in the trace matrix) and 16 <code>pending-owner</code> (judgement calls queued for the owner; recorded pending, no decision invented).</p>
+<table>
+<thead>
+<tr>
+<th>Direction</th>
+<th>State</th>
+<th>Disposition</th>
+<th>Confirm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OD-01</td>
+<td>pending-owner</td>
+<td>in-scope-unarchitected</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-02</td>
+<td>folded</td>
+<td>in-scope-architected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-03</td>
+<td>folded</td>
+<td>in-scope-architected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-04</td>
+<td>folded</td>
+<td>in-scope-architected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-05</td>
+<td>folded</td>
+<td>in-scope-architected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-06</td>
+<td>folded</td>
+<td>in-scope-architected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-07</td>
+<td>folded</td>
+<td>in-scope-architected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-08</td>
+<td>folded</td>
+<td>in-scope-architected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-09</td>
+<td>folded</td>
+<td>in-scope-architected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-10</td>
+<td>folded</td>
+<td>in-scope-unarchitected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-11</td>
+<td>folded</td>
+<td>in-scope-unarchitected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-12</td>
+<td>folded</td>
+<td>in-scope-unarchitected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-13</td>
+<td>folded</td>
+<td>in-scope-architected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-14</td>
+<td>pending-owner</td>
+<td>in-scope-unarchitected</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-15</td>
+<td>folded</td>
+<td>in-scope-architected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-16</td>
+<td>folded</td>
+<td>in-scope-architected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-17</td>
+<td>folded</td>
+<td>in-scope-architected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-18</td>
+<td>folded</td>
+<td>in-scope-architected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-19</td>
+<td>folded</td>
+<td>in-scope-architected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-20</td>
+<td>folded</td>
+<td>in-scope-architected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-21</td>
+<td>folded</td>
+<td>in-scope-architected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-22</td>
+<td>pending-owner</td>
+<td>in-scope-architected</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-23</td>
+<td>folded</td>
+<td>in-scope-unarchitected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-24</td>
+<td>folded</td>
+<td>in-scope-architected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-25</td>
+<td>folded</td>
+<td>in-scope-architected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-26</td>
+<td>folded</td>
+<td>in-scope-unarchitected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-27</td>
+<td>pending-owner</td>
+<td>in-scope-unarchitected</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-28</td>
+<td>folded</td>
+<td>supersedes</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-29</td>
+<td>folded</td>
+<td>in-scope-architected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-30</td>
+<td>folded</td>
+<td>in-scope-architected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-31</td>
+<td>folded</td>
+<td>in-scope-architected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-32</td>
+<td>folded</td>
+<td>in-scope-architected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-33</td>
+<td>pending-owner</td>
+<td>new-requirement</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-34</td>
+<td>pending-owner</td>
+<td>new-requirement</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-35</td>
+<td>pending-owner</td>
+<td>new-requirement</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-36</td>
+<td>pending-owner</td>
+<td>new-requirement</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-37</td>
+<td>pending-owner</td>
+<td>new-requirement</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-38</td>
+<td>pending-owner</td>
+<td>new-requirement</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-39</td>
+<td>pending-owner</td>
+<td>new-requirement</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-40</td>
+<td>pending-owner</td>
+<td>new-requirement</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-41</td>
+<td>pending-owner</td>
+<td>new-requirement</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-42</td>
+<td>pending-owner</td>
+<td>retire</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-43</td>
+<td>pending-owner</td>
+<td>new-requirement</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-44</td>
+<td>pending-owner</td>
+<td>new-requirement</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-45</td>
+<td>folded</td>
+<td>supersedes</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-46</td>
+<td>folded</td>
+<td>supersedes</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-47</td>
+<td>folded</td>
+<td>in-scope-architected</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-48</td>
+<td>folded</td>
+<td>supersedes</td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/a2-truth-pass-2026-12-26.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

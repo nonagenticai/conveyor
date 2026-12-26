@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>DESIGN-PUBLISH — retrospective rework note (2026-11-21) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/DESIGN-PUBLISH.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="design-publish--retrospective-rework-note-2026-11-21">DESIGN-PUBLISH — retrospective rework note (2026-11-21)</h1>
+<p><strong>Verdict:</strong> rework (U3's verdict) — completed through the reconstituted lifecycle.</p>
+<p><strong>Evidence found:</strong> the published design pack, its data and evidence pages, the closure review and the declared outputs.</p>
+<p><strong>Records created:</strong> charter, Statement of Architecture Work, seven A–D artefacts approved by the board, delivery contract (requester ≠ approver, delegation cited), project baseline with one WBS deliverable, closure review output, Phase-G compliance review, closure gate and closure. The 37 acts are in <code>transcript.jsonl</code>; each write was read back by <code>programme-record.py</code>.</p>
+<p><strong>Verification:</strong> <code>python3 scripts/verify-project.py --project DESIGN-PUBLISH --snapshot &lt;fresh&gt;</code> is green (11 checks, 0 failures) at <code>d7293f96</code>; the strict audit on the same snapshot carries no P0/P1 entry for the project.</p>
+<p><strong>Residuals:</strong> the live public window is narrower than the committed pack (102 outputs live vs 165 in the pack); the republish from live rows is U7's, and the project-brief URL 404s live until then.</p>
+<h2 id="2856-re-measurement-2026-12-16">#2856 re-measurement (2026-12-16)</h2>
+<p>Re-measured on a fresh live snapshot through the deployed worker pod binary at <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>:</p>
+<ul>
+<li>The 2026-12 re-authoring had unpublished the standing delegation cited by the live delivery contract's Phase-G review (<code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>; published replacement <code>01a2757d-b30b-7256-990c-b6bed029befa</code>). <code>architecture.reviews_record</code> refuses a second review on the same (project, contract), so the delivery contract was re-issued under the published delegation (<code>01a28000-7164-7445-8fb6-4b981f2125eb</code>, board decision <code>01a28000-9bc4-7204-ae37-2d66a37a99e2</code>) and its Phase-G review recorded on the live contract (<code>01a28001-4b59-7eee-b35b-0b2ffc2361ac</code>, compliant) — <code>docs/evidence/rework/DESIGN-PUBLISH/review-repair.md</code>.</li>
+<li><code>DESIGN-PUBLISH-capability-gate</code> (<code>scripts/check-design-publish-gate.py</code>, clause-bound to the two clauses of the declared gate, 1 positive + 11 refusal fixtures) was added to <code>acceptance/programme/DESIGN-PUBLISH.toml</code>; it proves the published closure review, every declared closure output page, the pack's executed output-index and data-snapshot checks, and the distinct-approver closure gate bound through the one acceptance gate.</li>
+<li>P2 remains OPEN on the published pack: 48 outputs, gate provenance 48/48, commit provenance 0/48 (<code>data-provenance-commit="unrecorded"</code> on every page), 31 retrospective-titled and 4 attachment-only rendered-svg pages, 0 TODO/TBD markers — <code>docs/evidence/rework/DESIGN-PUBLISH/output-provenance.json</code>. Commit provenance and the strict check-outputs gate are owned by #2918.</li>
+<li>The live status was reopened from <code>closed</code> (v14) to <code>active</code> (v15) by <code>projects.reopen</code> with the P1/P2 gaps recorded (<code>docs/evidence/rework/DESIGN-PUBLISH/status-reopen.md</code>).</li>
+<li><code>python3 scripts/verify-project.py --project DESIGN-PUBLISH</code> regenerated <code>docs/evidence/rework/DESIGN-PUBLISH.json</code>: capability gate, contract and review pass; the receipt remains honestly red on <code>DESIGN-PUBLISH-artefact-standard</code>, <code>DESIGN-PUBLISH-rework</code> (<code>std-safe-epic-design-publish</code> P1 and <code>seed_live_drift</code> P1 from the reopened active row) and the aggregate <code>gate</code>.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/DESIGN-PUBLISH.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

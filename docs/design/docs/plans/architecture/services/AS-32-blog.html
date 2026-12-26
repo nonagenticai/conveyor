@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-32 — Blog · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-32-blog.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-32--blog">AS-32 — Blog</h1>
+<p>Layer: application · Capability: <strong>C-10</strong> Marketing · Business service: <strong>BS-10</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5, §6.</p>
+<blockquote>
+<p><strong>Catalogue status.</strong> Delivered service id in <code>service-catalogue.md</code> §3.1 (44 delivered, 0 deferred in §3.2); its <code>blog.*</code> family (38 actions) is served in <code>docs/design/data/actions.json</code> (version 1), and the acceptance tests named below exist in <code>crates/actions/tests/</code>. Delivery project: BLOG-PROGRAMME.</p>
+</blockquote>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>blog.commission_check</code>, <code>blog.start</code>, <code>blog.claim_map</code>, <code>blog.claims_query</code>, <code>blog.rq</code></td>
+<td>commission a register row into one project, card, brief document and run</td>
+</tr>
+<tr>
+<td><code>blog.research_plan</code>, <code>blog.research_compose</code>, <code>blog.dossier_slice</code>, <code>blog.dossier_merge</code>, <code>blog.dossier_export</code>, <code>blog.dossier_validate</code></td>
+<td>plan, compose, merge and validate the research dossier</td>
+</tr>
+<tr>
+<td><code>blog.beat_slices</code>, <code>blog.framings_plan</code>, <code>blog.cores_compose</code>, <code>blog.contract_build</code>, <code>blog.contract_check</code>, <code>blog.check_shape</code>, <code>blog.check</code>, <code>blog.index_check</code>, <code>blog.split_refuse</code></td>
+<td>outline, contract and offline checks</td>
+</tr>
+<tr>
+<td><code>blog.vocabulary_load</code>, <code>blog.vocabulary_fetch</code>, <code>blog.spec_bundle</code>, <code>blog.manifest_parse</code>, <code>blog.metrics</code></td>
+<td>vocabulary, spec bundle, manifest and metrics</td>
+</tr>
+<tr>
+<td><code>blog.render</code>, <code>blog.og_render</code></td>
+<td>render the article HTML and its Open Graph card</td>
+</tr>
+<tr>
+<td><code>blog.review_plan</code>, <code>blog.review_target</code>, <code>blog.review_converge</code>, <code>blog.review_fix</code>, <code>blog.review_certify</code>, <code>blog.review_recheck</code>, <code>blog.check_merge_plan</code></td>
+<td>review, revise, converge and certify an article</td>
+</tr>
+<tr>
+<td><code>blog.publish</code>, <code>blog.pr_status</code>, <code>blog.verify_start</code>, <code>blog.verify_retrieval</code></td>
+<td>one-PR publication, PR status and post-merge retrieval verification</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>blog editor (BLOG-PROGRAMME accountable seat)</strong>, I want <strong>a commissioned blog row to run through research, review, render and one-PR publication with retrieval verification</strong>, so that <strong>an article is a receipted, citation-checked artefact published through one governed pull request</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Blog
+  # source: capability-model.md §5.3 (AS-32); action family blog.*
+
+  @verify=svc-32.1
+  Scenario: starting a commissioned row writes one brief and replays idempotently
+    Given a commissioned blog register row with no active claim signal
+    When blog.start is invoked for that row and slug
+    Then one project, card, brief document and run are written
+    And a replay returns the same ids with outcome replayed
+
+  @verify=svc-32.2
+  Scenario: a draft renders into the article shape and refuses an unregistered citation
+    Given an authored draft with all seven beats and a claim contract
+    When blog.render is invoked
+    Then one text/html article document is stored with one section per beat in fixed order
+    And an unregistered citation is refused with citation_unregistered
+
+  @verify=svc-32.3
+  Scenario: publication opens one branch, one commit and one pull request, never a merge
+    Given a certified dossier and a publish plan within the artefact set
+    When blog.publish is invoked with a repository credential
+    Then exactly one branch, one commit and one pull request are opened
+    And no merge call is made and the commit is signed off by the transport identity
+
+  @verify=svc-32.4
+  Scenario: retrieval verification refuses an unmerged pull request
+    Given a blog pull request that is not merged
+    When blog.verify_retrieval is invoked for it
+    Then the call is refused with a 409 pr_not_merged
+    And a still-running resync reports unverified, never a pass</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-32.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration blog_start</code></td>
+</tr>
+<tr>
+<td><code>svc-32.2</code></td>
+<td><code>cargo test -p conveyor-actions --test integration blog_render</code></td>
+</tr>
+<tr>
+<td><code>svc-32.3</code></td>
+<td><code>cargo test -p conveyor-actions --test integration blog_publish</code></td>
+</tr>
+<tr>
+<td><code>svc-32.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration blog_verify_retrieval</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>the <code>blog.*</code> family owns its register, dossier and review actions; it composes documents, runs and the GitHub transport without editing AS-10 or AS-36 rows</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (a citation-checked article published through one pull request) is fixed; slice and review tooling settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-10's blog path (BS-10) and carries BLOG-PROGRAMME's article production seam</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>38 <code>blog.*</code> actions are in <code>docs/design/data/actions.json</code>; <code>crates/actions/tests/blog_start.rs</code>, <code>blog_render.rs</code>, <code>blog_publish.rs</code> and <code>blog_verify_retrieval.rs</code> already exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family, one service document, one issue</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios, each with an existing integration module</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-32.1</code></td>
+<td>one project, card, brief document and run; replay returns the same ids</td>
+<td><code>cargo test -p conveyor-actions --test integration blog_start</code></td>
+</tr>
+<tr>
+<td><code>svc-32.2</code></td>
+<td>seven fixed-order sections in a stored text/html document; unregistered citation refused</td>
+<td><code>cargo test -p conveyor-actions --test integration blog_render</code></td>
+</tr>
+<tr>
+<td><code>svc-32.3</code></td>
+<td>one branch, one commit, one PR, no merge, DCO sign-off</td>
+<td><code>cargo test -p conveyor-actions --test integration blog_publish</code></td>
+</tr>
+<tr>
+<td><code>svc-32.4</code></td>
+<td>409 <code>pr_not_merged</code>; running resync returns unverified</td>
+<td><code>cargo test -p conveyor-actions --test integration blog_verify_retrieval</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-2</strong> (typed actions only), <strong>INV-SVC-6</strong> (no completion without evidence) and <strong>INV-SVC-4</strong> (fail closed on an unreadable claim signal).</p>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><a href="../capability-model.html"><code>capability-model.md</code></a> §5.3 (AS-32), §6</li>
+<li><a href="../service-catalogue.html"><code>service-catalogue.md</code></a> §3.1 (delivered service id AS-32; §3.2 defers 0)</li>
+<li><code>docs/design/data/actions.json</code> (38 <code>blog.*</code> actions)</li>
+<li><code>crates/actions/tests/blog_start.rs</code>, <code>blog_render.rs</code>, <code>blog_publish.rs</code>, <code>blog_verify_retrieval.rs</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-32-blog.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

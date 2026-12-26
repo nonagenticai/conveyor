@@ -1,0 +1,1638 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>A3 re-derived plan, sequence and WBS skeleton — 2026-12-26 · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/a3-rebaseline-2026-12-26.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="a3-re-derived-plan-sequence-and-wbs-skeleton--2026-12-26">A3 re-derived plan, sequence and WBS skeleton — 2026-12-26</h1>
+<p>Phase A, unit A3 of the approved 2026-12-25 remediation plan. Consumes the A2 truth pass and trace matrix (<code>docs/plans/architecture/a2-trace-matrix.json</code>, 80 traced projects, 22 capabilities, 22 requirements, 138 owners, 14 benefit records). <strong>Baseline:</strong> <code>origin/main@53525e96831ded9f1f1fdcbd6ca37befb8efb817</code>, measured 2026-12-26; 2026-12-25 design-pack snapshot <code>generated_at</code> <code>2026-12-25T10:10:40.957342+00:00</code> recorded in <code>docs/evidence/architecture/a3-snapshot-input-2026-12-25.json</code>. No live programme or governed record is modified; governed writes are A4.</p>
+<p><strong>Artefacts.</strong></p>
+<ul>
+<li><code>docs/plans/architecture/a3-remediation-plan.json</code> — schema <code>conveyor-remediation-plan/v1</code>: the project re-baselines, solution blocks, re-derived tranches, 203 typed <code>needs</code> edges, WBS skeleton (<code>wbs_nodes</code>, <code>wbs_dependencies</code>), pending owner decisions, before/after counts.</li>
+<li><code>docs/evidence/architecture/a3-snapshot-input-2026-12-25.json</code> — the trimmed 2026-12-25 snapshot input (83 projects, 18 tranches, 177 WBS nodes, 203 dependency edges, benefit and baseline rows), recorded as data so the before state is recomputable.</li>
+<li><code>scripts/check-remediation-plan.py</code> — the machine check (<code>--check</code>, <code>--self-test</code>).</li>
+<li><code>scripts/ci/tests/remediation_plan.sh</code> / <code>scripts/ci/tests/test_remediation_plan.py</code> — the REPLAN.1–REPLAN.7 harness.</li>
+</ul>
+<h2 id="1-re-baselined-projects-80-traced--3-untranched-rows-dispositioned">1. Re-baselined projects (80 traced + 3 untranched rows dispositioned)</h2>
+<p>Every traced project (75 seed + 5 ARCH-*) carries outcome, boundary, canonical components and interfaces it owns (from the A2 owners map), declared outputs (from the A2 trace matrix), an architecture contract (ADM phase, plateau, mandatory artefacts and compliance gate from the TOGAF artefact taxonomy), source requirement ids and benefit ids, and its re-baselined tranche. The 3 untranched snapshot rows are dispositioned archive in A4 (pending owner decision DEC-PROBES).</p>
+<p>The architecture contract's mandatory artefacts are the taxonomy's mandatory rows for the project's ADM phase: preliminary → psa (<code>principles_catalog</code>, <code>principle_derivation</code>, <code>principle_realization</code>); A → psa (<code>driver_goal_objective</code>, <code>requirements_catalog</code>, <code>stakeholder_map</code>, <code>solution_concept</code>); B → hld (<code>business_capability_map</code>); C → hld (<code>data_entity_catalog</code>); D → hld (<code>technology_standards</code>); E → hld (<code>candidate_solutions</code>, <code>gap_analysis</code>, <code>project_context_diagram</code>, <code>benefits_diagram</code>); F → hld (<code>implementation_migration_plan</code>); G → hld (<code>compliance_review</code>); H → hld (<code>architecture_change_request</code>, <code>architecture_requirement</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Project</th>
+<th>Capability</th>
+<th>Tranche before → after</th>
+<th>ADM phase / plateau</th>
+<th style="text-align: right;">Mandatory artefacts</th>
+<th>Requirements</th>
+<th>Benefits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1</td>
+<td>C-17 Agent integration</td>
+<td>13 → 4</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-02, CON-04, RQ-11, RQ-14</td>
+<td>B12</td>
+</tr>
+<tr>
+<td>ARCH-BIZ</td>
+<td>C-02 Enterprise architecture design (ADM)</td>
+<td>17 → 0</td>
+<td>b / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-02</td>
+<td>—</td>
+</tr>
+<tr>
+<td>ARCH-DATA</td>
+<td>C-22 Data architecture and ownership</td>
+<td>17 → 0</td>
+<td>c / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-05, CON-07, RQ-10, RQ-14</td>
+<td>—</td>
+</tr>
+<tr>
+<td>ARCH-MODEL</td>
+<td>C-18 Strategy and motivation modelling</td>
+<td>17 → 0</td>
+<td>a / psa</td>
+<td style="text-align: right;">4</td>
+<td>RQ-04, RQ-12</td>
+<td>—</td>
+</tr>
+<tr>
+<td>ARCH-PRELIM</td>
+<td>C-02 Enterprise architecture design (ADM)</td>
+<td>17 → 0</td>
+<td>preliminary / psa</td>
+<td style="text-align: right;">3</td>
+<td>RQ-02</td>
+<td>—</td>
+</tr>
+<tr>
+<td>ARCH-PRINCIPLES</td>
+<td>C-19 Architecture governance and compliance</td>
+<td>17 → 0</td>
+<td>preliminary / psa</td>
+<td style="text-align: right;">3</td>
+<td>RQ-04, RQ-06</td>
+<td>—</td>
+</tr>
+<tr>
+<td>ASSET</td>
+<td>C-12 Content production</td>
+<td>15 → 6</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-01, RQ-08</td>
+<td>—</td>
+</tr>
+<tr>
+<td>BLOG-PROGRAMME</td>
+<td>C-10 Marketing</td>
+<td>15 → 0</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-01, RQ-08, RQ-13</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C1</td>
+<td>C-07 Measurement and improvement</td>
+<td>15 → 2</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-08, RQ-09, RQ-10</td>
+<td>B11</td>
+</tr>
+<tr>
+<td>C2</td>
+<td>C-22 Data architecture and ownership</td>
+<td>15 → 5</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-05, CON-07, RQ-08, RQ-09, RQ-10, RQ-14</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CODING-DRILL</td>
+<td>C-09 Software delivery</td>
+<td>14 → 0</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-07, CON-08</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CONTENT</td>
+<td>C-12 Content production</td>
+<td>15 → 0</td>
+<td>a / psa</td>
+<td style="text-align: right;">4</td>
+<td>CON-01, RQ-08</td>
+<td>—</td>
+</tr>
+<tr>
+<td>DESIGN-PUBLISH</td>
+<td>C-02 Enterprise architecture design (ADM)</td>
+<td>0 → 0</td>
+<td>preliminary / psa</td>
+<td style="text-align: right;">3</td>
+<td>RQ-02</td>
+<td>B4</td>
+</tr>
+<tr>
+<td>GEMBA-WALK</td>
+<td>C-04 Work-package completion</td>
+<td>0 → 0</td>
+<td>preliminary / psa</td>
+<td style="text-align: right;">3</td>
+<td>RQ-01, RQ-05, RQ-11</td>
+<td>B8-LIVE-GEMBA</td>
+</tr>
+<tr>
+<td>M0</td>
+<td>C-01 Portfolio and programme management</td>
+<td>14 → 0</td>
+<td>preliminary / psa</td>
+<td style="text-align: right;">3</td>
+<td>CON-06, RQ-13</td>
+<td>—</td>
+</tr>
+<tr>
+<td>M1</td>
+<td>C-21 Benefits realisation management</td>
+<td>14 → 1</td>
+<td>a / psa</td>
+<td style="text-align: right;">4</td>
+<td>RQ-03</td>
+<td>—</td>
+</tr>
+<tr>
+<td>M2</td>
+<td>C-02 Enterprise architecture design (ADM)</td>
+<td>14 → 1</td>
+<td>a / psa</td>
+<td style="text-align: right;">4</td>
+<td>RQ-02</td>
+<td>—</td>
+</tr>
+<tr>
+<td>M3</td>
+<td>C-11 Sales</td>
+<td>15 → 2</td>
+<td>a / psa</td>
+<td style="text-align: right;">4</td>
+<td>RQ-01, RQ-05</td>
+<td>B8</td>
+</tr>
+<tr>
+<td>M4</td>
+<td>C-10 Marketing</td>
+<td>15 → 2</td>
+<td>a / psa</td>
+<td style="text-align: right;">4</td>
+<td>RQ-13</td>
+<td>B8</td>
+</tr>
+<tr>
+<td>M5A</td>
+<td>C-12 Content production</td>
+<td>15 → 2</td>
+<td>a / psa</td>
+<td style="text-align: right;">4</td>
+<td>CON-01, RQ-08</td>
+<td>B10</td>
+</tr>
+<tr>
+<td>M5B</td>
+<td>C-13 Content analysis</td>
+<td>15 → 2</td>
+<td>a / psa</td>
+<td style="text-align: right;">4</td>
+<td>RQ-01</td>
+<td>—</td>
+</tr>
+<tr>
+<td>M5C</td>
+<td>C-14 Website review and redesign</td>
+<td>15 → 2</td>
+<td>a / psa</td>
+<td style="text-align: right;">4</td>
+<td>CON-01</td>
+<td>—</td>
+</tr>
+<tr>
+<td>M5T</td>
+<td>C-08 Tool governance</td>
+<td>15 → 1</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-07, RQ-07</td>
+<td>—</td>
+</tr>
+<tr>
+<td>M5V</td>
+<td>C-12 Content production</td>
+<td>15 → 1</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-01, RQ-08</td>
+<td>—</td>
+</tr>
+<tr>
+<td>M6</td>
+<td>C-10 Marketing</td>
+<td>15 → 3</td>
+<td>a / psa</td>
+<td style="text-align: right;">4</td>
+<td>RQ-13</td>
+<td>—</td>
+</tr>
+<tr>
+<td>M7</td>
+<td>C-09 Software delivery</td>
+<td>16 → 3</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-07, CON-08</td>
+<td>—</td>
+</tr>
+<tr>
+<td>M8</td>
+<td>C-18 Strategy and motivation modelling</td>
+<td>15 → 3</td>
+<td>a / psa</td>
+<td style="text-align: right;">4</td>
+<td>RQ-04, RQ-12</td>
+<td>—</td>
+</tr>
+<tr>
+<td>P0</td>
+<td>C-01 Portfolio and programme management</td>
+<td>0 → 0</td>
+<td>preliminary / psa</td>
+<td style="text-align: right;">3</td>
+<td>CON-06, RQ-13</td>
+<td>B6</td>
+</tr>
+<tr>
+<td>PLATFORM</td>
+<td>C-09 Software delivery</td>
+<td>0 → 0</td>
+<td>preliminary / psa</td>
+<td style="text-align: right;">3</td>
+<td>CON-07, CON-08</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S00</td>
+<td>C-01 Portfolio and programme management</td>
+<td>0 → 0</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-06, RQ-13</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S01</td>
+<td>C-04 Work-package completion</td>
+<td>0 → 0</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-01, RQ-05, RQ-11</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S02</td>
+<td>C-09 Software delivery</td>
+<td>1 → 1</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-07, CON-08</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S03</td>
+<td>C-22 Data architecture and ownership</td>
+<td>2 → 2</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-05, CON-07, RQ-10, RQ-14</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S04</td>
+<td>C-04 Work-package completion</td>
+<td>3 → 3</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-01, RQ-05, RQ-11</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S05</td>
+<td>C-04 Work-package completion</td>
+<td>4 → 4</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-01, RQ-05, RQ-11</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S06</td>
+<td>C-04 Work-package completion</td>
+<td>5 → 5</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-01, RQ-05, RQ-11</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S06a</td>
+<td>C-17 Agent integration</td>
+<td>6 → 6</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-02, CON-04, RQ-11, RQ-14</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S06b</td>
+<td>C-17 Agent integration</td>
+<td>6 → 6</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-02, CON-04, RQ-11, RQ-14</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S06c</td>
+<td>C-17 Agent integration</td>
+<td>7 → 7</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-02, CON-04, RQ-11, RQ-14</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S06d</td>
+<td>C-17 Agent integration</td>
+<td>8 → 8</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-02, CON-04, RQ-11, RQ-14</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S07</td>
+<td>C-16 Knowledge and memory</td>
+<td>4 → 4</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-07</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S08</td>
+<td>C-02 Enterprise architecture design (ADM)</td>
+<td>5 → 5</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-02</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S09</td>
+<td>C-12 Content production</td>
+<td>4 → 4</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-01, RQ-08</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S10</td>
+<td>C-17 Agent integration</td>
+<td>6 → 6</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-02, CON-04, RQ-11, RQ-14</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S11</td>
+<td>C-08 Tool governance</td>
+<td>6 → 6</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-07, RQ-07</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S12</td>
+<td>C-04 Work-package completion</td>
+<td>10 → 10</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-01, RQ-05, RQ-11</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S13</td>
+<td>C-04 Work-package completion</td>
+<td>8 → 8</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-01, RQ-05, RQ-11</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S14</td>
+<td>C-09 Software delivery</td>
+<td>11 → 11</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-07, CON-08</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S15</td>
+<td>C-16 Knowledge and memory</td>
+<td>7 → 7</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-07</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S16</td>
+<td>C-07 Measurement and improvement</td>
+<td>7 → 7</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-08, RQ-09, RQ-10</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S17</td>
+<td>C-07 Measurement and improvement</td>
+<td>5 → 5</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-08, RQ-09, RQ-10</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S18</td>
+<td>C-07 Measurement and improvement</td>
+<td>9 → 9</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-08, RQ-09, RQ-10</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S19</td>
+<td>C-07 Measurement and improvement</td>
+<td>8 → 8</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-08, RQ-09, RQ-10</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S20</td>
+<td>C-07 Measurement and improvement</td>
+<td>9 → 9</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-08, RQ-09, RQ-10</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S21</td>
+<td>C-04 Work-package completion</td>
+<td>9 → 9</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-01, RQ-05, RQ-08, RQ-09, RQ-10, RQ-11</td>
+<td>—</td>
+</tr>
+<tr>
+<td>SPEC-V2</td>
+<td>C-01 Portfolio and programme management</td>
+<td>0 → 0</td>
+<td>preliminary / psa</td>
+<td style="text-align: right;">3</td>
+<td>CON-06, RQ-13</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T0</td>
+<td>C-04 Work-package completion</td>
+<td>0 → 0</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-01, RQ-05, RQ-11</td>
+<td>B5</td>
+</tr>
+<tr>
+<td>T1</td>
+<td>C-20 Capability-based planning</td>
+<td>1 → 1</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-06, RQ-01, RQ-05, RQ-11, RQ-13</td>
+<td>B6</td>
+</tr>
+<tr>
+<td>T10</td>
+<td>C-01 Portfolio and programme management</td>
+<td>4 → 4</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-06, RQ-01, RQ-03, RQ-06, RQ-13</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T11</td>
+<td>C-07 Measurement and improvement</td>
+<td>1 → 1</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-05, CON-06, CON-07, RQ-03, RQ-08, RQ-09, RQ-10, RQ-13, RQ-14</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T12</td>
+<td>C-09 Software delivery</td>
+<td>13 → 13</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-07, CON-08</td>
+<td>B-LOOP</td>
+</tr>
+<tr>
+<td>T13</td>
+<td>C-08 Tool governance</td>
+<td>3 → 3</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-07, CON-08, RQ-07</td>
+<td>B2</td>
+</tr>
+<tr>
+<td>T14</td>
+<td>C-08 Tool governance</td>
+<td>4 → 4</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-07, RQ-07</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T15</td>
+<td>C-08 Tool governance</td>
+<td>12 → 12</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-07, RQ-07</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T16</td>
+<td>C-16 Knowledge and memory</td>
+<td>4 → 4</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-07, CON-08, RQ-07</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T17</td>
+<td>C-12 Content production</td>
+<td>5 → 5</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-01, RQ-08</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T18</td>
+<td>C-04 Work-package completion</td>
+<td>4 → 4</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-01, RQ-05, RQ-11</td>
+<td>B1</td>
+</tr>
+<tr>
+<td>T19</td>
+<td>C-05 Decision forums</td>
+<td>4 → 4</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-06</td>
+<td>B7</td>
+</tr>
+<tr>
+<td>T19F</td>
+<td>C-05 Decision forums</td>
+<td>6 → 6</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-02, RQ-04, RQ-06</td>
+<td>B7</td>
+</tr>
+<tr>
+<td>T2</td>
+<td>C-04 Work-package completion</td>
+<td>2 → 2</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-01, RQ-05, RQ-11</td>
+<td>B1</td>
+</tr>
+<tr>
+<td>T20</td>
+<td>C-06 Accountability assignment (RACI)</td>
+<td>10 → 5</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-02, RQ-04, RQ-05, RQ-06</td>
+<td>B7</td>
+</tr>
+<tr>
+<td>T3</td>
+<td>C-03 Project delivery</td>
+<td>3 → 3</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-01, RQ-06</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T4</td>
+<td>C-07 Measurement and improvement</td>
+<td>4 → 4</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-08, RQ-09, RQ-10</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T5</td>
+<td>C-07 Measurement and improvement</td>
+<td>10 → 10</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-08, RQ-09, RQ-10</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T6</td>
+<td>C-09 Software delivery</td>
+<td>11 → 11</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-07, CON-08, RQ-01, RQ-06</td>
+<td>B3</td>
+</tr>
+<tr>
+<td>T7</td>
+<td>C-09 Software delivery</td>
+<td>5 → 5</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-07, CON-08</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T8</td>
+<td>C-16 Knowledge and memory</td>
+<td>11 → 11</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-07</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T9</td>
+<td>C-02 Enterprise architecture design (ADM)</td>
+<td>4 → 4</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>CON-05, CON-07, RQ-02, RQ-04, RQ-06, RQ-10, RQ-12, RQ-13, RQ-14</td>
+<td>—</td>
+</tr>
+<tr>
+<td>W1</td>
+<td>C-15 Web presence</td>
+<td>14 → 6</td>
+<td>a / psa</td>
+<td style="text-align: right;">4</td>
+<td>CON-03</td>
+<td>B9</td>
+</tr>
+<tr>
+<td>WEBSITE-PROSPECTS</td>
+<td>C-10 Marketing</td>
+<td>14 → 0</td>
+<td>g / hld</td>
+<td style="text-align: right;">1</td>
+<td>RQ-13</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>Two projects have empty <code>declared_outputs</code>: <code>CODING-DRILL</code> and <code>WEBSITE-PROSPECTS</code> carry a recorded <code>output_class: none</code> (their seed <code>expected_outputs</code> are empty and their decision records 0035/0039 record no standard outputs). Three projects have no recorded <code>adm_phase</code> in the seed or snapshot (<code>BLOG-PROGRAMME</code>, <code>CODING-DRILL</code>, <code>WEBSITE-PROSPECTS</code>); the re-baseline proposes ADM Phase G for them and records the source as a proposed default (A4 accepts).</p>
+<h3 id="untranched-snapshot-rows-dispositioned">Untranched snapshot rows (dispositioned)</h3>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th>Status</th>
+<th>Disposition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING</code></td>
+<td>active</td>
+<td>archive-in-A4 — non-programme snapshot row (A2-F-16); owner decision DEC-PROBES pending; not in the traced 80 or the re-derived sequence</td>
+</tr>
+<tr>
+<td><code>OPENPLANNER-V2-DEMO-PACKAGE-ASSE</code></td>
+<td>active</td>
+<td>archive-in-A4 — non-programme snapshot row (A2-F-16); owner decision DEC-PROBES pending; not in the traced 80 or the re-derived sequence</td>
+</tr>
+<tr>
+<td><code>PROCESS-FLOW-PROBE-2026-12-24</code></td>
+<td>active</td>
+<td>archive-in-A4 — non-programme snapshot row (A2-F-16); owner decision DEC-PROBES pending; not in the traced 80 or the re-derived sequence</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-canonical-solution-blocks-adm-e">2. Canonical solution blocks (ADM E)</h2>
+<p>Every capability (22) and every owner subject (138: 44 application services, 17 business services, 6 application components, 9 technology nodes/services, 12 data objects, 5 external systems, 13 data contexts, 20 technology standards, 12 interfaces) maps to <strong>exactly one</strong> canonical delivering/owner project; the other delivering projects are recorded as candidate contributing solutions. <code>R-E04</code> is reference-only (no owner project) and records its gap.</p>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Name</th>
+<th>State</th>
+<th>Canonical owner</th>
+<th style="text-align: right;">Candidate solutions</th>
+<th>Gaps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C-01</td>
+<td>Portfolio and programme management</td>
+<td>active</td>
+<td>T1</td>
+<td style="text-align: right;">7</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-02</td>
+<td>Enterprise architecture design (ADM)</td>
+<td>active</td>
+<td>T9</td>
+<td style="text-align: right;">8</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-03</td>
+<td>Project delivery</td>
+<td>active</td>
+<td>T3</td>
+<td style="text-align: right;">3</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-04</td>
+<td>Work-package completion</td>
+<td>active</td>
+<td>T0</td>
+<td style="text-align: right;">12</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-05</td>
+<td>Decision forums</td>
+<td>active</td>
+<td>T19</td>
+<td style="text-align: right;">2</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-06</td>
+<td>Accountability assignment (RACI)</td>
+<td>active</td>
+<td>T20</td>
+<td style="text-align: right;">1</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-07</td>
+<td>Measurement and improvement</td>
+<td>active</td>
+<td>T11</td>
+<td style="text-align: right;">11</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-08</td>
+<td>Tool governance</td>
+<td>active</td>
+<td>T13</td>
+<td style="text-align: right;">5</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-09</td>
+<td>Software delivery</td>
+<td>active</td>
+<td>T6</td>
+<td style="text-align: right;">10</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-10</td>
+<td>Marketing</td>
+<td>active</td>
+<td>M4</td>
+<td style="text-align: right;">4</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-11</td>
+<td>Sales</td>
+<td>deferred</td>
+<td>M3</td>
+<td style="text-align: right;">1</td>
+<td>capability-deferred</td>
+</tr>
+<tr>
+<td>C-12</td>
+<td>Content production</td>
+<td>active</td>
+<td>M5A</td>
+<td style="text-align: right;">7</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-13</td>
+<td>Content analysis</td>
+<td>active</td>
+<td>M5B</td>
+<td style="text-align: right;">1</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-14</td>
+<td>Website review and redesign</td>
+<td>active</td>
+<td>M5C</td>
+<td style="text-align: right;">1</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-15</td>
+<td>Web presence</td>
+<td>active</td>
+<td>W1</td>
+<td style="text-align: right;">1</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-16</td>
+<td>Knowledge and memory</td>
+<td>active</td>
+<td>T8</td>
+<td style="text-align: right;">4</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-17</td>
+<td>Agent integration</td>
+<td>active</td>
+<td>A1</td>
+<td style="text-align: right;">6</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-18</td>
+<td>Strategy and motivation modelling</td>
+<td>active</td>
+<td>T9</td>
+<td style="text-align: right;">3</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-19</td>
+<td>Architecture governance and compliance</td>
+<td>active</td>
+<td>T9</td>
+<td style="text-align: right;">4</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-20</td>
+<td>Capability-based planning</td>
+<td>active</td>
+<td>T1</td>
+<td style="text-align: right;">3</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-21</td>
+<td>Benefits realisation management</td>
+<td>active</td>
+<td>T10</td>
+<td style="text-align: right;">3</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-22</td>
+<td>Data architecture and ownership</td>
+<td>active</td>
+<td>C2</td>
+<td style="text-align: right;">5</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>Owner subjects by kind: application-component 6, application-service 44, business-service 17, data-context 13, data-object 12, external-system 5, interface 12, technology-node-service 9, technology-standard 20.</p>
+<h3 id="duplicate-and-overlap-resolutions">Duplicate and overlap resolutions</h3>
+<table>
+<thead>
+<tr>
+<th>A2 finding</th>
+<th>Subject</th>
+<th>Disposition</th>
+<th>Resolution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A2-F-04</td>
+<td>B8 reference collision</td>
+<td>one-owner-per-record</td>
+<td>B8 (seed, M3/M4) and B8-LIVE-GEMBA (GEMBA-WALK) are separate benefit records; one canonical meaning per record; A4 re-labels the live profile</td>
+</tr>
+<tr>
+<td>A2-F-05</td>
+<td>B7 mis-filed inference-ledger link</td>
+<td>excluded-from-benefit</td>
+<td>the T13 tool-platform deliverable link 01a20277-... is excluded from B7; B7 traces T19/T19F/T20</td>
+</tr>
+<tr>
+<td>A2-F-06</td>
+<td>B7 link 01a26f28-... is a T20 work_package, not a deliverable</td>
+<td>retained-work-package-output</td>
+<td>retained as real output wbs:01a26f28...; A4 links the deliverable once T20 delivers</td>
+</tr>
+<tr>
+<td>A2-F-07</td>
+<td>T13 duplicate WBS deliverable title</td>
+<td>merge-into-canonical</td>
+<td>canonical accepted deliverable 01a20277-8d10-702f-a975-4dd6469e7b1d; the open duplicate 01a20279-82b3-77d7-abf4-19c99e62330b is superseded/merged and the A3 skeleton regenerates T13's deliverable</td>
+</tr>
+<tr>
+<td>A2-F-10</td>
+<td>TS-nn namespace collision</td>
+<td>separate-namespaces</td>
+<td>technology services stay TS-01..TS-09 (capability-model §3.2); technology standards are TECH-STD-01..TECH-STD-20 in the owners map; one canonical owner per namespace</td>
+</tr>
+<tr>
+<td>A2-F-16</td>
+<td>untranched snapshot rows</td>
+<td>archive-routed-A4</td>
+<td>BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, OPENPLANNER-V2-DEMO-PACKAGE-ASSE and PROCESS-FLOW-PROBE-2026-12-24 are non-programme snapshot rows dispositioned archive in A4 (owner decision DEC-PROBES pending)</td>
+</tr>
+<tr>
+<td>A2-F-19</td>
+<td>multi-project delivering sets</td>
+<td>one-owner-per-subject</td>
+<td>one canonical owner project per subject from the owners map; other delivering projects are supporting candidates</td>
+</tr>
+<tr>
+<td>A2-F-20</td>
+<td>6 benefit projects without WBS deliverables</td>
+<td>deliverable-created</td>
+<td>A3 WBS skeleton creates a deliverable node per project for M3, M4, W1, M5A, C1 and A1</td>
+</tr>
+<tr>
+<td>A2-F-24</td>
+<td>T9 vs the five ARCH-* projects claim the architecture capability</td>
+<td>one-canonical-owner</td>
+<td>T9 is canonical owner of C-02, C-18 and C-19; the five ARCH-* projects are contributing projects (tranche 0 roots; placement pending OD-27)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-migration-plan-adm-f--msp">3. Migration plan (ADM F + MSP)</h2>
+<h3 id="typed-needs-edges">Typed <code>needs</code> edges</h3>
+<p>All 203 project dependency edges (<code>seed/programme.json</code> <code>meta.depends_on</code>) carry kind <code>needs</code>: the 175 already-typed <code>needs</code> edges plus the 28 previously untyped strings now typed <code>needs</code> with their source recorded. The graph is acyclic.</p>
+<p>The 28 previously untyped edges: <code>A1→T13</code>, <code>ASSET→T17</code>, <code>C1→T11</code>, <code>C2→T11</code>, <code>C2→T9</code>, <code>M1→M0</code>, <code>M2→M0</code>, <code>M3→M2</code>, <code>M4→M2</code>, <code>M5A→M1</code>, <code>M5A→M2</code>, <code>M5B→M1</code>, <code>M5B→M2</code>, <code>M5C→M1</code>, <code>M5C→M2</code>, <code>M5T→M0</code>, <code>M5V→M0</code>, <code>M6→M3</code>, <code>M6→M4</code>, <code>M7→M3</code>, <code>M7→M4</code>, <code>M7→M5A</code>, <code>M7→M5B</code>, <code>M7→M5C</code>, <code>M8→M2</code>, <code>M8→M4</code>, <code>W1→M2</code>, <code>W1→T17</code>.</p>
+<h3 id="tranche-sequence--topological-order-of-the-typed-needs-graph">Tranche sequence = topological order of the typed <code>needs</code> graph</h3>
+<p>The re-baselined tranche number is the canonical longest-path layer of the <code>needs</code> graph: <code>layer(project) = 0</code> when it has no prerequisite, else <code>1 + max(layer(prerequisite))</code> over its <code>needs</code> edges. Every edge therefore crosses from a strictly earlier tranche to a later one: <strong>zero inversions and zero same-tranche edges by construction</strong>, so the three claimed-status violation clusters (M6→M3/M4, M8→M4, M7→M3/M4/M5*) cannot recur — the prerequisite is delivered in an earlier tranche before the dependent can be claimed. The 14 tranches replace the 0–17 table; all are <code>planned</code>, and A4 re-baselines the tranche rows and authorises tranche 0.</p>
+<table>
+<thead>
+<tr>
+<th>Tranche</th>
+<th>Projects</th>
+<th>Capabilities delivered/proven</th>
+<th>Benefit transitions realised</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>ARCH-BIZ, ARCH-DATA, ARCH-MODEL, ARCH-PRELIM, ARCH-PRINCIPLES, BLOG-PROGRAMME, CODING-DRILL, CONTENT, DESIGN-PUBLISH, GEMBA-WALK, M0, P0, PLATFORM, S00, S01, SPEC-V2, T0, WEBSITE-PROSPECTS</td>
+<td>C-04</td>
+<td>B4, B5, B8-LIVE-GEMBA</td>
+</tr>
+<tr>
+<td>1</td>
+<td>M1, M2, M5T, M5V, S02, T1, T11</td>
+<td>C-01, C-07, C-20</td>
+<td>B6</td>
+</tr>
+<tr>
+<td>2</td>
+<td>C1, M3, M4, M5A, M5B, M5C, S03, T2</td>
+<td>C-10, C-11, C-12, C-13, C-14</td>
+<td>B10, B11, B8</td>
+</tr>
+<tr>
+<td>3</td>
+<td>M6, M7, M8, S04, T13, T3</td>
+<td>C-03, C-08</td>
+<td>B2</td>
+</tr>
+<tr>
+<td>4</td>
+<td>A1, S05, S07, S09, T10, T14, T16, T18, T19, T4, T9</td>
+<td>C-02, C-05, C-17, C-18, C-19, C-21</td>
+<td>B1, B12</td>
+</tr>
+<tr>
+<td>5</td>
+<td>C2, S06, S08, S17, T17, T20, T7</td>
+<td>C-06, C-22</td>
+<td>—</td>
+</tr>
+<tr>
+<td>6</td>
+<td>ASSET, S06a, S06b, S10, S11, T19F, W1</td>
+<td>C-15</td>
+<td>B7, B9</td>
+</tr>
+<tr>
+<td>7</td>
+<td>S06c, S15, S16</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>8</td>
+<td>S06d, S13, S19</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>9</td>
+<td>S18, S20, S21</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>10</td>
+<td>S12, T5</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>11</td>
+<td>S14, T6, T8</td>
+<td>C-09, C-16</td>
+<td>B3</td>
+</tr>
+<tr>
+<td>12</td>
+<td>T15</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>13</td>
+<td>T12</td>
+<td>—</td>
+<td>B-LOOP</td>
+</tr>
+</tbody>
+</table>
+<p>Entry criteria: the prior tranche's review records continue on recorded evidence and every <code>needs</code> prerequisite of the tranche's projects is FULLY DONE on the nine-gate standard. Exit criteria: every project in the tranche is FULLY DONE on the nine-gate standard, the capabilities it owns are delivered and proven, and its benefit transitions are realised.</p>
+<h3 id="benefit-realisation-schedule">Benefit realisation schedule</h3>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th style="text-align: right;">Tranche</th>
+<th>Projects</th>
+<th>Linked outputs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B-LOOP</td>
+<td style="text-align: right;">13</td>
+<td>T12</td>
+<td>1 linked output(s)</td>
+</tr>
+<tr>
+<td>B1</td>
+<td style="text-align: right;">4</td>
+<td>T18, T2</td>
+<td>2 linked output(s)</td>
+</tr>
+<tr>
+<td>B10</td>
+<td style="text-align: right;">2</td>
+<td>M5A</td>
+<td>18 linked output(s)</td>
+</tr>
+<tr>
+<td>B11</td>
+<td style="text-align: right;">2</td>
+<td>C1</td>
+<td>18 linked output(s)</td>
+</tr>
+<tr>
+<td>B12</td>
+<td style="text-align: right;">4</td>
+<td>A1</td>
+<td>18 linked output(s)</td>
+</tr>
+<tr>
+<td>B2</td>
+<td style="text-align: right;">3</td>
+<td>T13</td>
+<td>1 linked output(s)</td>
+</tr>
+<tr>
+<td>B3</td>
+<td style="text-align: right;">11</td>
+<td>T6</td>
+<td>1 linked output(s)</td>
+</tr>
+<tr>
+<td>B4</td>
+<td style="text-align: right;">0</td>
+<td>DESIGN-PUBLISH</td>
+<td>1 linked output(s)</td>
+</tr>
+<tr>
+<td>B5</td>
+<td style="text-align: right;">0</td>
+<td>T0</td>
+<td>1 linked output(s)</td>
+</tr>
+<tr>
+<td>B6</td>
+<td style="text-align: right;">1</td>
+<td>P0, T1</td>
+<td>2 linked output(s)</td>
+</tr>
+<tr>
+<td>B7</td>
+<td style="text-align: right;">6</td>
+<td>T19, T19F, T20</td>
+<td>3 linked output(s)</td>
+</tr>
+<tr>
+<td>B8</td>
+<td style="text-align: right;">2</td>
+<td>M3, M4</td>
+<td>36 linked output(s)</td>
+</tr>
+<tr>
+<td>B8-LIVE-GEMBA</td>
+<td style="text-align: right;">0</td>
+<td>GEMBA-WALK</td>
+<td>1 linked output(s)</td>
+</tr>
+<tr>
+<td>B9</td>
+<td style="text-align: right;">6</td>
+<td>W1</td>
+<td>18 linked output(s)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-wbs-skeleton">4. WBS skeleton</h2>
+<p>Every one of the 80 traced projects has 2 phases (architecture/contract and delivery), at least one <code>work_package</code> per requirement plus a contract work package, and one deliverable: <strong>160 phases, 294 work packages, 80 deliverables</strong>. Each work package names its requirement id(s), declared output(s) and <code>@verify</code> scenario ids (from the committed project documents and the service catalogue's 177 <code>svc-NN.x</code> scenarios); the WBS carries 3155 typed <code>needs</code> edges, one per dependent/prerequisite work-package pair, mirroring the 203 project edges. The artefact carries the sequencing-table shape R2 (#3788, <code>scripts/ci/sequencing.py</code> / <code>scripts/ci/issue_contract.py</code>) reads: <code>tranches</code>, <code>projects</code> (id/key/tranche), <code>wbs_nodes</code> (kind <code>work_package</code>), <code>wbs_dependencies</code> (<code>{from, to, kind: needs}</code>) and <code>dependencies</code>.</p>
+<h3 id="orphan-phases-and-benefit-deliverables">Orphan phases and benefit deliverables</h3>
+<p>The 9 orphan WBS phase nodes in the snapshot belong to project id <code>01a261bc-c5c6-7f96-a596-26dae0a56d1c</code>, absent from the 83 projects. A3 records them <code>cancel-pending-owner</code> (owner decision DEC-ORPHAN-WBS decides re-home vs cancel); the skeleton carries none of them and has zero orphan phases. BLOG-PROGRAMME's 9 snapshot ADM phases are re-homed into the standard two-phase skeleton.</p>
+<p>The 6 benefit projects without a deliverable (A2-F-20) each get a WBS deliverable:</p>
+<table>
+<thead>
+<tr>
+<th>Project</th>
+<th>Deliverable id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1</td>
+<td><code>b1a87ae3-11f4-5034-acd3-da19d384351b</code></td>
+</tr>
+<tr>
+<td>C1</td>
+<td><code>853a2cfc-d0cd-5a79-8c3f-fc0ef9eb7539</code></td>
+</tr>
+<tr>
+<td>M3</td>
+<td><code>8f9cf906-7dfc-5dd0-a39d-85bdc8fb5283</code></td>
+</tr>
+<tr>
+<td>M4</td>
+<td><code>dc62aa47-a1c2-59f4-aaf9-42166516c232</code></td>
+</tr>
+<tr>
+<td>M5A</td>
+<td><code>d63956bf-adf0-56b9-956a-7649ce6f6cf8</code></td>
+</tr>
+<tr>
+<td>W1</td>
+<td><code>a2206037-02c5-56b2-9c9f-e0a378d05591</code></td>
+</tr>
+</tbody>
+</table>
+<p>The 71 projects that had no work package each receive their work-package set; no traced project is left without one.</p>
+<h2 id="5-open-owner-decisions--recorded-pending">5. Open owner decisions — recorded pending</h2>
+<p>Every open decision is recorded <code>pending-owner</code>; no owner decision is invented. The <code>blocks</code> column names the sequence or skeleton part it blocks.</p>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Topic</th>
+<th>Status</th>
+<th>Blocks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OD-01</td>
+<td>GEMBA-WALK</td>
+<td>pending-owner</td>
+<td>blocks projects GEMBA-WALK in tranche(s) 0</td>
+</tr>
+<tr>
+<td>OD-14</td>
+<td>M2</td>
+<td>pending-owner</td>
+<td>M2 is a prerequisite of M3, M4, M5A, M5B, M5C, M6, M7, M8, W1; blocks projects M2, M3, M4, M5A, M5B, M5C, M6, M7, M8, W1 in tranche(s) 1, 2, 3, 6</td>
+</tr>
+<tr>
+<td>OD-22</td>
+<td>M6</td>
+<td>pending-owner</td>
+<td>blocks projects M6 in tranche(s) 3</td>
+</tr>
+<tr>
+<td>OD-27</td>
+<td>ARCH-* placement</td>
+<td>pending-owner</td>
+<td>blocks projects ARCH-BIZ, ARCH-DATA, ARCH-MODEL, ARCH-PRELIM, ARCH-PRINCIPLES in tranche(s) 0</td>
+</tr>
+<tr>
+<td>OD-33</td>
+<td>SAFe 6.0 conformance</td>
+<td>pending-owner</td>
+<td>blocks projects T10 in tranche(s) 4</td>
+</tr>
+<tr>
+<td>OD-34</td>
+<td>research capability</td>
+<td>pending-owner</td>
+<td>blocks no programme project in the dependency graph</td>
+</tr>
+<tr>
+<td>OD-35</td>
+<td>Strategy contract</td>
+<td>pending-owner</td>
+<td>blocks projects M8 in tranche(s) 3</td>
+</tr>
+<tr>
+<td>OD-36</td>
+<td>HR staffing contract</td>
+<td>pending-owner</td>
+<td>blocks no programme project in the dependency graph</td>
+</tr>
+<tr>
+<td>OD-37</td>
+<td>conversation surface</td>
+<td>pending-owner</td>
+<td>blocks no programme project in the dependency graph</td>
+</tr>
+<tr>
+<td>OD-38</td>
+<td>prompt-parts loop</td>
+<td>pending-owner</td>
+<td>blocks no programme project in the dependency graph</td>
+</tr>
+<tr>
+<td>OD-39</td>
+<td>marketing/GTM core</td>
+<td>pending-owner</td>
+<td>blocks no programme project in the dependency graph</td>
+</tr>
+<tr>
+<td>OD-40</td>
+<td>architecture companion items</td>
+<td>pending-owner</td>
+<td>blocks no programme project in the dependency graph</td>
+</tr>
+<tr>
+<td>OD-41</td>
+<td>conveyor replaces fr/n8n/kanban/w2v</td>
+<td>pending-owner</td>
+<td>blocks no programme project in the dependency graph</td>
+</tr>
+<tr>
+<td>OD-42</td>
+<td>MinIO retirement</td>
+<td>pending-owner</td>
+<td>blocks no programme project in the dependency graph</td>
+</tr>
+<tr>
+<td>OD-43</td>
+<td>tenant-only licences</td>
+<td>pending-owner</td>
+<td>blocks projects T11 in tranche(s) 1</td>
+</tr>
+<tr>
+<td>OD-44</td>
+<td>MCP grant surface</td>
+<td>pending-owner</td>
+<td>blocks projects A1 in tranche(s) 4</td>
+</tr>
+<tr>
+<td>DEC-M3-DEFERRAL</td>
+<td>M3 deferral</td>
+<td>pending-owner</td>
+<td>M3 deferral blocks C-11 and the M6/M7 prerequisites; blocks projects M3, M6, M7 in tranche(s) 2, 3</td>
+</tr>
+<tr>
+<td>DEC-M7</td>
+<td>M7</td>
+<td>pending-owner</td>
+<td>blocks projects M7 in tranche(s) 3</td>
+</tr>
+<tr>
+<td>DEC-W1</td>
+<td>W1</td>
+<td>pending-owner</td>
+<td>blocks projects W1 in tranche(s) 6</td>
+</tr>
+<tr>
+<td>DEC-ASSET</td>
+<td>ASSET</td>
+<td>pending-owner</td>
+<td>blocks projects ASSET in tranche(s) 6</td>
+</tr>
+<tr>
+<td>DEC-ORPHAN-WBS</td>
+<td>orphan WBS project</td>
+<td>pending-owner</td>
+<td>blocks the disposition of the 9 orphan WBS phases under project id 01a261bc-c5c6-7f96-a596-26dae0a56d1c (A3 records cancel-pending-owner; the skeleton carries none of them)</td>
+</tr>
+<tr>
+<td>DEC-PROBES</td>
+<td>probes</td>
+<td>pending-owner</td>
+<td>blocks the A4 archive disposition of the 3 untranched snapshot rows: BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, OPENPLANNER-V2-DEMO-PACKAGE-ASSE, PROCESS-FLOW-PROBE-2026-12-24</td>
+</tr>
+<tr>
+<td>ADR-0043-1</td>
+<td>GitHub Project topology</td>
+<td>pending-owner</td>
+<td>blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 1)</td>
+</tr>
+<tr>
+<td>ADR-0043-2</td>
+<td>anchor issue</td>
+<td>pending-owner</td>
+<td>blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 2)</td>
+</tr>
+<tr>
+<td>ADR-0043-3</td>
+<td>branch convention</td>
+<td>pending-owner</td>
+<td>blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 3)</td>
+</tr>
+<tr>
+<td>ADR-0043-4</td>
+<td>GitHub Projects v2 write route</td>
+<td>pending-owner</td>
+<td>blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 4)</td>
+</tr>
+<tr>
+<td>ADR-0043-5</td>
+<td>merge-queue ruleset and ADR adoption</td>
+<td>pending-owner</td>
+<td>blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 5)</td>
+</tr>
+</tbody>
+</table>
+<p>Sources: the 16 A1 owner-confirmation rows (<code>docs/plans/owner-direction-register-2026-12-26.md</code> §3: OD-01, OD-14, OD-22, OD-27, OD-33–OD-44); the named plan decisions (M2 = OD-14, M6 = OD-22, M3 deferral, M7, W1, ASSET, orphan WBS project, probes); and ADR 0043's 5 open decisions (PR #3804 head <code>b9d6b7a854</code>). The research capability code merged in PR #3720 while OD-34 remains a pending capability-placement decision.</p>
+<h2 id="6-before-and-after-measured">6. Before and after (measured)</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th style="text-align: right;">Before</th>
+<th style="text-align: right;">After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Traced projects re-baselined</td>
+<td style="text-align: right;">80</td>
+<td style="text-align: right;">80</td>
+</tr>
+<tr>
+<td>Untranched snapshot rows dispositioned</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td>Projects with ≥1 work package</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">80</td>
+</tr>
+<tr>
+<td>Projects without a work package</td>
+<td style="text-align: right;">71</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Work packages</td>
+<td style="text-align: right;">54</td>
+<td style="text-align: right;">294</td>
+</tr>
+<tr>
+<td>Deliverables</td>
+<td style="text-align: right;">71</td>
+<td style="text-align: right;">80</td>
+</tr>
+<tr>
+<td>Benefit projects without a deliverable</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>WBS phases</td>
+<td style="text-align: right;">18</td>
+<td style="text-align: right;">160</td>
+</tr>
+<tr>
+<td>Orphan WBS phases</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Dependency edges</td>
+<td style="text-align: right;">203</td>
+<td style="text-align: right;">203</td>
+</tr>
+<tr>
+<td>Typed <code>needs</code> edges</td>
+<td style="text-align: right;">175</td>
+<td style="text-align: right;">203</td>
+</tr>
+<tr>
+<td>Untyped edges</td>
+<td style="text-align: right;">28</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Tranche inversions</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Same-tranche edges</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Claimed-status violation clusters</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Claimed-status violation edges</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Tranches</td>
+<td style="text-align: right;">18</td>
+<td style="text-align: right;">14</td>
+</tr>
+<tr>
+<td>Capabilities scheduled per tranche</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">22</td>
+</tr>
+<tr>
+<td>Benefit records scheduled per tranche</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">14</td>
+</tr>
+<tr>
+<td>Owner decisions pending (recorded)</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">27</td>
+</tr>
+</tbody>
+</table>
+<p>Before counts are recomputed from the committed snapshot extract and seed; after counts are recomputed by <code>scripts/check-remediation-plan.py</code> from the plan itself. The 3 claimed-status violation clusters before were M6→M3/M4, M8→M4 and M7→M3/M4/M5* (8 edges); after they are zero by construction because every prerequisite is in a strictly earlier tranche.</p>
+<h3 id="evidence-commands">Evidence commands</h3>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>python3 -I scripts/check-remediation-plan.py --check</code></td>
+<td>exit 0 — <code>ok: remediation plan clean</code></td>
+</tr>
+<tr>
+<td><code>python3 -I scripts/check-remediation-plan.py --self-test</code></td>
+<td>exit 0 — <code>ok: self-test</code> (inversion, untyped edge, cycle, orphan phase, project without WP, missing requirement/output/benefit trace, duplicate owner, decided decision, before/after drift)</td>
+</tr>
+<tr>
+<td><code>python3 -I scripts/check-architecture-trace.py --check</code></td>
+<td>exit 0 — the A2 trace matrix is unchanged and clean</td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/architecture_trace_matrix.sh all</code></td>
+<td>exit 0 — all A2 scenarios ok</td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/remediation_plan.sh all</code></td>
+<td>exit 0 — REPLAN.1–REPLAN.7 ok</td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/early-gate.sh</code></td>
+<td>exit 0</td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/gate-affected.sh</code></td>
+<td>exit 0 (diff-scoped pre-PR gate)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-what-a3-does-not-do-a4">7. What A3 does not do (A4)</h2>
+<p>No governed write: the plan artefact is the proposal A4 records through change control — projects, tranches, architecture contracts, WBS skeleton, scope baselines and benefit links. The open owner decisions in §5 are recorded pending, not decided; A4 accepts the re-baseline and authorises tranche 0.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/a3-rebaseline-2026-12-26.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Walkthrough-chain re-audit — 2026-12-25 (conveyor#1802) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walkthrough-reaudit/2026-12-25/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="walkthrough-chain-re-audit--2026-12-25-conveyor1802">Walkthrough-chain re-audit — 2026-12-25 (conveyor#1802)</h1>
+<p>#1802 was reopened 2026-12-22 by the #3410 verify-key disposition: its 11 W1802 keys W1802.P1.1–P5.2 had no executed test carrying the literal <code>@verify</code> tag. On current main all 11 keys are literal <code>@verify</code> tags in <code>crates/actions/tests/keybind_gap_content_estate.rs</code> and executed PASS in merge_group run 51706624323 at merge head b9b96f9849.</p>
+<h2 id="executed-receipts-run-51706624323-b9b96f9849-2026-12-25">Executed receipts (run 51706624323, b9b96f9849, 2026-12-25)</h2>
+<ul>
+<li><code>W1802.P1.1</code> <code>2026-12-25T02:21:44.1539079Z</code>: <code>PASS [   2.818s] ( 284/1172) conveyor-actions::integration keybind_gap_content_estate::w1802_p1_1_a_tenant_session_is_applied_to_the_recording</code></li>
+<li><code>W1802.P1.2</code> <code>2026-12-25T02:22:12.1072777Z</code>: <code>PASS [   3.695s] ( 281/1173) conveyor-actions::integration keybind_gap_content_estate::w1802_p1_2_a_bad_session_is_a_typed_refusal_and_no_session_keeps_the_path</code></li>
+<li><code>W1802.P2.1</code> <code>2026-12-25T02:22:07.6135655Z</code>: <code>PASS [   3.977s] ( 280/1160) conveyor-actions::integration keybind_gap_content_estate::w1802_p2_1_one_invocation_produces_a_stored_video</code></li>
+<li><code>W1802.P2.2</code> <code>2026-12-25T02:22:20.9526565Z</code>: <code>PASS [   7.180s] ( 290/1172) conveyor-actions::integration keybind_gap_content_estate::w1802_p2_2_a_failing_step_is_typed_and_claims_nothing</code></li>
+<li><code>W1802.P3.1</code> <code>2026-12-25T02:22:43.7255581Z</code>: <code>PASS [   3.598s] ( 281/1172) conveyor-actions::integration keybind_gap_content_estate::w1802_p3_1_upload_scope_and_consent_are_declared_and_an_upload_completes</code></li>
+<li><code>W1802.P3.2</code> <code>2026-12-25T02:21:22.4034506Z</code>: <code>PASS [   3.176s] ( 286/1171) conveyor-actions::integration keybind_gap_content_estate::w1802_p3_2_the_publish_phase_binds_the_upload</code></li>
+<li><code>W1802.P3.3</code> <code>2026-12-25T02:23:09.3576210Z</code>: <code>PASS [   4.992s] ( 284/1173) conveyor-actions::integration keybind_gap_content_estate::w1802_p3_3_a_missing_channel_is_a_typed_refusal</code></li>
+<li><code>W1802.P4.1</code> <code>2026-12-25T02:22:10.2014798Z</code>: <code>PASS [   4.731s] ( 285/1172) conveyor-actions::integration keybind_gap_content_estate::w1802_p4_1_narration_is_muxed_into_the_video</code></li>
+<li><code>W1802.P4.2</code> <code>2026-12-25T02:21:45.4762487Z</code>: <code>PASS [   3.036s] ( 286/1172) conveyor-actions::integration keybind_gap_content_estate::w1802_p4_2_media_mux_declares_its_inputs_and_output</code></li>
+<li><code>W1802.P5.1</code> <code>2026-12-25T02:22:13.7373333Z</code>: <code>PASS [   2.916s] ( 284/1173) conveyor-actions::integration keybind_gap_content_estate::w1802_p5_1_a_two_slide_deck_is_stored_as_a_pptx_document</code></li>
+<li><code>W1802.P5.2</code> <code>2026-12-25T02:22:06.9306760Z</code>: <code>PASS [   2.873s] ( 275/1160) conveyor-actions::integration keybind_gap_content_estate::w1802_p5_2_an_empty_deck_or_unknown_layout_is_refused_and_stores_nothing</code></li>
+</ul>
+<h2 id="local-harness-run-at-the-pr-head">Local harness run at the PR head</h2>
+<pre><code>$ bash scripts/ci/tests/walkthrough_reaudit_1802.sh
+ok: R1802.P1 the 11 W1802 keys are literal @verify tags on the keybind_gap_content_estate tests
+ok: R1802.P2 the executed PASS receipts for all 11 W1802 keys are recorded with run 51706624323 at b9b96f9849
+exit 0</code></pre>
+<h2 id="disposition">Disposition</h2>
+<p>Re-audited as new work per the owner decision 2026-12-25. All 11 keys are literal tags on executed passing tests; the unit closes through this PR (<code>Closes #1802</code>).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/walkthrough-reaudit/2026-12-25/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

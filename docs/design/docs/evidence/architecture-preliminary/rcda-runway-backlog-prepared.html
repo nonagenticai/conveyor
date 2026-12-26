@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture runway backlog — prepared input (pending) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-preliminary/rcda-runway-backlog-prepared.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-runway-backlog--prepared-input-pending">Architecture runway backlog — prepared input (pending)</h1>
+<p><strong>Status: pending (live-pending) — not recorded live; live calls pending; no live receipt claimed; no tenant row was created.</strong> This file prepares one architecture-runway enabler for the recorded ART.16 duplicate maturity assessment group concern, using the built <code>enabler_kind</code>, <code>nonfunctional_requirement</code> and <code>trace_link</code> instruments. It records the exact action payloads and the read-back steps; it records no live <code>feature</code> row, no live <code>nonfunctional_requirement</code> row, no live <code>architecture_artifact</code> row and no live <code>trace_link</code> row in the tenant. The integration test <code>crates/actions/tests/architecture_runway.rs</code> is <strong>instrument proof</strong> against an ephemeral Postgres, not a tenant read-back; the issue's live Then ("reads back live") is <strong>live-pending</strong>. The completion table below stays pending.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Recorded concern</td>
+<td>ART.16 duplicate maturity assessment group, measured in <code>docs/evidence/t9-live/duplicate-group-20261210T194219Z.json</code> (<code>architecture.maturity_list</code>: identical groups <code>01a1f2ca-fdf6-7698-b685-e1e94dd454be</code> and <code>01a1f2c2-3e8c-730f-906d-cd2baf65722a</code>, stage <code>under development (baseline 2026-11-19)</code>, nine identical dimension scores)</td>
+</tr>
+<tr>
+<td>Related recorded gap</td>
+<td><code>docs/plans/architecture/preliminary/architecture-skills-framework.md</code> §5 gap (2): the skills-assessment catalogue link and <code>owner_role</code> are present in code and migration 0236, pending deployment and live proof</td>
+</tr>
+<tr>
+<td>Enabler</td>
+<td><code>enabler_kind: architecture</code> feature <code>RUNWAY-ART16</code> in the product backlog (tranche), carried beside user features — never a shadow backlog</td>
+</tr>
+<tr>
+<td>Requirement</td>
+<td>measurable <code>nonfunctional_requirement</code> scoped to the enabler feature (<code>quality_attribute: functional_suitability</code>, non-blank <code>target</code> and <code>measurement</code>)</td>
+</tr>
+<tr>
+<td>Trace</td>
+<td><code>trace_link</code> from the enabler <code>feature</code> to the typed <code>architecture_artifact</code> it builds (<code>kind: traces</code>)</td>
+</tr>
+<tr>
+<td>Actions</td>
+<td><code>features.create</code>, <code>architecture.artifacts_create</code>, <code>nonfunctional_requirements.create</code>, <code>trace_links.create</code>, read back with <code>features.get</code>, <code>nonfunctional_requirements.list</code>, <code>trace_links.list</code></td>
+</tr>
+<tr>
+<td>Local proof</td>
+<td><code>bash scripts/ci/tests/rcda_procedure_publication.sh RCDAP.2</code> (static: committed files only; prints the live-pending line) and <code>crates/actions/tests/architecture_runway.rs</code> (instrument proof on ephemeral Postgres, not a tenant read-back)</td>
+</tr>
+<tr>
+<td>Trigger</td>
+<td>conveyor#3155 Part P2 (RCDAP.2); <code>docs/plans/architecture/preliminary/rcda-practice.md</code> §3–§4</td>
+</tr>
+</tbody>
+</table>
+<h2 id="1-recorded-concern-not-invented">1. Recorded concern (not invented)</h2>
+<p>The ART.16 receipt <code>docs/evidence/t9-live/duplicate-group-20261210T194219Z.json</code> records the live <code>architecture.maturity_list</code> output on 2026-12-10: two assessment groups with the same stage (<code>under development (baseline 2026-11-19)</code>) and the same nine dimension scores (<code>architecture_process</code> 3, <code>it_security</code> 3, <code>senior_management</code> 3, <code>architecture_development</code> 2, <code>business_linkage</code> 2, <code>architecture_communication</code> 2, <code>architecture_governance</code> 2, <code>investment_strategy</code> 2, <code>operating_unit_participation</code> 1). <code>docs/evidence/t9-live/README.md</code> records the ART.16 removal path present in code with the live removal pending; the prepared dated target plan template <code>docs/evidence/architecture-preliminary/maturity-target-plan-prepared.md</code> is pending (live-pending). This runway enabler responds to that recorded concern; it invents no concern beyond the recorded tenant reads.</p>
+<h2 id="2-exact-action-payloads-prepared-not-executed">2. Exact action payloads (prepared, not executed)</h2>
+<p>The ids in upper-case placeholders resolve at the live call: the tranche, the owning project, the standard <code>artifact_type</code> row (<code>principles_catalog</code>) and the rows created by the earlier steps.</p>
+<p><code>features.create</code> — the architecture enabler in the tranche (product backlog), beside user features:</p>
+<pre class="json"><code>{
+  &quot;tranche_id&quot;: &quot;TRANCHE_ID_TO_RESOLVE_AT_LIVE_CALL&quot;,
+  &quot;key&quot;: &quot;RUNWAY-ART16&quot;,
+  &quot;name&quot;: &quot;Remove the duplicate maturity assessment group and keep the assessment baseline unique&quot;,
+  &quot;description&quot;: &quot;Architecture runway enabler for the recorded ART.16 duplicate maturity group concern: keep one baseline maturity assessment group per stage.&quot;,
+  &quot;enabler_kind&quot;: &quot;architecture&quot;,
+  &quot;meta&quot;: {
+    &quot;concern&quot;: &quot;ART.16&quot;,
+    &quot;evidence&quot;: &quot;docs/evidence/t9-live/duplicate-group-20261210T194219Z.json&quot;,
+    &quot;recorded_at&quot;: &quot;2026-12-10T19:42:19Z&quot;
+  }
+}</code></pre>
+<p><code>architecture.artifacts_create</code> — the typed architecture artefact the enabler builds:</p>
+<pre class="json"><code>{
+  &quot;project_id&quot;: &quot;PROJECT_ID_TO_RESOLVE_AT_LIVE_CALL&quot;,
+  &quot;artifact_type_id&quot;: &quot;ARTIFACT_TYPE_PRINCIPLES_CATALOG_ID_TO_RESOLVE_AT_LIVE_CALL&quot;,
+  &quot;phase_code&quot;: &quot;preliminary&quot;,
+  &quot;plateau&quot;: &quot;psa&quot;,
+  &quot;artifact_kind&quot;: &quot;catalog&quot;,
+  &quot;title&quot;: &quot;Architecture maturity assessment baseline — duplicate-group integrity (ART.16)&quot;,
+  &quot;change_initiative&quot;: &quot;Architecture runway — ART.16 maturity baseline integrity&quot;,
+  &quot;purpose&quot;: &quot;The typed architecture artefact the RUNWAY-ART16 enabler builds: the maturity assessment baseline with one retained group.&quot;,
+  &quot;stakeholders&quot;: [&quot;programme architect&quot;, &quot;architecture board&quot;],
+  &quot;scope&quot;: &quot;Architecture maturity assessment baseline&quot;,
+  &quot;meta&quot;: {
+    &quot;concern&quot;: &quot;ART.16&quot;,
+    &quot;retained_assessment_id&quot;: &quot;01a1f2c2-3e8c-730f-906d-cd2baf65722a&quot;,
+    &quot;duplicate_assessment_id&quot;: &quot;01a1f2ca-fdf6-7698-b685-e1e94dd454be&quot;,
+    &quot;evidence&quot;: &quot;docs/evidence/t9-live/duplicate-group-20261210T194219Z.json&quot;
+  },
+  &quot;entries&quot;: [
+    {
+      &quot;axis_a&quot;: &quot;ART.16&quot;,
+      &quot;axis_b&quot;: &quot;&quot;,
+      &quot;value&quot;: &quot;One retained baseline maturity assessment group 01a1f2c2-3e8c-730f-906d-cd2baf65722a; duplicate 01a1f2ca-fdf6-7698-b685-e1e94dd454be removed&quot;,
+      &quot;position&quot;: 0
+    }
+  ]
+}</code></pre>
+<p><code>nonfunctional_requirements.create</code> — the measurable NFR scoped to the enabler feature:</p>
+<pre class="json"><code>{
+  &quot;feature_id&quot;: &quot;ENABLER_FEATURE_ID_TO_RESOLVE_AT_LIVE_CALL&quot;,
+  &quot;key&quot;: &quot;NFR-ART16-UNIQUE-GROUP&quot;,
+  &quot;name&quot;: &quot;One baseline maturity assessment group per stage&quot;,
+  &quot;description&quot;: &quot;The architecture maturity list returns one baseline assessment group for the recorded stage and no duplicate twin (ART.16).&quot;,
+  &quot;quality_attribute&quot;: &quot;functional_suitability&quot;,
+  &quot;target&quot;: &quot;0 duplicate baseline maturity assessment groups in architecture.maturity_list (count of identical stage and nine-score groups = 0)&quot;,
+  &quot;measurement&quot;: &quot;architecture.maturity_list read-back after the duplicate-group removal: count groups whose stage and nine dimension scores equal another group; the count must be 0&quot;,
+  &quot;status&quot;: &quot;proposed&quot;,
+  &quot;meta&quot;: {
+    &quot;concern&quot;: &quot;ART.16&quot;,
+    &quot;evidence&quot;: &quot;docs/evidence/t9-live/duplicate-group-20261210T194219Z.json&quot;,
+    &quot;retained_assessment_id&quot;: &quot;01a1f2c2-3e8c-730f-906d-cd2baf65722a&quot;,
+    &quot;duplicate_assessment_id&quot;: &quot;01a1f2ca-fdf6-7698-b685-e1e94dd454be&quot;
+  }
+}</code></pre>
+<p><code>trace_links.create</code> — the enabler feature to its typed architecture artefact:</p>
+<pre class="json"><code>{
+  &quot;from_type&quot;: &quot;feature&quot;,
+  &quot;from_id&quot;: &quot;ENABLER_FEATURE_ID_TO_RESOLVE_AT_LIVE_CALL&quot;,
+  &quot;to_type&quot;: &quot;architecture_artifact&quot;,
+  &quot;to_id&quot;: &quot;ARCHITECTURE_ARTIFACT_ID_TO_RESOLVE_AT_LIVE_CALL&quot;,
+  &quot;kind&quot;: &quot;traces&quot;,
+  &quot;meta&quot;: {
+    &quot;concern&quot;: &quot;ART.16&quot;,
+    &quot;evidence&quot;: &quot;docs/evidence/t9-live/duplicate-group-20261210T194219Z.json&quot;
+  }
+}</code></pre>
+<h2 id="3-read-back-steps-prepared-not-executed">3. Read-back steps (prepared, not executed)</h2>
+<ol type="1">
+<li>Read the enabler with <code>features.get</code> (<code>{"id": "ENABLER_FEATURE_ID_TO_RESOLVE_AT_LIVE_CALL"}</code>): <code>enabler_kind</code> is <code>architecture</code>; <code>features.list</code> (<code>{"tranche_id": "TRANCHE_ID_TO_RESOLVE_AT_LIVE_CALL"}</code>) returns the enabler beside the user features of the same tranche.</li>
+<li>Read the requirement with <code>nonfunctional_requirements.list</code> (<code>{"feature_id": "ENABLER_FEATURE_ID_TO_RESOLVE_AT_LIVE_CALL"}</code>): one item, key <code>NFR-ART16-UNIQUE-GROUP</code>, <code>quality_attribute</code> <code>functional_suitability</code>, non-blank <code>target</code> and <code>measurement</code>; <code>nonfunctional_requirements.get</code> returns the same row.</li>
+<li>Read the trace with <code>trace_links.list</code> (<code>{"from_type": "feature", "from_id": "ENABLER_FEATURE_ID_TO_RESOLVE_AT_LIVE_CALL", "to_type": "architecture_artifact", "to_id": "ARCHITECTURE_ARTIFACT_ID_TO_RESOLVE_AT_LIVE_CALL"}</code>): one edge of kind <code>traces</code>; the reverse read (<code>{"to_type": "architecture_artifact", "to_id": "ARCHITECTURE_ARTIFACT_ID_TO_RESOLVE_AT_LIVE_CALL"}</code>) returns the same edge id.</li>
+</ol>
+<h2 id="4-status-and-what-is-not-claimed">4. Status and what is not claimed</h2>
+<ul>
+<li><p><strong>Pending (live-pending) — no tenant row was created.</strong> No tenant row was created by this evidence: no live <code>feature</code> row, <code>nonfunctional_requirement</code> row, <code>architecture_artifact</code> row or <code>trace_link</code> row exists for this enabler in the tenant; no live call ran for this file; live calls pending. The tenant backlog read-back is live-pending.</p></li>
+<li><p><strong>No live receipt claimed.</strong> No write-run receipt, response id or tenant row id is recorded in this file; the completion table below stays pending until the governed live act runs.</p></li>
+<li><p><strong>Not a callable claim.</strong> <code>features.create</code>, <code>features.get</code>, <code>features.list</code>, <code>architecture.artifacts_create</code>, <code>nonfunctional_requirements.create</code>, <code>nonfunctional_requirements.list</code>, <code>trace_links.create</code> and <code>trace_links.list</code> resolve in <code>docs/design/data/actions.json</code>; preparation is not a claim that any call ran.</p></li>
+<li><p><strong>Local proof is instrument proof, not a live tenant receipt.</strong> <code>bash scripts/ci/tests/rcda_procedure_publication.sh RCDAP.2</code> is a static check of the instruments, the integration test and this prepared evidence from committed files; <code>crates/actions/tests/architecture_runway.rs</code> is <strong>instrument proof</strong> exercising the enabler, NFR and trace round-trip against an ephemeral Postgres in CI. Neither is a live tenant receipt and no tenant row was created.</p></li>
+<li><p><strong>Completion row (to fill on the live act).</strong></p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Row id</th>
+<th>Read-back</th>
+<th>Response</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Enabler feature <code>RUNWAY-ART16</code></td>
+<td>—</td>
+<td><code>features.get</code> <code>enabler_kind: architecture</code></td>
+<td>—</td>
+<td>pending</td>
+</tr>
+<tr>
+<td>Architecture artefact</td>
+<td>—</td>
+<td><code>architecture.artifacts_get</code></td>
+<td>—</td>
+<td>pending</td>
+</tr>
+<tr>
+<td>NFR <code>NFR-ART16-UNIQUE-GROUP</code></td>
+<td>—</td>
+<td><code>nonfunctional_requirements.list</code> by <code>feature_id</code></td>
+<td>—</td>
+<td>pending</td>
+</tr>
+<tr>
+<td>Trace link enabler → artefact</td>
+<td>—</td>
+<td><code>trace_links.list</code> both ends</td>
+<td>—</td>
+<td>pending</td>
+</tr>
+</tbody>
+</table></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-preliminary/rcda-runway-backlog-prepared.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

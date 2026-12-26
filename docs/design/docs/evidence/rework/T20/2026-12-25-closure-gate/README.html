@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 closure gate — live act pack (2026-12-25, executed) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T20/2026-12-25-closure-gate/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20-closure-gate--live-act-pack-2026-12-25-executed">T20 closure gate — live act pack (2026-12-25, executed)</h1>
+<p>This pack records the live acts that opened T20's closure gate and had it decided by the distinct human approver <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>). The live project row <code>01a249bc-6380-7de8-bf09-8367397aa880</code> remains <code>active</code> at version 4: closure remains carried by tranche rollup #1256 and the owner (latest published closure review <code>01a2a33d-e184-71f1-915b-ec870b7b4c62</code>). No <code>projects.close</code> call and no <code>acceptance/programme/T20.toml</code> active→closed change was made.</p>
+<p>Requester actor: <code>georgiedekker</code> <code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code>. Standing delegation: <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> (published decision owned by P0 <code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code>). Snapshot at execution: the 2026-12-25 bundle <code>d0281e071a0f952bd9614591fa7037cedd72e26e</code> (<code>generated_at</code> <code>2026-12-25T18:25:06.822182+00:00</code>, project version 4).</p>
+<h2 id="acts-and-results">Acts and results</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Act</th>
+<th>Action</th>
+<th>Input</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Preflight reads</td>
+<td><code>projects.get</code>, <code>approvals.list</code>, <code>documents.get</code></td>
+<td>project/doc ids</td>
+<td><code>projects-get-before.json</code>, <code>documents-get-01a29733-before.json</code>, <code>documents-get-01a2a33d.json</code></td>
+</tr>
+<tr>
+<td>0a</td>
+<td>Precondition fix</td>
+<td>admin <code>documents.update</code> on old active review <code>01a29733-6fdb-7671-be32-ff6023267143</code> at If-Match version 2</td>
+<td><code>documents-update-open-items-input.json</code></td>
+<td>version 3, status <code>active</code>: discharged items moved under <code>## Discharged items (2026-12-23 reconciliation, issue #3479)</code>, <code>## Open items</code> = <code>None.</code>; <code>documents-update-open-items.out</code>, <code>documents-update-open-items-evidence.md</code>, <code>documents-get-01a29733-after.json</code></td>
+</tr>
+<tr>
+<td>1</td>
+<td>Request closure gate</td>
+<td><code>projects.close_request</code></td>
+<td><code>close-request-input.json</code></td>
+<td>HTTP 201 <code>status: requested</code>, <code>approval_id</code> <code>01a2ae6c-9196-7151-8a3d-bf0b228c5c8a</code>, <code>closure_asset_id</code> <code>01a2ae6c-9011-7477-8de1-ab3b07296aa0</code>; <code>close-request.out</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Decide closure gate</td>
+<td><code>approvals.decide</code> over HTTP with the <code>conveyor-approver</code> user token, no <code>delegation_ref</code></td>
+<td><code>approvals-decide-input.json</code></td>
+<td>human approve decision (<code>decided_by_kind: human</code>); gate <code>approved</code>; closure asset auto-approved; <code>gate-decide.out</code></td>
+</tr>
+<tr>
+<td>2r</td>
+<td>Read back</td>
+<td><code>approvals.list</code>, <code>governed_assets.get</code>, <code>projects.get</code></td>
+<td>project id / asset id</td>
+<td><code>approvals-list-after-decide.json</code>, <code>closure-asset-after-decide.json</code>, <code>projects-get-after.json</code> (row <code>active</code>, version 4)</td>
+</tr>
+</tbody>
+</table>
+<p><code>approvals-decide-input.json</code> deliberately has no <code>delegation_ref</code>: <code>approvals_decide</code> records <code>decided_by_kind = "rule"</code> when the field is present and <code>human</code> when absent; the project close guard requires a human approve decision (<code>crates/actions/src/control/approvals.rs</code>, <code>crates/actions/src/programme.rs</code>). The closure asset approval is performed by the same transaction (<code>pm::apply_gate_effect_tx</code>); no separate <code>governed_assets.approve</code> was called.</p>
+<h2 id="files">Files</h2>
+<p><code>closure.md</code>, <code>close-request-input.json</code>, <code>close-request.out</code>, <code>approvals-decide-input.json</code>, <code>gate-decide.out</code>, <code>approvals-list-after-decide.json</code>, <code>closure-asset-after-decide.json</code>, <code>projects-get-after.json</code>, <code>projects-get-before.json</code>, <code>documents-get-01a29733-before.json</code>, <code>documents-get-01a29733-after.json</code>, <code>documents-get-01a2a33d.json</code>, <code>documents-update-open-items-input.json</code>, <code>documents-update-open-items-evidence.md</code>, <code>documents-update-open-items.out</code>, and the corresponding <code>.err</code> logs where present. <code>T20.toml</code> stays <code>status = "active"</code> with no closure checks; <code>docs/evidence/rework/T20.json</code> is green (12 checks) on the fresh snapshot.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T20/2026-12-25-closure-gate/README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

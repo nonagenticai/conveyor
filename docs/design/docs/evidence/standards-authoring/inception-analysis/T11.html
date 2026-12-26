@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Inception Analysis — T11 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-authoring/inception-analysis/T11.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="inception-analysis--t11">Inception Analysis — T11</h1>
+<h2 id="current-state">Current state</h2>
+<p>V1 already records the grain T11 computes from: <code>inference_call</code> with prompt identity and usage, <code>action_invocation</code>, <code>event</code>, <code>run</code>, <code>run_step</code>, <code>approval</code> and the tool-call ledger, with budgets enforced before the next call and cost a read-time derivation. What V1 does not have is the metric layer: no flow, quality, cost or governance read models; no C0–C5 thresholds as configuration; no roll-ups at department, programme, project or job level; and no drill-down to run, step and call. <code>billing_service</code> is live and rolls up tenant × day × project × actor × app × provider × model, and <code>licenses</code> holds entitlement rather than usage. T11 is continuous in the dependency line — it starts once the ledgers exist and is not a one-off gate.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<p>The source rows named in the spec's metric families: <code>card</code>, <code>list</code>, <code>event</code> and <code>run</code> for flow (lead time, cycle time, queue time, block time, flow efficiency, WIP, throughput); <code>run</code>, <code>approval</code>, <code>eval*</code> and <code>benchmark*</code> for quality; <code>inference_call</code> for cost; <code>approval</code> and <code>audit_event</code> for governance (gate latency, approval rate, override rate, evidence completeness, never-refused gates); and <code>decision</code>, <code>inference_call</code> and <code>lesson</code> for knowledge. The metering levels reuse <code>inference_call</code>, <code>tool_call</code> and <code>run</code> at the base, then <code>job_binding</code>, <code>project</code>/<code>project_dependency</code>, <code>card</code>/<code>wbs_node</code> and <code>run_step</code> for attribution. <code>billing_service</code> is reused as the charging system: the conveyor reconciles to it and opens an incident on divergence, never a silent difference. <code>licenses</code> is entitlement, never usage. Budgets stay V1's: refused before the next call (<code>429</code>), never reported after the fact.</p>
+<h2 id="build-vs-reuse">Build vs reuse</h2>
+<p>Build computed read models over the rows, never stored opinions: the five metric families, the seven metering levels (tenant, department/industry, programme/portfolio, project, job, run, step/call) and the billing reconciliation. The C0–C5 maturity thresholds are calibrated from real run/approval data in T11 and stored as configuration (D37/D50/D52), so a level changes only when measured evidence crosses its recorded threshold, and a gate that never refused is flagged. The surface is the <code>metrics.*</code> family (<code>metrics.flow</code>, <code>metrics.job</code>, <code>metrics.usage</code>, <code>metrics.programme</code>, <code>metrics.maturity</code>, <code>metrics.reconcile</code>, <code>metrics.threshold_get</code>, <code>metrics.threshold_update</code>) with panels on Portfolio, Organisation and Measure and a drill-down from the run inspector. Do not build a second metering ledger, do not store cost as a column, and do not reimplement billing.</p>
+<h2 id="risks">Risks</h2>
+<ul>
+<li><strong>Stored opinions drift</strong>: a metric that is written diverges from its rows. First check: every metric and every metering level recomputes from rows and matches the read model.</li>
+<li><strong>Unattributed spend silently dropped</strong>: a call belongs to run → card → project/programme → tenant, with job attribution from <code>job_binding_id</code>. First check: <code>caller_kind='other'</code> is reported separately, never dropped.</li>
+<li><strong>Cost rounded or stored</strong>: money is derived at read time from the ledger and a pinned price version, while tokens are stored. First check: a price-version change moves the derived cost without a backfill.</li>
+<li><strong>Reconciliation tolerated as approximate</strong>: <code>billing_service</code> remains the charging system. First check: the reconciliation is exact or opens an incident.</li>
+<li><strong>Threshold hard-coded</strong>: a hard-coded C0–C5 value is a review finding (P11). First check: the threshold is a configuration row and a level change is refused unless the measured evidence crosses it.</li>
+<li><strong>Never-refused gates invisible</strong>: governance theatre is a risk (R5). First check: the flag exists and appears in the governance metrics.</li>
+<li><strong>Budget overrun reported after the fact</strong>: budgets are refused before the next call. First check: a run over budget receives <code>429</code> before the next call.</li>
+</ul>
+<p>Sources: docs/SPEC_V2.md §12 (T11 row), §7.5, §10.1, §10.4, §14 (R5), §15.1 (D37, D50, D52)</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-authoring/inception-analysis/T11.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

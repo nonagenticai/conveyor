@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The knowledge floor's lesson loop — unit #2390 evidence · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/wave2-actions.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-knowledge-floors-lesson-loop--unit-2390-evidence">The knowledge floor's lesson loop — unit #2390 evidence</h1>
+<p>Head of record: <code>issue/2390-wave2-catalog</code>. Baseline <code>origin/main@90532f9dfc</code> (2026-12-12). Scenario ids: <code>W2.1</code>–<code>W2.4</code> in the unit issue.</p>
+<h2 id="the-defect-measured">The defect, measured</h2>
+<p><code>/knowledge</code> and <code>/knowledge/memory</code> each carried a single primary write (<code>ScreenSpec.write = lessons.propose</code>) while the parity client (<code>apps/walk/src/destinations/{knowledge,memory}.js</code>) opens the whole lesson lifecycle — propose, review and promote — from the screen. The improvement loop could not finish on the game's knowledge floor.</p>
+<h2 id="the-change">The change</h2>
+<ul>
+<li><strong><code>data/screens.json</code></strong> — <code>/knowledge</code> and <code>/knowledge/memory</code> declare <code>lessons.propose</code> → <code>lessons.review</code> → <code>lessons.promote</code> in the parity client's order, with empty <code>initial</code> (additively: the existing write form and the action row coexist, the #2352 Jobs precedent). No row actions are added: the draft catalog's entries on <code>/knowledge/sources</code> and <code>/storyboards*</code> are out of this unit — the storyboard routes bypass the generic renderer (<code>spawn_storyboard</code>), and <code>knowledge.query</code>/<code>memory.recall</code> are form-invoked reads the catalog does not carry.</li>
+<li><strong><code>tests/wave2_catalog.rs</code></strong> — <code>@verify=W2.1</code>, the native catalog contract: both routes load, each carries the three actions in order with their parity labels and no prefill.</li>
+<li><strong><code>e2e/wave2.spec.ts</code></strong> — <code>@verify=W2.2</code>–<code>W2.4</code>: propose describes and submits the form's input, an ungranted lesson action draws nothing and issues nothing, and the signed-out demo draws no lesson control and makes no <code>/api</code> request.</li>
+<li><strong><code>e2e/playwright.config.ts</code></strong> — the interaction project's match gains <code>wave2</code>.</li>
+</ul>
+<h2 id="verification">Verification</h2>
+<p>Head measured: <code>dd071125a0</code>. Runs at that head: <code>preflight.yml</code> <a href="https://github.com/nonagenticai/conveyor/actions/runs/49075389373">49075389373</a> <strong>success</strong>; the push run <a href="https://github.com/nonagenticai/conveyor/actions/runs/49075389259">49075389259</a> (<code>bevy.yml</code>, paths-filtered) <strong>native success · wasm success · e2e (render/boot smoke) success</strong>; the interaction dispatch <a href="https://github.com/nonagenticai/conveyor/actions/runs/49075395353">49075395353</a> (<code>e2e_profile=full</code>, <code>e2e_project=interaction</code>, <code>e2e_grep=@verify=W2\.</code>) ran exactly the three W2 specs — <strong>3 passed (6.8 min)</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W2.1</td>
+<td>PASS — the tagged native test <code>crates/walk-game/tests/wave2_catalog.rs</code> in the native job; <code>python3 scripts/build-walk-coverage.py --check --game</code> reports routes 68, actions 916, gaps 0</td>
+</tr>
+<tr>
+<td>W2.2</td>
+<td>PASS 4.6 min — lessons.propose is described under its own name, its typed title rides the invocation</td>
+</tr>
+<tr>
+<td>W2.3</td>
+<td>PASS 1.7 min — an ungranted lessons.promote draws no control and issues no describe/invoke</td>
+</tr>
+<tr>
+<td>W2.4</td>
+<td>PASS 31.9s — the signed-out demo draws none of the three controls and makes zero <code>/api</code> requests</td>
+</tr>
+</tbody>
+</table>
+<p>Non-compiling local gates: <code>cargo fmt --all -- --check</code> 0 · <code>cargo metadata --locked</code> 0 · <code>bash scripts/ci/tests/walk_game_e2e.sh</code> 0 · <code>git diff --check</code> 0 · coverage instrument 0 gaps.</p>
+<h2 id="known-boundary-recorded-not-hidden">Known boundary, recorded not hidden</h2>
+<ul>
+<li>The lesson actions open with empty <code>initial</code> (the parity client does the same); the describe supplies their fields at open time. The open question in the issue (a lesson picker rather than free input) is answered by parity: no picker.</li>
+<li>The route keeps its existing <code>write</code> (Propose a lesson) and adds the ordered actions, exactly as <code>/jobs</code> did in #2352.</li>
+</ul>
+<h2 id="deployed-receipt-post-merge-not-an-acceptance-id">Deployed receipt (post-merge, not an acceptance id)</h2>
+<p>After the image publishes: signed in on <code>game.nonagentic.ai</code>, <code>/knowledge</code> and <code>/knowledge/memory</code> draw Propose a lesson, Review a lesson and Promote a lesson; signed out, the floor draws none of them with no <code>/api</code> traffic.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/wave2-actions.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Design Board — prepared charter (prepared, live-pending) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/preliminary/design-board-charter.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="design-board--prepared-charter-prepared-live-pending">Design Board — prepared charter (prepared, live-pending)</h1>
+<p><strong>Status: prepared — live-pending.</strong> This document prepares the Design Board charter, its <code>governance_body</code> fields and the <code>architecture.board_open</code> input for the owner/Board to record through the governed path (<code>conveyor-gate-approval</code>, <code>architecture-board-operation</code>).</p>
+<p><strong>This is not an active row and no live act is claimed.</strong> No Design Board <code>governance_body(kind='design_board')</code> row exists live, no charter is recorded, no member or chair is appointed and no approval is recorded. The schema permits the kind (<code>migrations/0054_architecture.sql:80</code>), <code>architecture.board_open</code> and <code>architecture.board_list</code> exist (<code>crates/actions/src/architecture.rs</code>), and the store path (<code>crates/store/src/architecture.rs</code> <code>open_body_tx</code>) creates the row in <code>status</code> <code>draft</code>; a draft body governs nothing until its own approved <code>architecture.board_decide</code> decision (<code>decide_board_tx</code>) convenes it.</p>
+<h2 id="1-source-and-boundary">1. Source and boundary</h2>
+<p>The charter below is derived <strong>only</strong> from the adopted <a href="governance-baseline.html"><code>governance-baseline.md</code></a> §2 (Design Board hand-off, adopted by the owner on 2026-12-19, <code>P-BA-06</code>; <code>#3118</code>) and the contract kinds it cites (§5, contract kind <code>request_for_architecture</code> and <code>delivery_contract</code>). No charter text, authority, membership, quorum or approval is invented.</p>
+<p>Where the adopted §2 hand-off does not state a field — the commissioning authority, the membership seats and the sitting rules — the field is marked <strong>owner-supplied</strong> and left as a placeholder for the owner/Board to supply when the row is recorded. In particular, the Architecture Board's commissioning authority (the programme owner, §1) is <strong>not</strong> transferred to the Design Board here; doing so would be an invented authority.</p>
+<h2 id="2-charter-from-the-adopted-2-hand-off">2. Charter (from the adopted §2 hand-off)</h2>
+<table>
+<thead>
+<tr>
+<th>Charter field</th>
+<th>Prepared content</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Purpose and authority</strong></td>
+<td>Receives the Architecture Board's approved change, developed into a solution architecture, <strong>submitted to the Design Board before implementation</strong>; reviews a <strong>Request for Architecture Work</strong> (the business request with its Lean Canvas, contract kind <code>request_for_architecture</code>); owns <strong>solution design and delivery commitments</strong> on the <code>delivery_contract</code>.</td>
+<td><code>governance-baseline.md</code> §2 and §5</td>
+</tr>
+<tr>
+<td><strong>Commissioning authority</strong></td>
+<td><strong>Owner-supplied — pending.</strong> The adopted §2 hand-off does not name the Design Board's commissioning authority; the owner/Board supplies it through the governed path before the row is recorded. No authority is invented or borrowed from the Architecture Board.</td>
+<td>§2 does not state it</td>
+</tr>
+<tr>
+<td><strong>Decision limits</strong></td>
+<td>As fixed by the §2 hand-off: review of the <code>request_for_architecture</code> with its Lean Canvas, and solution design and delivery commitments on the <code>delivery_contract</code>, entered from an approved change submitted by the Architecture Board before implementation. Quorum, sitting rules and any decision limit beyond the hand-off are <strong>owner-supplied — pending</strong>; no wider authority is claimed.</td>
+<td><code>governance-baseline.md</code> §2</td>
+</tr>
+<tr>
+<td><strong>Membership</strong></td>
+<td><strong>Owner-supplied positions/seats, not named persons.</strong> <code>members</code> is a JSON array of position/seat records in the same shape as the Architecture Board's members row (positions, not persons; <code>governance-baseline.md</code> §1). No person, chair or seat holder is named here; each <code>person</code> stays <code>null</code> until the owner/Board supplies it.</td>
+<td>§2 hand-off; §1 membership shape</td>
+</tr>
+<tr>
+<td><strong>Triggers</strong></td>
+<td>The Architecture Board submits an approved change developed into a solution architecture before implementation; a Request for Architecture Work is reviewed; the Design Board takes on solution design and delivery commitments on a <code>delivery_contract</code>.</td>
+<td><code>governance-baseline.md</code> §2</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-prepared-architectureboard_open-input-prepared--not-invoked">3. Prepared <code>architecture.board_open</code> input (prepared — NOT invoked)</h2>
+<p>Template input for <code>architecture.board_open</code> (<code>crates/actions/src/architecture.rs</code> <code>BoardOpenIn</code>). The <code>&lt;owner-supplied …&gt;</code> placeholders are <strong>not</strong> authority or membership: the owner/Board replaces them when recording the row, and the input must not be invoked with the placeholder text.</p>
+<pre class="json"><code>{
+  &quot;kind&quot;: &quot;design_board&quot;,
+  &quot;key&quot;: &quot;conveyor-design-board&quot;,
+  &quot;name&quot;: &quot;Design Board&quot;,
+  &quot;charter&quot;: &quot;The Design Board receives the Architecture Board&#39;s approved change, developed into a solution architecture and submitted before implementation. It reviews a Request for Architecture Work (the business request with its Lean Canvas) and owns solution design and delivery commitments on the delivery_contract.&quot;,
+  &quot;commissioning_authority&quot;: &quot;&lt;owner-supplied: the adopted governance-baseline §2 hand-off does not name the Design Board&#39;s commissioning authority&gt;&quot;,
+  &quot;decision_limits&quot;: {
+    &quot;from_handoff&quot;: [
+      &quot;review a Request for Architecture Work (contract kind request_for_architecture) with its Lean Canvas&quot;,
+      &quot;own solution design and delivery commitments on the delivery_contract&quot;,
+      &quot;receive the Architecture Board&#39;s approved change, developed into a solution architecture, before implementation&quot;
+    ],
+    &quot;owner_supplied_pending&quot;: [
+      &quot;quorum and sitting rules&quot;,
+      &quot;any decision limit beyond the adopted §2 hand-off&quot;
+    ]
+  },
+  &quot;members&quot;: [
+    {
+      &quot;seat&quot;: &quot;&lt;owner-supplied seat&gt;&quot;,
+      &quot;position&quot;: &quot;&lt;owner-supplied position&gt;&quot;,
+      &quot;person&quot;: null
+    }
+  ],
+  &quot;meeting_type_key&quot;: &quot;conveyor-design-board&quot;
+}</code></pre>
+<h2 id="4-recording-path-governed-ownerboard-acts">4. Recording path (governed; owner/Board acts)</h2>
+<ol type="1">
+<li><strong>Supply the pending fields.</strong> The owner/Board supplies the commissioning authority, the membership positions/seats and the sitting rules through the governed path; nothing is inferred.</li>
+<li><strong>Open the row.</strong> Invoke <code>architecture.board_open</code> with the completed input. The row is created with <code>status</code> <code>draft</code>; a second open with the same key returns the existing row and does not overwrite the charter (<code>open_body_tx</code>). Read it back with <code>architecture.board_get</code> by key <code>conveyor-design-board</code> or <code>architecture.board_list</code> with kind <code>design_board</code>.</li>
+<li><strong>Convene only by its own approved decision.</strong> The draft body becomes <code>active</code> only through its own <code>architecture.board_decide</code> with <code>subject_kind: "board"</code> and <code>decision: "approved"</code>, which requires a non-empty charter, commissioning authority and members (<code>decide_board_tx</code>). A direct status patch to <code>active</code> is refused (<code>BodyActivationRequiresBoardDecision</code>), and a draft board decides no other subject.</li>
+<li><strong>Sittings and decisions.</strong> Sittings use <code>architecture.board_sit_open</code> / <code>architecture.board_sit_decide</code>; subject decisions use <code>architecture.board_decide</code> with the evidence they were taken on, and a delegated decision cites <code>delegation_ref</code> as an action input. The requester never approves its own subject.</li>
+<li><strong>Retirement and edits.</strong> Retirement and display name use <code>governance.bodies_update</code> (<code>update_body_tx</code>); an active body's charter, members and decision limits cannot be changed behind the board's back (<code>ActiveBodyEditRefused</code>).</li>
+</ol>
+<h2 id="5-what-this-does-not-claim-live-pending">5. What this does not claim (live-pending)</h2>
+<ul>
+<li><strong>No live Design Board row.</strong> No <code>governance_body(kind='design_board')</code> row is recorded, no charter, commissioning authority or membership is recorded, and no approval row exists.</li>
+<li><strong>No invented authority or membership.</strong> The commissioning authority, the seats and the sitting rules are owner-supplied; only the §2 hand-off's purpose and decision limits are authored here.</li>
+<li><strong>No live act by this delivery.</strong> Recording the row, replacing the placeholders, convening the body and every later decision are owner/Board acts through the governed path.</li>
+<li><strong>Test evidence.</strong> The store behaviour is covered by <code>crates/store/tests/architecture_board.rs::a_design_board_opens_as_draft_and_needs_its_own_approved_decision</code> (static source checked by <code>scripts/ci/tests/governance_followup.sh GOVP.1</code>; runtime executes in CI).</li>
+<li><strong>Procedure drafts.</strong> The governance procedures that operate the Board and its hand-off are drafted as PR-ARCH-11…PR-ARCH-14 in <a href="../../procedures/architecture-and-pm-procedures.html"><code>architecture-and-pm-procedures.md</code></a>; publication is prepared in <a href="../../../evidence/governance-baseline/procedures-publication-prepared.html"><code>../../../evidence/governance-baseline/procedures-publication-prepared.md</code></a> and remains pending (not published).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/preliminary/design-board-charter.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ArchiMate 3.2 relationship-legality matrix — independent cross-check (2026-12-22) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/archimate-matrix-crosscheck-2026-12-22/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="archimate-32-relationship-legality-matrix--independent-cross-check-2026-12-22">ArchiMate 3.2 relationship-legality matrix — independent cross-check (2026-12-22)</h1>
+<p>Status: <strong>PASS — 0 mismatches</strong> (61 concepts, 11 relationship kinds, 671 rows, 11,443 allowed triples; 0 missing in Rust, 0 extra in Rust). Offline-replayable evidence package for the recorded debt item "independent cross-check of the 11,443-triple matrix transcription against the external registry" (<code>TOGAF-ARCHIMATE-GAP-INVENTORY.md</code> §5 item 3 / <code>STATE</code> debt). This package does not edit <code>TOGAF-ARCHIMATE-GAP-INVENTORY.md</code>, <code>STATE.md</code> or any Rust source; the main thread owns those.</p>
+<h2 id="1-purpose">1. Purpose</h2>
+<p>The profile at <code>crates/domain/src/profile/archimate.rs</code> transcribes the ArchiMate 3.2 relationship-legality matrix from the local read-only registry source <code>requirements_management/src/data/archimate/3.2/registry.json</code> (ruleset <code>archimate-3.2/archi-5.10.0</code>) into <code>MATRIX_TARGETS</code> (61 target kinds) and <code>RELATIONSHIP_MATRIX</code> (671 <code>(source_kind, relationship_kind, target_bitset)</code> rows) behind <code>relationship_allowed()</code>. This package independently re-parses both representations, compares the full sets of allowed <code>(source_kind, relationship_kind, target_kind)</code> triples in both directions, and commits a compact deterministic registry snapshot plus an offline replay checker and harness scenarios so a future change can re-prove the comparison without the external source file.</p>
+<h2 id="2-sources-and-provenance">2. Sources and provenance</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Registry source (read-only, outside worktree)</td>
+<td><code>requirements_management/src/data/archimate/3.2/registry.json</code> (sibling repository checkout on the build host; not part of this repository)</td>
+</tr>
+<tr>
+<td>Registry source sha256</td>
+<td><code>8f4494b06d92ce480442bff506d8e08ecbe2a71bc62325cef350c12f758f0499</code></td>
+</tr>
+<tr>
+<td>Registry source size</td>
+<td>329,799 bytes</td>
+</tr>
+<tr>
+<td><code>ruleset_id</code></td>
+<td><code>archimate-3.2/archi-5.10.0</code></td>
+</tr>
+<tr>
+<td><code>language</code> / <code>language_version</code></td>
+<td><code>archimate</code> / <code>3.2</code></td>
+</tr>
+<tr>
+<td>Upstream reference</td>
+<td>tool <code>Archi</code>, version <code>5.10.0</code>, tag <code>release_5.10.0</code>, commit <code>f757b06d5f75b5565786bb0679c75450cc3a577f</code></td>
+</tr>
+<tr>
+<td>Upstream file hashes in <code>reference.files</code></td>
+<td><code>ArchimateModelUtils.java</code> <code>fe5201aa3f0cf3b58523282fae19b8da18f85d7fd5901ef5d0cdcd72d0320217</code>; <code>LICENSE.txt</code> <code>428f4272e912bbc3809052990c5ba1089b06382dab6e6d6a71670789bfc9bcff</code>; <code>relationships-keys.xml</code> <code>19d86924efc3364d26c162fe4e6643f37fd9493a0effc80ce5e2aa648fb6803e</code>; <code>relationships.xml</code> <code>82cc8d11b174f3edf700fc8d6e3e061d4d9d8e65e5ec0f3c323d94f98a2681e7</code>; <code>viewpoints.xml</code> <code>a101699683fe7a92e4f62d6a389712a92fe2792fe36cb2a0614815aca21211c8</code></td>
+</tr>
+<tr>
+<td>Snapshot file</td>
+<td><code>docs/evidence/architecture-buildout/archimate-matrix-crosscheck-2026-12-22/registry-matrix.json</code></td>
+</tr>
+<tr>
+<td>Snapshot sha256</td>
+<td><code>22674c1f11ce8d1566c0ea09c063085073312d0ceee2d24eed419eba2cdd8e12</code></td>
+</tr>
+<tr>
+<td>Snapshot size</td>
+<td>300,338 bytes</td>
+</tr>
+<tr>
+<td>Snapshot encoding</td>
+<td><code>concepts</code> (61 names in registry order) and <code>relationship_types</code> (11 names in registry order); <code>matrix</code> maps `"<source></td>
+</tr>
+</tbody>
+</table>
+<p>The snapshot was generated directly from <code>registry.json</code> with Python's <code>json</code> module and carries <code>ruleset_id</code>, <code>reference</code>, <code>license_notice</code> (verbatim), <code>concepts</code>, <code>relationship_types</code>, <code>matrix</code> and counts. <code>license_notice</code> travels verbatim in the snapshot:</p>
+<pre><code>Copyright (c) 2013-2026 Phillip Beauvoir, Jean-Baptiste Sarrodie, The Open Group
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the &quot;Software&quot;), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.</code></pre>
+<h2 id="3-method">3. Method</h2>
+<ol type="1">
+<li>Hashed the local <code>registry.json</code> (<code>sha256</code>, bytes) and inspected its structure: <code>concepts</code> (61), <code>relationship_types</code> (11), <code>matrix</code> (62 source keys = 61 concepts + <code>relationship</code>), each row mapping target names (61 concepts + <code>relationship</code>) to lists of relationship names. Excluding the <code>relationship</code> node, the registry yields 671 <code>(source, relationship)</code> rows and 11,443 allowed triples over the 61 × 11 × 61 element grid.</li>
+<li>Parsed <code>crates/domain/src/profile/archimate.rs</code> with a robust literal parser (<code>scripts/ci/check-archimate-matrix.py</code>): <code>ELEMENT_KINDS</code> items (61), <code>RELATIONSHIP_KINDS</code> items (11, each with <code>RelationshipRule::Matrix</code>), <code>MATRIX_TARGETS</code> strings (61), and every non-comment line of <code>RELATIONSHIP_MATRIX</code> as <code>("source", "relationship", 0x…|decimal)</code>; rejects unparseable lines, duplicate rows, duplicate kinds and bits above <code>MATRIX_TARGETS</code>. Decodes each mask into target triples.</li>
+<li>Compared concept names and order, relationship names and order, row sets, and the full triple sets in both directions (snapshot \ Rust and Rust \ snapshot); re-implemented <code>relationship_allowed</code> from the parsed Rust matrix and compared it with the snapshot at every cell of the 61 × 11 × 61 grid (40,931 cells); checked that <code>relationship_allowed</code>'s Rust body resolves the target bit via <code>MATRIX_TARGETS</code> and scans <code>RELATIONSHIP_MATRIX</code> testing <code>(mask &gt;&gt; bit) &amp; 1 == 1</code>.</li>
+<li>Committed the compact snapshot and wrote the offline replay checker <code>scripts/ci/check-archimate-matrix.py</code> and harness <code>scripts/ci/tests/archimate_matrix_crosscheck.sh</code> (<code>ARCHMTX.1</code>, <code>ARCHMTX.2</code>). The replay reads only the committed snapshot and source; no network, clock, database or cargo compile.</li>
+</ol>
+<h2 id="4-counts-and-mismatch-table">4. Counts and mismatch table</h2>
+<table>
+<thead>
+<tr>
+<th>Measure</th>
+<th style="text-align: right;">Expected</th>
+<th style="text-align: right;">Registry source</th>
+<th style="text-align: right;">Snapshot</th>
+<th style="text-align: right;">Rust <code>archimate.rs</code></th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Concepts / element kinds</td>
+<td style="text-align: right;">61</td>
+<td style="text-align: right;">61</td>
+<td style="text-align: right;">61</td>
+<td style="text-align: right;">61 (<code>ELEMENT_KINDS</code>; <code>MATRIX_TARGETS</code> 61)</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Relationship kinds</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">11 (<code>RELATIONSHIP_KINDS</code>, all <code>RelationshipRule::Matrix</code>)</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Matrix rows with &gt;=1 target</td>
+<td style="text-align: right;">671</td>
+<td style="text-align: right;">671</td>
+<td style="text-align: right;">671</td>
+<td style="text-align: right;">671 (0 duplicate rows)</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Allowed triples over 61 × 11 × 61 grid</td>
+<td style="text-align: right;">11,443</td>
+<td style="text-align: right;">11,443</td>
+<td style="text-align: right;">11,443</td>
+<td style="text-align: right;">11,443</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Triples missing in Rust</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td><strong>0</strong></td>
+</tr>
+<tr>
+<td>Triples extra in Rust</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td><strong>0</strong></td>
+</tr>
+<tr>
+<td>Matrix row-set differences</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td><strong>0</strong></td>
+</tr>
+<tr>
+<td>Re-implemented predicate vs snapshot (40,931 cells)</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td><strong>0</strong></td>
+</tr>
+<tr>
+<td>Duplicate rows / bits above bit 60</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td><strong>0</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Mismatch table: <strong>no mismatches were found</strong> (all cell counts are 0); no edits to <code>archimate.rs</code> were needed or made.</p>
+<h3 id="nameorder-comparison-informational-not-a-legality-mismatch">Name/order comparison (informational, not a legality mismatch)</h3>
+<ul>
+<li><strong>Concept names</strong>: identical 61-name set in registry, snapshot and <code>ELEMENT_KINDS</code>. <code>ELEMENT_KINDS</code> is ordered by layer (Business 13, Application 9, Technology 13, Physical 4, Strategy 4, Motivation 10, Implementation 5, Composite 3), so its order differs from the registry's concept order (which starts <code>resource, capability, value_stream, course_of_action, …</code>). <code>MATRIX_TARGETS</code> matches the registry concept names <strong>and order</strong> exactly (61/61 at index level).</li>
+<li><strong>Relationship names</strong>: identical 11-name set in registry, snapshot and <code>RELATIONSHIP_KINDS</code>. The order differs: <code>archimate.rs</code> lists <code>composition, aggregation, assignment, realization, serving, access, influence, triggering, flow, specialization, association</code>; the registry lists <code>access, composition, flow, aggregation, assignment, influence, association, realization, specialization, triggering, serving</code>. Legality is keyed by name and the triple sets are equal (11,443/11,443), so the order difference does not change any allowed or refused triple.</li>
+<li>The replay checker asserts name-set equality for <code>ELEMENT_KINDS</code> / <code>RELATIONSHIP_KINDS</code> and exact name+order equality for <code>MATRIX_TARGETS</code>; the order differences above are recorded, not treated as failures.</li>
+</ul>
+<h2 id="5-external-fetch-attempt-one-attempt-only">5. External fetch attempt (one attempt only)</h2>
+<p>One optional attempt was made to fetch an external Archi relationship source over the network (<code>curl -sS -L --max-time 15 -o /tmp/archi-rel-probe-&lt;pid&gt;.xml -w 'http_code=%{http_code} size=%{size_download} url=%{url_effective}\n'</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>URL attempted</td>
+<td><code>https://raw.githubusercontent.com/archimatetool/archi/release_5.10.0/com.archimatetool.model/src/com.archimatetool/model/relationships.xml</code></td>
+</tr>
+<tr>
+<td>Result</td>
+<td><strong>HTTP 404</strong> (network reachable; the guessed path does not exist in the upstream tree)</td>
+</tr>
+<tr>
+<td>curl exit code</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Response size</td>
+<td>14 bytes (<code>404: Not Found</code>)</td>
+</tr>
+<tr>
+<td>Response sha256</td>
+<td><code>d5558cd419c8d46bdc958064cb97f963d1ea793866414c025906ec15033512ed</code> (hash of the 404 body, not of <code>relationships.xml</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>No retry was made (one-attempt limit); no file was downloaded into the repository and no large file was fetched. Consequently the upstream <code>relationships.xml</code> was <strong>not</strong> independently fetched or compared in this package.</p>
+<h2 id="6-limitations--what-this-proves-and-does-not-prove">6. Limitations — what this proves and does not prove</h2>
+<ul>
+<li><strong>Proves</strong>: the committed snapshot, derived directly from the local <code>requirements_management/src/data/archimate/3.2/registry.json</code> (<code>archimate-3.2/archi-5.10.0</code>, sha256 <code>8f4494b0…</code>), and the transcribed <code>RELATIONSHIP_MATRIX</code> / <code>MATRIX_TARGETS</code> in <code>crates/domain/src/profile/archimate.rs</code> agree on all 671 rows, all 61 concepts, all 11 relationships and all 11,443 allowed triples (0 missing, 0 extra), and that the snapshot carries the registry's verbatim license notice. This can be replayed offline without the external source file.</li>
+<li><strong>Does not prove</strong>: that the local <code>registry.json</code> copy itself matches the live Open Group / Archi upstream. The source is the local copy, not the live registry page; the upstream file hashes in <code>reference.files</code> were not re-verified offline, and the single external fetch attempt returned 404. A transcription error present identically in the local registry and in the snapshot would not be detected here; snapshot and Rust were compared via separate parsers, so a Rust-only transcription defect is caught.</li>
+<li><strong>Scope</strong>: only the 61 concept elements and 11 relationship kinds are covered; the registry's <code>relationship</code> row/column (relationships on relationships) is intentionally out of scope, matching the Rust profile's element-only endpoints. The checker verifies the matrix dispatch source of <code>relationship_allowed</code> and its decoded predicate at every grid cell; it does not compile or execute Rust (Rust tests/preflight own the runtime/validator wiring).</li>
+</ul>
+<h2 id="7-commands-run-and-results-2026-12-22-worktree-lanearchitecture-buildout-on-the-tree-at-b6d109b07c-these-evidence-files-were-committed-in-4e7f26ad97-whose-parent-is-b6d109b07c">7. Commands run and results (2026-12-22, worktree <code>lane/architecture-buildout</code> on the tree at <code>b6d109b07c</code>; these evidence files were committed in <code>4e7f26ad97</code>, whose parent is <code>b6d109b07c</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th style="text-align: right;">Exit code</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>python3 -I scripts/ci/check-archimate-matrix.py</code></td>
+<td style="text-align: right;">0</td>
+<td><code>ok: archimate-matrix concepts=61 relationships=11 rows=671 allowed_triples=11443 mismatches=0 ruleset=archimate-3.2/archi-5.10.0</code></td>
+</tr>
+<tr>
+<td><code>python3 -I scripts/ci/check-archimate-matrix.py --self-test</code></td>
+<td style="text-align: right;">0</td>
+<td>baseline passes; removed-triple and added-triple temp snapshot fixtures rejected with rc=1 (<code>ok: self-test archimate matrix checker is not vacuous</code>)</td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/archimate_matrix_crosscheck.sh ARCHMTX.1</code></td>
+<td style="text-align: right;">0</td>
+<td><code>ok: ARCHMTX.1 archimate matrix crosscheck scenario passed</code></td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/archimate_matrix_crosscheck.sh ARCHMTX.2</code></td>
+<td style="text-align: right;">0</td>
+<td><code>ok: ARCHMTX.2 archimate matrix crosscheck scenario passed</code> (removed and added triple fixtures both fail the checker with exit 1)</td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/archimate_profile_full.sh ARCHPROF.2</code></td>
+<td style="text-align: right;">0</td>
+<td><code>ok: ARCHPROF.2 archimate profile full scenario passed</code> (untouched)</td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/early-gate.sh</code></td>
+<td style="text-align: right;">0</td>
+<td><code>ok: shell syntax (37 scripts)</code>, <code>ok: python syntax (184 files)</code>, <code>ok: workflow lint (22 workflows)</code>, all fixtures OK, <code>early-gate: OK</code></td>
+</tr>
+<tr>
+<td><code>git diff --check</code></td>
+<td style="text-align: right;">0</td>
+<td>clean (no whitespace errors; untracked new files are outside the index — <code>bash -n scripts/ci/tests/archimate_matrix_crosscheck.sh</code> also passed)</td>
+</tr>
+</tbody>
+</table>
+<p>Captured command output is in <code>verification-results.txt</code> in this directory. <code>python3 -I</code> (isolated mode) was used throughout; the checker and harness use only the Python standard library and make no network calls.</p>
+<h2 id="8-files-in-this-package">8. Files in this package</h2>
+<ul>
+<li><code>docs/evidence/architecture-buildout/archimate-matrix-crosscheck-2026-12-22/README.md</code> — this report.</li>
+<li><code>docs/evidence/architecture-buildout/archimate-matrix-crosscheck-2026-12-22/registry-matrix.json</code> — committed compact snapshot (license notice verbatim; sha256 <code>22674c1f…</code>).</li>
+<li><code>docs/evidence/architecture-buildout/archimate-matrix-crosscheck-2026-12-22/verification-results.txt</code> — exact commands, captured outputs and exit codes.</li>
+<li><code>scripts/ci/check-archimate-matrix.py</code> — offline replay checker (<code>--snapshot</code>, <code>--rs</code>, <code>--self-test</code>).</li>
+<li><code>scripts/ci/tests/archimate_matrix_crosscheck.sh</code> — harness scenarios <code>ARCHMTX.1</code> (positive) and <code>ARCHMTX.2</code> (negative fixtures).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-buildout/archimate-matrix-crosscheck-2026-12-22/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

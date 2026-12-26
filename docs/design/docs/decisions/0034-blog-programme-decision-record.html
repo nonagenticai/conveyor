@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>0034 — BLOG-PROGRAMME: the conveyor-native blog programme decision record · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0034-blog-programme-decision-record.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="0034--blog-programme-the-conveyor-native-blog-programme-decision-record">0034 — BLOG-PROGRAMME: the conveyor-native blog programme decision record</h1>
+<p><strong>Status:</strong> Accepted · Date: 2026-12-15</p>
+<ul>
+<li><strong>Project:</strong> BLOG-PROGRAMME <code>01a24d28-ff17-713e-9270-5e00b83ee86a</code> (draft)</li>
+<li><strong>Scope:</strong> the project's governing decision record (<code>project_decision_record:BLOG-PROGRAMME</code>, #2487)</li>
+<li><strong>Owner decision:</strong> 2026-12-15 — one approved ADR carries each of the six projects' decision record</li>
+</ul>
+<h2 id="context">Context</h2>
+<p>BLOG-PROGRAMME is a project of the conveyor buildout programme (<code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>) whose description is the BLOG-SPEC implementation: ten delivery units, one architecture register and one project per article. Its recorded problem statement is that blog articles are produced by a chain of Claude Code agents with no run state, no evidence ledger and no measured process; its desired outcome is that each article runs as a governed conveyor project — researched, authored, reviewed, published as one PR and verified on the merge SHA. The plan set is <code>docs/plans/blog/00-INDEX.md</code> and the project brief is <code>docs/plans/inception/BLOG-PROGRAMME/00-project-brief.md</code>. The project is <code>draft</code> and declares no tranche. The conformance audit reported <code>project_decision_record:BLOG-PROGRAMME</code> (P2): no approved <code>kind='adr'</code> row named the project and no determination was recorded.</p>
+<h2 id="decision">Decision</h2>
+<p>BLOG-PROGRAMME is the project of record for the conveyor-native blog programme: each article is one governed project, and the programme's governing decisions are the brief and plan set cited above. Its status remains <code>draft</code> with no tranche placement while its inception record is not adopted. This ADR is the project's approved decision record and the row carries its <code>project_id</code>.</p>
+<h2 id="alternatives-considered">Alternatives considered</h2>
+<ol type="1">
+<li>Leave the gap open — rejected: the register keeps reporting the governing decision absent.</li>
+<li>Record only a <code>meta.decision_record</code> determination — rejected by the owner on 2026-12-15, who chose one approved ADR per project.</li>
+<li>Author a full project charter — rejected: the project is <code>draft</code>, has no charter gate and its brief already states the outcome and boundary.</li>
+</ol>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>Live project row <code>01a24d28-ff17-713e-9270-5e00b83ee86a</code>: description, <code>meta.problem_statement</code>, <code>meta.desired_outcome</code>, <code>meta.track = v2</code>, status <code>draft</code>.</li>
+<li><code>docs/plans/blog/00-INDEX.md</code>; <code>docs/plans/inception/BLOG-PROGRAMME/00-project-brief.md</code>.</li>
+<li>Owner decision 2026-12-15 (#2487).</li>
+</ul>
+<h2 id="consequences">Consequences</h2>
+<p>The <code>project_decision_record:BLOG-PROGRAMME</code> gap closes on the next audit of a fresh snapshot; re-seeding the register never clears the row's <code>project_id</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/decisions/0034-blog-programme-decision-record.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

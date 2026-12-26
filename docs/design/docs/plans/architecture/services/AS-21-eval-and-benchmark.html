@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-21 — Eval and benchmark · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-21-eval-and-benchmark.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-21--eval-and-benchmark">AS-21 — Eval and benchmark</h1>
+<p>Layer: application · Capability: <strong>C-07</strong> Measurement and improvement · Business service: <strong>BS-07</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.2, §6.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>evals.create</code>, <code>evals.get</code>, <code>evals.list</code>, <code>evals.update</code>, <code>evals.retire</code>, <code>evals.draw_split</code></td>
+<td>the eval definition and its train/test split</td>
+</tr>
+<tr>
+<td><code>eval_versions.create</code>, <code>eval_versions.get</code>, <code>eval_versions.list</code></td>
+<td>immutable eval versions and their frozen digest</td>
+</tr>
+<tr>
+<td><code>eval_cases.create</code>, <code>eval_cases.update</code>, <code>eval_cases.delete</code>, <code>eval_cases.list</code>, <code>eval_cases.import</code></td>
+<td>cases, the write-only gold answer key and all-or-nothing import</td>
+</tr>
+<tr>
+<td><code>eval_metrics.create</code>, <code>eval_metrics.update</code>, <code>eval_metrics.delete</code></td>
+<td>metric definitions</td>
+</tr>
+<tr>
+<td><code>eval_runs.start</code>, <code>eval_runs.get</code>, <code>eval_runs.list</code>, <code>eval_runs.cancel</code>, <code>eval_runs.export</code>, <code>eval_runs.regrade</code>, <code>eval_runs.report</code></td>
+<td>runs, grading and the derived report</td>
+</tr>
+<tr>
+<td><code>eval_grades.create</code>, <code>eval_grades.get</code>, <code>eval_results.get</code>, <code>eval_results.label</code>, <code>eval_results.list</code></td>
+<td>per-case grades and results</td>
+</tr>
+<tr>
+<td><code>eval_signoffs.request</code>, <code>eval_signoffs.decide</code></td>
+<td>the two human readiness gates</td>
+</tr>
+<tr>
+<td><code>eval_audits.start</code>, <code>eval_audits.get</code>, <code>eval_audits.list</code></td>
+<td>eval audits and judge-slot accounting</td>
+</tr>
+<tr>
+<td><code>eval_findings.list</code>, <code>eval_findings.decide</code></td>
+<td>eval findings</td>
+</tr>
+<tr>
+<td><code>eval_climbs.start</code>, <code>eval_climbs.get</code>, <code>eval_climbs.list</code>, <code>eval_climbs.round</code>, <code>eval_climbs.stop</code>, <code>eval_climbs.compare</code></td>
+<td>improvement climbs over a signed instrument</td>
+</tr>
+<tr>
+<td><code>benchmark_suites.list</code>, <code>benchmark_cases.list</code></td>
+<td>benchmark suites and cases</td>
+</tr>
+<tr>
+<td><code>benchmark_runs.start</code>, <code>benchmark_runs.get</code>, <code>benchmark_runs.list</code>, <code>benchmark_runs.cancel</code>, <code>benchmark_runs.compare</code>, <code>benchmark_runs.promote</code>, <code>benchmark_runs.trend</code></td>
+<td>benchmark runs, comparison, promotion and trend</td>
+</tr>
+<tr>
+<td><code>benchmark_sandbox.read_file</code>, <code>benchmark_sandbox.edit_file</code>, <code>benchmark_sandbox.run_tests</code></td>
+<td>the jailed per-case sandbox surface</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>measurement owner</strong>, I want <strong>an eval instrument whose cases seal their answer key, reaches ready only through human sign-offs, and benchmark runs that execute in a jailed sandbox bound to the trusted case</strong>, so that <strong>a quality claim is a measured, signed result rather than an unverified score</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Eval and benchmark
+  # source: capability-model.md §5.2 (AS-21); action families evals.*, eval_*, benchmark_*
+
+  @verify=svc-21.1
+  Scenario: an eval definition is one tenant-scoped draft with one event per transition
+    Given an authorised member in a tenant scope
+    When evals.create is invoked with a name, subject_kind and entry_action
+    Then exactly one draft eval row is written with one eval.created event
+    And a viewer is refused and another tenant sees a 404
+
+  @verify=svc-21.2
+  Scenario: an eval case never returns its gold answer key
+    Given an eval version and a case created with an expected answer
+    When eval_cases.create is invoked with the case and its answer key
+    Then the response omits the answer key
+    And eval_cases.list never returns an answer key
+
+  @verify=svc-21.3
+  Scenario: an eval is ready only with both sign-offs, a metric and a locked split
+    Given an eval version with cases, a metric and a locked split
+    When eval_signoffs.request is invoked for both gates and eval_signoffs.decide approves them
+    Then the readiness reports ready with no missing gate
+    And editing a case voids both sign-offs while the split stays locked
+
+  @verify=svc-21.4
+  Scenario: a benchmark sandbox cannot be forged outside its trusted case and path jail
+    Given a benchmark run with two cases and a session executor
+    When benchmark_sandbox.read_file is invoked with a case field or a path outside /testbed
+    Then the request is refused with a 422 or 403 before any exec
+    And a test-patch write is refused with 403</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-21.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration evals</code></td>
+</tr>
+<tr>
+<td><code>svc-21.2</code></td>
+<td><code>cargo test -p conveyor-actions --test integration eval_cases</code></td>
+</tr>
+<tr>
+<td><code>svc-21.3</code></td>
+<td><code>cargo test -p conveyor-actions --test integration eval_signoff_gate</code></td>
+</tr>
+<tr>
+<td><code>svc-21.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration benchmark_sandbox</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>eval, version, case, sign-off and benchmark rows are owned here; a climb composes eval runs with TS-04 inference and TS-05 judge without changing their stores</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (a measured eval with human sign-offs and a jailed benchmark sandbox) is fixed; case fields and metric shapes settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-07 and BS-07; the instrument supplies the measured basis TS-04 and TS-05 are judged by</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>the <code>evals.*</code>, <code>eval_*</code> and <code>benchmark_*</code> families are in <code>actions.json</code>; the <code>evals</code>, <code>eval_cases</code>, <code>eval_signoff_gate</code> and <code>benchmark_sandbox</code> test modules already exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one capability slice, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios, each with an existing command</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-21.1</code></td>
+<td>one draft eval row, one <code>eval.created</code> event, viewer refused, cross-tenant 404</td>
+<td><code>cargo test -p conveyor-actions --test integration evals</code></td>
+</tr>
+<tr>
+<td><code>svc-21.2</code></td>
+<td>answer key absent from create and list responses</td>
+<td><code>cargo test -p conveyor-actions --test integration eval_cases</code></td>
+</tr>
+<tr>
+<td><code>svc-21.3</code></td>
+<td>ready only with both sign-offs, a metric and a locked split; case edit voids both sign-offs; split locked 409</td>
+<td><code>cargo test -p conveyor-actions --test integration eval_signoff_gate</code></td>
+</tr>
+<tr>
+<td><code>svc-21.4</code></td>
+<td>422 schema/path refusal, 403 <code>benchmark_case_forbidden</code>, 403 test-patch write, zero forbidden execs</td>
+<td><code>cargo test -p conveyor-actions --test integration benchmark_sandbox</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-3</strong> (tenant scope), <strong>INV-SVC-4</strong> (fail closed before any exec or model call) and <strong>INV-SVC-8</strong> (the eval report and climb spend is reconciled to the model-call ledger). Source refs: <code>capability-model.md</code> §5.2 and §6; <code>service-catalogue.md</code> §3.1 (delivered service id AS-21; §3.2 defers 0); <code>docs/design/data/actions.json</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-21-eval-and-benchmark.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

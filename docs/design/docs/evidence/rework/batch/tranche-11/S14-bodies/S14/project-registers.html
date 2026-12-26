@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Project Registers — Cutover — deploy, seed, rehearse, decommission fr / RM / Planka · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-11/S14-bodies/S14/project-registers.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="project-registers--cutover--deploy-seed-rehearse-decommission-fr--rm--planka">Project Registers — Cutover — deploy, seed, rehearse, decommission fr / RM / Planka</h1>
+<h2 id="risks">Risks</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 2,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The rehearse-then-cutover sequence the plan specified produced no in-tree receipt, and the systems it rehearsed are decommissioned. A later reader can therefore be shown an acceptance claim with no rehearsal record behind it.&quot;,
+      &quot;code&quot;: &quot;S14-R1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:39:53.695296+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b9c-4f89-70f0-96b6-f36ef13bfa22&quot;,
+      &quot;impact&quot;: 3,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;docs/plans/slices/S14-cutover.md#7&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the programme architect (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;certain&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;response&quot;: &quot;Record the gap in the plan and this register, and accept the project on the surviving instruments only \u2014 the native harness and the parity map \u2014 never on a reconstructed receipt.&quot;,
+      &quot;review_at&quot;: &quot;2026-12-19&quot;,
+      &quot;severity&quot;: &quot;high&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The R0\u2013R7 cutover receipts were never committed and cannot be reconstructed&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:39:53.695296+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;Traffic sampling cannot prove the absence of a path. A surviving service, ingress host or PgBouncer entry could keep a legacy surface reachable while the plan claims it is gone.&quot;,
+      &quot;code&quot;: &quot;S14-R2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:39:56.761415+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b9c-5b75-76f6-a41f-ccb012038b3e&quot;,
+      &quot;impact&quot;: 4,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;docs/plans/slices/S14-cutover.md#7&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the release manager (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;low&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;response&quot;: &quot;Decommission is accepted only by object absence \u2014 namespaces, services, ingress hosts and PgBouncer entries \u2014 and the check refuses a traffic-based claim.&quot;,
+      &quot;review_at&quot;: &quot;2026-12-19&quot;,
+      &quot;severity&quot;: &quot;high&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;A hidden path could still reach a legacy system after the decommission is claimed&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:39:56.761415+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="issues">Issues</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The owner directed on 2026-11-22 that the S14 cutover residual is accepted: the rehearsals R1, R2, R4 and R6 predate the record and cannot be reconstructed honestly. The surviving evidence is the native SWE-bench harness and the live deployment. The missing rehearsal receipts stay NOT PROVEN; no receipt is invented. The direction was relayed to the lane by the retrospective-rework session. S06b remains an open environment gap: the external agent app is still absent and is not closed by this decision.&quot;,
+      &quot;code&quot;: &quot;U5-RESIDUAL-S14&quot;,
+      &quot;created_at&quot;: &quot;2026-11-22T06:53:30.955718+00:00&quot;,
+      &quot;id&quot;: &quot;01a20208-0c30-7f4f-a3b7-ab1b467e2b46&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;issue&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          {
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;number&quot;: 526
+          },
+          {
+            &quot;id&quot;: &quot;v1-s14-1&quot;,
+            &quot;kind&quot;: &quot;finding&quot;
+          }
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;decision&quot;: {
+          &quot;decided_at&quot;: &quot;2026-11-22&quot;,
+          &quot;decided_by&quot;: &quot;the programme owner&quot;,
+          &quot;decision&quot;: &quot;accepted&quot;,
+          &quot;record&quot;: &quot;#526&quot;,
+          &quot;relayed_by&quot;: &quot;retrospective-rework-msp-togaf&quot;
+        },
+        &quot;residual&quot;: {
+          &quot;invented_receipts&quot;: false,
+          &quot;not_proven&quot;: [
+            &quot;R1&quot;,
+            &quot;R2&quot;,
+            &quot;R4&quot;,
+            &quot;R6&quot;
+          ],
+          &quot;surviving_evidence&quot;: [
+            &quot;the native SWE-bench harness&quot;,
+            &quot;the live deployment&quot;
+          ]
+        },
+        &quot;s06b&quot;: &quot;open environment gap: the external agent app is absent; not closed&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: &quot;P0&quot;,
+      &quot;status&quot;: &quot;accepted&quot;,
+      &quot;title&quot;: &quot;S14 cutover residual accepted by the owner (2026-11-22)&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-22T06:53:30.955718+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The plan still describes the historical sequence and the absent receipt set. #29 is the unit that rewrites it for independent deployment and coexistence; until it lands the project cannot close.&quot;,
+      &quot;code&quot;: &quot;S14-I1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:39:59.829569+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b9c-679b-7f35-8dc0-33d6b9ac794e&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;issue&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;docs/plans/slices/S14-cutover.md&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the programme architect (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;Issue #29 remains open: the cutover plan rewrite for independent deployment&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:39:59.829569+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The plan names a P6 release receipt as the in-tree record that the live run happened. It does not exist, so the release identity is proved by this rework&#39;s Phase-G review and the deployed service&#39;s own probes instead.&quot;,
+      &quot;code&quot;: &quot;S14-I2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:40:02.800544+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b9c-7314-7246-820e-b9219495298c&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;issue&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;docs/plans/slices/S14-cutover.md#7&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the release manager (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The P6 release receipt is absent at HEAD&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:40:02.800544+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="assumptions">Assumptions</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;This rework reads the record and the repository; it does not redeploy. The assumption is that the live service has not silently drifted from the cutover&#39;s deployed digest, and the Phase-G review names the probes a later session would use to check it.&quot;,
+      &quot;code&quot;: &quot;S14-A1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:40:05.785913+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b9c-7eaf-7a72-a3a6-d5addb71b39a&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;assumption&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;docs/plans/slices/S14-cutover.md#5&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the release manager (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The deployed service still runs the digest the cutover shipped&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:40:05.785913+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="dependencies">Dependencies</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The project row records the edges: S00 supplies the contract and the native map, S06b the agent task surface, S12 the UI that exercises it, and S13 the flow dispositions that made the legacy flows retire-able. Each delivered in an earlier tranche.&quot;,
+      &quot;code&quot;: &quot;S14-D1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:40:08.769914+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b9c-8a62-772d-a987-e98ada553a44&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;dependency&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;seed/programme-definition.json&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the programme architect (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;S14 depends on S00, S06b, S12 and S13&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:40:08.769914+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="benefits">Benefits</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;Before the cutover the agent platform&#39;s conveyor path crossed fr, requirements_management and a Planka board through n8n. After it, one native service serves the path and the legacy names are absent by object, so the programme carries one surface and one rollback.&quot;,
+      &quot;code&quot;: &quot;S14-B1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:40:11.780817+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b9c-9618-711d-8996-de418e936dc5&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;benefit&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;docs/plans/slices/S14-cutover.md#1&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the SRO (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;One live service replaces a three-service legacy chain&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:40:11.780817+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="changes">Changes</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: &quot;01a22b9c-a430-7509-81d8-42714d4fe5f2&quot;,
+      &quot;body&quot;: &quot;The retrospective MSP/TOGAF/SAFe rework changed this project&#39;s record: its artefacts were re-versioned with documents and links, its register was written, and its schedule and cost baselines were taken. This change records that rework against the frozen scope baseline.&quot;,
+      &quot;code&quot;: &quot;CH-S14-667686&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:41:44.624144+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b9e-01cb-783f-a37a-2c7c9a667686&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;change&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {
+        &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+        &quot;impact&quot;: {
+          &quot;scope&quot;: &quot;the retrospective rework&#39;s record acts&quot;
+        }
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;title&quot;: &quot;The retrospective rework of S14&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:41:52.584673+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/batch/tranche-11/S14-bodies/S14/project-registers.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

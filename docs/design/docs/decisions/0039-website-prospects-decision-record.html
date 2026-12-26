@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>0039 — WEBSITE-PROSPECTS: the website prospects decision record · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0039-website-prospects-decision-record.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="0039--website-prospects-the-website-prospects-decision-record">0039 — WEBSITE-PROSPECTS: the website prospects decision record</h1>
+<p><strong>Status:</strong> Accepted · Date: 2026-12-15</p>
+<ul>
+<li><strong>Project:</strong> WEBSITE-PROSPECTS <code>01a260ea-fd7a-7009-ae83-c715ac36d787</code> (active)</li>
+<li><strong>Scope:</strong> the project's governing decision record (<code>project_decision_record:WEBSITE-PROSPECTS</code>) and its tranche placement (<code>project_in_unauthorised_tranche:WEBSITE-PROSPECTS</code>, #2487)</li>
+<li><strong>Owner decision:</strong> 2026-12-15 — placed in tranche 14; one approved ADR per project</li>
+</ul>
+<h2 id="context">Context</h2>
+<p>WEBSITE-PROSPECTS ("Website prospects") is an active CRM-type project of the conveyor buildout programme holding 14 intake cards. Its record carries no description and no written brief, and it declared no tranche and no approved decision row, so the conformance audit reported <code>project_in_unauthorised_tranche:WEBSITE-PROSPECTS</code> (P2) and <code>project_decision_record:WEBSITE-PROSPECTS</code> (P2).</p>
+<h2 id="decision">Decision</h2>
+<p>WEBSITE-PROSPECTS is the website-prospects CRM intake project. On 2026-12-15 the owner placed it in tranche 14 (<code>meta.tranche = 14</code>); it stays active in tranche 14, which the tranche-14 end-of-tranche review decides continue. This ADR is the project's approved decision record and the row carries its <code>project_id</code>.</p>
+<h2 id="alternatives-considered">Alternatives considered</h2>
+<ol type="1">
+<li>Archive or retire the project — rejected: it holds 14 live intake cards and is current work.</li>
+<li>Place it in the closed tranche 13 — rejected: the owner chose tranche 14.</li>
+<li>Leave it unplaced — rejected: the register would keep reporting an active project outside an authorised tranche.</li>
+</ol>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>Live project row <code>01a260ea-fd7a-7009-ae83-c715ac36d787</code>: name, <code>project_type_code = crm</code>, <code>meta.output_class = none</code>, status <code>active</code>, 14 cards on its board.</li>
+<li>Owner decisions 2026-12-15: tranche 14 (placement); one approved ADR per project (#2487).</li>
+</ul>
+<h2 id="consequences">Consequences</h2>
+<p>The two gaps close on the next audit of a fresh snapshot: the tranche placement sits in tranche 14 (closed authorising after the continue review) and this row names the project.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/decisions/0039-website-prospects-decision-record.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

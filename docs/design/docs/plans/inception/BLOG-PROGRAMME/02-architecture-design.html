@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>BLOG-PROGRAMME — Architecture design · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/BLOG-PROGRAMME/02-architecture-design.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="blog-programme--architecture-design">BLOG-PROGRAMME — Architecture design</h1>
+<ul>
+<li><strong>Status:</strong> draft</li>
+<li><strong>Version:</strong> 1.0</li>
+<li><strong>Author / date:</strong> conveyor programme session (solution-architect role) / 2026-12-13</li>
+<li><strong>Reviewer / review date:</strong> SRO / 2027-01-15 (the Board approves the contract; this record is delivery-level design)</li>
+<li><strong>Related project:</strong> BLOG-PROGRAMME — the conveyor-native blog programme · programme row · plan <code>docs/plans/blog/00-INDEX.md</code></li>
+<li><strong>Rationale:</strong> define the to-be architecture of the blog production seam: its boundary, the aggregates, tables and actions it reuses, the decisions, the acceptance and the artefact set.</li>
+<li><strong>Published document:</strong> not yet published — the live document id is recorded at publication.</li>
+<li><strong>Contract:</strong> pending — the programme row is active at tranche 15 with measured status <code>proposed</code>; no delivery contract is claimed.</li>
+<li><strong>ADM phase / plateau:</strong> G / PSA for the artefact; the register carries PSA, HLD and SD sources.</li>
+<li><strong>Entries:</strong> context and boundary; aggregates, tables and actions; decisions; acceptance; architecture artefacts; migration and rollout; links.</li>
+<li><strong>Derivation / realization / reuse / dependency:</strong> derived from the plan set and the fleet reference input by role; realised by the phase-2 unit (#1941) and the phase-3 unit (#1979); reuse sources cited below; related to T6, T13 and W1.</li>
+<li><strong>Links:</strong> <code>00-project-brief.md</code>; <code>01-inception-analysis.md</code>; <code>docs/plans/blog/00-INDEX.md</code>; <code>docs/architecture/blog-programme/manifest.json</code>.</li>
+</ul>
+<h2 id="context-and-boundary">Context and boundary</h2>
+<p>BLOG-PROGRAMME owns the production seam that turns a commissioned backlog row into a published, retrievable article on the estate's websites, and the architecture register that governs it. One article is one <code>blog_article</code> project and one work package; the programme project itself is a sibling that owns the register and the seam, not the articles. The seam consumes the engine's actions, workflows and typed evidence rows; it does not own the website's build, theme, hosting or deployment.</p>
+<p>The seam runs: commission and claim → research plan and typed dossier → figure manifest and committed source/render pair → divergent authoring and convergence → fresh review → publication as one pull request → retrieval proof at the merged revision.</p>
+<p>Outside the boundary: the backlog, source, taxonomy, research-question and role registers (read at a pinned ref, written only through the publish pull request), any CMS, any runtime dependency on the private fleet, marketing campaigns (M4) and media generation (M5A).</p>
+<h2 id="aggregates-tables-and-actions">Aggregates, tables and actions</h2>
+<p><strong>Tables reused (existing).</strong> <code>migrations/0002_domain.sql:project</code>, <code>card</code>, <code>run</code>, <code>approval</code>, <code>approval_decision</code>; <code>migrations/0123_portfolio_hierarchy.sql:portfolio</code>, <code>programme</code> (placement); <code>migrations/0004_board.sql:custom_field</code> and the board tables; <code>migrations/0013_documents.sql:document</code>, <code>repository</code>, <code>secret</code>; <code>migrations/0015_s11_procedure.sql:procedure</code>, <code>procedure_step</code>, <code>run_step</code>; <code>migrations/0167_blog_evidence.sql:blog_claim</code>, <code>blog_artefact</code>, <code>blog_open_question</code>, <code>blog_article_evidence</code>, <code>blog_review</code>; the model and architecture tables (<code>migrations/0009_s08_models.sql:model</code>, <code>migrations/0054_architecture.sql:architecture_artifact</code>) that back the register.</p>
+<p><strong>No new table is claimed by this design.</strong> The five typed evidence tables already exist. If an open unit needs a further migration, that unit owns it and names it at the unit; this record does not invent a second evidence, document or run store.</p>
+<p><strong>Invariants.</strong></p>
+<p>I1 one commissioned row is one <code>blog_article</code> project, one work package card and one run; no shadow article record. I2 the five typed tables are authoritative at the evidence gate; the dossier document is an export, not a second ledger. I3 a typed unavailable is an open question; it is never replaced by a substitute source. I4 review is a fresh, read-only verifier per unresolved sentence; it never edits the article. I5 publication opens exactly one branch, commit and pull request and never merges; a second publish of the same snapshot adopts that pull request. I6 the retrieval proof is pinned to the merged revision; a queued or unmerged revision is unverified. I7 the plan set is the architecture register's source; the register is model-backed, never prose with empty metadata. I8 no CMS, no second site build and no runtime dependency on the private fleet.</p>
+<p><strong>Actions reused (existing).</strong> <code>blog.start</code>, <code>blog.commission_check</code>; <code>blog.manifest_parse</code>, <code>blog.contract_check</code>, <code>blog.vocabulary_load</code>, <code>blog.dossier_merge</code>, <code>blog.dossier_validate</code>, <code>blog.dossier_slice</code>, <code>blog.claims_query</code>, <code>blog.dossier_export</code>; <code>blog.research_plan</code>, <code>blog.research_compose</code>; <code>blog.framings_plan</code>, <code>blog.cores_compose</code>, <code>blog.check_merge_plan</code>, <code>blog.check_shape</code>, <code>blog.check</code>, <code>blog.claim_map</code>, <code>blog.index_check</code>; <code>blog.review_plan</code>, <code>blog.review_certify</code>, <code>blog.review_fix</code>, <code>blog.review_recheck</code>, <code>blog.review_converge</code>, <code>blog.split_refuse</code>, <code>blog.rq</code>, <code>blog.spec_bundle</code>, <code>blog.metrics</code>; <code>blog.render</code>, <code>blog.og_render</code>, <code>blog.publish</code>, <code>blog.pr_status</code>, <code>blog.verify_retrieval</code>. Platform actions: <code>projects.get|create</code>, <code>process_runs.start</code>, <code>approvals.request|decide</code>, <code>documents.create|update|publish</code>, and the repository read/write client behind <code>repositories.*</code>.</p>
+<p><strong>Actions proposed (plan).</strong> None is named here. If an open unit requires a new action, the unit fixes its exact name and schema; this record does not invent a family.</p>
+<p><strong>Workflows reused (existing data).</strong> <code>blog.research</code>, <code>blog.divergent_authoring</code>, <code>blog.review</code> in <code>seed/processes/workflows/catalogue.yaml</code>. The engine advances the run; the actions above are the steps.</p>
+<h2 id="decisions">Decisions</h2>
+<p>D1 <strong>One article is one project, one card and one run.</strong> Alternative: an article row in a bespoke table. Consequence: the article inherits the programme's projects, boards, delivery-item contract and evidence, with no second work-item model.</p>
+<p>D2 <strong>The typed evidence rows are the gate's authority.</strong> Alternative: the dossier document alone. Consequence: the document is the portable export; the five tables carry claim, artefact, open question, article-evidence and review rows and are read at the gate.</p>
+<p>D3 <strong>Publication is a pull request to the estate website repository.</strong> Alternative: a CMS write or a direct static upload. Consequence: one branch, commit and PR; no merge by the publisher; the website's own CI builds the article and retrieval runs only after merge.</p>
+<p>D4 <strong>Review is per unresolved sentence and fresh.</strong> Alternative: one reviewer for the whole article. Consequence: one verifier per unresolved sentence, deterministic convergence, and separation of duties — the writer never certifies its own draft.</p>
+<p>D5 <strong>The fleet is a reference input, never a dependency.</strong> Alternative: import the fleet's scripts or prompts. Consequence: the generic parts (role separation, dossier schema, manifest checker, fresh review, figure provenance, publish-plus-retrieval gate) are conveyor rows; the house-specific parts (taxonomy, thesis, source registry, branding, chat binding) are tenant configuration.</p>
+<p>D6 <strong>Research fans out per claim and review converges per sentence.</strong> Alternative: a single research pass and a single review pass. Consequence: the N-framing and variable-N runs are bounded workflow fan-out, not unbounded agent loops.</p>
+<p>D7 <strong>The register is the architecture record.</strong> Alternative: the plan set alone. Consequence: the plan set is the source; <code>docs/architecture/blog-programme/</code> is the model-and-render record, validated and published under the asset-authoring standard.</p>
+<h2 id="acceptance">Acceptance</h2>
+<p>The acceptance is the programme row's gate. It is duplicated from the brief so this design carries its own gate.</p>
+<pre class="gherkin"><code>Feature: the blog production seam publishes a commissioned article end to end
+
+  @verify=BLOG.1
+  Scenario: a commissioned row becomes one governed article project
+    Given an unclaimed backlog row
+    When the commissioning action runs
+    Then one project, one work package card and one run are created
+    And a second claim of the same subject is refused, not duplicated
+
+  @verify=BLOG.2
+  Scenario: research produces a validated typed dossier
+    Given a commissioned article with a research plan
+    When the research fan-out and the dossier merge complete
+    Then the claim, artefact, open-question, article-evidence and review rows are authoritative
+    And a typed unavailable is an open question, never a substitute source
+
+  @verify=BLOG.3
+  Scenario: prose renders into the website article shape with figures spliced from committed pairs
+    Given a converged draft and a figure manifest
+    When the article is rendered
+    Then the prose is the website article HTML
+    And each figure splices from its committed source and render pair
+
+  @verify=BLOG.4
+  Scenario: review converges one verifier per unresolved sentence and never edits
+    Given a draft with unresolved sentences
+    When the review workflow runs
+    Then each unresolved sentence has one fresh verifier verdict
+    And convergence is deterministic and the reviewer never edits the article
+
+  @verify=BLOG.5
+  Scenario: publication opens one pull request and never merges
+    Given a certified article
+    When publication runs
+    Then exactly one branch, commit and pull request carry the article, its figures and the register update
+    And a second publication of the same snapshot adopts that pull request
+
+  @verify=BLOG.6
+  Scenario: retrieval is proven after the merge, not before
+    Given the publication pull request is merged
+    When the retrieval proof runs at the merge revision
+    Then the article is findable through the site&#39;s retrieval surface
+    And an unmerged or queued revision is reported as unverified</code></pre>
+<p>Verify: <code>crates/actions/tests/blog_start.rs::claimed_signal_blocks</code> and <code>crates/actions/tests/blog_commission.rs::duplicate_subject_refused</code> — BLOG.1 (phase 1, unit #1940).</p>
+<p>Verify: <code>crates/actions/tests/blog_seam_variable.rs::research_lane_drives_eight_items_through_real_actions</code> and plan <code>docs/plans/blog/R09-typed-evidence.md</code> — BLOG.2 (phase 3, unit #1979).</p>
+<p>Verify: <code>crates/actions/tests/blog_figures.rs::figure_splices_into_beat</code> and plan <code>docs/plans/blog/R01-render.md</code> — BLOG.3 (phase 2, unit #1941).</p>
+<p>Verify: <code>crates/actions/tests/blog_seam_variable.rs::review_lane_drives_six_verifiers_through_real_actions</code> and plan <code>docs/plans/blog/R08-review-convergence.md</code> — BLOG.4 (phase 3, unit #1979).</p>
+<p>Verify: <code>crates/actions/tests/blog_publish.rs::one_pr_no_merge</code> and <code>crates/actions/tests/blog_publish.rs::second_publish_adopts_pr</code> — BLOG.5 (phase 2, unit #1941).</p>
+<p>Verify: <code>crates/actions/tests/blog_verify_retrieval.rs::unmerged_refused_queued_unverified</code> and <code>crates/actions/tests/blog_verify_retrieval.rs::retrieval_confirmed_after_merge</code> — BLOG.6 (phase 2, unit #1941; phase 3, unit #1979).</p>
+<h2 id="architecture-artefacts">Architecture artefacts</h2>
+<p><strong>The register exists.</strong> <code>docs/architecture/blog-programme/manifest.json</code> declares the project key, five sources, <strong>8 models</strong> (<code>models/a_psa.archimate.json</code>, <code>b_hld.archimate.json</code>, <code>b_hld.uml.json</code>, <code>c_hld.archimate.json</code>, <code>c_hld.uml.json</code>, <code>c_hld-evidence.uml.json</code>, <code>c_hld-fanout.uml.json</code>, <code>e_hld.archimate.json</code>), <strong>11 artefact bindings</strong> (solution concept, business capability map, application communication, application use case, benefits, business use case, class, logical data, process/application realization, project context and sequence) and <strong>5 process sources</strong> (<code>blog-article-production</code>, <code>blog-editorial-review</code>, <code>blog-programme-cadence</code>, <code>blog-publish-verify</code>, <code>blog-research-review-fanout</code>).</p>
+<p><strong>Standard applied.</strong> The register follows the asset-authoring standard owned by the ASSET project: <code>python3 -I scripts/model-artefacts.py --check --project BLOG-PROGRAMME</code> offline, then the hash chain (<code>models.validate</code> → <code>models.publish</code> → <code>models.render</code>), then byte-backed publication (<code>documents.create</code> → <code>documents.request_publish</code> → <code>documents.publish</code>), with entries, typed links and a distinct approver. The live row state is measured at the first unit with <code>--verify --project BLOG-PROGRAMME</code>; the register's committed pack may lag the live record.</p>
+<p><strong>Artefacts planned (not created here).</strong> Any artefact a remaining unit requires — for example the integration model or studio view R11 names — is created at that unit against the register's standard. No new artefact type or model kind is invented by this record; the profile is read first with <code>architecture.profile_get</code>.</p>
+<h2 id="migration-and-rollout">Migration and rollout</h2>
+<p><strong>No migration is proposed by this record.</strong> The five evidence tables already exist. An open unit that needs a migration owns it, expand-only, with <code>--check-lock</code> handled at that unit.</p>
+<p>Order (plan): the phase-2 unit (#1941) on the index's stated baseline → the phase-3 unit (#1979) → the register's live verification and coverage read. The pack refresh follows the separate pack lane; the <code>backed</code> column follows the committed pack, never a live claim in prose.</p>
+<p>Rollback is the unit's own procedure retirement or migration policy; this record claims no schema to roll back.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Project brief: <code>00-project-brief.md</code>.</li>
+<li>Inception analysis: <code>01-inception-analysis.md</code>.</li>
+<li>Plan index: <code>docs/plans/blog/00-INDEX.md</code>.</li>
+<li>Fleet reference input (by role): <code>docs/plans/reuse/fleet-reference-inputs.md</code>.</li>
+<li>Register: <code>docs/architecture/blog-programme/manifest.json</code>.</li>
+<li>Asset-authoring standard: <code>docs/plans/asset-authoring.md</code>.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/BLOG-PROGRAMME/02-architecture-design.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Waiver PDCA review calendar and live waiver cycle — prepared evidence (pending) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/governance-baseline/waiver-pdca-live-proof-prepared.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="waiver-pdca-review-calendar-and-live-waiver-cycle--prepared-evidence-pending">Waiver PDCA review calendar and live waiver cycle — prepared evidence (pending)</h1>
+<p><strong>Status: pending — live-pending, no live receipt is claimed.</strong> This file prepares the live proof for the waiver/PDCA review calendar and the live waiver cycle added by conveyor#3153 Part P3. It names the stored calendar, the exact action sequence, the seats and roles, the expected receipts and the read-back; no live invocation ran and no live waiver receipt exists. The <code>docs/evidence/claims.json</code> rows for <code>architecture.waivers_close</code> and <code>architecture.waivers_renew</code> stay UNPROVEN until the governed live act records a write-run receipt.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stored calendar</td>
+<td><code>architecture_review_calendar</code> (<code>migrations/0280_waiver_review_calendar.sql</code>): tenant-scoped (ENABLE + FORCE RLS, tenant policy), one row per waiver, <code>next_review_at</code>, <code>pdca_stage</code> CHECK `plan</td>
+</tr>
+<tr>
+<td>Lifecycle wiring</td>
+<td><code>architecture.reviews_waive</code> → <code>waive_tx</code> records stage <code>plan</code> (scheduled) and advances to <code>do</code> (active) at the reassessment date; <code>architecture.waivers_renew</code> → <code>renew_waiver_tx</code> advances stage <code>check</code> with the new date; <code>architecture.waivers_close</code> → <code>close_waiver_tx</code> advances stage <code>act</code> and status <code>completed</code>; the lifecycle events store stages <code>plan</code>, <code>do</code>, <code>check</code>, <code>act</code> in order</td>
+</tr>
+<tr>
+<td>Tenant read</td>
+<td><code>list_review_calendar_tx</code> (tenant-scoped, optional project/programme scope) and <code>governance.dashboard</code> commitments (existing <code>CommitmentOut</code> shape; kind <code>waiver_reassessment</code>, subject_kind <code>review_calendar</code>, title carries the PDCA stage; completed rows remain readable with status <code>completed</code>)</td>
+</tr>
+<tr>
+<td>Actions</td>
+<td><code>architecture.reviews_record</code>, <code>architecture.reviews_waive</code>, <code>architecture.waivers_renew</code>, <code>architecture.waivers_close</code>, <code>architecture.waivers_list</code>, <code>governance.dashboard</code> (no new action name)</td>
+</tr>
+<tr>
+<td>Local proof</td>
+<td><code>bash scripts/ci/tests/governance_followup.sh GOVP.3</code> (static: committed source, docs and tests only)</td>
+</tr>
+<tr>
+<td>Source tests</td>
+<td><code>crates/actions/tests/governance_waiver.rs::waiver_renew_and_close_lifecycle_with_evidence</code> (all three actions, stored stages plan→do→check→act in the calendar row and lifecycle events, dashboard read-back including the completed row, tenant scope, stage CHECK)</td>
+</tr>
+<tr>
+<td>Trigger</td>
+<td>conveyor#3153 Part P3 (<code>docs/plans/architecture/preliminary/governance-baseline.md</code> §4, §7)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="1-seats-and-roles">1. Seats and roles</h2>
+<table>
+<thead>
+<tr>
+<th>Seat / role</th>
+<th>Who acts</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Contract requester</td>
+<td>the principal that requested the delivery contract</td>
+<td>cannot be the acting waiver requester (<code>409 requester_is_waiver_owner</code>); may be named the accepting <code>owner_user_id</code> (the owner rule is distinctness from the reviewer, not the requester)</td>
+</tr>
+<tr>
+<td>Reviewer</td>
+<td>the principal that records the compliance review</td>
+<td>cannot waive their own finding and cannot be named the accepting owner; the reviewer who granted the waiver cannot close it</td>
+</tr>
+<tr>
+<td>Accepting asset owner</td>
+<td>the <code>owner_user_id</code> named on <code>architecture.reviews_waive</code></td>
+<td>renews and closes the waiver; owner distinct from the reviewer; the waiving actor is not the requester, while the requester may be the owner</td>
+</tr>
+<tr>
+<td>Architecture Board</td>
+<td>owner/Board-signed through the governed path</td>
+<td>approves a high or unknown risk waiver through <code>architecture.board_decide</code> about the compliance review (<code>subject_kind: "compliance_review"</code>) before the waiver exists</td>
+</tr>
+<tr>
+<td>Programme architect session</td>
+<td>invokes the prepared action sequence under the session bearer</td>
+<td>prepares evidence only; never signs the Board act, the waiver acceptance or the receipts</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-prepared-live-call-not-executed">2. Prepared live call (not executed)</h2>
+<ol type="1">
+<li><strong>Record the compliance review</strong> — a reviewer calls <code>architecture.reviews_record</code> on a live <code>delivery_contract</code> with level <code>non_conformant</code>, a finding naming the deviation, and <code>evidence.delegation_ref</code> citing the standing delegation (<code>P0</code> decision document). Expect the review id; no waiver exists yet.</li>
+<li><strong>Waive the deviation (Plan → Do)</strong> — the acting caller is not the contract requester; it calls <code>architecture.reviews_waive</code> with <code>review_id</code>, <code>owner_user_id</code> (the accepting asset owner, distinct from the review's own reviewer; it may be the contract requester), <code>reason</code>, <code>cost_impact</code>, <code>risk_impact</code> (<code>low</code> or <code>medium</code>, or cite the Board approval for high/unknown risk) and a future <code>reassessment_at</code>. Expect <code>201</code>, status <code>active</code>, version <code>1</code>, and one <code>architecture_review_calendar</code> row recorded at <code>plan</code> (<code>scheduled</code>) and advanced to <code>pdca_stage: "do"</code>, <code>status: "active"</code>, version <code>2</code>, <code>next_review_at</code> equal to the reassessment date, with the owner and the granting reviewer; the lifecycle events carry <code>architecture_waiver.planned</code> (<code>plan</code>) then <code>architecture_waiver.granted</code> (<code>do</code>); <code>governance.dashboard</code> commitments carry the calendar row with title ending <code>[do]</code>.</li>
+<li><strong>Read the waiver and calendar (Check)</strong> — <code>architecture.waivers_list</code> returns the active waiver; the tenant-scoped calendar read returns the row at stage <code>do</code>.</li>
+<li><strong>Renew at reassessment (Check)</strong> — the accepting owner calls <code>architecture.waivers_renew</code> with <code>If-Match: "1"</code> and a new future <code>reassessment_at</code>. Expect <code>200</code>, status <code>active</code>, version <code>2</code>; the calendar row advances to <code>pdca_stage: "check"</code> with the new date and version <code>3</code>; the lifecycle event <code>architecture_waiver.renewed</code> carries <code>check</code>; the dashboard commitment title ends <code>[check]</code> and <code>due_on</code> is the new date.</li>
+<li><strong>Close with evidence (Act)</strong> — the accepting owner (not the granting reviewer) calls <code>architecture.waivers_close</code> with <code>If-Match: "2"</code> and <code>closure_evidence</code> naming the removal or acceptance of the deviation. Expect <code>200</code>, status <code>closed</code>, version <code>3</code>, <code>closure_evidence</code>, <code>closed_by</code> = the owner, <code>closed_at</code> set; the calendar row advances to <code>pdca_stage: "act"</code>, <code>status: "completed"</code>, version <code>4</code>; the lifecycle event <code>architecture_waiver.closed</code> carries <code>act</code>; the completed row stays readable on the dashboard commitments with status <code>completed</code> and title ending <code>[act]</code>.</li>
+<li><strong>Read back and record the receipt</strong> — <code>architecture.waivers_list</code> returns the closed row; fill the completion table below with the ids, responses, dashboard read-back and timestamp.</li>
+</ol>
+<h2 id="3-expected-receipts">3. Expected receipts</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Expected response / row</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>architecture.reviews_record</code></td>
+<td><code>201</code>, one <code>architecture_compliance_review</code> row on the live delivery contract</td>
+</tr>
+<tr>
+<td><code>architecture.reviews_waive</code></td>
+<td><code>201</code>, waiver <code>active</code> v1; calendar <code>plan</code> then <code>pdca_stage: "do"</code>, <code>status: "active"</code>, v2</td>
+</tr>
+<tr>
+<td><code>architecture.waivers_renew</code></td>
+<td><code>200</code>, waiver <code>active</code> v2 with new <code>reassessment_at</code>; calendar <code>pdca_stage: "check"</code>, new date, v3</td>
+</tr>
+<tr>
+<td><code>architecture.waivers_close</code></td>
+<td><code>200</code>, waiver <code>closed</code> v3 with <code>closure_evidence</code> and <code>closed_by</code>; calendar <code>pdca_stage: "act"</code>, <code>status: "completed"</code>, v4</td>
+</tr>
+<tr>
+<td><code>governance.dashboard</code></td>
+<td><code>200</code>, commitments item <code>kind: "waiver_reassessment"</code>, <code>subject_kind: "review_calendar"</code>, title carries the stage; a completed row remains readable with status <code>completed</code></td>
+</tr>
+<tr>
+<td><code>architecture.waivers_list</code></td>
+<td><code>200</code>, the waiver row with its closed state and evidence</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-status-and-what-is-not-claimed">4. Status and what is not claimed</h2>
+<ul>
+<li><p><strong>Pending.</strong> This evidence records no live waiver grant, renewal or closure; no live <code>architecture_waiver</code> receipt and no live calendar row are included here; no live invocation ran for this file.</p></li>
+<li><p><strong>No invented live receipt.</strong> The evidence is a prepared route and read-back template; it claims no live action response and no live row from any tenant.</p></li>
+<li><p><strong>Claims rows stay UNPROVEN.</strong> <code>docs/evidence/claims.json</code> marks <code>architecture.waivers_close</code> and <code>architecture.waivers_renew</code> UNPROVEN; this slice does not edit that file. A verdict becomes PROVEN only when a recorded write-run binds the action to an existing test in <code>scripts/claims/write-bindings.json</code>.</p></li>
+<li><p><strong>The live act is a governed act.</strong> Running the waiver cycle in the tenant is an owner/Board-governed act through the served actions (<code>conveyor-gate-approval</code> / <code>architecture-board-operation</code>); a session prepares the evidence and records only measured read-backs.</p></li>
+<li><p><strong>Completion row (to fill on the live act).</strong></p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Waiver / calendar id</th>
+<th>Read-back</th>
+<th>Response</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Compliance review recorded</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>pending</td>
+</tr>
+<tr>
+<td>Waiver granted (stages <code>plan</code> → <code>do</code>)</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>pending</td>
+</tr>
+<tr>
+<td>Waiver renewed (stage <code>check</code>)</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>pending</td>
+</tr>
+<tr>
+<td>Waiver closed (stage <code>act</code>)</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>pending</td>
+</tr>
+<tr>
+<td>Dashboard commitments read-back</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>pending</td>
+</tr>
+</tbody>
+</table></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/governance-baseline/waiver-pdca-live-proof-prepared.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

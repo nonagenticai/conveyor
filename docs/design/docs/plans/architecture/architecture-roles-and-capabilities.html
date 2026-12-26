@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture roles and capabilities — line-management and change-management · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/architecture-roles-and-capabilities.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-roles-and-capabilities--line-management-and-change-management">Architecture roles and capabilities — line-management and change-management</h1>
+<p>This document splits the single generalist <code>architect</code> into the four architecture roles the owner named on 2026-12-22 — <strong>strategic, enterprise (with domain and system roles), programme, solution (project)</strong> — and gives conveyor two architecture capabilities, each with its own governance pack (processes, procedures, artefact standard):</p>
+<ol type="1">
+<li>the <strong>line-management architecture capability</strong> — continuous, at the strategic and tactical levels of the organisation, as depicted on the Bevy conveyor game's Strategic 2/1 and Tactical 2/1 floors;</li>
+<li>the <strong>change-management architecture capability</strong> — non-continuous, working inside programmes and projects following MSP/SAFe processes and procedures, including just-in-time architecture and the architecture runway.</li>
+</ol>
+<p>It is grounded in the game's building (<code>gemba-cinematic-ui</code> worktree <code>crates/walk-game/data/building.json</code>), the recorded direction R-15 (<code>docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md</code> §1a: line management (continuous) beside the architecture/portfolio/programme/project change machine (non-continuous)), the existing 14 architecture procedure drafts (<code>docs/plans/procedures/architecture-and-pm-procedures.md</code>), the artefact standard (<code>docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md</code>) and the 64 seeded <code>artifact_type</code> rows (<code>crates/store/src/architecture.rs</code> <code>seed_standard_tx</code>).</p>
+<p><strong>Status.</strong> Every procedure and standard named here is a <strong>draft</strong>. The T17 authoring route (<code>docs/SPEC_V2.md</code> §5.7) publishes a procedure only after a distinct approver's review; no <code>procedures.publish</code> row, live artefact, owner or approval is written by this document.</p>
+<h2 id="1-the-four-architecture-roles">1. The four architecture roles</h2>
+<p>The runtime keys are the seeded job keys in <code>seed/organisation.json</code>; the skills are the Claude Code playbooks in <code>.claude/skills/</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Game floor / room</th>
+<th>Capability</th>
+<th>Mandate</th>
+<th>Runtime key</th>
+<th>Skill</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Strategic architect</strong></td>
+<td>S2 Strategic 2: Executive council, Business Model Canvas, Operating model, Go-to-market; S1</td>
+<td>Line-management (strategic)</td>
+<td>Turns strategic intent into the strategic architecture: drivers→capabilities→value streams→target; business model, operating model, go-to-market, three-horizon and enterprise-continuum artefacts</td>
+<td><code>strategic_architect</code> (active)</td>
+<td><code>strategic-architect</code></td>
+</tr>
+<tr>
+<td><strong>Enterprise architect</strong></td>
+<td>S1 Strategic 1: Enterprise architecture, Architecture Board; T2</td>
+<td>Line-management (strategic + tactical)</td>
+<td>Owns the enterprise architecture baseline and target, the gap closure, the plateau/tranche roadmap, the tailored ADM profile, the taxonomy and artefact standard, the repository, the governance calendar, maturity/skills and Board support</td>
+<td><code>enterprise_architect</code> (active)</td>
+<td><code>enterprise-architect</code></td>
+</tr>
+<tr>
+<td><strong>Programme architect</strong></td>
+<td>T2 Tactical 2: Central Change Management Office, Portfolio offices; T1: Programme offices</td>
+<td>Change-management (programme, MSP)</td>
+<td>Runs the architecture contract chain inside a programme/tranche: Statement of Architecture Work, Request for Architecture Work, delivery contract, phase advance, Phase-G compliance review, waiver/PDCA, just-in-time architecture decisions and the runway at programme level</td>
+<td><code>programme_architect</code> (active)</td>
+<td><code>programme-architect</code></td>
+</tr>
+<tr>
+<td><strong>Solution (project) architect</strong></td>
+<td>O2 Operations 2: Solution architecture, project desks</td>
+<td>Change-management (project, SAFe)</td>
+<td>Designs one delivery: analysis and architecture inception, options, typed artefacts, delivery contract request, RCDA decision cycle, just-in-time architecture in the sprint/PI, architecture-runway enabler intake</td>
+<td><code>solution_architect</code> (active)</td>
+<td><code>solution-architect</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Domain and system roles</strong> (activated 2026-12-22 as active bound <code>internal_agent</code> jobs): <code>domain_architect</code> (O2 Domain architecture — a bounded domain's baseline/target and standards conformance, under the enterprise architect) and <code>system_architect</code> (a system's architecture inside a delivery, under the solution architect).</p>
+<p><strong>Relationship to the existing generic <code>architect</code> role.</strong> <code>architect</code> stays a bound runtime role and keeps its existing grants (the route <code>preliminary_agent_roles.sh</code> asserts); it is the general architecture-practice seat. The split adds the two line-management roles named above; where <code>architect</code> and <code>enterprise_architect</code> both hold an enterprise-governance action, the enterprise architect is the capability's owner and <code>architect</code> remains the generalist route.</p>
+<p><strong>Separation of duties (unchanged).</strong> Every role prepares; none approves its own artefact, contract, review or waiver. Approval or decision stays with <code>architecture.artifacts_approve</code>, <code>architecture.contracts_approve</code>, <code>architecture.board_decide</code>, <code>approvals.decide</code> under the Board's charter (<code>docs/plans/architecture/preliminary/governance-baseline.md</code> §1) — never in a preparer role's allowlist (<code>seed/role-agents.json</code> <code>role_text</code> "must not call" clauses). This is an enforced governance rule (AP-03 dual control): <code>approvals.decide</code> enforces requester ≠ approver and dual control; <code>architecture.contracts_approve</code> refuses the requester (<code>409 requester_is_approver</code>) and <code>architecture.artifacts_approve</code> refuses the artefact's author (<code>409 requester_is_approver</code>; a legacy row with no recorded author is allowed through, as for a legacy contract with no recorded requester).</p>
+<h2 id="2-capability-1--line-management-architecture-continuous">2. Capability 1 — Line-management architecture (continuous)</h2>
+<p><strong>Definition.</strong> The organisation's standing architecture practice at the strategic and tactical levels. It is always on: it does not wait for a project; it sets and maintains the strategic architecture, the enterprise baseline/target, the standards and the roadmap that projects consume.</p>
+<p><strong>Role owners.</strong> <code>strategic_architect</code> (strategic level), <code>enterprise_architect</code> (strategic and tactical levels; <code>domain_architect</code>, <code>system_architect</code>).</p>
+<p><strong>Processes and procedures.</strong> Existing procedure drafts re-seated to the line-management roles, plus new drafts in §4; the full capability pack is <a href="../procedures/line-management-architecture-procedures.html"><code>docs/plans/procedures/line-management-architecture-procedures.md</code></a>:</p>
+<table>
+<thead>
+<tr>
+<th>Procedure</th>
+<th>Name</th>
+<th>Capability</th>
+<th>Lead seat</th>
+<th>Gates</th>
+<th>Outputs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PR-ARCH-01</td>
+<td>Capability modelling</td>
+<td>Line-management</td>
+<td>enterprise architect</td>
+<td>model validation; artefact approval by a distinct approver</td>
+<td>capability rows, model revision, typed artefact</td>
+</tr>
+<tr>
+<td>PR-ARCH-02</td>
+<td>Resource-gap analysis</td>
+<td>Line-management</td>
+<td>enterprise architect</td>
+<td>Board decision on severity; artefact approval</td>
+<td>gap matrix, severity rows, escalation</td>
+</tr>
+<tr>
+<td>PR-ARCH-03</td>
+<td>Current-state architecture</td>
+<td>Line-management</td>
+<td>enterprise architect</td>
+<td>artefact approval; baseline acceptance</td>
+<td>as-is artefact + entries, published document</td>
+</tr>
+<tr>
+<td>PR-ARCH-04</td>
+<td>Future-state and gap closure</td>
+<td>Line-management</td>
+<td>enterprise architect</td>
+<td>contract approval; Board decision; artefact approval</td>
+<td>target artefact, gap-closure matrix</td>
+</tr>
+<tr>
+<td>PR-ARCH-06</td>
+<td>Plateau planning</td>
+<td>Line-management</td>
+<td>enterprise architect (with programme manager)</td>
+<td>Board ratification; programme baseline approval</td>
+<td>plateau artefact, roadmap</td>
+</tr>
+<tr>
+<td>PR-ARCH-07</td>
+<td>Service catalogue and service BDD</td>
+<td>Line-management</td>
+<td>enterprise architect</td>
+<td>Definition of Ready; contract approval</td>
+<td>catalogue artefact, service spec</td>
+</tr>
+<tr>
+<td>PR-ARCH-08</td>
+<td>Studio publication and verification</td>
+<td>Line-management</td>
+<td>enterprise architect</td>
+<td>publication approval; live read-back by a fresh verifier</td>
+<td>published documents</td>
+</tr>
+<tr>
+<td>PR-ARCH-14</td>
+<td>Board lifecycle</td>
+<td>Line-management</td>
+<td>enterprise architect</td>
+<td>draft cannot govern; own approved board decision convenes</td>
+<td>governance_body row, sitting decisions</td>
+</tr>
+<tr>
+<td><strong>PR-LMA-01</strong></td>
+<td>Strategic architecture review</td>
+<td>Line-management</td>
+<td>strategic architect</td>
+<td>Board/owner review; artefact approval</td>
+<td>strategic architecture artefact (BMC/OM/GTM/horizons/continuum), strategic roadmap</td>
+</tr>
+<tr>
+<td><strong>PR-LMA-02</strong></td>
+<td>Enterprise architecture standard and principles governance</td>
+<td>Line-management</td>
+<td>enterprise architect</td>
+<td>artefact approval by a distinct approver; principles citation lint</td>
+<td>ADM profile, artefact standard, principles catalogue/governance log</td>
+</tr>
+<tr>
+<td><strong>PR-LMA-03</strong></td>
+<td>Architecture governance calendar and maturity cycle</td>
+<td>Line-management</td>
+<td>enterprise architect</td>
+<td>Board/owner acceptance of the calendar and maturity plan</td>
+<td>review calendar, maturity (9 dimensions) and skills (7 categories) assessments, dated target plan</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Artefact standard — LMA-AS-1 (line-management architecture governance standard).</strong></p>
+<ul>
+<li><strong>Owner</strong>: <code>enterprise_architect</code> proposes; the Board/owner approves (<code>architecture.artifacts_approve</code> by a distinct approver).</li>
+<li><strong>Artefact families and categories</strong> (<code>seed/output-standard.json</code>, 93 categories): <code>architecture-principles</code>, <code>adm-profile</code>, <code>artifact-standard</code>, <code>architecture-governance-log</code>, <code>architecture-capability</code>, <code>architecture-analysis</code>, <code>architecture-design</code>, <code>architecture-artifact</code>, <code>architecture-artifact-instance</code>, <code>maturity-assessment</code>, <code>skills-assessment</code>, <code>phase-preliminary</code>, <code>phase-a</code>, <code>phase-b</code>, <code>phase-c</code>, <code>phase-d</code>, <code>phase-e</code>, <code>phase-f</code>, <code>candidate-solutions</code>, <code>gap-analysis</code>, <code>benefits-diagram</code>, <code>project-context-diagram</code>, <code>business-model-canvas</code>, <code>target-operating-model</code>, <code>go-to-market</code>, <code>three-horizon-planning</code>, <code>enterprise-continuum</code>, <code>swot-balanced-scorecard</code>, <code>strategic-workshop-sequence</code>.</li>
+<li><strong>Namespace</strong>: those 93 output-standard categories are <strong>document categories</strong> (authored and published through <code>documents.compose</code> / <code>documents.publish</code> by <code>standards-author</code>); they are a different namespace from the 64 seeded <code>artifact_type</code> rows (<code>seed_standard_tx</code>, keyed <code>catalog</code>, <code>matrix</code>, <code>diagram</code>, <code>principles_catalog</code>). The seven strategic categories (<code>business-model-canvas</code>, <code>target-operating-model</code>, <code>go-to-market</code>, <code>three-horizon-planning</code>, <code>enterprise-continuum</code>, <code>swot-balanced-scorecard</code>, <code>strategic-workshop-sequence</code>) are document templates in <code>seed/output-standard.json</code>, not <code>artifact_type</code> rows.</li>
+<li><strong>Required metadata</strong>: the common metadata of <code>docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md</code> §3 (owner, reviewer, review date, version, purpose, stakeholders, scope, project, published document; diagram <code>meta.viewpoint</code> + <code>document_id</code>; entries for catalog/matrix) and the seeded <code>artifact_type</code> row for the artefact (<code>seed_standard_tx</code>, 64 rows).</li>
+<li><strong>Traceability</strong>: <code>trace_link</code> to the capability and value-stream ends, and to the goal <code>model_element</code> it serves (there is no <code>goal</code> end type — a goal is a <code>model_element</code> of kind <code>goal</code>); principle citations via <code>capability.meta.principles</code> and the <code>AP-01…AP-33</code> entries.</li>
+<li><strong>Gate</strong>: the ADM phase-gate rule (<code>architecture.phases_advance</code> / <code>phase_progress</code>) for any phase-marked artefact; an unreviewed or stale-bound artefact refuses.</li>
+</ul>
+<h2 id="3-capability-2--change-management-architecture-non-continuous">3. Capability 2 — Change-management architecture (non-continuous)</h2>
+<p><strong>Definition.</strong> The architecture working inside the change machine — programmes (MSP) and projects/sprints/PIs (SAFe) — following their processes and procedures. It delivers the architecture just in time for the change and feeds the runway enablers that keep the change machine fed.</p>
+<p><strong>Role owners.</strong> <code>programme_architect</code> (programme/tranche level), <code>solution_architect</code> (project/sprint/PI level).</p>
+<p><strong>Processes and procedures.</strong> Existing procedure drafts re-seated, plus three new drafts (§4); the full capability pack is <a href="../procedures/change-management-architecture-procedures.html"><code>docs/plans/procedures/change-management-architecture-procedures.md</code></a>:</p>
+<table>
+<thead>
+<tr>
+<th>Procedure</th>
+<th>Name</th>
+<th>Capability</th>
+<th>Lead seat</th>
+<th>Gates</th>
+<th>Outputs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PR-ARCH-05</td>
+<td>State per tranche/project</td>
+<td>Change-management</td>
+<td>programme manager (with programme/solution architect)</td>
+<td>sponsoring-group decision (continue/pause/stop)</td>
+<td>state table, review record</td>
+</tr>
+<tr>
+<td>PR-ARCH-09</td>
+<td>RCDA decision cycle</td>
+<td>Change-management</td>
+<td>solution architect (with programme architect)</td>
+<td>risk-and-cost priority; researched options; Board decision where a contract, principle or deviation changes</td>
+<td>architectural concern, options, ADR, typed artefact, trace_link</td>
+</tr>
+<tr>
+<td>PR-ARCH-10</td>
+<td>Architecture runway</td>
+<td>Change-management</td>
+<td>solution architect (with programme architect)</td>
+<td>enabler feature accepted into the product/sprint backlog; NFR measurable; trace_link to the architecture_artifact</td>
+<td>enabler <code>feature</code> row, <code>nonfunctional_requirement</code> row, trace_link, card</td>
+</tr>
+<tr>
+<td>PR-ARCH-11</td>
+<td>Compliance review</td>
+<td>Change-management</td>
+<td>programme architect</td>
+<td>one compliance level; distinct reviewer; Phase-G live delivery contract, review, SoI, waiver</td>
+<td>compliance review row, waiver, finding/CAPA, Phase-G gate result</td>
+</tr>
+<tr>
+<td>PR-ARCH-12</td>
+<td>Waiver and PDCA review calendar</td>
+<td>Change-management</td>
+<td>programme architect</td>
+<td>accepting owner, reason, cost/risk, reassessment date; owner distinct from reviewer; waiving actor not the requester</td>
+<td>waiver row, reassessment calendar dates, Board decision where required</td>
+</tr>
+<tr>
+<td>PR-ARCH-13</td>
+<td>Phase advance</td>
+<td>Change-management</td>
+<td>programme architect</td>
+<td>adopted profile; open phase order; one plateau's mandatory approved artefacts; live contract; Phase-G SoI/review/waiver; Phase-H one outcome</td>
+<td>accepted phase node, next phase open</td>
+</tr>
+<tr>
+<td><strong>PR-CMA-01</strong></td>
+<td>Just-in-time architecture decision (in the sprint/PI)</td>
+<td>Change-management</td>
+<td>solution architect</td>
+<td>RCDA priority; evidence; Board decision only when a contract, principle or deviation changes; the decision traced to the delivery contract/artefact</td>
+<td>ADR (<code>adr-register</code>), typed artefact revision, trace_link, sprint/PI dependency note</td>
+</tr>
+<tr>
+<td><strong>PR-CMA-02</strong></td>
+<td>Architecture runway enabler intake and traceability</td>
+<td>Change-management</td>
+<td>programme architect (programme backlog) / solution architect (sprint/PI backlog)</td>
+<td>enabler feature accepted; measurable NFR (ISO/IEC 25010 attribute, non-blank target, one scope); trace_link to the architecture_artifact; capacity agreement with the programme/portfolio</td>
+<td>enabler <code>feature</code> row (<code>enabler_kind</code>), <code>nonfunctional_requirement</code> row, runway ledger entry, trace_link, card</td>
+</tr>
+<tr>
+<td><strong>PR-CMA-03</strong></td>
+<td>Programme architecture contract set-up (tranche)</td>
+<td>Change-management</td>
+<td>programme architect</td>
+<td>the contract kind decides the gate; distinct approver; Board decision under its charter; the live delivery contract is the Phase-G subject</td>
+<td>live <code>architecture_contract</code> (SoAW/SoI/RfAW/delivery contract), Board decision ref, compliance method</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Artefact standard — CMA-AS-1 (change-management architecture governance standard).</strong></p>
+<ul>
+<li><strong>Owner</strong>: <code>programme_architect</code> (contract chain, compliance, waiver) and <code>solution_architect</code> (design artefacts, ADRs, runway enablers) propose; the Board/owner approves.</li>
+<li><strong>Artefact families and categories</strong>: <code>statement-of-architecture-work</code>, <code>request-for-architecture-work</code>, <code>delivery-contract</code>, <code>statement-of-intent</code>, <code>architecture-analysis</code>, <code>architecture-design</code>, <code>architecture-artifact</code>, <code>architecture-artifact-instance</code>, <code>requirements-catalog</code>, <code>candidate-solutions</code>, <code>gap-analysis</code>, <code>compliance-review</code>, <code>waiver</code>, <code>adr-register</code>, <code>phase-a</code>, <code>phase-g</code>, <code>phase-h</code>, <code>inception-analysis</code>. These are output-standard <strong>document categories</strong> (authored and published through <code>documents.compose</code> / <code>documents.publish</code> by <code>standards-author</code>), a different namespace from the 64 seeded <code>artifact_type</code> rows.</li>
+<li><strong>Required metadata</strong>: as LMA-AS-1 (the common metadata standard + <code>artifact_type</code> row + entries/viewpoint rules); contract bodies are immutable once approved and change by <code>architecture.contracts_supersede</code>; a compliance review names exactly one level and the live delivery contract; a waiver names its accepting owner and reassessment date.</li>
+<li><strong>Traceability</strong>: <code>trace_link</code> ends per <code>crates/store/src/trace_link.rs</code> (19 ends) — the delivery contract, architecture artefacts, campaign, benefit profile, strategy set; a goal is a <code>model_element</code> of kind <code>goal</code>, not a separate end type; the runway enabler links <code>feature</code> → <code>nonfunctional_requirement</code> → <code>architecture_artifact</code>.</li>
+<li><strong>Gate</strong>: the design gate <code>pm.route_gate</code> against the live approved delivery contract; the Phase-G gate; the T20/SAFe PI gate where the delivery runs a PI cadence.</li>
+</ul>
+<h2 id="4-new-procedure-drafts--acceptance-scenarios-cross-reference">4. New procedure drafts — acceptance scenarios (cross-reference)</h2>
+<p>These continue the <code>architecture-and-pm-procedures.md</code> draft set; they are NOT published procedure rows. Owner seat is the split role named above; no approval or waiver row is invented.</p>
+<p>The canonical Gherkin for the seven new procedure scenarios is defined once, in the two capability packs:</p>
+<ul>
+<li><code>@verify=ARCHROLE.LMA.1</code>, <code>ARCHROLE.LMA.2</code>, <code>ARCHROLE.LMA.3</code>, <code>ARCHROLE.LMA.4</code> — <a href="../procedures/line-management-architecture-procedures.html"><code>line-management-architecture-procedures.md</code></a> §3–§4 and its <strong>Gherkin</strong> block.</li>
+<li><code>@verify=ARCHROLE.CMA.1</code>, <code>ARCHROLE.CMA.2</code>, <code>ARCHROLE.CMA.3</code> — <a href="../procedures/change-management-architecture-procedures.html"><code>change-management-architecture-procedures.md</code></a> §3–§4 and its <strong>Gherkin</strong> block.</li>
+</ul>
+<p>A single <code>@verify</code> id has one scenario body in the repository; this document keeps no duplicate block. <code>bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.LMA.1</code>–<code>ARCHROLE.CMA.3</code> runs those scenarios.</p>
+<h2 id="5-role--procedure--artefact-standard-ownership">5. Role ↔︎ procedure ↔︎ artefact-standard ownership</h2>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Roles</th>
+<th>Procedures</th>
+<th>Artefact standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Line-management (continuous; strategic + tactical)</td>
+<td><code>strategic_architect</code>, <code>enterprise_architect</code>, <code>domain_architect</code></td>
+<td>PR-ARCH-01, 02, 03, 04, 06, 07, 08, 14; PR-LMA-01, 02, 03</td>
+<td><strong>LMA-AS-1</strong></td>
+</tr>
+<tr>
+<td>Change-management (non-continuous; programme + project)</td>
+<td><code>programme_architect</code>, <code>solution_architect</code>, <code>system_architect</code></td>
+<td>PR-ARCH-05, 09, 10, 11, 12, 13; PR-CMA-01, 02, 03</td>
+<td><strong>CMA-AS-1</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Diagram and BDD authoring.</strong> The 39 seeded diagram keys and the BDD acceptance artefacts are owned through <code>PR-DIAG-01…04</code> as mapped in §7. The modelling skills <code>archimate-modeller</code>, <code>uml-modeller</code> and <code>bpmn-modeller</code> (and <code>bdd-delivery</code>) are the execution playbooks of the named lead roles — harness-only skills, not seeded jobs and not seed role-agent rows.</p>
+<p><strong>Game mapping.</strong> S2 Strategic 2 (C-level; BMC, OM, GTM) → strategic architect. S1 Strategic 1 (Enterprise architecture, Architecture Board) → enterprise architect. T2 Tactical 2 (Central change office, Portfolio offices) and T1 (Programme offices) → programme architect. O2 (Domain architecture, Solution architecture, project desks) → domain architect (line management); solution architect and system architect (change management).</p>
+<p><strong>Seed.</strong> <code>seed/organisation.json</code> carries the active jobs <code>strategic_architect</code>, <code>enterprise_architect</code>, <code>programme_architect</code>, <code>domain_architect</code>, <code>system_architect</code>, <code>solution_architect</code> and <code>architect</code>. <code>seed/role-dispositions.json</code> disposes the active roles as <code>bound</code> and <code>seed/role-agents.json</code> carries their role text and allowlists. <code>scripts/ci/tests/architecture_roles_split.sh</code> asserts this document's procedures, standards, roles, dispositions, skills and CLAUDE.md rows statically.</p>
+<h2 id="6-what-this-does-not-claim">6. What this does not claim</h2>
+<ul>
+<li>No procedure is published (<code>procedures.publish</code> pending, owner/Board act); no live <code>architecture_artifact</code>, contract, approval or waiver row is written.</li>
+<li>The strategic-artefact categories for Business Model Canvas, target operating model, go-to-market, three-horizon planning, Enterprise Continuum, SWOT and Balanced Scorecard, and the strategic-workshop sequence were added to <code>seed/output-standard.json</code> on 2026-12-22 as grounded templates (<code>business-model-canvas</code>, <code>target-operating-model</code>, <code>go-to-market</code>, <code>three-horizon-planning</code>, <code>enterprise-continuum</code>, <code>swot-balanced-scorecard</code>, <code>strategic-workshop-sequence</code>); templates only, no live artefact or approval row is claimed — the #3116 Table C gap is closed.</li>
+<li>No live agent rows are created: the role texts and the role-text evidence carry <code>agent_id</code> null (live-pending), and the migration-free seed change awaits the owner-approved re-seed.</li>
+<li>The runtime <code>seed_organisation</code> counts and the agent-wiring census change with the three added active roles (programme, domain and system) and are updated in the same change; a live re-seed is owner-approved and pending.</li>
+<li>The modelling skills <code>archimate-modeller</code>, <code>uml-modeller</code> and <code>bpmn-modeller</code> and the <code>bdd-delivery</code> skill are harness playbooks executed by the named lead roles; they are not seeded runtime jobs or seed role-agent rows. <code>PR-DIAG-01…04</code> are drafts like the rest: no live procedure, model publication, artefact or approval row is claimed.</li>
+<li>The seed role allowlists, organisation grants, skill frontmatter, role texts and role-text evidence were reconciled against the skill-mandated and <code>PR-DIAG-01…04</code> action set on 2026-12-23 (§7.1); the three destructive grants previously held by <code>strategic_architect</code> were removed and approval/decision actions remain forbidden.</li>
+</ul>
+<h2 id="7-diagram-authoring-ownership">7. Diagram authoring ownership</h2>
+<p>This is the role view of the diagram and BDD authoring matrix in <a href="../procedures/diagram-development-procedures.html"><code>diagram-development-procedures.md</code></a> §1; the two must agree key-for-key. The seeded standard has 64 <code>artifact_type</code> rows, of which 39 are <code>diagram</code> (32 ArchiMate 3.2, 6 UML 2.5.1, 1 BPMN 2.0). Lead roles are seeded job keys in <code>seed/organisation.json</code>. The three modelling skills <code>archimate-modeller</code>, <code>uml-modeller</code> and <code>bpmn-modeller</code> (and <code>bdd-delivery</code> for <code>PR-DIAG-04</code>) are the execution playbooks of the named lead roles, not seed agent rows.</p>
+<table>
+<thead>
+<tr>
+<th>Family / seeded key group</th>
+<th>Lead role</th>
+<th>Supporting role(s)</th>
+<th>Modelling skill</th>
+<th>Procedure</th>
+<th>When / trigger</th>
+<th>Gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ArchiMate 3.2 — mandatory keys</strong>: <code>principle_derivation</code>, <code>principle_realization</code> (preliminary/psa); <code>solution_concept</code> (a/psa); <code>business_capability_map</code> (b/hld); <code>project_context_diagram</code>, <code>benefits_diagram</code> (e/hld)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>strategic_architect</code> for Motivation/Strategy views (<code>principle_derivation</code>, <code>principle_realization</code>, <code>business_capability_map</code>, <code>benefits_diagram</code>); <code>domain_architect</code> (bounded domain); <code>system_architect</code> (system inside a delivery); <code>solution_architect</code> (delivery design option)</td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>Phase-advance mandatory set (PR-ARCH-13) or a tenant profile requirement (<code>architecture.profile_get</code> <code>standard[]</code> row at the project's phase/plateau)</td>
+<td>Mandatory key blocks <code>architecture.phases_advance</code>; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; 61-kind / 11-relationship profile and registry-matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td><strong>ArchiMate 3.2 — optional b/hld keys</strong>: <code>business_footprint</code>, <code>functional_decomposition</code>, <code>value_stream_stages</code>, <code>organization</code>, <code>business_process_cooperation</code>, <code>product</code></td>
+<td><code>enterprise_architect</code></td>
+<td><code>strategic_architect</code> for Strategy views (<code>value_stream_stages</code>); <code>domain_architect</code>; <code>system_architect</code>; <code>solution_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>Tenant profile names the key at b/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td>Gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td><strong>ArchiMate 3.2 — optional c/hld keys</strong>: <code>conceptual_data</code>, <code>logical_data</code>, <code>data_dissemination</code>, <code>application_communication</code>, <code>process_application_realization</code>, <code>application_migration</code>, <code>software_distribution</code>, <code>application_cooperation</code>, <code>application_structure</code>, <code>application_usage</code>, <code>service_realization</code></td>
+<td><code>enterprise_architect</code></td>
+<td><code>domain_architect</code>; <code>system_architect</code>; <code>solution_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>Tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td>Gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td><strong>ArchiMate 3.2 — optional d/hld keys</strong>: <code>platform_decomposition</code>, <code>processing</code>, <code>environments_locations</code>, <code>physical</code></td>
+<td><code>enterprise_architect</code></td>
+<td><code>domain_architect</code>; <code>system_architect</code>; <code>solution_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>Tenant profile names the key at d/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td>Gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td><strong>ArchiMate 3.2 — optional a/psa keys</strong>: <code>requirements_realization</code>, <code>strategy</code>, <code>outcome_realization</code>, <code>resource</code></td>
+<td><code>enterprise_architect</code></td>
+<td><code>strategic_architect</code> for Motivation/Strategy views; <code>domain_architect</code>; <code>system_architect</code>; <code>solution_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>Tenant profile names the key at a/psa, or the project register unit notation determination requires it (gates only when named)</td>
+<td>Gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td><strong>ArchiMate 3.2 — optional preliminary/psa keys</strong>: <code>layered</code></td>
+<td><code>enterprise_architect</code></td>
+<td><code>domain_architect</code>; <code>system_architect</code>; <code>solution_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>Tenant profile names the key at preliminary/psa, or the project register unit notation determination requires it (gates only when named)</td>
+<td>Gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td><strong>UML 2.5.1 — <code>business_use_case</code></strong> (b/hld, optional)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>domain_architect</code>; <code>system_architect</code>; <code>solution_architect</code></td>
+<td><code>uml-modeller</code></td>
+<td>PR-DIAG-02</td>
+<td>Tenant profile names the key at b/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td>Gates only when the tenant profile names it; <code>uml_diagram</code> <code>meta.diagram_kind</code> one of the eight families (<code>class</code>, <code>package</code>, <code>component</code>, <code>use_case</code>, <code>sequence</code>, <code>activity</code>, <code>state_machine</code>, <code>deployment</code>); endpoint rules; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td><strong>UML 2.5.1 — <code>application_use_case</code>, <code>class_diagram</code>, <code>sequence_diagram</code>, <code>component_diagram</code>, <code>package_diagram</code></strong> (c/hld, optional)</td>
+<td><code>solution_architect</code> (with <code>system_architect</code> where a system's architecture)</td>
+<td><code>system_architect</code></td>
+<td><code>uml-modeller</code></td>
+<td>PR-DIAG-02</td>
+<td>Tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td>Gates only when the tenant profile names it; <code>meta.diagram_kind</code> one of the eight families; endpoint rules (<code>include</code>/<code>extend</code> use_case → use_case, <code>message</code> lifeline → lifeline, <code>realization</code> → interface or component); <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td><strong>BPMN 2.0 — <code>process_flow</code></strong> (b/hld, optional)</td>
+<td><code>programme_architect</code> (programme/tranche; <code>solution_architect</code> for a project delivery process)</td>
+<td><code>solution_architect</code>; <code>system_architect</code> where a system's architecture is in scope</td>
+<td><code>bpmn-modeller</code></td>
+<td>PR-DIAG-03 (Route A model graph; Route B procedure ingestion)</td>
+<td>Tenant profile names <code>process_flow</code> at b/hld, or a programme/tranche governed procedure or project delivery process needs its route (gates only when named)</td>
+<td>Gates only when the tenant profile names it; Route B human review gate (<code>procedures.review_source</code> by a person, no self-review; <code>approvals.decide</code> where a converted SOP is published); BPMN flow legality rules in <code>models.validate</code> and XSD/semantic validation (<code>scripts/ci/bpmn-validate.py</code>); <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td><strong>BDD — Service BDD</strong> (service work-package spec; not a seeded <code>artifact_type</code>; document categories in <code>seed/output-standard.json</code>)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>standards-author</code> for the document; <code>business-analyst</code> for the inception context</td>
+<td><code>bdd-delivery</code></td>
+<td>PR-DIAG-04 (service BDD, PR-ARCH-07 step 4)</td>
+<td>A capability has no service contract, or a service needs its BDD before delivery (PR-ARCH-07 step 4), after the capability/service model is approved</td>
+<td><code>cards.spec_put</code> / <code>cards.spec_get</code>; <code>422 work_package_scenarios_missing</code> / <code>422 work_package_dor_unmet</code>; PR contract and scenario-attest; PR-ARCH-07 contract approval</td>
+</tr>
+<tr>
+<td><strong>BDD — Delivery-item BDD</strong> (unit issue / card work-package spec; not a seeded <code>artifact_type</code>)</td>
+<td>Authoring role of the unit/card (a seeded job key; e.g. <code>solution_architect</code>, or <code>product_owner</code> for a card spec)</td>
+<td><code>quality-manager</code> for the independent verdict</td>
+<td><code>bdd-delivery</code></td>
+<td>PR-DIAG-04 (delivery-item BDD)</td>
+<td>Every delivery unit issue and every card work-package spec; an artefact/diagram is reviewable only with its BDD acceptance scenarios authored (ordering rule)</td>
+<td><code>cards.spec_put</code> / <code>cards.spec_get</code>; <code>422 work_package_scenarios_missing</code> / <code>422 work_package_dor_unmet</code> / <code>422 work_package_evidence_unmet</code>; PR contract (<code>pr_contract.py</code>) and scenario-attest (<code>scenario_attest.py</code>)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Unseeded strategy-architect keys — not diagrams.</strong> <code>stakeholder_map</code> (seeded at a/psa, mandatory) is a <strong>matrix</strong> and <code>driver_goal_objective</code> (seeded at a/psa, mandatory) is a <strong>catalog</strong>; both are authored through the <code>standards-author</code> entries route (<code>architecture.artifacts_create</code> with entries, <code>document_id</code> or <code>contract_id</code>), led by <code>strategic_architect</code> under PR-LMA-01. <code>value_stream_map</code> is <strong>not seeded</strong> — no <code>artifact_type</code> row exists for it; the seeded value-stream diagram key is <code>value_stream_stages</code> above.</p>
+<h3 id="71-role-allowlist-reconciliation-reconciled-measured-2026-12-23">7.1 Role allowlist reconciliation (reconciled, measured 2026-12-23)</h3>
+<p>Measured against <code>seed/role-agents.json</code> <code>allowed_actions</code> (mirrored in <code>seed/organisation.json</code> <code>definition.grants</code> and the role text), each <code>.claude/skills/&lt;role&gt;/SKILL.md</code> frontmatter and <code>docs/evidence/agent-wiring/role-text.json</code>. Every action named by the six skills and by <code>PR-DIAG-01…04</code> exists in the action registry (<code>crates/actions/src</code>). For all six roles the seed allowlist, organisation grants, skill frontmatter, role text and role-text evidence are equal. Approval and decision actions (<code>architecture.artifacts_approve</code>, <code>architecture.contracts_approve</code>, <code>architecture.board_decide</code>, <code>architecture.board_sit_decide</code>, <code>approvals.decide</code>) remain forbidden, and no role holds a destructive grant. <strong>No named action is absent from the registry.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Before (seed = grants = skill)</th>
+<th>Actions added</th>
+<th>Destructive actions removed</th>
+<th>After (seed = grants = skill = role-text evidence)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>strategic_architect</code></td>
+<td>53</td>
+<td>16: <code>architecture.profile_get</code>; <code>cards.spec_get</code>, <code>cards.spec_put</code>; <code>documents.create</code>, <code>documents.get</code>, <code>documents.list</code>, <code>documents.publish</code>, <code>documents.request_publish</code>, <code>documents.update</code>; <code>model_views.create</code>, <code>model_views.generate</code>, <code>model_views.get</code>, <code>model_views.list</code>, <code>model_views.update</code>; <code>view_connections.create</code>, <code>view_objects.create</code> — PR-DIAG-01 steps 1/4/8 and PR-DIAG-04</td>
+<td>3: <code>architecture.artifacts_delete</code>, <code>models.delete</code>, <code>trace_links.delete</code></td>
+<td>66</td>
+</tr>
+<tr>
+<td><code>enterprise_architect</code></td>
+<td>70</td>
+<td>5: <code>cards.spec_get</code>, <code>cards.spec_put</code>, <code>documents.publish</code>, <code>models.publish</code>, <code>trace_links.create</code> — PR-DIAG-01/02 steps 6/8 and PR-DIAG-04</td>
+<td>0</td>
+<td>75</td>
+</tr>
+<tr>
+<td><code>domain_architect</code></td>
+<td>66</td>
+<td>4: <code>documents.create</code>, <code>documents.publish</code>, <code>documents.request_publish</code>, <code>models.publish</code> — PR-DIAG-01 steps 6/8</td>
+<td>0</td>
+<td>70</td>
+</tr>
+<tr>
+<td><code>programme_architect</code></td>
+<td>60</td>
+<td>15: <code>documents.create</code>, <code>documents.publish</code>, <code>documents.request_publish</code>; <code>model_views.create</code>, <code>model_views.generate</code>, <code>model_views.get</code>, <code>model_views.list</code>, <code>model_views.update</code>; <code>models.create</code>, <code>models.publish</code>; <code>procedures.ingest_process</code>, <code>procedures.publish</code>, <code>procedures.review_source</code>; <code>view_connections.create</code>, <code>view_objects.create</code> — PR-DIAG-01 and PR-DIAG-03</td>
+<td>0</td>
+<td>75</td>
+</tr>
+<tr>
+<td><code>system_architect</code></td>
+<td>56</td>
+<td>10: <code>documents.create</code>, <code>documents.publish</code>, <code>documents.request_publish</code>; <code>model_views.create</code>, <code>model_views.generate</code>, <code>model_views.update</code>; <code>models.create</code>, <code>models.publish</code>; <code>view_connections.create</code>, <code>view_objects.create</code> — PR-DIAG-01/02 steps 2/4/6/8</td>
+<td>0</td>
+<td>66</td>
+</tr>
+<tr>
+<td><code>solution_architect</code></td>
+<td>37 (role-text evidence was 33)</td>
+<td>21: <code>architecture.artifacts_supersede</code>; <code>cards.spec_put</code>; <code>documents.create</code>, <code>documents.publish</code>, <code>documents.request_publish</code>; <code>model_elements.create</code>, <code>model_relationships.create</code>; <code>model_views.create</code>, <code>model_views.generate</code>, <code>model_views.get</code>, <code>model_views.list</code>, <code>model_views.update</code>; <code>models.create</code>, <code>models.publish</code>, <code>models.render</code>; <code>procedures.ingest_process</code>, <code>procedures.publish</code>, <code>procedures.review_source</code>; <code>trace_links.create</code>; <code>view_connections.create</code>, <code>view_objects.create</code> — PR-DIAG-01/02/03/04</td>
+<td>0</td>
+<td>58</td>
+</tr>
+</tbody>
+</table>
+<p>Notes:</p>
+<ul>
+<li><code>strategic_architect</code> held three destructive grants (<code>architecture.artifacts_delete</code>, <code>models.delete</code>, <code>trace_links.delete</code>); they were removed from the seed allowlist, the organisation grants, the skill frontmatter and the role text so no architecture role holds a destructive grant. The role authors and links; it does not delete.</li>
+<li><code>solution_architect</code> role-text evidence listed 33 actions (it lacked <code>architecture.board_get</code>, <code>architecture.board_list</code>, <code>architecture.profile_get</code> and <code>architecture.waivers_list</code>); the evidence is reconciled to the 58 seed actions.</li>
+<li><code>procedures.review_source</code> is in the <code>programme_architect</code> and <code>solution_architect</code> allowlists because PR-DIAG-03 Route B names it; the human review gate stands (a person reviews, and the action refuses self-review with <code>source.self_review_forbidden</code>).</li>
+<li><code>architecture.artifacts_approve</code> is the distinct approver's act, not a role grant, and remains forbidden (with <code>architecture.contracts_approve</code>, <code>architecture.board_decide</code>, <code>architecture.board_sit_decide</code> and <code>approvals.decide</code>) on every role.</li>
+</ul>
+<p><code>strategy-architect</code> is harness-only with no seed role-agent row (its allowlist is tested by <code>scripts/ci/tests/arch_strategy_architect.sh</code> CU7.1–CU7.2), so it has no seed reconciliation. The modelling and BDD skills (<code>archimate-modeller</code>, <code>uml-modeller</code>, <code>bpmn-modeller</code>, <code>bdd-delivery</code>) are harness-only execution playbooks, not seed agent rows; their own skill frontmatter is their allowlist.</p>
+<p><strong>Skill boundary.</strong> <code>strategic-architect</code> and <code>strategy-architect</code> both exist intentionally: <code>strategic-architect</code> is the line-management role playbook for the seeded <code>strategic_architect</code> role (the Skill column in §2 and §7), and <code>strategy-architect</code> is the C-U7 Motivation/Strategy model-authoring skill — its counterpart used by a separate harness, not a competing role.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/architecture-roles-and-capabilities.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

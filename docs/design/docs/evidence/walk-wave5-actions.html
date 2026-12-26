@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Wave 5 — the improvement floor's coach and lesson loop — unit #2393 evidence · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-wave5-actions.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="wave-5--the-improvement-floors-coach-and-lesson-loop--unit-2393-evidence">Wave 5 — the improvement floor's coach and lesson loop — unit #2393 evidence</h1>
+<p>Code head of record: <code>issue/2393-wave5-actions@65438cfa9f</code> (the evidence commit follows it). Baseline <code>origin/main@fe5fea6bd5</code>. Scenario ids <code>W5.1</code>–<code>W5.4</code> in the unit issue. Parity: <code>apps/walk/src/destinations/{improve,prompt-audit}.js</code> at <code>origin/main</code>.</p>
+<h2 id="the-gap-measured">The gap, measured</h2>
+<p><code>/improve</code> and <code>/evals/improvement</code> carried only the <code>kata.open</code> primary write: the parity client opens the whole improvement surface — twelve screen controls (kata.open, lessons.propose, coach.interrupt and the nine kata acts), the coach queue (<code>coach.list</code>) and the lessons (<code>lessons.list</code>) with their row actions — from the same screen. <code>/measure/prompt-audit</code> carried the audit list, the findings list and the <code>prompt_audits.start</code> write, but not the <code>prompt_audits.check</code> control nor the finding's <code>decide</code> row action.</p>
+<h2 id="the-change">The change</h2>
+<ul>
+<li><strong><code>data/screens.json</code></strong> — <code>/improve</code> and <code>/evals/improvement</code>: the twelve screen actions in the parity client's order with empty prefills (the kata id is a schema form field; the lookup has no read index); the <code>coach.list</code> (index 0) and <code>lessons.list</code> (index 1) reads at <code>{limit: 50}</code> with their table columns; the coach row actions <code>coach.triage</code>/<code>coach.remedy</code>/ <code>coach.escalate</code> (field <code>id</code>, key <code>interruption_id</code>) and the lesson row actions <code>lessons.review</code>/<code>lessons.promote</code> (field <code>id</code>, key <code>lesson_id</code>, <code>if_match_key: "version"</code>). The existing <code>kata.open</code> write stays and joins the ordered actions (the wave-2 <code>/knowledge</code> precedent, resolving the issue's open question 1).</li>
+<li><strong><code>/measure/prompt-audit</code></strong> — <code>prompt_audits.check</code> joins the actions alongside <code>prompt_audits.start</code> (label "Check a draft for obsolete prompt text"); the findings table gains the <code>prompt_findings.decide</code> row action (field <code>id</code>, key <code>finding_id</code>, input <code>{}</code>).</li>
+<li><strong><code>tests/wave5_catalog.rs</code></strong> — three tests pinning the surfaces, read indices, labels and row-action keys (W5.1): the two focused surface tests and the combined acceptance node <code>the_improvement_and_prompt_audit_surfaces_parse_in_parity_order</code>, the scenario's <code>Verify:</code> target.</li>
+<li><strong><code>e2e/wave5.spec.ts</code></strong> — W5.2–W5.4; <code>playwright.config.ts</code>'s interaction regex includes <code>wave5</code>.</li>
+<li><strong><code>scripts/ci/tests/walk_wave5_e2e.sh</code></strong> — the scenario attestation's harness for W5.2–W5.4: it checks each tagged spec test exists, is not skipped or focused, is selected by the interaction project, and carries its scenario's assertions (If-Match, withheld control, zero <code>/api</code> requests), printing <code>ok: W5.x</code>. The browser execution itself is the interaction dispatch recorded below.</li>
+</ul>
+<h2 id="acceptance-routes-scenario-attestation">Acceptance routes (scenario attestation)</h2>
+<p><code>scripts/ci/scenario_attest.py</code> attests each scenario at the PR head. The issue body's <code>Verify:</code> lines name the executable route per scenario:</p>
+<ul>
+<li><strong>W5.1</strong> — <code>crates/walk-game/tests/wave5_catalog.rs::the_improvement_and_prompt_audit_surfaces_parse_in_parity_order</code>: the nextest node in the <code>checks-shard</code> JUnit corpus (shard 3, <code>walk-game::wave5_catalog</code>).</li>
+<li><strong>W5.2–W5.4</strong> — <code>bash scripts/ci/tests/walk_wave5_e2e.sh W5.x</code>: the bounded offline harness printing <code>ok: W5.x</code>; the harness is not the player — the browser run is the <code>bevy.yml</code> interaction dispatch below.</li>
+</ul>
+<h2 id="verification">Verification</h2>
+<p>Measured at <code>65438cfa9f</code>:</p>
+<ul>
+<li>Push run <a href="https://github.com/nonagenticai/conveyor/actions/runs/49294873340">49294873340</a> (<code>bevy.yml</code>, push): <strong>native success · wasm success · e2e success</strong> (render/boot smoke). <code>preflight.yml</code> <a href="https://github.com/nonagenticai/conveyor/actions/runs/49294874160">49294874160</a> <strong>success</strong> (fmt + clippy <code>--all-targets -D warnings</code>).</li>
+<li>Interaction dispatch <a href="https://github.com/nonagenticai/conveyor/actions/runs/49296244352">49296244352</a> (<code>bevy.yml</code>, <code>e2e_profile=full</code>, <code>e2e_project=interaction</code>, <code>e2e_grep=@verify=W5</code>): <strong>native success (1.0 m) · wasm success (7.1 m) · e2e success — 3 passed (7.5 m)</strong>.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W5.1</td>
+<td>PASS — <code>wave5_catalog</code> 2 tests in the native job of run 49296244352 (and 49294873340); coverage <code>routes 71 · actions 931 · gaps 0</code></td>
+</tr>
+<tr>
+<td>W5.2</td>
+<td>PASS 3.9 m — <code>lessons.promote</code> carried <code>If-Match: 2</code> from the row's <code>version</code> and <code>lesson_id</code> from the row</td>
+</tr>
+<tr>
+<td>W5.3</td>
+<td>PASS 3.0 m — the withheld <code>coach.escalate</code> drew no control or cell and issued nothing; exactly the twelve granted controls</td>
+</tr>
+<tr>
+<td>W5.4</td>
+<td>PASS 36.6 s — the signed-out demo drew no improvement control and made zero <code>/api</code> requests</td>
+</tr>
+</tbody>
+</table>
+<h2 id="known-boundaries-recorded-not-hidden">Known boundaries (recorded, not hidden)</h2>
+<ul>
+<li><strong>The kata acts open with an empty input.</strong> The parity client prefills the id from a <code>kata.get</code> lookup or a typed field; <code>kata.get</code> is not a declared read on either route (no path parameter names an improvement), so the pointer form <code>@&lt;index&gt;:…</code> cannot express it. The action sheet asks the player for the id (or the describe schema's fields), as the other empty-prefill controls do.</li>
+<li><strong><code>prompt_findings.decide</code> is offered on every finding row.</strong> Parity renders the control only when <code>finding.status === 'open'</code>; the row-action schema has no visibility precondition, so the catalog offers it and the server's state guard answers a decided finding.</li>
+<li><strong><code>prompt_audits.check</code> is a read-effect action in the registry</strong> (<code>crates/actions/src/prompt_audit/audits.rs:180</code>); it is catalogued in the action row because the issue and parity name it as a control. Its button label is the sheet title "Check a draft for obsolete prompt text" (the drafted catalog's label); parity's button text is the shorter "Check a draft" (<code>prompt-audit.js:117</code>).</li>
+<li><strong><code>lessons.review</code> / <code>lessons.promote</code> are state-guarded on the server</strong> (no <code>require_precondition</code>; <code>crates/actions/src/lesson.rs</code>), while <code>LessonView</code> carries <code>version</code> and the issue's W5.1/W5.2 require the row actions to declare <code>if_match_key: "version"</code> and the invocation to carry <code>If-Match: 2</code>. The field exists, the key fires and W5.2 proves the header is sent; the server's own guard on these two actions is the state transition.</li>
+<li><strong><code>inference_usage.report</code> is not added to <code>/measure/usage</code> or <code>/metering</code>.</strong> The action requires concrete <code>since</code>/<code>until</code> timestamps (<code>crates/actions/src/inference/usage.rs</code>), which the catalog's static input resolver cannot compute (parity computes now−30 d at runtime); the issue's P1 acceptance and Out-of-scope bullet omit the usage routes. A relative-window input convention is its own unit.</li>
+<li><strong><code>prompt_audits.get</code> is not added as a row action.</strong> The issue names "the finding decide row action"; the audit's detail sheet is a read opened through the console, not a row control.</li>
+<li><strong>Write form and action row coexist (<code>kata.open</code>, <code>prompt_audits.start</code>).</strong> The renderer draws both <code>spawn_actions</code> and <code>spawn_write</code> (<code>screen.rs:630,648</code>), so the write action appears in the ordered action row and as the write form — the wave-2 <code>/knowledge</code> and wave-4 <code>/evals</code> precedent (<code>#2352</code> Jobs). Issue open question 1's default says "stays the write; no duplicate control"; W5.1 asks for the catalog's twelve screen actions. Delivered per the scenario and the precedent; the owner may drop the write form for these screens in a renderer unit.</li>
+</ul>
+<h2 id="independent-verdict">Independent verdict</h2>
+<p><code>validator-deep</code> (fresh agent) returned <strong>YES</strong> on <code>e4e51d621e</code> across scope, catalog parity, server contract, W5.1–W5.4 tests, evidence/DoD and out-of-scope. Its three findings are the boundaries above: the write/action coexistence (finding 1), the two omitted draft items (<code>inference_usage.report</code>, <code>prompt_audits.get</code> — finding 2), and the <code>prompt_audits.check</code> button label (finding 3). None blocked the unit.</p>
+<h2 id="non-compiling-local-gates">Non-compiling local gates</h2>
+<p><code>cargo fmt --all -- --check</code> 0 · <code>cargo metadata --locked</code> 0 · <code>bash scripts/ci/tests/walk_game_e2e.sh</code> 0 · <code>git diff --check</code> 0 · <code>python3 scripts/build-walk-coverage.py --check --game</code> <code>routes 71 · actions 931 · gaps 0</code> · <code>python3 -I scripts/ci/walk-grounding-check.py --routes --record docs/evidence/walk-census.json</code> 71 routes grounded · <code>cargo test -p walk-game --locked</code> (whole crate, through cargo-guard) all tests passed including <code>wave5_catalog</code> (2).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/walk-wave5-actions.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The agent layer at 2026-12-08 — the live state, the dispositions and the first grant · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-agent-layer-at-2026-12-08--the-live-state-the-dispositions-and-the-first-grant">The agent layer at 2026-12-08 — the live state, the dispositions and the first grant</h1>
+<p>Measured read-only on 2026-12-08 against the live primary (schema 155), as the baseline of conveyor#1921 (the durable-wiring work package). This document supersedes the counts of <code>2026-12-05-agent-layer-measurement.md</code> where they differ; that document's findings stand.</p>
+<h2 id="method">Method</h2>
+<p>One psql session with <code>default_transaction_read_only=on</code>; aggregate <code>SELECT</code>s only; no row identifiers and no tenant ids left the session. Every count below reproduces from the queries in §6. The operator path to the primary is the estate runbook and is not repeated here.</p>
+<h2 id="1-the-live-counts">1. The live counts</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>schema version</td>
+<td><strong>155</strong></td>
+</tr>
+<tr>
+<td><code>capability_agent</code></td>
+<td><strong>627 rows / 127 distinct keys / 5 tenants</strong> (125–126 per tenant)</td>
+</tr>
+<tr>
+<td><code>capability_agent.toolset</code></td>
+<td>absent (dropped by migration 0138)</td>
+</tr>
+<tr>
+<td>agents carrying <code>params-&gt;&gt;'role'</code></td>
+<td><strong>0 of 627</strong></td>
+</tr>
+<tr>
+<td>runs</td>
+<td><strong>702</strong>: failed 674, cancelled 15, succeeded 13</td>
+</tr>
+<tr>
+<td>runs by kind</td>
+<td>project 663, process 38, job 1</td>
+</tr>
+<tr>
+<td>runs naming an agent / a job binding</td>
+<td>695 / 2</td>
+</tr>
+<tr>
+<td><code>tool_binding</code></td>
+<td><strong>8 rows, all run-targeted, 8 enabled; 0 job-targeted, 0 agent-targeted</strong></td>
+</tr>
+<tr>
+<td><code>tool_call</code></td>
+<td>30 rows, all run-scoped; <strong>0 on an agent run</strong></td>
+</tr>
+<tr>
+<td><code>job_catalogue</code></td>
+<td>30 rows / <strong>26 distinct role keys; all active</strong></td>
+</tr>
+<tr>
+<td><code>job_binding</code></td>
+<td><strong>4 active</strong> (pm, kanban_coach, sre, and the inherited bcm/kata.open), 2 retired</td>
+</tr>
+<tr>
+<td><code>job_authority</code></td>
+<td>17 rows over 3 meta-roles: coach 4, ops 9, pm 4; <strong>bcm 0</strong></td>
+</tr>
+<tr>
+<td><code>app_user</code></td>
+<td>agent <strong>503</strong>, service 2, human 7</td>
+</tr>
+<tr>
+<td><code>prompt</code> / <code>prompt_section</code> / role sections / <code>capability_knowledge</code></td>
+<td>15 / 44 / 5 / <strong>0</strong></td>
+</tr>
+<tr>
+<td>prompt role sections</td>
+<td>all 5 are the built-in <code>agent@1</code> position 4; no authored role section</td>
+</tr>
+<tr>
+<td><code>process_step</code></td>
+<td>6,537; 4,853 name an agent</td>
+</tr>
+<tr>
+<td><code>toolkit</code> rows</td>
+<td>published 15, draft 6, retired 3 (12 distinct seed keys across tenants)</td>
+</tr>
+<tr>
+<td><code>tool</code></td>
+<td>60</td>
+</tr>
+<tr>
+<td><code>tenant_inference_endpoint</code></td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-the-gaps-confirmed-and-corrected">2. The gaps, confirmed and corrected</h2>
+<p><strong>G1 — ADR 0028's trigger has never fired.</strong> 0 of 627 agents carry <code>params-&gt;&gt;'role'</code>; the five role sections live are the built-in <code>agent@1</code> position 4. The ADR's Decision 2 says the first active binding for a role authors the section and the binding review refuses a bound, authority-bearing agent left on the generic prompt. #1607's DoD carries no prompt part.</p>
+<p><strong>G2 — P1's live acceptance is still unmet.</strong> <code>tool_binding</code> has 8 rows, all run-scoped; zero target an agent. <code>tool_call</code> has 30 rows and <strong>none belongs to an agent run</strong>. The mechanism #1606 shipped is exercised only by tests. No seeded agent names <code>tools.call</code>.</p>
+<p><strong>G3 — the fourth active binding is a stale wire, not a role.</strong> The kata tenant's inherited <code>kata.open</code> executor is bound to the bcm job row: release anatomy <code>{}</code>, agent model <code>claude-sonnet-5-5</code> (the alias #1704 proves the router does not serve), zero authority rows. The three deliberate role wires are pm, kanban_coach and sre. P4 retires or records the bcm wire; no bcm wire is created.</p>
+<p><strong>G4 — 26 active roles, 3 deliberate bindings, no dispositions.</strong> #1610 activated the 17 draft roles; nothing decides the other 23 active roles. §3 is that decision.</p>
+<p><strong>G5 — no repo-level connectivity gate, no product view.</strong> The only wiring checks are the live-evidence drills (<code>scripts/ci/tests/role_bindings.sh</code>); <code>apps/web/src/screens/agents.rs</code> reads <code>capability_agents.list</code> and never the usage report.</p>
+<p><strong>G6 — the sre release cannot carry the toolkit canonicals.</strong> The live sre release's grants are abstract: <code>ops.k8s_read</code> (read), <code>ops.k8s_restart</code> (destructive), <code>ops.git_read</code> (read). The broker pairs a release grant to a bound tool by the canonical <code>toolkit.tool</code> name; binding the <code>ops</code> toolkit as-is would narrow every tool off and refuse on the enabled-grant-with-no-bound-tool check. A <strong>new release version</strong> whose grants name the canonical read ops is required, and a new binding must pin it through the BINDING_GATE approval.</p>
+<p><strong>G7 — the estate moved since 2026-12-05.</strong> 5 tenants (was 2), 627 agents (was 249), 30 role rows (was 26), 24 toolkit rows over 12 keys (was 8), 60 tools (was 11). The 2026-12-05 counts are historical; every number this unit relies on is in §1.</p>
+<h2 id="3-role-dispositions">3. Role dispositions</h2>
+<p>26 distinct role keys, all <code>active</code>. The disposition is the decision the platform had no record of: bound (a live executor), governance-only (a decision forum with no executor), or standby (a catalogue identity that may be bound when a published process exists — none is invented here).</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Disposition</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pm</code></td>
+<td>bound</td>
+<td>active procedure binding (#1607); 4 authority rows</td>
+</tr>
+<tr>
+<td><code>kanban_coach</code></td>
+<td>bound</td>
+<td>active procedure binding (#1607); 4 authority rows</td>
+</tr>
+<tr>
+<td><code>sre</code></td>
+<td>bound</td>
+<td>active internal-agent binding (#1607); 9 authority rows</td>
+</tr>
+<tr>
+<td><code>bcm</code></td>
+<td>governance-only</td>
+<td>the only active binding on its job is the kata tenant's inherited <code>kata.open</code> executor (G3); P4 retires it; no bcm wire</td>
+</tr>
+<tr>
+<td><code>board</code></td>
+<td>governance-only</td>
+<td>decision forum; no executor</td>
+</tr>
+<tr>
+<td><code>sponsoring_group</code></td>
+<td>governance-only</td>
+<td>decision forum; no executor</td>
+</tr>
+<tr>
+<td><code>sro</code></td>
+<td>governance-only</td>
+<td>decision forum; no executor</td>
+</tr>
+<tr>
+<td><code>architect</code>, <code>backend_engineer</code>, <code>data_engineer</code>, <code>frontend_engineer</code>, <code>incident_commander</code>, <code>kata_facilitator</code>, <code>measurement_engineer</code>, <code>performance_engineer</code>, <code>platform_engineer</code>, <code>platform_operator</code>, <code>portfolio_analyst</code>, <code>product_owner</code>, <code>programme_manager</code>, <code>qa_engineer</code>, <code>release_manager</code>, <code>reviewer</code>, <code>security_reviewer</code>, <code>tech_lead</code>, <code>technical_writer</code></td>
+<td>standby</td>
+<td>catalogue identity; no published executor process; no binding is invented</td>
+</tr>
+</tbody>
+</table>
+<p>Count check: 3 bound + 4 governance-only + 19 standby = 26.</p>
+<h2 id="4-the-first-agenttoolkit-grant-decision">4. The first agent→toolkit grant decision</h2>
+<p><strong>Subject:</strong> the <code>sre</code> role ↔︎ the <code>ops</code> toolkit read tools (<code>pods</code>, <code>deployments</code>, <code>events</code>, <code>logs</code>, <code>flux_status</code>), binding ceiling <code>read</code>.</p>
+<p>Why this subject: the sre binding is active with nine authority rows; its charter is "Detect, triage, mitigate and learn from incidents in the conveyor and its dependencies" with the authority "read-first; write behind a gate"; the <code>ops</code> toolkit publishes exactly those reads. The sre agent's <code>allowed_actions</code> already carry the ops actions, so the grant adds the read surface the charter names.</p>
+<p><strong>The release path (G6):</strong> P3 publishes a new sre release version whose anatomy grants name the five read canonicals (<code>ops.pods</code>, <code>ops.deployments</code>, <code>ops.events</code>, <code>ops.logs</code>, <code>ops.flux_status</code>, each <code>read</code>). The existing abstract grants are not carried: an enabled grant the binding cannot reach is refused before any model call. A new binding pins the new release and is activated by the sanctioned <code>conveyor-gate-approval</code> path with a distinct approver — the session prepares, the approver decides.</p>
+<p><strong>Fallback:</strong> the <code>kanban_coach</code> ↔︎ <code>retrieval.query</code> path is not preferred. Its release carries the same abstract-grant shape and would need the same new-release work; the sre charter is the stronger product need.</p>
+<p><strong>The sre agent is live-only:</strong> no agent line in <code>seed/processes/named.yaml</code>. Its full config (key, capability, model, actions including <code>tools.call</code>, role text, limits) lives in the checked-in <code>seed/role-agents.json</code> applied by the idempotent drill (P2), so a fresh tenant can be wired the same way.</p>
+<h2 id="5-what-this-baseline-means-for-the-work-package">5. What this baseline means for the work package</h2>
+<ul>
+<li><strong>P2</strong> authors role text for the three deliberate bound roles (<code>pm</code>, <code>kanban_coach</code>, <code>sre</code>) and makes the BINDING_GATE activation refuse an authority-bearing role whose executor agent has none.</li>
+<li><strong>P3</strong> publishes the new sre release, binds the agent to the five read ops, adds <code>tools.call</code>, and proves one live run whose tool call names the agent.</li>
+<li><strong>P4</strong> adds the repo-level check and the live drill; its forbidden states include a bound role whose executor agent names an unserved model or holds zero authority rows — the inherited bcm wire is the live example and is retired or recorded by the drill.</li>
+<li><strong>P5</strong> surfaces <code>capability_agents.usage</code> on the Agents screen and the per-role wiring on the Jobs screen.</li>
+</ul>
+<h2 id="6-reproducing-the-counts">6. Reproducing the counts</h2>
+<p>All statements ran in one read-only session (<code>default_transaction_read_only=on</code>):</p>
+<pre class="sql"><code>select max(version) from _sqlx_migrations;
+select count(*), count(distinct key) from capability_agent;
+select count(*) filter (where coalesce(params-&gt;&gt;&#39;role&#39;,&#39;&#39;) &lt;&gt; &#39;&#39;), count(*) from capability_agent;
+select count(distinct tenant_id), min(c), max(c) from (select tenant_id, count(*) c from capability_agent group by tenant_id) t;
+select status, count(*) from run group by status;
+select kind, count(*) from run group by kind;
+select count(*), count(*) filter (where capability_agent_id is not null),
+       count(*) filter (where job_binding_id is not null) from run;
+select case when job_binding_id is not null then &#39;job&#39; when run_id is not null then &#39;run&#39;
+            when capability_agent_id is not null then &#39;agent&#39; else &#39;none&#39; end, count(*),
+       count(*) filter (where enabled) from tool_binding group by 1;
+select count(*), count(*) filter (where run_id is not null) from tool_call;
+select count(*) from tool_call c join run r on r.id = c.run_id where r.capability_agent_id is not null;
+select status, count(*) from job_catalogue group by status;
+select status, count(*) from job_binding group by status;
+select meta_role, count(*) from job_authority group by 1;
+select kind, count(*) from app_user group by kind;
+select (select count(*) from prompt), (select count(*) from prompt_section),
+       (select count(*) from prompt_section where source_kind=&#39;role&#39;),
+       (select count(*) from capability_knowledge);
+select p.key, p.version, ps.position from prompt p
+  join prompt_section ps on ps.prompt_id = p.id where ps.source_kind = &#39;role&#39;;
+select count(*), count(*) filter (where process_agent_id is not null) from process_step;
+select status, count(*) from toolkit group by status;
+select count(*) from tool;
+select count(*) from tenant_inference_endpoint;</code></pre>
+<p>The dispositions (P1's second scenario) are checked by <code>python3 -I scripts/check-agent-wiring.py</code> (P4, to create).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

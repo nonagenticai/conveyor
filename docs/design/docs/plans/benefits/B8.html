@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>B8 — Marketing and sales outcomes for product applications · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/benefits/B8.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="b8--marketing-and-sales-outcomes-for-product-applications">B8 — Marketing and sales outcomes for product applications</h1>
+<blockquote>
+<p><strong>Status note (2026-12-16): B8 collision.</strong> This document is the <strong>M3/M4 seed definition</strong> of B8 from <code>seed/programme-definition.json</code> (Marketing and sales outcomes for product applications). The live record's registered <strong>B8</strong> profile (<code>01a21af9-cfcd-73ab-8eff-39cab33f7525</code>) is a different, enabling benefit — <em>the Gemba Walk proves the action contract is UI-independent</em> (project GEMBA-WALK, status <code>realized</code>). This document is not the live B8 row; no live <code>benefit_profile</code>, transition or measurement exists for the M3/M4 marketing B8. The reference is kept deliberately; see <code>docs/plans/benefits/README.md</code> for the collision and its resolution.</p>
+</blockquote>
+<h2 id="identification-and-purpose">Identification and purpose</h2>
+<ul>
+<li><strong>Reference:</strong> B8.</li>
+<li><strong>Description:</strong> Marketing and sales outcomes for the product applications run on governed conveyor runs rather than bespoke applications.</li>
+<li><strong>Category:</strong> strategic.</li>
+<li><strong>Objectives:</strong> a product application acquires and converts customers through the same record the rest of the programme uses; a qualified lead is a typed card with its evidence; no second pipeline store.</li>
+<li><strong>Observable outcome:</strong> a qualified lead is handed from marketing to sales as a typed card, the demo-to-contract steps are governed procedures with documents and approvals, and the work is visible in the operator app and the Gemba Walk (<code>docs/plans/merqi/M0/briefs/M3-sales-capability.md</code>, <code>docs/plans/merqi/M0/briefs/M4-marketing-capability.md</code>).</li>
+</ul>
+<h2 id="performance">Performance</h2>
+<ul>
+<li><strong>Affected KPIs:</strong> lead response time (BL-01), campaign-to-lead conversion (BL-02), manual touches per closed deal (BL-03), and the incident rate on marketing/sales flows (BL-05).</li>
+<li><strong>Baseline:</strong> not measured - M1 names the stores and measure windows, but no log, row or metered record has been read yet (<code>docs/plans/merqi/M1/benefit-baselines.md</code>).</li>
+<li><strong>Target:</strong> every qualified lead becomes a typed card with evidence, the demo-to-contract steps are governed procedures, and lead response time and manual touches per deal are compared to a baseline fixed after M1.</li>
+<li><strong>Measurement method:</strong> BL-01 time from inbound lead to first recorded outreach; BL-02 qualified leads per campaign divided by spend; BL-03 recorded manual interventions per closed deal; BL-05 failed or silent-failure runs per week. Read from the sales, marketing and CRM stores and the conveyor runs, then re-measured after the M3/M4 transition (<code>docs/plans/merqi/M1/benefit-baselines.md</code>).</li>
+<li><strong>Financial value:</strong> expressible as pipeline value once BL-02 and a deal value exist; not claimed now, and an unmeasured value is reported <code>unmeasured</code>, never zero.</li>
+</ul>
+<h2 id="cost">Cost</h2>
+<p>The cost of realizing the benefit is the M3 and M4 delivery plus the associated business change. The delivery cost is unmeasured until M2 estimates it; the known shape is Rust delivery in the conveyor workspace and the marketing/sales domain actions (<code>docs/plans/merqi/M0/projects-dossier.md</code> §3). The business change is a sales and marketing team moving its work from the old applications to the conveyor pipeline; there is no data migration and no decommission of the old applications (D4).</p>
+<h2 id="conditions">Conditions</h2>
+<ul>
+<li><strong>Capabilities required:</strong> the M2 architecture contract that owns the typed lead card and the marketing/sales action families; M5A's metered paid asset generation, on which M3 and M4 are acceptance-blocked (<code>docs/plans/merqi/M0/projects-dossier.md</code> §4).</li>
+<li><strong>Outcomes that must already exist:</strong> the marketing-to-sales handover as a typed-card handover (M4.3), and the M5A paid-generation gate.</li>
+<li><strong>Changes to operating practice:</strong> sales and marketing work the conveyor pipeline board; the old applications stay input-only, so the conveyor flow is measured on its own and no retirement is claimed (D4).</li>
+</ul>
+<h2 id="uncertainty-and-dependencies">Uncertainty and dependencies</h2>
+<ul>
+<li><strong>Related risks and issues:</strong> the old surfaces may be duplicated or broken, so a ported feature may be a hallucinated or broken one (M1 classifies each surface with evidence); autonomy-governance coverage may be assumed rather than measured; autonomous spend may run away without a budget (<code>docs/plans/merqi/M0/programme-brief.md</code> §4).</li>
+<li><strong>Dependencies outside the programme:</strong> the CRM and growth applications remain input-only inputs (D4); the agent platform's conversation runtime is a separate product (D81/D59), not this benefit.</li>
+</ul>
+<h2 id="responsibility-and-attribution">Responsibility and attribution</h2>
+<ul>
+<li><strong>Who realizes it:</strong> M3 and M4 deliver; the BCM owns the benefit and its transition.</li>
+<li><strong>Benefit owner:</strong> the BCM (<code>benefit_owner_job_key: bcm</code>).</li>
+<li><strong>Operational area:</strong> sales and marketing operations for the product applications.</li>
+<li><strong>Acceptance:</strong> the SRO accepts the realization; the BCM prepares the evidence and does not certify it.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/benefits/B8.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

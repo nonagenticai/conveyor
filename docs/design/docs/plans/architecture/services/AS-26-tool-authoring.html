@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-26 — Tool authoring · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-26-tool-authoring.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-26--tool-authoring">AS-26 — Tool authoring</h1>
+<p>Layer: application · Capability: <strong>C-08</strong> Tool governance · Business service: <strong>BS-08</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5, §6.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tool_authoring.draft</code></td>
+<td>create or refresh a tool draft for an operation set</td>
+</tr>
+<tr>
+<td><code>tool_authoring.validate</code></td>
+<td>validate the draft and report its operations and effect ceiling</td>
+</tr>
+<tr>
+<td><code>tool_authoring.test</code></td>
+<td>record a replay result per operation, bound to the draft content hash</td>
+</tr>
+<tr>
+<td><code>tool_authoring.review</code></td>
+<td>record the human review decision and its named approver</td>
+</tr>
+<tr>
+<td><code>tool_authoring.promote</code></td>
+<td>request promotion of a published tenant toolkit beyond the tenant</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>toolkit owner</strong>, I want <strong>a tool draft to be validated, replayed, reviewed and promoted only through its gates</strong>, so that <strong>a published tool proves its contract before any run calls it and the authoring job cannot widen its own authority</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Tool authoring
+  # source: capability-model.md §5.2 (AS-26); action family tool_authoring.*
+
+  @verify=svc-26.1
+  Scenario: a tool draft from a spec is validated and replayed before publication
+    Given an OpenAPI spec imported as a tool draft in a tenant scope
+    When tool_authoring.validate is invoked and a passing tool_authoring.test replay is recorded for every operation
+    Then the draft validates with its effect ceiling
+    And publication writes one immutable toolkit version only after a human approval
+    And a bound run calls the published tool once with one tool_call row and one event
+
+  @verify=svc-26.2
+  Scenario: publication refuses a draft with no passing recorded replay
+    Given a validated tool draft with no recorded tool_authoring.test replay
+    When publication of the draft is requested
+    Then the call is refused with 422 contract_test_required
+    And no toolkit version is written and no approval gate is opened
+
+  @verify=svc-26.3
+  Scenario: a write-bound publishing job cannot publish a destructive tool
+    Given a destructive tool draft reviewed by a named approver and replayed
+    When publication is requested under a binding whose effect ceiling is write
+    Then the call is refused with 403 effect_ceiling
+    And no toolkit version is written, and omitting the binding is refused with 422 binding_required
+
+  @verify=svc-26.4
+  Scenario: promotion of a tenant toolkit needs platform review
+    Given a published tenant toolkit
+    When tool_authoring.promote is invoked by the tenant admin alone
+    Then the call is refused with 403 platform_review_required
+    And no promotion is recorded</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-26.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration tool_authoring</code></td>
+</tr>
+<tr>
+<td><code>svc-26.2</code></td>
+<td><code>cargo test -p conveyor-actions --test integration tool_authoring</code></td>
+</tr>
+<tr>
+<td><code>svc-26.3</code></td>
+<td><code>cargo test -p conveyor-actions --test integration tool_authoring</code></td>
+</tr>
+<tr>
+<td><code>svc-26.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration tool_authoring</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>tool draft and review rows are owned here; publication reads the <code>tools.publish</code> gate of AS-25 without changing the broker</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (a validated, replayed, reviewed draft) is fixed; the draft document shape settles at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-08; AS-25's broker only publishes tools that passed this authoring path</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>the <code>tool_authoring.*</code> family is in <code>actions.json</code>; <code>crates/actions/tests/tool_authoring.rs</code> exists and names every scenario</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing commands in <code>crates/actions/tests/tool_authoring.rs</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-26.1</code></td>
+<td>valid draft, one passing replay per operation, one toolkit version after approval, one <code>tool_call</code> row</td>
+<td><code>cargo test -p conveyor-actions --test integration tool_authoring</code></td>
+</tr>
+<tr>
+<td><code>svc-26.2</code></td>
+<td>422 <code>contract_test_required</code>, no version, no approval gate</td>
+<td><code>cargo test -p conveyor-actions --test integration tool_authoring</code></td>
+</tr>
+<tr>
+<td><code>svc-26.3</code></td>
+<td>403 <code>effect_ceiling</code>, no version; missing binding 422 <code>binding_required</code></td>
+<td><code>cargo test -p conveyor-actions --test integration tool_authoring</code></td>
+</tr>
+<tr>
+<td><code>svc-26.4</code></td>
+<td>403 <code>platform_review_required</code>, no promotion</td>
+<td><code>cargo test -p conveyor-actions --test integration tool_authoring</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-2</strong> (typed actions only), <strong>INV-SVC-6</strong> (no completion without evidence — a passing recorded replay before publication) and <strong>INV-SVC-7</strong> (the publishing job cannot approve or widen its own work).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-26-tool-authoring.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

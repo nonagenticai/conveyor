@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>WP-8 preparation — #3151 (C-U9) + #3111 (BA1.1–BA1.2) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture-buildout/WP-08-PREP.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="wp-8-preparation--3151-c-u9--3111-ba11ba12">WP-8 preparation — #3151 (C-U9) + #3111 (BA1.1–BA1.2)</h1>
+<p>Measured 2026-12-21 in <code>.worktrees/architecture-buildout</code> on <code>lane/architecture-buildout</code> at <code>ac44999053</code>; <code>origin/main</code> <code>79fceed790</code>; merge-base <code>43bce1c4f7</code>. Worktree was clean at start; an untracked <code>docs/plans/architecture-buildout/PROGRAMME.md</code> appeared at 21:13 (another session, not this prep) and currently breaks the principles gate (§2/§7).</p>
+<h2 id="1-objective">1. Objective</h2>
+<ol type="1">
+<li><strong>#3151 C-U9</strong> — publish the programme Motivation/Strategy model core: COA-01…COA-07 (<code>course_of_action</code>), VS-01…VS-03 + ST-01…ST-14 (<code>value_stream</code>; stages <code>meta.key='st-xx'</code>), 21 active capability elements (<code>c-01</code>…<code>c-10</code>, <code>c-12</code>…<code>c-22</code>; <code>c-11</code> absent), Motivation spine (DR/AS/GO/OUT/SH/RQ), <code>AP-01…AP-33</code> (<code>principle</code>, <code>ap-01</code>…<code>ap-33</code>; 20 core + 13 data); validated/published with <code>content_hash</code>; no campaign/benefit trace bindings. Scenarios <code>CU9.1</code>–<code>CU9.3</code>.</li>
+<li><strong>#3111 BA1.1–BA1.2</strong> as slices of WP-8: extend the Business layer (BA/BR/BF/BP/BO/BS catalogues and capability × stage matrix) in C-U9/C-U6, C-11/BS-11 and ST-14 still excluded; create new BR roles and fill the RACI matrix (every active capability row: one accountable seat, ≥1 responsible seat, incl. C-18…C-22 targets).</li>
+<li><strong>BA1.3 deferred to WP-14</strong> unless split out earlier: #3111 Q1 resolves "RESOLVED 2026-12-20: no — typed <code>blocked-by #3151</code> and <code>#3164</code> (both open); BA1.1–BA1.2 land as slices of WP-8 (C-U9) and the rest with WP-14 (C-U6)". <code>NEXT-SESSION.md</code> (the WP-8 and WP-14 rows) maps WP-8 to BA1.1–BA1.2 and WP-14 to the leftover (3 <code>artifact_type</code> rows <code>business_footprint</code>/<code>functional_decomposition</code>/<code>value_stream_stages</code> by DB migration + 4 views bound, 5 total).</li>
+</ol>
+<h2 id="2-preconditions-audit-against-the-lane-tree-not-github-labels">2. Preconditions audit against the lane tree (not GitHub labels)</h2>
+<table>
+<thead>
+<tr>
+<th>Blocker</th>
+<th>Issue state</th>
+<th>Lane evidence measured</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#3146 P-U1</td>
+<td>OPEN <code>status:claimed</code></td>
+<td><code>docs/architecture/principles/catalogue.v5.json</code> 33 entries AP-01…AP-33; P0 model 33 <code>principle</code> elements (<code>ap-01</code>…<code>ap-33</code>); <code>arch_pf1_v5.sh PU1.2–PU1.4</code>=0</td>
+<td>Present; <code>PU1.1</code>/<code>PU1.5</code> fail only on the untracked <code>PROGRAMME.md:47</code> (retired data-principle ids; fixed in the same lane commit, see §7)</td>
+</tr>
+<tr>
+<td>#3147 C-U1</td>
+<td>OPEN <code>status:claimed</code></td>
+<td><code>migrations/0232_capability_domain_vocabulary.sql</code>; <code>arch_capability_catalogue.sh CU1.1–CU1.12</code>=0 (12/12); 21-entry <code>CATALOGUE</code> in <code>crates/actions/tests/capability_catalogue.rs</code>; <code>capabilities.portfolio</code></td>
+<td>Present; 0232 collides with main (renumber §4)</td>
+</tr>
+<tr>
+<td>#3148 C-U2</td>
+<td>CLOSED</td>
+<td><code>migrations/0233_trace_link_meta.sql</code>; <code>crates/store/src/trace_link.rs:44</code> <code>END_TYPES:[&amp;str;19]</code> (18 + <code>architecture_contract</code>); <code>arch_trace_ends.sh CU2.1–CU2.6</code>=0</td>
+<td>Present</td>
+</tr>
+<tr>
+<td>#3149 C-U3</td>
+<td>CLOSED</td>
+<td><code>crates/store/src/architecture.rs:1427-1433</code> <code>validate_artifact_model_binding_tx</code>, model-binding refusals, Board <code>subject_kind='model'</code>; <code>arch_model_artefacts.sh CU3.1–CU3.6</code>=0</td>
+<td>Present</td>
+</tr>
+<tr>
+<td>#3119 OUT</td>
+<td>OPEN <code>status:claimed</code></td>
+<td><code>05-model/OUT-CATALOGUE.md</code>; draft model has <code>out-04→go-01</code>, <code>out-04→go-04</code>; <code>out_catalogue_edges.sh OUTG.1–OUTG.3</code>=0</td>
+<td>Present</td>
+</tr>
+</tbody>
+</table>
+<p>Package docs present (<code>docs/conveyor-strategy-architecture-2026-12-19/</code>, PR #3123 MERGED 2026-12-20): draft <code>05-model/conveyor-target.archimate.json</code> 143 elements/217 rels/4 views (<code>check_model.py</code> 0); <code>check_business_model.py</code> 0; <code>check_package.py</code> 0; <code>model-artefacts.py --check --project CONVEYOR-STRATEGY</code> = 0 (<code>docs/architecture/conveyor-strategy/</code> 162/314/5). Also: <code>check-migration-ledger.py --check</code> OK 232; <code>check-data-architecture.py --check</code> OK 300 tables; <code>check-registry-invariants.py --check</code> OK 1198 actions; <code>check-principles.py --root .</code> <strong>FAIL</strong> on <code>PROGRAMME.md:47</code> (retired data-principle ids; fixed in the same lane commit); <code>early-gate.sh</code> <strong>FAIL</strong> on its principles fixture for the same file. No blocker package is missing; gaps are the untracked file, migration collisions and the two contradictions in §7.</p>
+<h2 id="3-deliverables-and-exact-acceptance-per-3151-and-3111">3. Deliverables and exact acceptance (per #3151 and #3111)</h2>
+<p><strong>Model file</strong> <code>docs/architecture/programme/models/programme_strategy.archimate.json</code> (directory absent). Base = package draft <code>05-model/conveyor-target.archimate.json</code> (143/217/4; 20 <code>ap-01</code>…<code>ap-20</code> old meta shape) <strong>plus</strong> <code>ap-21</code>…<code>ap-33</code> from <code>docs/architecture/principles/catalogue.v5.json</code> (33 entries; follow P0 convention in <code>docs/architecture/p0/models/preliminary_psa.archimate.json</code>: <code>key</code>, <code>kind:"principle"</code>, name <code>"AP-NN &lt;short_name&gt;"</code>, <code>meta.pf1_entry_uid</code> + <code>meta.pf1_version:"v5"</code>).</p>
+<ul>
+<li><strong>CU9.1</strong>: <code>models.validate</code> + <code>models.publish</code> → zero error findings + <code>content_hash</code>; contains <code>coa-01</code>…<code>coa-07</code> (<code>course_of_action</code>); <code>vs-01</code>…<code>vs-03</code> + <code>st-01</code>…<code>st-14</code> (<code>value_stream</code>, <code>meta.type:"stage"</code>, <code>meta.key="st-xx"</code>); 21 active <code>capability</code> elements <code>c-01</code>…<code>c-10</code>, <code>c-12</code>…<code>c-22</code> (<code>c-11</code> absent); Motivation spine <code>dr-</code>/<code>as-</code>/<code>go-</code>/<code>out-</code> (only OUT-04/05/07/10 confirmed)/<code>sh-</code>/<code>rq-</code> (+<code>con-</code> constraints as <code>requirement</code> <code>meta.type:"constraint"</code>); <code>ap-01</code>…<code>ap-33</code>. Names/domains from <code>00-decisions/02-capability-catalogue-decision.md</code> §3a/§3b, lane <code>capability_catalogue.rs</code> <code>CATALOGUE</code>, <code>docs/plans/architecture/capability-model.md</code>. Views negotiable (4 draft views); each <code>kind:"archimate_view"</code> with <code>meta.viewpoint</code>.</li>
+<li><strong>CU9.2</strong>: COA element kind <code>course_of_action</code>, in current published revision, tenant-attributable; <strong>no campaign or benefit trace bindings</strong> written (C-U6 owns them).</li>
+<li><strong>CU9.3</strong>: unique <code>meta.key</code> per model for every active capability element (no duplicates); <code>models.validate</code> + <code>models.traceability</code> run (<code>crates/actions/src/model/tools.rs:43</code> <code>models.traceability</code> returns <code>untraced</code>; <code>models.gaps</code> reports isolated/undrawn/unlinked); unbound items reported, not invented. No new schema/migration, no strict <code>campaign.create</code> (C-U4), no C-11, profile-scoped legality only.</li>
+<li><strong>Harness</strong> <code>scripts/ci/tests/arch_programme_model_core.sh</code> (<code>CU9.1</code>–<code>CU9.3</code>, offline static like <code>arch_capability_reconcile.sh</code>/<code>out_catalogue_edges.sh</code>: no network/clock/DB/cargo). Check committed model JSON (keys/kinds/names/unique meta.key), source grounding, publish/validate/traceability source presence, absence of campaign/benefit bindings; live publish result is live-pending.</li>
+<li><strong>Conventions if <code>docs/architecture/programme/</code> carries a manifest/binding:</strong> <code>scripts/model-artefacts.py</code> (:249-320 project/manifest; :498-590 <code>check_model</code>; :633-651 <code>check_binding</code>) requires <code>model-artefacts/v1</code> manifest (<code>project_key</code> = directory), model fields <code>project_key</code>, <code>phase_code</code>, <code>plateau</code>, <code>authoring_key</code>, <code>title</code>, <code>language:"archimate"</code>, <code>language_version:"3.2"</code>, unique element/relationship/view keys, profile kinds/endpoints, declared view placements, <strong>and at least one artefact binding</strong> (<code>entries_from_view:true</code>, distinct <code>artifact_type_key</code>/<code>authoring_key</code>). <code>03-data-architecture-evolution.md</code> §5 puts committed mirror <code>manifest.json</code> + <code>content_hash</code> with C-U6 (DU6); C-U9 owns the model file, adding a manifest forces a binding decision.</li>
+<li><strong>BA1.1</strong>: <code>BUSINESS-ARCHITECTURE.md</code> §3–§9 catalogues (BA 11, BR 38, BF 14, BP 19, BS 21 with BS-11 absent, BO 21) and §5 capability × stage matrix (21 active rows, no C-11 row, no ST-14 mark) + Phase B draft <code>docs/architecture/conveyor-strategy/models/business_hld.archimate.json</code> (162/314/5, 5 views); C-11/BS-11 absent, ST-14 element present only for composition/flow continuity, not realized by an active process. Decide where C-U9 carries Business-layer elements (§7 conflict + 256 KiB cap).</li>
+<li><strong>BA1.2</strong>: create new BR roles; fill RACI matrix for the conveyor development programme — §3.3 has <code>GAP</code> in every R/C/I cell and no C-18…C-22 target accountable seat; all 21 active capability rows need one <code>A</code> and ≥1 <code>R</code> (<code>SPEC V2 §4.7</code>: one <code>A</code> per subject, <code>R ≠ A</code> unless D77, position not user). Decide machine-checkable home (BUSINESS-ARCHITECTURE.md table vs committed JSON/model) and create <code>scripts/ci/tests/business_layer_extension.sh</code> with <code>BA1.1</code>, <code>BA1.2</code> (not BA1.3 yet); negative fixtures.</li>
+</ul>
+<h2 id="4-lane-reconciliation-first-before-wp-8-edits">4. Lane reconciliation FIRST (before WP-8 edits)</h2>
+<ol type="1">
+<li><code>git fetch origin</code> (read-only); <code>git status</code> clean apart from untracked <code>PROGRAMME.md</code> (§7). Lane is <strong>ahead 92 / behind 9</strong> of <code>origin/main</code> <code>79fceed790</code>; last main merge <code>43bce1c4f7</code>. Integrate <code>origin/main</code> without rewriting shared history. Main changed under migrations/ledger only: <code>migrations/0232_tenant_service_endpoint_v2.sql</code> (+242), <code>migrations/0235_slot_sync_outbox.sql</code> (+100), <code>crates/store/src/migrate.rs</code> (+9: ledger entries <code>(232,"tenant service endpoint v2")</code> after 231 and <code>(235,"slot sync outbox")</code> after 234). <code>0233_trace_link_meta.sql</code> and <code>0234_authoring_materialisation.sql</code> are byte-identical in lane and main.</li>
+<li><strong>Collisions:</strong> <strong>0232</strong> (<code>0232_capability_domain_vocabulary.sql</code> vs main <code>0232_tenant_service_endpoint_v2.sql</code>); <strong>0235</strong> (<code>0235_waiver_review_calendar.sql</code> vs main <code>0235_slot_sync_outbox.sql</code>). <code>0287_skill_assessment_links.sql</code> is free on main. <strong>Renumber plan:</strong> keep main 0232/0235; rename lane <code>0232_capability_domain_vocabulary.sql</code> → <strong><code>0288_capability_domain_vocabulary.sql</code></strong>, lane <code>0235_waiver_review_calendar.sql</code> → <strong><code>0280_waiver_review_calendar.sql</code></strong>; keep <code>0287_skill_assessment_links.sql</code>. Ledger vector after merge is <code>(232,"tenant service endpoint v2")</code>, <code>(233,"trace link meta")</code>, <code>(234,"authoring materialisation")</code>, <code>(235,"slot sync outbox")</code>, <code>(236,"skill assessment links")</code>, <code>(237,"capability domain vocabulary")</code>, <code>(238,"waiver review calendar")</code>; <strong>next free id = 0239</strong>. Update ledger comments (<code>migrate.rs:945,955</code>).</li>
+<li><strong>Files with old numbers</strong> (grep 2026-12-21; 0233 unchanged):
+<ul>
+<li><code>0232_capability</code>: <code>migrations/0232_capability_domain_vocabulary.sql</code> (rename); <code>crates/store/src/migrate.rs</code>; <code>crates/store/tests/capability_domain_vocabulary.rs:23</code> <code>include_str!</code> (+ :5,145,223,373,489 texts); <code>crates/store/tests/s07_schema.rs:403-404</code> comment/<code>IN_FLIGHT_GAPS=[232]</code>; <code>scripts/ci/tests/arch_capability_catalogue.sh</code> (:12,:17,:71 and messages :144–234); <code>scripts/ci/tests/db_not_seed_refactor.sh:299-307</code>; <code>docs/evidence/architecture-preliminary/db-truth-remainder-prepared.md:61</code>; package docs 4 files <code>docs/conveyor-strategy-architecture-2026-12-19/{05-model/ADM-PHASE-ARTEFACTS.json,05-model/ADM-PHASES.md,ALL-DOCUMENTS.md,ARCHITECTURE-VISION.md}</code>; <code>docs/design/data/issues.json</code> is a generated <code>issue-registry/v1</code> snapshot (do not hand-edit); lane notes <code>STATE.md:30</code>, <code>NEXT-SESSION.md:46</code> (untracked <code>PROGRAMME.md:46</code> says <code>(0232)</code>).</li>
+<li><code>0235_waiver</code>: <code>migrations/0235_waiver_review_calendar.sql</code> (rename); <code>crates/store/src/migrate.rs</code>; <code>scripts/ci/tests/governance_followup.sh</code> (:27,:987,:1088,:1094,:1131,:1143,:1147–1155 path/ledger <code>(235,"waiver review calendar")</code>, :1548,:1568,:1599); <code>docs/design/architecture/data-architecture.md:291</code>; <code>docs/design/architecture/data-entities.json:12716</code> (<code>created_in</code>); <code>docs/plans/architecture/preliminary/governance-baseline.md:36,148,237</code>; <code>docs/evidence/governance-baseline/waiver-pdca-live-proof-prepared.md:25</code>; <code>docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json:1185,1187</code>; <code>STATE.md:62</code>. Package-doc edits need <code>build_package.py</code> + <code>check_package.py</code> (MANIFEST.sha256).</li>
+<li><code>0236_skill</code> (unchanged if kept): <code>scripts/ci/tests/maturity_skills_hardening.sh:109,255,374</code>; <code>docs/plans/architecture/preliminary/architecture-maturity-model.md:149</code>, <code>architecture-skills-framework.md:98,102,112</code>, <code>db-truth-remainder-prepared.md:39</code>, <code>STATE.md:85</code>.</li>
+</ul></li>
+<li><strong>Main∩lane files (both sides changed, resolve carefully):</strong> <code>crates/store/src/migrate.rs</code>; <code>scripts/ci/early-gate.sh</code> (main added 7 fixtures + python fixture; lane added <code>principles</code> fixture — keep both); <code>seed/role-agents.json</code> (main added <code>tools.call</code>; lane rewrote architecture grants — keep both); <code>served-spec.lock.json</code> (main changed <code>/api/issues</code>, <code>ops.ci_status</code>, <code>service_endpoint.*</code>; lane changed <code>capabilities.*</code> + added <code>capabilities.portfolio</code> — keep both); <code>data-entities.json</code>, <code>data-architecture.md</code>, <code>scripts/check-data-architecture.py</code>, <code>crates/actions/tests/parity_http_mcp.rs</code>, <code>crates/store/src/lib.rs</code>, <code>CLAUDE.md</code>, <code>apps/server/src/main.rs</code>, <code>apps/walk/data/world.json</code>, evidence/claims files. Re-run baseline gates.</li>
+<li><strong>STATE/NEXT stale lines (fix in lane ledger later; not this prep):</strong> <code>STATE.md:25</code> <code>origin/main 43bce1c4f7</code>/behind 0; <code>:30-31</code> next free 0235; <code>:48</code> 230 migrations (232 now); <code>:127</code> next free 0237 (0239 after plan); <code>NEXT-SESSION.md:3,27</code> baseline <code>6ab2aa739b</code>; <code>:43-52</code> wave 1 "in flight" and "PR #3123 open" (PR merged 2026-12-20; #3148/#3149 closed; wave 1 merged into lane); <code>:163-165</code> "main ends 0231 / next free ≥ 0234".</li>
+</ol>
+<h2 id="5-stale-issue-body-text-to-amend-at-claim-time-quotes">5. Stale issue-body text to amend at claim time (quotes)</h2>
+<ul>
+<li><strong>#3111 Baseline:</strong> "<code>Main at capture: main@6ab2aa739b (2026-12-20); migrations 0226–0231 landed; wave 1 takes 0232/0233; next free migration number ≥ 0234 at pickup.</code>" → main <code>79fceed790</code>; next free <strong>0239</strong> after renumber.</li>
+<li><strong>#3111 BA1.3:</strong> "<code>business_footprint, functional_decomposition and value_stream_stages rows are created by DB migration (no seed file; the migration number is renumbered at pickup — next free ≥ 0234 after main ends 0231 and wave 1 takes 0232/0233) and the four unbound views are bound; model-artefacts check passes with 5 bound views.</code>" → number stale; record BA1.3 deferred to WP-14 unless split.</li>
+<li><strong>#3111 DoR:</strong> "<code>... the new migration is renumbered at pickup (next free ≥ 0234).</code>" and "<code>... the migration number is the next free ≥ 0234 at pickup.</code>" → 0239.</li>
+<li><strong>#3111 Q2 default:</strong> "<code>RESOLVED 2026-12-20: renumber at pickup; main ends 0231, wave 1 takes 0232/0233, next free ≥ 0234</code>" → measured plan.</li>
+<li><strong>#3151 Dependencies/Blocker:</strong> rows list <code>#3147</code>, <code>#3148</code>, <code>#3149</code>, <code>#3146</code>, <code>#3119</code> state <code>open</code>; #3148/#3149 are CLOSED (present in lane), #3146/#3147/#3119 OPEN <code>status:claimed</code> (merged locally). Update cells and <code>Blocker:</code> line; #3151/#3111 remain <code>status:blocked</code> until released.</li>
+<li><strong>#3151 vs #3111 scope:</strong> #3151 <code>Out of scope</code> says "<code>does not extend the model with the Phase B Business layer (#3111, P-BA-01)</code>"; #3111 Q1 puts BA1.1–BA1.2 in WP-8 — amend the losing text at claim.</li>
+<li>No stale <code>AP-01…AP-20</code> line in #3151 body (Goal/CU9.1 already AP-01…AP-33); package skeleton <code>02-capability-catalogue-decision.md</code> §6 C-U9 and <code>UNITS.md:25,39</code> still say <code>AP-01…AP-20</code> — read as <code>AP-01…AP-33</code>.</li>
+</ul>
+<h2 id="6-execution-order-commands-and-gates">6. Execution order, commands and gates</h2>
+<ol type="1">
+<li>Start clean: read <code>STATE.md</code>/<code>NEXT-SESSION.md</code>; <code>git fetch origin</code>; resolve untracked <code>PROGRAMME.md</code>; integrate <code>origin/main</code>; renumber migrations; fix all literals; baseline gates 0.</li>
+<li>Author <code>docs/architecture/programme/models/programme_strategy.archimate.json</code> (package draft + 33 principles from <code>catalogue.v5.json</code>/P0 shape + #3119 edges; C-11 absent, ST-14 rules); create <code>scripts/ci/tests/arch_programme_model_core.sh</code> (<code>CU9.1</code>–<code>CU9.3</code>); no bindings/trace links.</li>
+<li>Author BA1.1/BA1.2 content (Business layer/catalogues/matrix; new BR roles/RACI) and <code>scripts/ci/tests/business_layer_extension.sh</code> (<code>BA1.1</code>–<code>BA1.2</code>); check <code>model-artefacts.py --check --project CONVEYOR-STRATEGY</code> (and <code>PROGRAMME</code> only if manifest created).</li>
+<li>GitHub claim/amend only when owner approves writes; until then local only (branch <code>lane/architecture-buildout</code>).</li>
+<li>Verify per tag: <code>bash scripts/ci/tests/arch_programme_model_core.sh CU9.1</code> / <code>CU9.2</code> / <code>CU9.3</code>; <code>bash scripts/ci/tests/business_layer_extension.sh BA1.1</code> / <code>BA1.2</code>; gates: <code>bash scripts/ci/early-gate.sh</code>; <code>cargo fmt --all -- --check</code>; <code>python3 scripts/check-migration-ledger.py --check</code>; <code>python3 scripts/check-data-architecture.py --check</code>; <code>python3 scripts/check-registry-invariants.py --check</code>; <code>python3 -I scripts/ci/check-principles.py --root .</code> (actual path; <code>scripts/check-principles.py</code> does not exist); <code>python3 scripts/model-artefacts.py --check --project CONVEYOR-STRATEGY</code> (and <code>PROGRAMME</code> if created); <code>python3 -I docs/conveyor-strategy-architecture-2026-12-19/05-model/check_business_model.py</code>; <code>python3 -I docs/conveyor-strategy-architecture-2026-12-19/check_package.py</code>; <code>git diff --check</code>.</li>
+<li>Commit signed locally via <code>~/.claude/scripts/commit-with-retry.sh "&lt;msg&gt;"</code> (never <code>--no-verify</code>); no push, no GitHub write, no local cargo compile. Run independent <code>validator-deep</code> over the WP diff and fix findings before marking WP-8 done; record command + exit + SHA in <code>STATE.md</code> (main session commits).</li>
+</ol>
+<h2 id="7-risks--open-questions-to-decide-at-pickup">7. Risks / open questions to decide at pickup</h2>
+<ol type="1">
+<li><strong>Untracked <code>PROGRAMME.md</code> breaks the baseline now:</strong> <code>docs/plans/architecture-buildout/PROGRAMME.md:47</code> cited the retired data-principle ids, failing <code>check-principles.py</code>, <code>early-gate.sh</code>, <code>arch_pf1_v5.sh PU1.1/PU1.5</code>. Fixed in the same lane commit by rewording the WP title quote to 'the retired data principles' (no retired id in the file); re-run the baseline gates to confirm green.</li>
+<li><strong><code>programme_id</code> anchor absent from schema:</strong> <code>migrations/0009_s08_models.sql:41-59</code> <code>model</code> has only <code>project_id</code>; <code>crates/store/src/model.rs:191-204</code> <code>NewModel</code> only <code>project_id</code> + <code>meta</code>; <code>programme_id</code>/<code>portfolio_id</code> anchors are <code>0226</code> = C-U4 #3159 (WP-9), while #3151 CU9.1 says <code>programme_id</code>-anchored and Out of scope says "No new schema and no migration". Decide: carry anchor in <code>model.meta</code>/document and mark the DB anchor live-pending C-U4, or amend acceptance; do not add 0226 inside WP-8 without owner decision.</li>
+<li><strong>256 KiB <code>revision.content</code> cap:</strong> draft target 199,361 bytes + Phase B model 230,080 = 429,441 &gt; 262,144; P-BA-01/P-BA-08 note <code>model split (256 KiB cap)</code>. Decide model split and BA1.1 assertion without dropping the Business layer or overflowing <code>models.publish</code> (<code>crates/store/src/model.rs:10,83</code>).</li>
+<li><strong>AP-01…AP-33:</strong> package draft's 20 old-shape principles vs <code>catalogue.v5.json</code> 33 entries (<code>uid</code>,<code>short_name</code>,<code>statement</code>,<code>derivation</code>,<code>realization</code>); use v5/P0 shape; add edges only where a source states them; no retired data-principle or <code>P#</code> citations in new files.</li>
+<li><strong>BA1.1/BA1.2 wording/placement:</strong> #3111 says "catalogues and capability × stage matrix, with C-11/BS-11 and ST-14 still excluded" while CU9.1 includes ST-14 as a <code>value_stream</code> element; BUSINESS-ARCHITECTURE §1 keeps ST-14 for composition/flow continuity but no active process realizes it. §3.2 has BR-01…BR-38, §3.3 all <code>GAP</code>; new BR role names/ids and RACI's machine-readable home are unauthored — decide and amend #3111/#3151 at claim.</li>
+<li><strong>Offline only:</strong> no cargo compile/DB/push/live publish until owner approval; offline harnesses prove source shape only; <code>models.validate</code>/<code>models.publish</code> result + <code>content_hash</code>, migration execution, runtime tests and <code>served-spec.lock.json</code> refresh (pending from WP-1) stay <code>live-pending</code>/preflight.</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture-buildout/WP-08-PREP.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The research capability — design · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/research-capability/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-research-capability--design">The research capability — design</h1>
+<p><strong>Lane:</strong> <code>lane/research-capability</code> · <strong>Worktree:</strong> <code>.worktrees/research-capability</code> · <strong>Tracking issue:</strong> #3423 · <strong>Plan:</strong> <code>PLAN.md</code> · <strong>Next session:</strong> <code>NEXT-SESSION.md</code></p>
+<p>One agentic research capability inside conveyor, usable for business (strategy, marketing, sales), healthcare research, legal research, computer-science research and any other field. It is <strong>not a new service</strong>: it is a set of conveyor primitives (rows + actions), a research organisation (industry → departments → jobs → positions/RACI), research method profiles and toolkits, and procedures that compose the tools conveyor already has (discovery, webscraper, media discovery, scientific statistics/formal, strata, lean4, inference, documents, memory).</p>
+<p>It re-architects the AHTAPol/KAG research platform — a field-neutral research kernel plus capability packs and solution profiles spread across a dozen Python services — onto conveyor's four units (<strong>job, card, approval, run</strong>) and its decision ladder.</p>
+<h2 id="1-sources-researched-2026-12-22">1. Sources researched (2026-12-22)</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>What it contributed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nonagenticai/AHTAPol</code> (GitHub, local clone <code>~/Movies/nonagenticai/AHTAPol</code>)</td>
+<td>docs <code>08</code> (product scope + architecture decisions: research kernel, packs, profiles, automation axes, invariants, run manifest), <code>09</code> (service specs 8810/8811/8813/8814/8815), <code>16</code> (canonical domain data model: evidence, normative works, recommendations, regulatory provisions, invariants), <code>17</code> (ADR regulatory model), <code>18</code> (charter legal-governance owner), <code>12</code> (AHTAPol profile), international guideline KB scope, disease/procedure/regulation/guideline/recommendation relations</td>
+</tr>
+<tr>
+<td>Archived repos (reference only; <strong>no runtime dependency</strong>)</td>
+<td><code>evidence_review_service</code> (8810 protocol versions, corpus versions, dedupe, screening, conflicts, flow, exports, observations, assertions, snapshots), <code>research_output_service</code> (8811 hash-pinned compilation), <code>discovery-engine</code> (8807 nine sources, snowball, trust), <code>karma_service</code> (8801 extraction proposals), <code>hirag_service</code> (8802 hierarchical retrieval), <code>scientific-processor</code> (8808 stats, formal, verification), <code>research_contracts</code> (canonical hash profile, envelopes), <code>research-e2e</code> (qualification harness), <code>kag</code> / <code>kag_orchestrator</code> / <code>kag_graph_service</code></td>
+</tr>
+<tr>
+<td>Local checkouts</td>
+<td><code>fr</code> (control plane, AG-UI, approvals), <code>scientific-processor</code>, <code>research_contracts</code></td>
+</tr>
+<tr>
+<td>Conveyor <code>origin/main@e14904175c</code></td>
+<td><code>apps/research</code> (discovery, webscraper, media), <code>apps/scientific</code> (evidence review, stats, formal), <code>research.*</code> / <code>discovery.*</code> / <code>scientific_stats.*</code> / <code>scientific_formal.*</code> actions, toolkits, <code>source</code>/<code>source_passage</code>/<code>source_pack</code>, <code>blog_*</code> evidence ledger (0167), <code>strategy_claim</code> (0200), organisation/position/RACI model (T0, T20), decision ladder (§7), tool broker (§11), <code>SPEC_V2.md</code>, <code>SPEC_LEGACY_KAG.md</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-what-the-ahtapol-and-legal-research-says--the-ideas-we-keep">2. What the AHTAPol and legal research says — the ideas we keep</h2>
+<h3 id="21-the-field-neutral-research-kernel-ahtapol-08-4">2.1 The field-neutral research kernel (AHTAPol <code>08</code> §4)</h3>
+<p>Core concepts: <code>Workspace</code>, <code>ResearchProject</code>, <code>Protocol</code> (versioned, lockable statement of questions, methods and decision rules), <code>ResearchAsset</code>, <code>Corpus</code> (versioned set of source records and document versions), <code>SourceRecord</code> (bibliographic identity, distinct from the file), <code>DocumentVersion</code> (immutable content with provenance and rights), <code>ResearchObject</code>, <code>EvidenceLocation</code> (exact locator with a typed selector), <code>Observation</code> (typed value or statement), <code>Proposal</code> (unapproved candidate change), <code>Decision</code> (append-only), <code>ApprovalAttestation</code>, <code>AnalysisSpec</code>, <code>AnalysisRun</code>, <code>Artifact</code>, <code>Publication</code>.</p>
+<p>Three layers: an always-installed research kernel → independently entitled <strong>capability packs</strong> (systematic review, evidence synthesis, appraisal, decision modelling, health economics, guideline intelligence, terminology/multilingual mapping) → tenant <strong>solution profiles</strong> (vocabulary, schemas, workflow transitions and gates, role mappings, templates, enabled methods, terminology bindings, retention/rights policy).</p>
+<h3 id="22-automation-and-human-authority-08-6-10">2.2 Automation and human authority (<code>08</code> §6, §10)</h3>
+<ul>
+<li>Four independent axes: <strong>effect</strong> (read/calculate vs mutation), <strong>authority</strong> (calculate/propose/decide/approve/publish), <strong>method</strong> (deterministic/rules/statistical/LLM/expert), <strong>governance</strong> (permitted actor, reviewer, approver, blinding, segregation of duty).</li>
+<li>Machine output is a <strong>proposal</strong> until an authorised actor accepts it.</li>
+<li><strong>Automatic exclusion is disabled by default.</strong> It may be enabled only for a profile and protocol with a locked validation set, approved error thresholds, monitoring and stopping rules, an explicit verification policy and a reversible audit trail.</li>
+<li>GRADE, EtD, RoB, AGREE, applicability, recommendation strength, economic-model structure and publication remain <strong>attributable human judgements</strong>.</li>
+<li>Invariants: every accepted observation resolves to an immutable source version and an exact evidence location (or is explicitly an expert assertion); approved records are append-only and correction supersedes; runs and publications pin input snapshots, profile, terminology release, method, engine, template and software versions; search/graph stores are projections; delivery is at-least-once with idempotent handlers; unsupported capability is explicit; <strong>no generated citation is valid unless its source locator resolves and is authorised</strong>; no profile bypasses tenant, rights, provenance, approval or audit controls; approval and application are distinct.</li>
+<li><strong>Run manifest</strong>: input/parameter hashes; source retrieval metadata (URL, timestamp, edition, ETag/Last-Modified, content hash); protocol, profile, schema, terminology, mapping and template versions; parser, extraction model, prompt and proposal versions; method, engine/provider, engine version, packages, seed, convergence and tolerances; application commit and image digest, OS, numerical library/BLAS, hardware class, validation suite; rights and translation status; actor approvals and supersession links; artifact hashes.</li>
+</ul>
+<h3 id="23-legal-research-ahtapol-16-91117-17-18-kb-scope-relations-doc">2.3 Legal research (AHTAPol <code>16</code> §9/§11/§17, <code>17</code>, <code>18</code>, KB scope, relations doc)</h3>
+<ul>
+<li><strong>The recommendation is the central object.</strong> Disease scopes the population; a procedure is one intervention type; a guideline edition is the container and provenance source for a set of recommendations; a <strong>regulation is a separate external legal/policy constraint</strong> on organisations, procedures, guidelines or implementation — never squeezed into <code>Guideline</code>.</li>
+<li><strong>Canonical identifiers, not canonical meanings.</strong> An internal stable identifier plus versioned external mappings (<code>exact</code>, <code>broader</code>, <code>narrower</code>, <code>related</code>, <code>not-equivalent</code>) with method, confidence, reviewer, approval, effective/transaction interval, evidence and licence/display class.</li>
+<li><strong>Normative work / edition / manifestation</strong>, and <code>RegulatoryInstrument</code>, <code>RegulatoryProvision</code>, <code>RegulatoryEffect</code> separate from <code>Recommendation</code>.</li>
+<li><strong>Legal-governance owner seat.</strong> Remit: legal meaning, legal authority and rights over legal content. Exhaustive decision rights O-4/O-6/O-8/O-9/O-10 plus acceptance 2 of the regulatory ADR. Eligibility: a qualified legal practitioner or equivalent; <strong>two-people rule</strong> (holder ≠ architecture owner). <strong>Vacancy default</strong>: while the seat is vacant, no interpretation above <code>machine-proposed</code> or <code>non-authoritative-summary</code> may be accepted.</li>
+<li><strong>Pre-ADR denylist</strong>: no canonical regulatory table, API, event, schema/migration, capability or profile activation, graph label or search mapping until the regulatory ADR is accepted by both the architecture owner and the legal-governance owner. Ordinary regulatory source documents may always be acquired and stored as <code>ResearchAsset</code>/<code>DocumentVersion</code>.</li>
+<li><strong>Rights ≠ entitlement.</strong> Storage, processing, display, export and redistribution are separate rights decisions; entitlement to a capability never grants rights to content.</li>
+</ul>
+<h2 id="3-what-conveyor-already-has-measured-at-originmaine14904175c">3. What conveyor already has (measured at <code>origin/main@e14904175c</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Present</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Organisation</td>
+<td>industry → ordered departments → job → job_release → job_binding; <code>position</code> (line/change chains), <code>position_authority</code>, delegation, RACI, <code>chain_of_command</code>, collaboration, messages, queues</td>
+<td>SPEC_V2 §4, T0/T20 (<code>0040</code>, <code>0119</code>, <code>0121</code>, <code>0122</code>)</td>
+</tr>
+<tr>
+<td>Work</td>
+<td>portfolio/programme/project/WBS/card/run/step/attempt; approvals with dual control and evidence; meetings; registers; baselines; benefits; dependencies</td>
+<td>§5, §6.8</td>
+</tr>
+<tr>
+<td>Decision ladder</td>
+<td>rule → laya → generation → human; <code>decision</code>, <code>decision_option</code>, <code>decision_policy</code>; <code>inference_call</code> ledger</td>
+<td>§7</td>
+</tr>
+<tr>
+<td>Knowledge &amp; memory</td>
+<td><code>source</code>, <code>source_passage</code>, <code>source_pack</code>, <code>source_pack_member</code>, <code>capability_knowledge</code> pins, <code>run_context_manifest</code>, memory records, lessons</td>
+<td><code>0205</code>, §7.6</td>
+</tr>
+<tr>
+<td>Tools</td>
+<td><code>toolkit</code>/<code>tool</code>/<code>tool_binding</code>/<code>tool_call</code> broker; published toolkits: discovery, scientific, webscraper, media_discovery, retrieval (strata), lean4, coding, ops, …</td>
+<td>§11, <code>seed/toolkits/</code></td>
+</tr>
+<tr>
+<td>Research tools</td>
+<td><code>discovery.*</code> (sources/search/paper/references/citations/snowball), <code>research.*</code> (web_capture, papers_search, media_search, media_transcript, repo_read, repo_snapshot, artifact_lookup, book_query retired), <code>scientific_stats.*</code> (meta_analysis, confidence_interval, trend), <code>scientific_formal.*</code> (translate, verify)</td>
+<td><code>crates/actions/src/integrations/{discovery,research,research_evidence,scientific}.rs</code></td>
+</tr>
+<tr>
+<td>Research apps</td>
+<td><code>apps/research</code> (discovery service: sources, snowball, dedupe, trust; webscraper; media discovery), <code>apps/scientific</code> (evidence review family: reviews, protocol versions, corpus versions, dedupe clusters, screening assignments/decisions/conflicts/adjudications, flow, exports, research objects, observations, assertions, snapshots, durable jobs; stats; formal)</td>
+<td><code>apps/research</code>, <code>apps/scientific</code></td>
+</tr>
+<tr>
+<td>Evidence-ledger precedent</td>
+<td><code>blog_claim</code>, <code>blog_artefact</code>, <code>blog_open_question</code>, <code>blog_article_evidence</code>, <code>blog_review</code> (typed ledger, content-addressed dossier, forced RLS); <code>strategy_claim</code> (approved claim citing a document)</td>
+<td><code>0167</code>, <code>0200</code></td>
+</tr>
+<tr>
+<td>Documents</td>
+<td><code>document</code> + MinIO under tenant prefixes, revisions, content hash; <code>governed_asset</code></td>
+<td>§11.10, S09</td>
+</tr>
+<tr>
+<td>Tenants</td>
+<td><code>nonagentic</code> (software), <code>AHTAPol</code> (health-technology-assessment: evidence, health_economics, assessment, guidelines; 9 draft jobs), <code>w2v</code> (media)</td>
+<td><code>seed/organisation.json</code></td>
+</tr>
+<tr>
+<td>Game UI</td>
+<td>Gemba Walk: nine-floor building; roles are view presets; the same server contract</td>
+<td>GEMBA-WALK-SPEC, <code>crates/walk-game</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="gaps-what-the-design-must-add">Gaps (what the design must add)</h3>
+<ul>
+<li>No research protocol primitive in conveyor's own schema; protocols live in <code>apps/scientific</code>'s separate schema.</li>
+<li>No research corpus/source/evidence/observation/claim ledger in conveyor: <code>blog_*</code> is blog-only; <code>source</code>/<code>source_passage</code> are knowledge read models, not a research evidence ledger with locators and rights.</li>
+<li>No research screening primitive in conveyor's own model (it exists inside <code>apps/scientific</code>).</li>
+<li>No research analysis spec/run manifest and no research publication primitive.</li>
+<li>No research profile / method-pack primitive (capability packs + solution profiles).</li>
+<li>No legal/regulatory research model (interpretation states, legal-governance seat, the ADR gate), and no legal-governance position in the organisation.</li>
+<li>No cross-industry research organisation (only AHTAPol draft jobs).</li>
+<li>No <code>research</code> project type, and no bound/active research jobs or procedures.</li>
+</ul>
+<h2 id="4-design--the-research-capability-on-conveyor-primitives">4. Design — the research capability on conveyor primitives</h2>
+<h3 id="41-principles">4.1 Principles</h3>
+<ol type="1">
+<li><strong>One research kernel, many profiles.</strong> The kernel is field-neutral; legal, HTA, business and CS are profiles (versioned tenant rows + procedures + templates + gates), never code branches.</li>
+<li><strong>Evidence first.</strong> Every accepted observation, claim and output resolves to an immutable source version and an exact evidence location (or is marked <code>expert_assertion</code>). No locator, no claim.</li>
+<li><strong>Proposal until accepted.</strong> Machine (LLM/statistical) output is a proposal; acceptance is an <code>approval</code> row (human by default) or a tenant-configured automation policy with a locked validation set.</li>
+<li><strong>Reuse the four units.</strong> Every research step is a card/run; every decision is an approval (or a meeting); every tool call is a <code>tool_call</code>; every model call is an <code>inference_call</code>; every artefact is a <code>document</code> with a content hash.</li>
+<li><strong>Pinned and reproducible.</strong> Protocol version, corpus version, profile version, method/engine, tool versions, prompt versions, input hashes and artefact hashes are pinned in a run manifest.</li>
+<li><strong>Rights ≠ entitlement.</strong> Content rights (store/process/display/export/redistribute) are recorded on every source and checked at retrieval, display and export. R15-A makes the check explicit (<code>crates/store/src/research_rights.rs</code>): the kernel refuses only on an explicit denial — an explicit <code>display: false</code> refuses <code>research.evidence_get</code> / <code>research.source_get</code> and <code>research.output_compile</code> (<code>409 rights_denied</code>); an explicit <code>export: false</code> or <code>display: false</code>, or the <code>restricted</code> display class, refuses <code>research.output_export</code> (<code>409 rights_denied</code>); a restricted-class record stays readable on the gated <code>research:read</code> API and carries its rights snapshot. R20-A evaluates each use on its own basis (R20.1): <code>store</code>, <code>display</code>, <code>export</code>, <code>analysis_input</code>, <code>redistribute</code>, <code>provider_send</code>, <code>model_inference</code>, <code>translation</code>, with territory, attribution, expiry and link-only honoured; an append-only <code>research_rights_grant</code> row (subject × action × use_basis) is the override layer, recorded with <code>research.rights_set</code> and evaluated by <code>research.rights_check</code> (see <code>research.rights_get</code> for the current grants).</li>
+<li><strong>The ceiling is configuration.</strong> Interpretation ceilings, auto-exclusion and approval policies are tenant rows; the default is human.</li>
+<li><strong>No second store.</strong> Search/graph projections rebuild from conveyor rows; no graph database and no separate research service as system of record.</li>
+</ol>
+<h3 id="42-organisation--the-bevy-games-organisational-setup">4.2 Organisation — the bevy game's organisational setup</h3>
+<p>The research capability uses conveyor's organisation model — the same rows the Gemba Walk renders: industry → ordered departments → jobs → positions/chain of command/RACI/authority. It adds no new building level; research work appears in the existing rooms (knowledge &amp; sources on Strategic 1, procedures/authoring on Tactical 1, programme/plan/execution, tools, decisions/meetings).</p>
+<p><strong>A <code>research</code> industry template</strong> (a first-class research tenant, and the same department/job rows installable into any tenant):</p>
+<table>
+<thead>
+<tr>
+<th>Department</th>
+<th>Jobs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>research_governance</code></td>
+<td><code>research_lead</code> (charter, protocol approval, publication gate), <code>research_governance_owner</code> (methods/ethics gate), <code>legal_governance_owner</code> (legal interpretation decisions; vacant by default)</td>
+</tr>
+<tr>
+<td><code>discovery</code></td>
+<td><code>information_specialist</code> (search strategy, source acquisition, surveillance), <code>screening_reviewer</code> (title/abstract and full-text screening)</td>
+</tr>
+<tr>
+<td><code>evidence</code></td>
+<td><code>systematic_reviewer</code>, <code>data_extractor</code> (evidence locations, observations), <code>appraiser</code> (RoB/GRADE/AGREE drafts → human judgement)</td>
+</tr>
+<tr>
+<td><code>synthesis</code></td>
+<td><code>methodologist</code> (protocol design, analysis specs), <code>statistician</code> (meta-analysis, confidence intervals, trend, decision modelling), <code>synthesis_author</code> (claims, reports)</td>
+</tr>
+<tr>
+<td><code>legal</code></td>
+<td><code>legal_analyst</code> (normative work, provisions, recommendations; proposes, never authoritative), <code>terminology_curator</code> (mappings, review state)</td>
+</tr>
+<tr>
+<td><code>output</code></td>
+<td><code>report_author</code> (compile hash-pinned output), <code>publication_manager</code> (publication gate)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Existing tenants.</strong> AHTAPol's four departments already carry <code>information_specialist</code>, <code>screening_reviewer</code>, <code>systematic_reviewer</code>, <code>health_economist</code>, <code>biostatistician</code>, <code>hta_analyst</code>, <code>report_author</code>, <code>guideline_methodologist</code>, <code>terminology_curator</code> (all draft). The slice activates them with anatomy and adds the missing jobs (<code>research_lead</code>, <code>data_extractor</code>, <code>appraiser</code>, <code>legal_analyst</code>, <code>legal_governance_owner</code>). Business research lives in the software tenant's departments (strategy/marketing/sales) using the same jobs/procedures; legal research in a <code>legal</code> department/profile; CS research in the software tenant's R&amp;D/engineering departments.</li>
+<li><strong>Positions and RACI.</strong> The research governance board is a <code>governance_body</code> with a standing <code>meeting_type</code>; RACI assigns exactly one <code>A</code> per protocol/project. (R11 seeds the board, its forum type and the <code>A</code> over the research governance department, and <code>research.protocol_lock</code> accepts only the project's seated accountable holder; R12 ships the eight phase card types and their four-stage process type files, the <code>research</code> process map and <code>research.*</code> grants on the research jobs, and <code>migrate --research-activation</code> (<code>--tenant &lt;slug&gt;</code>, <code>--research-consumer &lt;business|ahtapol|cs|legal&gt;</code>) installs the consumer's organisation template (<code>business</code> → the software tenant's <code>strategy</code>/<code>marketing</code>/<code>sales</code> business research template, R16-C; <code>cs</code> → the software tenant's <code>research_engineering</code> department, R18-C; <code>ahtapol</code> and <code>legal</code> → the field-neutral <code>research</code> industry template) plus the consumer profile, a starter research project pinned to the active profile version, its anchored starter protocol version 1 and the project's RACI <code>A</code> naming the vacant <code>research_lead</code> seat.) The <code>legal_governance_owner</code> is a <code>position</code> whose <code>position_authority</code> holds <code>research.interpretation_accept</code> (and the ADR acceptance) — <strong>vacant by default</strong>, which enforces the vacancy default mechanically (<code>409 position_vacant</code>).</li>
+<li><strong>Project type <code>research</code></strong>: phases <code>protocol → corpus → screening → extraction → appraisal → synthesis → analysis → publication → close</code>; gates: protocol lock, screening completion, extraction acceptance, appraisal judgement (the R20-P acceptance gates), publication. R12 ships one card type per phase (<code>research_protocol</code> … <code>research_publication</code>, card types 87 → 95), the eight research phase process type files <code>seed/processes/types/research_{protocol,corpus_curation,screening,extraction,appraisal,synthesis,analysis_run,publication}.yaml</code> (process catalogue 292 → 324; <code>research_spike.yaml</code> predates the lane) and the <code>research</code> process map repeating the nine phases in order (<code>seed/processes/maps.yaml</code>, maps 3 → 4).</li>
+</ul>
+<h3 id="43-new-primitives-tables--actions">4.3 New primitives (tables + actions)</h3>
+<p>Every table is tenant-scoped (<code>tenant_id uuid NOT NULL DEFAULT app_current_tenant()</code>), ENABLE + FORCE RLS, expand-only migration, composite tenant FKs; accepted rows are append-only.</p>
+<ol type="1">
+<li><strong><code>research_protocol</code> / <code>research_protocol_version</code></strong> — a protocol is a versioned, lockable statement of question (PICOTS-like fields in <code>meta</code>), eligibility criteria, outcomes, methods and automation policy; a version is immutable once locked. Actions: <code>research.protocol_create</code>, <code>research.protocol_version</code>, <code>research.protocol_lock</code>, <code>research.protocol_get</code>, <code>research.protocol_list</code>.</li>
+<li><strong><code>research_corpus</code> / <code>research_corpus_member</code> / <code>research_corpus_version</code></strong> — a corpus is a versioned set of source records/document versions; sealing a version pins the member hashes. Actions: <code>research.corpus_create</code>, <code>research.corpus_add</code>, <code>research.corpus_seal</code>, <code>research.corpus_get</code>.</li>
+<li><strong><code>research_source</code></strong> (bibliographic record: DOI/PMID/arXiv/ISBN in <code>meta</code>, title, authors, year, kind, rights/licence class, origin) and <strong><code>research_evidence</code></strong> (evidence location: source_id, document_id, optional passage_id, locator text/selector jsonb, quote, content_hash, rights snapshot, captured_by). Reuses <code>source</code>/<code>source_passage</code>/<code>document</code>; the evidence row is the exact, hash-pinned locator a claim resolves to. R20-E: the selector carries a typed <code>kind</code> union (<code>page</code>, <code>char_range</code>, <code>section</code>, <code>paragraph</code>, <code>quote</code>, <code>figure</code>, <code>table</code>, <code>xpath</code>, <code>time</code>, <code>doi</code>) validated at capture, a <code>quoted_text_digest</code> pinned from the quoted text, and a resolve round-trip (<code>research.locator_resolve</code>); a legacy free-form selector without <code>kind</code> stays accepted. Actions: <code>research.source_register</code>, <code>research.source_get</code>, <code>research.evidence_capture</code>, <code>research.evidence_get</code>, <code>research.evidence_list</code>, <code>research.locator_resolve</code>.</li>
+<li><strong><code>research_screening_decision</code></strong> (protocol_version_id, source_id, stage <code>title_abstract|full_text</code>, decision <code>include|exclude|maybe|uncertain</code>, reason, reviewer, blinded round) and <strong><code>research_screening_conflict</code></strong> (unblind, adjudicate). Flow counts (identification → screened → included) are computed, never stored. Actions: <code>research.screen_assign</code>, <code>research.screen_decide</code>, <code>research.screen_decisions</code>, <code>research.screen_queue</code>, <code>research.screen_stages</code>, <code>research.screen_conflicts</code>, <code>research.screen_unblind</code>, <code>research.screen_adjudicate</code>, <code>research.screen_policy_get</code>, <code>research.screen_policy_set</code>, <code>research.screen_complete</code>, <code>research.flow</code> (see <code>SCIENTIFIC-COMPAT.md</code> for the evidence-review mapping). <code>research.reliability_compute</code> (R20-L) computes inter-rater reliability (Cohen's kappa, Fleiss' kappa, ICC(1,1), agreement rate) over the blinded screening decisions (refused <code>409 screening_blinded</code> until the screening completes) or appraisal draft judgements; the report carries counts and coefficients only, never a rater identity.</li>
+<li><strong><code>research_observation</code></strong> — typed extracted value: protocol_version_id, subject (research object), field, value jsonb, evidence_id, state <code>proposed|accepted|rejected|superseded</code>, proposed_by/kind, accepted_by, approval_id. Actions: <code>research.observation_propose</code>, <code>research.observation_accept</code> (gate), <code>research.observation_reject</code>, <code>research.observation_list</code>, <code>research.observation_supersede</code> (gate).</li>
+<li><strong><code>research_claim</code> / <code>research_claim_evidence</code></strong> — a typed assertion (finding, recommendation, interpretation, mapping, hypothesis) with <code>statement</code> (the claim text), kind, protocol_version_id, state <code>proposed|accepted|rejected|superseded</code>, <code>interpretation_state</code> (<code>machine_proposed | non_authoritative_summary | authoritative</code>, nullable) and acceptance approval; evidence links (<code>supports|refutes|context</code>). Claims are append-only once accepted; correction supersedes. Actions: <code>research.claim_propose</code>, <code>research.claim_link_evidence</code>, <code>research.claim_accept</code> (gate; enforces the interpretation ceiling), <code>research.claim_reject</code>, <code>research.claim_supersede</code> (gate), <code>research.claim_list</code>, <code>research.claim_trace</code> (claim → evidence → source → document → hash, both directions).</li>
+<li><strong><code>research_analysis_spec</code> / <code>research_analysis_run</code></strong> — spec (input ids: corpus/observations; method; estimand; parameters jsonb; hash) and run (spec_id, executor/tool calls, engine + version, seed, tolerances, result document id (<code>result_document_id</code>), manifest jsonb). Actions: <code>research.analysis_spec</code>, <code>research.analysis_run</code> (the statistics methods run in-process through <code>conveyor_scientific::stats</code>, recording engine <code>conveyor-scientific</code>; <code>formal_translate</code>, <code>formal_verify</code>, <code>lean4_check</code> and <code>lean4_prove</code> invoke <code>scientific_formal.translate|verify</code> / <code>lean4.check|prove</code> through the action engine; there is no sandbox engine and <code>scientific_stats.*</code> is not invoked through the broker), <code>research.analysis_get</code>.</li>
+<li><strong><code>research_output</code></strong> — compilation of an approved snapshot (protocol version + corpus version + accepted claims/observations + analysis runs) under a template into a hash-pinned <code>document</code> + <code>governed_asset(kind='publication')</code>, behind the publication gate. Actions: <code>research.output_prepare</code>, <code>research.output_compile</code>, <code>research.output_publish</code> (gate), <code>research.output_signoff</code>, <code>research.output_get</code>, <code>research.output_export</code>, <code>research.output_export_list</code>, <code>research.export_verify</code>.</li>
+<li><strong><code>research_profile</code> / <code>research_profile_version</code></strong> — the tenant solution profile: field vocabulary, question/eligibility/extraction/appraisal/outcome schemas (jsonb), allowed workflow transitions and gates, role mappings, report templates, enabled methods/packs, terminology bindings, interpretation ceiling, retention/rights policy; versioned, activated, pinned to projects. Actions: <code>research.profile_create</code>, <code>research.profile_version</code>, <code>research.profile_activate</code>, <code>research.profile_pin</code>, <code>research.profile_get</code>.</li>
+<li><strong>Legal (design only, gated).</strong> <code>research_normative_work</code> / <code>research_normative_edition</code> / <code>research_recommendation</code> / <code>research_regulatory_provision</code> / <code>research_regulatory_effect</code> / <code>research_mapping</code>. <strong>No table, migration, action, event or projection is created until the regulatory ADR is accepted by the architecture owner and a seated legal-governance owner.</strong> The ordinary, non-canonical primitives added by R14–R15 (migration 0253 <code>research_terminology_mapping</code>; migration 0262 <code>research_guideline</code>, whose <code>canonicity</code> is pinned to <code>ordinary</code>) are not that canonical regulatory model and stay behind the human-only gates (§4.7). Until then legal research uses <code>research_source</code> + <code>research_evidence</code> + <code>research_claim(kind='interpretation', interpretation_state='machine_proposed')</code> and ordinary documents (the <code>DM-AT-18</code> positive control), with the ceiling enforced by <code>research.claim_accept</code> refusing anything above <code>machine_proposed</code> / <code>non_authoritative_summary</code> when no seated legal-governance owner exists.</li>
+</ol>
+<h3 id="44-tools--reuse-and-add">4.4 Tools — reuse and add</h3>
+<p><strong>Reuse (no rebuild):</strong> <code>discovery.*</code> (sources/search/paper/references/citations/snowball), <code>research.web_capture</code>, <code>research.papers_search</code>, <code>research.media_search</code>, <code>research.media_transcript</code>, <code>research.repo_read</code>, <code>research.repo_snapshot</code>, <code>research.artifact_lookup</code> (<code>research.book_query</code> is the retired stub), <code>webscraper.*</code>, <code>media_discovery.*</code>, <code>scientific_stats.*</code> (meta_analysis, confidence_interval, trend; <code>research.analysis_run</code> calls the same <code>conveyor_scientific::stats</code> library in-process), <code>scientific_formal.*</code> (translate, verify), <code>lean4.*</code>, <code>knowledge.query</code> (strata retrieval), <code>documents.ingest</code> (the <code>strata_ingest</code> handoff), <code>documents.*</code>, <code>memory.*</code>, <code>sources.*</code>, inference (generation), broker / toolkit / tool_binding.</p>
+<p><strong>Add (new tools, each a toolkit + tool actions through the broker where external; internal composites where a typed absence is needed):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>research.source_resolve</code></td>
+<td>DOI/PMID/arXiv/URL → bibliographic source record (dedupe against <code>research_source</code>), rights snapshot</td>
+</tr>
+<tr>
+<td><code>research.source_capture</code></td>
+<td>capture full text into a <code>document</code> with page/section locators — the URL path through <code>research.web_capture</code>, or an existing hash-pinned <code>document_id</code> (for example one produced elsewhere by <code>documents.ingest</code> / strata_ingest–docling extraction) — content hash</td>
+</tr>
+<tr>
+<td><code>research.search_strategy</code></td>
+<td>build and record a search strategy (databases, queries, dates, hit counts) for PRISMA identification</td>
+</tr>
+<tr>
+<td><code>research.extract_propose</code></td>
+<td>schema-constrained extraction proposals with evidence spans (LLM draft; never accepted without a human/approval)</td>
+</tr>
+<tr>
+<td><code>research.screen_score</code></td>
+<td>record a screening prioritisation proposal from a caller-supplied <code>score</code>, optional <code>rank</code> and <code>scorer</code> (the kernel computes no ranking; never auto-excludes by default)</td>
+</tr>
+<tr>
+<td><code>research.appraise_draft</code></td>
+<td>RoB/GRADE/AGREE/applicability/ETD/model-structure draft judgements (proposal only)</td>
+</tr>
+<tr>
+<td><code>research.citation_verify</code></td>
+<td>resolve a DOI/citation, check retraction/status; typed `verified</td>
+</tr>
+<tr>
+<td><code>research.repo_capture</code></td>
+<td>snapshot a repository (or read one filesystem file) into a hash-pinned document with source evidence</td>
+</tr>
+<tr>
+<td><code>research.guideline_register</code></td>
+<td>register an ordinary (non-canonical) legal guideline in the guideline registry (human-gated)</td>
+</tr>
+<tr>
+<td><code>research.output_signoff</code></td>
+<td>record one declared role's sign-off over a compiled output (human-only sign-off gate)</td>
+</tr>
+<tr>
+<td><code>research.manifest_build</code></td>
+<td>assemble the reproducibility manifest from the spec/run rows, the pinned ledger context and the run's recorded <code>action_invocation</code> ids; reports a mismatch, never overwrites</td>
+</tr>
+<tr>
+<td><code>research.snapshot_verify</code></td>
+<td>verify a snapshot/output hash and member hashes (<code>409 snapshot_hash_mismatch</code> on drift)</td>
+</tr>
+<tr>
+<td><code>research.dedupe_cluster</code></td>
+<td>record caller-supplied candidate duplicate clusters (members, <code>score</code>, <code>matched_on</code>; the kernel computes no similarity) over a protocol version's sources; human resolves survivorship via <code>research.dedupe_resolve</code></td>
+</tr>
+<tr>
+<td><code>research.regulation_lookup</code>, <code>research.recommendation_compare</code></td>
+<td><strong>design only</strong> until the ADR gate opens</td>
+</tr>
+</tbody>
+</table>
+<h3 id="45-human-authority-and-automation-conveyor-mechanics">4.5 Human authority and automation (conveyor mechanics)</h3>
+<ul>
+<li><strong>Proposal → acceptance.</strong> Every <code>research.*</code> transition that accepts machine output is an <code>approval</code> row (<code>approval_policy</code> default <code>human</code>, <code>required_decisions=1</code>; dual control where the profile sets it). <code>decided_by_kind</code> records human/agent. An automation policy may authorise <code>approver_kind='auto'</code> only for declared non-governance gates — never for exclusion, appraisal, interpretation or publication.</li>
+<li><strong>Screening.</strong> Manual/assisted by default. Auto-exclusion is a tenant policy row with a locked validation set, error thresholds, monitoring/stopping rule, verification policy and reversible audit trail; default off.</li>
+<li><strong>Decision ladder.</strong> Routing/prioritisation via rule/laya; generation (extraction, summaries, report drafts) via LLM as drafts; acceptance via approval. An LLM never selects, classifies or approves.</li>
+<li><strong>Canonical-hash profile (R20-R).</strong> Every research hash uses the released <code>conveyor.research.canonical_hash</code> profile version 1 (RFC 8785 subset canonical JSON + SHA-256); the <code>hash_profile {id, version}</code> block is pinned in the evidence-snapshot, analysis and output manifests; <code>research.hash_profile_get</code> returns the profile and its six conformance fixtures and <code>research.hash_profile_verify</code> verifies a value against an expected hash.</li>
+<li><strong>Contradictions and Chain-of-Verification (R20-Q).</strong> <code>research.contradictions</code> reports the accepted claims that support and refute the same evidence row; <code>research.verification_run</code> records a Chain-of-Verification pass (questions, answers, locators) over an evidence set pinned by <code>evidence_set_hash</code>.</li>
+<li><strong>Extraction and appraisal acceptance gates (R20-P).</strong> <code>research.extraction_accept</code> opens the human-only <code>research.extraction.accept</code> gate on an extraction proposal and <code>research.appraisal_judge</code> opens <code>research.appraisal.judge</code> on an appraisal draft (decision <code>accepted | rejected</code>); the approved gate records an append-only outcome row and its approver must hold the seated <code>research.extraction_accept</code> / <code>research.appraisal_judge</code> position authority (<code>403 acceptance_authority_required</code>).</li>
+<li><strong>Withdrawn and superseded outputs (R20-D).</strong> A published output stays immutable but can be retired honestly: <code>research.output_withdraw</code> moves it to <code>withdrawn</code> and <code>research.output_supersede</code> moves it to <code>superseded</code> while the successor links back through <code>supersedes_id</code> (human-only; who and why recorded). Compiled artifacts and manifests pin the producer flow counts and <code>canonical_counts_hash</code>, verified by <code>research.export_verify</code>.</li>
+<li><strong>Diagnostic gate (R20-C).</strong> An analysis spec/run carries <code>use_mode</code> <code>exploratory | publication</code>. <code>research.analysis_decide</code> records the human diagnostic decision (<code>unreviewed | accepted | rejected</code>, append-only, a rejected decision terminal for its run); <code>research.output_compile</code> and publication refuse an exploratory, unreviewed or rejected run.</li>
+<li><strong>Blinding and segregation of duty.</strong> Screening decisions carry reviewer and blinded round; a conflict is unblinded and adjudicated by a different seat; the executor of a gate's subject cannot approve it (existing dual-control rule). While screening is still blinded (<code>!completed</code>) <code>research.screen_queue</code> is own-assignments-only (seats the caller holds plus decisions the caller recorded) with no aggregate stage counts (<code>stages</code> empty, <code>blinded: true</code>), a seat filter the caller does not hold answers not-found, and <code>research.screen_stages</code> withholds its per-stage counts as zero (<code>blinded: true</code>) — R20-B.</li>
+<li><strong>Legal governance.</strong> <code>legal_governance_owner</code> is a position (vacant by default) whose <code>position_authority</code> holds <code>research.interpretation_accept</code>. While vacant, <code>research.claim_accept</code> refuses <code>interpretation_state &gt; machine_proposed</code> (<code>409 position_vacant</code> / <code>409 interpretation_ceiling</code>), mirroring AHTAPol's vacancy default. The regulatory ADR gate is an action refusal over the denylist tokens until both signatures exist.</li>
+</ul>
+<h3 id="46-reproducibility-manifest">4.6 Reproducibility manifest</h3>
+<p>Every <code>research_analysis_run</code> and <code>research_output</code> stores a canonical manifest (jsonb + hashed document), assembled from the spec/run rows and the pinned ledger context (R18-A):</p>
+<ul>
+<li><strong>Analysis manifest:</strong> spec hash, method, estimand, parameters hash and tolerance; input hashes; the protocol, corpus and project-pinned profile versions (<code>{version_id, version_no, content_hash}</code>); the sources behind evidence inputs (<code>evidence_id</code>, <code>source_id</code>, <code>content_hash</code> and the source's free-form <code>origin</code> — <code>research.source_resolve</code> stamps <code>via</code>, <code>identifier</code> and <code>retrieved_at</code> on it); the extraction-proposal and appraisal-draft rows (<code>method</code>, <code>model</code>, <code>prompt_version</code>); supersession links of claim/observation inputs; the project's accepted terminology mappings; rights snapshots and actor approvals; <code>executor</code> (<code>in_process</code> or <code>engine_invoke</code>), <code>engine</code> <code>{name, version, seed}</code> (statistics runs record <code>conveyor-scientific</code>; formal/Lean runs record the invoked action name), <code>tools</code> (for engine invocations), result hash, and an <code>environment</code> block (engine, app commit/image digest from <code>CONVEYOR_GIT_SHA</code> / <code>CONVEYOR_IMAGE_DIGEST</code> when set, OS/arch, BLAS, hardware class, validation suite, packages, convergence).</li>
+<li><strong>Output manifest:</strong> the snapshot and its hash, the template <code>{name, profile_version_id, content_hash}</code>, the document hashes (<code>json</code>/<code>html</code>/<code>csv</code>), the artifact hash, and the same context blocks (<code>protocol</code>, <code>corpus</code>, <code>profile</code>, <code>sources</code>, <code>prompts</code>, <code>supersessions</code>, <code>terminology</code>, <code>rights</code>, <code>translation</code> <code>{languages, template_locale}</code>), with <code>executor: in_process</code>, engine <code>conveyor-actions</code>, <code>tolerances: null</code> and a compile-time <code>environment</code>.</li>
+</ul>
+<p>Not recorded today: a source <code>edition</code>, <code>ETag</code>/<code>Last-Modified</code>, a parser identity, a schema version, a template version, or a projection over <code>tool_call</code> / <code>inference_call</code>. The manifest is built from the spec/run rows and the pinned ledger context; <code>research.manifest_build</code> re-derives it the same way plus the run's recorded <code>action_invocation</code> ids. <code>research.snapshot_verify</code> returns <code>409 snapshot_hash_mismatch</code> on drift; <code>manifest_build</code> reports <code>matches</code>/<code>verified</code> and <code>mismatches</code> without overwriting.</p>
+<h3 id="47-consumers">4.7 Consumers</h3>
+<ul>
+<li><strong>Business</strong> — strategy/marketing/sales research uses the same primitives; <code>strategy_claim</code> (0200) is a consumer of accepted <code>research_claim</code> + evidence through the append-only <code>strategy_claim_research</code> link (0255; citing an unaccepted research claim is refused). R14-A adds the reverse read <code>strategy.claim_by_research</code> (strategy claims citing a research claim, with their approval state), the <code>market-research</code> capability pack and the enriched <code>business-research</code> profile (marketing/sales question and outcome fields, <code>experiment_outcome</code> extraction schema). R15-D adds the brand-fact citation link <code>strategy_brand_fact_research</code> (append-only; <code>strategy.brand_fact_cite_research</code> / <code>strategy.brand_fact_research</code> / <code>strategy.brand_fact_by_research</code>) modelled on <code>strategy_claim_research</code>.</li>
+<li><strong>Blog</strong> — <strong>not</strong> part of the research capability (owner decision 2026-12-22): blogs, videos and other artefacts are <em>outputs</em> of research; the blog evidence ledger (0167) stays the blog's own ledger and no unification with the research ledger is done.</li>
+<li><strong>Activation.</strong> Each consumer is activated per tenant by one idempotent command, <code>migrate --research-activation</code> (<code>--tenant &lt;slug&gt;</code>, <code>--research-consumer &lt;business|ahtapol|cs|legal&gt;</code>) (R12-B): it installs the consumer's organisation template (<code>business</code> → the software tenant's <code>strategy</code>/<code>marketing</code>/<code>sales</code> business research template; <code>cs</code> → the software tenant's <code>research_engineering</code> department; <code>ahtapol</code> and <code>legal</code> → the field-neutral <code>research</code> industry template) and the consumer's profile, creates the starter research project pinned to the active profile version, its anchored starter protocol version 1 and the project's RACI <code>A</code> naming the vacant <code>research_lead</code> seat; a second run creates nothing.</li>
+<li><strong>AHTAPol</strong> — profile <code>ahtapol-hta</code> over the kernel: PICOTS, PRISMA, RoB, GRADE, AGREE, economic-model requirements, Polish report templates, terminology bindings, bilingual review, sign-off gates. R14-B adds the <code>cost_effectiveness</code>, <code>budget_impact</code> and <code>rate_meta</code> deterministic analysis engines to the <code>ahtapol-hta</code> profile. R15-C enables the <code>guideline-intelligence</code> pack and <code>guideline_extraction</code> schema, ties the PRISMA identification counts to the executed <code>research_search_run</code> rows, gates <code>research.output_publish</code> on the profile's <code>publication.signoff</code> roles (<code>research.output_signoff</code>, human-only; the legal-governance role stays behind the vacant seat) and records the bilingual review fields (<code>language</code>, <code>translation_status</code>) on evidence and claims. The <code>apps/scientific</code> evidence-review contract is <strong>kept and enhanced</strong> (owner decision 2026-12-22, never retired) and mapped onto the research primitives in <code>SCIENTIFIC-COMPAT.md</code>; R12 closed the remaining four <code>partial</code> families (<code>stages</code>, <code>research-objects</code>, <code>evidence-snapshots</code>, <code>deduplication-runs</code>) as <code>covered</code> (migration 0257, seven actions: <code>research.screen_stages</code>, <code>research.evidence_snapshot</code>, <code>research.evidence_snapshot_get</code>, <code>research.evidence_snapshot_list</code>, <code>research.dedupe_run</code>, <code>research.dedupe_runs</code>, <code>research.object_revise</code>), so every route family is now <code>covered</code> or <code>app-only by design</code>.</li>
+<li><strong>Legal</strong> — legal research profile with the interpretation ceiling and the legal-governance seat; guideline registry and terminology broker re-homed as gated primitives/packs. R14-C adds the mapping reads <code>research.mapping_get</code> / <code>research.mapping_for_term</code> and the profile's closed jurisdiction and authority-type vocabularies; acceptance stays on the human-only claim gate and the seat stays vacant. R15-D registers the ordinary (non-canonical) guideline registry <code>research_guideline</code> (<code>research.guideline_register</code> / <code>research.guideline_get</code>, canonicity pinned to <code>ordinary</code>) and validates claim/mapping/guideline jurisdiction, authority type, mapping method and confidence range against the pinned profile's <code>terminology_bindings</code>.</li>
+<li><strong>CS</strong> — literature and experiment tracking (analysis runs, formal verification via lean4, repos via <code>research.repo_*</code>). R15-B adds <code>research.repo_capture</code>, materialising matched <code>docs/</code> files at a pinned commit into <code>document</code> + <code>research_source</code> + <code>research_evidence</code>.</li>
+</ul>
+<h3 id="48-non-goals-and-boundaries">4.8 Non-goals and boundaries</h3>
+<ul>
+<li>Not a new microservice; no separate research database or research system of record.</li>
+<li>No runtime dependency on archived repos; they are reference only.</li>
+<li>No graph database (Neo4j) and no search store as record; projections rebuild from rows.</li>
+<li>No n8n orchestration for research workflows: procedures + cards + runs are the orchestration.</li>
+<li>No canonical regulatory tables/APIs/events/projections before the ADR + legal-governance seat gate opens.</li>
+<li>No automatic exclusion, appraisal, interpretation or publication by default.</li>
+<li>No new building level in the Gemba Walk; research uses the existing rooms and org model.</li>
+</ul>
+<h2 id="5-delivery-plan">5. Delivery plan</h2>
+<p><code>PLAN.md</code> orders the work into slices R1–R20. R13 adds the capability-pack layer, the search run loop, four wider analysis engines and the complete profile schemas; R14–R15 add the consumer, AHTAPol, legal and kernel-correctness depth; R16 closes the confirmed audit gaps across all four domains (profile vocabulary enforcement and rights, AHTAPol economic-model/PSA/sign-off/templates, the business organisation home and citation surface, legal mapping metadata and guideline authority validation, CS repo-capture defaults and output/snapshot verification, job grants, process agents and surfaces); R17–R18 close the remaining manifest-completeness (§4.6), source handling, CS organisation and exports-list audit gaps. Each slice is a commit group on <code>lane/research-capability</code>; PRs are opened only for major work items (one PR per work item), per the long-lift lane rule.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/research-capability/README.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

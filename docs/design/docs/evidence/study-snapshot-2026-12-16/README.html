@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Study snapshot — 2026-12-16 (design-pack-data bundle b72fa98e9c) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/study-snapshot-2026-12-16/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="study-snapshot--2026-12-16-design-pack-data-bundle-b72fa98e9c">Study snapshot — 2026-12-16 (design-pack-data bundle b72fa98e9c)</h1>
+<p><code>figures.json</code> is the evidence behind every live figure in <code>docs/design/Program_Architecture_and_Benefits_Realization.md</code> §5 and the §7 realization sentence. It carries the measured values, the exact command, the transport, the bundle's manifest stamp and the sha256 of the four projection files (<code>programme.json</code>, <code>msp.json</code>, <code>architecture.json</code>, <code>artefacts.json</code>), each serialized as canonical JSON (sorted keys, compact separators, UTF-8, no trailing newline) before hashing.</p>
+<p>The raw snapshot is <strong>not</strong> committed: it is the whole tenant projection, far larger than the evidence it carries. The four hashes bind the installed projections; the figures are read from the installed <code>docs/design/data/snapshot.js</code>, whose four sections equal the projection files apart from each file's top-level <code>schema</code> and <code>generated_at</code> fields.</p>
+<p>This directory is the re-measure on the <strong>2026-12-16</strong> installed design-pack-data bundle <strong>b72fa98e9c</strong> (<code>generated_at</code> <strong>2026-12-16T22:26:36.728977+00:00</strong>, <code>git_sha</code> <strong>72c77c5a27489948b2b6206ed51f05f20bb28f02</strong>; bundle manifest <code>generated_at</code> 2026-12-16T22:26:36.728977+00:00 / <code>git_sha</code> 72c77c5a27489948b2b6206ed51f05f20bb28f02, migration <strong>200</strong> <code>strategy capability</code>, tenant <code>nonagentic</code>). No database URL, host name or secret is recorded here, and there were no supplementary live reads (<code>supplementary_live_reads: null</code>).</p>
+<p>The record now carries:</p>
+<ul>
+<li><strong>2,203 documents</strong> (all published: 2,203 of 2,203), up 36 from the 2,167 of the earlier 2026-12-16 e399b0e908 measure (+33 from the 2,164 of 2026-12-15); <strong>303 governed assets</strong> (unchanged).</li>
+<li><strong>17 live tranches (numbers 0–16): 15 closed / 1 authorised / 1 planned</strong> — tranche 15 was authorised 2026-12-15T10:53:46Z; tranche 16 is planned. <strong>17 reviews (14 continue, 1 pause, 1 stop, 1 close)</strong>. Tranches 15 and 16 carry the reconciliation <code>review_missing</code> flag.</li>
+<li><strong>73 projects</strong> (11 closed, 57 active, 2 paused (<code>M2</code>, <code>M6</code>), 2 draft (<code>BLOG-PROGRAMME</code>, <code>M7</code>), 1 archived (<code>S06a</code>)), against <strong>71 projects in the committed seed</strong> — the 71 seed rows plus <code>CODING-DRILL</code> and <code>WEBSITE-PROSPECTS</code>; 53 have a live architecture contract and 20 do not (<code>A1</code>, <code>ASSET</code>, <code>BLOG-PROGRAMME</code>, <code>C1</code>, <code>CODING-DRILL</code>, <code>M0</code>, <code>M1</code>, <code>M3</code>, <code>M4</code>, <code>M5A</code>, <code>M5B</code>, <code>M5C</code>, <code>M5T</code>, <code>M5V</code>, <code>M6</code>, <code>M7</code>, <code>M8</code>, <code>S06a</code>, <code>W1</code>, <code>WEBSITE-PROSPECTS</code>).</li>
+<li><strong>319 architecture contracts: 151 live, 167 superseded and 1 draft</strong> (168 delivery contracts), with 173 compliance reviews (100 live contracts without a compliance review).</li>
+<li><strong>13 benefit profiles</strong> (4 active, 3 realized, 6 draft), 18 benefit-map links, 31 measurements, 13 transitions; realisation 4 <code>transitioned</code>, 5 <code>baselined</code>, 4 <code>realised</code>.</li>
+<li><strong>165 architecture iterations with 1,760 focus cells</strong>, <strong>4 benefit dependencies</strong>, <strong>9 plan bindings</strong>, <strong>8 approved strategy assets</strong>, the six approved plan kinds, and one published document in each of the four guide-paired plan categories.</li>
+<li>P0's definition set: all <strong>36</strong> declared outputs published, plus the <code>evidence</code> and <code>closure-review</code> closure outputs. <strong>5 streams, 85 cells, 17 tranches and 18 unassigned projects</strong>.</li>
+</ul>
+<p>The prior measure is <code>docs/evidence/study-snapshot-2026-12-15/</code> (bundle 0d8ccfcbce, 2,164 documents, 58 projects).</p>
+<h2 id="derivation">Derivation</h2>
+<p>Every figure is a count over the installed snapshot files; no count is typed from memory. <code>scripts/ci/check-study-freshness.py</code> implements exactly this table; its output against this evidence is the freshness verdict.</p>
+<table>
+<thead>
+<tr>
+<th>Figure</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>projects.*</code></td>
+<td><code>programme.json</code> <code>projects[]</code>: <code>status</code>; <code>meta.adm_phase</code>; <code>programme_stage</code>; <code>meta.plateau</code></td>
+</tr>
+<tr>
+<td><code>tranches.*</code></td>
+<td><code>msp.json</code> <code>tranches[]</code> (<code>state</code>, <code>number</code>) and <code>tranche_reviews[]</code> (<code>decision</code>)</td>
+</tr>
+<tr>
+<td><code>benefits.*</code></td>
+<td><code>msp.json</code> <code>benefit_profiles[]</code> (<code>status</code>), <code>benefit_links</code>, <code>benefit_measurements</code>, <code>benefit_transitions</code>, <code>benefit_realisation[]</code> (<code>state</code>)</td>
+</tr>
+<tr>
+<td><code>contracts.*</code></td>
+<td><code>architecture.json</code> <code>contracts[]</code> (<code>status</code>, <code>kind</code>, <code>project_id</code>), <code>compliance_reviews[]</code> (<code>level</code>, <code>contract_id</code>)</td>
+</tr>
+<tr>
+<td><code>registers.*</code></td>
+<td><code>msp.json</code> <code>register_items[]</code>, grouped by <code>kind</code> and <code>status</code></td>
+</tr>
+<tr>
+<td><code>artefacts.*</code></td>
+<td><code>artefacts.json</code> <code>governed_assets[]</code> (kinds ending <code>_strategy</code>; the six plan kinds; the <code>benefits_realization_plan</code> rows) and <code>documents[]</code> (<code>published_at</code>)</td>
+</tr>
+<tr>
+<td><code>artefacts.plans_approved</code></td>
+<td><code>artefacts.json</code> <code>governed_assets[]</code> whose <code>kind</code> is one of <code>benefits_realization_plan</code>, <code>information_plan</code>, <code>communications_plan</code>, <code>quality_plan</code>, <code>resource_plan</code>, <code>programme_plan</code> and whose <code>status</code> is <code>approved</code>; the sorted kind list</td>
+</tr>
+<tr>
+<td><code>artefacts.plan_documents</code></td>
+<td><code>artefacts.json</code> <code>documents[]</code> with <code>published_at</code>, counted per <code>category</code> over <code>information-plan</code>, <code>communications-plan</code>, <code>quality-plan</code>, <code>resource-plan</code> (#2033)</td>
+</tr>
+<tr>
+<td><code>p0_definition_set.*</code></td>
+<td>P0's <code>meta.expected_outputs</code> and <code>meta.closure_outputs</code> against the published documents on P0</td>
+</tr>
+<tr>
+<td><code>streams.*</code></td>
+<td><code>msp.json</code> <code>stream_matrix</code> (<code>streams</code>, <code>cells</code>, <code>tranches</code>, <code>unassigned</code>)</td>
+</tr>
+<tr>
+<td><code>iterations.*</code></td>
+<td><code>architecture.json</code> <code>architecture.iterations</code> (<code>iterations[]</code>): <code>total</code>; <code>focus_cells</code> is the sum of <code>len(row["focus"])</code> over the snapshot's iteration rows</td>
+</tr>
+<tr>
+<td><code>benefit_dependencies.total</code></td>
+<td><code>msp.json</code> <code>msp.benefit_dependencies</code> (<code>benefit_dependencies[]</code>): <code>total</code></td>
+</tr>
+<tr>
+<td><code>plan_bindings.total</code></td>
+<td><code>msp.json</code> <code>msp.plan_bindings</code> (<code>plan_bindings[]</code>): <code>total</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>scripts/ci/check-study-freshness.py --snapshot docs/design/data/snapshot.js</code> recomputes these figures from the installed snapshot and exits 0 on parity with this directory; a difference is answered by a re-measure with the procedure above — never by editing these figures.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/study-snapshot-2026-12-16/README.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

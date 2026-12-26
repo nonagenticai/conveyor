@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Design-pack adoption record — #1215 stage-2 kata · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/design-pack-adoption-record.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="design-pack-adoption-record--1215-stage-2-kata">Design-pack adoption record — #1215 stage-2 kata</h1>
+<p>Adoption record for closed issue <strong>#1215</strong> ("kata: derived state belongs to the build — stage 2, the design pack"), recorded by <strong>#3368</strong>. The pre-registered instrument and prediction are copied verbatim from #1215's P1 baseline comment (2026-12-02T08:43:44Z) and are not edited here. The window measurement is read-only from git/GitHub (measured 2026-12-22). The owner's adopt/stop decision is <strong>OPEN</strong> — this record does not make or invent it.</p>
+<h2 id="instrument-pre-registered-on-1215-unchanged">Instrument (pre-registered on #1215, unchanged)</h2>
+<p>Per open PR, at a fixed point (the commands as recorded in the P1 baseline comment):</p>
+<pre><code>git diff --name-only origin/main...origin/&lt;pr-head&gt; | grep -cE &#39;^docs/design/(data|docs)/|^docs/evidence/&#39;
+git merge-tree --write-tree --name-only origin/main origin/&lt;pr-head&gt;</code></pre>
+<p>Baseline recorded at <code>origin/main@22004695b</code>, measured 2026-12-02T08:43:17Z: <strong>17</strong> open PRs; <strong>14</strong> carry pack files (<strong>483</strong> files); <strong>2</strong> conflict (<strong>6</strong> conflicted pack paths: #1244 two, #1237 four).</p>
+<h2 id="prediction-pre-registered-unchanged">Prediction (pre-registered, unchanged)</h2>
+<blockquote>
+<p>After the change merges, over the next 5 pack-touching PRs: each PR head carries <strong>0</strong> pack files; <code>git merge-tree --write-tree --name-only origin/main &lt;pr-head&gt;</code> reports <strong>0</strong> conflicted pack paths; and <code>design-pack.sh</code> still fails on a seeded coverage/standards regression, naming it. The 17-PR figures above are the comparison baseline.</p>
+</blockquote>
+<h2 id="window">Window</h2>
+<ul>
+<li>Change under test: #1215 merged as PR #1273, merge commit <code>c7d5a2e42c16ebfbc9538921a6a87e17104e38fc</code> (2026-12-02T21:28:38Z).</li>
+<li>Window start commit: the evidence-ratchet fix #1320, merged as <code>e987bc9da22620401f4c52286fe4a18f4569f667</code> (2026-12-02T22:08:26Z). The #1215 closing comment held the window start until that fix landed.</li>
+<li>Selection rule (settled at delivery per #3368's open question default): the first five pack-touching PRs opened after <code>e987bc9da22620401f4c52286fe4a18f4569f667</code>, by open time. A PR is pack-touching when its diff touches a design-pack publish input path named in <code>.github/workflows/design-pack-publish.yml</code>: <code>docs/design/**</code>, <code>docs/decisions/**</code>, <code>docs/evidence/**</code>, <code>scripts/**</code>, <code>seed/**</code>.</li>
+<li>Fixed point: <code>origin/main@29229dce542629900cef1157804e28a4d2f29182</code> (the merge commit of #1346, the fifth qualifying PR, merged 2026-12-03T05:54:58Z), measured 2026-12-22.</li>
+</ul>
+<h2 id="measurement">Measurement</h2>
+<p>Commands at the fixed point, with <code>BASE=29229dce542629900cef1157804e28a4d2f29182</code>:</p>
+<pre><code>git diff --name-only &quot;$BASE...&lt;pr-head&gt;&quot; | grep -cE &#39;^docs/design/(data|docs)/|^docs/evidence/&#39;
+git merge-tree --write-tree --name-only &quot;$BASE&quot; &quot;&lt;pr-head&gt;&quot;</code></pre>
+<table>
+<thead>
+<tr>
+<th>PR</th>
+<th>Head</th>
+<th>Opened</th>
+<th>Conflicted pack paths</th>
+<th>Pack files</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#1323</td>
+<td><code>539ced669eeda319afe8e4b363c0696a582eacbe</code></td>
+<td>2026-12-03T03:39:41Z</td>
+<td>0</td>
+<td>2</td>
+<td><code>docs/evidence/walk-census.json</code>, <code>docs/evidence/walk-coverage.json</code></td>
+</tr>
+<tr>
+<td>#1325</td>
+<td><code>4152ecec0f10e93d0034b40e0d192f681bc53371</code></td>
+<td>2026-12-03T03:57:36Z</td>
+<td>0</td>
+<td>249</td>
+<td><code>docs/evidence/asset-authoring/p0/...</code> evidence logs</td>
+</tr>
+<tr>
+<td>#1328</td>
+<td><code>fc3232789919c94f3231259fb4ddf1a5170489a9</code></td>
+<td>2026-12-03T04:43:55Z</td>
+<td>0</td>
+<td>0</td>
+<td><code>docs/design</code> source scripts only</td>
+</tr>
+<tr>
+<td>#1330</td>
+<td><code>4e4ad51da473b21853ba6784c4a40acd975ab6c5</code></td>
+<td>2026-12-03T05:00:39Z</td>
+<td>0</td>
+<td>2</td>
+<td><code>docs/evidence/v2-gap-ledger.json</code>; <code>docs/evidence/walk-coverage.json</code> deleted</td>
+</tr>
+<tr>
+<td>#1346</td>
+<td><code>ca93ef6dd059ed785322283eeb80db4b801620a0</code></td>
+<td>2026-12-03T05:09:57Z</td>
+<td>0</td>
+<td>0</td>
+<td><code>scripts/check-v2-gap-ledger.py</code>, <code>scripts/ci/design-pack.sh</code>, its test</td>
+</tr>
+</tbody>
+</table>
+<p>Totals across the five: <strong>0</strong> conflicted pack paths (every <code>merge-tree</code> exited 0 with a single tree oid and no conflict), <strong>3 of 5</strong> PRs carry pack files, <strong>253</strong> pack files in total. No <code>docs/design/{data,docs}</code> file is in any of the five diffs; all counted files are under <code>docs/evidence/</code>.</p>
+<h3 id="against-the-baseline-and-the-prediction">Against the baseline and the prediction</h3>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>Baseline</th>
+<th>Window</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Conflicted pack paths</td>
+<td>6 total across 2 of 17 PRs (#1244 two, #1237 four)</td>
+<td>0 across 0 of 5 PRs</td>
+<td><strong>passes</strong> the prediction's <strong>0 conflicted pack paths</strong></td>
+</tr>
+<tr>
+<td>Pack files per PR</td>
+<td>483 files across 14 of 17 PRs</td>
+<td>253 files across 3 of 5 PRs</td>
+<td><strong>fails</strong> the prediction's "each PR head carries <strong>0</strong> pack files"</td>
+</tr>
+<tr>
+<td>Seeded regression guard</td>
+<td>#1215's P2.2 recorded <code>design_pack_ref.sh</code> PASS at <code>8f921d025</code></td>
+<td><code>scripts/ci/tests/design_pack_ref.sh</code> exists; not re-run in this static-only record</td>
+<td>recorded from #1215 DoD, not re-measured here</td>
+</tr>
+</tbody>
+</table>
+<p>Sensitivity and limits:</p>
+<ul>
+<li>#1330's head <code>4e4ad51da4</code> merged main after the fixed point (its ancestry includes #1358/#1359); the fixed-point diff against <code>29229dce5</code> counts 2 pack paths (an added <code>v2-gap-ledger.json</code> change plus the <code>walk-coverage.json</code> deletion from main). Its PR-scoped diff against its own base <code>11e62aed51</code> lists 12 files and 1 pack path (<code>docs/evidence/v2-gap-ledger.json</code>). Both readings are non-zero.</li>
+<li>#1325's 249 files are <code>docs/evidence/asset-authoring/p0/...</code> logs; #1323's 2 files are the <code>walk-census.json</code> / <code>walk-coverage.json</code> pair. Under the unchanged pre-registered regex all <code>docs/evidence/</code> paths count.</li>
+<li>The instrument and prediction are unchanged from the P1 comment; the baseline figures are the 2026-12-02 comparator, not re-derived here.</li>
+</ul>
+<h2 id="decision">Decision</h2>
+<p><strong>OWNER DECISION: ADOPT — owner georgiedekker, 2026-12-24.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Owner</td>
+<td>georgiedekker</td>
+</tr>
+<tr>
+<td>Date</td>
+<td>2026-12-24</td>
+</tr>
+<tr>
+<td>Decision</td>
+<td><strong>ADOPT</strong> — the change stays</td>
+</tr>
+</tbody>
+</table>
+<p>The owner adopted the design-pack change on 2026-12-24: the conflict prediction passed (<strong>6</strong> conflicted pack paths before → <strong>0</strong> across the five window PRs). The pack-file clause of the pre-registered prediction (each PR head carries <strong>0</strong> pack files) did not hold — 253 pack files across 3 of 5 PRs — and is recorded as a measured outcome, not claimed as met. The instrument and prediction are unchanged.</p>
+<h2 id="status">Status</h2>
+<p><code>@verify=CF-1215.1</code> — <strong>PASS</strong>: the instrument and prediction are unchanged, the five window PRs are measured with their heads, conflicted pack-path counts and pack-file counts, and the owner's ADOPT decision with owner and date is recorded.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/design-pack-adoption-record.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

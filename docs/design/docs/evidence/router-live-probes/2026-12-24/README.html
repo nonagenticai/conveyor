@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Inference-router live probes — 2026-12-24 (conveyor#626 re-audit) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/router-live-probes/2026-12-24/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="inference-router-live-probes--2026-12-24-conveyor626-re-audit">Inference-router live probes — 2026-12-24 (conveyor#626 re-audit)</h1>
+<p>The deferred live probes of conveyor#626, run against the <strong>deployed</strong> inference-router from an <code>agent</code>-namespace pod. Raw stdout is in <code>live-probe-output.txt</code> beside this file (first block: the service-wide probes; second block: <code>--probe R626.P3.live503</code> against one router pod).</p>
+<h2 id="target-measured-via-the-cluster-2026-12-24">Target (measured via the cluster, 2026-12-24)</h2>
+<ul>
+<li>Service: the in-cluster inference-router service on port 8150 (public alias <code>https://api.nonagentic.ai/inference-router</code>).</li>
+<li>Deployment image at the run: <code>ghcr.io/nonagenticai/conveyor-inference-router:main-009974@sha256:86b6f26e2df19e461727f49b598d6934d9302e2b0e59f5a4cb921c3bafe9ebde</code>.</li>
+<li>Pods: <code>inference-router-rust-577496ccb7-bqkmw</code> (started 2026-12-24T15:18:07Z) and <code>inference-router-rust-577496ccb7-gscfx</code> (15:18:18Z), both on that digest. (The router rolled twice during the session: <code>main-009926</code> → <code>main-009971</code> → <code>main-009974</code>; these probes are the final run against <code>main-009974</code>.)</li>
+<li>Providers enabled at the time: <code>gpu-1-local</code> (the in-cluster <code>local-llm</code> provider) and <code>mini3-local</code>.</li>
+<li>Run: 2026-12-24T15:20Z–15:23Z from <code>deploy/agent-api</code> (ns <code>agent</code>), which holds the tenant's 43-character licence bearer in its process environment. The bearer is never printed or written; it is passed to the probe script as <code>INFERENCE_ROUTER_TOKEN</code> via <code>bash -c</code>.</li>
+<li>The service-wide probes are invoked through the normal service address. The <code>R626.P3.live503</code> queue-shed probe targets one router pod directly so both of its requests share that pod's single dry-run provider semaphore (the service has two replicas, each with its own semaphore).</li>
+</ul>
+<h2 id="results">Results</h2>
+<table>
+<thead>
+<tr>
+<th>Probe</th>
+<th>Request</th>
+<th>Observed</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R626.P1.stop</td>
+<td><code>model:"default"</code>, <code>stop:[" five"]</code>, prompt asking for one..ten</td>
+<td><code>200</code>, <code>content:"one two three four"</code>, <code>finish_reason:"stop"</code>, <code>served_provider:"gpu-1-local"</code>, <code>served_model:"local-llm"</code></td>
+<td>PASS — the stop sequence cut the answer</td>
+</tr>
+<tr>
+<td>R626.P1.knobs</td>
+<td><code>top_p:0.9</code>, <code>presence_penalty:0.0</code>, <code>parallel_tool_calls:false</code>, <code>chat_template_kwargs:{"enable_thinking":false}</code></td>
+<td><code>200</code>, <code>served_provider:"gpu-1-local"</code></td>
+<td>PASS — documented knobs accepted and forwarded</td>
+</tr>
+<tr>
+<td>R626.P1.null</td>
+<td>assistant replay with <code>content:null</code> + tool call + tool result</td>
+<td><code>200</code>, non-empty content</td>
+<td>PASS — null content reaches upstream as <code>""</code></td>
+</tr>
+<tr>
+<td>R626.P2.sentinels</td>
+<td>model omitted, <code>""</code>, and <code>"gemma"</code></td>
+<td>all three <code>200</code>, <code>served_provider:"gpu-1-local"</code>, <code>served_model:"local-llm"</code></td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>R626.P2.unknown</td>
+<td><code>model:"claude-sonnet-5-5"</code></td>
+<td><code>404</code>, <code>x-ir-error-classification: unknown_model</code>, no upstream call</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>R626.P3.upstream502</td>
+<td><code>X-Provider: gpu-1-local</code>, undeclared model</td>
+<td><code>502</code>, <code>x-ir-error-classification: upstream_error</code>, <strong>no</strong> <code>Retry-After</code></td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>R626.P3.live503</td>
+<td>holder: long <code>tier-low</code> request on one pod; second: short <code>tier-low</code> request</td>
+<td>second waited 2026-12-24T15:20:51Z → 15:22:51Z (the 120 s slot timeout), then <code>503</code>, <code>x-ir-error-classification: queue_rejected</code>, <code>retry-after: 5</code>, <code>{"detail":"Pinned provider 'mini3-local' failed: mini3-local: provider concurrency slot wait timed out"}</code></td>
+<td>PASS — a live 503 carrying <code>Retry-After: 5</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="scope-notes">Scope notes</h2>
+<ul>
+<li><strong>Bounded queue-shed probe:</strong> <code>mini3-local</code> has <code>max_concurrent: 1</code> and the router's <code>INFERENCE_ROUTER_PROVIDER_SLOT_WAIT_TIMEOUT=120</code>. The probe holds that one slot with a long <code>tier-low</code> request and the second request waits the full timeout; both connections are closed at the end, releasing the slot. It is opt-in (<code>--probe R626.P3.live503</code>) because it takes ~2 minutes and occupies one provider slot for that window.</li>
+<li><strong>Copilot and scientific client retries</strong> are proven by their deterministic stub-server tests (<code>crates/api/tests/copilot_retry.rs::a_transient_router_failure_is_retried_and_three_in_a_row_are_not</code> and <code>apps/scientific/src/clients/inference.rs::tests::a_transient_failure_is_retried_and_a_refusal_is_not</code>); the clients' retry loops run against 502/429/400 stubs because the healthy production router answers 200. The live probes above confirm the router status codes the clients classify.</li>
+<li><strong>P7</strong> (the one live foreign <code>model_ref</code>, <code>cap.kanban_coach.handle_error.v2</code> → <code>local-llm</code>, version 2) was completed live in PR #634 and is recorded on the issue; it is not re-run here.</li>
+</ul>
+<h2 id="re-running">Re-running</h2>
+<pre class="bash"><code>INFERENCE_ROUTER_TOKEN=&lt;43-char licence bearer&gt; \
+  bash scripts/probes/router_live_probe.sh --host &lt;router-host&gt; --port &lt;router-port&gt;
+# bounded queue-shed probe (single router pod; ~2 minutes):
+INFERENCE_ROUTER_TOKEN=&lt;43-char licence bearer&gt; \
+  bash scripts/probes/router_live_probe.sh --host &lt;one-router-pod&gt; --port &lt;router-port&gt; \
+    --probe R626.P3.live503</code></pre>
+<p>The offline contract test (<code>bash scripts/ci/tests/router_live_probes.sh</code>) needs no network and can be run on any host. The script never prints the bearer.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/router-live-probes/2026-12-24/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

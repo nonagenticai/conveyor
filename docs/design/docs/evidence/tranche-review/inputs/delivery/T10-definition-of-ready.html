@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Definition of ready — T10 SAFe cadence and MSP tranches (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T10-definition-of-ready.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="definition-of-ready--t10-safe-cadence-and-msp-tranches-retrospective-2026-11-28">Definition of ready — T10 SAFe cadence and MSP tranches (retrospective, 2026-11-28)</h1>
+<h2 id="independent">Independent</h2>
+<p>The slice's dependencies are T1, T3, P0; no other unit's files are touched. The 2026-11-28 rework changes only T10's content pack, <code>acceptance/programme/T10.toml</code> and T10's record rows on the #854 lane.</p>
+<h2 id="negotiable">Negotiable</h2>
+<p>The outcome is fixed by the gate in <code>acceptance/programme/T10.toml</code> and <code>docs/SPEC_V2.md#12</code>; the pack's prose and the sequence of record acts were settled at delivery and are recorded rather than renegotiated here.</p>
+<h2 id="valuable">Valuable</h2>
+<p>The rework removes the 26 live v4 packages that name T10 SAFe cadence and MSP tranches: backlog_refinement_missing, pi_cadence_missing, std-delivery-acceptance-criteria-t10, std-delivery-definition-of-done-t10, std-delivery-definition-of-ready-t10, std-delivery-user-stories-t10, std-pmp-project-registers-t10, std-togaf-architecture-artifact-instance-01a20287-be6f-76c8-8024-2bf280f120e7, std-togaf-architecture-artifact-instance-01a20287-ef55-75a2-9520-b7cb2b48958a, std-togaf-architecture-artifact-instance-01a20288-20d5-713d-ac36-3f02673fdb32, std-togaf-architecture-artifact-instance-01a20288-525a-714d-98bc-69c7a43b3c86, std-togaf-architecture-artifact-instance-01a20288-849f-713b-890d-abd4806f8761, std-togaf-architecture-artifact-instance-01a20288-bb35-78b7-a45c-d75d52ff609a, std-togaf-architecture-artifact-instance-01a20288-ed42-7aec-b41d-800371d6d732. It makes the slice's claim auditable: every clause in the gate is carried by a named gate check, and the close or active state is decided by the instrument rather than by a status field.</p>
+<h2 id="estimable">Estimable</h2>
+<p>The baseline is <code>main@e9628d61a</code>; the acceptance instrument is <code>acceptance/programme/T10.toml</code>; the work is the 26 packages the live audit derives. The WSJF inputs are business value 10, time criticality 13, risk reduction 10, job size 8, recorded in the tranche-4 refinement cadence.</p>
+<h2 id="small">Small</h2>
+<p>One project, one content pack, one slice of the #854 lane. The other tranche-4 members, the two code findings and the tranche review remain outside this slice.</p>
+<h2 id="testable">Testable</h2>
+<p>Every criterion in the acceptance-criteria document carries a verify: the 17 checks of <code>verify-project.py --project T10</code>, the content checker, and the live snapshot. None is a prose assertion.</p>
+<h2 id="dependencies">Dependencies</h2>
+<ul>
+<li>blocked-by: T1 — the plan spine, whose wbs_node, project_baseline, project_register_item and shared_config T10 reads and never duplicates. - blocked-by: T3 — the PM job that owns charter, WBS, baseline, gate routing and closure. - blocked-by: P0 — the programme record set; the accepted P0 exception U3-EXC-T10 (01a1fbad-6dd5-75d9-83dc-c490d72c7375) records the out-of-sequence closure. - blocked-by: tranche 4 (01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce, version 2, state authorised), authorised at 2026-11-24T17:04:34Z by the tranche-3 review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb with decision continue. - blocks: T12's one-organisation-loop acceptance, which consumes a baselined and measured benefit; T18's programme destination; and §12's follow-up integration of the cadence with T19's meeting types.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/delivery/T10-definition-of-ready.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

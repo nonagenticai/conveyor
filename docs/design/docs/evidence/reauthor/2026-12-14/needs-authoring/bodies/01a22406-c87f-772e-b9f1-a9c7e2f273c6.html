@@ -1,0 +1,1069 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Project Baseline — The real V2 UI · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22406-c87f-772e-b9f1-a9c7e2f273c6.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="project-baseline--the-real-v2-ui">Project Baseline — The real V2 UI</h1>
+<h2 id="scope">Scope</h2>
+<p>This scope baseline records the frozen project scope for The real V2 UI (project_id <code>01a20c80-b734-748a-b299-879ea19be681</code>), taken at 2026-11-28T21:17:27.693098+00:00 by conveyor-e2e (<code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code>) and approved by conveyor-approver (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>). The snapshot is version 1 with <code>frozen</code> set to true. It binds one deliverable, "T18 The real V2 UI — the route-and-spec delivery of every V2 destination" (<code>01a22405-291a-72f4-9829-d62d4702c217</code>), a deliverable at position 1.0 with status <code>open</code>, business value 9, job size 5, risk reduction 10 and time criticality 7. The scope register carries 10 entries (2 assumptions, 2 benefits, 2 dependencys, 2 issues, 2 risks), reproduced in the table below with their codes, statuses, severities, impacts and record identifiers; the complete scope baseline record follows in JSON.</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Kind</th>
+<th>Status</th>
+<th>Severity</th>
+<th>Impact</th>
+<th>Title</th>
+<th>Id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T18-B2</td>
+<td>benefit</td>
+<td>open</td>
+<td>—</td>
+<td>—</td>
+<td>Every V2 destination is a route behind one shell with its own spec</td>
+<td><code>01a22405-227c-7f20-88af-7efc946a0123</code></td>
+</tr>
+<tr>
+<td>T18-B1</td>
+<td>benefit</td>
+<td>open</td>
+<td>—</td>
+<td>—</td>
+<td>The programme measures the live application instead of the design mock</td>
+<td><code>01a22405-1c0b-74a3-9ccb-c6edf6b4b0e1</code></td>
+</tr>
+<tr>
+<td>T18-D2</td>
+<td>dependency</td>
+<td>open</td>
+<td>—</td>
+<td>—</td>
+<td>The T12 organisation loop gates acceptance through issue #566</td>
+<td><code>01a22405-15d2-7382-b544-f502f6729c87</code></td>
+</tr>
+<tr>
+<td>T18-D1</td>
+<td>dependency</td>
+<td>open</td>
+<td>—</td>
+<td>—</td>
+<td>Construction is blocked by T0, T1, T2, T3 and P0; acceptance by the owning slices and T12</td>
+<td><code>01a22405-0f74-7990-bdcc-46e5526a8a9d</code></td>
+</tr>
+<tr>
+<td>T18-A2</td>
+<td>assumption</td>
+<td>held</td>
+<td>—</td>
+<td>—</td>
+<td>The 2026-11-24 snapshot is the authoritative record for T18</td>
+<td><code>01a22405-09b8-74d0-8ea2-796edf1b1ca2</code></td>
+</tr>
+<tr>
+<td>T18-A1</td>
+<td>assumption</td>
+<td>held</td>
+<td>—</td>
+<td>—</td>
+<td>The routes and specs measured in apps/web are T18's delivery</td>
+<td><code>01a22405-0277-756f-b988-4a49fadfcbb6</code></td>
+</tr>
+<tr>
+<td>T18-I2</td>
+<td>issue</td>
+<td>open</td>
+<td>—</td>
+<td>—</td>
+<td>The project row still records measured_status proposed and plan_status draft while construction has advanced</td>
+<td><code>01a22404-fc0c-70c0-b7de-40bfd889daad</code></td>
+</tr>
+<tr>
+<td>T18-I1</td>
+<td>issue</td>
+<td>open</td>
+<td>—</td>
+<td>—</td>
+<td>T18-4 (issue #565) and T18-5 (issue #566) are open and T18-3c (issue #630) is blocked</td>
+<td><code>01a22404-f623-7c47-b324-bfed72ef39dc</code></td>
+</tr>
+<tr>
+<td>T18-R2</td>
+<td>risk</td>
+<td>open</td>
+<td>high</td>
+<td>4</td>
+<td>Tools and the architecture destination remain honest gates with no destination spec</td>
+<td><code>01a22404-f043-7edc-8da2-cfbf76625489</code></td>
+</tr>
+<tr>
+<td>T18-R1</td>
+<td>risk</td>
+<td>open</td>
+<td>high</td>
+<td>3</td>
+<td>The stale V2 coverage record cannot be regenerated before the tranche-4 review</td>
+<td><code>01a22404-ea59-7191-b5dc-ef8b574593e5</code></td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Deliverable</th>
+<th>Kind</th>
+<th>Position</th>
+<th>Status</th>
+<th>Business value</th>
+<th>Job size</th>
+<th>Risk reduction</th>
+<th>Time criticality</th>
+<th>Id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T18 The real V2 UI — the route-and-spec delivery of every V2 destination</td>
+<td>deliverable</td>
+<td>1.0</td>
+<td>open</td>
+<td>9</td>
+<td>5</td>
+<td>10</td>
+<td>7</td>
+<td><code>01a22405-291a-72f4-9829-d62d4702c217</code></td>
+</tr>
+</tbody>
+</table>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-28T21:17:27.693098+00:00&quot;,
+      &quot;id&quot;: &quot;01a22405-2922-7b24-8caf-9a825acc6f07&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a20c80-b734-748a-b299-879ea19be681&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a20c80-b734-748a-b299-879ea19be681&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T18-B2&quot;,
+            &quot;id&quot;: &quot;01a22405-227c-7f20-88af-7efc946a0123&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Every V2 destination is a route behind one shell with its own spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-B1&quot;,
+            &quot;id&quot;: &quot;01a22405-1c0b-74a3-9ccb-c6edf6b4b0e1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The programme measures the live application instead of the design mock&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-D2&quot;,
+            &quot;id&quot;: &quot;01a22405-15d2-7382-b544-f502f6729c87&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The T12 organisation loop gates acceptance through issue #566&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-D1&quot;,
+            &quot;id&quot;: &quot;01a22405-0f74-7990-bdcc-46e5526a8a9d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Construction is blocked by T0, T1, T2, T3 and P0; acceptance by the owning slices and T12&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-A2&quot;,
+            &quot;id&quot;: &quot;01a22405-09b8-74d0-8ea2-796edf1b1ca2&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-24 snapshot is the authoritative record for T18&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-A1&quot;,
+            &quot;id&quot;: &quot;01a22405-0277-756f-b988-4a49fadfcbb6&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The routes and specs measured in apps/web are T18&#39;s delivery&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-I2&quot;,
+            &quot;id&quot;: &quot;01a22404-fc0c-70c0-b7de-40bfd889daad&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The project row still records measured_status proposed and plan_status draft while construction has advanced&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-I1&quot;,
+            &quot;id&quot;: &quot;01a22404-f623-7c47-b324-bfed72ef39dc&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;T18-4 (issue #565) and T18-5 (issue #566) are open and T18-3c (issue #630) is blocked&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-R2&quot;,
+            &quot;id&quot;: &quot;01a22404-f043-7edc-8da2-cfbf76625489&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Tools and the architecture destination remain honest gates with no destination spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-R1&quot;,
+            &quot;id&quot;: &quot;01a22404-ea59-7191-b5dc-ef8b574593e5&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The stale V2 coverage record cannot be regenerated before the tranche-4 review&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22405-291a-72f4-9829-d62d4702c217&quot;,
+            &quot;job_size&quot;: 5,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 10,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;T18 The real V2 UI \u2014 the route-and-spec delivery of every V2 destination&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-28T21:17:27.693098+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-28T21:17:27.693098+00:00&quot;,
+      &quot;id&quot;: &quot;01a22405-2922-7b24-8caf-9a825acc6f07&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a20c80-b734-748a-b299-879ea19be681&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a20c80-b734-748a-b299-879ea19be681&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T18-B2&quot;,
+            &quot;id&quot;: &quot;01a22405-227c-7f20-88af-7efc946a0123&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Every V2 destination is a route behind one shell with its own spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-B1&quot;,
+            &quot;id&quot;: &quot;01a22405-1c0b-74a3-9ccb-c6edf6b4b0e1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The programme measures the live application instead of the design mock&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-D2&quot;,
+            &quot;id&quot;: &quot;01a22405-15d2-7382-b544-f502f6729c87&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The T12 organisation loop gates acceptance through issue #566&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-D1&quot;,
+            &quot;id&quot;: &quot;01a22405-0f74-7990-bdcc-46e5526a8a9d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Construction is blocked by T0, T1, T2, T3 and P0; acceptance by the owning slices and T12&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-A2&quot;,
+            &quot;id&quot;: &quot;01a22405-09b8-74d0-8ea2-796edf1b1ca2&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-24 snapshot is the authoritative record for T18&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-A1&quot;,
+            &quot;id&quot;: &quot;01a22405-0277-756f-b988-4a49fadfcbb6&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The routes and specs measured in apps/web are T18&#39;s delivery&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-I2&quot;,
+            &quot;id&quot;: &quot;01a22404-fc0c-70c0-b7de-40bfd889daad&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The project row still records measured_status proposed and plan_status draft while construction has advanced&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-I1&quot;,
+            &quot;id&quot;: &quot;01a22404-f623-7c47-b324-bfed72ef39dc&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;T18-4 (issue #565) and T18-5 (issue #566) are open and T18-3c (issue #630) is blocked&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-R2&quot;,
+            &quot;id&quot;: &quot;01a22404-f043-7edc-8da2-cfbf76625489&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Tools and the architecture destination remain honest gates with no destination spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-R1&quot;,
+            &quot;id&quot;: &quot;01a22404-ea59-7191-b5dc-ef8b574593e5&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The stale V2 coverage record cannot be regenerated before the tranche-4 review&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22405-291a-72f4-9829-d62d4702c217&quot;,
+            &quot;job_size&quot;: 5,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 10,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;T18 The real V2 UI \u2014 the route-and-spec delivery of every V2 destination&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-28T21:17:27.693098+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-28T21:17:29.264918+00:00&quot;,
+      &quot;id&quot;: &quot;01a22405-2f37-7ded-a18d-06631580189c&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a20c80-b734-748a-b299-879ea19be681&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a20c80-b734-748a-b299-879ea19be681&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T18-B2&quot;,
+            &quot;id&quot;: &quot;01a22405-227c-7f20-88af-7efc946a0123&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Every V2 destination is a route behind one shell with its own spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-B1&quot;,
+            &quot;id&quot;: &quot;01a22405-1c0b-74a3-9ccb-c6edf6b4b0e1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The programme measures the live application instead of the design mock&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-D2&quot;,
+            &quot;id&quot;: &quot;01a22405-15d2-7382-b544-f502f6729c87&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The T12 organisation loop gates acceptance through issue #566&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-D1&quot;,
+            &quot;id&quot;: &quot;01a22405-0f74-7990-bdcc-46e5526a8a9d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Construction is blocked by T0, T1, T2, T3 and P0; acceptance by the owning slices and T12&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-A2&quot;,
+            &quot;id&quot;: &quot;01a22405-09b8-74d0-8ea2-796edf1b1ca2&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-24 snapshot is the authoritative record for T18&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-A1&quot;,
+            &quot;id&quot;: &quot;01a22405-0277-756f-b988-4a49fadfcbb6&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The routes and specs measured in apps/web are T18&#39;s delivery&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-I2&quot;,
+            &quot;id&quot;: &quot;01a22404-fc0c-70c0-b7de-40bfd889daad&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The project row still records measured_status proposed and plan_status draft while construction has advanced&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-I1&quot;,
+            &quot;id&quot;: &quot;01a22404-f623-7c47-b324-bfed72ef39dc&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;T18-4 (issue #565) and T18-5 (issue #566) are open and T18-3c (issue #630) is blocked&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-R2&quot;,
+            &quot;id&quot;: &quot;01a22404-f043-7edc-8da2-cfbf76625489&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Tools and the architecture destination remain honest gates with no destination spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-R1&quot;,
+            &quot;id&quot;: &quot;01a22404-ea59-7191-b5dc-ef8b574593e5&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The stale V2 coverage record cannot be regenerated before the tranche-4 review&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22405-291a-72f4-9829-d62d4702c217&quot;,
+            &quot;job_size&quot;: 5,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 10,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;T18 The real V2 UI \u2014 the route-and-spec delivery of every V2 destination&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-28T21:17:29.264918+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-28T21:17:32.406846+00:00&quot;,
+      &quot;id&quot;: &quot;01a22405-3b80-7828-8ab7-d54f8f9ffcaa&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a20c80-b734-748a-b299-879ea19be681&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a20c80-b734-748a-b299-879ea19be681&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T18-B2&quot;,
+            &quot;id&quot;: &quot;01a22405-227c-7f20-88af-7efc946a0123&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Every V2 destination is a route behind one shell with its own spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-B1&quot;,
+            &quot;id&quot;: &quot;01a22405-1c0b-74a3-9ccb-c6edf6b4b0e1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The programme measures the live application instead of the design mock&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-D2&quot;,
+            &quot;id&quot;: &quot;01a22405-15d2-7382-b544-f502f6729c87&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The T12 organisation loop gates acceptance through issue #566&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-D1&quot;,
+            &quot;id&quot;: &quot;01a22405-0f74-7990-bdcc-46e5526a8a9d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Construction is blocked by T0, T1, T2, T3 and P0; acceptance by the owning slices and T12&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-A2&quot;,
+            &quot;id&quot;: &quot;01a22405-09b8-74d0-8ea2-796edf1b1ca2&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-24 snapshot is the authoritative record for T18&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-A1&quot;,
+            &quot;id&quot;: &quot;01a22405-0277-756f-b988-4a49fadfcbb6&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The routes and specs measured in apps/web are T18&#39;s delivery&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-I2&quot;,
+            &quot;id&quot;: &quot;01a22404-fc0c-70c0-b7de-40bfd889daad&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The project row still records measured_status proposed and plan_status draft while construction has advanced&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-I1&quot;,
+            &quot;id&quot;: &quot;01a22404-f623-7c47-b324-bfed72ef39dc&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;T18-4 (issue #565) and T18-5 (issue #566) are open and T18-3c (issue #630) is blocked&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-R2&quot;,
+            &quot;id&quot;: &quot;01a22404-f043-7edc-8da2-cfbf76625489&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Tools and the architecture destination remain honest gates with no destination spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-R1&quot;,
+            &quot;id&quot;: &quot;01a22404-ea59-7191-b5dc-ef8b574593e5&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The stale V2 coverage record cannot be regenerated before the tranche-4 review&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22405-291a-72f4-9829-d62d4702c217&quot;,
+            &quot;job_size&quot;: 5,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 10,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;T18 The real V2 UI \u2014 the route-and-spec delivery of every V2 destination&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-28T21:17:32.406846+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="schedule">Schedule</h2>
+<p>This schedule baseline is the schedule record of the frozen snapshot for The real V2 UI (project_id <code>01a20c80-b734-748a-b299-879ea19be681</code>). It was taken at 2026-11-28T21:17:29.264918+00:00 by conveyor-e2e (<code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code>), approved by conveyor-approver (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>), is version 1 and has <code>frozen</code> set to true. The snapshot schedules one deliverable, "T18 The real V2 UI — the route-and-spec delivery of every V2 destination" (<code>01a22405-291a-72f4-9829-d62d4702c217</code>), at position 1.0 with status <code>open</code>, business value 9, job size 5, risk reduction 10 and time criticality 7. The register carried with the schedule has 10 entries: 2 held (T18-A2, T18-A1); 8 open (T18-B2, T18-B1, T18-D2, T18-D1, T18-I2, T18-I1, T18-R2, T18-R1). The schedule baseline record follows in JSON.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-28T21:17:29.264918+00:00&quot;,
+      &quot;id&quot;: &quot;01a22405-2f37-7ded-a18d-06631580189c&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a20c80-b734-748a-b299-879ea19be681&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a20c80-b734-748a-b299-879ea19be681&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T18-B2&quot;,
+            &quot;id&quot;: &quot;01a22405-227c-7f20-88af-7efc946a0123&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Every V2 destination is a route behind one shell with its own spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-B1&quot;,
+            &quot;id&quot;: &quot;01a22405-1c0b-74a3-9ccb-c6edf6b4b0e1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The programme measures the live application instead of the design mock&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-D2&quot;,
+            &quot;id&quot;: &quot;01a22405-15d2-7382-b544-f502f6729c87&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The T12 organisation loop gates acceptance through issue #566&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-D1&quot;,
+            &quot;id&quot;: &quot;01a22405-0f74-7990-bdcc-46e5526a8a9d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Construction is blocked by T0, T1, T2, T3 and P0; acceptance by the owning slices and T12&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-A2&quot;,
+            &quot;id&quot;: &quot;01a22405-09b8-74d0-8ea2-796edf1b1ca2&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-24 snapshot is the authoritative record for T18&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-A1&quot;,
+            &quot;id&quot;: &quot;01a22405-0277-756f-b988-4a49fadfcbb6&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The routes and specs measured in apps/web are T18&#39;s delivery&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-I2&quot;,
+            &quot;id&quot;: &quot;01a22404-fc0c-70c0-b7de-40bfd889daad&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The project row still records measured_status proposed and plan_status draft while construction has advanced&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-I1&quot;,
+            &quot;id&quot;: &quot;01a22404-f623-7c47-b324-bfed72ef39dc&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;T18-4 (issue #565) and T18-5 (issue #566) are open and T18-3c (issue #630) is blocked&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-R2&quot;,
+            &quot;id&quot;: &quot;01a22404-f043-7edc-8da2-cfbf76625489&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Tools and the architecture destination remain honest gates with no destination spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-R1&quot;,
+            &quot;id&quot;: &quot;01a22404-ea59-7191-b5dc-ef8b574593e5&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The stale V2 coverage record cannot be regenerated before the tranche-4 review&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22405-291a-72f4-9829-d62d4702c217&quot;,
+            &quot;job_size&quot;: 5,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 10,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;T18 The real V2 UI \u2014 the route-and-spec delivery of every V2 destination&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-28T21:17:29.264918+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="cost">Cost</h2>
+<p>This cost baseline is the cost record of the frozen snapshot for The real V2 UI (project_id <code>01a20c80-b734-748a-b299-879ea19be681</code>), taken at 2026-11-28T21:17:32.406846+00:00 by conveyor-e2e (<code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code>), approved by conveyor-approver (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>), version 1 with <code>frozen</code> set to true. The record carries no monetary amounts; its quantitative cost view is the single deliverable "T18 The real V2 UI — the route-and-spec delivery of every V2 destination" (<code>01a22405-291a-72f4-9829-d62d4702c217</code>) at position 1.0 with status <code>open</code>, business value 9, job size 5, risk reduction 10 and time criticality 7. The register risk entries borne by the cost view are: T18-R2 (high severity, impact 4): Tools and the architecture destination remain honest gates with no destination spec; T18-R1 (high severity, impact 3): The stale V2 coverage record cannot be regenerated before the tranche-4 review. The cost baseline record follows in JSON.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-28T21:17:32.406846+00:00&quot;,
+      &quot;id&quot;: &quot;01a22405-3b80-7828-8ab7-d54f8f9ffcaa&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a20c80-b734-748a-b299-879ea19be681&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a20c80-b734-748a-b299-879ea19be681&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;T18-B2&quot;,
+            &quot;id&quot;: &quot;01a22405-227c-7f20-88af-7efc946a0123&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Every V2 destination is a route behind one shell with its own spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-B1&quot;,
+            &quot;id&quot;: &quot;01a22405-1c0b-74a3-9ccb-c6edf6b4b0e1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The programme measures the live application instead of the design mock&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-D2&quot;,
+            &quot;id&quot;: &quot;01a22405-15d2-7382-b544-f502f6729c87&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The T12 organisation loop gates acceptance through issue #566&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-D1&quot;,
+            &quot;id&quot;: &quot;01a22405-0f74-7990-bdcc-46e5526a8a9d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Construction is blocked by T0, T1, T2, T3 and P0; acceptance by the owning slices and T12&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-A2&quot;,
+            &quot;id&quot;: &quot;01a22405-09b8-74d0-8ea2-796edf1b1ca2&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-24 snapshot is the authoritative record for T18&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-A1&quot;,
+            &quot;id&quot;: &quot;01a22405-0277-756f-b988-4a49fadfcbb6&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The routes and specs measured in apps/web are T18&#39;s delivery&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-I2&quot;,
+            &quot;id&quot;: &quot;01a22404-fc0c-70c0-b7de-40bfd889daad&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The project row still records measured_status proposed and plan_status draft while construction has advanced&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-I1&quot;,
+            &quot;id&quot;: &quot;01a22404-f623-7c47-b324-bfed72ef39dc&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;T18-4 (issue #565) and T18-5 (issue #566) are open and T18-3c (issue #630) is blocked&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-R2&quot;,
+            &quot;id&quot;: &quot;01a22404-f043-7edc-8da2-cfbf76625489&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Tools and the architecture destination remain honest gates with no destination spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T18-R1&quot;,
+            &quot;id&quot;: &quot;01a22404-ea59-7191-b5dc-ef8b574593e5&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The stale V2 coverage record cannot be regenerated before the tranche-4 review&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 9,
+            &quot;id&quot;: &quot;01a22405-291a-72f4-9829-d62d4702c217&quot;,
+            &quot;job_size&quot;: 5,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 10,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;T18 The real V2 UI \u2014 the route-and-spec delivery of every V2 destination&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-28T21:17:32.406846+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="approval">Approval</h2>
+<p>The baseline gate for The real V2 UI (project_id <code>01a20c80-b734-748a-b299-879ea19be681</code>) records 3 approval cards from <code>work.json#/approvals</code>, one each for the scope, schedule and cost baselines. Approve the scope baseline (card <code>01a22405-2926-77f9-9003-d119139f2133</code>, gate <code>baseline</code>, baseline <code>01a22405-2922-7b24-8caf-9a825acc6f07</code>): status <code>approved</code>, 1 required decision, requested by <code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code> at 2026-11-28T21:17:27.693098+00:00, last updated 2026-11-28T21:18:10.143764+00:00 at version 2, approver kind <code>human</code>, gate policy floor 1 with source <code>default</code>; Approve the schedule baseline (card <code>01a22405-2f3a-7096-8264-87355410c31c</code>, gate <code>baseline</code>, baseline <code>01a22405-2f37-7ded-a18d-06631580189c</code>): status <code>approved</code>, 1 required decision, requested by <code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code> at 2026-11-28T21:17:29.264918+00:00, last updated 2026-11-28T21:17:30.804983+00:00 at version 2, approver kind <code>human</code>, gate policy floor 1 with source <code>default</code>; Approve the cost baseline (card <code>01a22405-3b84-79c4-b2f3-d498f05468d7</code>, gate <code>baseline</code>, baseline <code>01a22405-3b80-7828-8ab7-d54f8f9ffcaa</code>): status <code>approved</code>, 1 required decision, requested by <code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code> at 2026-11-28T21:17:32.406846+00:00, last updated 2026-11-28T21:17:34.079169+00:00 at version 2, approver kind <code>human</code>, gate policy floor 1 with source <code>default</code>. The three baseline records themselves each carry <code>approved_by</code> conveyor-approver (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>), confirming the approved state of the frozen snapshot. The approval records follow in JSON.</p>
+<table>
+<thead>
+<tr>
+<th>Description</th>
+<th>Gate</th>
+<th>Baseline id</th>
+<th>Card id</th>
+<th>Status</th>
+<th>Approver kind</th>
+<th>Requested by</th>
+<th>Created</th>
+<th>Updated</th>
+<th>Version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Approve the scope baseline</td>
+<td>baseline</td>
+<td><code>01a22405-2922-7b24-8caf-9a825acc6f07</code></td>
+<td><code>01a22405-2926-77f9-9003-d119139f2133</code></td>
+<td>approved</td>
+<td>human</td>
+<td><code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code></td>
+<td>2026-11-28T21:17:27.693098+00:00</td>
+<td>2026-11-28T21:18:10.143764+00:00</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Approve the schedule baseline</td>
+<td>baseline</td>
+<td><code>01a22405-2f37-7ded-a18d-06631580189c</code></td>
+<td><code>01a22405-2f3a-7096-8264-87355410c31c</code></td>
+<td>approved</td>
+<td>human</td>
+<td><code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code></td>
+<td>2026-11-28T21:17:29.264918+00:00</td>
+<td>2026-11-28T21:17:30.804983+00:00</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Approve the cost baseline</td>
+<td>baseline</td>
+<td><code>01a22405-3b80-7828-8ab7-d54f8f9ffcaa</code></td>
+<td><code>01a22405-3b84-79c4-b2f3-d498f05468d7</code></td>
+<td>approved</td>
+<td>human</td>
+<td><code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code></td>
+<td>2026-11-28T21:17:32.406846+00:00</td>
+<td>2026-11-28T21:17:34.079169+00:00</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-28T21:17:27.693098+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22405-2926-77f9-9003-d119139f2133&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22405-2922-7b24-8caf-9a825acc6f07&quot;,
+        &quot;description&quot;: &quot;Approve the scope baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a20c80-b734-748a-b299-879ea19be681&quot;,
+      &quot;requested_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-28T21:18:10.143764+00:00&quot;,
+      &quot;version&quot;: 2
+    },
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-28T21:17:29.264918+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22405-2f3a-7096-8264-87355410c31c&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22405-2f37-7ded-a18d-06631580189c&quot;,
+        &quot;description&quot;: &quot;Approve the schedule baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a20c80-b734-748a-b299-879ea19be681&quot;,
+      &quot;requested_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-28T21:17:30.804983+00:00&quot;,
+      &quot;version&quot;: 2
+    },
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-28T21:17:32.406846+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22405-3b84-79c4-b2f3-d498f05468d7&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22405-3b80-7828-8ab7-d54f8f9ffcaa&quot;,
+        &quot;description&quot;: &quot;Approve the cost baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a20c80-b734-748a-b299-879ea19be681&quot;,
+      &quot;requested_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-28T21:17:34.079169+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;work.json#/approvals&quot;
+}</code></pre>
+<h2 id="links">Links</h2>
+<p>This record is grounded in two live sources recorded with the baseline: <code>msp.json#/project_baselines</code> for the frozen scope, schedule and cost snapshots and <code>work.json#/approvals</code> for the three baseline gate cards. The standard artefact key is <code>artefact:T18:project-baseline:89450b6357c89807</code> with unit <code>artefact:T18:project-baseline:89450b6357c89807</code>, and the project identifier linking the baseline rows and approval cards is <code>01a20c80-b734-748a-b299-879ea19be681</code>. The three baseline record identifiers are scope <code>01a22405-2922-7b24-8caf-9a825acc6f07</code>, schedule <code>01a22405-2f37-7ded-a18d-06631580189c</code> and cost <code>01a22405-3b80-7828-8ab7-d54f8f9ffcaa</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22406-c87f-772e-b9f1-a9c7e2f273c6.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

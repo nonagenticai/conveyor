@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture Design — PLATFORM · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-authoring/architecture-design/PLATFORM.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-design--platform">Architecture Design — PLATFORM</h1>
+<h2 id="context-and-boundary">Context and boundary</h2>
+<p>The subject is the Rust development process itself: an audit dated 2026-11-10 at conveyor checkout <code>0ace3ee</code> on branch <code>lane/train-2026-11-09</code>, recorded as a proposal with no hooks, workflows, repository settings or cluster resources changed during the audit. It measures local hooks that dispatch Python/Node checks and no Rust commands, a ten-member workspace pinned to Rust 1.99.0, and CI that calls shared <code>rust-service.yml@main</code> → <code>rust-library.yml@main</code> with formatting, Clippy, tests and audit sequential inside one heavy job. The boundary is the build and delivery path, not the product: shared CI changes belong in <code>gitops-production</code>, while caller rules and developer commands belong in <code>conveyor</code>; harness and target changes stay in <code>conveyor</code> before shared runner selection, and the merge path is repository settings plus the shared deployment workflow. The audit also records its own limits — cluster API access timed out, runner limits are desired GitOps configuration rather than verified live capacity, and branch-protection/ruleset endpoints returned HTTP 403 — so the design does not claim measured runner capacity or required-check enforcement.</p>
+<h2 id="aggregates-tables-and-actions">Aggregates, tables and actions</h2>
+<p>No database aggregate, table or product action is added; the design's objects are CI phases, caches, profiles, runner tiers, integration suites, database fixtures and merge gates. The measured quantities are the 164 top-level integration executables across four packages (store 40, actions 51, API 51, server 22), the 40-run snapshot (25 cancelled, 13 failed, one queued, one running, no successes), and run 42680838271's 102.2 minutes — 75.1 minutes from creation to heavy-job start, 27.1 minutes of heavy job, 4.8 minutes of Clippy and 18.9 minutes of tests, with a separate 8.3-minute Docker job. The proposed surfaces are versioned local Rust commands (formatting, scoped checking, one integration target, full verification), a light runner tier for formatting and cheap checks, an always-running change classifier with a final gate, explicit lane readiness for expensive validation, one disposable Postgres 18 per CI job via <code>TEST_DATABASE_URL</code>, and a migrated template database pilot. The design records the installed hooks' actual dispatch — a secret scan followed by the unsupported-project skip — so the "no Rust in hooks" property is measured rather than assumed.</p>
+<h2 id="decisions">Decisions</h2>
+<p>The implementation sequence is ordered as four stages: establish trustworthy feedback and stop unnecessary heavy runs; make existing caches effective and resource use predictable; reduce integration-test build and database setup costs; then simplify the merge path once the full suite is reliable. The review rejects the easy alternatives with reasons: fast hooks are useful but the hooks already do no Rust compilation; changed-crate checking does not cover downstream consumers, so full CI coverage remains until dependency-aware selection is demonstrated safe; documentation filtering must be narrow with unknown paths treated as full validation; Swatinem/rust-cache alone is not a solution while cache policy, branch scope, failure paths and disk limits explain the absence of usable entries; nextest waits for shared-fixture safety because its per-test processes would turn today's process-local Postgres cache into a container per test; and a faster linker or parallel frontend/Cranelift experiment is not the first response to runner queues. Same-PR supersession cancellation is retained, and expensive lane validation becomes explicit only with agreement on how lanes enter the train. The merge path keeps post-merge validation until an already-built, validated immutable image can be shown to match the source tree, merge result, configuration and provenance being shipped.</p>
+<h2 id="acceptance">Acceptance</h2>
+<p>The acceptance targets are proposed budgets, not predicted speedups: commit hooks warm p95 under 5 seconds with no full Rust build or Docker startup; documentation-only PR feedback within 2 minutes under normal runner availability; heavy-runner queue p95 under 2 minutes after traffic and capacity are balanced; warm full Rust validation initially under 15 minutes; every full run reports phase durations and cache effectiveness; runner loss has an external termination record; and intended test coverage, doctests, tenant isolation, privilege checks, migration coverage and deployment gating are unchanged. The validation plan compares docs-only, Rust, SQL, fixture, UI, deleted-file and unknown-path changes; confirms that failures and cancelled dependencies fail the final gate; and confirms lane readiness transitions trigger the expected full run. Caches are validated by a cold run, a repeated identical run, one Rust-file edit and a lockfile change, with queue, Clippy, compilation, execution, image build, peak disk and cache transfer costs reported separately and the same cases checked on a failure path. The harness pilot compares complete test inventories and runs tenancy, privilege, migration and concurrency tests repeatedly under the selected parallelism while keeping ignored live-service tests under their existing policy.</p>
+<h2 id="architecture-artefacts">Architecture artefacts</h2>
+<p>The design's artefacts are the audit document itself with its findings table, measured-delays table and stated limits; the review of the proposed optimisations; the four-stage implementation sequence with its owners and validation per stage; the acceptance targets; and the primary references. The ownership split is the artefact boundary: shared CI, caches and runner selection in <code>gitops-production</code>; caller rules, developer commands, harness and targets in <code>conveyor</code>; the merge path in repository settings and the shared deployment workflow. Shared workflows must be versioned deliberately because pinning only the outer caller does not freeze nested <code>@main</code> references, or performance comparisons stop being repeatable. No typed <code>architecture_artifact</code> row, table or product action is recorded by this plan; it is a process-design record, and its evidence is the measured run data and the workflow structure it cites.</p>
+<p>Sources: docs/plans/development-process-speed.md</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-authoring/architecture-design/PLATFORM.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

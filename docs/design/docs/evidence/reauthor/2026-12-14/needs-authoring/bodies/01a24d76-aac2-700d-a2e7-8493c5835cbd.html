@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>SPEC-V2 — Tranche review — step table · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a24d76-aac2-700d-a2e7-8493c5835cbd.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="spec-v2--tranche-review--step-table">SPEC-V2 — Tranche review — step table</h1>
+<h2 id="metadata">Metadata</h2>
+<ul>
+<li>artefact type: <code>process_flow</code> (BPMN 2.0)</li>
+<li>process key: <code>tranche_review</code></li>
+<li>renderer: <code>none</code> — no BPMN-to-image renderer exists; the ingested XML and this table are the record</li>
+</ul>
+<p>This instance is a <code>process_flow</code> (BPMN 2.0) artefact for process key <code>tranche_review</code> in unit <code>SPEC-V2</code>. It was produced by converter <code>bpmn@2</code> from source asset <code>01a24d3e-ea3c-72a4-b21f-fddf4925a0a2</code> under authoring key <code>spec-v2-process_flow-tranche-review-v1</code>, with procedure id <code>01a24d3e-eae0-777a-b3a6-72dcacf153d8</code> recorded on the instance. The fields above are the live metadata of the instance; the step table under Entries is the record of its flow, because the renderer is <code>none</code> and no BPMN-to-image renderer exists.</p>
+<h2 id="entries">Entries</h2>
+<p>The step table records the 17 steps of <code>tranche_review</code> in sequence-flow order, from step 1 (<code>Read the live tranche, review, project and issue rows</code>) to step 17 (<code>Roll back the unauthorised delivery and record it</code>). Each row gives the step number, the step name, its kind (<code>computed</code>) and the action text, rendered from the ingested BPMN model in sequence-flow order.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Step</th>
+<th>Kind</th>
+<th>Action text</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Read the live tranche, review, project and issue rows</td>
+<td>computed</td>
+<td>Read the live tranche, review, project and issue rows</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Assemble baselines, benefit status, risks and blueprint alignment</td>
+<td>computed</td>
+<td>Assemble baselines, benefit status, risks and blueprint alignment</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Reconcile declared, authorised and delivered</td>
+<td>computed</td>
+<td>Reconcile declared, authorised and delivered</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Every declared output delivered and published?</td>
+<td>computed</td>
+<td>Every declared output delivered and published?</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Record the gap as the next work item</td>
+<td>computed</td>
+<td>Record the gap as the next work item</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Check the tranche exit set</td>
+<td>computed</td>
+<td>Check the tranche exit set</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Exit set met?</td>
+<td>computed</td>
+<td>Exit set met?</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Prepare the review document with the decision blank</td>
+<td>computed</td>
+<td>Prepare the review document with the decision blank</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Hand the review to the sponsoring group</td>
+<td>computed</td>
+<td>Hand the review to the sponsoring group</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Record continue, pause, stop or close</td>
+<td>computed</td>
+<td>Record continue, pause, stop or close</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Continue?</td>
+<td>computed</td>
+<td>Continue?</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Authorise the next tranche</td>
+<td>computed</td>
+<td>Authorise the next tranche</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Record the pause, stop or close (close only on the last tranche)</td>
+<td>computed</td>
+<td>Record the pause, stop or close (close only on the last tranche)</td>
+</tr>
+<tr>
+<td>14</td>
+<td>A baseline change is needed?</td>
+<td>computed</td>
+<td>A baseline change is needed?</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Raise the change request through change control</td>
+<td>computed</td>
+<td>Raise the change request through change control</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Every delivery authorised?</td>
+<td>computed</td>
+<td>Every delivery authorised?</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Roll back the unauthorised delivery and record it</td>
+<td>computed</td>
+<td>Roll back the unauthorised delivery and record it</td>
+</tr>
+</tbody>
+</table>
+<h2 id="links">Links</h2>
+<p>No typed link row is recorded for this instance in the live body. The instance is a process flow for process key <code>tranche_review</code> in unit <code>SPEC-V2</code>, produced by converter <code>bpmn@2</code> from source asset <code>01a24d3e-ea3c-72a4-b21f-fddf4925a0a2</code> under authoring key <code>spec-v2-process_flow-tranche-review-v1</code>; its traceable references are those named in Metadata and the source BPMN document named under Document.</p>
+<h2 id="document">Document</h2>
+<p>The source of record is the ingested BPMN document <code>processes/tranche_review.bpmn</code> (the published <code>sop_source</code> governed asset) and the procedure derived from it; this table is a deterministic rendering of the steps in sequence-flow order.</p>
+<p>It renders the steps of <code>tranche_review</code> for unit <code>SPEC-V2</code> in sequence-flow order from that BPMN source, so the table and the ingested XML together form the record.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a24d76-aac2-700d-a2e7-8493c5835cbd.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

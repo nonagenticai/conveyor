@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Governance procedures publication — prepared evidence (pending) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/governance-baseline/procedures-publication-prepared.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="governance-procedures-publication--prepared-evidence-pending">Governance procedures publication — prepared evidence (pending)</h1>
+<p><strong>Status: pending — nothing is published by this evidence.</strong> This file prepares the governed publication of the four governance procedure drafts <code>PR-ARCH-11…PR-ARCH-14</code> in <a href="../../plans/procedures/architecture-and-pm-procedures.html"><code>../../plans/procedures/architecture-and-pm-procedures.md</code></a> (version 2). It records the route, the gate and the prepared steps; it records no procedure row, no approval row and no published release.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Subject procedures</td>
+<td><code>PR-ARCH-11</code> compliance review; <code>PR-ARCH-12</code> waiver and PDCA review calendar; <code>PR-ARCH-13</code> phase advance; <code>PR-ARCH-14</code> Board lifecycle</td>
+</tr>
+<tr>
+<td>Source document</td>
+<td><code>docs/plans/procedures/architecture-and-pm-procedures.md</code> (status <code>draft</code>, version 2)</td>
+</tr>
+<tr>
+<td>Route</td>
+<td>T17 authoring route (<code>docs/SPEC_V2.md</code> §5.7): <code>authoring.intake</code> → <code>authoring.draft</code> → <code>authoring.review</code> → <code>approvals.request</code> → <code>approvals.decide</code> → <code>authoring.publish</code></td>
+</tr>
+<tr>
+<td>Owning publish action</td>
+<td><code>authoring.publish</code> delegates to <code>procedures.publish</code> in one transaction; it writes no target table itself</td>
+</tr>
+<tr>
+<td>Human review gate</td>
+<td>T17 human review gate: <code>authoring.review</code> and the owning procedure review <code>procedures.review_source</code>; the tenant-configurable default is a human reviewer; an unreviewed draft refuses <code>draft_not_reviewed</code></td>
+</tr>
+<tr>
+<td>Read-back</td>
+<td><code>procedures.get</code> / <code>procedures.list</code></td>
+</tr>
+<tr>
+<td>Trigger</td>
+<td>conveyor#3153 Part P1 (<code>docs/plans/architecture/preliminary/governance-baseline.md</code> §2, §7)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="1-why-the-t17-authoring-route">1. Why the T17 authoring route</h2>
+<p>The four procedures are authored documents first, so their route is the T17 authoring path (<code>docs/SPEC_V2.md</code> §5.6–§5.7; <code>docs/plans/inception/T17/02-architecture-design.md</code>), not the T16 source-conversion route:</p>
+<pre><code>authoring.intake → authoring.draft → authoring.review → approvals.request → approvals.decide → authoring.publish</code></pre>
+<ul>
+<li>The order is dependency-ordered: industry → department → job/capability → procedure → knowledge pack → policies/templates → tools. A draft whose referenced asset is unpublished is refused (<code>asset_not_published</code>).</li>
+<li><code>authoring.publish</code> <strong>delegates</strong> to the owning aggregate's publish action in one transaction (<code>procedures.publish</code> for a procedure); it writes no target table itself.</li>
+<li>The authoring job runs on the <code>internal_agent</code> executor; a chat message or document cannot approve its own artefact (<code>draft_not_reviewed</code>) or widen a tool grant (<code>tool_grant_widening</code>).</li>
+</ul>
+<h2 id="2-prepared-steps-not-executed">2. Prepared steps (not executed)</h2>
+<ol type="1">
+<li><strong>Intake</strong> — call <code>authoring.intake</code> with the procedure document reference, the four procedure ids and their capability owners (<code>C-02</code>, <code>C-19</code>).</li>
+<li><strong>Draft</strong> — call <code>authoring.draft</code> to create the procedure drafts from the authored steps, gates, outputs, failure branches and Gherkin acceptance in the procedures document.</li>
+<li><strong>Validate</strong> — call <code>procedures.validate</code> on each draft (step vocabulary, preconditions and effects).</li>
+<li><strong>Human review gate</strong> — call <code>authoring.review</code> and <code>procedures.review_source</code>; the reviewer is a human or owner/Board delegate, distinct from the author (separation of duties: <code>draft_not_reviewed</code>, author never approves its own artefact).</li>
+<li><strong>Approval</strong> — call <code>approvals.request</code> then <code>approvals.decide</code> where the tenant requires a recorded approval; the approver is distinct from the requester.</li>
+<li><strong>Publication</strong> — call <code>authoring.publish</code>, which delegates to <code>procedures.publish</code> to write the immutable procedure release; a re-ingest or re-publish is a new version, never an edit of the published one.</li>
+<li><strong>Read-back</strong> — read each published procedure with <code>procedures.get</code> / <code>procedures.list</code> and record the receipt (procedure id, version, source pack) in this evidence file's completion row.</li>
+</ol>
+<h2 id="3-status-and-what-is-not-claimed">3. Status and what is not claimed</h2>
+<ul>
+<li><p><strong>Pending.</strong> No procedure row exists for <code>PR-ARCH-11…PR-ARCH-14</code>; no <code>authoring.*</code> call has been made; no human review approval is recorded; no <code>procedures.publish</code> release exists.</p></li>
+<li><p><strong>The governed route requires an owner/Board act.</strong> The human review gate and publication are owner/Board-signed through the governed path (<code>conveyor-gate-approval</code> / <code>architecture-board-operation</code>); a session prepares the evidence and never records the approval or the publication itself.</p></li>
+<li><p><strong>Not a callable claim.</strong> <code>authoring.intake</code>, <code>authoring.draft</code>, <code>authoring.review</code>, <code>authoring.publish</code>, <code>approvals.request</code>, <code>approvals.decide</code>, <code>procedures.validate</code>, <code>procedures.review_source</code>, <code>procedures.publish</code>, <code>procedures.get</code> and <code>procedures.list</code> resolve in <code>docs/design/data/actions.json</code>; preparation is not a claim that any call ran.</p></li>
+<li><p><strong>Completion row (to fill on the live act).</strong></p>
+<table>
+<thead>
+<tr>
+<th>Procedure</th>
+<th>Published version</th>
+<th>Release receipt</th>
+<th>Read-back</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PR-ARCH-11</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>pending</td>
+</tr>
+<tr>
+<td>PR-ARCH-12</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>pending</td>
+</tr>
+<tr>
+<td>PR-ARCH-13</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>pending</td>
+</tr>
+<tr>
+<td>PR-ARCH-14</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>pending</td>
+</tr>
+</tbody>
+</table></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/governance-baseline/procedures-publication-prepared.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

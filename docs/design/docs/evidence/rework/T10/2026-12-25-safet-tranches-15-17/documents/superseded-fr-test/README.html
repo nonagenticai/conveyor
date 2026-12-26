@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Superseded first attempt — FR Test operator identity (2026-12-25) · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T10/2026-12-25-safet-tranches-15-17/documents/superseded-fr-test/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="superseded-first-attempt--fr-test-operator-identity-2026-12-25">Superseded first attempt — FR Test operator identity (2026-12-25)</h1>
+<p>The first 2026-12-25 compose/publish run for the five PI documents used <code>scripts/programme-record.py</code> without <code>--actor-id</code>, so the admin CLI operator identity <code>FR Test</code> was recorded as <code>created_by</code> (the pack's output provenance author would be the test identity, refused by <code>scripts/verify-claims.py::classify_output_gate</code> and <code>scripts/ci/tests/claims_open_owner.sh</code>). The 2026-12-16 PI plan publication had already recorded the rule: a test identity must not own a published output.</p>
+<p>The five documents were unpublished (<code>documents.publish</code> <code>publish: false</code>; an unpublish needs no new decision — <code>crates/actions/src/documents/revisions.rs</code>), and the same bodies were re-composed, gated and published as <code>georgiedekker</code> <code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code> with <code>--actor-id</code>. The final documents and read-backs sit one directory up.</p>
+<table>
+<thead>
+<tr>
+<th>Superseded (FR Test)</th>
+<th>Unpublished</th>
+<th>Final (georgiedekker)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01a2aca3-62fc-70cc-904d-50bf4415d7fc</code> pi-plan tranche-16</td>
+<td><code>pi-plan-tranche-16-unpublish.out</code></td>
+<td><code>01a2acac-4b83-769e-9b29-365067d39f48</code></td>
+</tr>
+<tr>
+<td><code>01a2aca3-747b-71bf-9f4f-061fb22619e8</code> pi-plan tranche-17</td>
+<td><code>pi-plan-tranche-17-unpublish.out</code></td>
+<td><code>01a2acac-59b4-73db-8b23-74eee9701cd1</code></td>
+</tr>
+<tr>
+<td><code>01a2aca3-87a2-75e8-a711-ec6d48b5002a</code> pi-objectives tranche-15</td>
+<td><code>pi-objectives-tranche-15-unpublish.out</code></td>
+<td><code>01a2acac-6833-7222-b52f-6f1222300147</code></td>
+</tr>
+<tr>
+<td><code>01a2aca3-95d7-76f8-a81c-1ffafa409a43</code> pi-objectives tranche-16</td>
+<td><code>pi-objectives-tranche-16-unpublish.out</code></td>
+<td><code>01a2acac-7637-761a-9ea3-5f2e2ba42835</code></td>
+</tr>
+<tr>
+<td><code>01a2aca3-a75e-71ff-81f0-f00791caa26b</code> pi-objectives tranche-17</td>
+<td><code>pi-objectives-tranche-17-unpublish.out</code></td>
+<td><code>01a2acac-8531-7177-a018-3f6fe98ae86b</code></td>
+</tr>
+</tbody>
+</table>
+<p>The unpublish read-backs show <code>publishable: false</code>, <code>published_at: null</code>. These files are the unedited first-attempt inputs and outputs.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T10/2026-12-25-safet-tranches-15-17/documents/superseded-fr-test/README.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>SPEC-V2 — the four ArchiMate diagrams, live (the processes were already published) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/asset-authoring/spec-v2/20261203T094418Z/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="spec-v2--the-four-archimate-diagrams-live-the-processes-were-already-published">SPEC-V2 — the four ArchiMate diagrams, live (the processes were already published)</h1>
+<p>Unit: conveyor#1327 · branch <code>issue/1327-retrofit-sweep</code> · slice P19 (register row 34) Measured 2026-12-03 against the live record (operator path, tenant <code>nonagentic</code>).</p>
+<h2 id="what-was-created">What was created</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Artefact</th>
+<th>Document</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>solution_concept</code></td>
+<td><code>01a23b4b-aadc-7284-8049-5c5f5c195e2c</code> (approved)</td>
+<td><code>01a23b4b-9103-7428-945e-a70b2558f987</code></td>
+<td><code>models/a_psa.archimate.json</code> / <code>view-solution-concept</code></td>
+</tr>
+<tr>
+<td><code>business_capability_map</code></td>
+<td><code>01a23b4c-a652-7ee4-ac1c-52ac6e72e6d1</code> (approved)</td>
+<td><code>01a23b4c-8575-7554-851f-4b90039f1e83</code></td>
+<td><code>models/b_hld.archimate.json</code> / <code>view-capability-map</code></td>
+</tr>
+<tr>
+<td><code>benefits_diagram</code></td>
+<td><code>01a23b4f-34ed-7105-a4e4-98d99aba3ad5</code> (approved)</td>
+<td><code>01a23b4f-1645-76fa-a77b-0b80297a78df</code></td>
+<td><code>models/e_hld.archimate.json</code> / <code>view-benefits</code></td>
+</tr>
+<tr>
+<td><code>project_context_diagram</code></td>
+<td><code>01a23b4f-6caa-786a-8e02-7f753d7166fa</code> (approved)</td>
+<td><code>01a23b4f-4d47-732f-b5dd-936ee0a67166</code></td>
+<td><code>models/e_hld.archimate.json</code> / <code>view-project-context</code></td>
+</tr>
+</tbody>
+</table>
+<p>The links mirror the four-key precedent: <code>solution_concept → business_capability_map</code> (<code>01a23b4f-8299-7fb3-ab2e-a227b1c2f54f</code>), <code>solution_concept → project_context_diagram</code> (<code>01a23b4f-88ed-73e5-adbf-95b5cb135d1a</code>), <code>business_capability_map → benefits_diagram</code> (<code>01a23b4f-9314-7249-b981-11a3dca3af86</code>). Each artefact is touched by a derivation/realization edge, which is what <code>--verify</code> asserts.</p>
+<p>The <strong>three process_flow artefacts were already published</strong> by the #1312 delivery and are cited, never duplicated; this apply skipped them (<code>SKIP approve process_flow</code> ×3).</p>
+<p>Models: <code>a_psa</code> <code>01a23b4a-6c1c-727e-a3af-a4bd1ee79d19</code> (graph <code>08443d80318c8be2fbeb5ca01f472a198a57cbe49b624db8d013d5c8cf4fbfad</code>, render <code>3fae0300953118289b5ceed4f8e123fdb275abbae5ae53e0125488877c91e2ba</code>); <code>b_hld</code> <code>01a23b4b-bd77-77b2-a51e-79aaca146927</code> (graph <code>f6b3c0133e5ef711b99a1858f8fbdb5a4e690e12d23655188cec429299c3c35e</code>, render <code>7fa268a0f75bfad157659031f5ca6594abaed7c86cd706631986bf51b5867029</code>); <code>e_hld</code> <code>01a23b4c-bcc6-7001-b53f-46179e369d24</code> (graph <code>67266eeef13389ffee8db5b6bd98f1e8c1007c01fbde27d162fe456da4948d99</code>; benefits render <code>18f3257d51d9437db1d215d1cb63ec80e501e2cc2615c36b038c0a11ba367aa2</code>, project-context render <code>756a96df033712f522ef6f4b6c295dbf6bc6f65a91c3a778e915e03affa0594f</code>).</p>
+<h2 id="verified">Verified</h2>
+<ul>
+<li><code>--verify --project SPEC-V2</code>: OK for the four diagrams and the three process_flows; <code>verify SPEC-V2: ok</code>.</li>
+<li>Idempotence: second full apply <code>writes=0</code> (run 20261203T095146Z).</li>
+</ul>
+<h2 id="discrepancies-named-not-repaired">Discrepancies named (not repaired)</h2>
+<ol type="1">
+<li><strong>The pack lags the live record.</strong> The register's <code>backed</code> column follows the committed pack; <code>--verify</code> is the truth until the pack lane refreshes.</li>
+<li><strong>The process documentation lives in the earlier run dirs.</strong> This README covers the four ArchiMate artefacts only; the three processes' evidence is the #1312 run (the directory's other run dirs and its top-level README).</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/asset-authoring/spec-v2/20261203T094418Z/README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

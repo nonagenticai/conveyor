@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 — supporting-document determination (issue #3142, T20P2.2) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t20/closure/supporting-document-determination.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20--supporting-document-determination-issue-3142-t20p22">T20 — supporting-document determination (issue #3142, T20P2.2)</h1>
+<ul>
+<li>Project: T20, track <code>v2</code>, output-standard class <code>v2-built</code> (first-match-wins: <code>when</code> = <code>{"track": "v2"}</code>)</li>
+<li>Output standard: version 7 in the materialised snapshot <code>origin/design-pack-live@b0644595</code> (snapshot <code>git_sha</code> <code>e78c8420f0bb5b77ac24e4b775b0c00302233699</code>).</li>
+<li>Applicable class <code>now</code> set (17 categories): <code>project-brief</code>, <code>evidence</code>, <code>inception-analysis</code>, <code>architecture-analysis</code>, <code>architecture-design</code>, <code>architecture-artifact</code>, <code>statement-of-architecture-work</code>, <code>delivery-contract</code>, <code>compliance-review</code>, <code>project-wbs</code>, <code>project-baseline</code>, <code>project-registers</code>, <code>change-control</code>, <code>user-stories</code>, <code>acceptance-criteria</code>, <code>definition-of-ready</code>, <code>definition-of-done</code></li>
+<li>Applicable class <code>closure</code> set: <code>closure-review</code></li>
+<li>Project <code>meta.expected_outputs</code>: identical 17 categories (verified equal).</li>
+</ul>
+<h2 id="supporting-documents">Supporting documents</h2>
+<table>
+<thead>
+<tr>
+<th>Document</th>
+<th>Standard category exists</th>
+<th>In applicable class <code>now</code> or <code>closure</code></th>
+<th>Determination</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docs/plans/T20/msp-profile.md</code></td>
+<td><code>benefit-profile</code></td>
+<td>no</td>
+<td>supporting document only; no live <code>benefit-profile</code> output class is required or added</td>
+</tr>
+<tr>
+<td><code>docs/plans/T20/safe-epic.md</code></td>
+<td><code>epic</code></td>
+<td>no</td>
+<td>supporting document only; no live <code>epic</code> output class is required or added</td>
+</tr>
+</tbody>
+</table>
+<h2 id="determination">Determination</h2>
+<p><code>benefit-profile</code> and <code>epic</code> are valid standard categories, but the applicable output-standard class for T20 (<code>v2-built</code>, track <code>v2</code>) requires neither: its <code>now</code> set is exactly the 17 <code>expected_outputs</code> the live project row declares, and its <code>closure</code> set is <code>closure-review</code>. <code>msp-profile.md</code> and <code>safe-epic.md</code> therefore remain supporting pack documents outside the live output set; no new live document is composed for them in this unit.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t20/closure/supporting-document-determination.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

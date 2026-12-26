@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T2 — Decision ladder: declared-rule evidence (issue #3140) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T2/evidence.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t2--decision-ladder-declared-rule-evidence-issue-3140">T2 — Decision ladder: declared-rule evidence (issue #3140)</h1>
+<h2 id="claim">Claim</h2>
+<p>The §7.3 mandatory decisions run through laya under seeded default <code>decision_policy</code> rows: the repository seed and a freshly seeded tenant carry the seven cases (request classification, project type, job/capability routing, coach triage/remedy, severity, gate pre-check and kata candidate selection) with published option sets and a default laya inference config (<code>RULESP4.1</code>). Request classification, project type, job routing, coach triage/remedy, incident severity and kata candidate selection are recorded on the decision ladder through the real three-call <code>ladder.prepare</code> → <code>laya.classify</code> → <code>ladder.evaluate</code> path with the option set and pinned policy, refinement and laya config versions; keyword substrings and caller/agent-supplied classes no longer decide them, and the fail policy is applied on low-confidence or unavailable answers (<code>RULESP4.2</code>). A named gate pre-check is never skipped: a tenant with no effective <code>gate.precheck</code> policy is refused <code>gate_unavailable</code> before any model call, while a configured tenant records a pinned laya-backed pre-check decision (<code>RULESP4.3</code>).</p>
+<p>This page records the rule proofs of issue #3140. It does not alter the T2 acceptance manifest's declared gate or the live T2 acceptance receipt.</p>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li><code>crates/actions/tests/t1_t2_declared_rules.rs::the_seeded_default_decision_policies_exist_for_freshly_seeded_tenants</code></li>
+<li><code>crates/actions/tests/t1_t2_declared_rules.rs::mandatory_decisions_are_made_by_laya_and_recorded_on_the_decision_ladder</code></li>
+<li><code>crates/actions/tests/t1_t2_declared_rules.rs::a_low_confidence_or_unavailable_decision_applies_the_fail_policy</code></li>
+<li><code>crates/actions/tests/internal_agent_runtime.rs::no_policy_refuses_the_named_gate_precheck_instead_of_skipping_it</code></li>
+<li><code>crates/actions/tests/internal_agent_runtime.rs::a_configured_gate_precheck_records_a_laya_decision_with_its_pins</code></li>
+<li><code>seed/decision-policies.json</code> and <code>crates/store/src/seed_ladder.rs</code></li>
+<li><code>crates/actions/src/decision_case.rs</code></li>
+<li><code>scripts/ci/tests/t1_t2_declared_rules.sh</code> (<code>RULESP4.1</code>, <code>RULESP4.2</code>, <code>RULESP4.3</code>)</li>
+</ul>
+<h2 id="verification">Verification</h2>
+<p>The offline verifier for each scenario is:</p>
+<pre class="sh"><code>bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP4.1
+bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP4.2
+bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP4.3</code></pre>
+<p>The Rust proofs run in the PR's <code>ci-public</code> suite (<code>conveyor-actions</code>). The offline harness asserts the named proving tests, the seeded policy document, the production decision hooks and the T2 gate self-test exist; no cargo, database or network is needed.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Issue #3140; <code>docs/SPEC_V2.md</code> §7.3 and §12 (T2).</li>
+<li><code>acceptance/programme/T2.toml</code>, <code>scripts/check-t2-decision-ladder-gate.py</code> and <code>docs/evidence/rework/T2-gate.json</code>.</li>
+<li><code>crates/actions/tests/decision_ladder.rs</code>, <code>crates/actions/tests/t1_t2_declared_rules.rs</code>, <code>crates/actions/tests/internal_agent_runtime.rs</code>.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/T2/evidence.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

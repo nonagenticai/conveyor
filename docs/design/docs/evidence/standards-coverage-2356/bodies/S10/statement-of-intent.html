@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Statement Of Intent — Copilot / AG-UI — one action surface, proposals, conversations · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-coverage-2356/bodies/S10/statement-of-intent.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="statement-of-intent--copilot--ag-ui--one-action-surface-proposals-conversations">Statement Of Intent — Copilot / AG-UI — one action surface, proposals, conversations</h1>
+<h2 id="intended-use">Intended use</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:43:25.726628+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S10 lets an agent operate the app through the S04 registry: the tool list is a projection of `ActionSpec`s filtered by the caller&#39;s scopes, a destructive tool call becomes an S06 approval, and the conversation is two tables plus an SSE stream. fr&#39;s 46-file AG-UI surface becomes a query, a proposal shape and a turn runner, not a second action system.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S10-copilot-agui.md` \u00a77: a scripted session produces a proposal frame and a pending approval with zero `action_invocation`; approval executes exactly one invocation and the turn completes with `tool_calls[0].invocation_id`; a second decide is a no-op/409 and the invocation count stays 1; a reconnect with `Last-Event-ID` receives the turn once with no duplicate `seq` or invocation; a scope-absent tool is omitted from both `/api/copilot/actions` and `/mcp tools/list` and calling it is `403 action-forbidden`; an inference outage is 503 with zero tool calls; every mutating UI operation maps to an action or the declared chat-transport exemption. Targets: `copilot_session`, `copilot_surface`, `copilot_replay`, `copilot_turn`, `copilot_proposal`, `copilot_approve`, `copilot_reap`, `agui_parity`, `copilot_coverage`.&quot;,
+        &quot;Ownership&quot;: &quot;S10 is the owning programme project and a fresh session is its executor. Channels are equivalent: a decision over Telegram, web or MCP closes the identical approval row and unlocks the identical execution job; there is one MCP surface, and the copilot never writes the database directly.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:43:21.391594+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f94-1eb2-73d2-8cdf-d0089b6d3462&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S10&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:43:25.726628+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="ownership">Ownership</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:43:25.726628+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S10 lets an agent operate the app through the S04 registry: the tool list is a projection of `ActionSpec`s filtered by the caller&#39;s scopes, a destructive tool call becomes an S06 approval, and the conversation is two tables plus an SSE stream. fr&#39;s 46-file AG-UI surface becomes a query, a proposal shape and a turn runner, not a second action system.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S10-copilot-agui.md` \u00a77: a scripted session produces a proposal frame and a pending approval with zero `action_invocation`; approval executes exactly one invocation and the turn completes with `tool_calls[0].invocation_id`; a second decide is a no-op/409 and the invocation count stays 1; a reconnect with `Last-Event-ID` receives the turn once with no duplicate `seq` or invocation; a scope-absent tool is omitted from both `/api/copilot/actions` and `/mcp tools/list` and calling it is `403 action-forbidden`; an inference outage is 503 with zero tool calls; every mutating UI operation maps to an action or the declared chat-transport exemption. Targets: `copilot_session`, `copilot_surface`, `copilot_replay`, `copilot_turn`, `copilot_proposal`, `copilot_approve`, `copilot_reap`, `agui_parity`, `copilot_coverage`.&quot;,
+        &quot;Ownership&quot;: &quot;S10 is the owning programme project and a fresh session is its executor. Channels are equivalent: a decision over Telegram, web or MCP closes the identical approval row and unlocks the identical execution job; there is one MCP surface, and the copilot never writes the database directly.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:43:21.391594+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f94-1eb2-73d2-8cdf-d0089b6d3462&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S10&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:43:25.726628+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="measures-of-effectiveness">Measures of effectiveness</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:43:25.726628+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S10 lets an agent operate the app through the S04 registry: the tool list is a projection of `ActionSpec`s filtered by the caller&#39;s scopes, a destructive tool call becomes an S06 approval, and the conversation is two tables plus an SSE stream. fr&#39;s 46-file AG-UI surface becomes a query, a proposal shape and a turn runner, not a second action system.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S10-copilot-agui.md` \u00a77: a scripted session produces a proposal frame and a pending approval with zero `action_invocation`; approval executes exactly one invocation and the turn completes with `tool_calls[0].invocation_id`; a second decide is a no-op/409 and the invocation count stays 1; a reconnect with `Last-Event-ID` receives the turn once with no duplicate `seq` or invocation; a scope-absent tool is omitted from both `/api/copilot/actions` and `/mcp tools/list` and calling it is `403 action-forbidden`; an inference outage is 503 with zero tool calls; every mutating UI operation maps to an action or the declared chat-transport exemption. Targets: `copilot_session`, `copilot_surface`, `copilot_replay`, `copilot_turn`, `copilot_proposal`, `copilot_approve`, `copilot_reap`, `agui_parity`, `copilot_coverage`.&quot;,
+        &quot;Ownership&quot;: &quot;S10 is the owning programme project and a fresh session is its executor. Channels are equivalent: a decision over Telegram, web or MCP closes the identical approval row and unlocks the identical execution job; there is one MCP surface, and the copilot never writes the database directly.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:43:21.391594+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f94-1eb2-73d2-8cdf-d0089b6d3462&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2d-787e-853e-fef542ec8815&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S10&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:43:25.726628+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-coverage-2356/bodies/S10/statement-of-intent.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

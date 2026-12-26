@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Acceptance criteria — S00 · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a226a9-0650-723c-a723-258e615ec5a3.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="acceptance-criteria--s00">Acceptance criteria — S00</h1>
+<h2 id="scenarios">Scenarios</h2>
+<p>Each scenario is one check of S00's acceptance manifest:</p>
+<ul>
+<li><strong>S00-project</strong> — S00 is closed.</li>
+<li><strong>S00-baseline</strong> — the scope baseline is approved; the close gate reads the approved row.</li>
+<li><strong>S00-charter</strong> — the charter asset exists and the charter gate is approved.</li>
+<li><strong>S00-closure-outputs</strong> — the declared closure outputs are declared and published.</li>
+<li><strong>S00-contract</strong> — a live board-approved delivery contract exists.</li>
+<li><strong>S00-review</strong> — the Phase-G review cites a published standing delegation.</li>
+<li><strong>S00-closure-gate</strong> — the closure gate was decided by an approver other than its requester.</li>
+<li><strong>S00-waivers</strong> — no active waiver is expired or owned by its reviewer.</li>
+<li><strong>S00-pi-cadence</strong> — the project's PI has a cadence row and a backlog-refinement row.</li>
+<li><strong>S00-wsjf</strong> — every WBS deliverable carries the four typed WSJF inputs.</li>
+<li><strong>S00-demo-credits</strong> — every accepted deliverable has a demo credit carrying its evidence.</li>
+<li><strong>S00-product</strong> — no open P0 product finding remains for the project.</li>
+<li><strong>S00-artefact-standard</strong> — every mandatory standard artefact this project owns is evidenced.</li>
+<li><strong>S00-rework</strong> — no unresolved P0/P1 rework package remains for the project.</li>
+</ul>
+<h2 id="verify-commands">Verify commands</h2>
+<p><code>python3 scripts/verify-project.py --project S00 --snapshot &lt;fresh snapshot&gt;/data</code> runs the manifest; the command checks (<code>S00-charter</code>) shell through <code>scripts/programme-record.py --check</code>.</p>
+<p>The manifest run takes a fresh snapshot's <code>data</code> directory, and the command checks such as <code>S00-charter</code> shell through <code>scripts/programme-record.py --check</code>, so the same manifest can be re-run against a clean snapshot and read the live programme record.</p>
+<h2 id="results">Results</h2>
+<p>The recorded receipt <code>docs/evidence/rework/S00.json</code> (2026-11-26) is <strong>green</strong>: 15 checks, 0 failures, gate "The A–D artefacts, the closure review and the declared outputs exist; the project re-closes through the one gate."</p>
+<p>The receipt is the recorded evidence at <code>docs/evidence/rework/S00.json</code> dated 2026-11-26, and it is the basis for the accepted status below.</p>
+<h2 id="status">Status</h2>
+<p>Accepted at the receipt's snapshot; the project is closed and its tranche-0 review recorded <code>continue</code>.</p>
+<p>The status is therefore accepted on the recorded evidence of 2026-11-26: the manifest is green at that snapshot with 15 checks and 0 failures, and no open item remains against S00's acceptance.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a226a9-0650-723c-a723-258e615ec5a3.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

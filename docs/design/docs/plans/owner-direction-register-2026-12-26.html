@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Owner-direction register — 2026-12-26 · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/owner-direction-register-2026-12-26.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="owner-direction-register--2026-12-26">Owner-direction register — 2026-12-26</h1>
+<p>Phase A, unit A1 of the approved 2026-12-25 programme remediation plan. It is the input to the architecture truth pass (A2) and the re-derived plan (A3): every owner direction that entered the programme after its initial P0 definition is dispositioned here, once, with its source.</p>
+<h2 id="1-method">1. Method</h2>
+<p><strong>What counts as an owner direction.</strong> A requirement, capability, scope change or governance ruling the owner added after the programme start (P0 definition baseline, 2026-11-17): recorded in an ADR, a decision record, a plan, a later-ask lane, or a session-record owner ruling.</p>
+<p><strong>Sweep sources (measured 2026-12-26 at <code>origin/main@9226a38fe9</code>).</strong></p>
+<ul>
+<li><code>seed/programme.json</code> diff: 48 projects at the 2026-11-18 baseline (<code>80010da5dd</code>) → 75 at <code>origin/main</code> — <strong>27 project keys added, 0 removed</strong>.</li>
+<li><code>docs/decisions/</code> — 22 post-start ADRs: <code>0021</code>–<code>0042</code>.</li>
+<li><code>docs/plans/</code> — the project plans and decision records of the added projects and later asks (<code>merqi/M0</code>–<code>M8</code>, <code>blog</code>, <code>maturity</code>, <code>content-production.md</code>, <code>asset-authoring*</code>, <code>web-presence.md</code>, <code>GEMBA-WALK.md</code>, <code>T18</code>/<code>T19</code>/<code>T19F</code>/<code>T20</code>, <code>SAFe-6.0-conformance.md</code>, <code>architecture/</code>, <code>architecture-buildout/</code>, <code>conveyor-strategy-architecture-2026-12-19/</code>).</li>
+<li>Later-ask lanes (open issues and PRs): <code>#3714</code>/<code>#3720</code>, <code>#3682</code>/<code>#3689</code>, <code>#3681</code>/<code>#3687</code>, <code>#3680</code>, <code>#3654</code>/<code>#3697</code>, <code>#3722</code>/<code>#2942</code>/<code>#3758</code>.</li>
+<li>Owner rulings recorded only in the session memory index (no in-tree decision document at the baseline); each is listed and marked <strong>session record</strong> so the record gap is visible.</li>
+</ul>
+<p><strong>Disposition vocabulary (closed set).</strong></p>
+<ul>
+<li><code>in-scope-architected</code> — inside a registered project's recorded scope and traced in the capability model (<code>docs/plans/architecture/capability-model.md</code> §2, §4).</li>
+<li><code>in-scope-unarchitected</code> — inside a registered project, but not traced in the capability model (a gap for A2; no claim about proof — the nine-gate proof is Phase B's question).</li>
+<li><code>new-requirement</code> — outside every registered project's recorded scope; needs an architecture change request (<code>CR-OD-nn</code>) and a plan placement in A2/A3.</li>
+<li><code>supersedes</code> — replaces an earlier recorded direction or decision; the requirement cell names what it supersedes.</li>
+<li><code>retire</code> — the owner direction withdraws or retires scope; the requirement cell names what it retires.</li>
+</ul>
+<p><strong>Confirm column.</strong> <code>-</code> means the disposition follows from the record; <code>owner</code> means it is a judgement call queued for the owner in §3. <code>owner</code> rows are the only ones that may be overridden.</p>
+<p><strong>Limits.</strong> This register records dispositions from the record; it does not create live rows (<code>architecture_requirement</code> / <code>architecture_change_request</code> / <code>programmes.*</code> writes are Phase A change-control acts, A4). Benefit links are quoted from the 16 <code>seed/programme-definition.json</code> links where they exist; <code>none recorded</code> is a measured gap, not an omission.</p>
+<h2 id="2-register">2. Register</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Source</th>
+<th>Requirement added</th>
+<th>Disposition</th>
+<th>Capability</th>
+<th>Target project / WP</th>
+<th>Benefit</th>
+<th>Slot</th>
+<th>Confirm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OD-01</td>
+<td><code>docs/decisions/0021-gemba-walk-client.md</code>, <code>docs/decisions/0022-bevy-ecs-world-layer.md</code>, <code>docs/decisions/0023-gemba-walk-renderer.md</code>, <code>docs/decisions/0024-gemba-walk-host-and-identity.md</code>, <code>docs/decisions/0026-nine-floor-renderer.md</code>, <code>docs/decisions/0027-bevy-game-ui.md</code>, <code>docs/plans/GEMBA-WALK.md</code></td>
+<td>The Gemba Walk: a separate game-style client of the programme record (Bevy ECS world, nine-floor 3D renderer, own host identity and hostname)</td>
+<td>in-scope-unarchitected</td>
+<td>unmapped — pending A2</td>
+<td>GEMBA-WALK</td>
+<td>none recorded — pending A2</td>
+<td>0 -&gt; pending A3</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-02</td>
+<td><code>docs/plans/T18-real-v2-ui.md</code></td>
+<td>The real V2 UI is the app, not the design pack</td>
+<td>in-scope-architected</td>
+<td>C-04</td>
+<td>T18</td>
+<td>B1</td>
+<td>4 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-03</td>
+<td><code>docs/plans/T19-decision-forums.md</code>, <code>docs/plans/T19F-meeting-bindings.md</code></td>
+<td>Decision forums (meetings) and the forum-governance follow-on</td>
+<td>in-scope-architected</td>
+<td>C-05</td>
+<td>T19, T19F</td>
+<td>B7</td>
+<td>4 (T19) and 6 (T19F) -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-04</td>
+<td><code>docs/decisions/0038-t20-org-charts-decision-record.md</code>, <code>docs/plans/T20-org-charts-and-chain-of-command.md</code></td>
+<td>Org charts, the chain of command and the RACI</td>
+<td>in-scope-architected</td>
+<td>C-06</td>
+<td>T20</td>
+<td>B7</td>
+<td>10 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-05</td>
+<td><code>docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md</code></td>
+<td>Agent layer capability record</td>
+<td>in-scope-architected</td>
+<td>C-17</td>
+<td>A1</td>
+<td>B12</td>
+<td>13 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-06</td>
+<td><code>docs/plans/asset-authoring-synthesis.md</code></td>
+<td>Asset-authoring register</td>
+<td>in-scope-architected</td>
+<td>C-12</td>
+<td>ASSET</td>
+<td>none recorded — pending A2</td>
+<td>15 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-07</td>
+<td><code>docs/decisions/0034-blog-programme-decision-record.md</code>, <code>docs/plans/blog/00-INDEX.md</code></td>
+<td>The conveyor-native blog programme</td>
+<td>in-scope-architected</td>
+<td>C-10, C-12</td>
+<td>BLOG-PROGRAMME</td>
+<td>none recorded — pending A2</td>
+<td>15 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-08</td>
+<td><code>docs/decisions/0042-c1-d1-improvement-baseline.md</code>, <code>docs/plans/maturity/C1-measurement-and-improvement.md</code></td>
+<td>Measurement and improvement (the CMMI-5 loop) and the improvement baseline</td>
+<td>in-scope-architected</td>
+<td>C-07</td>
+<td>C1</td>
+<td>B11</td>
+<td>15 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-09</td>
+<td><code>docs/plans/maturity/C2-data-governance-and-management.md</code></td>
+<td>Data governance and management (the data maturity roadmap)</td>
+<td>in-scope-architected</td>
+<td>C-07, C-22</td>
+<td>C2</td>
+<td>none recorded — pending A2</td>
+<td>15 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-10</td>
+<td><code>docs/decisions/0035-coding-drill-decision-record.md</code></td>
+<td>coding-drill — the live ladder proof</td>
+<td>in-scope-unarchitected</td>
+<td>unmapped — pending A2</td>
+<td>CODING-DRILL</td>
+<td>none recorded — pending A2</td>
+<td>14 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-11</td>
+<td><code>docs/plans/content-production.md</code></td>
+<td>Content production capability</td>
+<td>in-scope-unarchitected</td>
+<td>unmapped — pending A2</td>
+<td>CONTENT</td>
+<td>none recorded — pending A3</td>
+<td>15 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-12</td>
+<td><code>docs/decisions/0036-m0-programme-registration-decision-record.md</code>, <code>docs/plans/merqi/M0-programme-registration.md</code></td>
+<td>M0 — the merqi programme registration increment</td>
+<td>in-scope-unarchitected</td>
+<td>unmapped — pending A2</td>
+<td>M0</td>
+<td>none recorded — pending A2</td>
+<td>14 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-13</td>
+<td><code>docs/plans/merqi/M1/capability-inventory.md</code></td>
+<td>M1 — the as-is audit of the merqi applications</td>
+<td>in-scope-architected</td>
+<td>C-21</td>
+<td>M1</td>
+<td>none recorded — pending A2</td>
+<td>14 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-14</td>
+<td><code>docs/decisions/0037-m2-full-capability-design-decision-record.md</code>, <code>docs/plans/merqi/M0/briefs/M2-target-architecture.md</code></td>
+<td>M2 — full capability design: content workspace and fabric orchestration</td>
+<td>in-scope-unarchitected</td>
+<td>unmapped — pending A2</td>
+<td>M2</td>
+<td>none recorded — pending A2</td>
+<td>14 (paused — owner decision D4)</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-15</td>
+<td><code>docs/plans/merqi/M0/briefs/M3-sales-capability.md</code></td>
+<td>M3 — sales capability</td>
+<td>in-scope-architected</td>
+<td>C-11 (DEFERRED)</td>
+<td>M3</td>
+<td>B8</td>
+<td>15 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-16</td>
+<td><code>docs/plans/merqi/M0/briefs/M4-marketing-capability.md</code></td>
+<td>M4 — marketing capability</td>
+<td>in-scope-architected</td>
+<td>C-10</td>
+<td>M4</td>
+<td>B8</td>
+<td>15 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-17</td>
+<td><code>docs/plans/merqi/M0/briefs/M5A-content-creation.md</code></td>
+<td>M5A — content creation</td>
+<td>in-scope-architected</td>
+<td>C-12</td>
+<td>M5A</td>
+<td>B10</td>
+<td>15 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-18</td>
+<td><code>docs/plans/merqi/M0/briefs/M5B-content-analysis.md</code></td>
+<td>M5B — content analysis</td>
+<td>in-scope-architected</td>
+<td>C-13</td>
+<td>M5B</td>
+<td>none recorded — pending A2</td>
+<td>15 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-19</td>
+<td><code>docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md</code></td>
+<td>M5C — website review and redesign</td>
+<td>in-scope-architected</td>
+<td>C-14</td>
+<td>M5C</td>
+<td>none recorded — pending A2</td>
+<td>15 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-20</td>
+<td><code>docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md</code></td>
+<td>M5T — content tool estate</td>
+<td>in-scope-architected</td>
+<td>C-12</td>
+<td>M5T</td>
+<td>none recorded — pending A2</td>
+<td>15 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-21</td>
+<td><code>docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md</code></td>
+<td>M5V — video editing studio (multi-track NLE)</td>
+<td>in-scope-architected</td>
+<td>C-12</td>
+<td>M5V</td>
+<td>none recorded — pending A2</td>
+<td>15 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-22</td>
+<td><code>docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md</code></td>
+<td>M6 — growth and Twenty</td>
+<td>in-scope-architected</td>
+<td>C-10, C-11</td>
+<td>M6</td>
+<td>none recorded — pending A2</td>
+<td>15 (paused — owner decision D4)</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-23</td>
+<td><code>docs/plans/merqi/M0/briefs/M7-cutover-decommission.md</code></td>
+<td>M7 — w2v cutover and decommission</td>
+<td>in-scope-unarchitected</td>
+<td>unmapped — pending A2</td>
+<td>M7</td>
+<td>none recorded — pending A2</td>
+<td>16 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-24</td>
+<td><code>docs/plans/merqi/M8/strategy-capability.md</code></td>
+<td>M8 — strategy capability: the strategy and brand set</td>
+<td>in-scope-architected</td>
+<td>C-18</td>
+<td>M8</td>
+<td>none recorded — pending A2</td>
+<td>15 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-25</td>
+<td><code>docs/plans/web-presence.md</code></td>
+<td>W1 — web presence</td>
+<td>in-scope-architected</td>
+<td>C-15</td>
+<td>W1</td>
+<td>B9</td>
+<td>14 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-26</td>
+<td><code>docs/decisions/0039-website-prospects-decision-record.md</code></td>
+<td>WEBSITE-PROSPECTS — website prospects</td>
+<td>in-scope-unarchitected</td>
+<td>unmapped — pending A2</td>
+<td>WEBSITE-PROSPECTS</td>
+<td>none recorded — pending A2</td>
+<td>14 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-27</td>
+<td><code>docs/plans/architecture-buildout/PROGRAMME.md</code>, <code>docs/plans/architecture-buildout/TOGAF-ARCHIMATE-GAP-INVENTORY.md</code>, <code>docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md</code></td>
+<td>Architecture buildout: five ARCH projects (ARCH-PRELIM, ARCH-PRINCIPLES, ARCH-DATA, ARCH-MODEL, ARCH-BIZ), the TOGAF/ArchiMate surface and the 21-capability catalogue C-01…C-22</td>
+<td>in-scope-unarchitected</td>
+<td>C-02, C-18, C-19, C-20, C-21, C-22</td>
+<td>ARCH-PRELIM, ARCH-PRINCIPLES, ARCH-DATA, ARCH-MODEL, ARCH-BIZ</td>
+<td>none recorded — pending A2</td>
+<td>17 -&gt; pending A3</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-28</td>
+<td><code>docs/plans/architecture-buildout/LEGACY-MODEL-REAUTHOR-2026-12-22.md</code></td>
+<td>Re-author the legacy model files under the ArchiMate 3.2 registry relationship matrix (ruleset v2) and drop the legacy permissive-model carve-out; supersedes the legacy carve-out in <code>scripts/model-artefacts.py</code></td>
+<td>supersedes</td>
+<td>C-02</td>
+<td>T9</td>
+<td>none recorded — pending A2</td>
+<td>rework inside T9/T17</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-29</td>
+<td><code>docs/decisions/0028-role-prompt-decision.md</code></td>
+<td>Role prompts: the shared recipe is the default, and a binding triggers the role section</td>
+<td>in-scope-architected</td>
+<td>C-04</td>
+<td>T0, S21</td>
+<td>none recorded — pending A2</td>
+<td>0 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-30</td>
+<td><code>docs/decisions/0029-package-a-truth-surfaces.md</code>, <code>docs/decisions/0030-package-b-governance-contracts.md</code>, <code>docs/decisions/0031-package-a-bcm-and-homepage-gate.md</code></td>
+<td>Package A truth surfaces, the BCM seat and homepage gate; Package B governance contracts (absorbed review decisions)</td>
+<td>in-scope-architected</td>
+<td>C-01, C-19</td>
+<td>T10, T5, T11</td>
+<td>none recorded — pending A2</td>
+<td>4, 10, 11 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-31</td>
+<td><code>docs/decisions/0032-budget-binding.md</code></td>
+<td>The budget binding is tenant-default with programme and job overrides</td>
+<td>in-scope-architected</td>
+<td>C-08</td>
+<td>T13, T14</td>
+<td>none recorded — pending A2</td>
+<td>4, 11 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-32</td>
+<td><code>docs/decisions/0033-seed-catalogue-decisions.md</code></td>
+<td>Seed catalogue decisions (#2115 package C, absorbed unit #2098)</td>
+<td>in-scope-architected</td>
+<td>C-08</td>
+<td>T13</td>
+<td>none recorded — pending A2</td>
+<td>4 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-33</td>
+<td><code>docs/plans/SAFe-6.0-conformance.md</code>, #3654, #3697</td>
+<td>CR-OD-33: SAFe 6.0 conformance — portfolio/ART/PI levels, taxonomy, PI commitments, gate kinds and framework version pin (SPEC_V2 D79); the T10 SAFe record for tranches 15-17 (#3654, #3697)</td>
+<td>new-requirement</td>
+<td>C-01, C-20</td>
+<td>T10 (SAFe record)</td>
+<td>none recorded — pending A2</td>
+<td>pending A3</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-34</td>
+<td>#3714, #3720</td>
+<td>CR-OD-34: research capability delivered end to end — store kernel, 119 research.* actions, screens, seed and proof</td>
+<td>new-requirement</td>
+<td>unmapped — pending A2</td>
+<td>none — no registered project/WP</td>
+<td>none recorded — pending A2</td>
+<td>pending A3</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-35</td>
+<td>#3682, #3689</td>
+<td>CR-OD-35: Strategy contract decision record — BMC/OM/GTM decision and data contract</td>
+<td>new-requirement</td>
+<td>C-18</td>
+<td>M8 (proposed)</td>
+<td>none recorded — pending A2</td>
+<td>pending A3</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-36</td>
+<td>#3681, #3687</td>
+<td>CR-OD-36: HR staffing contract decision record — staffing-case lifecycle and authority boundary</td>
+<td>new-requirement</td>
+<td>unmapped — pending A2</td>
+<td>none — no registered project/WP</td>
+<td>none recorded — pending A2</td>
+<td>pending A3</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-37</td>
+<td><code>docs/decisions/0040-conversation-surface-decision-record.md</code>, #3680</td>
+<td>CR-OD-37: conversation surface, A2UI canvas, seat-bound conversations, project-request intake, the definition meeting; principal presence contract for the shared player view</td>
+<td>new-requirement</td>
+<td>unmapped — pending A2</td>
+<td>none — no registered project/WP</td>
+<td>none recorded — pending A2</td>
+<td>pending A3</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-38</td>
+<td><code>docs/decisions/0041-prompt-parts-preparation-and-improvement-loop.md</code></td>
+<td>CR-OD-38: three knowledge parts (knowledge, procedure, context), prompt preparation and compaction, and the closed prompt-improvement loop</td>
+<td>new-requirement</td>
+<td>C-04</td>
+<td>none — no registered project/WP</td>
+<td>none recorded — pending A2</td>
+<td>pending A3</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-39</td>
+<td>#3758, git b9b96f9849</td>
+<td>CR-OD-39: marketing/GTM core authored inside the architecture buildout lane; no registered project</td>
+<td>new-requirement</td>
+<td>C-10</td>
+<td>none — no registered project/WP</td>
+<td>none recorded — pending A2</td>
+<td>pending A3</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-40</td>
+<td>#3722, #2942, #3758</td>
+<td>CR-OD-40: prepared ADM live-act payloads, 512 KiB model cap, sales-acceptance invoice bridge, CONTENT WP3/WP5 and the ARCH companion projects</td>
+<td>new-requirement</td>
+<td>C-02, C-12</td>
+<td>none — no registered project/WP</td>
+<td>none recorded — pending A2</td>
+<td>pending A3</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-41</td>
+<td>session record (owner ruling 2026-11-17; no in-tree decision document at the baseline)</td>
+<td>CR-OD-41: conveyor replaces fr, n8n, kanban and w2v — their functions are absorbed into conveyor and the legacy applications do not return</td>
+<td>new-requirement</td>
+<td>C-16, C-17</td>
+<td>none — no in-tree record</td>
+<td>none recorded — pending A2</td>
+<td>pending A3</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-42</td>
+<td>session record (owner ruling 2026-12-04; no in-tree decision document at the baseline)</td>
+<td>CR-OD-42: leave MinIO where it is — no migration or absorption (upstream archived); retires the MinIO migration and absorption scope</td>
+<td>retire</td>
+<td>C-16</td>
+<td>none</td>
+<td>none recorded</td>
+<td>withdrawn</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-43</td>
+<td>session record (owner ruling 2026-12-14; no in-tree decision document at the baseline)</td>
+<td>CR-OD-43: tenant-only licences; member_entitlement dropped (migration 0277); reissue and remint need the expected id</td>
+<td>new-requirement</td>
+<td>unmapped — pending A2</td>
+<td>none — no in-tree record</td>
+<td>none recorded — pending A2</td>
+<td>pending A3</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-44</td>
+<td>session record (owner ruling 2026-12-23; no in-tree decision document at the baseline)</td>
+<td>CR-OD-44: record the owner's decision that the broad MCP grant surface stands; narrowing declined</td>
+<td>new-requirement</td>
+<td>C-17</td>
+<td>none — no in-tree record</td>
+<td>none recorded — pending A2</td>
+<td>pending A3</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>OD-45</td>
+<td><code>docs/plans/programme-governance-decisions-2026-12-22.md</code></td>
+<td>D1 T15 review continue; D2 tranches 16 and 17 authorised; D3 reopen closed tranches with active projects; D4 extension tranches for T18/T20 scope; D5 snapshot refresh after recording; supersedes the 2026-12-22 governance direction (D1 and D2 voided by the 2026-12-25 remediation decision)</td>
+<td>supersedes</td>
+<td>C-01</td>
+<td>tranches 15-17</td>
+<td>none recorded — pending A2</td>
+<td>superseded by A4 re-baseline</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-46</td>
+<td>#3721, #3726</td>
+<td>The 2026-12-25 remediation decision: nine-gate done standard, record reset, closure-evidence void, tranche-0-first sequence, gate repair, no deferrals; supersedes the 2026-12-22 D1/D2 direction and the 2026-12-21 tranche review burst</td>
+<td>supersedes</td>
+<td>C-01</td>
+<td>all</td>
+<td>all</td>
+<td>current authority</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-47</td>
+<td><code>docs/decisions/0012-no-deferrals.md</code></td>
+<td>No deferrals: every finding executes; no dated instrument or waiver</td>
+<td>in-scope-architected</td>
+<td>C-01</td>
+<td>all</td>
+<td>all</td>
+<td>current authority</td>
+<td>-</td>
+</tr>
+<tr>
+<td>OD-48</td>
+<td><code>docs/decisions/0025-two-client-uis.md</code></td>
+<td>Two permanent clients: the operator UI and the game UI; supersedes ADR 0021 decisions 2 and 7 on candidate primacy</td>
+<td>supersedes</td>
+<td>C-04</td>
+<td>T18, GEMBA-WALK</td>
+<td>none recorded — pending A2</td>
+<td>4 and 0 -&gt; pending A3</td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-owner-confirmation-queue">3. Owner confirmation queue</h2>
+<p>The rows whose disposition is a judgement call. The owner confirms or changes each before A4 records the re-baseline.</p>
+<ul>
+<li><code>OD-01</code> — whether the Gemba Walk stays programme scope (registered and closed but unproven; no capability trace).</li>
+<li><code>OD-14</code> — whether M2 stays paused until M3 opens (owner decision D4) and its capability mapping.</li>
+<li><code>OD-22</code> — whether M6 stays paused until a measured case (owner decision D4).</li>
+<li><code>OD-27</code> — how the five ARCH projects are placed in the re-derived tranche order (they are the architecture capability itself; the architecture baseline precedes delivery).</li>
+<li><code>OD-33</code> — whether SAFe 6.0 conformance is programme scope now, and under which project.</li>
+<li><code>OD-34</code> — the research capability: a new capability in the catalogue, or part of an existing one.</li>
+<li><code>OD-35</code> — the Strategy contract: fold into M8/C-18 or a new requirement.</li>
+<li><code>OD-36</code> — the HR staffing contract: a new capability, or part of organisation governance.</li>
+<li><code>OD-37</code> — the conversation surface and principal presence: a new project, or fold into the GEMBA-WALK / T18 scope.</li>
+<li><code>OD-38</code> — the prompt-parts loop: part of C-04 (work-package completion), or its own project.</li>
+<li><code>OD-39</code> — the marketing/GTM core: fold into M4/C-10 or its own requirement.</li>
+<li><code>OD-40</code> — the architecture companion items: register them, or retire them.</li>
+<li><code>OD-41</code> — record the 2026-11-17 rule (conveyor replaces fr, n8n, kanban, w2v) as a scope decision.</li>
+<li><code>OD-42</code> — confirm the MinIO retirement decision and its scope removal.</li>
+<li><code>OD-43</code> — record the 2026-12-14 tenant-only licence ruling; confirm its capability mapping.</li>
+<li><code>OD-44</code> — record the 2026-12-23 MCP grant-surface ruling.</li>
+</ul>
+<h2 id="4-findings-for-a2-and-a3">4. Findings for A2 and A3</h2>
+<ol type="1">
+<li>Seven of the 27 later-added projects are not traced in the capability model's <code>Delivered by</code> column: GEMBA-WALK, CODING-DRILL, CONTENT, M0, M2, M7, WEBSITE-PROSPECTS (plus the five ARCH projects and every <code>new-requirement</code> row) — A2 must map or retire each.</li>
+<li>Nine of the 27 later-added projects have no benefit link in <code>seed/programme-definition.json</code>: ASSET, BLOG-PROGRAMME, C2, CODING-DRILL, CONTENT, M0, M1, M5B, M5C, M5T, M5V, M6, M8, M2 — A2 must link or record the absence (<code>G9</code>).</li>
+<li>Four owner rulings live only in the session record (OD-41 to OD-44): each needs an in-tree change request or ADR so the record, not the session, is the authority.</li>
+<li>The 16 benefit links carry no <code>project_key</code> column value (all <code>None</code>); they name outputs in prose — A2 re-links them to output ids and projects.</li>
+<li><code>OD-33</code>, <code>OD-34</code>, <code>OD-35</code>, <code>OD-36</code>, <code>OD-37</code>, <code>OD-38</code>, <code>OD-39</code>, <code>OD-40</code> are later-ask lanes with delivered or in-flight code and no registered project/WP — the class the audit's "duplicate work and incompatible outputs" describes; A3 places each or retires it through change control.</li>
+</ol>
+<h2 id="5-evidence">5. Evidence</h2>
+<ul>
+<li>Seed diff command: <code>git show 80010da5ddce567d6b7a51b597af4a89028daba7:seed/programme.json</code> vs <code>seed/programme.json</code> at <code>origin/main@9226a38fe9</code> — 48 → 75 projects, 27 added.</li>
+<li>ADR sweep: <code>ls docs/decisions/</code> — 42 files; post-start set <code>0021</code>–<code>0042</code>.</li>
+<li>Later-ask lanes: <code>gh issue view</code> / <code>gh pr view</code> at 2026-12-26 for #3714, #3720, #3682, #3689, #3681, #3687, #3680, #3654, #3697, #3722, #2942, #3758.</li>
+<li>Harness: <code>bash scripts/ci/tests/owner_direction_register.sh all</code> (§ ODR.1–ODR.6 in issue #3774).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/owner-direction-register-2026-12-26.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S14 rollback drill — measured 2026-11-27, ceiling 15 minutes · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/S14-rollback-2026-11-27.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s14-rollback-drill--measured-2026-11-27-ceiling-15-minutes">S14 rollback drill — measured 2026-11-27, ceiling 15 minutes</h1>
+<p>minutes: 3</p>
+<p>Provenance: the executed live drill recorded in <code>docs/evidence/2026-11-27-rollback-migration-boundary.md</code> (issue #669). The drill ran the plan's S14 step 10 on the conveyor service: image-update automation suspended, the previous image (<code>sha256:cbee6af8…4654</code>, <code>CONVEYOR_GIT_SHA 949e95c8c…</code>) pinned and reconciled, all pods Ready on the previous digest, <code>/health</code> and <code>/health/ready</code> 200, a database-backed action (<code>benchmark_suites.list</code>) served by the old binary, then the revert reconciled and the automation resumed.</p>
+<p>Measured window: 22:29:59Z suspend → 22:32:44Z restored and Ready = <strong>165 s (2 m 45 s)</strong>, rounded up to 3 minutes for the integer <code>minutes:</code> field; well inside the 15-minute ceiling. The service stayed available throughout (2 API replicas, <code>maxUnavailable: 0</code>, worker 1, PDB). The previous image and configuration were recorded and the database recovery point was the applied schema (81); the runtime migrator tolerated it (#672).</p>
+<p>This receipt is the S14 gate file (<code>docs/evidence/S14-rollback-&lt;date&gt;.md</code> with <code>minutes:</code>); the instrument was not re-run to produce a second record. The offline pin is the <code>migrate_tolerance</code> target in <code>conveyor-store</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/S14-rollback-2026-11-27.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Package A — design review (2026-12-10) · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/reviews/2026-12-10-package-a-design-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="package-a--design-review-2026-12-10">Package A — design review (2026-12-10)</h1>
+<p>Work package A (#2113) absorbs four closure-rework units: #2088 (closure carriers), #2096 (record freshness), #2099 (SPEC-V2 decisions) and #2100 (standards artefacts and claim text). This P0 review compares each unit's recorded design with the live tree at the claim commit <code>3ac99e69f2</code> on <code>issue/2113-package-a-truths</code> (design baseline <code>main@f823ff9baa</code>), and dispositions every gap as <code>refined</code> (the design changes, recorded in ADR 0029) or <code>accepted</code> (the live state stands, with a reason).</p>
+<p>Method: for each unit the <strong>Design</strong> subsections restate the deliverables the issue body names; the <strong>Live state</strong> subsections record the exact command run and its observed result; the <strong>Gaps</strong> subsections give one <code>- Gap:</code> line each, ending in a <code>Disposition:</code>. Every command below was run in the worktree on 2026-12-10.</p>
+<h2 id="2088--closure-every-closure-review-open-item-is-carried">#2088 — closure: every closure-review open item is carried</h2>
+<h3 id="design">Design</h3>
+<p>#2088 adds <code>scripts/closure-open-items.py</code> (a checker), <code>docs/evidence/closure-open-items.json</code> (a seed ledger over the 66 published reviews that carry open items), and tightens <code>bash scripts/ci/tests/closure_reviews.sh</code> so a review whose carrier map is empty fails. A carrier is <code>issue #N</code>, <code>decision &lt;id&gt;</code> or <code>historical &lt;reason&gt;</code>.</p>
+<h3 id="live-state">Live state</h3>
+<ul>
+<li><code>test -e scripts/closure-open-items.py</code> → absent; <code>test -e docs/evidence/closure-open-items.json</code> → absent.</li>
+<li><code>bash scripts/ci/tests/closure_reviews.sh</code> → exits 0. It asserts the authored reviews are present, open with <code># Closure Review</code> and carry a <code>## Open items</code> section; it checks no carrier.</li>
+<li><code>git ls-files docs/evidence/standards-authoring/closure-review | wc -l</code> → <code>11</code> authored reviews on disk, against the 66 published reviews the design's ledger covers.</li>
+</ul>
+<h3 id="gaps">Gaps</h3>
+<ul>
+<li>Gap: the carrier checker and its seed ledger are absent, so P1–P2 are unbuilt. Disposition: accepted — the absence is the P0 baseline this review records; the build is the unit's own scope under #2088 and needs no design change.</li>
+<li>Gap: the design reads <code>docs/design/docs/output-*.html</code> for the published reviews, but that tree is generated build output (gitignored; 4 HTML files tracked) and cannot be read from a clean checkout. Disposition: refined — ADR 0029 (the carrier checker reads the 11 authored Markdown reviews plus the live <code>docs.js</code> index, never generated HTML).</li>
+<li>Gap: the design treats the authored and published reviews as one set; they are 11 and 66. Disposition: refined — ADR 0029 (the ledger keys on the authored review id and records the live document id only when a review is published).</li>
+</ul>
+<h2 id="2096--record-the-stale-plans-snapshots-and-published-outputs-tell-the-truth">#2096 — record: the stale plans, snapshots and published outputs tell the truth</h2>
+<h3 id="design-1">Design</h3>
+<p>#2096 adds <code>scripts/ci/record-freshness.py</code> with the subcommands <code>--check-plans</code>, <code>--reconcile-outputs</code>, <code>--require-output</code>, <code>--check-generated</code>, <code>--check-seeds</code>, <code>--check-references</code> and <code>--check-hygiene</code>, plus <code>scripts/ci/tests/record_freshness.sh</code>. It sweeps six plans named in the baseline and reconciles 102 live outputs against 165 committed pages.</p>
+<h3 id="live-state-1">Live state</h3>
+<ul>
+<li><code>test -e scripts/ci/record-freshness.py</code> → absent; <code>test -e scripts/ci/tests/record_freshness.sh</code> → absent.</li>
+<li><code>grep -rl '^status: planned' docs/plans/slices/*.md | wc -l</code> → <code>14</code> slice plans read <code>status: planned</code>, not the six the design names.</li>
+<li><code>git check-ignore -v docs/design/docs/decisions/0029-package-a-truth-surfaces.html</code> → <code>docs/design/docs/</code> is gitignored; <code>git ls-files 'docs/design/docs/*.html' | wc -l</code> → <code>4</code> tracked pages. The 165-page figure is generated pack size, not tracked files.</li>
+<li><code>grep -n 'rbuild' docs/plans/slices/S19-eval-builder.md</code> → lines 195 and 198 still carry <code>rbuild --</code> commands; line 70 marks only part of the block historical.</li>
+</ul>
+<h3 id="gaps-1">Gaps</h3>
+<ul>
+<li>Gap: the freshness checker and its test suite are absent, so FRESH.1–FRESH.7 are unbuilt. Disposition: accepted — baseline; the build is #2096's own scope.</li>
+<li>Gap: the design pins "six plans" and "102 outputs against 165 pages", but the live tree has 14 <code>planned</code> plans and the generated pack is gitignored build output. Disposition: refined — ADR 0029 (the sweep scope is the whole tracked plan set and the reconciler compares committed Markdown sources with the live <code>docs.js</code> index at run time, pinning no count).</li>
+<li>Gap: S19 still embeds <code>rbuild --</code> command lines at 195 and 198 beside the historical marker. Disposition: refined — ADR 0029 (the plan sweep repoints executable gate lines to the preflight workflow and leaves <code>rbuild</code> only inside the marked historical block).</li>
+</ul>
+<h2 id="2099--spec-152-open-questions-and-d61d63-are-decided">#2099 — spec: §15.2 open questions and D61–D63 are decided</h2>
+<h3 id="design-2">Design</h3>
+<p>#2099 adds <code>scripts/ci/tests/spec_v2_open_questions.py</code> and <code>docs/evidence/spec-v2-decisions.json</code>, and amends <code>docs/SPEC_V2.md</code> so every §15.2 question carries a decision and D61–D63 are no longer "proposed" only.</p>
+<h3 id="live-state-2">Live state</h3>
+<ul>
+<li><code>test -e scripts/ci/tests/spec_v2_open_questions.py</code> → absent; <code>test -e docs/evidence/spec-v2-decisions.json</code> → absent.</li>
+<li><code>grep -nE '\*\*D6[123]\*\*' docs/SPEC_V2.md</code> → D61 reads "proposed 2026-11-11"; D62 and D63 read "proposed 2026-11-16".</li>
+<li>§15.2 #6, #14, #15, #16, #18, #20 and #21 read <em>Open</em> (lines 2240–2283).</li>
+</ul>
+<h3 id="gaps-2">Gaps</h3>
+<ul>
+<li>Gap: the decision ledger and checker are absent and SPEC-V2 still reads open/proposed. Disposition: accepted — baseline; the amendment is #2099's build, and the decision set below is its recorded authority.</li>
+<li>Gap: the design pairs #21 with D61 as a joint decision (P3.1), but #21's own text resolves when D61 is accepted. Disposition: refined — ADR 0029 (#21 is recorded as resolved-by-D61, not an independent ledger row, so the checker's question set still equals the document's set).</li>
+</ul>
+<h2 id="2100--standards-the-archi-round-trip-publish-time-dependency-and-claim-text">#2100 — standards: the Archi round-trip, publish-time dependency and claim text</h2>
+<h3 id="design-3">Design</h3>
+<p>#2100 records an Archi 5.10 XMI import under <code>docs/evidence/standards-authoring/archimate/</code>, carries S08-R2 as a register row with its extract command, refuses a published asset whose <code>depends_on</code> is unpublished, and adds <code>scripts/check-claims.py</code> with <code>scripts/ci/tests/standards_artefact_claims.sh</code> over the S04, S03, S10-I3, S16 and S11-I2 claims.</p>
+<h3 id="live-state-3">Live state</h3>
+<ul>
+<li><code>ls docs/evidence/standards-authoring/archimate/</code> → absent.</li>
+<li><code>test -e scripts/check-claims.py</code> → absent; <code>test -e scripts/ci/tests/standards_artefact_claims.sh</code> → absent.</li>
+<li><code>python3 scripts/model-artefacts.py --verify --help</code> → the CLI requires <code>--verify --project KEY</code> (arg parser at lines 3900–3909); a bare <code>--verify</code> is not a mode.</li>
+<li><code>grep -rln 'parity_ids: PENDING-S0' docs/plans | wc -l</code> → <code>26</code> plans (every slice plus <code>01-CONTRACT.md</code>), and <code>python3 scripts/check-parity.py</code> → exits 0 with the native map present. <code>PENDING-S0</code> is not S04-only.</li>
+<li>S08-R2 exists at <code>docs/evidence/register-1483-apply.jsonl:28</code> with <code>review_at: 2026-12-15</code>, status open, and a response naming the trigger, but no extract command string.</li>
+<li><code>grep -n 'depends_on\|publish' scripts/ci/tests/asset_authoring_register.sh</code> → only <code>@verify=AUTHORING-P1.1</code> and <code>AUTHORING-P1.2</code>; there is no publish-time dependency refusal.</li>
+</ul>
+<h3 id="gaps-3">Gaps</h3>
+<ul>
+<li>Gap: the Archi 5.10 import evidence directory is absent. Disposition: accepted — a third-party tool run is the unit's P1.1 scope and cannot be synthesised from the tree.</li>
+<li>Gap: the design's STD.1 command <code>python3 scripts/model-artefacts.py --verify</code> is not a tool mode. Disposition: refined — ADR 0029 (the import is verified with <code>--verify --project S08</code>, and the acceptance command is corrected).</li>
+<li>Gap: S08-R2 names its trigger and review date but no extract command. Disposition: refined — ADR 0029 (the row must carry the three-consumer extract command verbatim).</li>
+<li>Gap: the design attributes <code>PENDING-S0</code> to S04 alone, but 26 plans carry it and <code>check-parity.py</code> passes. Disposition: refined — ADR 0029 (the pending-parity check spans every slice plan and resolves at S00, which publishes <code>parity/parity.yaml</code>).</li>
+<li>Gap: the publish-time <code>depends_on</code> refusal is unbuilt; the asset test carries only AUTHORING-P1.1 and AUTHORING-P1.2. Disposition: accepted — baseline; T17's publish check is #2100's P2 scope.</li>
+<li>Gap: <code>scripts/check-claims.py</code> and its test are absent, so P3's five claim checks are unbuilt. Disposition: accepted — baseline; P3 is #2100's own scope.</li>
+</ul>
+<h2 id="spec-v2-decision-set--accepted-2026-12-10">SPEC-V2 decision set — accepted (2026-12-10)</h2>
+<p>The review accepts the SPEC-V2 decision set that #2099 will apply. This section is the decision of record for the P0 slice; the amendment to <code>docs/SPEC_V2.md</code> is #2099's build.</p>
+<p>Accepted: D61 (executor seam; external runtime deferred), D62 (MSP programme definition and benefits realization), D63 (TOGAF ADM as an artefact-typed architecture capability), and §15.2 #6 (first job set — IT development and operations, D48).</p>
+<p>Deferred, each with its trigger:</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Disposition</th>
+<th>Trigger</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#14 tenant asset authoring — first wave</td>
+<td>deferred</td>
+<td>T17 decides the first asset types, review depth and setup-project type</td>
+</tr>
+<tr>
+<td>#15 w2v migration order</td>
+<td>deferred</td>
+<td><code>docs/SPEC_LEGACY_KAG.md</code> decides the first stage and live-rewrite coexistence</td>
+</tr>
+<tr>
+<td>#16 programme shared-config keys</td>
+<td>deferred</td>
+<td>T1 authors the first key set</td>
+</tr>
+<tr>
+<td>#18 <code>mlx-api</code> consolidation</td>
+<td>deferred</td>
+<td>the w2v migration (<code>docs/SPEC_LEGACY_KAG.md</code>) decides the owning repo and rewrite order</td>
+</tr>
+<tr>
+<td>#20 <code>discovery</code> :8807 build slice</td>
+<td>deferred</td>
+<td>the discovery slice decides which slice builds the service and the first job bound to it</td>
+</tr>
+</tbody>
+</table>
+<p>#21 (runtime split with the agent platform) is resolved by D61's acceptance; it is not an independent decision.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/reviews/2026-12-10-package-a-design-review.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

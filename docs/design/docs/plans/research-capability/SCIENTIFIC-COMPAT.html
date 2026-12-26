@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>apps/scientific evidence-review ↔ research-primitive compatibility map · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/research-capability/SCIENTIFIC-COMPAT.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="appsscientific-evidence-review--research-primitive-compatibility-map">apps/scientific evidence-review ↔︎ research-primitive compatibility map</h1>
+<p>Owner direction (2026-12-22): the <code>apps/scientific</code> evidence-review family is <strong>kept and enhanced</strong>, never retired. The research capability (<code>crates/store/src/research_*.rs</code>, <code>crates/actions/src/research.rs</code>, migrations 0247 onward — lane migrations 0247–0266 and 0272–0276, then 0277 onward for R20) is the tenant-scoped kernel for new work; <code>apps/scientific</code> stays the scientific compute + evidence-review HTTP surface and must remain compatible with it.</p>
+<p>This map is checked by <code>crates/store/tests/research_profiles.rs</code> (<code>scientific_evidence_review_families_are_mapped</code>): every route family in <code>apps/scientific/src/router/mod.rs</code> must appear below. The <strong>Status</strong> column is one of:</p>
+<ul>
+<li><strong>covered</strong> — a research primitive implements the same behaviour; the app route can delegate to it or keep serving a compatible view;</li>
+<li><strong>partial</strong> — the primitive covers the core fact but not the full app shape; the gap is named;</li>
+<li><strong>app-only</strong> — no research primitive; the app keeps the fact;</li>
+<li><strong>app-only by design</strong> — the owner decided the app owns this fact and the kernel does not.</li>
+</ul>
+<p>R9-B (2026-12-22) closed the earlier <code>partial</code>/<code>app-only</code> gap list: <code>research.screen_queue</code> (0256), <code>research.import_create|import_get|quarantine_list</code> (0256) and <code>research.output_export|export_verify</code> (0256). Owner decision for R9-B: <code>apps/scientific</code> owns the review lifecycle (<code>draft → configured → active → paused → closed → archived</code>) and review jobs; a kernel review is a research project + pinned profile. The two apps stay on their own Postgres databases; no HTTP client couples them.</p>
+<p>R12 (2026-12-23) closed the remaining four <code>partial</code> rows: <code>stages</code> (<code>research.screen_stages</code>, a projection over the screening assignments/decisions), <code>research-objects</code> (<code>research.object_revise</code>, routing to the existing observation/claim supersession gates), <code>evidence-snapshots</code> (<code>research.evidence_snapshot|evidence_snapshot_get|evidence_snapshot_list</code>, 0257) and <code>deduplication-runs</code> (<code>research.dedupe_run|dedupe_runs</code>, 0257). Every evidence-review route family is now <code>covered</code> or <code>app-only by design</code>.</p>
+<h2 id="evidence-review-route-families">Evidence-review route families</h2>
+<table>
+<thead>
+<tr>
+<th>Family</th>
+<th>apps/scientific surface</th>
+<th>Research primitive</th>
+<th>Status</th>
+<th>Gap / note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>reviews</code></td>
+<td>review identity + lifecycle (<code>draft → configured → active → paused → closed → archived</code>)</td>
+<td><code>research_profile</code> + <code>project</code> (research project type)</td>
+<td>app-only by design</td>
+<td><code>apps/scientific</code> owns the review lifecycle (owner decision 2026-12-22); the kernel models a review as a research project + pinned profile.</td>
+</tr>
+<tr>
+<td><code>state-history</code></td>
+<td>append-only review state history</td>
+<td><code>audit_event</code> / append-only research rows</td>
+<td>app-only by design</td>
+<td>The app owns the per-review state history; kernel research rows are append-only facts.</td>
+</tr>
+<tr>
+<td><code>protocol-versions</code></td>
+<td>create, list, lock a protocol version</td>
+<td><code>research.protocol_create</code>, <code>research.protocol_version</code>, <code>research.protocol_lock</code>, <code>research.protocol_get</code>, <code>research.protocol_list</code></td>
+<td>covered</td>
+<td>Lock is a human-only approval gate (<code>research.protocol.lock</code>).</td>
+</tr>
+<tr>
+<td><code>activate</code></td>
+<td>activate a review</td>
+<td>—</td>
+<td>app-only by design</td>
+<td>Review lifecycle control; owned by the app (owner decision 2026-12-22).</td>
+</tr>
+<tr>
+<td><code>pause</code></td>
+<td>pause a review</td>
+<td>—</td>
+<td>app-only by design</td>
+<td>Review lifecycle control; owned by the app.</td>
+</tr>
+<tr>
+<td><code>resume</code></td>
+<td>resume a review</td>
+<td>—</td>
+<td>app-only by design</td>
+<td>Review lifecycle control; owned by the app.</td>
+</tr>
+<tr>
+<td><code>close</code></td>
+<td>close a review</td>
+<td>—</td>
+<td>app-only by design</td>
+<td>Review lifecycle control; owned by the app (publication stays gated by <code>research.output_publish</code>).</td>
+</tr>
+<tr>
+<td><code>reopen</code></td>
+<td>reopen a closed review</td>
+<td>—</td>
+<td>app-only by design</td>
+<td>Review lifecycle control; owned by the app.</td>
+</tr>
+<tr>
+<td><code>archive</code></td>
+<td>archive a review</td>
+<td>—</td>
+<td>app-only by design</td>
+<td>Review lifecycle control; owned by the app.</td>
+</tr>
+<tr>
+<td><code>flow</code></td>
+<td>computed PRISMA flow, rebuild, audit</td>
+<td><code>research.flow</code></td>
+<td>covered</td>
+<td>Flow is computed from decisions, never cached truth.</td>
+</tr>
+<tr>
+<td><code>exports</code></td>
+<td>create/list/verify/get sealed exports</td>
+<td><code>research.output_export</code>, <code>research.output_export_list</code>, <code>research.export_verify</code></td>
+<td>covered</td>
+<td>R9-B: sealed export bundle over a published <code>research_output</code> — <code>research_export</code> pins the JSON document, the canonical bundle manifest and its content hash; <code>export_verify</code> reports <code>verified</code> / <code>drifted</code> / <code>output_missing</code>. R18-D adds the list read (<code>research.output_export_list</code>, optional <code>output_id</code>, newest first) for the compat list/get pair.</td>
+</tr>
+<tr>
+<td><code>deduplication-runs</code></td>
+<td>dedupe run records</td>
+<td><code>research.dedupe_cluster</code>, <code>research.dedupe_run</code>, <code>research.dedupe_runs</code></td>
+<td>covered</td>
+<td>R12: <code>research.dedupe_run</code> records one append-only pass over a protocol version — the configuration, its content hash and the candidate/cluster counts the clusters hold — and <code>research.dedupe_runs</code> lists them newest first; clusters stay proposals resolved through <code>research.dedupe_resolve</code>.</td>
+</tr>
+<tr>
+<td><code>duplicate-clusters</code></td>
+<td>list clusters, resolve survivorship, resolution chain</td>
+<td><code>research.dedupe_cluster</code>, <code>research.dedupe_resolve</code>, <code>research.dedupe_list</code></td>
+<td>covered</td>
+<td>Resolutions are append-only and supersede prior ones.</td>
+</tr>
+<tr>
+<td><code>assignments</code></td>
+<td>create screening assignments</td>
+<td><code>research.screen_assign</code></td>
+<td>covered</td>
+<td>Seat-held reviewers; blinded reads.</td>
+</tr>
+<tr>
+<td><code>screening</code></td>
+<td>screening queue and stage list</td>
+<td><code>research.screen_queue</code>, <code>research.screen_assign</code>, <code>research.screen_decisions</code></td>
+<td>covered</td>
+<td>R9-B: <code>research.screen_queue</code> projects the protocol version's assignments with per-stage pending/decided counts; another seat's decision content is blinded unless the screening is complete, the viewer recorded it, or the conflict is unblinded/adjudicated (holding the seat does not unblind another member's decision — R18-D aligns this row with the predicate). R20-B: while blinded the queue is own-assignments-only, returns no aggregate counts (<code>stages</code> empty, <code>blinded: true</code>) and answers not-found for a seat the viewer does not hold.</td>
+</tr>
+<tr>
+<td><code>stages</code></td>
+<td>list a review's screening stages (<code>review_stages</code>: stage key, reviewers required)</td>
+<td><code>research.screen_policy_get</code>, <code>research.screen_queue</code>, <code>research.screen_stages</code></td>
+<td>covered</td>
+<td>R12: <code>research.screen_stages</code> returns the protocol version's stages in declared order with reviewers required and per-stage total/decided/pending counts, plus whether screening is complete. R20-B: counts are withheld as zero with <code>blinded: true</code> until the screening completes.</td>
+</tr>
+<tr>
+<td><code>decisions</code></td>
+<td>record and list blinded screening decisions</td>
+<td><code>research.screen_decide</code>, <code>research.screen_decisions</code></td>
+<td>covered</td>
+<td>Machine exclusion only under an active policy.</td>
+</tr>
+<tr>
+<td><code>conflicts</code></td>
+<td>list conflicts, unblind, adjudicate</td>
+<td><code>research.screen_conflicts</code>, <code>research.screen_unblind</code>, <code>research.screen_adjudicate</code></td>
+<td>covered</td>
+<td>Consensus reconciles; adjudication by an unblinded non-reviewer seat.</td>
+</tr>
+<tr>
+<td><code>imports</code></td>
+<td>record imports</td>
+<td><code>research.import_create</code></td>
+<td>covered</td>
+<td>R9-B: one transactional import batch over <code>research_source</code> — valid records become <code>research_source</code> rows, invalid records sit in <code>research_import_record</code> with a closed-set quarantine reason.</td>
+</tr>
+<tr>
+<td><code>records</code></td>
+<td>imported record list/get</td>
+<td><code>research.import_get</code></td>
+<td>covered</td>
+<td>R9-B: every submitted record is a <code>research_import_record</code> (imported with its <code>research_source_id</code>, or quarantined with its raw payload and hash).</td>
+</tr>
+<tr>
+<td><code>quarantine</code></td>
+<td>rejected import records</td>
+<td><code>research.quarantine_list</code></td>
+<td>covered</td>
+<td>R9-B: quarantine is a record status (<code>research_import_record.status = 'quarantined'</code>, reasons `missing_title</td>
+</tr>
+<tr>
+<td><code>corpus-versions</code></td>
+<td>create/list corpus versions and members</td>
+<td><code>research.corpus_create</code>, <code>research.corpus_add</code>, <code>research.corpus_seal</code>, <code>research.corpus_get</code></td>
+<td>covered</td>
+<td>Sealed versions have hash-pinned members and refuse writes.</td>
+</tr>
+<tr>
+<td><code>research-objects</code></td>
+<td>create/list/revise research objects</td>
+<td><code>research.evidence_capture</code>, <code>research.evidence_get</code>, <code>research.evidence_list</code>, <code>research.observation_propose</code>, <code>research.observation_supersede</code>, <code>research.object_revise</code></td>
+<td>covered</td>
+<td>R12: <code>research.object_revise</code> supersedes an accepted observation or claim with an accepted successor through the existing human-only supersession gate (<code>research.observation.supersede</code> / <code>research.claim.supersede</code>) and writes nothing until the gate is decided; evidence rows stay append-only.</td>
+</tr>
+<tr>
+<td><code>acceptances</code></td>
+<td>decide/list acceptance of evidence objects</td>
+<td><code>research.claim_accept</code>, <code>research.observation_accept</code>, <code>research.claim_reject</code>, <code>research.observation_reject</code></td>
+<td>covered</td>
+<td>Human-only approval gates (<code>research.claim.accept</code>, <code>research.observation.accept</code>).</td>
+</tr>
+<tr>
+<td><code>assertions</code></td>
+<td>record an assertion</td>
+<td><code>research.claim_propose</code> (evidence or <code>expert_assertion</code> with <code>basis_text</code>)</td>
+<td>covered</td>
+<td>Acceptance is the human-only claim gate.</td>
+</tr>
+<tr>
+<td><code>evidence-snapshots</code></td>
+<td>create/list/get evidence snapshots</td>
+<td><code>research.evidence_snapshot</code>, <code>research.evidence_snapshot_get</code>, <code>research.evidence_snapshot_list</code>, <code>research.manifest_build</code>, <code>research.snapshot_verify</code>, <code>research.output_prepare</code></td>
+<td>covered</td>
+<td>R12: <code>research.evidence_snapshot</code> pins a protocol version's accepted evidence spine (accepted observations, accepted claims and the evidence rows they rest on) in a canonical manifest with its content hash (0257, append-only, forced RLS); <code>evidence_snapshot_get</code> and <code>evidence_snapshot_list</code> read the pinned snapshots back. R20-F adds the gates ledger to the manifest: <code>gates_evaluated</code> (<code>screening_complete</code>, <code>protocol_pinned</code>, <code>evidence_present</code>), their <code>gates</code> status, <code>fully_gated</code>, and the protocol and latest sealed corpus pins.</td>
+</tr>
+<tr>
+<td><code>review-jobs</code></td>
+<td>job status and cancel</td>
+<td>—</td>
+<td>app-only by design</td>
+<td><code>apps/scientific</code> owns review jobs (owner decision 2026-12-22); kernel orchestration is cards + runs.</td>
+</tr>
+<tr>
+<td><code>stats</code></td>
+<td>meta-analysis, confidence interval, trend</td>
+<td><code>research.analysis_run</code> (engine recorded as <code>conveyor-scientific</code>; calls <code>conveyor_scientific::stats</code> in-process)</td>
+<td>covered</td>
+<td>Deterministic result body is a hash-pinned document. The <code>scientific_stats.*</code> actions exist separately; <code>analysis_run</code> does not invoke them through the broker.</td>
+</tr>
+<tr>
+<td><code>formal</code></td>
+<td>formal translation, verification, proofs</td>
+<td><code>research.analysis_run</code> (the engine recorded is the invoked action: <code>scientific_formal.translate</code>, <code>scientific_formal.verify</code>, <code>lean4.check</code>, <code>lean4.prove</code>)</td>
+<td>covered</td>
+<td>Unconfigured backend is <code>503 analysis_executor_unavailable</code>.</td>
+</tr>
+<tr>
+<td><code>verify</code></td>
+<td>RAGAS-style verification</td>
+<td>—</td>
+<td>app-only by design</td>
+<td>Compute verdict over a model output, not a research fact; stays in the app.</td>
+</tr>
+<tr>
+<td><code>pipeline</code></td>
+<td>pipeline status/history/anomalies</td>
+<td>—</td>
+<td>app-only by design</td>
+<td>Graph-backed pipeline was not ported; stays in the app.</td>
+</tr>
+<tr>
+<td><code>cache</code></td>
+<td>statistics cache stats/invalidate/clear</td>
+<td>—</td>
+<td>app-only by design</td>
+<td>Compute cache, not a research fact.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="compatibility-rules">Compatibility rules</h2>
+<ol type="1">
+<li>The <code>ahtapol-hta</code> seeded profile (<code>seed_organisation.rs</code>, <code>migrate --research-profiles --tenant &lt;slug&gt;</code>) declares the PICOTS/PRISMA screening frameworks, a <code>screening</code> block whose <code>decisions</code> cover the app's closed decision vocabulary (<code>include | exclude | uncertain</code> in <code>apps/scientific/migrations/0001_evidence_review.sql</code>), the RoB/GRADE/AGREE/applicability appraisal frameworks, the economic-model inputs, Polish/English templates and dual-control sign-off publication that the evidence-review contract uses; the vocabularies must stay a superset of the app's closed vocabularies (checked by <code>ahtapol_profile_screening_vocabulary_covers_the_evidence_review_contract</code>).</li>
+<li>The research kernel never branches on a profile name; the app's evidence-review contract is a consumer view over the same <code>research_*</code> rows once a route is <code>covered</code>.</li>
+<li><code>apps/scientific</code> keeps its captured OpenAPI contract (<code>apps/scientific/contract/</code>) unchanged by this lane; compatibility work adds rows to <code>covered</code>/<code>partial</code> here first.</li>
+<li>The two apps stay on their own Postgres databases: no HTTP client couples <code>apps/scientific</code> to the conveyor kernel in this lane (owner decision 2026-12-22).</li>
+</ol>
+<h2 id="canonical-hash-profile-r20-r">Canonical-hash profile (R20-R)</h2>
+<p>Every research hash — the evidence-snapshot manifest, the analysis manifest, the output manifest and the compiled artifact — is computed with the released <code>conveyor.research.canonical_hash</code> profile <strong>version 1</strong> and records its pin (<code>"hash_profile": {"id": "conveyor.research.canonical_hash", "version": 1}</code>):</p>
+<ul>
+<li>the canonical form is the RFC 8785 subset of <code>conveyor_domain::compare::canonical_json</code> (object keys sorted by UTF-16 code unit, no whitespace, <code>serde_json</code> string escaping and number rendering) hashed with SHA-256 lowercase hex;</li>
+<li><code>crates/store/src/research_hash_profile.rs</code> carries six conformance fixtures whose exact canonical JSON and digest are recomputed by <code>run_conformance_fixtures()</code> — a canonicaliser change that moves a fixture is a profile version change, never a silent edit;</li>
+<li><code>research.hash_profile_get</code> returns the profile definition and fixtures; <code>research.hash_profile_verify</code> verifies a value against an expected hash and re-runs the fixtures (an unknown profile id or version is refused with <code>422 invalid_value</code>).</li>
+</ul>
+<p>A consumer (<code>apps/scientific</code> or any later verifier) that recomputes a research hash must pin the same profile id and version and carry the same canonicalisation.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/research-capability/SCIENTIFIC-COMPAT.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>CODING-DRILL — live status reconciled to the measured acceptance (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/CODING-DRILL/2026-12-16-status-reconcile.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="coding-drill--live-status-reconciled-to-the-measured-acceptance-2026-12-16">CODING-DRILL — live status reconciled to the measured acceptance (2026-12-16)</h1>
+<p>Unit #2855, P3. The issue's rule: the live row is <code>closed</code> only when P1 (the executable acceptance manifest green on fresh evidence) and P2 (every published output's recorded gate and commit) both pass; otherwise the row is reopened or held open with the remaining gaps recorded.</p>
+<h2 id="measured-state-before-the-action">Measured state before the action</h2>
+<ul>
+<li>Fresh live snapshot bundle installed from <code>refs/heads/design-pack-data</code> (<code>e399b0e908221b11c44ce4db6040e431d34720c8</code>; snapshot <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T14:38:59.448137+00:00, 19 data files + 2,168 rendered pages verified against <code>manifest.json</code>).</li>
+<li><code>python3 scripts/verify-project.py --project CODING-DRILL --snapshot docs/design/data --evidence-dir docs/evidence/rework</code> → green: 2 checks, 0 failures (<code>CODING-DRILL-capability-gate</code> exit 0 and the aggregate <code>gate</code>). P1 passes.</li>
+<li>P2 is OPEN: the 1 published CODING-DRILL output (<code>epic</code> <code>01a2759c-6fff-7356-974d-81057d2f107c</code>) records <code>provenance.gate</code> <code>01a2759c-956a-796b-9a4c-40dad1c9ef58</code> but <code>provenance.commit</code> <code>null</code>; owned by the shared output-provenance mechanism (#2918 / batch branch). Recorded in <code>p2-provenance-gap.json</code>.</li>
+<li>The live row (<code>projects.get</code>, version 4) was already <code>active</code>, not <code>closed</code>, with <code>meta</code> <code>{output_class: "none", tranche: 14}</code> and no recorded acceptance gaps.</li>
+</ul>
+<h2 id="governed-action">Governed action</h2>
+<p><code>projects.update</code> through <code>scripts/programme-record.py</code>, on the row at version 4, merging the measured acceptance state and the remaining P2 gap into <code>meta</code> while leaving <code>status</code> <code>active</code> (held open — <code>projects.update</code> does not edit status).</p>
+<h2 id="result--held-open-with-gaps-recorded-read-back-verified">Result — held open with gaps recorded (read-back verified)</h2>
+<p><code>projects.update</code> exited 0 and <code>programme-record.py</code> read the row back with <code>projects.get</code>. The row now reads (version 5, previously version 4):</p>
+<ul>
+<li><code>status</code>: <code>active</code> (held open; not closed while P2 is OPEN)</li>
+<li><code>meta.acceptance_issue</code>: <code>2855</code></li>
+<li><code>meta.acceptance_status</code>: <code>held-open</code></li>
+<li><code>meta.acceptance_p1</code>: <code>green: CODING-DRILL-capability-gate exit 0 (2 checks, 0 failures)</code></li>
+<li><code>meta.acceptance_p2</code>: <code>OPEN: 1/1 outputs missing provenance.commit, owner #2918</code></li>
+<li><code>meta.acceptance_gaps</code>: <code>["P2: output commit provenance unrecorded on 1/1 CODING-DRILL outputs, owner #2918"]</code></li>
+<li><code>meta.acceptance_verified_at</code>: <code>2026-12-16</code></li>
+<li>existing <code>meta.output_class</code> <code>none</code> and <code>meta.tranche</code> <code>14</code> preserved (merge, not replace)</li>
+</ul>
+<p>The read-back is stored at <code>docs/evidence/rework/CODING-DRILL/2026-12-16-projects-get.json</code>.</p>
+<h2 id="remaining-gaps-recorded-on-the-held-open-row">Remaining gaps recorded on the held-open row</h2>
+<ul>
+<li>P2 (OPEN): output commit provenance is unrecorded on 1/1 CODING-DRILL outputs; owned by #2918. P1 passes (<code>CODING-DRILL-capability-gate</code> exit 0).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/CODING-DRILL/2026-12-16-status-reconcile.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
