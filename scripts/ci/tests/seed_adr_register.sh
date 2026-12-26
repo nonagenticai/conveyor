@@ -15,11 +15,11 @@
 #                              records, conveyor#2487; D87 (C2, #2787) adds the 63rd spec row;
 #                              ADR 0040 records D88–D94, keeping 63 spec rows; D95–D97 (session 5
 #                              coordinator decisions) add 3 spec rows; D98–D99 (session 6
-#                              coordinator decisions) add 2 spec rows — 40 sources, 108 rows (40 adr + 68 spec); D100 (PF-1 v5, #3146) adds 1 spec row — 40 sources, 109 rows (40 adr + 69 spec); ADR 0042 (C1-D1, #3342, 2026-12-22) adds 1 adr row — 42 sources, 111 rows (42 adr + 69 spec, approved 106));
+#                              coordinator decisions) add 2 spec rows — 40 sources, 108 rows (40 adr + 68 spec); D100 (PF-1 v5, #3146) adds 1 spec row — 40 sources, 109 rows (40 adr + 69 spec); ADR 0042 (C1-D1, #3342, 2026-12-22) adds 1 adr row — 42 sources, 111 rows (42 adr + 69 spec, approved 106); ADR 0043 (work-package PR lineage, #3800, 2026-12-26, Proposed) adds the 43rd source — 43 sources, 112 rows (43 adr + 69 spec, approved 106 draft 5));
 #                              the ledger's due filter is proved by its own --self-test under
 #                              gate-affected
 #   @verify=AGPRM.5.1          the per-role prompt decision (ADR 0028) is in the seed, the check
-#                              passes at 42 sources / 111 rows, and the published pack carries it
+#                              passes at 43 sources / 112 rows, and the published pack carries it
 #
 # #2190 — the estate repair's scenarios; the design-pack data list (which runs this file) witnesses
 # all six, and this file runs the register/ADR checks they name:
@@ -46,8 +46,8 @@ command -v python3.14 >/dev/null 2>&1 && py=python3.14
 
 # P3.1 — the offline check is clean at the measured register.
 check="$("$py" -I scripts/seed-adr-register.py --check)"
-printf '%s\n' "$check" | grep -q "ADR sources: 42 "
-printf '%s\n' "$check" | grep -q "rows: 111 (42 adr + 69 spec)"
+printf '%s\n' "$check" | grep -q "ADR sources: 43 "
+printf '%s\n' "$check" | grep -q "rows: 112 (43 adr + 69 spec)"
 printf '%s\n' "$check" | grep -q "check: OK"
 
 pack="${1:-docs/design/data}"
@@ -73,4 +73,4 @@ if printf '%s\n' "$reg" | grep -qE "adr_missing_row|adr_content_mismatch"; then
 fi
 printf '%s\n' "$reg" | grep -qE '"adr_rows": [0-9]+'
 
-echo "seed_adr_register: OK — 17 self-test checks, 111 seed rows, live adr rows >= 111, no missing/mismatch"
+echo "seed_adr_register: OK — 17 self-test checks, 112 seed rows, live adr rows >= 111, no missing/mismatch"
