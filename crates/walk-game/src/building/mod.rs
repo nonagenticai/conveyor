@@ -101,7 +101,8 @@ pub struct Fixtures {
     pub cord: bool,
 }
 
-/// One floor's content plan: its identity, its stations in layout order and its fixtures.
+/// One floor's content plan: its identity, its stations in layout order, its fixtures and any
+/// dynamic tenant stations beyond the free-slot capacity (reported, never drawn).
 #[derive(Clone, Debug, PartialEq)]
 pub struct FloorPlan {
     pub level: u32,
@@ -110,6 +111,7 @@ pub struct FloorPlan {
     pub name: String,
     pub stations: Vec<Station>,
     pub fixtures: Fixtures,
+    pub overflow: Vec<String>,
 }
 
 /// One andon cord per floor below the top; the top floor has no Change Management side.
@@ -155,6 +157,7 @@ pub fn plan_floor(building: &Building, level: u32) -> Option<FloorPlan> {
             stairs: true,
             cord: has_andon(level),
         },
+        overflow: layout.overflow,
     })
 }
 
@@ -339,5 +342,12 @@ mod tests {
             assert_eq!(StationKind::from_code(kind.code()), Some(kind));
         }
         assert_eq!(StationKind::from_code("cabinet"), None);
+    }
+
+    #[test]
+    fn the_dynamic_slot_footprint_matches_the_desk_and_chair_geometry() {
+        use crate::model::layout::{DYNAMIC_CHAIR_WIDTH, DYNAMIC_DESK_FOOTPRINT};
+        assert_eq!(DYNAMIC_DESK_FOOTPRINT, StationKind::Desk.footprint());
+        assert_eq!(DYNAMIC_CHAIR_WIDTH, CHAIR_WIDTH);
     }
 }
