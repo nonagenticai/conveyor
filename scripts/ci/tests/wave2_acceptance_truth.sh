@@ -979,8 +979,35 @@ def derived_record_problems(ct, key: str, rows: list[dict], installed: bool) -> 
         elif pin is not None:
             problems.append(f"{PIN} is not an object")
     blocker_path = ROOT / BLOCKER
+    baseline_path = ROOT / "docs/evidence/conformance-baseline.json"
     if not blocker_path.is_file():
-        problems.append(f"{BLOCKER} is missing")
+        if not baseline_path.is_file():
+            problems.append(f"{BLOCKER} is missing and no accepted conformance baseline is committed")
+        else:
+            try:
+                baseline_doc = json.loads(baseline_path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError as error:
+                problems.append(f"{baseline_path.name} is not valid JSON: {error}")
+                baseline_doc = None
+            if isinstance(baseline_doc, dict):
+                snap = baseline_doc.get("snapshot") if isinstance(baseline_doc.get("snapshot"), dict) else {}
+                b_sha = str(snap.get("manifest_sha256") or "")
+                if not nonempty(b_sha):
+                    problems.append("conformance baseline snapshot.manifest_sha256 is missing")
+                elif pin_sha and b_sha.lower() != pin_sha.lower():
+                    problems.append(
+                        f"conformance baseline snapshot.manifest_sha256 {b_sha} != pin bundle_manifest_sha256 {pin_sha}"
+                    )
+                if snap.get("outputs") is not None and snap.get("outputs") != count:
+                    problems.append(
+                        f"conformance baseline snapshot.outputs {snap.get('outputs')!r} != output count {count}"
+                    )
+                if pin and pin.get("generated_at") and snap.get("generated_at") != pin.get("generated_at"):
+                    problems.append(
+                        f"conformance baseline snapshot.generated_at {snap.get('generated_at')!r} != pin generated_at {pin.get('generated_at')!r}"
+                    )
+            elif baseline_doc is not None:
+                problems.append("conformance baseline is not an object")
     else:
         try:
             blocker = json.loads(blocker_path.read_text(encoding="utf-8"))

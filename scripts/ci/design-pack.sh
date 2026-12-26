@@ -190,6 +190,11 @@ DATA=(
   # #1442: the four rules, the register, the rework packages and the ratchet in one test the
   # PR contract binds the unit's scenarios to.
   "bash scripts/ci/tests/conformance_instrument.sh"
+  # conveyor#3731: the accepted 2026-12-25 baseline names the owner, the decision and the
+  # measured snapshot; the committed baseline passes the strict gate against the installed
+  # snapshot; the gate matches on snapshot identity, not the re-pinned manifest, and checks
+  # manifest_sha256 against the snapshot pin.
+  "bash scripts/ci/tests/conformance_baseline_acceptance.sh"
   # #1481/#1977: the typed MSP set — 20 kinds composed across two applies (15 + 5), 5 archives,
   # the refined_vision determination and the untouched GEMBA-WALK rows, witnessed from the
   # committed receipts.

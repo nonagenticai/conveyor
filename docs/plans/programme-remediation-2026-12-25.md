@@ -145,7 +145,10 @@ paperwork — file-shape and prose checks, page existence, reviews written after
   `docs/evidence/conformance-baseline-blocker.json` from #3002) fails on any new or worsened
   P0/P1 gap outside the accepted baseline. The owner's acceptance of the remediation baseline for
   the measured snapshot (or closure of the gaps) is required before the strict gate can pass at
-  the repaired standard.
+  the repaired standard. **Resolved 2026-12-25 (#3731):** the conformance-baseline acceptance was
+  executed for the superseding 2026-12-25 snapshot (`docs/evidence/conformance-baseline.json`,
+  37 P0/P1 gaps accepted: 2 P0, 35 P1) and the `conformance-baseline-blocker.json` record was
+  withdrawn.
 - **Project reopen and WBS reset** act through `projects.reopen`, `wbs.update` and
   `projects.programme_meta`; every act carries this record as its `decision_ref` and is read back
   before it is reported.

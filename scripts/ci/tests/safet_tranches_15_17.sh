@@ -89,6 +89,7 @@ CLOSURE_PACK = "docs/evidence/rework/T10/2026-12-25-closure-review"
 STUDY_DIR = "docs/evidence/study-snapshot-2026-12-25"
 PIN = "docs/evidence/design-pack-snapshot-pin.json"
 BLOCKER = "docs/evidence/conformance-baseline-blocker.json"
+BASELINE = "docs/evidence/conformance-baseline.json"
 SUPERSEDED_T10_REVIEW = "01a2757e-eeed-771e-b6c5-3fbf5adb7311"
 TRANCHE_NUMBERS = (15, 16, 17)
 EXPECTED_NEW_OUTPUTS = (
@@ -636,6 +637,9 @@ def collect_gaps() -> tuple[list[dict], list[str]]:
     blocker = ROOT / BLOCKER
     if blocker.is_file():
         paths.append(blocker)
+    baseline_path = ROOT / BASELINE
+    if baseline_path.is_file():
+        paths.append(baseline_path)
     pack = ROOT / PACK
     if pack.is_dir():
         for path in sorted(pack.rglob("*.json")):
@@ -652,9 +656,10 @@ def collect_gaps() -> tuple[list[dict], list[str]]:
             continue
         found_here = False
         name = path.name.lower()
-        audit_named = path == blocker or "conformance" in name or "audit" in name
+        audit_named = path in (blocker, baseline_path) or "conformance" in name or "audit" in name
+        keys = ("gaps", "findings", "entries") if path == baseline_path else ("gaps", "findings")
         for item in walk_dicts(data):
-            for key in ("gaps", "findings"):
+            for key in keys:
                 listing = item.get(key)
                 if not isinstance(listing, list):
                     continue
@@ -1212,15 +1217,30 @@ def check_safe4() -> str:
     require(isinstance(pin, dict), f"{PIN} is not an object")
     pin_sha = pin.get("bundle_manifest_sha256") or pin.get("bundle_manifest_sha")
     require(nonempty(str(pin_sha or "")), f"{PIN} carries no bundle manifest sha")
-    blocker = load_json(BLOCKER)
-    require(isinstance(blocker, dict), f"{BLOCKER} is not an object")
-    recorded = blocker.get("recorded_from") if isinstance(blocker.get("recorded_from"), dict) else {}
-    recorded_sha = recorded.get("manifest_sha256")
-    require(nonempty(str(recorded_sha or "")), f"{BLOCKER} recorded_from.manifest_sha256 is missing")
-    require(
-        str(recorded_sha).lower() == str(pin_sha).lower(),
-        f"{BLOCKER} recorded_from.manifest_sha256 {recorded_sha} != snapshot pin bundle manifest sha {pin_sha}",
-    )
+    if (ROOT / BLOCKER).is_file():
+        blocker = load_json(BLOCKER)
+        require(isinstance(blocker, dict), f"{BLOCKER} is not an object")
+        recorded = blocker.get("recorded_from") if isinstance(blocker.get("recorded_from"), dict) else {}
+        recorded_sha = recorded.get("manifest_sha256")
+        require(nonempty(str(recorded_sha or "")), f"{BLOCKER} recorded_from.manifest_sha256 is missing")
+        require(
+            str(recorded_sha).lower() == str(pin_sha).lower(),
+            f"{BLOCKER} recorded_from.manifest_sha256 {recorded_sha} != snapshot pin bundle manifest sha {pin_sha}",
+        )
+    else:
+        baseline = load_json(BASELINE)
+        require(isinstance(baseline, dict), f"{BASELINE} is not an object")
+        snap = baseline.get("snapshot") if isinstance(baseline.get("snapshot"), dict) else {}
+        b_sha = snap.get("manifest_sha256")
+        require(nonempty(str(b_sha or "")), f"{BASELINE} snapshot.manifest_sha256 is missing")
+        require(
+            str(b_sha).lower() == str(pin_sha).lower(),
+            f"{BASELINE} snapshot.manifest_sha256 {b_sha} != snapshot pin bundle manifest sha {pin_sha}",
+        )
+        require(
+            snap.get("outputs") == outputs_count,
+            f"{BASELINE} snapshot.outputs {snap.get('outputs')!r} != output count {outputs_count}",
+        )
 
     if installed:
         rework = load_rework()
