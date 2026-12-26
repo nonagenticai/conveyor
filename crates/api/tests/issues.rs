@@ -1155,11 +1155,14 @@ async fn truncated_refresh_refuses_instead_of_serving_a_short_map() {
     let pg = support::Pg::fresh().await;
     seeded_tenant(&pg).await;
 
-    // 40 pages that are always full: any budget below 40 truncates the sweep.
+    // MAX_CALLS full pages plus the pull list's one call need MAX_CALLS + 1 calls, so the
+    // shared budget truncates the sweep whatever its value.
     let full_page: Vec<Value> = (1..=100u64)
         .map(|number| issue(number, "filler", "open"))
         .collect();
-    let issue_pages: Vec<Value> = (0..40).map(|_| json!(full_page.clone())).collect();
+    let issue_pages: Vec<Value> = (0..conveyor_api::issues::MAX_CALLS)
+        .map(|_| json!(full_page.clone()))
+        .collect();
     let base = start_paged_stub(issue_pages, vec![json!([])]).await;
     let running =
         support::Running::start_with_config(config(&pg, Some("read-token"), Some(&base), None))
@@ -1176,6 +1179,69 @@ async fn truncated_refresh_refuses_instead_of_serving_a_short_map() {
     assert!(
         body.get("issues").is_none(),
         "no shortened issue list is served"
+    );
+}
+
+/// Measured live 2026-12-27: `/issues?state=all` returns 3,841 objects (1,942 issues + 1,899
+/// pull requests) = 38 full pages and a 41-item page 39; `/pulls?state=all` returns 1,899 pulls
+/// = 18 full pages and a 99-item page 19. 39 + 19 = 58 calls, inside `MAX_CALLS`; the live
+/// `/issues` Link names only `rel="next"`, so the walk stops at the first short page.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_measured_registry_page_counts_fit_the_budget() {
+    let pg = support::Pg::fresh().await;
+    seeded_tenant(&pg).await;
+
+    let mut issue_pages: Vec<Value> = Vec::new();
+    let mut number = 0u64;
+    for page in 1..=39 {
+        let count = if page == 39 { 41 } else { 100 };
+        let batch: Vec<Value> = (0..count)
+            .map(|_| {
+                number += 1;
+                issue(number, "measured", "closed")
+            })
+            .collect();
+        issue_pages.push(json!(batch));
+    }
+    let mut pull_pages: Vec<Value> = Vec::new();
+    let mut pull_number = 0u64;
+    for page in 1..=19 {
+        let count = if page == 19 { 99 } else { 100 };
+        let batch: Vec<Value> = (0..count)
+            .map(|_| {
+                pull_number += 1;
+                json!({
+                    "number": 10_000 + pull_number,
+                    "state": "closed",
+                    "html_url": format!("https://example.test/pull/{}", 10_000 + pull_number),
+                    "merged_at": Value::Null,
+                    "created_at": "2026-11-01T00:00:00Z",
+                    "updated_at": "2026-11-01T00:00:00Z",
+                    "body": "",
+                    "head": {"ref": format!("chore/filler-{pull_number}")},
+                })
+            })
+            .collect();
+        pull_pages.push(json!(batch));
+    }
+    let base = start_paged_stub(issue_pages, pull_pages).await;
+    let running =
+        support::Running::start_with_config(config(&pg, Some("read-token"), Some(&base), None))
+            .await;
+
+    let response = signed_in_get(&running, "/api/issues").await;
+    assert_eq!(
+        response.status(),
+        200,
+        "the measured 39 issue pages + 19 pull pages fit MAX_CALLS"
+    );
+    let body: Value = response.json().await.expect("json");
+    assert_eq!(body["source"], "github");
+    assert_eq!(body["stale"], false);
+    assert_eq!(
+        body["issues"].as_array().expect("rows").len(),
+        3_841,
+        "every row from all 39 issue pages is served"
     );
 }
 
