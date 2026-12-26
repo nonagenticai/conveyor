@@ -414,3 +414,13 @@ BEGIN
         REVOKE UPDATE, DELETE ON TABLE public.research_guideline FROM conveyor_runtime;
     END IF;
 END $$;
+
+-- conveyor#3772 (0334_slot_sync_replay.sql): the attempt/replay history is append-only; the
+-- runtime role holds no UPDATE and no DELETE on a history row. Guarded by to_regclass for
+-- partial migrations.
+DO $$
+BEGIN
+    IF to_regclass('public.slot_sync_outbox_history') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.slot_sync_outbox_history FROM conveyor_runtime;
+    END IF;
+END $$;

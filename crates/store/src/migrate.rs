@@ -1280,6 +1280,11 @@ mod tests {
                 // #3771 P8: queued-media promotion provenance and claim/lease columns
                 // (0333_authoring_promote_provenance.sql).
                 (333, "authoring promote provenance".to_owned()),
+                // conveyor#3772: operator list/replay of failed slot_sync_outbox rows — replay
+                // attribution, fold link, skip_reason, attempt/replay history, the failed partial
+                // index and the (tenant, service) advisory lock on enqueue
+                // (0334_slot_sync_replay.sql).
+                (334, "slot sync replay".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

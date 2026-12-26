@@ -401,19 +401,20 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_gaps() {
 /// 0217–0222); the conversation-surface lane starts at 0223. 262 was skipped during the
 /// 2026-12-22 session-23 migration allocation and never shipped (0261 is followed by 0263);
 /// it stays reserved so the shipped numbers 0263–0266 keep matching the lane's pins and docs.
+/// 329–333 were skipped during the 2026-12-26 slot-sync replay allocation: conveyor#3772
+/// reserved `0334_slot_sync_replay.sql` and the next free number is 0335, so they stay reserved
+/// and the shipped 0334 keeps matching the lane's pin and docs.
 /// Reserved numbers stay allowed whether or not the owning lane has landed, so this test is
-/// green before and after it. 329 and 330 are reserved for the parallel turn-idempotency
-/// (#3765) and adjacent lanes; the surface-hardening lane's migration is 0331.
-const RESERVED_GAPS: [i64; 12] = [6, 84, 87, 217, 218, 219, 220, 221, 222, 262, 329, 330];
+/// green before and after it. 330 was reserved for a parallel lane and never shipped; the
+/// merged agent-plan round shipped 0329 and 0331-0335.
+const RESERVED_GAPS: [i64; 11] = [6, 84, 87, 217, 218, 219, 220, 221, 222, 262, 330];
 
 /// Numbers held by another in-flight lane on this branch alone. Main's `0267`–`0272`
 /// (self-development, #3501, #3532 and #3538, plus the 0272 slot sync secret trigger) were kept
 /// and the architecture-buildout lane's block became `0280`–`0289` at the 2026-12-24 third
 /// merge; the lane's `0239`–`0266` and `0280`–`0289` are in the tree, so every number from 1 to
-/// 328 ships except the reserved gaps above. `0329` is held by `issue/3765-turn-idempotency` and
-/// `0330`–`0331` are held by active in-flight lanes below this lane's reserved `0332` block
-/// (#3770, `migrations/README.md` Reserved blocks); they land before the gap closes.
-const IN_FLIGHT_GAPS: [i64; 3] = [329, 330, 331];
+/// 335 ships except the reserved gaps above.
+const IN_FLIGHT_GAPS: [i64; 0] = [];
 
 /// The highest version this test knows when it was written. A migration above it needs no edit
 /// here — but every known version below it must exist, so deleting the highest migration file

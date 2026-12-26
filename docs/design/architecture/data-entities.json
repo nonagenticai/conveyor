@@ -12037,6 +12037,96 @@
       "definition": "Company website URL.",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "skip_reason",
+      "definition": "Reason a skipped slot-sync push completed without calling strata.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "replayed_at",
+      "definition": "Timestamp of the last explicit operator replay of a slot-sync outbox row.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "replayed_by",
+      "definition": "Actor id of the last explicit operator replay of a slot-sync outbox row.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "folded_into",
+      "definition": "The pending slot-sync outbox row a folded failed source row was replayed into.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "outbox_id",
+      "definition": "The slot-sync outbox row a history event belongs to.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "epoch",
+      "definition": "The attempt or replay ordinal recorded on a slot-sync history row.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "slot_sync_outbox_history",
+      "definition": "Append-only attempt/replay history for provider-slot sync outbox rows.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "evidence_fingerprint",
+      "definition": "Stable fingerprint of a portfolio recommendation evidence and live-row state at emission.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "surface_action_nonce",
+      "definition": "Tenant-scoped replay containment row for a copilot surface action.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "component_id",
+      "definition": "Button component id whose surface action carried the value.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "nonce",
+      "definition": "Client action nonce for surface action replay containment.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "surface_id",
+      "definition": "Surface identifier a copilot surface action applies to.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "claim_expires_at",
+      "definition": "When an authoring artifact promotion claim lease expires.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "promoted_by",
+      "definition": "Actor who explicitly promoted a queued authoring artifact.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "computed_at",
+      "definition": "When a portfolio recommendation evidence fingerprint was computed.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
     }
   ],
   "external_stores": [
@@ -17356,6 +17446,56 @@
           "constraints": [],
           "definition": "Timestamp the row was last updated.",
           "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "promoted_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Actor who explicitly promoted the queued media artifact.",
+          "glossary_term": "promoted_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "promoted_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "When the artifact was promoted.",
+          "glossary_term": "promoted_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "claimed_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "When a promotion claimed the artifact row (lease start).",
+          "glossary_term": "claimed_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "claim_expires_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "When the promotion claim lease expires, allowing crash recovery.",
+          "glossary_term": "claim_expires_at",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
@@ -58761,6 +58901,10 @@
       "notes": "",
       "relationships": [
         {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
           "to": "tenant",
           "kind": "foreign_key"
         }
@@ -58934,6 +59078,56 @@
           "constraints": [],
           "definition": "Timestamp the row was last updated.",
           "glossary_term": "updated_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "evidence_fingerprint",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Stable SHA-256 fingerprint of the recommendation evidence and live-row state at emission; rechecked on accept.",
+          "glossary_term": "evidence_fingerprint",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "computed_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "When the evidence fingerprint was computed at emission.",
+          "glossary_term": "computed_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "accepted_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Actor who accepted the recommendation.",
+          "glossary_term": "accepted_by",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "accepted_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "When the recommendation was accepted.",
+          "glossary_term": "accepted_at",
           "owner": "conveyor-delivery-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
@@ -84769,6 +84963,10 @@
       "notes": "",
       "relationships": [
         {
+          "to": "slot_sync_outbox",
+          "kind": "foreign_key"
+        },
+        {
           "to": "tenant",
           "kind": "foreign_key"
         }
@@ -84822,9 +85020,9 @@
           "nullable": false,
           "default": "'pending'",
           "constraints": [
-            "check: (status IN ('pending', 'succeeded', 'failed'))"
+            "check: (status IN ('pending', 'succeeded', 'failed', 'folded'))"
           ],
-          "definition": "Delivery status of the pending slot update: pending, succeeded or failed.",
+          "definition": "Delivery status of the slot update: pending, succeeded, failed or folded (a failed row folded into an existing pending row).",
           "glossary_term": "status",
           "owner": "conveyor-inference-data-owner",
           "classification": "internal",
@@ -84874,6 +85072,202 @@
           "constraints": [],
           "definition": "Timestamp of the last update to the slot-sync outbox row.",
           "glossary_term": "updated_at",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "skip_reason",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Reason a skipped slot push completed without calling strata; null when the row was not skipped.",
+          "glossary_term": "skip_reason",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "replayed_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Timestamp of the last explicit operator replay; null when never replayed.",
+          "glossary_term": "replayed_at",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "replayed_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Actor id of the last explicit operator replay; null when never replayed.",
+          "glossary_term": "replayed_by",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "folded_into",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references slot_sync_outbox(id)"
+          ],
+          "definition": "For a folded source row, the pending slot_sync_outbox row id it was replayed into.",
+          "glossary_term": "folded_into",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "slot_sync_outbox_history",
+      "context": "inference",
+      "created_in": "0334_slot_sync_replay.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "Append-only attempt/replay history for slot_sync_outbox rows: one row per drainer attempt and per explicit operator replay or fold.",
+      "glossary_term": "slot_sync_outbox_history",
+      "owner": "conveyor-inference-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "slot_sync_outbox",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the slot-sync history row.",
+          "glossary_term": "id",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)"
+          ],
+          "definition": "Tenant that owns the slot-sync history row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "outbox_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references slot_sync_outbox(id)"
+          ],
+          "definition": "The slot_sync_outbox row this attempt or replay belongs to.",
+          "glossary_term": "outbox_id",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (kind IN ('attempt', 'replay', 'fold'))"
+          ],
+          "definition": "History event kind: attempt, replay or fold.",
+          "glossary_term": "kind",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "epoch",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (epoch >= 1)"
+          ],
+          "definition": "Attempt ordinal for an attempt row, or per-row replay ordinal for a replay or fold row.",
+          "glossary_term": "epoch",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "attempts",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (attempts >= 0)"
+          ],
+          "definition": "The outbox row's attempt count at this history event.",
+          "glossary_term": "attempts",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "actor_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "The actor who replayed or folded the row; null for a drainer attempt.",
+          "glossary_term": "actor_id",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "detail",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Sanitized error or skip reason, or the fold counterpart row id; null when none.",
+          "glossary_term": "detail",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the history row was written.",
+          "glossary_term": "created_at",
           "owner": "conveyor-inference-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
@@ -89676,6 +90070,133 @@
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "surface_action_nonce",
+      "context": "work",
+      "created_in": "0331_surface_action_nonce.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "Tenant-scoped replay containment for copilot surface actions: one row per admitted (conversation, surface, component, nonce) inside the freshness window.",
+      "glossary_term": "surface_action_nonce",
+      "owner": "conveyor-work-data-owner",
+      "classification": "internal",
+      "retention_class": "operational",
+      "core": false,
+      "notes": "Rows are pruned after the freshness window; the unique key makes a replay inside the window a mapped 409.",
+      "relationships": [
+        {
+          "to": "conversation",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the surface action nonce row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)",
+            "unique (tenant_id, conversation_id, surface_id, component_id, nonce)"
+          ],
+          "definition": "Tenant that owns the surface action nonce row; defaults to the caller tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "conversation_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references conversation(id)",
+            "unique (tenant_id, conversation_id, surface_id, component_id, nonce)"
+          ],
+          "definition": "Conversation whose surface action carried the nonce.",
+          "glossary_term": "conversation_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "surface_id",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: ( length(nonce) BETWEEN 1 AND 128 AND nonce = btrim(nonce) AND btrim(surface_id) <> '' AND btrim(component_id) <> '' )",
+            "unique (tenant_id, conversation_id, surface_id, component_id, nonce)"
+          ],
+          "definition": "Surface identifier the action was submitted against.",
+          "glossary_term": "surface_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "component_id",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: ( length(nonce) BETWEEN 1 AND 128 AND nonce = btrim(nonce) AND btrim(surface_id) <> '' AND btrim(component_id) <> '' )",
+            "unique (tenant_id, conversation_id, surface_id, component_id, nonce)"
+          ],
+          "definition": "Button component id whose action carried the nonce.",
+          "glossary_term": "component_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "nonce",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: ( length(nonce) BETWEEN 1 AND 128 AND nonce = btrim(nonce) AND btrim(surface_id) <> '' AND btrim(component_id) <> '' )",
+            "unique (tenant_id, conversation_id, surface_id, component_id, nonce)"
+          ],
+          "definition": "Client action nonce (bounded to 128 characters).",
+          "glossary_term": "nonce",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the nonce was admitted; drives freshness-window pruning.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
         }
       ]
     },

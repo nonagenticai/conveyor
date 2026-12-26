@@ -5948,6 +5948,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("teams.get", json!({}), None),
         plain("teams.list", json!({}), None),
         plain("teams.update", json!({}), None),
+        plain("tenant_services.slot_sync_list", json!({}), None),
+        plain("tenant_services.slot_sync_replay", json!({}), None),
         plain("tranche_teams.add", json!({}), None),
         plain("tranche_teams.list", json!({}), None),
         plain("tranche_teams.remove", json!({}), None),

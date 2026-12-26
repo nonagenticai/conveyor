@@ -1689,6 +1689,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "tenant_services.slot_sync_list": {
+      "class": "unclassified",
+      "reason": "unclassified status: read action awaits a live read proof",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "tool_authoring.test": {
       "class": "fixture",
       "reason": "input fixture absent (draft_id: no discovery is declared for tool_authoring.test)",
