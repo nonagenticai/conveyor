@@ -76,6 +76,9 @@ jobs:
         # Fail closed with the exact grant instead of silently using the default token. Inputs
         # and secrets go through env, never interpolated into the script.
         env:
+          # zizmor: ignore[secrets-outside-env] — PROJECT_BOARD_TOKEN is a repository secret by
+          # design (the organisation Projects write route of ADR 0043 decision 4); no environment
+          # holds it and the job runs only from schedule/workflow_dispatch on the default branch.
           PROJECT_BOARD_TOKEN: ${{ secrets.PROJECT_BOARD_TOKEN }}
         run: |
           set -euo pipefail
@@ -93,6 +96,8 @@ jobs:
 
       - name: Sync boards
         env:
+          # zizmor: ignore[secrets-outside-env] — same repository secret and reason as the gate
+          # step above; it is passed to gh as GH_TOKEN only for this job's sync step.
           GH_TOKEN: ${{ secrets.PROJECT_BOARD_TOKEN }}
           REPO: ${{ github.repository }}
           MODE: ${{ inputs.mode }}
