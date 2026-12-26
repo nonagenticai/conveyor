@@ -29,18 +29,34 @@
 //!   validate the approval id and decision from the typed context; the intake request id is
 //!   the surface's `project_request` subject, never a client id. Refusals are RFC 9457
 //!   problems carrying the action's own codes.
+//!
+//! Hardening (#3766): every action must carry a UTC ISO-8601 `timestamp` inside the freshness
+//! window (missing/malformed `422 surface_action_timestamp_invalid`, stale/future
+//! `422 surface_action_stale`); an optional bounded `action_nonce` is admitted atomically in
+//! the validation transaction behind a tenant-scoped unique index and a replay is refused
+//! `409 surface_action_replayed`; the action `context` is bounded before hydration (16 KiB /
+//! 64 keys / depth 8, `422 context_value_invalid`), every key must be declared by the clicked
+//! button (or one of the documented `note`/`text`/`feedback`/`answer` keys,
+//! `422 undeclared_context_key`), and every string value is bounded to 2,000 characters,
+//! refused on control characters and PAN-redacted (`422 context_value_invalid`). An ownerless
+//! conversation (`user_id IS NULL`) requires a tenant-admin caller (`403 surface_action_forbidden`).
+//! Every outcome writes an `audit_event` row with no raw context value.
+
+use std::collections::HashSet;
 
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
+use chrono::{DateTime, Duration, Utc};
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
 use conveyor_actions::{Authority, InvokeRequest, Precondition, invoke, registry};
 use conveyor_domain::TenantId;
 use conveyor_domain::copilot::SurfaceRef;
+use conveyor_store::audit::{self, AuditEntry};
 use conveyor_store::copilot;
 use conveyor_store::project_request::{
     ProjectRequestRecord, ProjectRequestStoreError, get_project_request_tx, normalize_outputs,
@@ -50,6 +66,7 @@ use conveyor_store::surface as surface_store;
 
 use crate::error::ApiError;
 use crate::extract::{Caller, RequireLicence};
+use crate::request_id::RequestId;
 use crate::state::AppState;
 
 use super::begin;
@@ -70,7 +87,66 @@ pub struct SurfaceActionIn {
     #[serde(default)]
     #[schema(value_type = Option<Object>)]
     pub context: Option<Value>,
+    /// The click time as a UTC ISO-8601 timestamp; missing, malformed, more than 5 minutes in
+    /// the future or more than 15 minutes stale is refused.
+    #[serde(default)]
+    #[schema(required = true, example = "2026-12-26T12:00:00.000Z")]
+    pub timestamp: Option<String>,
+    /// An optional bounded (≤128 characters) replay nonce; a repeated nonce inside the
+    /// freshness window is refused `409 surface_action_replayed`. Omitted is admitted.
+    #[serde(default)]
+    pub action_nonce: Option<String>,
 }
+
+/// How far in the future a surface action timestamp may lie (5 minutes).
+pub const SURFACE_ACTION_FUTURE_WINDOW_SECS: i64 = 5 * 60;
+
+/// How stale a surface action timestamp may be (15 minutes; also the nonce window).
+pub const SURFACE_ACTION_STALE_WINDOW_SECS: i64 = 15 * 60;
+
+/// The longest accepted `action_nonce`.
+pub const MAX_ACTION_NONCE_CHARS: usize = 128;
+
+/// The longest accepted string value in the action context (2,000 characters).
+pub const MAX_CONTEXT_STRING_CHARS: usize = 2_000;
+
+/// The deepest accepted nesting in the action context.
+pub const MAX_CONTEXT_DEPTH: usize = 8;
+
+/// The most items an array value in the action context may carry.
+pub const MAX_CONTEXT_ITEMS: usize = 64;
+
+/// The most keys one object value in the action context may carry.
+pub const MAX_CONTEXT_OBJECT_KEYS: usize = 32;
+
+/// The most keys the whole action context may carry (pre-hydration bound).
+pub const MAX_CONTEXT_TOTAL_KEYS: usize = 64;
+
+/// The most bytes the serialized action context may carry (pre-hydration bound).
+pub const MAX_CONTEXT_TOTAL_BYTES: usize = 16 * 1024;
+
+/// The marker replacing a PAN-like digit run in a stored context string.
+pub const PAN_REDACTION: &str = "[REDACTED]";
+
+/// The documented context keys that are admitted even when a button does not declare them.
+pub const DOCUMENTED_CONTEXT_KEYS: [&str; 4] = ["note", "text", "feedback", "answer"];
+
+/// The refusal codes this route can return in a problem `type` (the surface-action codes).
+/// The OpenAPI 422 description lists exactly this set.
+pub const SURFACE_ACTION_REFUSAL_CODES: [&str; 12] = [
+    "surface_action_timestamp_invalid",
+    "surface_action_stale",
+    "surface_action_replayed",
+    "surface_action_forbidden",
+    "action_nonce_invalid",
+    "context_value_invalid",
+    "undeclared_context_key",
+    "invalid_context",
+    "unknown_surface_action",
+    "surface_mismatch",
+    "surface_unavailable",
+    "request_not_editable",
+];
 
 fn surface_store_error(error: surface_store::SurfaceStoreError) -> ApiError {
     match error {
@@ -88,6 +164,348 @@ fn project_request_store_error(error: ProjectRequestStoreError) -> ApiError {
         other => {
             tracing::error!(%other, "a project request could not be read");
             ApiError::internal("the project request could not be read")
+        }
+    }
+}
+
+fn surface_action_error(code: &'static str, detail: impl Into<String>) -> ApiError {
+    ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, code, detail)
+}
+
+/// Validate the action timestamp: required, UTC ISO-8601, inside the freshness window
+/// (not more than 5 minutes in the future and not more than 15 minutes stale).
+fn validate_action_timestamp(raw: Option<&str>) -> Result<(), ApiError> {
+    let invalid = || {
+        surface_action_error(
+            "surface_action_timestamp_invalid",
+            "timestamp must be a UTC ISO-8601 timestamp",
+        )
+    };
+    let raw = raw
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+        .ok_or_else(invalid)?;
+    let parsed = DateTime::parse_from_rfc3339(raw).map_err(|_| invalid())?;
+    if parsed.offset().local_minus_utc() != 0 {
+        return Err(surface_action_error(
+            "surface_action_timestamp_invalid",
+            "timestamp must be in UTC (Z or +00:00)",
+        ));
+    }
+    let at = parsed.with_timezone(&Utc);
+    let now = Utc::now();
+    if at > now + Duration::seconds(SURFACE_ACTION_FUTURE_WINDOW_SECS)
+        || at < now - Duration::seconds(SURFACE_ACTION_STALE_WINDOW_SECS)
+    {
+        return Err(surface_action_error(
+            "surface_action_stale",
+            "the action timestamp is outside the freshness window (5 minutes future / 15 minutes stale)",
+        ));
+    }
+    Ok(())
+}
+
+/// Normalise the optional action nonce: trimmed, 1–128 characters; `None` when omitted.
+fn normalise_action_nonce(raw: Option<&str>) -> Result<Option<String>, ApiError> {
+    let Some(raw) = raw else {
+        return Ok(None);
+    };
+    let nonce = raw.trim();
+    if nonce.is_empty() || nonce.chars().count() > MAX_ACTION_NONCE_CHARS {
+        return Err(surface_action_error(
+            "action_nonce_invalid",
+            format!("action_nonce must be 1..={MAX_ACTION_NONCE_CHARS} characters"),
+        ));
+    }
+    Ok(Some(nonce.to_owned()))
+}
+
+fn context_value_invalid(detail: impl Into<String>) -> ApiError {
+    surface_action_error("context_value_invalid", detail)
+}
+
+/// Bound the raw action context before any hydration, path resolution or merge: total
+/// serialized bytes ≤ 16 KiB, total keys ≤ 64, depth ≤ 8. Runs on the unserialized request
+/// context before any JSON Pointer is walked.
+fn check_context_total_bounds(context: &Value) -> Result<(), ApiError> {
+    let bytes = serde_json::to_vec(context)
+        .map(|encoded| encoded.len())
+        .unwrap_or(usize::MAX);
+    if bytes > MAX_CONTEXT_TOTAL_BYTES {
+        return Err(context_value_invalid(format!(
+            "context serializes to {bytes} bytes; the cap is {MAX_CONTEXT_TOTAL_BYTES} bytes"
+        )));
+    }
+    let mut keys = 0usize;
+    measure_context(context, 0, &mut keys)?;
+    Ok(())
+}
+
+fn measure_context(value: &Value, depth: usize, keys: &mut usize) -> Result<(), ApiError> {
+    if depth > MAX_CONTEXT_DEPTH {
+        return Err(context_value_invalid(format!(
+            "context nesting exceeds {MAX_CONTEXT_DEPTH} levels"
+        )));
+    }
+    match value {
+        Value::Object(map) => {
+            *keys += map.len();
+            if *keys > MAX_CONTEXT_TOTAL_KEYS {
+                return Err(context_value_invalid(format!(
+                    "context carries more than {MAX_CONTEXT_TOTAL_KEYS} keys"
+                )));
+            }
+            for item in map.values() {
+                measure_context(item, depth + 1, keys)?;
+            }
+            Ok(())
+        }
+        Value::Array(items) => {
+            for item in items {
+                measure_context(item, depth + 1, keys)?;
+            }
+            Ok(())
+        }
+        _ => Ok(()),
+    }
+}
+
+/// The one context sanitiser: bounds every string to 2,000 characters, refuses control
+/// characters, bounds arrays to 64 items and objects to 32 keys, bounds depth to 8 and
+/// PAN-redacts every string value (a 13–19 digit run with optional space/hyphen separators).
+fn sanitize_context_value(value: &Value, depth: usize) -> Result<Value, ApiError> {
+    if depth > MAX_CONTEXT_DEPTH {
+        return Err(context_value_invalid(format!(
+            "context nesting exceeds {MAX_CONTEXT_DEPTH} levels"
+        )));
+    }
+    match value {
+        Value::String(text) => {
+            if text.chars().count() > MAX_CONTEXT_STRING_CHARS {
+                return Err(context_value_invalid(format!(
+                    "context string exceeds {MAX_CONTEXT_STRING_CHARS} characters"
+                )));
+            }
+            if text.chars().any(char::is_control) {
+                return Err(context_value_invalid(
+                    "context string contains a control character",
+                ));
+            }
+            Ok(Value::String(redact_pan(text)))
+        }
+        Value::Array(items) => {
+            if items.len() > MAX_CONTEXT_ITEMS {
+                return Err(context_value_invalid(format!(
+                    "context array exceeds {MAX_CONTEXT_ITEMS} items"
+                )));
+            }
+            let mut sanitized = Vec::with_capacity(items.len());
+            for item in items {
+                sanitized.push(sanitize_context_value(item, depth + 1)?);
+            }
+            Ok(Value::Array(sanitized))
+        }
+        Value::Object(map) => {
+            if map.len() > MAX_CONTEXT_OBJECT_KEYS {
+                return Err(context_value_invalid(format!(
+                    "context object exceeds {MAX_CONTEXT_OBJECT_KEYS} keys"
+                )));
+            }
+            let mut sanitized = Map::with_capacity(map.len());
+            for (key, item) in map {
+                sanitized.insert(key.clone(), sanitize_context_value(item, depth + 1)?);
+            }
+            Ok(Value::Object(sanitized))
+        }
+        other => Ok(other.clone()),
+    }
+}
+
+/// Replace any PAN-like digit run (13–19 digits, optional space/hyphen separators) with
+/// [`PAN_REDACTION`], leaving the surrounding text intact.
+fn redact_pan(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::with_capacity(text.len());
+    let mut index = 0usize;
+    while index < chars.len() {
+        if chars[index].is_ascii_digit() {
+            let mut cursor = index;
+            let mut digits = 0usize;
+            let mut last_digit = index;
+            while cursor < chars.len() {
+                let current = chars[cursor];
+                if current.is_ascii_digit() {
+                    digits += 1;
+                    last_digit = cursor;
+                    cursor += 1;
+                } else if current == ' ' || current == '-' {
+                    cursor += 1;
+                } else {
+                    break;
+                }
+            }
+            if (13..=19).contains(&digits) {
+                out.push_str(PAN_REDACTION);
+                index = last_digit + 1;
+            } else {
+                out.push(chars[index]);
+                index += 1;
+            }
+        } else {
+            out.push(chars[index]);
+            index += 1;
+        }
+    }
+    out
+}
+
+/// Refuse any client context key the clicked button does not declare (except the documented
+/// `note`/`text`/`feedback`/`answer` keys), in every dispatch branch.
+fn check_declared_context_keys(context: &Value, declared: &Value) -> Result<(), ApiError> {
+    let Some(map) = context.as_object() else {
+        return Ok(());
+    };
+    let declared_keys: HashSet<&str> = declared
+        .as_object()
+        .map(|declared_map| declared_map.keys().map(String::as_str).collect())
+        .unwrap_or_default();
+    for key in map.keys() {
+        if declared_keys.contains(key.as_str()) || DOCUMENTED_CONTEXT_KEYS.contains(&key.as_str()) {
+            continue;
+        }
+        return Err(surface_action_error(
+            "undeclared_context_key",
+            format!("context key {key:?} is not declared by the clicked button"),
+        ));
+    }
+    Ok(())
+}
+
+/// Build the `definition.feedback` turn body only from the button's declared context keys,
+/// each bounded and sanitised (never the raw client context object). Control keys keep the
+/// server-declared value; other declared keys prefer the sanitised client value when present.
+fn feedback_turn_body(
+    kind: &str,
+    event: &str,
+    context: &Value,
+    declared: &Value,
+) -> Result<String, ApiError> {
+    let mut payload = Map::new();
+    if let Some(declared_map) = declared.as_object() {
+        for (key, declared_value) in declared_map {
+            let selected = if is_control_key(key) {
+                declared_value
+            } else {
+                context
+                    .get(key)
+                    .filter(|value| !value.is_null())
+                    .unwrap_or(declared_value)
+            };
+            let sanitized = sanitize_context_value(selected, 0)?;
+            payload.insert(key.clone(), sanitized);
+        }
+    }
+    let serialized =
+        serde_json::to_string(&Value::Object(payload)).unwrap_or_else(|_| "{}".to_owned());
+    Ok(format!("surface action {kind}.{event}: {serialized}"))
+}
+
+/// Whether a caller holds the explicit tenant-admin policy an ownerless conversation requires.
+fn caller_is_tenant_admin(caller: &Caller) -> bool {
+    caller.is_super_admin || caller.role.is_admin() || caller.role.is_kata_executor()
+}
+
+/// One audit entry for a surface action outcome (no raw context value is ever included).
+fn surface_audit_entry(
+    caller: &Caller,
+    conversation_id: Uuid,
+    request_id: &str,
+    surface_id: &str,
+    status: &str,
+    code: &str,
+) -> AuditEntry {
+    AuditEntry {
+        actor_id: Some(caller.principal.user_id.as_uuid()),
+        actor_kind: caller.principal.kind.as_actor_kind().to_owned(),
+        action: "surface.action".to_owned(),
+        status: status.to_owned(),
+        resource_type: Some("conversation".to_owned()),
+        resource_id: Some(conversation_id),
+        request_id: Some(request_id.to_owned()),
+        details: json!({
+            "conversation_id": conversation_id.to_string(),
+            "surface_id": surface_id,
+            "code": code,
+        }),
+    }
+}
+
+/// Audit a refusal or replay in its own scoped transaction (best effort, logged on failure).
+async fn audit_surface_outcome(
+    state: &AppState,
+    caller: &Caller,
+    conversation_id: Uuid,
+    request_id: &str,
+    surface_id: &str,
+    status: &str,
+    code: &str,
+) {
+    let tenant = caller.tenant;
+    let entry = surface_audit_entry(
+        caller,
+        conversation_id,
+        request_id,
+        surface_id,
+        status,
+        code,
+    );
+    match begin(state, tenant).await {
+        Ok(mut tx) => match audit::record(&mut tx, tenant, &entry).await {
+            Ok(_) => {
+                if let Err(error) = tx.commit().await {
+                    tracing::error!(%error, "committing a surface action audit row");
+                }
+            }
+            Err(error) => {
+                tracing::error!(%error, "recording a surface action audit row");
+                let _ = tx.rollback().await;
+            }
+        },
+        Err(error) => {
+            tracing::error!(
+                code = error.code(),
+                "beginning a surface action audit transaction"
+            );
+        }
+    }
+}
+
+/// Enforce the action ownership rule: another user's conversation is the same 404 as one
+/// outside this tenant; an ownerless conversation (`user_id IS NULL`) requires a tenant admin.
+async fn action_conversation_access(
+    conn: &mut sqlx::PgConnection,
+    tenant: TenantId,
+    conversation_id: Uuid,
+    caller: &Caller,
+) -> Result<(), ApiError> {
+    let row = copilot::conversation(&mut *conn, tenant, conversation_id)
+        .await?
+        .ok_or_else(|| ApiError::not_found("no such conversation in this tenant"))?;
+    match row.user_id {
+        Some(owner) if owner != caller.principal.user_id.as_uuid() => {
+            Err(ApiError::not_found("no such conversation in this tenant"))
+        }
+        Some(_) => Ok(()),
+        None => {
+            if caller_is_tenant_admin(caller) {
+                Ok(())
+            } else {
+                Err(ApiError::new(
+                    StatusCode::FORBIDDEN,
+                    "surface_action_forbidden",
+                    "a conversation without an owner requires a tenant admin",
+                ))
+            }
         }
     }
 }
@@ -512,27 +930,20 @@ fn explicit_note(context: &Value) -> Option<String> {
 }
 
 /// The `item_decisions` a `question.answer` records in `approvals.decide`: one key per declared
-/// question field (plus any extra submitted request field), keyed by field name so
-/// `apply_project_request_clarification_tx` finds `objective`, `size_estimate`, `complexity`,
-/// `autonomy`, `outputs`, `stage` as declared.
+/// question field, keyed by field name so `apply_project_request_clarification_tx` finds
+/// `objective`, `size_estimate`, `complexity`, `autonomy`, `outputs`, `stage` as declared.
+/// Only declared fields are carried: an undeclared client key was already refused.
 fn question_item_decisions(client: &Value, declared: &Value) -> Option<Value> {
     let client_map = client.as_object()?;
+    let declared_map = declared.as_object()?;
     let mut decisions = serde_json::Map::new();
-    if let Some(declared_map) = declared.as_object() {
-        for key in declared_map.keys() {
-            if is_control_key(key) {
-                continue;
-            }
-            if let Some(value) = client_map.get(key) {
-                decisions.insert(key.clone(), value.clone());
-            }
-        }
-    }
-    for (key, value) in client_map {
-        if is_control_key(key) || matches!(key.as_str(), "note" | "text" | "feedback" | "answer") {
+    for key in declared_map.keys() {
+        if is_control_key(key) {
             continue;
         }
-        decisions.insert(key.clone(), value.clone());
+        if let Some(value) = client_map.get(key) {
+            decisions.insert(key.clone(), value.clone());
+        }
     }
     (!decisions.is_empty()).then_some(Value::Object(decisions))
 }
@@ -642,12 +1053,9 @@ async fn dispatch_for(
             }
             Ok(Dispatch::Request(submission.resolve(&record)))
         }
-        ("definition", "feedback") => {
-            let context_text = serde_json::to_string(context).unwrap_or_else(|_| "{}".to_owned());
-            Ok(Dispatch::Turn {
-                body: format!("surface action {kind}.{event}: {context_text}"),
-            })
-        }
+        ("definition", "feedback") => Ok(Dispatch::Turn {
+            body: feedback_turn_body(kind, event, context, declared)?,
+        }),
         ("question", "answer") => {
             let approval_id = declared_approval_id(declared)?;
             check_client_approval_id(context, approval_id)?;
@@ -718,6 +1126,12 @@ async fn dispatch_for(
 
 /// `POST /api/copilot/conversations/{id}/surface/actions` — validate a declared surface event
 /// against the re-emitted surface and dispatch it through the static table.
+///
+/// The request must carry a fresh UTC ISO-8601 `timestamp`; an optional `action_nonce` makes a
+/// replay inside the freshness window a `409 surface_action_replayed`. The action context is
+/// bounded before hydration, restricted to the clicked button's declared keys (plus `note`,
+/// `text`, `feedback`, `answer`), string-sanitised and PAN-redacted. An ownerless conversation
+/// requires a tenant-admin caller (`403 surface_action_forbidden`). Every outcome is audited.
 #[utoipa::path(
     post,
     path = "/api/copilot/conversations/{id}/surface/actions",
@@ -728,9 +1142,10 @@ async fn dispatch_for(
         (status = 200, description = "The dispatched result: a turn, an approval decision, or an open route"),
         (status = 400, description = "The request body is malformed", body = crate::error::ProblemDetail),
         (status = 401, description = "No credential, or one that is refused", body = crate::error::ProblemDetail),
-        (status = 403, description = "The licence does not permit this tenant, or the caller's role refused the action", body = crate::error::ProblemDetail),
+        (status = 403, description = "The licence does not permit this tenant, the caller is not a tenant admin for an ownerless conversation (surface_action_forbidden), or the caller's role refused the action", body = crate::error::ProblemDetail),
         (status = 404, description = "No such conversation for this caller in this tenant", body = crate::error::ProblemDetail),
-        (status = 422, description = "The event is not declared, the surface is stale, or the context is invalid", body = crate::error::ProblemDetail)
+        (status = 409, description = "The action nonce was replayed (surface_action_replayed), the project request is not editable (request_not_editable), or the decision conflicts", body = crate::error::ProblemDetail),
+        (status = 422, description = "Refused: the event is not declared, the surface is stale, the timestamp is invalid/stale, the context is invalid or carries an undeclared key, or the action nonce is invalid. Refusal codes: surface_action_timestamp_invalid, surface_action_stale, surface_action_replayed, surface_action_forbidden, action_nonce_invalid, context_value_invalid, undeclared_context_key, invalid_context, unknown_surface_action, surface_mismatch, surface_unavailable, request_not_editable", body = crate::error::ProblemDetail)
     )
 )]
 pub async fn surface_action(
@@ -738,22 +1153,57 @@ pub async fn surface_action(
     caller: Caller,
     _licence: RequireLicence,
     Path(id): Path<Uuid>,
+    request_id: axum::Extension<RequestId>,
     Json(input): Json<SurfaceActionIn>,
 ) -> Result<Json<Value>, ApiError> {
-    let context = match input.context {
+    let request_id = request_id.0.0.clone();
+    match run_surface_action(&state, &caller, id, &request_id, &input).await {
+        Ok(response) => Ok(Json(response)),
+        Err(error) => {
+            audit_surface_outcome(
+                &state,
+                &caller,
+                id,
+                &request_id,
+                &input.surface_id,
+                "refused",
+                error.code(),
+            )
+            .await;
+            Err(error)
+        }
+    }
+}
+
+/// Validate and dispatch one surface action; every refusal is returned to [`surface_action`],
+/// which audits it (no raw context value ever reaches the audit row).
+async fn run_surface_action(
+    state: &AppState,
+    caller: &Caller,
+    id: Uuid,
+    request_id: &str,
+    input: &SurfaceActionIn,
+) -> Result<Value, ApiError> {
+    validate_action_timestamp(input.timestamp.as_deref())?;
+    let action_nonce = normalise_action_nonce(input.action_nonce.as_deref())?;
+    let context = match &input.context {
         None | Some(Value::Null) => json!({}),
-        Some(value @ Value::Object(_)) => value,
+        Some(value @ Value::Object(_)) => value.clone(),
         Some(_) => {
             return Err(invalid_context("context must be a JSON object"));
         }
     };
+    // Pre-hydration cap: before any conversation/surface lookup or JSON path resolution.
+    check_context_total_bounds(&context)?;
+
     let tenant = caller.tenant;
 
-    // Validate against the server's freshly re-emitted document. The transaction is committed
-    // before any turn runs or action is invoked, so no connection is held across them.
+    // Validate against the server's freshly re-emitted document. The transaction (including
+    // nonce admission and the admitted audit row) is committed before any turn runs or action
+    // is invoked, so no connection is held across them.
     let dispatch = {
-        let mut tx = begin(&state, tenant).await?;
-        owned_conversation(&mut tx, tenant, id, caller.principal.user_id.as_uuid()).await?;
+        let mut tx = begin(state, tenant).await?;
+        action_conversation_access(&mut tx, tenant, id, caller).await?;
         let current = surface_store::current_surface_ref_tx(&mut tx, tenant, id)
             .await
             .map_err(surface_store_error)?
@@ -796,16 +1246,73 @@ pub async fn surface_action(
                 )
             })?;
         let declared = declared_context(button, &document);
-        let dispatch =
-            dispatch_for(&mut tx, tenant, &current, &input.name, &context, &declared).await?;
+        // Every dispatch branch gets the same whitelist and the same value sanitiser.
+        check_declared_context_keys(&context, &declared)?;
+        let sanitized_context = sanitize_context_value(&context, 0)?;
+        let dispatch = dispatch_for(
+            &mut tx,
+            tenant,
+            &current,
+            &input.name,
+            &sanitized_context,
+            &declared,
+        )
+        .await?;
+
+        // Nonce pruning and admission in the same validation transaction, before commit and
+        // dispatch. A concurrent duplicate loses on the composite unique index (23505 inside a
+        // savepoint) and maps to 409 surface_action_replayed, never a 500.
+        surface_store::prune_surface_action_nonces_tx(&mut tx, tenant, id)
+            .await
+            .map_err(surface_store_error)?;
+        if let Some(nonce) = action_nonce.as_deref() {
+            match surface_store::admit_surface_action_nonce_tx(
+                &mut tx,
+                tenant,
+                id,
+                &current.surface_id,
+                &input.source_component_id,
+                nonce,
+            )
+            .await
+            .map_err(surface_store_error)?
+            {
+                surface_store::NonceAdmission::Admitted => {}
+                surface_store::NonceAdmission::Replayed => {
+                    return Err(ApiError::new(
+                        StatusCode::CONFLICT,
+                        "surface_action_replayed",
+                        "the action nonce was already used in this freshness window",
+                    ));
+                }
+            }
+        }
+        // The admitted outcome's audit row commits with the validation transaction; details
+        // never carry a raw context value.
+        let entry = surface_audit_entry(
+            caller,
+            id,
+            request_id,
+            &current.surface_id,
+            "ok",
+            "admitted",
+        );
+        audit::record(&mut tx, tenant, &entry)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "recording a surface action admission audit row");
+                ApiError::internal("the surface action could not be completed")
+            })?;
         tx.commit().await?;
         dispatch
     };
 
+    let trace_id = Some(request_id.to_owned());
+    let idempotency_key = action_nonce;
     match dispatch {
         Dispatch::Turn { body } => {
-            let accepted = turns::append_user_turn(&state, &caller, id, &body, false).await?;
-            let finished = turns::run_accepted_turn(&state, &caller, id, &accepted).await?;
+            let accepted = turns::append_user_turn(state, caller, id, &body, false).await?;
+            let finished = turns::run_accepted_turn(state, caller, id, &accepted).await?;
             if let Some((code, status, detail)) = finished.failure {
                 let status =
                     StatusCode::from_u16(status).unwrap_or(StatusCode::SERVICE_UNAVAILABLE);
@@ -815,14 +1322,14 @@ pub async fn surface_action(
                     format!("{detail} (turn {} recorded as failed)", accepted.turn_id),
                 ));
             }
-            Ok(Json(json!({
+            Ok(json!({
                 "surface_id": input.surface_id,
                 "action": input.name,
                 "result": "turn",
                 "conversation": id,
                 "turn": turn_out(&finished.turn),
                 "proposal_id": finished.proposal_id,
-            })))
+            }))
         }
         Dispatch::Decide {
             approval_id,
@@ -845,15 +1352,15 @@ pub async fn surface_action(
                 action: "approvals.decide".to_owned(),
                 input: payload,
                 precondition: None,
-                idempotency_key: None,
+                idempotency_key: idempotency_key.clone(),
                 approval_id: None,
                 actor_id: caller.principal.user_id.as_uuid(),
                 actor_kind: caller.principal.kind.as_actor_kind().to_owned(),
                 role: caller.role,
                 policy: caller.policy.clone(),
-                authority: Authority::of(&caller),
+                authority: Authority::of(caller),
                 request_id: None,
-                trace_id: None,
+                trace_id: trace_id.clone(),
                 depth: 0,
                 app_key: state.config.app_key.clone(),
                 usage: None,
@@ -862,12 +1369,12 @@ pub async fn surface_action(
                 .await
                 .map_err(ApiError::from_action)?;
             let approval = outcome.body.get("output").cloned().unwrap_or(Value::Null);
-            Ok(Json(json!({
+            Ok(json!({
                 "surface_id": input.surface_id,
                 "action": input.name,
                 "result": "decision",
                 "approval": approval,
-            })))
+            }))
         }
         Dispatch::Request(request) => {
             let invocation = InvokeRequest {
@@ -875,15 +1382,15 @@ pub async fn surface_action(
                 action: "project_requests.update".to_owned(),
                 input: request.input,
                 precondition: Some(Precondition::Version(request.version)),
-                idempotency_key: None,
+                idempotency_key: idempotency_key.clone(),
                 approval_id: None,
                 actor_id: caller.principal.user_id.as_uuid(),
                 actor_kind: caller.principal.kind.as_actor_kind().to_owned(),
                 role: caller.role,
                 policy: caller.policy.clone(),
-                authority: Authority::of(&caller),
+                authority: Authority::of(caller),
                 request_id: None,
-                trace_id: None,
+                trace_id: trace_id.clone(),
                 depth: 0,
                 app_key: state.config.app_key.clone(),
                 usage: None,
@@ -892,19 +1399,19 @@ pub async fn surface_action(
                 .await
                 .map_err(ApiError::from_action)?;
             let project_request = outcome.body.get("output").cloned().unwrap_or(Value::Null);
-            Ok(Json(json!({
+            Ok(json!({
                 "surface_id": input.surface_id,
                 "action": input.name,
                 "result": "decision",
                 "project_request": project_request,
-            })))
+            }))
         }
-        Dispatch::Open { route } => Ok(Json(json!({
+        Dispatch::Open { route } => Ok(json!({
             "surface_id": input.surface_id,
             "action": input.name,
             "result": "route",
             "route": route,
-        }))),
+        })),
     }
 }
 

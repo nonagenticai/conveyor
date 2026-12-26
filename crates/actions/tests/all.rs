@@ -956,6 +956,8 @@ mod studio_proposals;
 mod studio_render;
 #[path = "studio_timeline.rs"]
 mod studio_timeline;
+#[path = "surface_hardening.rs"]
+mod surface_hardening;
 #[path = "t10_live_governance.rs"]
 mod t10_live_governance;
 #[path = "t14_live_receipts.rs"]

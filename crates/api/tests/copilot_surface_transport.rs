@@ -15,9 +15,13 @@
 
 use crate::copilot;
 
+use std::collections::BTreeSet;
+
 use reqwest::Method;
 use serde_json::{Value, json};
 use uuid::Uuid;
+
+use conveyor_domain::TenantId;
 
 use copilot::support;
 
@@ -232,7 +236,35 @@ async fn get_surface(running: &support::Running, token: &str, conversation: Uuid
         .await
 }
 
+/// A fresh UTC ISO-8601 timestamp for a surface action payload.
+fn fresh_timestamp() -> String {
+    chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+}
+
+/// A timestamp offset from now by `seconds` (negative for the past).
+fn timestamp_offset(seconds: i64) -> String {
+    (chrono::Utc::now() + chrono::Duration::seconds(seconds))
+        .to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+}
+
+/// POST a surface action, injecting a fresh timestamp when the test payload omits one (the
+/// timestamp-refusal tests use [`post_action_exact`] so they can omit or corrupt it).
 async fn post_action(
+    running: &support::Running,
+    token: &str,
+    conversation: Uuid,
+    mut body: Value,
+) -> (u16, Value) {
+    if let Some(object) = body.as_object_mut()
+        && !object.contains_key("timestamp")
+    {
+        object.insert("timestamp".to_owned(), Value::String(fresh_timestamp()));
+    }
+    post_action_exact(running, token, conversation, body).await
+}
+
+/// POST a surface action body verbatim (no timestamp injection).
+async fn post_action_exact(
     running: &support::Running,
     token: &str,
     conversation: Uuid,
@@ -665,6 +697,7 @@ async fn a_stale_intake_submit_is_refused_412_and_keeps_the_concurrent_edit() {
         "{}/api/copilot/conversations/{conversation}/surface/actions",
         running.base()
     );
+    let timestamp = fresh_timestamp();
     let action = tokio::spawn(async move {
         let response = reqwest::Client::new()
             .post(url)
@@ -681,7 +714,8 @@ async fn a_stale_intake_submit_is_refused_412_and_keeps_the_concurrent_edit() {
                     "autonomy": ["approval"],
                     "outputs": [{"name": "Business case", "selected": true}],
                     "stage": "clarifying"
-                }
+                },
+                "timestamp": timestamp
             }))
             .send()
             .await
@@ -1880,5 +1914,1623 @@ async fn a_request_definition_surface_lists_only_the_assets_linked_to_that_reque
     assert!(
         !text.contains("Second request charter"),
         "a sibling request's asset never appears on this request-scoped surface: {hydrated}"
+    );
+}
+
+// ── #3766 surface action hardening (SURFACE-CAPS.2–9) ────────────────────────────────────
+
+/// SURFACE-CAPS.2.1 — a missing or malformed timestamp is refused before dispatch.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn missing_or_malformed_action_timestamp_is_refused() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    let approval_id = insert_approval(
+        &pg,
+        seeded.tenant_id,
+        json!({"description": "Approve the portal definition"}),
+    )
+    .await;
+    let conversation = conversation_with_subject(&running, TOKEN, "approval", approval_id).await;
+    let (_turn, surface_id) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation,
+        "approval",
+        "approval",
+        approval_id,
+    )
+    .await;
+
+    let turns_before = copilot::turns(&running, TOKEN, conversation).await["items"]
+        .as_array()
+        .expect("items")
+        .len();
+    let hits_before = model.hits();
+    let base = json!({
+        "surface_id": surface_id,
+        "name": "approve",
+        "source_component_id": "approve",
+        "context": {
+            "kind": "project_request.definition",
+            "approval_id": approval_id.to_string()
+        }
+    });
+
+    // Missing timestamp.
+    let (status, body) = post_action_exact(&running, TOKEN, conversation, base.clone()).await;
+    assert_eq!(status, 422, "missing timestamp: {body}");
+    assert_eq!(body["type"], "surface_action_timestamp_invalid", "{body}");
+
+    // Non-ISO-8601 timestamp.
+    let mut malformed = base.clone();
+    malformed["timestamp"] = json!("not-an-iso-8601-timestamp");
+    let (status, body) = post_action_exact(&running, TOKEN, conversation, malformed).await;
+    assert_eq!(status, 422, "malformed timestamp: {body}");
+    assert_eq!(body["type"], "surface_action_timestamp_invalid", "{body}");
+
+    // A Unix epoch integer is not an ISO-8601 string either.
+    let mut epoch = base.clone();
+    epoch["timestamp"] = json!(1_766_000_000_u64);
+    let (status, body) = post_action_exact(&running, TOKEN, conversation, epoch).await;
+    assert_eq!(status, 422, "non-string timestamp: {body}");
+    assert_eq!(body["type"], "surface_action_timestamp_invalid", "{body}");
+
+    // No dispatch: no turn, no approval decision, no model call.
+    assert_eq!(
+        copilot::invocations(&pg, seeded.tenant_id, "approvals.decide").await,
+        0
+    );
+    let decisions: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM approval_decision WHERE approval_id = $1")
+            .bind(approval_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("decision count");
+    assert_eq!(decisions, 0);
+    let status_col: String = sqlx::query_scalar("SELECT status FROM approval WHERE id = $1")
+        .bind(approval_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("approval status");
+    assert_eq!(status_col, "pending");
+    let turns_after = copilot::turns(&running, TOKEN, conversation).await["items"]
+        .as_array()
+        .expect("items")
+        .len();
+    assert_eq!(
+        turns_after, turns_before,
+        "a refused timestamp appends no turn"
+    );
+    assert_eq!(
+        model.hits(),
+        hits_before,
+        "a refused timestamp calls no model"
+    );
+}
+
+/// SURFACE-CAPS.2.2 — a stale or future-dated timestamp is refused and changes nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn stale_or_future_action_timestamp_is_refused() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    let approval_id = insert_approval(
+        &pg,
+        seeded.tenant_id,
+        json!({"description": "Approve the portal definition"}),
+    )
+    .await;
+    let conversation = conversation_with_subject(&running, TOKEN, "approval", approval_id).await;
+    let (_turn, surface_id) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation,
+        "approval",
+        "approval",
+        approval_id,
+    )
+    .await;
+    let (status, before) = get_surface(&running, TOKEN, conversation).await;
+    assert_eq!(status, 200, "{before}");
+
+    for offset in [-20 * 60, 10 * 60] {
+        let body = json!({
+            "surface_id": surface_id,
+            "name": "approve",
+            "source_component_id": "approve",
+            "context": {
+                "kind": "project_request.definition",
+                "approval_id": approval_id.to_string()
+            },
+            "timestamp": timestamp_offset(offset)
+        });
+        let (status, response) = post_action_exact(&running, TOKEN, conversation, body).await;
+        assert_eq!(status, 422, "offset {offset}s: {response}");
+        assert_eq!(
+            response["type"], "surface_action_stale",
+            "offset {offset}s: {response}"
+        );
+    }
+
+    let (status, after) = get_surface(&running, TOKEN, conversation).await;
+    assert_eq!(status, 200, "{after}");
+    assert_eq!(
+        after["surface"], before["surface"],
+        "the surface is unchanged"
+    );
+    let status_col: String = sqlx::query_scalar("SELECT status FROM approval WHERE id = $1")
+        .bind(approval_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("approval status");
+    assert_eq!(status_col, "pending", "the pending approval is unchanged");
+    let decisions: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM approval_decision WHERE approval_id = $1")
+            .bind(approval_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("decision count");
+    assert_eq!(decisions, 0);
+    assert_eq!(
+        copilot::invocations(&pg, seeded.tenant_id, "approvals.decide").await,
+        0
+    );
+}
+
+/// SURFACE-CAPS.3.1 — an undeclared client context key is refused.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn undeclared_context_key_is_refused() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    let approval_id = insert_approval(
+        &pg,
+        seeded.tenant_id,
+        json!({"description": "Approve the portal definition"}),
+    )
+    .await;
+    let conversation = conversation_with_subject(&running, TOKEN, "approval", approval_id).await;
+    let (_turn, surface_id) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation,
+        "approval",
+        "approval",
+        approval_id,
+    )
+    .await;
+
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "approve",
+            "source_component_id": "approve",
+            "context": {
+                "kind": "project_request.definition",
+                "approval_id": approval_id.to_string(),
+                "task_id": "t-1"
+            }
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "undeclared_context_key", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("task_id"),
+        "the refusal names the undeclared key: {body}"
+    );
+    let status_col: String = sqlx::query_scalar("SELECT status FROM approval WHERE id = $1")
+        .bind(approval_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("approval status");
+    assert_eq!(status_col, "pending");
+    let decisions: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM approval_decision WHERE approval_id = $1")
+            .bind(approval_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("decision count");
+    assert_eq!(decisions, 0, "no decision is recorded");
+    assert_eq!(
+        copilot::invocations(&pg, seeded.tenant_id, "approvals.decide").await,
+        0
+    );
+}
+
+/// SURFACE-CAPS.3.2 — oversized, control-character and PAN-bearing context values are bounded
+/// or redacted.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn context_values_are_bounded_and_redacted() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    let approval_id = insert_approval(
+        &pg,
+        seeded.tenant_id,
+        json!({
+            "description": "What is the approved budget?",
+            "requires_answer": true
+        }),
+    )
+    .await;
+    let conversation = conversation_with_subject(&running, TOKEN, "approval", approval_id).await;
+    let (_turn, surface_id) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation,
+        "question",
+        "approval",
+        approval_id,
+    )
+    .await;
+
+    // Over 2,000 characters.
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "answer",
+            "source_component_id": "answer",
+            "context": {"note": "x".repeat(2_001)}
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "context_value_invalid", "{body}");
+
+    // Control character.
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "answer",
+            "source_component_id": "answer",
+            "context": {"note": "hello\u{0007}world"}
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "context_value_invalid", "{body}");
+
+    // A 16-digit card-like run is recorded redacted.
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "answer",
+            "source_component_id": "answer",
+            "context": {"note": "Card 4111111111111111 exp 12/29"}
+        }),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["result"], "decision", "{body}");
+    let note: String =
+        sqlx::query_scalar("SELECT note FROM approval_decision WHERE approval_id = $1")
+            .bind(approval_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("decision note");
+    assert!(
+        note.contains("[REDACTED]"),
+        "the card-like run is replaced by a redaction marker: {note:?}"
+    );
+    assert!(
+        !note.contains("4111111111111111"),
+        "the raw card-like run is not stored: {note:?}"
+    );
+    assert!(
+        note.contains("Card ") && note.contains("exp 12/29"),
+        "the surrounding note text is preserved: {note:?}"
+    );
+}
+
+/// SURFACE-CAPS.5.1 — a replayed action nonce is refused before dispatch.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn replayed_action_nonce_is_refused() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    let approval_id = insert_approval(
+        &pg,
+        seeded.tenant_id,
+        json!({"description": "Approve the portal definition"}),
+    )
+    .await;
+    let conversation = conversation_with_subject(&running, TOKEN, "approval", approval_id).await;
+    let (_turn, surface_id) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation,
+        "approval",
+        "approval",
+        approval_id,
+    )
+    .await;
+    let body = json!({
+        "surface_id": surface_id,
+        "name": "approve",
+        "source_component_id": "approve",
+        "context": {
+            "kind": "project_request.definition",
+            "approval_id": approval_id.to_string()
+        },
+        "action_nonce": "n-1"
+    });
+
+    let (status, first) = post_action(&running, TOKEN, conversation, body.clone()).await;
+    assert_eq!(status, 200, "the first submission: {first}");
+    assert_eq!(first["result"], "decision", "{first}");
+    assert_eq!(
+        copilot::invocations(&pg, seeded.tenant_id, "approvals.decide").await,
+        1
+    );
+
+    let (status, replay) = post_action(&running, TOKEN, conversation, body).await;
+    assert_eq!(status, 409, "the replayed nonce: {replay}");
+    assert_eq!(replay["type"], "surface_action_replayed", "{replay}");
+    assert_eq!(
+        copilot::invocations(&pg, seeded.tenant_id, "approvals.decide").await,
+        1,
+        "the replay invokes nothing"
+    );
+    let decisions: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM approval_decision WHERE approval_id = $1")
+            .bind(approval_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("decision count");
+    assert_eq!(decisions, 1, "the replay records no second decision");
+}
+
+/// SURFACE-CAPS.5.2 — distinct nonces pass and an expired nonce is pruned and accepted again.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn distinct_action_nonces_pass_and_expired_are_pruned() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    let project_id = insert_project(&pg, seeded.tenant_id, "Portal").await;
+    let conversation = conversation_with_subject(&running, TOKEN, "project", project_id).await;
+    let (_turn, surface_id) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation,
+        "progress",
+        "project",
+        project_id,
+    )
+    .await;
+
+    for nonce in ["n-2", "n-3"] {
+        let (status, body) = post_action(
+            &running,
+            TOKEN,
+            conversation,
+            json!({
+                "surface_id": surface_id,
+                "name": "open",
+                "source_component_id": "open",
+                "context": {},
+                "action_nonce": nonce
+            }),
+        )
+        .await;
+        assert_eq!(status, 200, "nonce {nonce}: {body}");
+        assert_eq!(body["result"], "route", "{body}");
+    }
+    let stored: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM surface_action_nonce
+          WHERE tenant_id = $1 AND conversation_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(conversation)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("nonce row count");
+    assert_eq!(stored, 2, "both distinct nonces are stored");
+
+    // Age the n-2 row past the 15-minute freshness window; the next action prunes it and then
+    // admits the same nonce again.
+    sqlx::query(
+        "UPDATE surface_action_nonce
+            SET created_at = now() - interval '20 minutes'
+          WHERE tenant_id = $1 AND conversation_id = $2 AND nonce = 'n-2'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(conversation)
+    .execute(&pg.super_pool)
+    .await
+    .expect("age the stored nonce");
+
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "open",
+            "source_component_id": "open",
+            "context": {},
+            "action_nonce": "n-2"
+        }),
+    )
+    .await;
+    assert_eq!(
+        status, 200,
+        "the expired nonce is accepted again after pruning: {body}"
+    );
+    assert_eq!(body["result"], "route", "{body}");
+
+    // n-3 is still inside the window and is still refused as a replay.
+    let (status, replay) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "open",
+            "source_component_id": "open",
+            "context": {},
+            "action_nonce": "n-3"
+        }),
+    )
+    .await;
+    assert_eq!(status, 409, "{replay}");
+    assert_eq!(replay["type"], "surface_action_replayed", "{replay}");
+}
+
+/// SURFACE-CAPS.6.1 — an undeclared context key is refused in every dispatch branch.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn undeclared_context_key_refused_in_every_dispatch_branch() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    // decide — approval.approve
+    let approval_id = insert_approval(
+        &pg,
+        seeded.tenant_id,
+        json!({"description": "Approve the portal definition"}),
+    )
+    .await;
+    let approval_conversation =
+        conversation_with_subject(&running, TOKEN, "approval", approval_id).await;
+    let (_turn, approval_surface) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        approval_conversation,
+        "approval",
+        "approval",
+        approval_id,
+    )
+    .await;
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        approval_conversation,
+        json!({
+            "surface_id": approval_surface,
+            "name": "approve",
+            "source_component_id": "approve",
+            "context": {
+                "kind": "project_request.definition",
+                "approval_id": approval_id.to_string(),
+                "task_id": "t-decide"
+            }
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "decide branch: {body}");
+    assert_eq!(
+        body["type"], "undeclared_context_key",
+        "decide branch: {body}"
+    );
+
+    // request — intake.submit
+    let request_id = insert_project_request(&pg, seeded.tenant_id, "Launch the portal").await;
+    let request_conversation =
+        conversation_with_subject(&running, TOKEN, "project_request", request_id).await;
+    let (_turn, intake_surface) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        request_conversation,
+        "intake",
+        "project_request",
+        request_id,
+    )
+    .await;
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        request_conversation,
+        json!({
+            "surface_id": intake_surface,
+            "name": "submit",
+            "source_component_id": "submit",
+            "context": {
+                "objective": "Launch the portal v2",
+                "size_estimate": ["l"],
+                "complexity": ["moderate"],
+                "autonomy": ["approval"],
+                "outputs": [{"name": "Business case", "selected": true}],
+                "stage": "clarifying",
+                "task_id": "t-request"
+            }
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "request branch: {body}");
+    assert_eq!(
+        body["type"], "undeclared_context_key",
+        "request branch: {body}"
+    );
+
+    // open — progress.open
+    let project_id = insert_project(&pg, seeded.tenant_id, "Portal").await;
+    let project_conversation =
+        conversation_with_subject(&running, TOKEN, "project", project_id).await;
+    let (_turn, progress_surface) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        project_conversation,
+        "progress",
+        "project",
+        project_id,
+    )
+    .await;
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        project_conversation,
+        json!({
+            "surface_id": progress_surface,
+            "name": "open",
+            "source_component_id": "open",
+            "context": {
+                "url": format!("/projects/{project_id}"),
+                "task_id": "t-open"
+            }
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "open branch: {body}");
+    assert_eq!(
+        body["type"], "undeclared_context_key",
+        "open branch: {body}"
+    );
+
+    // feedback — definition.feedback
+    let (_turn, definition_surface) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        request_conversation,
+        "definition",
+        "project_request",
+        request_id,
+    )
+    .await;
+    let turns_before = copilot::turns(&running, TOKEN, request_conversation).await["items"]
+        .as_array()
+        .expect("items")
+        .len();
+    let hits_before = model.hits();
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        request_conversation,
+        json!({
+            "surface_id": definition_surface,
+            "name": "feedback",
+            "source_component_id": "feedback-send",
+            "context": {"feedback": "hello", "task_id": "t-feedback"}
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "feedback branch: {body}");
+    assert_eq!(
+        body["type"], "undeclared_context_key",
+        "feedback branch: {body}"
+    );
+    let turns_after = copilot::turns(&running, TOKEN, request_conversation).await["items"]
+        .as_array()
+        .expect("items")
+        .len();
+    assert_eq!(
+        turns_after, turns_before,
+        "the refused feedback appends no turn"
+    );
+    assert_eq!(
+        model.hits(),
+        hits_before,
+        "the refused feedback calls no model"
+    );
+
+    // No branch dispatched anything.
+    assert_eq!(
+        copilot::invocations(&pg, seeded.tenant_id, "approvals.decide").await,
+        0
+    );
+    assert_eq!(
+        copilot::invocations(&pg, seeded.tenant_id, "project_requests.update").await,
+        0
+    );
+    let objective: Option<String> =
+        sqlx::query_scalar("SELECT objective FROM project_request WHERE id = $1")
+            .bind(request_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("request objective");
+    assert_eq!(objective.as_deref(), Some("Launch the portal"));
+    let approval_status: String = sqlx::query_scalar("SELECT status FROM approval WHERE id = $1")
+        .bind(approval_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("approval status");
+    assert_eq!(approval_status, "pending");
+}
+
+/// SURFACE-CAPS.6.2 — value bounds, control characters and PAN redaction apply to every
+/// string value (note, text, answer, feedback).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn context_values_are_bounded_and_redacted_everywhere() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    // note and text on approval decisions
+    for (key, description, card) in [
+        ("note", "Approve the note gate", "4111111111111111"),
+        ("text", "Approve the text gate", "4111 1111 1111 1111"),
+    ] {
+        let approval_id =
+            insert_approval(&pg, seeded.tenant_id, json!({"description": description})).await;
+        let conversation =
+            conversation_with_subject(&running, TOKEN, "approval", approval_id).await;
+        let (_turn, surface_id) = show_surface(
+            &running,
+            &model,
+            TOKEN,
+            conversation,
+            "approval",
+            "approval",
+            approval_id,
+        )
+        .await;
+        let mut context = serde_json::Map::new();
+        context.insert(key.to_owned(), Value::String("x".repeat(2_001)));
+        let (status, body) = post_action(
+            &running,
+            TOKEN,
+            conversation,
+            json!({
+                "surface_id": surface_id,
+                "name": "approve",
+                "source_component_id": "approve",
+                "context": Value::Object(context)
+            }),
+        )
+        .await;
+        assert_eq!(status, 422, "{key} over bound: {body}");
+        assert_eq!(body["type"], "context_value_invalid", "{key}: {body}");
+
+        let mut control_context = serde_json::Map::new();
+        control_context.insert(key.to_owned(), Value::String("bad\u{0008}value".to_owned()));
+        let (status, body) = post_action(
+            &running,
+            TOKEN,
+            conversation,
+            json!({
+                "surface_id": surface_id,
+                "name": "approve",
+                "source_component_id": "approve",
+                "context": Value::Object(control_context)
+            }),
+        )
+        .await;
+        assert_eq!(status, 422, "{key} control char: {body}");
+        assert_eq!(body["type"], "context_value_invalid", "{key}: {body}");
+
+        let mut card_context = serde_json::Map::new();
+        card_context.insert(key.to_owned(), Value::String(format!("card {card} ok")));
+        let (status, body) = post_action(
+            &running,
+            TOKEN,
+            conversation,
+            json!({
+                "surface_id": surface_id,
+                "name": "approve",
+                "source_component_id": "approve",
+                "context": Value::Object(card_context)
+            }),
+        )
+        .await;
+        assert_eq!(status, 200, "{key} redacted: {body}");
+        let note: String =
+            sqlx::query_scalar("SELECT note FROM approval_decision WHERE approval_id = $1")
+                .bind(approval_id)
+                .fetch_one(&pg.super_pool)
+                .await
+                .expect("decision note");
+        assert!(note.contains("[REDACTED]"), "{key}: {note:?}");
+        assert!(!note.contains(card), "{key} keeps no digit run: {note:?}");
+    }
+
+    // answer on a question decision
+    let question_id = insert_approval(
+        &pg,
+        seeded.tenant_id,
+        json!({"description": "What is the approved budget?", "requires_answer": true}),
+    )
+    .await;
+    let question_conversation =
+        conversation_with_subject(&running, TOKEN, "approval", question_id).await;
+    let (_turn, question_surface) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        question_conversation,
+        "question",
+        "approval",
+        question_id,
+    )
+    .await;
+    for invalid in ["x".repeat(2_001), "bad\u{0009}value".to_owned()] {
+        let (status, body) = post_action(
+            &running,
+            TOKEN,
+            question_conversation,
+            json!({
+                "surface_id": question_surface,
+                "name": "answer",
+                "source_component_id": "answer",
+                "context": {"answer": invalid}
+            }),
+        )
+        .await;
+        assert_eq!(status, 422, "answer invalid: {body}");
+        assert_eq!(body["type"], "context_value_invalid", "{body}");
+    }
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        question_conversation,
+        json!({
+            "surface_id": question_surface,
+            "name": "answer",
+            "source_component_id": "answer",
+            "context": {"answer": "card 4111-1111-1111-1111 ok"}
+        }),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    let answer_note: String =
+        sqlx::query_scalar("SELECT note FROM approval_decision WHERE approval_id = $1")
+            .bind(question_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("answer note");
+    assert!(answer_note.contains("[REDACTED]"), "{answer_note:?}");
+    assert!(
+        !answer_note.contains("4111-1111-1111-1111"),
+        "{answer_note:?}"
+    );
+
+    // feedback on a definition turn
+    let request_id = insert_project_request(&pg, seeded.tenant_id, "Launch the portal").await;
+    let request_conversation =
+        conversation_with_subject(&running, TOKEN, "project_request", request_id).await;
+    let (_turn, definition_surface) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        request_conversation,
+        "definition",
+        "project_request",
+        request_id,
+    )
+    .await;
+    for invalid in ["x".repeat(2_001), "bad\u{0001}value".to_owned()] {
+        let (status, body) = post_action(
+            &running,
+            TOKEN,
+            request_conversation,
+            json!({
+                "surface_id": definition_surface,
+                "name": "feedback",
+                "source_component_id": "feedback-send",
+                "context": {"feedback": invalid}
+            }),
+        )
+        .await;
+        assert_eq!(status, 422, "feedback invalid: {body}");
+        assert_eq!(body["type"], "context_value_invalid", "{body}");
+    }
+    model.text("Feedback received.");
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        request_conversation,
+        json!({
+            "surface_id": definition_surface,
+            "name": "feedback",
+            "source_component_id": "feedback-send",
+            "context": {"feedback": "card 4111111111111111 ok"}
+        }),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    let turn_body: String = sqlx::query_scalar(
+        "SELECT body FROM conversation_turn
+          WHERE tenant_id = $1 AND conversation_id = $2 AND role = 'user'
+          ORDER BY seq DESC LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(request_conversation)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("user turn body");
+    assert!(turn_body.contains("[REDACTED]"), "{turn_body}");
+    assert!(!turn_body.contains("4111111111111111"), "{turn_body}");
+}
+
+/// SURFACE-CAPS.6.3 — a context refusal is audited without the raw value.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn context_refusal_is_audited_without_raw_value() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    let approval_id = insert_approval(
+        &pg,
+        seeded.tenant_id,
+        json!({"description": "Approve the portal definition"}),
+    )
+    .await;
+    let conversation = conversation_with_subject(&running, TOKEN, "approval", approval_id).await;
+    let (_turn, surface_id) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation,
+        "approval",
+        "approval",
+        approval_id,
+    )
+    .await;
+
+    let raw_note = "card 4111111111111111 secret-note-value";
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "approve",
+            "source_component_id": "approve",
+            "context": {
+                "kind": "project_request.definition",
+                "approval_id": approval_id.to_string(),
+                "task_id": "the-refusal",
+                "note": raw_note
+            }
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "undeclared_context_key", "{body}");
+
+    let rows: Vec<(String, Value, Option<String>, Option<Uuid>)> = sqlx::query_as(
+        "SELECT status, details, resource_type, resource_id FROM audit_event
+          WHERE tenant_id = $1 AND action = 'surface.action' AND resource_id = $2
+          ORDER BY created_at DESC, id DESC",
+    )
+    .bind(seeded.tenant_id)
+    .bind(conversation)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("audit rows");
+    let refusal = rows
+        .iter()
+        .find(|(status, details, _, _)| {
+            status == "refused" && details["code"] == "undeclared_context_key"
+        })
+        .expect("a refusal audit row exists");
+    let details = &refusal.1;
+    assert!(
+        details["conversation_id"].as_str() == Some(conversation.to_string().as_str()),
+        "the audit row names the conversation: {details}"
+    );
+    assert_eq!(
+        details["surface_id"], surface_id,
+        "the audit row names the surface"
+    );
+    assert_eq!(
+        details["code"], "undeclared_context_key",
+        "the refusal code is recorded"
+    );
+    assert_eq!(refusal.2.as_deref(), Some("conversation"));
+    assert_eq!(refusal.3, Some(conversation));
+
+    let text = details.to_string();
+    assert!(
+        !text.contains("4111111111111111"),
+        "no PAN digit run in the audit row: {text}"
+    );
+    assert!(
+        !text.contains("secret-note-value"),
+        "no raw note in the audit row: {text}"
+    );
+    assert!(
+        !text.contains("the-refusal"),
+        "no raw context value in the audit row: {text}"
+    );
+}
+
+/// SURFACE-CAPS.7.2 — the route OpenAPI documents 409, the refusal codes and the required
+/// timestamp.
+#[test]
+fn openapi_documents_409_and_required_timestamp() {
+    let spec = conveyor_api::openapi();
+    let path = "/api/copilot/conversations/{id}/surface/actions";
+    let encoded = path.replace('~', "~0").replace('/', "~1");
+    let post = spec
+        .pointer(&format!("/paths/{encoded}/post"))
+        .expect("the surface action route is in the OpenAPI document");
+    let responses = post["responses"]
+        .as_object()
+        .expect("the route has responses");
+    assert!(
+        responses.contains_key("409"),
+        "409 is documented: {responses:?}"
+    );
+    assert!(
+        responses
+            .get("403")
+            .and_then(|response| response["description"].as_str())
+            .is_some_and(|description| description.contains("surface_action_forbidden")),
+        "403 documents surface_action_forbidden"
+    );
+
+    let schema = spec
+        .pointer("/components/schemas/SurfaceActionIn")
+        .expect("SurfaceActionIn schema");
+    let required: BTreeSet<&str> = schema["required"]
+        .as_array()
+        .expect("required list")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert!(
+        required.contains("timestamp"),
+        "timestamp is required in the schema: {required:?}"
+    );
+    assert!(schema["properties"].get("timestamp").is_some());
+    assert!(schema["properties"].get("action_nonce").is_some());
+
+    let description = responses
+        .get("422")
+        .and_then(|response| response["description"].as_str())
+        .expect("422 description");
+    let marker = "Refusal codes: ";
+    let start = description
+        .find(marker)
+        .unwrap_or_else(|| panic!("the 422 description lists refusal codes: {description}"))
+        + marker.len();
+    let listed: BTreeSet<&str> = description[start..]
+        .split(',')
+        .map(str::trim)
+        .filter(|code| !code.is_empty())
+        .collect();
+    let documented: BTreeSet<&str> = conveyor_api::copilot::surface::SURFACE_ACTION_REFUSAL_CODES
+        .into_iter()
+        .collect();
+    assert_eq!(
+        listed, documented,
+        "the documented refusal codes equal the codes the handler can return"
+    );
+    for code in [
+        "surface_action_timestamp_invalid",
+        "surface_action_stale",
+        "surface_action_replayed",
+        "context_value_invalid",
+        "undeclared_context_key",
+    ] {
+        assert!(
+            documented.contains(code),
+            "the new code {code} is documented"
+        );
+    }
+}
+
+/// SURFACE-CAPS.8.1 — concurrent same-nonce submits dispatch once and cross-tenant rows are
+/// isolated.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn concurrent_same_nonce_dispatches_once_and_cross_tenant_is_isolated() {
+    let pg = support::Pg::fresh().await;
+    let seeded_a = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let seeded_b = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+    support::register_service_endpoint(
+        &pg,
+        TenantId::from_uuid(seeded_b.tenant_id).expect("non-nil tenant"),
+        "llm_medium",
+        &model.base,
+        None,
+    )
+    .await;
+
+    let approval_a = insert_approval(
+        &pg,
+        seeded_a.tenant_id,
+        json!({"description": "Approve the first tenant definition"}),
+    )
+    .await;
+    let conversation_a = conversation_with_subject(&running, TOKEN, "approval", approval_a).await;
+    let (_turn, surface_a) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation_a,
+        "approval",
+        "approval",
+        approval_a,
+    )
+    .await;
+
+    let approval_b = insert_approval(
+        &pg,
+        seeded_b.tenant_id,
+        json!({"description": "Approve the second tenant definition"}),
+    )
+    .await;
+    let conversation_b =
+        conversation_with_subject(&running, "dev:bob", "approval", approval_b).await;
+    let (_turn, surface_b) = show_surface(
+        &running,
+        &model,
+        "dev:bob",
+        conversation_b,
+        "approval",
+        "approval",
+        approval_b,
+    )
+    .await;
+
+    let body = json!({
+        "surface_id": surface_a,
+        "name": "approve",
+        "source_component_id": "approve",
+        "context": {
+            "kind": "project_request.definition",
+            "approval_id": approval_a.to_string()
+        },
+        "timestamp": fresh_timestamp(),
+        "action_nonce": "shared-nonce-1"
+    });
+    let url = format!(
+        "{}/api/copilot/conversations/{conversation_a}/surface/actions",
+        running.base()
+    );
+    let mut handles = Vec::new();
+    for _ in 0..2 {
+        let url = url.clone();
+        let body = body.clone();
+        handles.push(tokio::spawn(async move {
+            let response = reqwest::Client::new()
+                .post(url)
+                .header("authorization", format!("Bearer {TOKEN}"))
+                .header("accept", "application/json")
+                .json(&body)
+                .send()
+                .await
+                .expect("post the concurrent surface action");
+            let status = response.status().as_u16();
+            let bytes = response.bytes().await.expect("response body");
+            let value: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+            (status, value)
+        }));
+    }
+    let mut results = Vec::new();
+    for handle in handles {
+        results.push(handle.await.expect("join the concurrent action"));
+    }
+    let admitted: Vec<&(u16, Value)> = results.iter().filter(|item| item.0 == 200).collect();
+    let replayed: Vec<&(u16, Value)> = results.iter().filter(|item| item.0 == 409).collect();
+    assert_eq!(
+        admitted.len(),
+        1,
+        "exactly one concurrent submit dispatches: {results:?}"
+    );
+    assert_eq!(
+        replayed.len(),
+        1,
+        "the other loses as a replay: {results:?}"
+    );
+    assert_eq!(
+        replayed[0].1["type"], "surface_action_replayed",
+        "{:?}",
+        replayed[0]
+    );
+    assert_eq!(
+        copilot::invocations(&pg, seeded_a.tenant_id, "approvals.decide").await,
+        1,
+        "one dispatch happens"
+    );
+    let decisions: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM approval_decision WHERE approval_id = $1")
+            .bind(approval_a)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("decision count");
+    assert_eq!(decisions, 1);
+    let status_a: String = sqlx::query_scalar("SELECT status FROM approval WHERE id = $1")
+        .bind(approval_a)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("approval status");
+    assert_eq!(status_a, "approved");
+
+    // The second tenant holding the same nonce value is unaffected.
+    let (status, body_b) = post_action(
+        &running,
+        "dev:bob",
+        conversation_b,
+        json!({
+            "surface_id": surface_b,
+            "name": "approve",
+            "source_component_id": "approve",
+            "context": {
+                "kind": "project_request.definition",
+                "approval_id": approval_b.to_string()
+            },
+            "action_nonce": "shared-nonce-1"
+        }),
+    )
+    .await;
+    assert_eq!(
+        status, 200,
+        "the second tenant's same nonce is admitted: {body_b}"
+    );
+    assert_eq!(body_b["result"], "decision", "{body_b}");
+    let status_b: String = sqlx::query_scalar("SELECT status FROM approval WHERE id = $1")
+        .bind(approval_b)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("approval status b");
+    assert_eq!(status_b, "approved");
+    let tenant_rows: Vec<(Uuid, i64)> = sqlx::query_as(
+        "SELECT tenant_id, count(*) FROM surface_action_nonce
+          WHERE nonce = 'shared-nonce-1'
+          GROUP BY tenant_id ORDER BY tenant_id",
+    )
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("nonce rows per tenant");
+    assert_eq!(
+        tenant_rows.len(),
+        2,
+        "one nonce row per tenant: {tenant_rows:?}"
+    );
+    assert!(tenant_rows.iter().all(|(_, count)| *count == 1));
+}
+
+/// SURFACE-CAPS.8.2 — a retried nonce after a committed decision invokes once and audits every
+/// outcome.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn retried_nonce_after_committed_decision_invokes_once_and_audits() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    let approval_id = insert_approval(
+        &pg,
+        seeded.tenant_id,
+        json!({"description": "Approve the portal definition"}),
+    )
+    .await;
+    let conversation = conversation_with_subject(&running, TOKEN, "approval", approval_id).await;
+    let (_turn, surface_id) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation,
+        "approval",
+        "approval",
+        approval_id,
+    )
+    .await;
+
+    let body = json!({
+        "surface_id": surface_id,
+        "name": "approve",
+        "source_component_id": "approve",
+        "context": {
+            "kind": "project_request.definition",
+            "approval_id": approval_id.to_string()
+        },
+        "action_nonce": "n-1"
+    });
+    let (status, first) = post_action(&running, TOKEN, conversation, body.clone()).await;
+    assert_eq!(status, 200, "{first}");
+    assert_eq!(first["result"], "decision", "{first}");
+
+    // The committed decision is not invoked or recorded a second time.
+    let (status, retry) = post_action(&running, TOKEN, conversation, body).await;
+    assert_eq!(status, 409, "{retry}");
+    assert_eq!(retry["type"], "surface_action_replayed", "{retry}");
+    assert_eq!(
+        copilot::invocations(&pg, seeded.tenant_id, "approvals.decide").await,
+        1
+    );
+    let decisions: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM approval_decision WHERE approval_id = $1")
+            .bind(approval_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("decision count");
+    assert_eq!(decisions, 1);
+
+    // A separate invalid action is refused (undeclared context key).
+    let (status, refused) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "approve",
+            "source_component_id": "approve",
+            "context": {
+                "kind": "project_request.definition",
+                "approval_id": approval_id.to_string(),
+                "task_id": "raw-context-secret-42"
+            },
+            "action_nonce": "n-refused"
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(refused["type"], "undeclared_context_key", "{refused}");
+
+    let rows: Vec<(String, Value)> = sqlx::query_as(
+        "SELECT status, details FROM audit_event
+          WHERE tenant_id = $1 AND action = 'surface.action' AND resource_id = $2
+          ORDER BY created_at, id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(conversation)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("surface action audit rows");
+    let has = |status: &str, code: &str| {
+        rows.iter()
+            .any(|(row_status, details)| row_status == status && details["code"] == code)
+    };
+    assert!(
+        has("ok", "admitted"),
+        "admitted outcome is audited: {rows:?}"
+    );
+    assert!(
+        has("refused", "surface_action_replayed"),
+        "replayed outcome is audited: {rows:?}"
+    );
+    assert!(
+        has("refused", "undeclared_context_key"),
+        "refused outcome is audited: {rows:?}"
+    );
+    for (_, details) in &rows {
+        let text = details.to_string();
+        assert!(
+            !text.contains("raw-context-secret-42"),
+            "no raw context value in an audit row: {text}"
+        );
+        assert!(
+            details.get("context").is_none(),
+            "no context object is persisted in the audit row: {details}"
+        );
+    }
+}
+
+/// SURFACE-CAPS.9.1 — context over total size, key count or depth is refused before hydration.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn context_over_total_size_or_depth_is_refused_before_hydration() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    let conversation = copilot::conversation(&running, TOKEN).await;
+    let hits_before = model.hits();
+    let turns_before = copilot::turns(&running, TOKEN, conversation).await["items"]
+        .as_array()
+        .expect("items")
+        .len();
+
+    // > 16 KiB serialized; the bogus surface_id would be surface_mismatch if hydration ran
+    // first — the refusal must be context_value_invalid, proving the bound runs first.
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": "not-a-real-surface",
+            "name": "submit",
+            "source_component_id": "submit",
+            "context": {"note": "x".repeat(17 * 1024)}
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "context_value_invalid", "{body}");
+
+    // Nesting deeper than 8 levels.
+    let mut nested = json!("leaf");
+    for _ in 0..10 {
+        nested = json!({"a": nested});
+    }
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": "not-a-real-surface",
+            "name": "submit",
+            "source_component_id": "submit",
+            "context": nested
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "context_value_invalid", "{body}");
+
+    // More than 64 total keys.
+    let mut many = serde_json::Map::new();
+    for index in 0..65 {
+        many.insert(format!("k{index}"), Value::from(1));
+    }
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": "not-a-real-surface",
+            "name": "submit",
+            "source_component_id": "submit",
+            "context": Value::Object(many)
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "context_value_invalid", "{body}");
+
+    let turns_after = copilot::turns(&running, TOKEN, conversation).await["items"]
+        .as_array()
+        .expect("items")
+        .len();
+    assert_eq!(turns_after, turns_before, "no turn is recorded");
+    assert_eq!(model.hits(), hits_before, "no model call is made");
+}
+
+/// SURFACE-CAPS.9.2 — an ownerless conversation surface action requires a tenant admin.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn ownerless_conversation_surface_action_requires_explicit_policy() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    let request_id = insert_project_request(&pg, seeded.tenant_id, "Launch the portal").await;
+    let conversation =
+        conversation_with_subject(&running, TOKEN, "project_request", request_id).await;
+    let (_turn, surface_id) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation,
+        "intake",
+        "project_request",
+        request_id,
+    )
+    .await;
+    sqlx::query("UPDATE conversation SET user_id = NULL WHERE id = $1")
+        .bind(conversation)
+        .execute(&pg.super_pool)
+        .await
+        .expect("make the conversation ownerless");
+    copilot::member(&pg, seeded.tenant_id, "member1", "member").await;
+
+    let (status, body) = post_action(
+        &running,
+        "dev:member1",
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "submit",
+            "source_component_id": "submit",
+            "context": {
+                "objective": "Member edit",
+                "size_estimate": ["l"],
+                "complexity": ["moderate"],
+                "autonomy": ["approval"],
+                "outputs": [{"name": "Business case", "selected": true}],
+                "stage": "proposed"
+            }
+        }),
+    )
+    .await;
+    assert_eq!(status, 403, "non-admin on ownerless conversation: {body}");
+    assert_eq!(body["type"], "surface_action_forbidden", "{body}");
+    let objective: Option<String> =
+        sqlx::query_scalar("SELECT objective FROM project_request WHERE id = $1")
+            .bind(request_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("request objective");
+    assert_eq!(objective.as_deref(), Some("Launch the portal"));
+    assert_eq!(
+        copilot::invocations(&pg, seeded.tenant_id, "project_requests.update").await,
+        0
+    );
+
+    // A tenant admin satisfies the explicit policy and is admitted.
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "submit",
+            "source_component_id": "submit",
+            "context": {
+                "objective": "Admin edit",
+                "size_estimate": ["l"],
+                "complexity": ["moderate"],
+                "autonomy": ["approval"],
+                "outputs": [{"name": "Business case", "selected": true}],
+                "stage": "proposed"
+            }
+        }),
+    )
+    .await;
+    assert_eq!(
+        status, 200,
+        "tenant admin on ownerless conversation: {body}"
+    );
+    let objective: Option<String> =
+        sqlx::query_scalar("SELECT objective FROM project_request WHERE id = $1")
+            .bind(request_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("request objective after admin edit");
+    assert_eq!(objective.as_deref(), Some("Admin edit"));
+}
+
+/// SURFACE-CAPS.9.3 — a feedback turn body carries only the button's declared keys, bounded and
+/// sanitised.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn feedback_turn_body_uses_declared_keys_only() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    let request_id = insert_project_request(&pg, seeded.tenant_id, "Launch the portal").await;
+    let conversation =
+        conversation_with_subject(&running, TOKEN, "project_request", request_id).await;
+    let (_turn, surface_id) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation,
+        "definition",
+        "project_request",
+        request_id,
+    )
+    .await;
+    let (status, hydrated) = get_surface(&running, TOKEN, conversation).await;
+    assert_eq!(status, 200, "{hydrated}");
+    let feedback_button = hydrated["surface"]["document"]["createSurface"]["components"]
+        .as_array()
+        .expect("components")
+        .iter()
+        .find(|component| component["id"] == "feedback-send")
+        .expect("the feedback button");
+    let declared: BTreeSet<&str> = feedback_button["action"]["event"]["context"]
+        .as_object()
+        .expect("declared context")
+        .keys()
+        .map(String::as_str)
+        .collect();
+    assert!(
+        declared.contains("feedback"),
+        "the definition feedback button declares feedback: {feedback_button}"
+    );
+
+    model.text("Feedback received.");
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "feedback",
+            "source_component_id": "feedback-send",
+            "context": {
+                "feedback": "Card 4111111111111111 please review",
+                // `note` is a documented-but-undeclared key: it is admitted by the whitelist
+                // exception yet must never reach the turn body.
+                "note": "UNDECLARED-NOTE-VALUE"
+            }
+        }),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["result"], "turn", "{body}");
+
+    let turn_body: String = sqlx::query_scalar(
+        "SELECT body FROM conversation_turn
+          WHERE tenant_id = $1 AND conversation_id = $2 AND role = 'user'
+          ORDER BY seq DESC LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(conversation)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("user turn body");
+    assert!(
+        turn_body.contains("feedback"),
+        "declared key present: {turn_body}"
+    );
+    assert!(
+        turn_body.contains("[REDACTED]"),
+        "the card-like run is redacted: {turn_body}"
+    );
+    assert!(
+        !turn_body.contains("4111111111111111"),
+        "no raw card-like run reaches the turn: {turn_body}"
+    );
+    assert!(
+        !turn_body.contains("UNDECLARED-NOTE-VALUE") && !turn_body.contains("\"note\""),
+        "no undeclared value reaches the turn: {turn_body}"
     );
 }

@@ -5,11 +5,14 @@
 //! `POST /api/copilot/conversations/{id}/surface/actions`:
 //!
 //! ```json
-//! {"surface_id": "...", "name": "submit", "source_component_id": "submit", "context": {...}}
+//! {"surface_id": "...", "name": "submit", "source_component_id": "submit", "context": {...},
+//!  "timestamp": "2026-12-26T12:00:00.000Z", "action_nonce": "..."}
 //! ```
 //!
 //! `context` is resolved against the **current** data model at click time, so a value typed
-//! into a bound field after render is included in the action. A Button whose `action.event`
+//! into a bound field after render is included in the action. Every payload carries a fresh
+//! UTC ISO-8601 `timestamp` and a distinct `action_nonce`; the server refuses a missing,
+//! malformed, stale or future timestamp and a replayed nonce. A Button whose `action.event`
 //! has no non-empty `name` has no payload and renders disabled ([`event_name`] returns `None`).
 //!
 //! The pure payload builder compiles and is unit-tested on the host target. The optional
@@ -18,6 +21,7 @@
 #![cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 
 use std::fmt;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -55,6 +59,10 @@ pub struct SurfaceAction {
     pub source_component_id: String,
     /// The resolved action context object (always a JSON object).
     pub context: Value,
+    /// The click time as a UTC ISO-8601 timestamp (RFC 3339 with a `Z` offset).
+    pub timestamp: String,
+    /// A fresh, bounded replay nonce (unique per click payload).
+    pub action_nonce: String,
 }
 
 impl SurfaceAction {
@@ -74,6 +82,21 @@ pub fn event_name(component: &Value) -> Option<&str> {
         .and_then(|event| event.get("name"))
         .and_then(Value::as_str)
         .filter(|name| !name.is_empty())
+}
+
+/// A fresh UTC ISO-8601 timestamp for the click payload.
+fn click_timestamp() -> String {
+    chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+}
+
+static ACTION_NONCE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+
+/// A fresh action nonce: the click's UTC microseconds plus a per-process sequence counter, so
+/// two clicks in the same instant still carry distinct nonces (bounded well under 128 chars).
+fn fresh_action_nonce() -> String {
+    let sequence = ACTION_NONCE_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+    let micros = chrono::Utc::now().timestamp_micros();
+    format!("{micros:x}-{sequence:x}")
 }
 
 /// Build the action payload for a Button click.
@@ -114,6 +137,8 @@ pub fn build_action(
         name,
         source_component_id: component_id.to_owned(),
         context: Value::Object(context),
+        timestamp: click_timestamp(),
+        action_nonce: fresh_action_nonce(),
     })
 }
 
@@ -152,23 +177,83 @@ mod tests {
         let data_model = json!({"objective": "Ship the portal"});
         let action = build_action("surface-intake-1", "submit", &component, &data_model)
             .expect("named button builds an action");
+        assert_eq!(action.surface_id, "surface-intake-1");
+        assert_eq!(action.name, "submit");
+        assert_eq!(action.source_component_id, "submit");
+        assert_eq!(action.context, json!({"objective": "Ship the portal"}));
+        assert!(!action.timestamp.is_empty());
+        assert!(!action.action_nonce.is_empty());
+        let payload = action.payload();
+        let keys: std::collections::BTreeSet<&str> = payload
+            .as_object()
+            .expect("payload object")
+            .keys()
+            .map(String::as_str)
+            .collect();
         assert_eq!(
-            action,
-            SurfaceAction {
-                surface_id: "surface-intake-1".to_owned(),
-                name: "submit".to_owned(),
-                source_component_id: "submit".to_owned(),
-                context: json!({"objective": "Ship the portal"}),
-            }
+            keys,
+            [
+                "action_nonce",
+                "context",
+                "name",
+                "source_component_id",
+                "surface_id",
+                "timestamp"
+            ]
+            .into_iter()
+            .collect(),
+            "the wire payload carries exactly the six expected fields: {payload}"
         );
         assert_eq!(
-            action.payload(),
+            payload,
             json!({
                 "surface_id": "surface-intake-1",
                 "name": "submit",
                 "source_component_id": "submit",
                 "context": {"objective": "Ship the portal"},
+                "timestamp": action.timestamp,
+                "action_nonce": action.action_nonce,
             })
+        );
+    }
+
+    /// SURFACE-CAPS.7.1 — a built click payload carries a fresh timestamp and nonce.
+    #[test]
+    fn build_action_carries_timestamp_and_nonce() {
+        let component = button("submit", json!({"objective": {"@path": "/objective"}}));
+        let data_model = json!({"objective": "Ship the portal"});
+        let first = build_action("surface-intake-1", "submit", &component, &data_model)
+            .expect("first click builds an action");
+        let second = build_action("surface-intake-1", "submit", &component, &data_model)
+            .expect("second click builds an action");
+
+        for action in [&first, &second] {
+            let parsed = chrono::DateTime::parse_from_rfc3339(&action.timestamp)
+                .expect("the payload timestamp is UTC ISO-8601");
+            assert_eq!(
+                parsed.offset().local_minus_utc(),
+                0,
+                "the timestamp is UTC: {}",
+                action.timestamp
+            );
+            assert!(
+                chrono::Utc::now() - parsed.with_timezone(&chrono::Utc)
+                    < chrono::Duration::minutes(5),
+                "the timestamp is fresh: {}",
+                action.timestamp
+            );
+            assert!(
+                !action.action_nonce.is_empty() && action.action_nonce.len() <= 128,
+                "the nonce is non-empty and bounded: {}",
+                action.action_nonce
+            );
+            let payload = action.payload();
+            assert_eq!(payload["timestamp"], action.timestamp);
+            assert_eq!(payload["action_nonce"], action.action_nonce);
+        }
+        assert_ne!(
+            first.action_nonce, second.action_nonce,
+            "two click payloads carry distinct nonces"
         );
     }
 

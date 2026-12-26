@@ -1266,6 +1266,10 @@ mod tests {
                 // publication fields in the immutable snapshot tuple
                 // (0328_research_output_guard_publication_fix.sql).
                 (328, "research output guard publication fix".to_owned()),
+                // Surface action replay containment (#3766 P5/P8): the tenant-scoped nonce
+                // store with its composite unique key and RLS
+                // (0331_surface_action_nonce.sql).
+                (331, "surface action nonce".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

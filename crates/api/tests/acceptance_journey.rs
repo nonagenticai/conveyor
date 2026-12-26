@@ -569,8 +569,16 @@ async fn post_action(
     running: &copilot::support::Running,
     token: &str,
     conversation: Uuid,
-    body: Value,
+    mut body: Value,
 ) -> (u16, Value) {
+    if let Some(object) = body.as_object_mut()
+        && !object.contains_key("timestamp")
+    {
+        object.insert(
+            "timestamp".to_owned(),
+            Value::String(chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)),
+        );
+    }
     running
         .http(
             Method::POST,

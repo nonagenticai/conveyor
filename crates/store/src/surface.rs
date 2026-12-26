@@ -137,6 +137,93 @@ fn nonblank(value: Option<String>) -> Option<String> {
         .filter(|value| !value.is_empty())
 }
 
+/// The freshness window a surface action nonce is retained for (mirrors the API's 15-minute
+/// stale timestamp window). A row older than this is pruned per conversation and may be reused.
+pub const SURFACE_ACTION_NONCE_WINDOW_SECS: i64 = 15 * 60;
+
+/// The outcome of admitting one surface action nonce.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NonceAdmission {
+    /// The nonce was new in this conversation/surface/component and its row was inserted.
+    Admitted,
+    /// A row with the same composite key already exists inside the freshness window.
+    Replayed,
+}
+
+/// Prune surface action nonces for one conversation that are older than the freshness window.
+///
+/// The delete is bounded to the conversation and the window (`created_at <= now() - window`),
+/// so a conversation's table never grows without bound and an expired nonce becomes reusable.
+pub async fn prune_surface_action_nonces_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    conversation_id: Uuid,
+) -> Result<u64, SurfaceStoreError> {
+    let result = sqlx::query(
+        "DELETE FROM surface_action_nonce
+          WHERE tenant_id = $1
+            AND conversation_id = $2
+            AND created_at <= now() - ($3::double precision * interval '1 second')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(conversation_id)
+    .bind(SURFACE_ACTION_NONCE_WINDOW_SECS as f64)
+    .execute(&mut *conn)
+    .await?;
+    Ok(result.rows_affected())
+}
+
+/// Admit one surface action nonce in the caller's validation transaction.
+///
+/// The insert is wrapped in a savepoint: a concurrent duplicate raises SQLSTATE 23505, which
+/// would abort a bare transaction. Rolling back to the savepoint maps that one error to
+/// [`NonceAdmission::Replayed`] while leaving the surrounding transaction usable (so the
+/// refusal can still be audited and committed). The composite unique key
+/// `(tenant_id, conversation_id, surface_id, component_id, nonce)` is the authority — never a
+/// read-then-write race.
+pub async fn admit_surface_action_nonce_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    conversation_id: Uuid,
+    surface_id: &str,
+    component_id: &str,
+    nonce: &str,
+) -> Result<NonceAdmission, SurfaceStoreError> {
+    sqlx::query("SAVEPOINT surface_action_nonce_insert")
+        .execute(&mut *conn)
+        .await?;
+    let inserted = sqlx::query(
+        "INSERT INTO surface_action_nonce
+             (tenant_id, conversation_id, surface_id, component_id, nonce)
+         VALUES ($1, $2, $3, $4, $5)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(conversation_id)
+    .bind(surface_id)
+    .bind(component_id)
+    .bind(nonce)
+    .execute(&mut *conn)
+    .await;
+    match inserted {
+        Ok(_) => {
+            sqlx::query("RELEASE SAVEPOINT surface_action_nonce_insert")
+                .execute(&mut *conn)
+                .await?;
+            Ok(NonceAdmission::Admitted)
+        }
+        Err(sqlx::Error::Database(error)) if error.code().as_deref() == Some("23505") => {
+            sqlx::query("ROLLBACK TO SAVEPOINT surface_action_nonce_insert")
+                .execute(&mut *conn)
+                .await?;
+            sqlx::query("RELEASE SAVEPOINT surface_action_nonce_insert")
+                .execute(&mut *conn)
+                .await?;
+            Ok(NonceAdmission::Replayed)
+        }
+        Err(error) => Err(SurfaceStoreError::Database(error)),
+    }
+}
+
 /// A route or absolute `http(s)` URL is the only link the surface validator admits; anything
 /// else is dropped before it can reach an emitter (which validates again and would drop the
 /// document). In particular `//host` and the backslash variant `/\host` (which browsers
