@@ -90,6 +90,12 @@ EXEMPT = {
         "the game's Programme dashboard reads the programme's streams; the console PortfolioScreen names no stream read",
     ("/portfolio/:programme_id", "stakeholders.list"):
         "the game's Programme dashboard reads stakeholders.list for the stakeholders section; the console PortfolioScreen has no stakeholder panel",
+    ("/meetings", "decisions.list"):
+        "the game's Council view reads decisions.list for the governance decision records (BGG.25, #3675); the console MeetingsScreen reads only meetings.* and messages.*",
+    ("/meetings", "ladder.list"):
+        "the game's Council view reads ladder.list for the ladder decision records (BGG.25, #3675); the console MeetingsScreen reads only meetings.* and messages.*",
+    ("/meetings", "governed_assets.list"):
+        "the game's Council view reads governed_assets.list (kind=minutes) for the published minutes (BGG.25, #3675); the console MeetingsScreen reads only meetings.* and messages.*",
 }
 
 registry = set(json.load(open("docs/design/data/actions.json"))["actions"])

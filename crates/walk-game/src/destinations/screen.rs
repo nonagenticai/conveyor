@@ -699,11 +699,19 @@ fn spawn(
         // (`storyboards.list`, `storyboards.get`); this path only decides what a settled read
         // draws, because the detail flattens scenes→panels and panels→vo_lines.
         spawn_storyboard(commands, root, tokens, spec);
+    } else if spec.path == "/meetings" {
+        // The Council overview (#3675 BGG.25): the meetings list plus the decision records,
+        // ladder decisions and published minutes from the screen's settled reads.
+        for (index, read) in spec.reads.iter().enumerate() {
+            spawn_read(commands, root, tokens, index, read);
+        }
+        super::council::spawn_overview(commands, root, tokens);
     } else if spec.path == "/meetings/:id" {
         super::meetings::panel::spawn_room(commands, root, tokens, forms);
         if spec.write.is_some() {
             spawn_write(commands, root, tokens, spec, forms, preserved);
         }
+        super::council::spawn_meeting(commands, root, tokens, forms);
     } else if spec.sections.is_empty() {
         // The v1 path: the primary write, then the read blocks.
         if spec.write.is_some() {
@@ -778,10 +786,30 @@ fn spawn(
 
 // ── the screen's ordered action controls ──────────────────────────────────────────────────
 
+/// Whether the server's meeting detail names the signed-in principal as the recorded chair.
+/// The meeting room's chair-only action (`meetings.close`) is drawn only when this holds, so
+/// a participant never sees the close control even with the grant (BGG.25, #3675).
+fn meeting_chair_recorded() -> bool {
+    let ReadStatus::Ready(detail) = state::read_status(0) else {
+        return false;
+    };
+    let attendance: &[serde_json::Value] = detail
+        .get("attendance")
+        .and_then(serde_json::Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    let principal = runtime::with(|rt| rt.principal_id().map(str::to_owned));
+    crate::model::council::recorded_chair(attendance, principal.as_deref())
+}
+
 /// Whether an action is available to draw. The demo answers the actions its store models, so
 /// a demo action the store does not model already says so in its describe; a live session
-/// answers with its manifest, so an ungranted action draws no control at all.
+/// answers with its manifest, so an ungranted action draws no control at all. `meetings.close`
+/// is chair-only: the server's recorded chair seat is required beside the grant.
 fn action_available(action: &str) -> bool {
+    if action == "meetings.close" && !meeting_chair_recorded() {
+        return false;
+    }
     if state::is_demo() {
         super::demo::describe(action).is_some()
     } else {

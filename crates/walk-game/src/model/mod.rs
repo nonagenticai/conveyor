@@ -9,6 +9,7 @@ pub mod camera;
 pub mod chain;
 pub mod character_motion;
 pub mod collision;
+pub mod council;
 pub mod handoff;
 #[cfg(any(test, target_arch = "wasm32"))]
 pub(crate) mod inbox;

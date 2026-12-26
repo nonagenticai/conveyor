@@ -23,6 +23,8 @@ pub mod board_flow;
 #[cfg(target_arch = "wasm32")]
 pub mod bridge;
 #[cfg(target_arch = "wasm32")]
+pub mod council;
+#[cfg(target_arch = "wasm32")]
 pub mod handoff;
 #[cfg(target_arch = "wasm32")]
 pub mod improve;

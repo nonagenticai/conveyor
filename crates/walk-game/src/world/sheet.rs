@@ -108,6 +108,36 @@ fn spawn_sheet(
             .entity(wall)
             .insert(UiKey::new("world.architecture_wall"));
     }
+    if matches!(room.id.as_str(), "ceo" | "board") {
+        // The Executive council and Architecture Board stations open the scoped Council view
+        // (#3675 BGG.25): the Meetings destination draws the Council panel over the granted
+        // meeting, decision and ladder reads.
+        let council = button::spawn_button(
+            commands,
+            panel,
+            tokens,
+            &ButtonSpec {
+                key: "world.council".to_owned(),
+                label: "Open Council".to_owned(),
+                kind: ButtonKind::Default,
+            },
+        );
+        commands.entity(council).observe(
+            |_: On<Activate>, mut pending: ResMut<PendingStationDestination>| {
+                pending.0 = Some("/meetings".to_owned());
+            },
+        );
+        let note = style::spawn_line(
+            commands,
+            panel,
+            tokens,
+            TextRole::Hint,
+            "Council - agenda, seats, decisions and minutes",
+        );
+        commands
+            .entity(note)
+            .insert(UiKey::new("world.council.note"));
+    }
     if let Some(package) = work_package::station_package(&room.id) {
         // An O1 work-package station opens its own package's gallery (#3586 BGG.9); the
         // entry read resolves the project and degrades to the catalogue when it cannot.
