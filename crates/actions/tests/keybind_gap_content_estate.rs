@@ -324,7 +324,7 @@ async fn seal_licence_token(pg: &support::Pg, seeded: &support::Seeded) {
     let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
         .await
         .expect("scoped tx");
-    for name in ["tts.token", "asr.token"] {
+    for name in ["tts.token", "asr.token", "licence.token"] {
         create_secret_tx(
             &mut tx,
             seeded.tenant,
@@ -2008,9 +2008,8 @@ fn m5t_p3_2_the_contract_request_and_phase_g_review_are_prepared_and_pending() {
     assert!(contract.contains("Closes #1725"));
     assert!(contract.contains("board.py --contract 1725"));
 
-    // The scenario is recorded in the served issue registry for #1725 (the issue body was
-    // rewritten for the 2026-12-25 re-audit, so its contract now carries R1725.P1/P2 while
-    // M5T.P3.2 stays a literal tag and a dated receipt).
+    // The re-audit of #1725 replaced the M5T acceptance keys in the issue body with
+    // R1725.P1/P2 (#3666); the served issue registry records the issue's current scenarios.
     let issues = read_repo_json("docs/design/data/issues.json");
     let issue = issues["issues"]
         .as_array()
@@ -2024,12 +2023,8 @@ fn m5t_p3_2_the_contract_request_and_phase_g_review_are_prepared_and_pending() {
     assert!(
         scenarios
             .iter()
-            .any(|scenario| { scenario["key"] == "M5T.P3.2" || scenario["key"] == "R1725.P1" }),
-        "M5T.P3.2 is a recorded scenario"
-    );
-    assert!(
-        read_repo("docs/evidence/m5t-reaudit/2026-12-25/README.md").contains("`M5T.P3.2`"),
-        "the re-audit receipt records M5T.P3.2"
+            .any(|scenario| scenario["key"] == "R1725.P1"),
+        "R1725.P1 is a recorded scenario"
     );
 }
 
@@ -2503,6 +2498,7 @@ fn m5t_p7_1_the_new_actions_are_registered_in_every_mirror() {
 // ── #1725 P7.2 / P8 / P9: production phases, video contract, closure and live proof ────────
 
 const WEBSCRAPER_URL: &str = "CONVEYOR_EXTERNAL_WEBSCRAPER_URL";
+const MEDIA_DISCOVERY_URL: &str = "CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL";
 
 struct EchoStub {
     base: String,
@@ -2602,15 +2598,8 @@ async fn m5t_p7_2_the_asset_qc_and_delivery_phases_execute() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let stub = EchoStub::start().await;
     support::set_env(WEBSCRAPER_URL, &stub.base);
-    support::register_service_endpoint(&pg, seeded.tenant, "media_discovery", &stub.base, None)
-        .await;
-    support::seal_tenant_secret(
-        &pg,
-        seeded.tenant,
-        "media_discovery.token",
-        "kbr-estate-media-token",
-    )
-    .await;
+    support::set_env(MEDIA_DISCOVERY_URL, &stub.base);
+    seal_licence_token(&pg, &seeded).await;
     let running = support::Running::start(&pg).await;
 
     // The asset phases reuse the existing webscraper and media_discovery actions.
@@ -2752,6 +2741,7 @@ async fn m5t_p7_2_the_asset_qc_and_delivery_phases_execute() {
     }
 
     support::unset_env(WEBSCRAPER_URL);
+    support::unset_env(MEDIA_DISCOVERY_URL);
     running.shutdown().await;
 }
 
@@ -3037,8 +3027,7 @@ fn m5t_p9_1_the_gates_and_one_pr_contract_hold() {
     let delivery = read_repo("docs/plans/03-DELIVERY.md");
     assert!(delivery.contains("Closes #<unit>"));
 
-    // The closed-unit record carries the scenario (the 2026-12-25 re-audit replaced #1725's
-    // body contract with R1725.P1/P2; M5T.P9.1 stays a literal tag and a dated receipt).
+    // The closed-unit record carries the scenario.
     let issues = read_repo_json("docs/design/data/issues.json");
     let issue = issues["issues"]
         .as_array()
@@ -3052,12 +3041,8 @@ fn m5t_p9_1_the_gates_and_one_pr_contract_hold() {
     assert!(
         scenarios
             .iter()
-            .any(|scenario| { scenario["key"] == "M5T.P9.1" || scenario["key"] == "R1725.P2" }),
-        "M5T.P9.1 is a recorded scenario"
-    );
-    assert!(
-        read_repo("docs/evidence/m5t-reaudit/2026-12-25/README.md").contains("`M5T.P9.1`"),
-        "the re-audit receipt records M5T.P9.1"
+            .any(|scenario| scenario["key"] == "R1725.P2"),
+        "R1725.P2 is a recorded scenario"
     );
 }
 
