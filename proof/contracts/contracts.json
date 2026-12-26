@@ -416,7 +416,7 @@
       "verify": "svc-02.1",
       "service": "AS-02",
       "feature": "Programme, tranche and cadence",
-      "scenario": "a stream is created, assigned and read back on the stream \u00d7 tranche matrix",
+      "scenario": "a stream is created, assigned and read back on the stream × tranche matrix",
       "source": "docs/plans/architecture/services/AS-02-programme-tranche-cadence.md",
       "verification": "cargo test -p conveyor-actions --test integration programme_streams",
       "action": "programmes.stream_create",
