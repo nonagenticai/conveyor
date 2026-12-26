@@ -177,7 +177,7 @@
         "source_files": {},
         "test_files": {
           "crates/actions/tests/byo_tools.rs": "sha256:ebee54d1af68d431c0a4abf90b805a5f5f2d08232d4c1a44b0bf09a1bd4b9700",
-          "crates/actions/tests/jeveration_text_to_image.rs": "sha256:beb3fe36431593ac0ea034175bd2b881effe69a2c340172095d357bc59b68e4a",
+          "crates/actions/tests/jeveration_text_to_image.rs": "sha256:a8ac65740f35deb1cebf079ba481afccaf0ac458a18e5b90052108ca6e84e551",
           "crates/actions/tests/openapi31.rs": "sha256:4555a026348501eac291ee6477537d5bbe70b101f993d83502a605b80616b142",
           "crates/actions/tests/tool_authoring.rs": "sha256:521f41bb9eaad1c43f50c2a9a6952629e57d7512b873c0ad3add4be141d4c88c",
           "crates/actions/tests/tool_bindings.rs": "sha256:6bd0c85ce6ab9b183d08f02b7a4a49490772ed6d21a8312cd912ef83596e0ff8",
