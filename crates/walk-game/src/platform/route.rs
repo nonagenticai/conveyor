@@ -207,6 +207,7 @@ mod tests {
             let route = Route {
                 level: Some(4),
                 room: Some(room.to_string()),
+                scope: None,
                 dest: None,
             };
             let hash = route.hash();
@@ -217,6 +218,7 @@ mod tests {
         let route = Route {
             level: Some(4),
             room: Some(project.to_string()),
+            scope: None,
             dest: Some("/projects/11111111-1111-4111-8111-111111111111".to_string()),
         };
         assert_eq!(Route::parse(&route.hash()), route);
