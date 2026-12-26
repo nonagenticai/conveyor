@@ -263,16 +263,29 @@ async fn cleanup_question_artifact(
 /// The user turn is keyed on the run id (`append_ask_user_turn_tx`), so a retry after an
 /// ambiguous commit error is a no-op: the first attempt's turn, link and event are already
 /// committed together and the retry writes none of them a second time.
-async fn finalize_ask_tx(
-    state: &AppState,
-    tenant: conveyor_store::TenantId,
+#[derive(Clone, Copy)]
+struct FinalizeAsk<'a> {
     conversation_id: Uuid,
     card_id: Uuid,
     run_id: Uuid,
     position_id: Uuid,
-    body: &str,
-    client_key: Option<(&str, &str)>,
+    body: &'a str,
+    client_key: Option<(&'a str, &'a str)>,
+}
+
+async fn finalize_ask_tx(
+    state: &AppState,
+    tenant: conveyor_store::TenantId,
+    ask: FinalizeAsk<'_>,
 ) -> Result<(), ApiError> {
+    let FinalizeAsk {
+        conversation_id,
+        card_id,
+        run_id,
+        position_id,
+        body,
+        client_key,
+    } = ask;
     let mut tx = begin(state, tenant).await?;
     let Some(turn) =
         copilot::append_ask_user_turn_tx(&mut tx, tenant, conversation_id, run_id, body).await?
@@ -632,18 +645,15 @@ pub async fn ask(
     };
 
     // ── (5) the final tx: user turn, link and event together, retried once after queueing ────
-    if let Err(error) = finalize_ask_tx(
-        &state,
-        tenant,
+    let finalize = FinalizeAsk {
         conversation_id,
         card_id,
         run_id,
-        seat.position_id,
-        &body,
-        client_key.map(|key| (key, request_hash.as_str())),
-    )
-    .await
-    {
+        position_id: seat.position_id,
+        body: &body,
+        client_key: client_key.map(|key| (key, request_hash.as_str())),
+    };
+    if let Err(error) = finalize_ask_tx(&state, tenant, finalize).await {
         tracing::warn!(
             conversation = %conversation_id,
             %card_id,
@@ -651,18 +661,7 @@ pub async fn ask(
             detail = error.detail(),
             "board question final transaction failed after the run was queued; retrying once"
         );
-        if let Err(residual) = finalize_ask_tx(
-            &state,
-            tenant,
-            conversation_id,
-            card_id,
-            run_id,
-            seat.position_id,
-            &body,
-            client_key.map(|key| (key, request_hash.as_str())),
-        )
-        .await
-        {
+        if let Err(residual) = finalize_ask_tx(&state, tenant, finalize).await {
             tracing::error!(
                 conversation = %conversation_id,
                 %card_id,

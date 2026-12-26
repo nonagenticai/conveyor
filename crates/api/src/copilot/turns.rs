@@ -340,12 +340,11 @@ pub(crate) async fn append_user_turn(
 
     // #3765: a retry carrying the same client turn key replays the turn already accepted, and
     // the lookup runs before the quota check and before any metering.
-    if let Some(key) = client_key {
-        if let Some(existing) =
+    if let Some(key) = client_key
+        && let Some(existing) =
             replay_existing_turn(state, caller, conversation_id, key, &hash).await?
-        {
-            return Ok(Admission::Replay(existing));
-        }
+    {
+        return Ok(Admission::Replay(existing));
     }
 
     // #2443 P2: the tenant-wide `turn` cap must hold BEFORE `conversation_turn` append, which
