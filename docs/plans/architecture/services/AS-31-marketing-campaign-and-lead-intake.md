@@ -16,7 +16,7 @@ Layer: application · Capability: **C-10** Marketing · Business service: **BS-1
 [`capability-model.md`](../capability-model.md) §5, §6.
 
 > **Action families served.** `campaign.*` (27, including `campaign.create`, `campaign.get`,
-> `campaign.list`) and `lead.*` (7) exist in `docs/design/data/actions.json` (1414 actions,
+> `campaign.list`) and `lead.*` (7) exist in `docs/design/data/actions.json` (1420 actions,
 > version 1) and are implemented in `crates/actions` (`campaign.rs`, `lead.rs`,
 > `lead_handover.rs`). The four scenarios are tested by `crates/actions/tests/campaign_lead.rs`,
 > a module of the `integration` test target (`cargo test -p conveyor-actions --test integration

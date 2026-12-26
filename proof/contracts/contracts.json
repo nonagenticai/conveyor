@@ -83,17 +83,17 @@
     },
     {
       "path": "docs/plans/architecture/services/AS-17-raci.md",
-      "sha256": "61842974eec5dcac91b8c9bbe47e02e7cf3122173332932c09ec7316d446a184",
+      "sha256": "345c6c59920410fc23ca2d37ba3895083eca6bb63527ccb18d137985458849b7",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-18-collaboration-and-messaging.md",
-      "sha256": "ed78aecce8ca554b9414f14f44495cd592755d2630b64394106a8b0988159f8e",
+      "sha256": "f35e12cf53866f2393ab972d15cb2ebcf7089d213bca6a8078383c6bac540b63",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-19-queues.md",
-      "sha256": "d48c08846773fe2faf7244c1531257ae67ce40ad355ac44b2fba60916bea3024",
+      "sha256": "25769ae0a5b699d3065f1d5b09cbacd793afdfed61dcf643fa87fe29458b679a",
       "scenarios": 4
     },
     {
@@ -108,17 +108,17 @@
     },
     {
       "path": "docs/plans/architecture/services/AS-22-coach.md",
-      "sha256": "bf699337c445b561c864a5ee564a21aacb889eb45ec6e538cb25ff491353c0ff",
+      "sha256": "a7190cd68de7dbde8374c8add1a9953bb65fd65f2bea40945faabc2b93483bf5",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-23-kata.md",
-      "sha256": "b5dfb81e6b4773a7ff73043c4404c78b7bad04b5356d69bdcee4ccad8f6486aa",
+      "sha256": "a3bf04d533aa8ae642f69c19cd8ea3d0c9c52fcecffb24082b0001b28d2c8283",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-24-lessons.md",
-      "sha256": "292736ff671e5febd7f81d2f0a5a62c8a62995c28d25a2f8903f6c54d3a9c90c",
+      "sha256": "8a39fa3943a5853e75f39e7c01f6fdec6ad190c7178c6e1b8e7c7d42878e2a2e",
       "scenarios": 4
     },
     {
@@ -153,7 +153,7 @@
     },
     {
       "path": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "sha256": "73832b31b4fcfeefbfae46385ff4fe1fc38eaf7a06b1c30c6e95d826156fa70e",
+      "sha256": "6503da680e4c8a2e1f64c143a4d4a09fe067f9b9b123564f9edf34cdea48ec01",
       "scenarios": 4
     },
     {
@@ -163,7 +163,7 @@
     },
     {
       "path": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
-      "sha256": "f9a1e625cffaaf4b9a576cfb0d7a5f2d21a43d9af7968bd40ffd3beabd5ff02d",
+      "sha256": "daed090c53437e0e33fc305c0248fe5e12001257fdb1f4c6391530694313ebf6",
       "scenarios": 4
     },
     {
@@ -416,7 +416,7 @@
       "verify": "svc-02.1",
       "service": "AS-02",
       "feature": "Programme, tranche and cadence",
-      "scenario": "a stream is created, assigned and read back on the stream × tranche matrix",
+      "scenario": "a stream is created, assigned and read back on the stream \u00d7 tranche matrix",
       "source": "docs/plans/architecture/services/AS-02-programme-tranche-cadence.md",
       "verification": "cargo test -p conveyor-actions --test integration programme_streams",
       "action": "programmes.stream_create",

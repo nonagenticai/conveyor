@@ -27,7 +27,7 @@ mapping; the built state is the coverage record (`docs/design/data/coverage.json
 
 **Evidence rule.** Every target element below is one of: a named spec section (`docs/SPEC_V2.md` §…),
 a resolving repository path, a project row in `seed/programme.json`, an action family present in the
-served census (`docs/design/data/actions.json`, 1414 actions, version 1), or a table named in
+served census (`docs/design/data/actions.json`, 1420 actions, version 1), or a table named in
 `docs/SPEC_V2.md` §10.3 or §11.8. A target element that is none of these is **`to measure`** or is
 not in this document. No table or action name is invented.
 
@@ -46,7 +46,7 @@ named). Anything neither is outside the target.
 | Ownership boundary for service components | closes **G-06** (retention `to measure`) | `docs/SPEC_V2.md` §10.1 |
 | `ops.host_*` mechanism | closes **G-09** (absent until T7) | `docs/SPEC_V2.md` §10.4.1 |
 | Storage adapter and bucket boundary | closes **G-10** (lifecycle unowned) | `docs/SPEC_V2.md` §11.10 |
-| Publication seam into the shared harness | closes **G-11** (harness external, W1 `planned`) | `docs/SPEC_V2.md` §0.4, D82; W1 |
+| Publication seam into the shared harness | closes **G-11** (harness external, W1 `unproven`) | `docs/SPEC_V2.md` §0.4, D82; W1 |
 | Broker seam to external backends | closes **G-12** (ownership outside the repo) | `docs/SPEC_V2.md` §10.1, §11.3; T13/T14 |
 | Proof rule per delivery | closes **G-13** (proof-thin) | `current-state.md` §6.5; §5.2 deploy gate |
 | Every data aggregate, technology service and surface | continues the as-is element named in `current-state.md` §4–§5 | §10.1, §10.3, §10.6 |
@@ -165,8 +165,8 @@ D81/D59). The target boundary is unchanged from the as-is:
 ### 3.4 The M3/M4 service contract (resource-gap P1-01)
 
 `docs/design/data/actions.json` now carries `campaign.*` (3), `lead.*` (7) and `sales.*` (2)
-families, while the M3 and M4 delivery rows still measure 0 actions / 0 modules / 0 tables (M3
-`unproven`, M4 `planned`; C-11 `DEFERRED`), while the service-level BDDs exist (44 service
+families, while the M3 and M4 delivery rows still measure 0 actions / 0 modules / 0 tables (both
+`planned`; C-11 `DEFERRED`), while the service-level BDDs exist (44 service
 documents, 177 scenarios; the AS-31 and AS-33 Verify commands name
 `crates/actions/tests/campaign_lead.rs` and `sales_lead_order.rs`, and no Verify line is `to create`).
 Two
@@ -315,19 +315,19 @@ chartered to close that gap; it is stated, not hidden.
 
 | Gap | As-is (§6) | Target element | Delivering project | Tranche | Evidence that will prove closure |
 |---|---|---|---|---|---|
-| **G-01** | C-10/C-11 action families exist (`campaign.*`, `lead.*`, `sales.*`) but M3/M4 measure 0 actions / 0 modules / 0 tables (M3 `unproven`, M4 `planned`) | AS-31/AS-33 as delivered services | M4 (#2454), M3 (#2453) | 15 | the chosen contract recorded in §10.4; a service-level BDD with a `@verify` per scenario; the M3.1/M4.3 acceptance |
+| **G-01** | C-10/C-11 action families exist (`campaign.*`, `lead.*`, `sales.*`) but M3/M4 measure 0 actions / 0 modules / 0 tables (both `planned`) | AS-31/AS-33 as delivered services | M4 (#2454), M3 (#2453) | 15 | the chosen contract recorded in §10.4; a service-level BDD with a `@verify` per scenario; the M3.1/M4.3 acceptance |
 | **G-02** | C-07 standing loop `planned` | the CMMI-5 loop as a standing capability | C1 (#2458) | 15 | a change without an instrument is refused; a deviation opens a causal analysis; adoption has a before/after pair (C1-D1…D4) |
 | **G-03** | T12 loop `unproven` | the one-organisation loop acceptance | T12 | 13 | the audited request→delivery→ops→lesson loop within budget, plus one baselined and measured benefit; a fresh live probe |
-| **G-04** | 36/81 rows zero-measured; 47 zero actions | the coverage record regenerated per tranche | P0 (instrument; B6) | 0 and every review | `coverage.json` and `seed/programme.json` regenerated and checked in CI; zero-action rows only where the row is definition-only |
+| **G-04** | 37/82 rows zero-measured; 48 zero actions | the coverage record regenerated per tranche | P0 (instrument; B6) | 0 and every review | `coverage.json` and `seed/programme.json` regenerated and checked in CI; zero-action rows only where the row is definition-only |
 | **G-05** | two process vocabularies | one procedure engine on the T0 run path; retained workflow engine is the tool-sequence executor | T0 | 0 | T0 gate: a test-only third executor kind registers without editing the run path; one run path; §2.13 retention row |
 | **G-06** | component persistence/retention `to measure` | the §10.1 ownership boundary; conveyor owns no aggregate for them | T13 for the conveyor-side seam; **retention: none named** | 3 | the seam is a broker call and a ledger row; the components' own retention is their owners' — `to measure` |
 | **G-07** | tables without a served family (T1 11/0, T10 1/0, T13 4/0) | the same aggregates with the served family recorded | P0 (re-attribution); rows T1/T10/T13 | 0/1/3/4 | a non-zero coverage row for the named family and a live probe; no new table |
 | **G-08** | proposed §10.3 aggregates unmeasured | the `benefit_*`, `architecture_*`, `meeting_*` aggregates | T1, T9, T19/T19F | 1, 4, 4/6 | a coverage table/action count and a live read through the registry |
 | **G-09** | `ops.host_*` absent until T7 | the host registry, per-host agent and forced-command verb set | T7 | 5 | one host operation through the registry with destructive effect, dry run and dual control (§10.4.1) |
 | **G-10** | MinIO bucket lifecycle unowned | the storage adapter and tenant-prefix boundary | T13 (adapter); **lifecycle owner: none named** | 3 | a tenant-prefixed object written and read with no S3 key in the prompt; the lifecycle owner remains `to measure` |
-| **G-11** | shared harness external; W1 `planned` | the publication seam into the harness | W1 (#2457) | 14 | W1.7: the harness serves the versioned content; W1.8: republishing needs no harness change |
+| **G-11** | shared harness external; W1 `unproven` | the publication seam into the harness | W1 (#2457) | 14 | W1.7: the harness serves the versioned content; W1.8: republishing needs no harness change |
 | **G-12** | backends owned outside the repo | the broker seam to the external backends | T13, T14 | 3, 4 | each published toolkit has a probe and one live call; a backend outage unbinds new runs |
-| **G-13** | proof-thin: 55/81 `unproven` | the proof rule per delivery | **none named** (programme-wide) | every review | a release receipt naming the deployed revision and a live probe per delivered unit; coverage regenerated at each tranche review |
+| **G-13** | proof-thin: 50/82 `unproven` | the proof rule per delivery | **none named** (programme-wide) | every review | a release receipt naming the deployed revision and a live probe per delivered unit; coverage regenerated at each tranche review |
 
 **Gaps with no delivering project:** G-06 (the external components' persistence and retention), G-10
 (the bucket-lifecycle owner), G-13 (the programme-wide proof obligation). They are `to measure` or

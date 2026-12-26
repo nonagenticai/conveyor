@@ -435,7 +435,7 @@ The measured estate is the seed toolkit catalogue (`seed/toolkits/`, reconciled 
 **16 published** toolkits — `coding` (29 tools), `github` (37 `github.*` gateway tools, published
 v1 by #3178), `retrieval` (`strata_rag`), `webscraper`, `media_discovery`, `scientific`, `lean4`,
 `ops`, `discovery`, `speech`, `transcription`, `image_gen`, `unlimited_svg`, `media_production`
-(92 tools, published by #3286; `media_render_mermaid` added by #3435), `erp` (38 tools, published by #3461 after its dated 2026-12-23
+(93 tools: the 91-tool published v3 set from #3286, `media_render_mermaid` added by #3435 and `media_qa_page` added by #2942), `erp` (39 tools: 38 from #3461 plus `erp.invoice_from_acceptance` added by #2942; published by #3461 after its dated 2026-12-23
 serve-route receipt) and `jeveration` (1 tool, published by #3439 after its dated 2026-12-23 T14
 probe and call receipt) — and **1 draft** toolkit, `youtube`,
 which cannot be called until a dated live serve-route receipt publishes it.

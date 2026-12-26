@@ -657,6 +657,9 @@ DATA=(
   # session 29 (2026-12-24): wire the orphan CONTENT harnesses (WP2 8 scenarios, WP4 10).
   "bash scripts/ci/tests/content_wp2.sh"
   "bash scripts/ci/tests/content_wp4.sh"
+  # session 31 (2026-12-25): CONTENT WP3 (5 scenarios) and WP5 (7 scenarios).
+  "bash scripts/ci/tests/content_wp3.sh"
+  "bash scripts/ci/tests/content_wp5.sh"
   "bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.4"
   "bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.5"
   "bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.6"
@@ -745,6 +748,7 @@ DATA=(
   "bash scripts/ci/tests/arch_programme_model_core.sh CU9.1"
   "bash scripts/ci/tests/arch_programme_model_core.sh CU9.2"
   "bash scripts/ci/tests/arch_programme_model_core.sh CU9.3"
+  "bash scripts/ci/tests/arch_companion_projects.sh COMPANION.1"
   "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.1"
   "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.2"
   "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.3"
@@ -902,6 +906,7 @@ DATA=(
   "bash scripts/ci/tests/arch_service_bdd.sh SVCBDD.2"
   "bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.1"
   "bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.2"
+  "bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.3"
   # session 29 (2026-12-24): wire the orphan architecture harnesses — the TOGAF artifact
   # taxonomy and mandatory metadata standard (META.1–2) and the twelve TOGAF artefact
   # instances (TI.1–3). Static/offline with fail-closed negative fixtures.

@@ -79,8 +79,7 @@ From `docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md`:
 
 ## Evidence status
 
-The redesign actions, blueprints, document store and tests exist in the repository. Their compile
-and runtime verdict belongs to preflight/CI and is not claimed here. No live document was
+The redesign actions, blueprints, document store and tests exist in the repository. Their compile and runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25. No live document was
 composed and no live website was touched for this record.
 
 ## Live clauses

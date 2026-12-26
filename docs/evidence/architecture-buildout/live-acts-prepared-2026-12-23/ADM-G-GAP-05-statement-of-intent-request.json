@@ -5,36 +5,62 @@
   "subject_gap": "ADM-G-GAP-05",
   "request": {
     "kind": "statement_of_intent",
-    "phase_code": "g"
+    "phase_code": "g",
+    "title": "Statement of Intent — conveyor architecture capability buildout (Phase G)",
+    "purpose": "Usage agreement with the asset owner for the conveyor architecture capability buildout at Phase G (Implementation Governance): intended use, ownership and the measures of effectiveness of the delivered architecture capability (SPEC_V2 §8.1; governance-baseline §5).",
+    "scope": "The conveyor architecture capability buildout at Phase G: intended use of the architecture capability, ownership by the programme governance positions (never named persons), and the measures of effectiveness grounded in the committed package — benefit profiles measured against frozen baselines (GO-04), 21 active capabilities, benefits.trace full path or unlinked, and the architecture KPI set KPI-01…KPI-07 with targets GAP (ADM-PHASES.md §3.4; KPI-HEATMAP-VIEW.md §1).",
+    "review_date": "2027-01-15",
+    "body": {
+      "subject": "Statement of Intent / business usage agreement for the conveyor architecture capability buildout at Phase G (Implementation Governance).",
+      "intended_use": [
+        "Implementation governance of the architecture capability: the architecture-described estate is used through the governed contracts, typed artefacts and procedures, each measured by a compliance review (governance-baseline.md §3; SPEC_V2 §8.1)."
+      ],
+      "ownership": [
+        "Asset owner: programme owner / sponsoring group / SRO (SH-01) — accountable for coherent capability and benefits; authorises mandate, brief and tranches (ARCHITECTURE-VISION.md §2).",
+        "Architecture governance: Architecture Board (SH-03) — approves principles catalogue, contracts, compliance and waivers under its charter and decision limits, is a position set and not named persons (governance-baseline.md §1; ARCHITECTURE-VISION.md §2)."
+      ],
+      "measures_of_effectiveness": [
+        "Benefit profiles measured against frozen baselines (GO-04) (ADM-PHASES.md §3.4).",
+        "21 active capabilities (22 defined; C-11 DEFERRED) (ARCHITECTURE-VISION.md §1).",
+        "benefits.trace returns the full path or states unlinked; no storage on read (ARCHITECTURE-VISION.md §10).",
+        "Measured configuration change (CMMI-5 loop, GO-06) (ADM-PHASES.md §3.4).",
+        "Architecture KPI set KPI-01…KPI-07: measurement frequency, method and target are GAP — no target invented (KPI-HEATMAP-VIEW.md §1)."
+      ],
+      "phase_g_gate": "assert_phase_g_tx requires a live delivery_contract, its one compliance review, an active unexpired waiver when the level is non_conformant or irrelevant, and a live statement_of_intent (otherwise 409 architecture_soi_missing) (governance-baseline.md §5; crates/store/src/architecture.rs).",
+      "contract_chain": {
+        "order": "request_for_architecture -> statement_of_architecture_work -> delivery_contract -> statement_of_intent",
+        "predecessor": "delivery_contract (phase f)",
+        "binding": "approve_contract_tx writes a trace_link derives edge between architecture_contract ends; the approved body is immutable (governance-baseline.md §5)."
+      },
+      "enacting_actions": [
+        "architecture.reviews_record",
+        "architecture.phases_advance"
+      ],
+      "evidence": [
+        "docs/plans/architecture/preliminary/governance-baseline.md §3–§5",
+        "docs/SPEC_V2.md §8.1",
+        "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §3.4, §7",
+        "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §1, §2, §10",
+        "docs/conveyor-strategy-architecture-2026-12-19/05-model/KPI-HEATMAP-VIEW.md §1",
+        "docs/evidence/governance-baseline/soi-gate-live-proof-prepared.md"
+      ]
+    }
   },
   "proposed": [
     {
       "field": "project_id",
       "placeholder": "PLACEHOLDER — live project id the contract governs; resolve via projects.list; not invented"
-    },
-    {
-      "field": "title",
-      "placeholder": "PLACEHOLDER — contract title; not authored in the package; not invented"
-    },
-    {
-      "field": "body",
-      "placeholder": "PLACEHOLDER — contract body; not authored in the package; not invented"
-    },
-    {
-      "field": "purpose",
-      "placeholder": "PLACEHOLDER — contract purpose (AS-06.3 metadata); not invented"
-    },
-    {
-      "field": "scope",
-      "placeholder": "PLACEHOLDER — contract scope (AS-06.3 metadata); not invented"
-    },
-    {
-      "field": "review_date",
-      "placeholder": "PLACEHOLDER — ISO review date (AS-06.3 metadata); not invented"
     }
   ],
-  "notes": "Prepared architecture.contracts_request payload for kind statement_of_intent, phase g. No contract row is claimed (live-pending). Phase-G SoI gate proof: a live statement_of_intent is required for assert_phase_g_tx (otherwise 409 architecture_soi_missing).",
+  "notes": "Prepared architecture.contracts_request payload for kind statement_of_intent, phase g. The ContractRequestIn fields other than the live project_id are authored from committed sources: title, purpose and scope from SPEC_V2 §8.1 and governance-baseline.md §5; review_date 2027-01-15 is the programme plan review date carried in the governance-baseline.md and plateau-plan.md frontmatter; body is a structured object carrying intended use, ownership (governance positions, not named persons), the committed measures of effectiveness, the Phase-G gate, the contract chain and the non-empty enacting_actions declaration architecture.contracts_approve requires (registered architecture.* actions). project_id is the only live input left as a PLACEHOLDER; ownership of the asset is the programme owner / SRO position (SH-01) and the Architecture Board (SH-03) per ARCHITECTURE-VISION.md §2, not a named person or fabricated user id. No contract row, Board decision, approval_id or delegation_ref is claimed (live-pending). Phase-G SoI gate proof: a live statement_of_intent is required for assert_phase_g_tx (otherwise 409 architecture_soi_missing); approval writes the delivery_contract -> statement_of_intent trace_link derives edge (soi-gate-live-proof-prepared.md).",
   "sources": [
-    "docs/plans/architecture/preliminary/governance-baseline.md §5"
+    "docs/plans/architecture/preliminary/governance-baseline.md §3–§5",
+    "docs/SPEC_V2.md §8.1",
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §3.4, §7",
+    "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §1, §2, §10",
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/KPI-HEATMAP-VIEW.md §1",
+    "docs/evidence/governance-baseline/soi-gate-live-proof-prepared.md",
+    "crates/actions/src/architecture.rs ContractRequestIn",
+    "crates/store/src/architecture.rs approve_contract_tx / assert_phase_g_tx"
   ]
 }

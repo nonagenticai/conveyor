@@ -29,7 +29,7 @@ re-derived: it was read (`status`, `measured_status`, coverage `status`/`proof`)
 
 **Evidence rule.** Every statement is one of: a resolving path; a `file:line`; or a value read from
 a checked-in JSON at this worktree on 2026-12-24. Measured reads used here: `seed/programme.json`
-has 75 projects; `docs/design/data/actions.json` has 1413 action names at `version: 1`;
+has 75 projects; `docs/design/data/actions.json` has 1420 action names at `version: 1`;
 `docs/design/data/issues.json` has 1,840 issues. No runtime probe, no live service call and no
 private host, slug or credential appears. A resource that is "absent" means absent from the cited
 registry, not necessarily from the estate.
@@ -79,7 +79,7 @@ C-03, C-04 and C-06 are sound as defined.
 - **Resource:** the action family / application service (`R-A05` registry and the AS row).
 - **Capability:** C-10, C-11; business services BS-10, BS-11.
 - **Projects:** M3 (#2453), M4 (#2454), both seed `active`, tranche 15.
-- **Gap:** unmeasured delivery. `docs/design/data/actions.json` (1413 names, version 1) carries
+- **Gap:** unmeasured delivery. `docs/design/data/actions.json` (1420 names, version 1) carries
   `campaign.*` (3: `campaign.create`, `campaign.get`, `campaign.list`), `lead.*` (7) and
   `sales.*` (2: `sales.advance`, `sales.approve`). The model now records AS-31 and AS-33 against
   those families (`capability-model.md` §5.3) while their delivery projects M3 and M4 still

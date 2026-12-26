@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-25",
-    "git_sha": "6d50b11f178fc2e4461115a6b54c540d6724f2cb",
+    "date": "2026-12-26",
+    "git_sha": "9226a38fe9dc87e86c87f13fca383e05f126b4b1",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -10,15 +10,15 @@
     }
   },
   "counts": {
-    "routes": 88,
-    "actions": 1414,
-    "attrs": 1298,
+    "routes": 89,
+    "actions": 1420,
+    "attrs": 1304,
     "manual": 116
   },
   "provenance": {
-    "app_sha256": "bbfcd09aec3b5110603209db8d1f5c9700c5e7416bdaa4220ff7eb4c76d69442",
-    "actions_sha256": "77ed106762f63b39d4cb3a0329d98c2544d5698a1691bf4e3ca2a59b98ecf50d",
-    "actions_json_sha256": "96925a0a9fc29d7c7415137fdd54dc1b712949fc83107de6fead163a5c2c36ff",
+    "app_sha256": "89cc081c5e42e832c32f69d5580205cd7737d5b9d0218463df4e18661fc6d23b",
+    "actions_sha256": "404a2817df5ff890cf67921b50a29536cf7e661b0b51c9e610ae497e76526624",
+    "actions_json_sha256": "4830c0bc7f0d0ffa240338e7b63dc2e3698e53641d38ae8f90a76c799800096a",
     "scope_map_entries": 85
   },
   "routes": [
@@ -137,6 +137,15 @@
       "room": "portfolio",
       "owner": "S4",
       "spec": "e2e/v1/cockpit.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/content",
+      "walk": "/content",
+      "view": "ContentWorkbenchScreen",
+      "room": "governance",
+      "owner": "CONTENT",
+      "spec": "e2e/procedures-governance/content.spec.ts",
       "status": "absent"
     },
     {
@@ -6531,6 +6540,21 @@
       "status": "absent"
     },
     {
+      "name": "content.build_verify",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "content.copy_check",
       "source": "attr",
       "kind": "internal",
@@ -6685,6 +6709,36 @@
       "status": "absent"
     },
     {
+      "name": "content.page_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "content.page_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "content.page_merge",
       "source": "attr",
       "kind": "internal",
@@ -6759,6 +6813,21 @@
       "scopes": [
         "documents:read",
         "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "content.qa_record",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -8833,6 +8902,21 @@
     },
     {
       "name": "erp.invoice_create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "erp:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "erp.invoice_from_acceptance",
       "source": "attr",
       "kind": "internal",
       "effect": "write",
@@ -12439,6 +12523,21 @@
     },
     {
       "name": "media.produce_video",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "media.qa_page",
       "source": "attr",
       "kind": "internal",
       "effect": "write",

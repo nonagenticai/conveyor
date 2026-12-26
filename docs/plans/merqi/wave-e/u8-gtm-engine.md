@@ -48,8 +48,7 @@ only**. This is local build-out only: **no live writes**, no live state claimed;
   local, live-pending on #3164 / #3337 / owner approval); lead qualification and handover
   shipped in #2916 (`lead.capture`, `lead.qualify`, `lead.handover`;
   `crates/actions/src/lead_handover.rs`, `migrations/0212_lead_qualification_handover.sql`).
-- Local GTM engine build-out (actions registered locally at HEAD; live-pending; preflight
-  pending): migration `migrations/0249_gtm_engine.sql`, store `crates/store/src/gtm.rs`, action
+- Local GTM engine build-out (actions registered locally at HEAD; live-pending; merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25): migration `migrations/0249_gtm_engine.sql`, store `crates/store/src/gtm.rs`, action
   module `crates/actions/src/gtm.rs`, tests `crates/actions/tests/gtm.rs`, harness
   `scripts/ci/tests/merqi_wave_e_gtm.sh`, and the 14 `gtm.*` actions (`gtm.plan_create`,
   `gtm.plan_get`, `gtm.plan_list`, `gtm.cadence_set`, `gtm.cadence_get`, `gtm.cadence_list`,
@@ -78,7 +77,7 @@ Still absent or designed after the local build-out below:
   automated strategy → campaign → measurement loop, live
   procedure row or live engine cadence. The 14 `gtm.*` actions, migration, store, action module,
   tests and harness landed locally (see `## Local implementation` below) and are registered in
-  `docs/design/data/actions.json`; they remain live-pending and preflight pending.
+  `docs/design/data/actions.json`; they are merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25, and remain live-pending.
 - Archived Python marketing/sales/growth is reference only and nothing ports (D12 ruling 4 /
   D4 read-only inputs; the owner delivery plan's motion table records "nothing ports; GTM
   rebuilds research/claims").
@@ -91,7 +90,7 @@ Still absent or designed after the local build-out below:
   qualification + handover
   (ruling 26).
 
-**Landed locally in this worktree (not shipped; preflight pending):** migration
+**Shipped in PR #3449 (`b9b96f9849`), deployed 2026-12-25:** migration
 `migrations/0249_gtm_engine.sql` creates the tenant-scoped, FORCE-RLS tables `gtm_plan`,
 `gtm_cadence`, `gtm_run`, `gtm_run_step` and `gtm_measurement`; store
 `crates/store/src/gtm.rs` holds the tenant-bound queries; action module
@@ -221,7 +220,7 @@ Verify: `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7`
   `gtm.cadence_set`, `gtm.cadence_get`, `gtm.cadence_list`, `gtm.run_start`, `gtm.run_get`,
   `gtm.run_list`, `gtm.run_step`, `gtm.run_complete`, `gtm.run_fail`, `gtm.campaign_create`,
   `gtm.measurement_record`) is registered locally in `docs/design/data/actions.json` and remains
-  live-pending with compile/runtime verdict pending preflight.
+  live-pending; compile/runtime verdict from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25.
 - **Rulings:** ruling 26 (stop at handover), ruling 27 (tenant A first), ruling 29 (book product
   separate, no book GTM here), D12 ruling 4 (no Python port). The owner delivery plan records
   U8 stage 10 depends on U2 (book parity rows); the book is a separate product, so this
@@ -248,22 +247,22 @@ approval, #3164, #3337 and the Wave D live run.
 
 The local implementation is source-only: migration 0249, the store/action modules, the
 source-complete Rust tests and the offline harness landed locally with live clauses
-`live-pending` and preflight pending; no live GTM loop, cadence or measurement ran and no
+`live-pending`; merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25. No live GTM loop, cadence or measurement ran and no
 database row was written.
 
 ## Non-claims
 
 - No live `gtm.*` action, GTM engine procedure row or engine run is shipped or claimed; the 14
   local `gtm.*` actions exist in `docs/design/data/actions.json`, `crates/actions/src/gtm.rs` and
-  `crates/actions/tests/gtm.rs` at HEAD as local source only, live-pending and preflight pending.
+  `crates/actions/tests/gtm.rs` at HEAD, merged in PR #3449 (`b9b96f9849`) and deployed 2026-12-25; every live clause is live-pending.
 - No live `go-to-market` / BMC / operating-model output-standard document is claimed (the
   categories were added 2026-12-22 as templates only, `due: false`), and no deployed/live Gemba
   Walk room rendering is claimed (the local `/strategy/go-to-market` web route and the re-frozen
-  walk census/destination at 87 routes / 1273 actions, `d3a44baca4`, are local source only;
-  deployed rendering remains live-pending/preflight pending).
+  walk census/destination at 87 routes / 1273 actions, `d3a44baca4`, are merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25;
+  deployed rendering remains live-pending; the source merged in PR #3449 (`b9b96f9849`) and deployed 2026-12-25).
 - No sales pipeline (ruling 26), no book plan or book GTM (ruling 29), no Python port and no
   live state is claimed.
-- The local build-out is not compiled or runtime-verified yet (preflight pending); no live
+- The local build-out is compiled and runtime-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25; no live
   `gtm.*` invocation, procedure row, cadence or measurement exists.
 - `seed/output-standard.json` was not edited by this build-out; the
   `go-to-market`/BMC/operating-model categories landed separately on 2026-12-22 as templates only,
@@ -271,7 +270,7 @@ database row was written.
   template row in `seed/content-produce-procedures.json`; no live procedure or process row is
   claimed from it.
 
-## Local implementation (landed locally; preflight pending)
+## Local implementation (landed locally; merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25)
 
 | Surface | Local artefact |
 |---|---|
@@ -279,7 +278,7 @@ database row was written.
 | Seed template | `seed/content-produce-procedures.json` — `procedures` row `gtm.loop`, seven computed steps in canonical stage order (`strategy`, `research`, `content_plan`, `placement`, `demand`, `handover`, `diagnostics`), installed per tenant as a published SOP and matching published process by the look-up-first content-procedure seed |
 | Store | `crates/store/src/gtm.rs` — tenant-bound plan, cadence, run, step, invocation-proof and measurement queries; `strategy_set_approval_tx` mirrors the canonical strategy approval holds |
 | Actions | `crates/actions/src/gtm.rs` — `gtm.plan_create`, `gtm.plan_get`, `gtm.plan_list`, `gtm.cadence_set`, `gtm.cadence_get`, `gtm.cadence_list`, `gtm.run_start`, `gtm.run_get`, `gtm.run_list`, `gtm.run_step`, `gtm.run_complete`, `gtm.run_fail`, `gtm.campaign_create`, `gtm.measurement_record`, plus the tenant-scoped read actions `gtm.run_step_get`, `gtm.run_step_list`, `gtm.measurement_get`, `gtm.measurement_list`; `gtm.plan_create` and `gtm.run_start` refuse an unapproved set before any write |
-| Tests | `crates/actions/tests/gtm.rs` — source-complete WVE.7.1–WVE.7.8 tests including approval-holds drift and cross-run duplicate measurement (runtime pending preflight) |
+| Tests | `crates/actions/tests/gtm.rs` — source-complete WVE.7.1–WVE.7.8 tests including approval-holds drift and cross-run duplicate measurement (runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25) |
 | Harness | `scripts/ci/tests/merqi_wave_e_gtm.sh` — offline static checks + negative fixtures, `ok: WVE.7.<n>` |
 | Wiring (landed `d89a876a4b`) | `pub mod gtm;` in actions and store `lib.rs`; `migrate.rs` ledger `(249, "gtm engine")`; `tests/all.rs` `#[path = "gtm.rs"] mod gtm;`; registry mirrors (`actions.json`, `registry.rs`, `parity_http_mcp.rs`, `crates/api/src/lib.rs`) |
 
@@ -316,11 +315,11 @@ Behaviour guaranteed in source:
   landed the local `/strategy/go-to-market` web route (`apps/web/src/screens/strategy.rs`); the
   Gemba Walk census was re-frozen at 87 routes / 1273 actions (`d3a44baca4`) with the
   go-to-market governance room registered (`apps/walk/src/destinations/strategy-rooms.js`);
-  deployed walk rendering remains live-pending/preflight pending (the owner-vision-coverage gate
+  deployed walk rendering remains live-pending (source merged in PR #3449 (`b9b96f9849`) and deployed 2026-12-25; the owner-vision-coverage gate
   is now the deployed rendering/verification, not the route's existence).
 - **Registry/migration mirrors (landed `d89a876a4b`):** the `pub mod gtm;` lines, the migration
   ledger entry, the merged-test module line and the served-spec/action registry mirrors landed in
-  `d89a876a4b`; preflight/compile verification remains pending.
+  `d89a876a4b`; preflight/CI compile verification passed in PR #3449 (`b9b96f9849`), deployed 2026-12-25.
 - **Seed template (closed):** the canonical `gtm.loop` procedure template now lives in
   `seed/content-produce-procedures.json` (`procedures` row `gtm.loop`, seven steps in canonical
   stage order); the look-up-first content-procedure seed installs it as a published SOP and
@@ -410,11 +409,11 @@ Feature: the GTM engine runs a governed strategy-to-proof loop on existing conve
 
 | Scenario | Local evidence | Verify command | Result at completion |
 |---|---|---|---|
-| WVE.7.1 | Loop start/step/complete + measurement actions and gtm_run/gtm_run_step/gtm_measurement tables; source test `gtm_loop_closes_strategy_to_measurement` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.1` | exit 0 (local static harness); Rust runtime pending preflight |
-| WVE.7.2 | Approved strategy set + published COA gate + `realises` trace link in `gtm.campaign_create`; source test `gtm_campaign_requires_approved_strategy_and_published_coa` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.2` | exit 0 (local static harness); Rust runtime pending preflight |
-| WVE.7.3 | Handover stage accepts only `lead.handover`; no sales stage/action in migration or actions; source test `gtm_handover_stops_at_manual_sales` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.3` | exit 0 (local static harness); Rust runtime pending preflight |
-| WVE.7.4 | One canonical `GTM_LOOP_PROCEDURE_KEY = "gtm.loop"` + DB CHECK; seeded `gtm.loop` template in `seed/content-produce-procedures.json`; source tests `tenant_a_first_and_client_tenant_reuses_procedure`, `gtm_loop_procedure_template_is_seeded_in_the_content_seed`, `seeded_gtm_loop_template_publishes_for_a_tenant` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.4` | exit 0 (local static harness); Rust runtime pending preflight |
-| WVE.7.5 | No python/legacy reference; research/claim actions in the stage map; source test `gtm_engine_has_no_python_marketing_port_dependency` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.5` | exit 0 (local static harness); Rust runtime pending preflight |
-| WVE.7.6 | Unanchored/unanchored-mismatch/unapproved refusals; no approval writes; source test `gtm_fails_closed_and_never_self_approves` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.6` | exit 0 (local static harness); Rust runtime pending preflight |
-| WVE.7.7 | `Cron::parse`/`next_after` cadence; invocation-backed step checks + stage order; source test `gtm_cadence_and_step_are_governed` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.7` | exit 0 (local static harness); Rust runtime pending preflight |
-| WVE.7.8 | `analyse.*` invocation provenance (action + input hash); duplicate refusal; source test `gtm_measurement_requires_analyse_invocation_provenance` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.8` | exit 0 (local static harness); Rust runtime pending preflight |
+| WVE.7.1 | Loop start/step/complete + measurement actions and gtm_run/gtm_run_step/gtm_measurement tables; source test `gtm_loop_closes_strategy_to_measurement` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.1` | exit 0 (local static harness); Rust runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25 |
+| WVE.7.2 | Approved strategy set + published COA gate + `realises` trace link in `gtm.campaign_create`; source test `gtm_campaign_requires_approved_strategy_and_published_coa` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.2` | exit 0 (local static harness); Rust runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25 |
+| WVE.7.3 | Handover stage accepts only `lead.handover`; no sales stage/action in migration or actions; source test `gtm_handover_stops_at_manual_sales` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.3` | exit 0 (local static harness); Rust runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25 |
+| WVE.7.4 | One canonical `GTM_LOOP_PROCEDURE_KEY = "gtm.loop"` + DB CHECK; seeded `gtm.loop` template in `seed/content-produce-procedures.json`; source tests `tenant_a_first_and_client_tenant_reuses_procedure`, `gtm_loop_procedure_template_is_seeded_in_the_content_seed`, `seeded_gtm_loop_template_publishes_for_a_tenant` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.4` | exit 0 (local static harness); Rust runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25 |
+| WVE.7.5 | No python/legacy reference; research/claim actions in the stage map; source test `gtm_engine_has_no_python_marketing_port_dependency` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.5` | exit 0 (local static harness); Rust runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25 |
+| WVE.7.6 | Unanchored/unanchored-mismatch/unapproved refusals; no approval writes; source test `gtm_fails_closed_and_never_self_approves` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.6` | exit 0 (local static harness); Rust runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25 |
+| WVE.7.7 | `Cron::parse`/`next_after` cadence; invocation-backed step checks + stage order; source test `gtm_cadence_and_step_are_governed` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.7` | exit 0 (local static harness); Rust runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25 |
+| WVE.7.8 | `analyse.*` invocation provenance (action + input hash); duplicate refusal; source test `gtm_measurement_requires_analyse_invocation_provenance` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.8` | exit 0 (local static harness); Rust runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25 |

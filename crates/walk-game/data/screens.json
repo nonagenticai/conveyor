@@ -5709,6 +5709,13 @@
         }
       ],
       "note": "strategy.set_get requires a chosen strategy set id (the screen offers an id lookup, and no strategy set list read exists at HEAD); the catalog lists the architecture models and the campaign anchors."
+    },
+    {
+      "path": "/content",
+      "title": "Content workbench",
+      "lede": "The console's content workbench at /content: page specs, deterministic check findings, QA report references and delivery state from content.page_list and content.page_get.",
+      "level": 2,
+      "note": "The walk hosts no second content workbench; the console's ContentWorkbenchScreen (apps/web/src/screens/content.rs) owns /content over content.page_list and content.page_get."
     }
   ]
 }

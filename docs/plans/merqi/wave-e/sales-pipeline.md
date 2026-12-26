@@ -19,8 +19,8 @@ only**. This is local build-out only: **no live writes**, no live state claimed;
 `live-pending`. M3 remains a seed row marked deferred; its closure is deferred to tranche 15.
 WP-E1 landed the sales-pipeline source locally (migration, store, actions, tests, harness) and
 its shared wiring landed in `d89a876a4b` (module lines, migration ledger, action dump and
-registry); compile and runtime verdicts are still pending the repository preflight and no live
-pipeline exists.
+registry); compile and runtime verdicts are from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25,
+and no live pipeline exists.
 
 ## What exists at HEAD
 
@@ -56,7 +56,7 @@ pipeline exists.
   `d89a876a4b`: the module declaration in `crates/actions/src/lib.rs` and
   `crates/store/src/lib.rs`, the `(247, "sales pipeline")` migration ledger entry in
   `crates/store/src/migrate.rs`, the test module in `crates/actions/tests/all.rs`, and the 16
-  actions in `docs/design/data/actions.json` and the compiled registry (1412 actions / 221
+  actions in `docs/design/data/actions.json` and the compiled registry (1419 actions / 221
   families at HEAD after the session 21 integration; 1243 with the parity samples when that
   wiring landed). The destinations acceptance record is
   `docs/plans/merqi/M3/acceptance/destinations.md`.
@@ -220,11 +220,11 @@ ruling 26 / owner approval, #3164, #3337 and the M2 contract.
 
 ## Non-claims
 
-- The M3 sales pipeline is **not shipped and not live**; the #2719 surface (`sales.advance`,
-  `sales.approve`, `campaign.*`, `lead.*` and their tables) plus the WP-E1 local source
-  (registered in `docs/design/data/actions.json` and the compiled registry in `d89a876a4b`;
-  compile and runtime verdicts pending the repository preflight) is all that exists at this
-  head.
+- The M3 sales pipeline is **shipped in `b9b96f9849` (PR #3449, deployed 2026-12-25) and not
+  live**; the #2719 surface (`sales.advance`, `sales.approve`, `campaign.*`, `lead.*` and their
+  tables) plus the WP-E1 source (registered in `docs/design/data/actions.json` and the compiled
+  registry in `d89a876a4b`; compile and runtime verdicts from PR #3449 CI) is all that exists at
+  this head.
 - No live typed contact/company card link, no live published M3 procedure set and no live sales
   step exist or are claimed (the `crm_lead`/`crm_contact`/`crm_company` seed types and the
   `crm_lead` seed procedure exist as seed data only; the M3 procedure template is seeded locally
@@ -233,14 +233,14 @@ ruling 26 / owner approval, #3164, #3337 and the M2 contract.
   in [`proposals-pricing-contracts.md`](proposals-pricing-contracts.md) and remains
   live-pending; beyond the local `opportunity.step_document` governed document write no live
   proposal/pricing/contract action is claimed here; no external CRM (D4).
-- Compile and runtime verdicts belong to the repository preflight/CI gate and are not claimed by
-  this record; no local Rust compilation was run.
+- Compile and runtime verdicts are from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25; no
+  local Rust compilation was run.
 
 ## Local implementation status
 
-Landed locally in the shared worktree (branch `lane/architecture-buildout`) — the local build-out
-only; live clauses above and below stay `live-pending`, and runtime/preflight verdicts are
-pending.
+Landed in the shared worktree (branch `lane/architecture-buildout`) and merged in PR #3449
+(`b9b96f9849`), deployed 2026-12-25; live clauses above and below stay `live-pending`, and
+compile/runtime verdicts are from PR #3449 CI.
 
 | Surface | Local source |
 |---|---|
@@ -248,16 +248,16 @@ pending.
 | Store | `crates/store/src/sales_pipeline.rs` — `_tx` helpers bound to `tenant.as_uuid()`, typed card insert, M3 procedure constants (`sales.m3`; demo, pricing, proposal, contract, onboarding) |
 | Procedure seed template | `seed/content-produce-procedures.json` — `procedures` row `sales.m3` (title "M3 sales procedure"; five steps in M3 stage order demo, pricing, proposal, contract, onboarding bound to `opportunity.paid_step`, `pricing.quote_compute`, `opportunity.step_document` with `proposal.default`/`contract.default`, and `opportunity.advance`), key bound to `store::sales_pipeline::M3_PROCEDURE_KEY`, installed per tenant as a published SOP and matching published process by the look-up-first content-procedure seed (`crates/store/src/process_seed.rs`) |
 | Actions | `crates/actions/src/sales_pipeline.rs` — `pipeline.create`, `pipeline.get`, `company.create`, `company.get`, `contact.create`, `contact.get`, `contact.link_company`, `contact.links`, `opportunity.create`, `opportunity.get`, `opportunity.advance`, `opportunity.step_document`, `opportunity.paid_step`, `deal.open`, `deal.close`, `deal.get` (all internal, tenant-scoped) |
-| Tests | `crates/actions/tests/sales_pipeline.rs` — WVE.2.1–WVE.2.8 acceptance tests plus the seeded M3 procedure template tests (`m3_procedure_template_is_seeded_in_the_content_seed`, `seeded_m3_procedure_template_publishes_for_a_tenant`; source-complete; runtime pending preflight) |
+| Tests | `crates/actions/tests/sales_pipeline.rs` — WVE.2.1–WVE.2.8 acceptance tests plus the seeded M3 procedure template tests (`m3_procedure_template_is_seeded_in_the_content_seed`, `seeded_m3_procedure_template_publishes_for_a_tenant`; source-complete; runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25) |
 | Harness | `scripts/ci/tests/merqi_wave_e_sales_pipeline.sh` — offline static checks and negative fixtures, prints `ok: WVE.2.x` |
-| Shared wiring (landed in `d89a876a4b`) | `pub mod sales_pipeline;` in `crates/actions/src/lib.rs` and `crates/store/src/lib.rs`; `(247, "sales pipeline".to_owned())` in `crates/store/src/migrate.rs`; test module in `crates/actions/tests/all.rs`; `docs/design/data/actions.json` regenerated with the 16 actions; compiled registry at 1243 actions with parity samples at that landing (1412 actions / 221 families at HEAD after the session 21 integration) |
+| Shared wiring (landed in `d89a876a4b`) | `pub mod sales_pipeline;` in `crates/actions/src/lib.rs` and `crates/store/src/lib.rs`; `(247, "sales pipeline".to_owned())` in `crates/store/src/migrate.rs`; test module in `crates/actions/tests/all.rs`; `docs/design/data/actions.json` regenerated with the 16 actions; compiled registry at 1243 actions with parity samples at that landing (1419 actions / 221 families at HEAD after the session 21 integration) |
 | Step ledger and deal readiness | Document-bearing steps move `active` -> `pending_approval` -> `completed` when the approval gate is approved and the stage is left or a won deal closes (`approved` and `refused` stay valid recorded states); `deal.open` only at the `contract` stage with the contract document and approval gate in place, refusing earlier stages, `onboarding`, `won` and `lost` |
 | Bound-job self-approval guard | `opportunity.step_document` and `deal.close` compare the card's `job_binding_id` with the caller-supplied `job_binding_id` (and treat an unnamed non-user caller as the card's own bound job), refusing `409 sales_self_approval`; tests cover both paths against an active binding. Limitation: the engine's `HandlerCtx` carries no verified caller job binding, so a bound caller that supplies a different binding id or claims `actor_kind = "user"` is not cryptographically tied to the card's binding; the approval store's requester/decider separation remains the authoritative gate |
 
-Runtime/preflight status: **pending** — no Rust compilation was run locally (owner direction
-2026-11-20); the action modules are wired into `lib.rs` at HEAD (`d89a876a4b`), so the tests are
-compiled and executed by the repository preflight, whose verdict is pending. The offline harness
-and `rustfmt --check` are the only local checks run.
+Runtime/compile status: **CI-verified** — no Rust compilation was run locally (owner direction
+2026-11-20); the action modules are wired into `lib.rs` at HEAD (`d89a876a4b`), and the tests
+compiled and executed in PR #3449 CI (`b9b96f9849`), deployed 2026-12-25. The offline harness and
+`rustfmt --check` are the only local checks run.
 
 ## Delivery item (BDD)
 
@@ -284,15 +284,15 @@ a lead can be sold through conveyor without leaving the auditable record.
 
 | Scenario | Evidence at completion | Verify: |
 |---|---|---|
-| WVE.2.1 | Local static harness green; `sales.advance`/`sales.approve` and the handler source are asserted; runtime pending preflight | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.1` |
-| WVE.2.2 | Local static harness green (document + revision + approval store calls and the approved-status gate asserted); runtime pending preflight | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.2` |
-| WVE.2.3 | Local static harness green (licence check ordered before usage write, `sales_paid_step` kind widened and metered; test asserts the HTTP `403 licence_required` boundary and the handler's own `403 sales_licence_refused` gate via the internal invoke path); runtime pending preflight | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.3` |
-| WVE.2.4 | Local static harness green (existing destinations reused, no new route); runtime pending preflight | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.4` |
-| WVE.2.5 | Local static harness green (typed link table, card-type verification, refusal codes); runtime pending preflight | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.5` |
-| WVE.2.6 | Local static harness green (procedure constants, ordered advance, the seeded `sales.m3` template bound to `M3_PROCEDURE_KEY` and its stage/template bindings; negative seed fixtures refused); runtime pending preflight | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.6` |
-| WVE.2.7 | Local static harness green (deal open only at contract with its document gate, won close and contract approval gate, contract step completed on win, bound-job self-approval refused); runtime pending preflight | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.7` |
-| WVE.2.8 | Local static harness green (RLS policies and tenant bindings); runtime pending preflight | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.8` |
-| WVE.2.9 | Local static harness green (implementation record, BDD delivery item, live-pending honesty, negative fixtures); `merqi_wave_e_definitions.sh WVE.2` green; runtime pending preflight | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.9` |
+| WVE.2.1 | Local static harness green; `sales.advance`/`sales.approve` and the handler source are asserted; runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25 | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.1` |
+| WVE.2.2 | Local static harness green (document + revision + approval store calls and the approved-status gate asserted); runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25 | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.2` |
+| WVE.2.3 | Local static harness green (licence check ordered before usage write, `sales_paid_step` kind widened and metered; test asserts the HTTP `403 licence_required` boundary and the handler's own `403 sales_licence_refused` gate via the internal invoke path); runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25 | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.3` |
+| WVE.2.4 | Local static harness green (existing destinations reused, no new route); runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25 | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.4` |
+| WVE.2.5 | Local static harness green (typed link table, card-type verification, refusal codes); runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25 | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.5` |
+| WVE.2.6 | Local static harness green (procedure constants, ordered advance, the seeded `sales.m3` template bound to `M3_PROCEDURE_KEY` and its stage/template bindings; negative seed fixtures refused); runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25 | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.6` |
+| WVE.2.7 | Local static harness green (deal open only at contract with its document gate, won close and contract approval gate, contract step completed on win, bound-job self-approval refused); runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25 | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.7` |
+| WVE.2.8 | Local static harness green (RLS policies and tenant bindings); runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25 | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.8` |
+| WVE.2.9 | Local static harness green (implementation record, BDD delivery item, live-pending honesty, negative fixtures); `merqi_wave_e_definitions.sh WVE.2` green; runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25 | `bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.9` |
 
 The live acceptance (a deployed tenant running the procedure end to end) remains `live-pending`;
 no scenario's live clause is marked done here.

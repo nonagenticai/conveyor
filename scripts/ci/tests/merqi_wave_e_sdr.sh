@@ -294,7 +294,8 @@ def check_wve_1_3():
         "| Small |",
         "| Testable |",
         "Definition of Done",
-        "runtime/preflight pending",
+        "runtime verdict is from PR #3449 CI",
+        "deployed 2026-12-25",
     ):
         require(problems, doc, marker, DOC)
 

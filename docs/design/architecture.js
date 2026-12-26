@@ -475,11 +475,11 @@ flowchart TB
 %% Every edge endpoint is declared in one of the four subgraphs.
 flowchart LR
   subgraph BUS["Business domain (as-is)"]
-    B_ORG["Positions<br/>3 industries · 14 departments · 50 jobs<br/>(5 active / 45 draft)"]:::v1
+    B_ORG["Positions<br/>3 industries · 14 departments · 61 jobs<br/>(21 active / 40 draft)"]:::v1
     B_OM["BS-01…BS-09<br/>portfolio · architecture · delivery<br/>work package · forums · RACI<br/>improvement · tools · software delivery"]:::v1
     B_CONTENT["BS-12…BS-15<br/>content production · analysis<br/>website review · web presence"]:::v1
     B_KNOW["BS-16/17<br/>knowledge and memory<br/>agent integration"]:::v1
-    B_ABSENT["BS-10 Marketing · BS-11 Sales<br/>ABSENT - no campaign/lead/sales family"]:::v2
+    B_ABSENT["BS-10 Marketing · BS-11 Sales<br/>families exist (campaign · lead · sales)<br/>M3/M4 measure 0 · C-11 DEFERRED"]:::v2
   end
 
   subgraph APP["Application domain (as-is)"]
@@ -488,7 +488,7 @@ flowchart LR
     A_WALK["apps/walk<br/>Gemba Walk client"]:::v1
     A_MEDIA["apps/media<br/>media tool backend"]:::v1
     A_SVC["apps/billing-shim · apps/host-agent<br/>apps/inference-router · apps/licenses<br/>apps/research · apps/scientific"]:::v1
-    A_ACT["crates/actions<br/>ActionSpec registry<br/>925 actions / 182 families"]:::v1
+    A_ACT["crates/actions<br/>ActionSpec registry<br/>1419 actions / 221 families"]:::v1
     A_DOM["crates/domain + crates/store<br/>executor contract · organisation"]:::v1
     A_BUS["crates/bus<br/>Redis outbox relay"]:::v1
     A_WF["crates/workflow<br/>V1 DAG engine (retained)"]:::v1
@@ -901,7 +901,7 @@ flowchart LR
     G10["G-10 bucket lifecycle unowned"]:::v1
     G11["G-11 website harness external"]:::v1
     G12["G-12 backends owned outside"]:::v1
-    G13["G-13 proof-thin (55/81)"]:::v1
+    G13["G-13 proof-thin (50/82)"]:::v1
   end
 
   subgraph V2["Tranches 0–13 — V2 capability"]
@@ -2127,7 +2127,7 @@ erDiagram
       title: "Full-scope data landscape — record, external stores, objects and served record",
       spec: "data review §2–§3",
       caption:
-        "Every store the conveyor reads or writes: the 370-table record catalogue in 13 contexts (285 migration files; 357 force-RLS tables; 13 globally allowlisted), the four external service stores (24 migration files, 88 tables), strata, MinIO, the served record snapshot/pages and the execution references. The join between systems is a typed action or a pinned reference, never a cross-database join.",
+        "Every store the conveyor reads or writes: the 370-table record catalogue in 13 contexts (286 migration files; 357 force-RLS tables; 13 globally allowlisted), the four external service stores (24 migration files, 88 tables), strata, MinIO, the served record snapshot/pages and the execution references. The join between systems is a typed action or a pinned reference, never a cross-database join.",
     },
     "data-lineage-chain": {
       title: "Data lineage chain — what is recorded today and what is missing",

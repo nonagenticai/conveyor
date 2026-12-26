@@ -17,6 +17,7 @@
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use sqlx::{AssertSqlSafe, PgConnection};
 use uuid::Uuid;
 
@@ -50,7 +51,7 @@ const COMMITMENT_COLS: &str = "id, tenant_id, contract_id, title, programme_id, 
                                version, created_at, updated_at";
 const INVOICE_COLS: &str = "id, tenant_id, contract_id, commitment_id, direction, amount_minor, \
                             currency, status, issued_at, due_at, paid_at, extra, version, \
-                            created_at, updated_at";
+                            created_at, updated_at, sales_contract_acceptance_id";
 const PAYMENT_COLS: &str = "id, tenant_id, direction, amount_minor, currency, status, refund_of, \
                             paid_at, method, reference, contract_id, commitment_id, invoice_id, \
                             extra, version, created_at, updated_at";
@@ -186,6 +187,8 @@ pub struct ErpInvoiceRow {
     pub created_at: DateTime<Utc>,
     /// Updated timestamp.
     pub updated_at: DateTime<Utc>,
+    /// The accepted sales contract acceptance this invoice was generated from, when bridged.
+    pub sales_contract_acceptance_id: Option<Uuid>,
 }
 
 /// One `erp_payment` row.
@@ -1342,6 +1345,228 @@ pub async fn create_invoice_tx(
         .fetch_one(&mut *conn)
         .await?;
     Ok(row)
+}
+
+/// Why the sales-acceptance → ERP invoice bridge refused (beyond a generic ERP store error).
+#[derive(Debug, thiserror::Error)]
+pub enum AcceptanceInvoiceError {
+    /// A generic ERP store failure (database, missing row, invalid input, state, stale version).
+    #[error(transparent)]
+    Erp(#[from] ErpStoreError),
+    /// No `sales_contract_acceptance` row with that id exists in the caller's tenant.
+    #[error("no such contract acceptance in this tenant")]
+    AcceptanceNotFound,
+    /// The acceptance's `sales_contract` row is missing (the acceptance FK normally prevents it).
+    #[error("no such sales contract in this tenant")]
+    SalesContractNotFound,
+    /// `sales_contract.amount_cents` is zero, so no positive ERP invoice amount can be derived.
+    #[error("sales contract {0} has amount_cents <= 0")]
+    SalesContractAmountZero(Uuid),
+    /// An ERP invoice already exists for this acceptance event.
+    #[error("invoice {invoice_id} already exists for acceptance {acceptance_id}")]
+    InvoiceExists {
+        /// The existing invoice id.
+        invoice_id: Uuid,
+        /// The acceptance event the existing invoice already bills.
+        acceptance_id: Uuid,
+    },
+    /// The caller supplied an `erp_contract_id` that is not in this tenant.
+    #[error("no such ERP contract in this tenant")]
+    ErpContractNotFound(Uuid),
+    /// The caller supplied an `erp_contract_id` whose status is not `active`.
+    #[error("ERP contract {0} is not active")]
+    ErpContractNotActive(Uuid),
+}
+
+impl From<sqlx::Error> for AcceptanceInvoiceError {
+    fn from(error: sqlx::Error) -> Self {
+        Self::Erp(ErpStoreError::Database(error))
+    }
+}
+
+fn sha256_hex(text: &str) -> String {
+    let digest = Sha256::digest(text.as_bytes());
+    let mut out = String::with_capacity(digest.len() * 2);
+    for byte in digest {
+        out.push_str(&format!("{byte:02x}"));
+    }
+    out
+}
+
+/// `erp.invoice_from_acceptance`'s store input.
+pub struct NewInvoiceFromAcceptance {
+    /// The accepted `sales_contract_acceptance` event to bill.
+    pub acceptance_id: Uuid,
+    /// Issued timestamp; `None` means now.
+    pub issued_at: Option<DateTime<Utc>>,
+    /// Due timestamp.
+    pub due_at: DateTime<Utc>,
+    /// Existing active ERP contract to invoice against; `None` creates a draft one.
+    pub erp_contract_id: Option<Uuid>,
+}
+
+/// The bridge result: the created invoice and the ERP contract it is against.
+pub struct InvoiceFromAcceptanceResult {
+    /// The created draft receivable invoice.
+    pub invoice: ErpInvoiceRow,
+    /// The ERP contract the invoice is against (existing or created in the same transaction).
+    pub erp_contract_id: Uuid,
+    /// Whether this call created the ERP contract.
+    pub erp_contract_created: bool,
+}
+
+/// Create a draft receivable ERP invoice from an accepted sales contract, in the caller's
+/// transaction.
+///
+/// Policy: `amount_minor` is `sales_contract.amount_cents`, `currency` is
+/// `sales_contract.currency`, `direction` is `receivable`. When `erp_contract_id` is given it
+/// must be an `active` contract in the caller's tenant; otherwise a `draft` `erp_contract` is
+/// created from the sales contract title with the acceptance provenance in `extra`. The invoice
+/// `extra` carries the acceptance provenance (`sales_contract_id`, `sales_contract_acceptance_id`,
+/// `acceptance_content_hash`, `document_id`, `document_version`, `terms_snapshot_sha256`).
+///
+/// One invoice per acceptance (whatever its status, including void): the pre-check and the
+/// unique key both answer [`AcceptanceInvoiceError::InvoiceExists`] carrying the existing
+/// invoice id.
+pub async fn create_invoice_from_acceptance_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    new: &NewInvoiceFromAcceptance,
+) -> Result<InvoiceFromAcceptanceResult, AcceptanceInvoiceError> {
+    let acceptance =
+        crate::pricing::get_contract_acceptance_by_id_tx(&mut *conn, tenant, new.acceptance_id)
+            .await
+            .map_err(|error| match error {
+                crate::pricing::PricingStoreError::Database(error) => {
+                    AcceptanceInvoiceError::Erp(ErpStoreError::Database(error))
+                }
+                other => AcceptanceInvoiceError::Erp(ErpStoreError::InvalidInput(format!(
+                    "reading the contract acceptance: {other}"
+                ))),
+            })?
+            .ok_or(AcceptanceInvoiceError::AcceptanceNotFound)?;
+    let sales_contract =
+        crate::proposals::get_contract_tx(&mut *conn, tenant, acceptance.contract_id)
+            .await
+            .map_err(|error| match error {
+                crate::proposals::ProposalsStoreError::Database(error) => {
+                    AcceptanceInvoiceError::Erp(ErpStoreError::Database(error))
+                }
+                other => AcceptanceInvoiceError::Erp(ErpStoreError::InvalidInput(format!(
+                    "reading the sales contract: {other}"
+                ))),
+            })?
+            .ok_or(AcceptanceInvoiceError::SalesContractNotFound)?;
+
+    let existing: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM erp_invoice WHERE tenant_id = $1 AND sales_contract_acceptance_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(acceptance.id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if let Some(invoice_id) = existing {
+        return Err(AcceptanceInvoiceError::InvoiceExists {
+            invoice_id,
+            acceptance_id: acceptance.id,
+        });
+    }
+
+    if sales_contract.amount_cents <= 0 {
+        return Err(AcceptanceInvoiceError::SalesContractAmountZero(
+            sales_contract.id,
+        ));
+    }
+
+    let (erp_contract_id, erp_contract_created) = match new.erp_contract_id {
+        Some(contract_id) => {
+            let contract = get_contract_tx(&mut *conn, tenant, contract_id)
+                .await?
+                .ok_or(AcceptanceInvoiceError::ErpContractNotFound(contract_id))?;
+            if contract.status != "active" {
+                return Err(AcceptanceInvoiceError::ErpContractNotActive(contract_id));
+            }
+            (contract.id, false)
+        }
+        None => {
+            let contract_extra = json!({
+                "sales_contract_id": sales_contract.id,
+                "sales_contract_acceptance_id": acceptance.id,
+                "acceptance_content_hash": acceptance.content_hash,
+                "source": "sales_acceptance",
+            });
+            let contract = create_contract_tx(
+                &mut *conn,
+                tenant,
+                &NewErpContract {
+                    party_id: None,
+                    title: sales_contract.title.clone(),
+                    terms_version: None,
+                    programme_id: None,
+                    project_id: None,
+                    document_id: None,
+                    extra: contract_extra,
+                },
+            )
+            .await?;
+            (contract.id, true)
+        }
+    };
+
+    let currency = check_currency(&sales_contract.currency)?;
+    let terms_snapshot_sha256 = sha256_hex(&acceptance.terms_snapshot);
+    let invoice_extra = json!({
+        "sales_contract_id": sales_contract.id,
+        "sales_contract_acceptance_id": acceptance.id,
+        "acceptance_content_hash": acceptance.content_hash,
+        "document_id": acceptance.document_id,
+        "document_version": acceptance.document_version,
+        "terms_snapshot_sha256": terms_snapshot_sha256,
+    });
+    let issued_at = new.issued_at.unwrap_or_else(Utc::now);
+    let sql = format!(
+        "INSERT INTO erp_invoice
+             (tenant_id, contract_id, direction, amount_minor, currency, issued_at, due_at,
+              extra, sales_contract_acceptance_id)
+         VALUES ($1, $2, 'receivable', $3, $4, $5, $6, $7, $8)
+         ON CONFLICT (tenant_id, sales_contract_acceptance_id) DO NOTHING
+         RETURNING {INVOICE_COLS}"
+    );
+    let inserted = sqlx::query_as::<_, ErpInvoiceRow>(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(erp_contract_id)
+        .bind(sales_contract.amount_cents)
+        .bind(&currency)
+        .bind(issued_at)
+        .bind(new.due_at)
+        .bind(&invoice_extra)
+        .bind(acceptance.id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    let Some(invoice) = inserted else {
+        let existing: Option<Uuid> = sqlx::query_scalar(
+            "SELECT id FROM erp_invoice
+              WHERE tenant_id = $1 AND sales_contract_acceptance_id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(acceptance.id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        return Err(match existing {
+            Some(invoice_id) => AcceptanceInvoiceError::InvoiceExists {
+                invoice_id,
+                acceptance_id: acceptance.id,
+            },
+            None => AcceptanceInvoiceError::Erp(ErpStoreError::InvalidState(
+                "the invoice insert conflicted without an existing acceptance invoice".to_owned(),
+            )),
+        });
+    };
+    Ok(InvoiceFromAcceptanceResult {
+        invoice,
+        erp_contract_id,
+        erp_contract_created,
+    })
 }
 
 fn invoice_is_open(status: &str) -> bool {

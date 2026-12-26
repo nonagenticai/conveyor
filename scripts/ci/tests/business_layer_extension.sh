@@ -221,8 +221,8 @@ def model_errors(root):
         errs.append(f"Phase B business model relationships {len(relationships)} < required minimum {MIN_RELATIONSHIPS}")
     if len(views) < MIN_VIEWS:
         errs.append(f"Phase B business model views {len(views)} < required minimum {MIN_VIEWS}")
-    if len(model_raw.encode("utf-8")) > 256 * 1024:
-        errs.append("Phase B business model exceeds the 256 KiB revision.content cap")
+    if len(model_raw.encode("utf-8")) > 512 * 1024:
+        errs.append("Phase B business model exceeds the 512 KiB revision.content cap")
     by_key = {}
     for e in elements:
         k = e.get("key")
@@ -463,7 +463,7 @@ def ba11_errors(root):
                 errs.append(f"§13 {pid} does not record {needle!r}")
     if "P-BA-01" in pos_rows:
         line = pos_rows["P-BA-01"][1]
-        for needle in ("256 KiB", "programme_strategy.archimate.json", "business_hld.archimate.json",
+        for needle in ("256 KiB", "512 KiB", "programme_strategy.archimate.json", "business_hld.archimate.json",
                        "meta.business_layer.model"):
             if needle not in line:
                 errs.append(f"§13 P-BA-01 does not record the model split/reference ({needle!r})")

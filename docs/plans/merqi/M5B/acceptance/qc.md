@@ -14,8 +14,7 @@ review_date: 2027-01-15
 Status: acceptance verify record authored from existing repository evidence plus the local
 `campaign.qc_findings_get` read model that makes recorded `produce.qc` verdicts and findings
 reachable from the campaign record, the deck-output QC input on `produce.qc` and the direct
-invocation result read model (local source; compile/runtime verdict belongs to
-preflight/CI and is not claimed here). No live QC run or live campaign-record read-back is
+invocation result read model (local source; compile and runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25). No live QC run or live campaign-record read-back is
 claimed; every live clause is marked live-pending.
 
 ## Scenario (M5B.1)
@@ -138,7 +137,7 @@ Feature: QC findings are reachable from the campaign record
   `quality_check` recorded as built locally and live-pending.
 - **Gap stated honestly.** The read model, store, migration, deck-output QC, tests
   (`@verify=CPERF.3`, `@verify=G3-DECK-QC`) and static harnesses exist as locally built source,
-  preflight pending, live-pending; the live campaign-record reachability clause is live-pending
+  merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25, live-pending; the live campaign-record reachability clause is live-pending
   and not claimed as live.
 
 ## Sources
@@ -168,7 +167,7 @@ Feature: QC findings are reachable from the campaign record
 
 The action, pure judge, seed rows, tests, deck-output QC input, `produce_qc_result` migration
 and the local `campaign.qc_findings_get` / `qc_read` read model exist in the repository. Their
-compile and runtime verdict belongs to preflight/CI and is not claimed here. No live QC execution
+compile and runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25. No live QC execution
 or campaign-record read-back was performed.
 
 ## Live clauses

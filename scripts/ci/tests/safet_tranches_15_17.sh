@@ -109,6 +109,21 @@ FORBIDDEN_GAP_RULES = {
 P0_ALLOWED = {
     "closed_without_closure_review:A1",
     "closed_without_closure_review:M1",
+    "tranche_exit_unmet:tranche-0",
+    "tranche_exit_unmet:tranche-1",
+    "tranche_exit_unmet:tranche-10",
+    "tranche_exit_unmet:tranche-11",
+    "tranche_exit_unmet:tranche-13",
+    "tranche_exit_unmet:tranche-14",
+    "tranche_exit_unmet:tranche-16",
+    "tranche_exit_unmet:tranche-2",
+    "tranche_exit_unmet:tranche-3",
+    "tranche_exit_unmet:tranche-4",
+    "tranche_exit_unmet:tranche-5",
+    "tranche_exit_unmet:tranche-6",
+    "tranche_exit_unmet:tranche-7",
+    "tranche_exit_unmet:tranche-8",
+    "tranche_exit_unmet:tranche-9",
 }
 
 

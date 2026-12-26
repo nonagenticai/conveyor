@@ -529,6 +529,12 @@
       "view": "GoToMarketScreen",
       "room": "governance",
       "owner": "M8"
+    },
+    {
+      "path": "/content",
+      "view": "ContentWorkbenchScreen",
+      "room": "governance",
+      "owner": "CONTENT"
     }
   ]
 }
