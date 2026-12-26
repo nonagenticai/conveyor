@@ -355,13 +355,14 @@ async fn infrastructure_failure_retries_once() {
 /// @verify=DI-1.4
 ///
 /// Every runner job kind this build knows — the media action kinds, the executor-only
-/// `media.proxy`/`media.waveform`, and `verify.command` — is explicitly classified and maps to
-/// an image; a deployment that leaves one unmapped is refused permanently naming the kind before
-/// any Kubernetes object exists, so no kind can be enqueued-and-dropped.
+/// `media.proxy`/`media.waveform`, `verify.command` and `content.build_verify` — is explicitly
+/// classified and maps to an image; a deployment that leaves one unmapped is refused permanently
+/// naming the kind before any Kubernetes object exists, so no kind can be enqueued-and-dropped.
 #[tokio::test]
 async fn every_runner_job_kind_maps_to_an_image() {
     use std::collections::BTreeSet;
 
+    use conveyor_actions::content::build_verify::KIND as BUILD_VERIFY;
     use conveyor_actions::media::{EXECUTOR_ONLY_KINDS, KINDS};
     use conveyor_actions::verify::VERIFY_COMMAND;
 
@@ -389,6 +390,7 @@ async fn every_runner_job_kind_maps_to_an_image() {
     let known: BTreeSet<&str> = runner_dispatch::runner_job_kinds().collect();
     let mut expected = image_kinds.clone();
     expected.insert(VERIFY_COMMAND);
+    expected.insert(BUILD_VERIFY);
     assert_eq!(
         known, expected,
         "every runner job kind is explicitly classified; none can be enqueued-and-dropped"
@@ -407,6 +409,9 @@ async fn every_runner_job_kind_maps_to_an_image() {
     }
     entries.push(format!(
         "{VERIFY_COMMAND}=registry.invalid/conveyor-verify:test"
+    ));
+    entries.push(format!(
+        "{BUILD_VERIFY}=registry.invalid/conveyor-content-verify:test"
     ));
     let mapping = entries.join(",");
     let mapped = Config::from_lookup(|key| match key {
