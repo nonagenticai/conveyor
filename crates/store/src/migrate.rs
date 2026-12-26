@@ -1121,6 +1121,7 @@ mod tests {
                 // GTM G3: the append-only tenant-scoped read model for direct `produce.qc`
                 // invocation verdicts/findings/evidence (0289_produce_qc_result.sql).
                 (289, "produce qc result".to_owned()),
+                (290, "turn client key".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
