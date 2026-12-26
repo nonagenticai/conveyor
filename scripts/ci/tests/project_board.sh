@@ -451,9 +451,11 @@ if wants PB.7; then
   if [ ! -f "$wf" ]; then
     bad "PB.7 workflow $wf missing"; pb7=0
   else
-    for needle in "schedule:" "workflow_dispatch:" "cron:" "PROJECT_BOARD_TOKEN" \
-      "secrets.PROJECT_BOARD_TOKEN" "--sync" "--dry-run" "install-design-pack-data.sh" \
-      "persist-credentials: false"; do
+    for needle in "schedule:" "workflow_dispatch:" "pull_request:" "cron:" \
+      "PROJECT_BOARD_TOKEN" "secrets.PROJECT_BOARD_TOKEN" "--sync" "--dry-run" \
+      "install-design-pack-data.sh" "persist-credentials: false" \
+      "bash scripts/ci/tests/project_board.sh" "Project board fixtures" \
+      "github.event_name != 'pull_request'"; do
       if ! grep -Fq -- "$needle" "$wf"; then
         bad "PB.7 workflow lacks $needle"; pb7=0
       fi
@@ -533,7 +535,8 @@ if wants PB.9; then
       "Ready" "In delivery" "Blocked" "Accepted" "Cancelled" "idempotent" \
       "PROJECT_BOARD_TOKEN" "Projects: Read and write" "GITHUB_TOKEN" "Fallback" \
       "viewerCanCreateProjects" "never invented" "PR link" "Owner" "Acceptance" \
-      "Merge SHA" "Scenarios" "Tasks" "Draft" "private"; do
+      "Merge SHA" "Scenarios" "Tasks" "Draft" "private" "install-design-pack-data.sh" \
+      "gitignored" "fixtures"; do
       if ! grep -Fq -- "$needle" "$doc"; then
         bad "PB.9 layout doc lacks $needle"; pb9=0
       fi
@@ -543,6 +546,15 @@ if wants PB.9; then
         bad "PB.9 layout doc lacks field $field"; pb9=0
       fi
     done
+    mkdir -p "$tmp/empty-record"
+    run_cli "$tmp/nomsp.json" --record "$tmp/empty-record" --plan "$A3" --json
+    if [ "$RC" -eq 2 ] && grep -Fq "install-design-pack-data.sh" "$tmp/nomsp.json.err" \
+      && grep -Fq "gitignored" "$tmp/nomsp.json.err" \
+      && grep -Fq -- "--plan" "$tmp/nomsp.json.err"; then
+      :
+    else
+      bad "PB.9 missing-snapshot message failed (rc=$RC): $(head -c 300 "$tmp/nomsp.json.err")"; pb9=0
+    fi
   fi
   [ "$pb9" -eq 1 ] && ok "PB.9 docs/plans/project-board-layout.md documents the default one-board-per-project topology, the programme-board alternative, the fields, states, idempotent sync, private-board rule and exact token grants with the human-maintained fallback"
 fi

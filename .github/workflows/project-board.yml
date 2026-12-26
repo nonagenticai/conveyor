@@ -27,6 +27,20 @@ name: project-board
 on:
   schedule:
     - cron: "17 6 * * *"
+  # Non-required fixtures trigger for the files the harness guards (the board.yml pattern): a
+  # PR that changes the projection, harness, workflow or layout doc runs PB.1-PB.9 in CI. The
+  # sync job below is PR-guarded and never runs on a pull_request; the sync itself still runs
+  # only on schedule and workflow_dispatch.
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths:
+      - ".github/workflows/project-board.yml"
+      - "scripts/ci/project_board.py"
+      - "scripts/ci/work_package_lineage.py"
+      - "scripts/ci/tests/project_board.sh"
+      - "scripts/ci/tests/fixtures/project_board/**"
+      - "docs/plans/project-board-layout.md"
+      - "docs/plans/architecture/a3-remediation-plan.json"
   workflow_dispatch:
     inputs:
       mode:
@@ -52,8 +66,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  fixtures:
+    name: Project board fixtures (PB.1-PB.9)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Offline project board harness
+        run: bash scripts/ci/tests/project_board.sh
+
   sync:
     name: Sync GitHub Projects v2 boards
+    if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # No GITHUB_TOKEN write permission is requested: Projects v2 writes go through the

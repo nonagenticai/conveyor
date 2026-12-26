@@ -144,9 +144,27 @@ Projects v2, and the operator account reports `viewerCanCreateProjects: true`. N
 created or modified by the unit that added this document. The workflow's first live sync is a
 `workflow_dispatch` the owner runs after storing `PROJECT_BOARD_TOKEN`.
 
-**Fallback (ADR 0043 open decision 4):** without a token, run
-`python3 scripts/ci/project_board.py --record docs/design/data --plan docs/plans/architecture/a3-remediation-plan.json --json > board.json`
-and maintain the board by hand from that projection; no scheduled write happens.
+**Fallback (ADR 0043 open decision 4):** without a token, produce the projection offline and
+maintain the board by hand from it; no scheduled write happens. `docs/design/data` is a
+gitignored build output (`.gitignore`: `/docs/design/data/*` — only `actions.json` and
+`issues.json` are tracked), so on a fresh checkout either materialise the snapshot first:
+
+```bash
+bash scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data
+python3 scripts/ci/project_board.py --record docs/design/data \
+  --plan docs/plans/architecture/a3-remediation-plan.json --json > board.json
+```
+
+or project the committed A3 plan alone (`docs/plans/architecture/a3-remediation-plan.json`
+carries the 80-project / 14-tranche / 294-work-package skeleton; the record-only `acceptance`
+statement and explicit owner fields are then absent):
+
+```bash
+python3 scripts/ci/project_board.py --plan docs/plans/architecture/a3-remediation-plan.json --json > board.json
+```
+
+`--record docs/design/data` without `msp.json` fails closed with exit 2 naming the
+`install-design-pack-data.sh` prerequisite and the `--plan` alternative.
 
 ## 7. Commands and harness
 
@@ -173,4 +191,9 @@ bash scripts/ci/tests/project_board.sh
 
 The harness is `scripts/ci/tests/project_board.sh` (fixtures under
 `scripts/ci/tests/fixtures/project_board/`). It is pure and offline: it does not create or touch a
-live GitHub Project.
+live GitHub Project. **CI wiring:** `.github/workflows/project-board.yml` runs the harness in its
+`fixtures` job on `pull_request` (path-filtered to the files the harness guards), on schedule and
+on dispatch; the local `early-gate.sh` fixture-registry entry lands with the gate-wiring lane.
+`docs/design/data` is not in git (build output, `install-design-pack-data.sh` materialises it);
+the harness needs only the committed fixtures and the committed A3 plan, and the workflow
+materialises the snapshot before its sync step.

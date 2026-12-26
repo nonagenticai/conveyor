@@ -160,6 +160,15 @@ def load_board_record(
     values. Both inputs are normalised through `work_package_lineage` so the two modules cannot
     drift on the record shape.
     """
+    if record_source:
+        record_path = Path(str(record_source)).expanduser()
+        if record_path.is_dir() and not (record_path / "msp.json").is_file():
+            raise ValueError(
+                f"{record_path}/msp.json is missing: docs/design/data is a gitignored build "
+                "output (.gitignore: /docs/design/data/*); materialise it first with "
+                "`bash scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data`, "
+                "or pass --plan alone (the committed A3 plan carries the WBS skeleton)."
+            )
     base = lineage.load_record_source(record_source) if record_source else None
     plan = lineage.load_record_source(plan_source) if plan_source else None
     if base is None and plan is None:
