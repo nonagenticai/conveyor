@@ -693,6 +693,95 @@ fn glob_match(pattern: &str, text: &str) -> bool {
     p == pattern.len()
 }
 
+/// The exact RFC 2606 reserved domains accepted for probe email addresses.
+pub const RESERVED_PROBE_DOMAINS: [&str; 3] = ["example.com", "example.net", "example.org"];
+
+/// The RFC 2606 reserved top-level domains accepted for probe email addresses.
+pub const RESERVED_PROBE_TLDS: [&str; 4] = ["invalid", "test", "example", "localhost"];
+
+/// The accepted reserved probe domains, named in every `probe_email_not_reserved` detail.
+pub const RESERVED_PROBE_DOMAINS_HINT: &str =
+    "example.com, example.net, example.org, or any .invalid, .test, .example or .localhost host";
+
+/// Normalise an email domain: trim, lowercase, strip at most one trailing dot and require valid
+/// ASCII labels. Returns `None` for an empty, non-ASCII or malformed domain.
+pub fn normalise_probe_domain(domain: &str) -> Option<String> {
+    let trimmed = domain.trim();
+    if trimmed.is_empty() || !trimmed.is_ascii() {
+        return None;
+    }
+    let stripped = trimmed.strip_suffix('.').unwrap_or(trimmed);
+    if stripped.is_empty() || stripped.ends_with('.') || stripped.len() > 253 {
+        return None;
+    }
+    let lowered = stripped.to_ascii_lowercase();
+    for label in lowered.split('.') {
+        if label.is_empty()
+            || label.len() > 63
+            || label.starts_with('-')
+            || label.ends_with('-')
+            || !label
+                .bytes()
+                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+        {
+            return None;
+        }
+    }
+    Some(lowered)
+}
+
+/// Whether `domain` is an RFC 2606 reserved test domain: exactly `example.com`, `example.net`
+/// or `example.org`, or any host under the `.invalid`, `.test`, `.example` or `.localhost` TLD.
+pub fn is_reserved_probe_domain(domain: &str) -> bool {
+    let Some(normalised) = normalise_probe_domain(domain) else {
+        return false;
+    };
+    if RESERVED_PROBE_DOMAINS.contains(&normalised.as_str()) {
+        return true;
+    }
+    normalised
+        .rsplit('.')
+        .next()
+        .is_some_and(|label| RESERVED_PROBE_TLDS.contains(&label))
+}
+
+/// The normalised domain of one concrete email address (`local@domain`); `None` when the value
+/// is not a single concrete address (empty, wildcard, whitespace, or malformed domain).
+pub fn exact_address_domain(address: &str) -> Option<String> {
+    let trimmed = address.trim();
+    if trimmed.is_empty() || trimmed.contains('*') || trimmed.chars().any(char::is_whitespace) {
+        return None;
+    }
+    let (local, domain) = trimmed.rsplit_once('@')?;
+    if local.is_empty() || domain.is_empty() {
+        return None;
+    }
+    normalise_probe_domain(domain)
+}
+
+/// How one `mailpit.recipient` value is classified by the reserved-domain guard.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ProbeRecipient {
+    /// A single concrete address carrying this normalised domain.
+    Exact(String),
+    /// A wildcard or substring pattern; allowed only behind a reserved `run_address`.
+    Pattern,
+    /// An address-like value (`local@...`, no wildcard) whose domain is malformed or non-ASCII.
+    Invalid,
+}
+
+/// Classify a `mailpit.recipient` value as a concrete address or a wildcard/substring pattern.
+pub fn classify_probe_recipient(pattern: &str) -> ProbeRecipient {
+    let trimmed = pattern.trim();
+    if let Some(domain) = exact_address_domain(trimmed) {
+        return ProbeRecipient::Exact(domain);
+    }
+    if trimmed.contains('@') && !trimmed.contains('*') {
+        return ProbeRecipient::Invalid;
+    }
+    ProbeRecipient::Pattern
+}
+
 /// The package fields every emitted environment document carries.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct PackageFields {
@@ -1040,6 +1129,48 @@ mod tests {
         assert_eq!(
             redact_confirmation_link(&link),
             "https://demo.example/b/{token}/confirm"
+        );
+    }
+
+    #[test]
+    fn reserved_probe_domains_normalise_and_classify() {
+        assert_eq!(
+            normalise_probe_domain(" Example.ORG ").as_deref(),
+            Some("example.org")
+        );
+        assert_eq!(
+            normalise_probe_domain("probe.test.").as_deref(),
+            Some("probe.test")
+        );
+        assert_eq!(normalise_probe_domain("example.com.."), None);
+        assert_eq!(normalise_probe_domain("ü.example.org"), None);
+        assert!(is_reserved_probe_domain("example.com"));
+        assert!(is_reserved_probe_domain("example.net"));
+        assert!(is_reserved_probe_domain("example.org"));
+        assert!(is_reserved_probe_domain("run.probe.test"));
+        assert!(is_reserved_probe_domain("probe.invalid"));
+        assert!(is_reserved_probe_domain("probe.example"));
+        assert!(is_reserved_probe_domain("probe.localhost"));
+        assert!(!is_reserved_probe_domain("a-real-company.com"));
+        assert!(!is_reserved_probe_domain(
+            "example.com.evil.test.example.org.evil.com"
+        ));
+        assert_eq!(
+            classify_probe_recipient("adele@a-real-company.com"),
+            ProbeRecipient::Exact("a-real-company.com".to_owned())
+        );
+        assert_eq!(
+            classify_probe_recipient("demo.burger+*@example.org"),
+            ProbeRecipient::Pattern
+        );
+        assert_eq!(classify_probe_recipient("*"), ProbeRecipient::Pattern);
+        assert_eq!(
+            classify_probe_recipient("run@ü.example.org"),
+            ProbeRecipient::Invalid
+        );
+        assert_eq!(
+            classify_probe_recipient("x@example.com.."),
+            ProbeRecipient::Invalid
         );
     }
 }
