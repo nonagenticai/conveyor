@@ -1717,6 +1717,8 @@ class WriteProofs(unittest.TestCase):
         # write actions to their execution tests and classifies 14 parity-sample-only research
         # writes as residuals:
         # 653 bindings and 223 residuals reproduce.
+        # Re-measured 2026-12-26 after merging batch-3 (#3780) with the research-capability lane:
+        # 657 bindings and 224 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )

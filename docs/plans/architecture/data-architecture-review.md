@@ -20,10 +20,10 @@ This review covers the **full scope of conveyor data**: every store the conveyor
 
 **Evidence rule.** Every count and claim below was measured at `main@cb09be41de` with a command or derived from a file at that baseline. A fact that could not be measured is marked `to measure`; no number is copied from a plan or from memory. The principal measurements:
 
-**Re-measured at the merged tree (2026-12-26).** `python3 -I scripts/check-data-architecture.py --root . --check`
+**Re-measured at the merged lane tree (2026-12-26).** `python3 -I scripts/check-data-architecture.py --root . --check`
 reports **419 tables in 13 bounded contexts**, 5262 columns and 28 core entities, clean
-(**325 migration files**, `0001_platform.sql` … `0330_sales_acceptance_invoice_bridge.sql`: main's numbered blocks `0267`–`0279` keep their numbers; the architecture-buildout block is `0280`–`0289`; the research lane's block is `0290`–`0328`; batch-3's `0329_tranche_reopen.sql` and `0330_sales_acceptance_invoice_bridge.sql` are the renumbered tail after the research block). The catalogue
-carries 419 entities, 13 `tenancy_allowlist` tables (406 force-RLS, 13 none), 262 mutable / 146 append-only / 11 configuration lifecycle classes, 1121 foreign-key relationships on 381 entities,
+(**325 migration files**, `0001_platform.sql` … `0330_sales_acceptance_invoice_bridge.sql`: main's `0267_tenant_service_endpoint_contract_drop.sql`, `0268_dev_gate_set.sql`, `0269_tool_timeout_bound_1500.sql`, `0270_tool_row_timeout_backfill.sql`, `0271_tool_row_timeout_backfill_rls.sql` and `0272_slot_sync_secret_trigger.sql`, `0273_jeveration_price.sql`, `0274_project_tranche_membership_backfill.sql`–`0277_tenant_removal.sql` keep their numbers; the research lane's block is `0290`–`0328`; the lane's block is `0280`–`0289` with `0329_tranche_reopen.sql` and `0330_sales_acceptance_invoice_bridge.sql` renumbered at the 2026-12-26 merge). The catalogue
+carries 419 tables in 13 bounded contexts, 13 `tenancy_allowlist` tables (406 force-RLS, 13 none), 262 mutable / 146 append-only / 11 configuration lifecycle classes, 1121 foreign-key relationships on 381 entities,
 1999 glossary terms (`glossary_term` non-empty on all 419 rows) and notes on 59 tables. The HEAD
 `6b56c67aa7` measurement above is kept as recorded; the session-24 tree (2026-12-23) held 270 migration files through `0286_architecture_standard_diagram_types.sql`, before the merges added the lane's `0283`–`0285` and main's `0269`. The findings register (§4) records the gaps as measured
 at the 2026-12-15 baseline; the counts in this section and §2.1 are the merged-tree measurement. Snapshot
@@ -40,7 +40,7 @@ evidence paths cited by this re-measurement: `docs/design/architecture/data-enti
 | Measurement | Command | Result |
 |---|---|---|
 | Record catalogue counts | `python3 -I scripts/check-data-architecture.py --check` | 419 tables, 28 core, 13 contexts, clean |
-| Migration files | `ls migrations/*.sql \| wc -l` | 325 (`0001_platform.sql` … `0330_sales_acceptance_invoice_bridge.sql`; main keeps its numbered blocks `0267`–`0279` and `0280`–`0289`; the research lane's block is `0290`–`0328`; batch-3's `0329`–`0330` are the renumbered tail; the earlier `6b56c67aa7` baseline held 269 through `0285_phase_d_technology_artifact_types.sql`) |
+| Migration files | `ls migrations/*.sql \| wc -l` | 325 (`0001_platform.sql` … `0330_sales_acceptance_invoice_bridge.sql`; main keeps `0267`–`0279`; the research lane's block is `0290`–`0328`; the lane's blocks are `0280`–`0289`, `0329_tranche_reopen.sql` and `0330_sales_acceptance_invoice_bridge.sql`; `0289` adds the direct `produce.qc` result read model and `0330` links `erp_invoice` to `sales_contract_acceptance`; the earlier `6b56c67aa7` baseline held 269 through `0285_phase_d_technology_artifact_types.sql`) |
 | Catalogue shape | `python3 -I -c "import json; d=json.load(open('docs/design/architecture/data-entities.json')); …"` | 419 entities, 13 contexts, 13 allowlist tables, 28 core; keys `table, context, created_in, tenancy, lifecycle_class, definition, glossary_term, owner, classification, retention_class, core, notes, relationships, lifecycle_exceptions, columns`; 3 entities with `renamed_in`; 1121 FK relationships on 381 entities; 1999 glossary terms; 5262 columns; notes non-empty on 59 entities |
 | Lifecycle / tenancy split | same catalogue | lifecycle: 262 `mutable`, 146 `append-only`, 11 `configuration`; tenancy: 406 `force`, 13 `none`; zero soft-delete tables |
 | External app stores | `python3 -I` replay of `apps/*/migrations/*.sql` and `apps/research/discovery-migrations/*.sql` | 4 services, 24 migration files, 88 `CREATE TABLE` statements (research 10, licenses 22, inference-router 9, scientific 47) |
@@ -51,7 +51,7 @@ evidence paths cited by this re-measurement: `docs/design/architecture/data-enti
 
 ### 2.1 The record database
 
-The record DB is one Postgres schema born-locked to the conveyor service (AP-21). At the merged lane tree (re-measured 2026-12-23) it holds **419 tables in 13 bounded contexts**, 28 of them core entities in the generated ERD.
+The record DB is one Postgres schema born-locked to the conveyor service (AP-21). At the merged lane tree (re-measured 2026-12-26) it holds **419 tables in 13 bounded contexts**, 28 of them core entities in the generated ERD.
 
 | Context | Tables | What it owns |
 |---|---:|---|
@@ -301,7 +301,7 @@ U1 lands first; U2 consumes the catalogue fields U1 adds; U3 and U4 are related 
 
 In this unit (U0):
 
-- `docs/plans/architecture/current-state.md` §4: the measured footprint was corrected at the baseline (re-measured at HEAD `6b56c67aa7`: 269 migration files, 368 tables, 13 contexts, 28 core, 13 global allowlist, 355 force RLS; merged lane tree 2026-12-24: 323 migration files, 419 tables, 5260 columns, 13 contexts, 28 core, 13 global allowlist, 406 force RLS) and the full-scope inventory (§2.2–§2.6) is added with the review linked.
+- `docs/plans/architecture/current-state.md` §4: the measured footprint was corrected at the baseline (re-measured at HEAD `6b56c67aa7`: 269 migration files, 368 tables, 13 contexts, 28 core, 13 global allowlist, 355 force RLS; merged lane tree 2026-12-26: 325 migration files, 419 tables, 5262 columns, 13 contexts, 28 core, 13 global allowlist, 406 force RLS) and the full-scope inventory (§2.2–§2.6) is added with the review linked.
 - `docs/plans/architecture/future-state.md` §4: the target data domain adds the governance, lineage, master-data and metadata layers and links this review and the roadmap.
 - `docs/plans/architecture/programme-architecture.md` §6: the data layer states the full-scope ownership, the seven data principles and the data-management capabilities.
 - `docs/design/architecture/data-architecture.md` §8, §11, §12: links to this review and the roadmap; §8 names the bounded ledger joins and the roadmap; §11 names strata, MinIO and the served record; the tenancy paragraph names all thirteen global tables.

@@ -175,12 +175,10 @@ its Rust side is `crates/walk-world` through the `crates/*` glob.
 
 ### 3.2 Action families served
 
-`docs/design/data/actions.json` (version 1, a build output) contains **1537 actions** across **221
-distinct family prefixes**. The largest measured families include: `research.*` 119,
-`architecture.*` 45, `erp.*` 39, `blog.*` 38, `github.*` 37, `media.*` 31, `compliance.*` 29,
-`campaign.*` 27, `projects.*` 24, `storyboards.*` 24, `studio.*` 24, `benefits.*` 23, `content.*` 23,
-`ops.*` 22, `produce.*` 22, `book.*` 21, `strategy.*` 21, `cards.*` 20, `coding_workspaces.*` 20,
-`data.*` 20.
+`docs/design/data/actions.json` (version 1, a build output) contains **1537 actions** across **221 distinct family prefixes**. The largest measured families include: `research.*` 119, `architecture.*` 45, `erp.*` 39, `blog.*` 38, `github.*` 37,
+`media.*` 31, `compliance.*` 29, `campaign.*` 27, `projects.*` 24, `storyboards.*` 24, `studio.*` 24, `benefits.*` 23,
+`content.*` 23, `ops.*` 22, `produce.*` 22, `book.*` 21, `strategy.*` 21, `cards.*` 20, `coding_workspaces.*` 20,
+`data.*` 20, `analyse.*` 18, `gtm.*` 18, `documents.*` 17.
 This is broader than the spec's §10.4 table because V1 process, research, media, blog and
 studio surfaces are retained alongside the V2 families. §10.4 is the normative family table; the
 census is the served floor.
@@ -232,8 +230,8 @@ The spec also names reused-not-created rows: `programme`, `project`, `card`, `ru
 §11.8. The four computed views `chain_of_command`, `position_queue`, `working_set` and `team_queue`
 are **computed, never stored** (§10.3, §4.7).
 
-Measured footprint (merged tree, 2026-12-26; `python3 -I scripts/check-data-architecture.py --root . --check` and
-`ls migrations/*.sql | wc -l`): **325 migration files** under `migrations/` through `0330_sales_acceptance_invoice_bridge.sql` (main's numbered blocks and the research lane's `0290`–`0328` keep their numbers; batch-3's `0329_tranche_reopen.sql` and `0330_sales_acceptance_invoice_bridge.sql` sit in the renumbered tail after the research block); the catalogue
+Measured footprint (2026-12-26, HEAD `68cb69f25a`; `python3 -I scripts/check-data-architecture.py --root . --check` and
+`ls migrations/*.sql | wc -l`): **325 migration files** under `migrations/` through `0330_sales_acceptance_invoice_bridge.sql` (main's `0267`–`0279` keep their numbers; the research lane's block is `0290`–`0328`; the lane's block is `0280`–`0289` with `0329_tranche_reopen.sql` and `0330_sales_acceptance_invoice_bridge.sql` renumbered at the 2026-12-26 merge; `0289_produce_qc_result.sql` adds the direct `produce.qc` result read model and `0330_sales_acceptance_invoice_bridge.sql` links `erp_invoice` to `sales_contract_acceptance`); the catalogue
 `docs/design/architecture/data-entities.json` derives **419 tables in 13 bounded contexts**, 28 core entities, **406 force-RLS tables and 13 globally allowlisted tables** (`app_user`,
 `commercial_price`, `data_classification_class`, `data_retention_class`, `dependency_registry`,
 `gate_kind`, `host_registry`, `master_entity`, `platform_admin`, `signup_approvals`,
@@ -449,7 +447,7 @@ measurement in §5.3 is `to measure`.
    retention.
 8. ~~The §10.3 table-name-to-migration mapping~~ — enumerated at HEAD: every catalogued
    table carries its `created_in` migration in `docs/design/architecture/data-entities.json`
-   (419 tables; 325 migrations at the merged tree; 269 at `6b56c67aa7`).
+   (419 tables; 325 migrations through `0330_sales_acceptance_invoice_bridge.sql`; 269 at `6b56c67aa7`).
 9. The measured architecture maturity score (the capability model's column is a target, not a
    measured value). The recorded baseline assessment exists — 2026-11-19, nine dimensions,
    `docs/plans/architecture/preliminary/architecture-maturity-model.md` §3 and

@@ -1267,14 +1267,14 @@ mod tests {
                 // (0328_research_output_guard_publication_fix.sql).
                 (328, "research output guard publication fix".to_owned()),
                 // conveyor#3728: the approved `tranche.reopen` gate that re-authorised a tranche
-                // through the governed `tranches.reopen` action
-                // (0329_tranche_reopen.sql; renumbered from 0290 over the research block
-                // 0290-0328 at the merge of main into batch-3).
+                // through the governed `tranches.reopen` action, renumbered from 0290 over the
+                // research lane's 0290-0328 at the 2026-12-26 batch-3 merge
+                // (0329_tranche_reopen.sql).
                 (329, "tranche reopen".to_owned()),
                 // Owner direction 2026-12-25: the sales-acceptance → ERP invoice bridge; an
                 // `erp_invoice` may record the accepted `sales_contract_acceptance` it was
-                // generated from (0330_sales_acceptance_invoice_bridge.sql; renumbered from
-                // 0291 over the research block 0290-0328 at the merge of main into batch-3).
+                // generated from (0330_sales_acceptance_invoice_bridge.sql, renumbered from
+                // 0290 after #3728 reserved 0290 and the research lane took 0290-0328).
                 (330, "sales acceptance invoice bridge".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \

@@ -101,7 +101,7 @@ acceptance events (local source only, merged in PR #3449 (`b9b96f9849`), deploye
   `e_signature_claimed` pinned false) and any live deployment of the family.
   **Invoice disposition (built 2026-12-25):** the sales-acceptance → ERP invoice bridge is
   `erp.invoice_from_acceptance` (`crates/actions/src/erp/invoice.rs`, store
-  `crates/store/src/erp.rs`, `migrations/0291_sales_acceptance_invoice_bridge.sql`). It links
+  `crates/store/src/erp.rs`, `migrations/0330_sales_acceptance_invoice_bridge.sql`). It links
   `erp_invoice.sales_contract_acceptance_id` to `sales_contract_acceptance` (tenant-composite
   FK, one invoice per acceptance) and, in one transaction, maps an accepted sales contract
   to a draft receivable invoice (`amount_minor = sales_contract.amount_cents`, `currency =
@@ -137,7 +137,7 @@ acceptance events (local source only, merged in PR #3449 (`b9b96f9849`), deploye
   The local WP-PRICE build-out adds a deterministic quote computation engine, versioned
   proposal/contract document templates and a person-recorded non-electronic-signature acceptance
   flow, and the owner-directed sales-acceptance → ERP invoice bridge is built (2026-12-25,
-  `erp.invoice_from_acceptance`, migration `0291_sales_acceptance_invoice_bridge.sql`); there is
+  `erp.invoice_from_acceptance`, migration `0330_sales_acceptance_invoice_bridge.sql`); there is
   no e-signature integration, no second document or approval store, and no live run claimed.
   The sales pipeline that advances the steps is M3
   ([`sales-pipeline.md`](sales-pipeline.md)); the handover that starts it is Wave D D4.
@@ -222,7 +222,7 @@ owner approval, #3164 and #3337.
   `opportunity.step_document` consumes an explicit template binding. The owner-directed
   sales-acceptance → ERP invoice bridge is built locally (2026-12-25):
   `erp.invoice_from_acceptance` (`crates/actions/src/erp/invoice.rs`, `crates/store/src/erp.rs`,
-  migration `0291_sales_acceptance_invoice_bridge.sql`) maps an accepted sales contract to a
+  migration `0330_sales_acceptance_invoice_bridge.sql`) maps an accepted sales contract to a
   draft receivable invoice; no live deployment is claimed.
 
 ## Local implementation status
@@ -249,7 +249,7 @@ ruling of 2026-12-22 adding the dedicated action family; live clauses above and 
 | WP-PRICE rules | A quote needs an approved pricing basis at its pinned version; lines must be positive (quantity >= 1, unit_amount_cents > 0); discount/tax basis points are 0..=10000 with integer half-up rounding. An acceptance requires a person actor with active tenant membership (`acceptance_requires_person`), the current subject row version (`proposal_version_superseded` / `contract_version_superseded`), the approved distinct-human gate (`proposal_not_approved` / `contract_not_approved`), no earlier acceptance (`proposal_already_accepted` / `contract_already_accepted`), and pins `e_signature_claimed` false. Template versions append immutably by `(template_kind, template_key, version)` with `template_version_conflict` on a stale base version |
 | WP-PRICE seed/template binding status | Applied locally: `seed/sales-templates.json` carries `proposal.default` and `contract.default`, `seed_catalogue` installs them idempotently at version 1, the M3 procedure descriptor binds proposal/contract `template_key`/`template_version`, and `opportunity.step_document` composes a governed document from an explicit `template_key`/`template_version` via `pricing.template_get`'s `get_template_version_tx`; `seed/processes/types/crm_lead.yaml` is unchanged (no M3 template field in the seed schema) |
 | WP-PRICE integration wiring | Landed: `pub mod pricing` in `crates/store/src/lib.rs` and `crates/actions/src/lib.rs`, the `(260, "pricing acceptance")` migration ledger entry, the `proposals_acceptance` test module entry in `crates/actions/tests/all.rs`, and the 12 actions in `docs/design/data/actions.json`, compiled registry and parity samples. Live clauses stay `live-pending`. |
-| Invoice disposition | Built locally 2026-12-25 (session 31; preflight-pending, live-pending): `erp.invoice_from_acceptance` (`crates/actions/src/erp/invoice.rs`, store `crates/store/src/erp.rs`, `migrations/0291_sales_acceptance_invoice_bridge.sql`) bridges an accepted `sales_contract_acceptance` to a draft receivable `erp_invoice` linked by `erp_invoice.sales_contract_acceptance_id` (tenant-composite FK, unique per acceptance). Mapping policy: `amount_minor = sales_contract.amount_cents` (zero refused `422 sales_contract_amount_zero`), `currency = sales_contract.currency`, `direction = 'receivable'`, `issued_at` default now, `due_at` required; absent `erp_contract_id` creates a draft `erp_contract`, a supplied one must be active (`409 erp_contract_not_active`); duplicate bridge `409 invoice_exists` carrying the existing id; `extra` records the sales contract, acceptance, acceptance content hash, document id/version and `terms_snapshot_sha256`. The existing `erp.invoice_create` and other `erp.invoice_*` actions (`crates/actions/src/erp/invoice.rs`, migration `0243_erp_register.sql`) are unchanged; tests `crates/actions/tests/sales_invoice_bridge.rs` and harness `PRICING.4`. |
+| Invoice disposition | Built locally 2026-12-25 (session 31; preflight-pending, live-pending): `erp.invoice_from_acceptance` (`crates/actions/src/erp/invoice.rs`, store `crates/store/src/erp.rs`, `migrations/0330_sales_acceptance_invoice_bridge.sql`) bridges an accepted `sales_contract_acceptance` to a draft receivable `erp_invoice` linked by `erp_invoice.sales_contract_acceptance_id` (tenant-composite FK, unique per acceptance). Mapping policy: `amount_minor = sales_contract.amount_cents` (zero refused `422 sales_contract_amount_zero`), `currency = sales_contract.currency`, `direction = 'receivable'`, `issued_at` default now, `due_at` required; absent `erp_contract_id` creates a draft `erp_contract`, a supplied one must be active (`409 erp_contract_not_active`); duplicate bridge `409 invoice_exists` carrying the existing id; `extra` records the sales contract, acceptance, acceptance content hash, document id/version and `terms_snapshot_sha256`. The existing `erp.invoice_create` and other `erp.invoice_*` actions (`crates/actions/src/erp/invoice.rs`, migration `0243_erp_register.sql`) are unchanged; tests `crates/actions/tests/sales_invoice_bridge.rs` and harness `PRICING.4`. |
 
 Runtime/preflight status: **WP-PRICE CI-verified and deployed; invoice bridge preflight-pending** —
 PR #3449 (`b9b96f9849`) CI ran the workspace compile, clippy and tests for the WP-PRICE source
@@ -296,4 +296,4 @@ WP-PRICE build-out (pricing engine, versioned proposal/contract document templat
 non-electronic-signature acceptance) is recorded with its own PRICING.1–PRICING.3 BDD delivery
 item in `docs/plans/merqi/wave-e/pricing-acceptance.md`, all live clauses `live-pending`; the
 sales-acceptance → ERP invoice bridge adds PRICING.4 (`erp.invoice_from_acceptance`, migration
-`0291_sales_acceptance_invoice_bridge.sql`), also `live-pending`.
+`0330_sales_acceptance_invoice_bridge.sql`), also `live-pending`.

@@ -45,7 +45,7 @@
 #                 dropped INVEST/DoD/scenarios, dropped non-e-signature non-claim, dropped 0260
 #                 from docs) refused.
 # @verify=PRICING.4 the owner-directed sales-acceptance → ERP invoice bridge is built locally
-#                 (2026-12-25): migration 0291_sales_acceptance_invoice_bridge.sql adds the
+#                 (2026-12-25): migration 0330_sales_acceptance_invoice_bridge.sql adds the
 #                 nullable tenant-composite FK + per-acceptance UNIQUE link on erp_invoice;
 #                 crates/store/src/erp.rs implements create_invoice_from_acceptance_tx;
 #                 crates/actions/src/erp/invoice.rs declares erp.invoice_from_acceptance
@@ -98,7 +98,7 @@ WAVE_E_DOC = "docs/plans/merqi/wave-e/proposals-pricing-contracts.md"
 HARNESS = "scripts/ci/tests/merqi_pricing_acceptance.sh"
 INVOICE_ACTION = "crates/actions/src/erp/invoice.rs"
 ERP_STORE = "crates/store/src/erp.rs"
-BRIDGE_MIGRATION = "migrations/0291_sales_acceptance_invoice_bridge.sql"
+BRIDGE_MIGRATION = "migrations/0330_sales_acceptance_invoice_bridge.sql"
 BRIDGE_TESTS = "crates/actions/tests/sales_invoice_bridge.rs"
 
 REQUIRED_FILES = {
@@ -1113,7 +1113,7 @@ def wave_e_doc_problems(text):
         "migrations/0243_erp_register.sql",
         "erp.invoice_from_acceptance",
         "crates/store/src/erp.rs",
-        "migrations/0291_sales_acceptance_invoice_bridge.sql",
+        "migrations/0330_sales_acceptance_invoice_bridge.sql",
         "built 2026-12-25",
         "sales_contract_amount_zero",
         "invoice_exists",
@@ -1268,7 +1268,7 @@ def bridge_docs_problems(wave_text, m3_text):
         flat_text = flat(text)
         for needle in (
             "erp.invoice_from_acceptance",
-            "0291_sales_acceptance_invoice_bridge.sql",
+            "0330_sales_acceptance_invoice_bridge.sql",
             "sales_contract_amount_zero",
             "invoice_exists",
             "erp_contract_not_active",

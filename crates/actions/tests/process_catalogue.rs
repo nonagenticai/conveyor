@@ -1,5 +1,5 @@
-//! S13 — the shipped process catalogue (328 processes: 74 card types including content_publication
-//! plus R12's eight research types, conveyor#3423) executes end to end.
+//! S13 — the shipped process catalogue (328 processes: 82 card-type files, four processes each, including the content publication type and the eight research phase families) executes
+//! end to end.
 //!
 //! The store test proves the catalogue imports twice and publishes. This proves a process from
 //! it **runs**: `bug_analysis.READY` (an agent step judged by laya, then a computed `cards.move`)

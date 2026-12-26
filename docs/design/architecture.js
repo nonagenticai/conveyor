@@ -88,8 +88,7 @@ flowchart TB
   R_INFRA -->|"tool_call via broker"| FLEET
 
   classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
-  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24
-`,
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24`,
     "data-lineage-chain": `%% End-to-end data lineage chain - docs/plans/architecture/data-architecture-review.md DA-R02 and DA-R09
 %% Solid edges are recorded today (FK, stored id/hash/version/ref) and can be joined by hand;
 %% dashed edges are the named missing links the lineage read model must close or report.

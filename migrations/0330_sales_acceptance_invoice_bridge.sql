@@ -15,7 +15,8 @@
 -- ENABLE + FORCE ROW LEVEL SECURITY with the `tenant_isolation` policy (0243), so no RLS
 -- statement is added, and no grant is issued from a migration (`scripts/grants-runtime.sql`
 -- re-applies after every run). Forward only: never edit after this slice closes
--- (migrations/README.md).
+-- (migrations/README.md). Renumbered from 0291 over the research lane's 0290-0328 at the
+-- 2026-12-26 batch-3 merge.
 
 ALTER TABLE erp_invoice
     ADD COLUMN sales_contract_acceptance_id uuid;

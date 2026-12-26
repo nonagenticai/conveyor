@@ -109,7 +109,7 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   `template_version`. This is locally built source, merged in PR #3449 (`b9b96f9849`), deployed
   2026-12-25, live-pending; no live writes are claimed.
 - **Sales-acceptance → ERP invoice bridge (owner direction 2026-12-25, local only).** Migration
-  `0291_sales_acceptance_invoice_bridge.sql`, store `crates/store/src/erp.rs` and action
+  `0330_sales_acceptance_invoice_bridge.sql`, store `crates/store/src/erp.rs` and action
   `erp.invoice_from_acceptance` (`crates/actions/src/erp/invoice.rs`) bridge an accepted
   `sales_contract_acceptance` to a draft receivable `erp_invoice` in one transaction: it links
   `erp_invoice.sales_contract_acceptance_id` (tenant-composite FK, unique per acceptance), maps
@@ -134,7 +134,7 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   procedure descriptor, and `opportunity.step_document` consumes an explicit template binding;
   `seed/processes/types/crm_lead.yaml` is unchanged because the process-seed YAML schema has
   no template field. The sales-acceptance → ERP invoice bridge is locally built (2026-12-25:
-  `erp.invoice_from_acceptance`, migration `0291_sales_acceptance_invoice_bridge.sql`,
+  `erp.invoice_from_acceptance`, migration `0330_sales_acceptance_invoice_bridge.sql`,
   `crates/actions/src/erp/invoice.rs`, `crates/store/src/erp.rs`). What is still not built: no
   e-signature integration — the local acceptance flow records a person's non-electronic-signature
   acceptance event with `e_signature_claimed` pinned false, and no electronic signature is

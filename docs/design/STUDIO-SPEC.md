@@ -438,8 +438,7 @@ v1 by #3178), `retrieval` (`strata_rag`), `webscraper`, `media_discovery`, `scie
 (93 tools: the 91-tool published v3 set from #3286, `media_render_mermaid` added by #3435 and `media_qa_page` added by #2942), `erp` (39 tools: 38 from #3461 plus `erp.invoice_from_acceptance` added by #2942; published by #3461 after its dated 2026-12-23
 serve-route receipt) and `jeveration` (1 tool, published by #3439 after its dated 2026-12-23 T14
 probe and call receipt) — and **2 draft** toolkits, `research` (13 tools, the research capability
-toolkit) and `youtube`, which cannot be called until a dated live serve-route receipt publishes
-them.
+toolkit) and `youtube`, which cannot be called until a dated live serve-route receipt publishes them.
 `seed/tenant-tool-bindings.json` declares the conveyor tenant's `github`
 (`github.token`) and `coding` (`licence.token`) bindings before the broker proves a bound call.
 Dispositions for services without a toolkit manifest (`strata_ingest`, `billing_service`/`licences`,

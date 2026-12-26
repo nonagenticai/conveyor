@@ -930,8 +930,8 @@ fn a_step_whose_kind_and_fields_disagree_is_refused_at_parse_time() {
 /// loader will apply and what the test tenant owns.
 ///
 /// @verify=COD-DUP5-MANIFEST — the index includes code_duplication_analysis's four processes
-/// exactly and the runtime catalogue counts 82 types × 4 = 328 (73 inherited types plus
-/// content_publication and the eight research phase card types of R12, conveyor#3423).
+/// exactly and the runtime catalogue counts 82 types × 4 = 328 (74 runtime types plus the
+/// eight research phase card types of R12, conveyor#3423).
 /// @verify=PLANDEL.3.2 — the manifest index agrees with the test tenant's card-type process rows.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_manifest_matches_the_type_files_exactly() {
