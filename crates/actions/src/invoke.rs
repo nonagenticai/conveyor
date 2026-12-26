@@ -4838,34 +4838,27 @@ async fn invoke_external(
                 == crate::integrations::strata_dependency::StrataService::Ingest
     );
     if call.tenancy == Tenancy::Tenant && !strata_ingest_dependency {
+        // The tenant header stays the generic tenant-scoping contract for every tenant call
+        // (media/model hosts such as jeveration scope by it, and a licence-gated host reads its
+        // Bearer credential from it, #410). conveyor#3769 P5 gates the model-attribution headers
+        // `X-Actor-Id` and `X-Project-Id` to the exact estate inference-router host; a BYO
+        // `service_endpoint` destination receives neither.
+        let tenant_header = match (&bearer, auth) {
+            (Some(token), Some(_)) if licence_gated_auth(auth) => format!("Bearer {token}"),
+            _ => ctx.tenant.to_string(),
+        };
+        headers.push((TENANT_HEADER.to_owned(), tenant_header));
         if call.captures_usage {
-            // conveyor#3769 P5: a model call carries the attribution trio (`X-Tenant-Id`,
-            // `X-Actor-Id`, `X-Project-Id`) ONLY when its destination is the exact configured
-            // estate inference-router host; a BYO `service_endpoint` destination gets none.
             for (name, value) in crate::service_endpoint::attribution::attribution_headers(
                 url.as_str(),
                 ctx.tenant,
                 Some(ctx.actor_id),
                 tenant_level_project_id(ctx.tenant),
             ) {
-                headers.push((name.to_owned(), value));
+                if name != TENANT_HEADER {
+                    headers.push((name.to_owned(), value));
+                }
             }
-            // The estate's licence gates read their credential from `X-Tenant-Id: Bearer <token>`
-            // (#410). That is the credential contract, not attribution, so a licence-gated
-            // host keeps it even when its host is not the inference-router.
-            if licence_gated_auth(auth)
-                && let Some(token) = &bearer
-            {
-                headers.push((TENANT_HEADER.to_owned(), format!("Bearer {token}")));
-            }
-        } else {
-            // Non-model tenant calls (coding, media, ...) keep the tenant id for scoping and the
-            // licence-gated Bearer credential contract.
-            let tenant_header = match (&bearer, auth) {
-                (Some(token), Some(_)) if licence_gated_auth(auth) => format!("Bearer {token}"),
-                _ => ctx.tenant.to_string(),
-            };
-            headers.push((TENANT_HEADER.to_owned(), tenant_header));
         }
     }
     // The strata_rag dependency rule sends the same identity headers as the `Strata` client:
