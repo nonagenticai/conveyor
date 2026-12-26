@@ -534,7 +534,8 @@ async fn record_dedupe_hit(
     .map_err(|error| {
         tracing::error!(%error, "appending the dedupe-hit event");
         ApiError::internal("the dedupe hit could not be recorded")
-    })
+    })?;
+    Ok(())
 }
 
 /// Run an accepted turn to its terminal state and record it (the sync half shared by the turns
