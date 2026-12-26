@@ -1,6 +1,7 @@
 # 0043 — Delivery lineage: a project is a GitHub Project, a work package is a PR, a task is an issue or commit
 
-**Status:** Proposed — owner direction 2026-12-26; adoption decision requested on § Open owner decisions · Date: 2026-12-26 · Issue: #3800
+**Status:** Proposed · Date: 2026-12-26 · Issue: #3800
+- **Adoption:** owner direction 2026-12-26; adoption decision requested on § Open owner decisions.
 - **Scope:** the delivery lineage model in `docs/plans/work-package-pr-lineage.md`, the pure
   resolver `scripts/ci/work_package_lineage.py` and its offline harness
   `scripts/ci/tests/work_package_lineage.sh`.
