@@ -164,7 +164,7 @@ pub fn decode_claims(token: &str) -> Result<TokenClaims, String> {
         padded.push_str(&"=".repeat(4 - remainder));
     }
     let bytes = URL_SAFE
-        .decode(padded)
+        .decode(padded.as_bytes())
         .map_err(|error| format!("token payload is not base64url: {error}"))?;
     let claims: Value = serde_json::from_slice(&bytes)
         .map_err(|error| format!("token payload is not JSON: {error}"))?;
@@ -246,6 +246,7 @@ mod tests {
     use serde_json::json;
 
     fn lookup_from(pairs: &[(&'static str, &'static str)]) -> impl Fn(&str) -> Option<String> {
+        let pairs: Vec<(&'static str, &'static str)> = pairs.to_vec();
         move |name| {
             pairs
                 .iter()

@@ -111,7 +111,7 @@ fn body_from(row: &Value, fields: &[&str], close_at: &str) -> Value {
 }
 
 fn is_null_or_absent(row: &Value, field: &str) -> bool {
-    row.get(field).map_or(true, Value::is_null)
+    row.get(field).is_none_or(Value::is_null)
 }
 
 fn parse_instant(value: Option<&Value>) -> Option<DateTime<FixedOffset>> {
