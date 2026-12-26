@@ -133,6 +133,7 @@ async fn seed_repository(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
         .expect("insert the repository")
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn seed_pull_request(
     pg: &support::Pg,
     seeded: &support::Seeded,

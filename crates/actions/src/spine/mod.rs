@@ -2024,15 +2024,28 @@ fn parse_work_package_acceptance(
         return Err(refusal(
             "work_package_acceptance_required",
             "accepting a work package requires a typed `work_package_acceptance/v1` evidence \
-             record {schema, work_package_id, status, evidence: {pr_number, merge_sha, scenarios}}"
+             record {work_package_id, status, evidence: {pr_number, merge_sha, scenarios}}"
                 .to_owned(),
         ));
     };
-    let schema = record.get("schema").and_then(Value::as_str).unwrap_or("");
-    if schema != "work_package_acceptance/v1" {
+    if let Some(schema) = record.get("schema") {
+        let schema = schema.as_str().unwrap_or("");
+        if schema != "work_package_acceptance/v1" {
+            return Err(refusal(
+                "work_package_acceptance_required",
+                format!("the evidence schema is {schema:?}, not `work_package_acceptance/v1`"),
+            ));
+        }
+    }
+    if !record.contains_key("work_package_id")
+        || !record.contains_key("status")
+        || !record.contains_key("evidence")
+    {
         return Err(refusal(
             "work_package_acceptance_required",
-            format!("the evidence schema is {schema:?}, not `work_package_acceptance/v1`"),
+            "accepting a work package requires the typed `work_package_acceptance/v1` record \
+             {work_package_id, status, evidence: {pr_number, merge_sha, scenarios}}"
+                .to_owned(),
         ));
     }
     let named_id = record
