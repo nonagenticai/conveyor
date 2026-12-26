@@ -66,13 +66,22 @@ READBACK_ID_FROM_OUTPUT table supplies the field, unless --read-input (or an exp
 
 Tranche exit gate: a passing `tranches.review` (`continue` or `close`) and every
 `tranches.authorise` require `--gate-snapshot DIR` (a fresh snapshot, built BEFORE the write)
-and run `scripts/check-tranche-exit.py`'s shared gate (`scripts/tranche_exit_gate.py`) over
-the reviewed tranche — resolved by `input.id` for a review and by `input.review_id` for an
-authorisation. If any member project is red, stale (receipt `snapshot.git_sha` differs from the
-snapshot manifest `git_sha`) or missing a receipt, the command exits non-zero naming the
-blocking members and invokes no transport. A `pause` or `stop` review authorises nothing and
-is recorded without the gate. Override the receipts directory with `--gate-evidence-dir DIR`
-(default `docs/evidence/rework`).
+and `--gate-head-sha SHA` (the fresh head the snapshot must be at, for example
+`$(git rev-parse origin/main)`), and run `scripts/check-tranche-exit.py`'s shared gate
+(`scripts/tranche_exit_gate.py`) over the reviewed tranche — resolved by `input.id` for a
+review and by `input.review_id` for an authorisation. The snapshot manifest must carry a
+non-empty `git_sha` equal to `--gate-head-sha` and a non-empty `generated_at`; every member
+receipt must carry a non-empty `snapshot.git_sha` equal to that head, `verdict: green`, and at
+least one passing check. A red, stale, malformed or checkless receipt, or a missing receipt,
+makes the command exit non-zero naming the blocking members and invoke no transport. A
+`pause` or `stop` review authorises nothing and is recorded without the gate. Receipts are
+read from the repository default `docs/evidence/rework` or, for snapshot fixtures, the
+snapshot's own `evidence/` directory; `--gate-evidence-dir DIR` is refused for any other path.
+
+Enforcement boundary: this gate runs only on the `scripts/programme-record.py` write path.
+Direct HTTP/MCP action invocations (`tranches.review`/`tranches.authorise`) and
+`scripts/promote-record.py --apply` journal replay bypass it until the engine boundary checks
+the same exit.
 
 Python 3 stdlib only; no shell strings, no network libraries.
 """
@@ -94,6 +103,7 @@ import tranche_exit_gate as tranche_gate  # noqa: E402
 
 DEFAULT_NAMESPACE = "conveyor"
 DEFAULT_GATE_EVIDENCE = Path(__file__).resolve().parent.parent / "docs" / "evidence" / "rework"
+HEX_SHA_CHARS = frozenset("0123456789abcdefABCDEF")
 DEFAULT_DEPLOY = "deploy/conveyor"
 DEFAULT_CONTAINER = "conveyor"
 DEFAULT_TENANT = "nonagentic"
@@ -376,13 +386,16 @@ def require_evidence(path):
         fail(f"evidence path does not exist: {path}")
 
 
-def tranche_exit_gate_check(action, payload, gate_snapshot, gate_evidence_dir):
+def tranche_exit_gate_check(
+    action, payload, gate_snapshot, gate_evidence_dir, gate_head_sha
+):
     """Refuse a passing tranche review/authorisation unless check-tranche-exit exits 0.
 
     Returns None when the action is not gated (a pause/stop review authorises nothing).
-    Otherwise resolves the reviewed tranche from the fresh snapshot, judges its member
-    receipts at the snapshot git_sha, and fails before any transport call when the exit is
-    unmet or the snapshot cannot resolve the tranche.
+    Otherwise resolves the reviewed tranche from the fresh snapshot, requires the snapshot
+    manifest to be at `--gate-head-sha` with a `generated_at`, judges its member receipts at
+    that head, and fails before any transport call when the exit is unmet or the snapshot
+    cannot resolve the tranche.
     """
     tranche_id = None
     review_id = None
@@ -404,9 +417,31 @@ def tranche_exit_gate_check(action, payload, gate_snapshot, gate_evidence_dir):
             f"{action}: a passing tranche review/authorisation requires --gate-snapshot DIR "
             "(the fresh snapshot) and exits 0 from scripts/check-tranche-exit.py"
         )
+    head = str(gate_head_sha or "").strip()
+    if not head:
+        fail(
+            f"{action}: a passing tranche review/authorisation requires --gate-head-sha SHA "
+            "(the fresh head the snapshot must be at, e.g. $(git rev-parse origin/main))"
+        )
+    if len(head) != 40 or any(character not in HEX_SHA_CHARS for character in head):
+        fail(
+            f"{action}: --gate-head-sha {gate_head_sha!r} is not a 40-character hex commit id"
+        )
     snapshot = Path(gate_snapshot)
     if not snapshot.is_dir():
         fail(f"{action}: --gate-snapshot {gate_snapshot} is not a directory")
+    default_evidence = DEFAULT_GATE_EVIDENCE.resolve()
+    bundled_evidence = (snapshot / "evidence").resolve()
+    if gate_evidence_dir:
+        evidence = Path(gate_evidence_dir).resolve()
+        if evidence not in (default_evidence, bundled_evidence):
+            fail(
+                f"{action}: --gate-evidence-dir must be the repository default "
+                f"{default_evidence} or the snapshot's own evidence/ directory "
+                f"{bundled_evidence}; refusing {gate_evidence_dir}"
+            )
+    else:
+        evidence = default_evidence
     try:
         number = tranche_gate.resolve_tranche_number(
             snapshot,
@@ -415,9 +450,8 @@ def tranche_exit_gate_check(action, payload, gate_snapshot, gate_evidence_dir):
         )
     except ValueError as error:
         fail(f"{action}: {error}")
-    evidence = Path(gate_evidence_dir) if gate_evidence_dir else DEFAULT_GATE_EVIDENCE
     try:
-        report = tranche_gate.judge_snapshot(snapshot, evidence, number)
+        report = tranche_gate.judge_snapshot(snapshot, evidence, number, expect_sha=head)
     except (OSError, ValueError, KeyError) as error:
         fail(f"{action}: tranche-exit gate cannot read the snapshot {snapshot}: {error}")
     if not report["ready"]:
@@ -428,6 +462,8 @@ def tranche_exit_gate_check(action, payload, gate_snapshot, gate_evidence_dir):
             + str(number)
             + " --snapshot "
             + str(snapshot)
+            + " --expect-sha "
+            + head
             + ")"
         )
     return report
@@ -579,7 +615,11 @@ def run_record(args, transport):
 
     require_evidence(args.evidence)
     tranche_exit_gate_check(
-        action, payload, args.gate_snapshot, args.gate_evidence_dir
+        action,
+        payload,
+        args.gate_snapshot,
+        args.gate_evidence_dir,
+        args.gate_head_sha,
     )
     snapshot_source = READBACK_SNAPSHOT.get(action) if args.snapshot else None
     if snapshot_source:
@@ -796,14 +836,21 @@ def self_test():
     }
     real_env = {"CONVEYOR_SSH_KEY": "/keys/none", "CONVEYOR_HOST": "ops@example.invalid"}
 
-    # The tranche-exit gate fixture: a fresh snapshot at head-1 with tranche 0 (member M1),
-    # a continue review R, and one receipt in the gate evidence directory.
+    # The tranche-exit gate fixture: a fresh snapshot at gate_head with generated_at, tranche 0
+    # (member M1), a continue review R, and one passing receipt in the snapshot's evidence/ dir.
+    gate_head = "a" * 40
+    gate_old = "b" * 40
     gate_snapshot = os.path.join(workdir, "gate-snapshot")
-    gate_evidence = os.path.join(workdir, "gate-evidence")
-    os.makedirs(gate_snapshot)
+    gate_evidence = os.path.join(gate_snapshot, "evidence")
     os.makedirs(gate_evidence)
-    with open(os.path.join(gate_snapshot, "manifest.json"), "w", encoding="utf-8") as handle:
-        json.dump({"git_sha": "head-1"}, handle)
+
+    def write_gate_manifest(manifest):
+        with open(os.path.join(gate_snapshot, "manifest.json"), "w", encoding="utf-8") as handle:
+            json.dump(manifest, handle)
+
+    write_gate_manifest(
+        {"git_sha": gate_head, "generated_at": "2026-12-25T00:00:00Z"}
+    )
     with open(os.path.join(gate_snapshot, "programme.json"), "w", encoding="utf-8") as handle:
         json.dump(
             {"projects": [{"key": "M1", "status": "active", "meta": {"tranche": 0}}]},
@@ -824,20 +871,27 @@ def self_test():
             handle,
         )
 
-    def gate_receipt(verdict="green", sha="head-1"):
+    def gate_receipt(verdict="green", sha=gate_head, checks=None, snapshot=None):
+        receipt = {
+            "project": "M1",
+            "verdict": verdict,
+            "snapshot": {"git_sha": sha} if snapshot is None else snapshot,
+            "checks": (
+                [{"id": "M1-project", "result": "pass"}] if checks is None else checks
+            ),
+        }
         with open(os.path.join(gate_evidence, "M1.json"), "w", encoding="utf-8") as handle:
-            json.dump(
-                {
-                    "project": "M1",
-                    "verdict": verdict,
-                    "snapshot": {"git_sha": sha},
-                    "checks": [],
-                },
-                handle,
-            )
+            json.dump(receipt, handle)
 
     gate_receipt()
-    gate_argv = ["--gate-snapshot", gate_snapshot, "--gate-evidence-dir", gate_evidence]
+    gate_argv = [
+        "--gate-snapshot",
+        gate_snapshot,
+        "--gate-head-sha",
+        gate_head,
+        "--gate-evidence-dir",
+        gate_evidence,
+    ]
     write_input = '{"review_id":"review-1","programme_id":"p1","note":"write"}'
     read_input = '{"programme_id":"p1","note":"read"}'
     write_argv = [
@@ -923,18 +977,25 @@ def self_test():
         verify_write,
     )
 
-    # Tranche exit gate: a stale, red or missing member receipt refuses the passing act before
-    # any transport call; a green fresh receipt admits it; a pause review authorises nothing.
-    gate_receipt(sha="head-0")
+    # Tranche exit gate: stale, red, checkless, malformed or missing member receipts, invalid
+    # snapshot manifests, a wrong expected head, a missing head flag and an external evidence
+    # directory all refuse the passing act before any transport call; a green fresh receipt
+    # with a passing check admits it; a pause review authorises nothing.
+    def refused(completed, needle, message):
+        text = (completed.stdout + completed.stderr).lower()
+        return ([] if needle.lower() in text else [message]) + (
+            [] if not os.path.exists(log) else ["the transport was called"]
+        )
+
+    gate_receipt(sha=gate_old)
     run_case(
         "tranche-exit gate refuses authorise on a stale receipt",
         write_argv,
         fake_env,
         False,
-        lambda completed: (
-            [] if "stale" in (completed.stdout + completed.stderr).lower()
-            else ["refusal does not name the stale member"]
-        ) + ([] if not os.path.exists(log) else ["the transport was called"]),
+        lambda completed: refused(
+            completed, "stale", "refusal does not name the stale member"
+        ),
     )
 
     gate_receipt(verdict="red")
@@ -950,10 +1011,42 @@ def self_test():
         continue_argv,
         fake_env,
         False,
-        lambda completed: (
-            [] if "red" in (completed.stdout + completed.stderr).lower()
-            else ["refusal does not name the red member"]
-        ) + ([] if not os.path.exists(log) else ["the transport was called"]),
+        lambda completed: refused(
+            completed, "red", "refusal does not name the red member"
+        ),
+    )
+
+    gate_receipt(checks=[])
+    run_case(
+        "tranche-exit gate refuses a green receipt with no checks",
+        continue_argv,
+        fake_env,
+        False,
+        lambda completed: refused(
+            completed, "checks", "refusal does not name the missing checks"
+        ),
+    )
+
+    gate_receipt(snapshot="not-an-object")
+    run_case(
+        "tranche-exit gate refuses a malformed receipt without a traceback",
+        continue_argv,
+        fake_env,
+        False,
+        lambda completed: refused(
+            completed, "malformed", "refusal does not name the malformed receipt"
+        ),
+    )
+
+    gate_receipt(sha="")
+    run_case(
+        "tranche-exit gate refuses a receipt with no snapshot sha",
+        continue_argv,
+        fake_env,
+        False,
+        lambda completed: refused(
+            completed, "snapshot.git_sha", "refusal does not name the missing snapshot sha"
+        ),
     )
 
     os.remove(os.path.join(gate_evidence, "M1.json"))
@@ -962,10 +1055,106 @@ def self_test():
         continue_argv,
         fake_env,
         False,
-        lambda completed: (
-            [] if "missing" in (completed.stdout + completed.stderr).lower()
-            else ["refusal does not name the missing receipt"]
-        ) + ([] if not os.path.exists(log) else ["the transport was called"]),
+        lambda completed: refused(
+            completed, "missing", "refusal does not name the missing receipt"
+        ),
+    )
+
+    gate_receipt()
+    write_gate_manifest({"git_sha": gate_head})
+    run_case(
+        "tranche-exit gate refuses a manifest with no generated_at",
+        write_argv,
+        fake_env,
+        False,
+        lambda completed: refused(
+            completed, "generated_at", "refusal does not name the missing generated_at"
+        ),
+    )
+    write_gate_manifest({"generated_at": "2026-12-25T00:00:00Z"})
+    run_case(
+        "tranche-exit gate refuses a manifest with no git_sha",
+        write_argv,
+        fake_env,
+        False,
+        lambda completed: refused(
+            completed, "git_sha", "refusal does not name the missing git_sha"
+        ),
+    )
+    write_gate_manifest(
+        {"git_sha": gate_head, "generated_at": "2026-12-25T00:00:00Z"}
+    )
+
+    wrong_head_argv = [
+        gate_old if part == gate_head else part for part in write_argv
+    ]
+    run_case(
+        "tranche-exit gate refuses a snapshot at another head than --gate-head-sha",
+        wrong_head_argv,
+        fake_env,
+        False,
+        lambda completed: refused(
+            completed, gate_old, "refusal does not name the expected head mismatch"
+        ),
+    )
+
+    missing_head_argv = []
+    skip = False
+    for part in write_argv:
+        if skip:
+            skip = False
+            continue
+        if part == "--gate-head-sha":
+            skip = True
+            continue
+        missing_head_argv.append(part)
+    run_case(
+        "tranche-exit gate requires --gate-head-sha for a passing act",
+        missing_head_argv,
+        fake_env,
+        False,
+        lambda completed: refused(
+            completed, "gate-head-sha", "refusal does not name --gate-head-sha"
+        ),
+    )
+
+    other_evidence = os.path.join(workdir, "other-evidence")
+    os.makedirs(other_evidence, exist_ok=True)
+    gate_receipt()
+    with open(os.path.join(other_evidence, "M1.json"), "w", encoding="utf-8") as handle:
+        json.dump(
+            {
+                "project": "M1",
+                "verdict": "green",
+                "snapshot": {"git_sha": gate_head},
+                "checks": [{"id": "M1-project", "result": "pass"}],
+            },
+            handle,
+        )
+    external_evidence_argv = [
+        "--action",
+        "tranches.authorise",
+        "--input",
+        write_input,
+        "--read-input",
+        read_input,
+        "--evidence",
+        evidence,
+        "--gate-snapshot",
+        gate_snapshot,
+        "--gate-head-sha",
+        gate_head,
+        "--gate-evidence-dir",
+        other_evidence,
+    ]
+    run_case(
+        "tranche-exit gate refuses an evidence directory outside the repo default and snapshot",
+        external_evidence_argv,
+        fake_env,
+        False,
+        lambda completed: refused(
+            completed, "gate-evidence-dir", "refusal does not name --gate-evidence-dir"
+        ),
     )
 
     run_case(
@@ -978,10 +1167,9 @@ def self_test():
         ],
         fake_env,
         False,
-        lambda completed: (
-            [] if "gate-snapshot" in (completed.stdout + completed.stderr).lower()
-            else ["refusal does not name --gate-snapshot"]
-        ) + ([] if not os.path.exists(log) else ["the transport was called"]),
+        lambda completed: refused(
+            completed, "gate-snapshot", "refusal does not name --gate-snapshot"
+        ),
     )
 
     gate_receipt(verdict="red")
@@ -1491,9 +1679,21 @@ def main(argv=None):
         ),
     )
     parser.add_argument(
+        "--gate-head-sha",
+        metavar="SHA",
+        help=(
+            "the fresh 40-character head sha the gate snapshot manifest git_sha must equal "
+            "(e.g. $(git rev-parse origin/main)); required for a passing tranches.review "
+            "(continue/close) or tranches.authorise"
+        ),
+    )
+    parser.add_argument(
         "--gate-evidence-dir",
         metavar="DIR",
-        help="acceptance receipts directory for the tranche-exit gate (default docs/evidence/rework)",
+        help=(
+            "acceptance receipts directory for the tranche-exit gate; only the repository "
+            "default docs/evidence/rework or the snapshot's own evidence/ directory is accepted"
+        ),
     )
     parser.add_argument("--approval-id", metavar="UUID", help="approved gate for the write")
     parser.add_argument("--actor-id", metavar="UUID", help="act as this actor")

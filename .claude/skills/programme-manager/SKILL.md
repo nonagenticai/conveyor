@@ -59,14 +59,22 @@ control. Never sign the decision.
    inferring.
 4. **Gate the tranche exit before a passing review or authorisation.** Before recording a
    `tranches.review` with decision `continue` or `close`, or a `tranches.authorise`, run
-   `python3 scripts/check-tranche-exit.py --tranche <N> --snapshot <fresh>` and require exit 0:
-   every member project of the tranche must have a green acceptance receipt whose
-   `snapshot.git_sha` equals the snapshot manifest `git_sha`. A red, stale or missing member
-   exits 1 and **refuses** the passing review/authorisation — record `pause` instead (it
-   authorises nothing). `scripts/programme-record.py` enforces this precondition for those acts:
-   pass `--gate-snapshot <fresh>` and the write is invoked only when the gate exits 0. A
+   `python3 scripts/check-tranche-exit.py --tranche <N> --snapshot <fresh> --expect-sha <fresh-head-sha>`
+   (for example `--expect-sha "$(git rev-parse origin/main)"`) and require exit 0: the snapshot
+   manifest must carry a non-empty `git_sha` equal to `<fresh-head-sha>` and a non-empty
+   `generated_at`, and every member project of the tranche must have an acceptance receipt
+   whose `snapshot.git_sha` is that head, whose `verdict` is `green` and whose `checks` carry
+   at least one passing check. A red, stale, malformed, checkless or missing member exits 1
+   and **refuses** the passing review/authorisation — record `pause` instead (it authorises
+   nothing). `scripts/programme-record.py` enforces this precondition for those acts: pass
+   `--gate-snapshot <fresh> --gate-head-sha <fresh-head-sha>` and the write is invoked only
+   when the gate exits 0; receipts come from the repository default `docs/evidence/rework` or
+   the snapshot's own `evidence/` directory (any other `--gate-evidence-dir` is refused). A
    recorded `continue`/`close` review over an unmet exit fails the audit rule
-   `tranche_exit_unmet`.
+   `tranche_exit_unmet`. Boundary: this gate covers the `programme-record.py` write path only;
+   direct HTTP/MCP action invocation and `scripts/promote-record.py --apply` replay bypass it
+   until the engine boundary enforces the same exit — never use those bypasses for a passing
+   review or authorisation.
 5. **Prepare the review document** to P0's `tranche-review` category: Evidence, Benefit status,
    Risk and issue register, Decision. Leave the Decision block **blank**; the sponsoring group
    fills it. A review row without a `document_id`/URL is incomplete.
@@ -101,10 +109,11 @@ control. Never sign the decision.
 - **Refused: one consolidated review of tranches 4–13 is not the 2026-11-25 decision; prepare the
   nine retrospective reviews (4–12) and tranche 13 after T12.**
 - **Refused: a re-baseline is a change-control act, not a review edit.**
-- **Refused: tranche `<N>` exit unmet — `<member>` is `<red|stale|missing>`; a passing
+- **Refused: tranche `<N>` exit unmet — `<member>` is `<red|stale|malformed|missing>` or the
+  snapshot manifest has no `git_sha`/`generated_at` or is not at `--expect-sha`; a passing
   `tranches.review` (`continue`/`close`) or `tranches.authorise` requires
-  `python3 scripts/check-tranche-exit.py --tranche <N> --snapshot <fresh>` to exit 0. Record
-  `pause` instead; it authorises nothing.**
+  `python3 scripts/check-tranche-exit.py --tranche <N> --snapshot <fresh> --expect-sha <fresh-head-sha>`
+  to exit 0. Record `pause` instead; it authorises nothing.**
 - Never sign continue/pause/stop or the terminal close, or write the sponsoring group's approval.
 
 ## Handoffs
@@ -121,7 +130,7 @@ control. Never sign the decision.
 ## Verify
 
 ```bash
-python3 scripts/check-tranche-exit.py --tranche <N> --snapshot <fresh>
+python3 scripts/check-tranche-exit.py --tranche <N> --snapshot <fresh> --expect-sha "$(git rev-parse origin/main)"
 python3 scripts/build-coverage.py --check
 node docs/design/scripts/check-coverage.cjs
 TOKEN=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["token"])' ~/.conveyor/<tenant>.token)

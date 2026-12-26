@@ -3,13 +3,22 @@
 
 One implementation backs both `scripts/check-tranche-exit.py` (the CLI the programme-manager
 route and `scripts/programme-record.py` run) and `scripts/audit-programme-conformance.py`
-(rule `tranche_exit_unmet`). A tranche is ready only when it has at least one member project
-(in the snapshot's `programme.json`, matched on `meta.tranche`) and every member's latest
-acceptance receipt is green at the snapshot manifest's `git_sha`.
+(rule `tranche_exit_unmet`). A tranche is ready only when the snapshot manifest is a real
+snapshot (non-empty `git_sha` and non-empty `generated_at`; when an expected head sha is
+supplied, `git_sha` equals it), it has at least one member project (in the snapshot's
+`programme.json`, matched on `meta.tranche`), and every member's latest acceptance receipt is
+green at that `git_sha`.
 
-A receipt is fresh only when its `snapshot.git_sha` equals the snapshot manifest's `git_sha`;
-a green receipt from an older head is stale and proves nothing about this one. A member with
-no receipt, or an unreadable receipt, is not green.
+A receipt counts as green only when:
+
+- it is a JSON object whose `snapshot` is an object carrying a non-empty `git_sha` equal to the
+  snapshot manifest's `git_sha` (a green receipt from another head, or with no sha, is stale);
+- its `verdict` is `"green"`; and
+- its `checks` is a non-empty list carrying at least one check whose `result` is `"pass"`.
+
+A member with no receipt, an unreadable/malformed receipt, a stale receipt, a red receipt or a
+green receipt with no passing check is not green. Malformed shapes are reported as named red
+members; they never raise.
 
 Also resolves a tranche number from a snapshot's `msp.json` for the act gate: by the tranche
 id (`tranches.review` input `id`) or by the review id (`tranches.authorise` input `review_id`).
@@ -36,13 +45,49 @@ def members(projects: list[dict[str, Any]], tranche: int) -> list[dict[str, Any]
     return sorted(found, key=lambda project: str(project.get("key") or ""))
 
 
+def manifest_problems(
+    manifest: Any, expect_sha: str | None = None
+) -> list[str]:
+    """Why the snapshot manifest cannot prove a fresh exit (empty list when it can)."""
+    if not isinstance(manifest, dict):
+        return ["snapshot manifest is not a JSON object"]
+    problems: list[str] = []
+    sha = str(manifest.get("git_sha") or "").strip()
+    if not sha:
+        problems.append("snapshot manifest has no git_sha")
+    elif expect_sha is not None and sha != str(expect_sha).strip():
+        problems.append(f"snapshot is at {sha}, expected {expect_sha}")
+    if not str(manifest.get("generated_at") or "").strip():
+        problems.append("snapshot manifest has no generated_at")
+    return problems
+
+
+def _check_pass(checks: Any) -> tuple[bool, str]:
+    if not isinstance(checks, list) or not checks:
+        return False, "green receipt carries no checks"
+    if not any(
+        isinstance(check, dict)
+        and str(check.get("result") or "").lower() == "pass"
+        for check in checks
+    ):
+        return False, "green receipt carries no passing check"
+    return True, ""
+
+
 def judge_members(
     member_rows: list[dict[str, Any]],
     head_sha: str,
     receipt_for: Callable[[str], dict[str, Any] | None],
     missing_reason: Callable[[str], str] | None = None,
+    problems: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Judge one tranche's members at `head_sha`. Pure; the caller supplies the receipt reader."""
+    """Judge one tranche's members at `head_sha`. Pure; the caller supplies the receipt reader.
+
+    `problems` are snapshot-manifest problems (from `manifest_problems`): any problem makes the
+    tranche not ready even when every readable receipt looks green.
+    """
+    manifest_problems_list = list(problems or [])
+    head = str(head_sha or "").strip()
     rows: list[dict[str, Any]] = []
     for project in member_rows:
         key = str(project.get("key") or "?")
@@ -64,45 +109,69 @@ def judge_members(
             row.update(state="red", reason="receipt is not a JSON object")
             rows.append(row)
             continue
-        sha = str((receipt.get("snapshot") or {}).get("git_sha") or "")
+        snapshot = receipt.get("snapshot")
+        if snapshot is None:
+            sha = ""
+        elif isinstance(snapshot, dict):
+            sha = str(snapshot.get("git_sha") or "").strip()
+        else:
+            row.update(state="red", reason="receipt malformed: snapshot is not an object")
+            rows.append(row)
+            continue
         verdict = receipt.get("verdict")
         row["receipt_sha"] = sha
         row["verdict"] = verdict
-        if sha != head_sha:
+        checks = receipt.get("checks")
+        if not sha:
+            row.update(state="stale", reason="receipt names no snapshot.git_sha")
+        elif not head:
             row.update(
                 state="stale",
-                reason=f"receipt is at {sha or 'no sha'}, the snapshot is at {head_sha}",
+                reason=f"receipt is at {sha} but the snapshot manifest has no git_sha",
+            )
+        elif sha != head:
+            row.update(
+                state="stale",
+                reason=f"receipt is at {sha}, the snapshot is at {head}",
             )
         elif verdict != "green":
             row.update(state="red", reason=f"verdict {verdict!r}")
         else:
-            row.update(state="green", reason=f"{len(receipt.get('checks') or [])} checks")
+            ok, reason = _check_pass(checks)
+            if ok:
+                row.update(state="green", reason=f"{len(checks)} checks")
+            else:
+                row.update(state="red", reason=reason)
         rows.append(row)
     bad = [row for row in rows if row["state"] != "green"]
+    blocking = list(manifest_problems_list)
+    blocking.extend(f"{row['key']}: {row['state']} — {row['reason']}" for row in bad)
+    if not rows:
+        blocking.append("the tranche has no members in the snapshot")
     return {
         "schema": SCHEMA,
-        "snapshot_sha": head_sha,
+        "snapshot_sha": head,
         "members": rows,
-        "ready": not bad and bool(rows),
-        "blocking": [f"{row['key']}: {row['state']} — {row['reason']}" for row in bad]
-        or ([] if rows else ["the tranche has no members in the snapshot"]),
+        "ready": bool(rows) and not bad and not manifest_problems_list,
+        "blocking": blocking,
     }
 
 
-def judge_snapshot(snapshot: Path, evidence_dir: Path, tranche: int) -> dict[str, Any]:
-    """Judge a tranche from a snapshot directory and an evidence directory (CLI semantics)."""
-    manifest = json.loads((snapshot / "manifest.json").read_text(encoding="utf-8"))
-    programme = json.loads((snapshot / "programme.json").read_text(encoding="utf-8"))
-    return judge_snapshot_docs(manifest, programme, evidence_dir, tranche)
-
-
 def judge_snapshot_docs(
-    manifest: dict[str, Any],
-    programme: dict[str, Any],
+    manifest: Any,
+    programme: Any,
     evidence_dir: Path,
     tranche: int,
+    expect_sha: str | None = None,
 ) -> dict[str, Any]:
-    head = str(manifest.get("git_sha") or "")
+    """Judge a tranche from snapshot documents and an evidence directory."""
+    problems = manifest_problems(manifest, expect_sha)
+    head = (
+        str(manifest.get("git_sha") or "").strip()
+        if isinstance(manifest, dict)
+        else ""
+    )
+    projects = (programme or {}).get("projects") if isinstance(programme, dict) else []
     evidence = Path(evidence_dir)
 
     def receipt_for(key: str) -> dict[str, Any] | None:
@@ -115,13 +184,26 @@ def judge_snapshot_docs(
         return f"no receipt at {evidence / (key + '.json')}"
 
     report = judge_members(
-        members((programme or {}).get("projects") or [], tranche),
+        members(projects or [], tranche),
         head,
         receipt_for,
         missing,
+        problems,
     )
     report["tranche"] = tranche
     return report
+
+
+def judge_snapshot(
+    snapshot: Path,
+    evidence_dir: Path,
+    tranche: int,
+    expect_sha: str | None = None,
+) -> dict[str, Any]:
+    """Judge a tranche from a snapshot directory and an evidence directory."""
+    manifest = json.loads((snapshot / "manifest.json").read_text(encoding="utf-8"))
+    programme = json.loads((snapshot / "programme.json").read_text(encoding="utf-8"))
+    return judge_snapshot_docs(manifest, programme, evidence_dir, tranche, expect_sha)
 
 
 def resolve_tranche_number(

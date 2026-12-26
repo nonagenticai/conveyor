@@ -7,9 +7,14 @@ reads the members' receipts. This is that check: it resolves the tranche's membe
 the live snapshot (`meta.tranche`), reads each member's latest acceptance receipt, and exits 0
 only when every member is green **at the snapshot's head sha**.
 
-A receipt is fresh only when its `snapshot.git_sha` equals the snapshot manifest's `git_sha`;
-a green receipt from an older head proves nothing about this one. A member with no receipt, or
-an unreadable receipt, is not green.
+A receipt is fresh only when its `snapshot.git_sha` is a non-empty value equal to the snapshot
+manifest's `git_sha`; the manifest itself must carry a non-empty `git_sha` and `generated_at`.
+A green receipt from an older head proves nothing about this one. A member with no receipt, an
+unreadable or malformed receipt, or a green receipt with no passing check is not green.
+
+Pass `--expect-sha <fresh-head-sha>` to require the snapshot manifest's `git_sha` to equal an
+explicit expected head (for example `$(git rev-parse origin/main)` at the moment of review); a
+snapshot built at another sha is refused.
 
 The shared implementation lives in `scripts/tranche_exit_gate.py`; `scripts/programme-record.py`
 runs this gate before a passing `tranches.review` (`continue`/`close`) or a `tranches.authorise`
@@ -18,12 +23,13 @@ write, and `scripts/audit-programme-conformance.py` reports the conformance rule
 
 Usage:
     python3 scripts/check-tranche-exit.py --tranche 4 --snapshot /tmp/snap/data
+    python3 scripts/check-tranche-exit.py --tranche 4 --snapshot /tmp/snap/data --expect-sha <head>
     python3 scripts/check-tranche-exit.py --tranche 4 --snapshot /tmp/snap/data --json-out /tmp/exit.json
     python3 scripts/check-tranche-exit.py --self-test
 
-Exit: 0 every member green and fresh; 1 any red/stale/missing member; 2 usage or unreadable
-input. The review that consumes this runs only on exit 0; otherwise it records `pause`, which
-authorises nothing.
+Exit: 0 every member green and fresh and the manifest valid; 1 any red/stale/missing member or
+invalid manifest/wrong expected head; 2 usage or unreadable input. The review that consumes
+this runs only on exit 0; otherwise it records `pause`, which authorises nothing.
 """
 
 from __future__ import annotations
@@ -58,14 +64,17 @@ def load_json(path: Path) -> Any:
         fail(f"{path} is not JSON: {error}")
 
 
-def judge(snapshot: Path, evidence_dir: Path, tranche: int) -> dict[str, Any]:
+def judge(
+    snapshot: Path,
+    evidence_dir: Path,
+    tranche: int,
+    expect_sha: str | None = None,
+) -> dict[str, Any]:
     manifest = load_json(snapshot / "manifest.json")
     programme = load_json(snapshot / "programme.json")
     if not isinstance(programme, dict):
         fail(f"{snapshot / 'programme.json'} is not a JSON object")
-    if not isinstance(manifest, dict):
-        fail(f"{snapshot / 'manifest.json'} is not a JSON object")
-    return gate.judge_snapshot_docs(manifest, programme, evidence_dir, tranche)
+    return gate.judge_snapshot_docs(manifest, programme, evidence_dir, tranche, expect_sha)
 
 
 def print_report(report: dict[str, Any]) -> None:
@@ -85,7 +94,9 @@ def self_test() -> int:
     work = Path(tempfile.mkdtemp(prefix="tranche-exit-selftest-"))
     snapshot = work / "snapshot"
     snapshot.mkdir()
-    (snapshot / "manifest.json").write_text(json.dumps({"git_sha": "head-1"}))
+    (snapshot / "manifest.json").write_text(
+        json.dumps({"git_sha": "head-1", "generated_at": "2026-12-25T00:00:00Z"})
+    )
     (snapshot / "programme.json").write_text(
         json.dumps(
             {
@@ -151,6 +162,73 @@ def self_test() -> int:
     if report["ready"] or not any("A: red" in line for line in report["blocking"]):
         failures.append(f"an unreadable receipt was not refused: {report['blocking']}")
 
+    # A malformed receipt shape is a named red member, never a traceback.
+    (evidence / "A.json").write_text(
+        json.dumps({"verdict": "green", "snapshot": "head-1", "checks": []}),
+        encoding="utf-8",
+    )
+    report = judge(snapshot, evidence, 4)
+    if report["ready"] or not any("A: red" in line for line in report["blocking"]):
+        failures.append(f"a malformed receipt was not refused: {report['blocking']}")
+
+    # A green receipt with zero checks (or no passing check) is not green.
+    (evidence / "A.json").write_text(
+        json.dumps(
+            {
+                "project": "A",
+                "verdict": "green",
+                "snapshot": {"git_sha": "head-1"},
+                "checks": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    report = judge(snapshot, evidence, 4)
+    if report["ready"] or not any("A: red" in line for line in report["blocking"]):
+        failures.append(f"a checkless green receipt was not refused: {report['blocking']}")
+    (evidence / "A.json").write_text(
+        json.dumps(
+            {
+                "project": "A",
+                "verdict": "green",
+                "snapshot": {"git_sha": "head-1"},
+                "checks": [{"id": "A-project", "result": "fail"}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    report = judge(snapshot, evidence, 4)
+    if report["ready"] or not any("A: red" in line for line in report["blocking"]):
+        failures.append(f"a green receipt with no passing check was not refused: {report['blocking']}")
+
+    # A receipt with no snapshot sha is stale, never green.
+    (evidence / "A.json").write_text(
+        json.dumps({"project": "A", "verdict": "green", "snapshot": {}, "checks": [{"result": "pass"}]}),
+        encoding="utf-8",
+    )
+    report = judge(snapshot, evidence, 4)
+    if report["ready"] or not any("A: stale" in line for line in report["blocking"]):
+        failures.append(f"a receipt with no sha was not refused: {report['blocking']}")
+
+    # A manifest with no git_sha or no generated_at is not ready, whatever the receipts say.
+    receipt("A")
+    (snapshot / "manifest.json").write_text(json.dumps({"generated_at": "2026-12-25T00:00:00Z"}))
+    report = judge(snapshot, evidence, 4)
+    if report["ready"] or not any("no git_sha" in line for line in report["blocking"]):
+        failures.append(f"a manifest with no git_sha was not refused: {report['blocking']}")
+    (snapshot / "manifest.json").write_text(json.dumps({"git_sha": "head-1"}))
+    report = judge(snapshot, evidence, 4)
+    if report["ready"] or not any("no generated_at" in line for line in report["blocking"]):
+        failures.append(f"a manifest with no generated_at was not refused: {report['blocking']}")
+    (snapshot / "manifest.json").write_text(
+        json.dumps({"git_sha": "head-1", "generated_at": "2026-12-25T00:00:00Z"})
+    )
+
+    # --expect-sha mismatch refuses the snapshot.
+    report = judge(snapshot, evidence, 4, expect_sha="other-head")
+    if report["ready"] or not any("expected other-head" in line for line in report["blocking"]):
+        failures.append(f"an expect-sha mismatch was not refused: {report['blocking']}")
+
     # A tranche with no members is not ready.
     report = judge(snapshot, evidence, 9)
     if report["ready"] or not report["blocking"]:
@@ -160,7 +238,7 @@ def self_test() -> int:
         for failure in failures:
             print(f"SELFTEST FAIL: {failure}", file=sys.stderr)
         return 1
-    print(f"check-tranche-exit: self-test OK — {5} negative controls")
+    print(f"check-tranche-exit: self-test OK — {12} negative controls")
     return 0
 
 
@@ -169,6 +247,14 @@ def main() -> None:
     parser.add_argument("--tranche", type=int)
     parser.add_argument("--snapshot")
     parser.add_argument("--evidence-dir", type=Path, default=DEFAULT_EVIDENCE)
+    parser.add_argument(
+        "--expect-sha",
+        metavar="SHA",
+        help=(
+            "the fresh head sha the snapshot manifest git_sha must equal (for example "
+            "$(git rev-parse origin/main)); a snapshot at another sha is refused"
+        ),
+    )
     parser.add_argument("--json-out", type=Path)
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
@@ -176,7 +262,9 @@ def main() -> None:
         raise SystemExit(self_test())
     if args.tranche is None or not args.snapshot:
         fail("--tranche and --snapshot are required (or --self-test)")
-    report = judge(Path(args.snapshot), args.evidence_dir, args.tranche)
+    report = judge(
+        Path(args.snapshot), args.evidence_dir, args.tranche, expect_sha=args.expect_sha
+    )
     if args.json_out:
         args.json_out.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
     print_report(report)

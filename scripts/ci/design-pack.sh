@@ -176,6 +176,9 @@ DATA=(
   # (no pack, no gh, no network). pmo_review_card.sh also asserts both are listed here.
   "python3 -I scripts/programme-record.py --self-test"
   "python3 -I scripts/ci/pmo-review.py --self-test"
+  # conveyor#3734 (U3.5): the tranche-exit gate — check-tranche-exit CLI, programme-record gate,
+  # conformance rule tranche_exit_unmet and the programme-manager skill precondition.
+  "bash scripts/ci/tests/tranche_exit_gate.sh"
   # conveyor#2961: the per-scenario rollup for RUP-SHORTCUT.1-14 — static checks plus their
   # mutation controls, the executable script/gate/node checks, and the live receipts parse.
   "bash scripts/ci/tests/shortcut_rollup.sh all"

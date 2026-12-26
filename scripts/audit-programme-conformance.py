@@ -1267,11 +1267,18 @@ class Audit:
         The shared gate (`scripts/tranche_exit_gate.py`, also run by
         `scripts/check-tranche-exit.py` and `scripts/programme-record.py`) resolves the
         tranche's member projects from programme.json (`meta.tranche`) and reads each member's
-        acceptance receipt from `self.data.evidence_dir`. Every member must be green at the
-        snapshot manifest's `git_sha`; a red, stale or missing receipt fires P0
-        `tranche_exit_unmet` on the review's tranche. A `pause`/`stop` review authorises nothing
-        and is not bound.
+        acceptance receipt from `self.data.evidence_dir`. The snapshot manifest must carry a
+        non-empty `git_sha` and `generated_at`; every member must have a receipt whose
+        `snapshot.git_sha` equals the manifest `git_sha`, whose `verdict` is green and whose
+        `checks` carry at least one passing check. A red, stale, malformed, checkless or
+        missing receipt fires P0 `tranche_exit_unmet` on the review's tranche; malformed shapes
+        are named members, never a crash. A `pause`/`stop` review authorises nothing and is not
+        bound.
         """
+        manifest = self.data.manifest if isinstance(self.data.manifest, dict) else {}
+        gate = tranche_exit_module()
+        problems = gate.manifest_problems(manifest)
+        head = str(manifest.get("git_sha") or "").strip()
         seen: set[Any] = set()
         for review in self.data.reviews:
             if review.get("decision") not in ("continue", "close"):
@@ -1283,7 +1290,6 @@ class Audit:
             if number is None or number in seen:
                 continue
             seen.add(number)
-            gate = tranche_exit_module()
             evidence = self.data.evidence_dir
 
             def receipt_for(key: str, evidence: Path = evidence) -> dict[str, Any] | None:
@@ -1294,9 +1300,10 @@ class Audit:
 
             report = gate.judge_members(
                 gate.members(self.data.projects, number),
-                str(self.data.manifest.get("git_sha") or ""),
+                head,
                 receipt_for,
                 lambda key, evidence=evidence: f"no receipt at {evidence / (key + '.json')}",
+                problems,
             )
             if not report["ready"]:
                 self.add(
@@ -3507,6 +3514,38 @@ def self_test() -> None:
         data.evidence_dir = Path(tempfile.mkdtemp(prefix="conformance-tranche-exit-missing-"))
 
     expect(missing_receipt, "tranche_exit_unmet", "P0")
+
+    def malformed_receipt(data: Dataset) -> None:
+        tmp = Path(tempfile.mkdtemp(prefix="conformance-tranche-exit-malformed-"))
+        (tmp / "P0.json").write_text(
+            json.dumps({"verdict": "green", "snapshot": "head-1", "checks": []}),
+            encoding="utf-8",
+        )
+        data.evidence_dir = tmp
+
+    expect(malformed_receipt, "tranche_exit_unmet", "P0")
+
+    def checkless_receipt(data: Dataset) -> None:
+        tmp = Path(tempfile.mkdtemp(prefix="conformance-tranche-exit-checkless-"))
+        (tmp / "P0.json").write_text(
+            json.dumps(
+                {
+                    "project": "P0",
+                    "verdict": "green",
+                    "snapshot": {"git_sha": "test"},
+                    "checks": [],
+                }
+            ),
+            encoding="utf-8",
+        )
+        data.evidence_dir = tmp
+
+    expect(checkless_receipt, "tranche_exit_unmet", "P0")
+
+    def missing_generated_at(data: Dataset) -> None:
+        data.manifest.pop("generated_at", None)
+
+    expect(missing_generated_at, "tranche_exit_unmet", "P0")
 
     # A pause/stop review authorises nothing and does not bind the exit gate.
     def paused_review_with_stale_receipt(data: Dataset) -> None:
